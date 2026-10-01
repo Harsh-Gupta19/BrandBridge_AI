@@ -1,0 +1,4015 @@
+{
+  "metadata": {
+    "provider": "youtube",
+    "channel_id": "UC1qf3Q2gM46rN0kt4a4lR2g",
+    "handle": "HarshPlaysXP",
+    "source": "BrandBridge AI social OAuth POC"
+  },
+  "authorization": {
+    "scopes": [
+      "https://www.googleapis.com/auth/youtube.readonly",
+      "https://www.googleapis.com/auth/yt-analytics.readonly"
+    ],
+    "has_refresh_token": true
+  },
+  "authorized_channel": {
+    "channel_id": "UC1qf3Q2gM46rN0kt4a4lR2g",
+    "title": "HarshplaysXP ",
+    "description": "",
+    "statistics": {
+      "viewCount": "2860",
+      "subscriberCount": "64",
+      "hiddenSubscriberCount": false,
+      "videoCount": "30"
+    },
+    "content_details": {
+      "relatedPlaylists": {
+        "likes": "LL",
+        "uploads": "UU1qf3Q2gM46rN0kt4a4lR2g"
+      }
+    },
+    "status": {
+      "privacyStatus": "public",
+      "isLinked": true,
+      "longUploadsStatus": "allowed",
+      "madeForKids": false,
+      "selfDeclaredMadeForKids": false,
+      "isChannelMonetizationEnabled": false
+    },
+    "branding": {
+      "channel": {
+        "title": "HarshplaysXP "
+      }
+    }
+  },
+  "youtube_data_api_v3": {
+    "channel": [
+      {
+        "kind": "youtube#channel",
+        "etag": "YYWntZx1NH3B8o0LRFKmxybfAUs",
+        "id": "UC1qf3Q2gM46rN0kt4a4lR2g",
+        "snippet": {
+          "title": "HarshplaysXP ",
+          "description": "",
+          "customUrl": "@harshplaysxp",
+          "publishedAt": "2025-02-09T09:50:32.706932Z",
+          "thumbnails": {
+            "default": {
+              "url": "https://yt3.ggpht.com/_UmTI38xJ9Uov_mGCe71IpwWaw1-P6LDikEe3nJMW0XY_DvhrIn3b_VK7ZaYUNihY2mKS62hsA=s88-c-k-c0x00ffffff-no-rj",
+              "width": 88,
+              "height": 88
+            },
+            "medium": {
+              "url": "https://yt3.ggpht.com/_UmTI38xJ9Uov_mGCe71IpwWaw1-P6LDikEe3nJMW0XY_DvhrIn3b_VK7ZaYUNihY2mKS62hsA=s240-c-k-c0x00ffffff-no-rj",
+              "width": 240,
+              "height": 240
+            },
+            "high": {
+              "url": "https://yt3.ggpht.com/_UmTI38xJ9Uov_mGCe71IpwWaw1-P6LDikEe3nJMW0XY_DvhrIn3b_VK7ZaYUNihY2mKS62hsA=s800-c-k-c0x00ffffff-no-rj",
+              "width": 800,
+              "height": 800
+            }
+          },
+          "localized": {
+            "title": "HarshplaysXP ",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "relatedPlaylists": {
+            "likes": "LL",
+            "uploads": "UU1qf3Q2gM46rN0kt4a4lR2g"
+          }
+        },
+        "statistics": {
+          "viewCount": "2860",
+          "subscriberCount": "64",
+          "hiddenSubscriberCount": false,
+          "videoCount": "30"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "isLinked": true,
+          "longUploadsStatus": "allowed",
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false,
+          "isChannelMonetizationEnabled": false
+        },
+        "brandingSettings": {
+          "channel": {
+            "title": "HarshplaysXP "
+          }
+        }
+      }
+    ],
+    "videos": [
+      {
+        "kind": "youtube#video",
+        "etag": "35oYwlhLnU_shwu5RJ4L_R1vhJU",
+        "id": "vq0sI3SqUMk",
+        "snippet": {
+          "publishedAt": "2026-07-11T03:44:50Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/vq0sI3SqUMk/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/vq0sI3SqUMk/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/vq0sI3SqUMk/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/vq0sI3SqUMk/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/vq0sI3SqUMk/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT3H21M2S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "12",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "UKzp4jWS0xZlx5J3VJgMiTzXzyc",
+        "id": "mgdwgE8XPSk",
+        "snippet": {
+          "publishedAt": "2026-07-10T10:10:53Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/mgdwgE8XPSk/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/mgdwgE8XPSk/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/mgdwgE8XPSk/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/mgdwgE8XPSk/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/mgdwgE8XPSk/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT3H4M43S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "8",
+          "likeCount": "1",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "qoCFHfh0dJnR19vR0mVNoMQOTuI",
+        "id": "dQwtUp9zOvM",
+        "snippet": {
+          "publishedAt": "2026-07-05T20:59:01Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/dQwtUp9zOvM/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/dQwtUp9zOvM/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/dQwtUp9zOvM/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/dQwtUp9zOvM/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/dQwtUp9zOvM/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT1H34M56S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "6",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "VxgxNIHjpuc0PzUuZIrSfSIka5c",
+        "id": "YT7GFU6qL4Q",
+        "snippet": {
+          "publishedAt": "2026-07-05T18:13:09Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/YT7GFU6qL4Q/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/YT7GFU6qL4Q/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/YT7GFU6qL4Q/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/YT7GFU6qL4Q/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/YT7GFU6qL4Q/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT1H43M36S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "8",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "z3w8S9jGT7L-ARADAz0wgPKGINM",
+        "id": "6WlPWgPtNgA",
+        "snippet": {
+          "publishedAt": "2026-07-05T14:29:13Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/6WlPWgPtNgA/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/6WlPWgPtNgA/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/6WlPWgPtNgA/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/6WlPWgPtNgA/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/6WlPWgPtNgA/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT4H4M7S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "9",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "hqkaO5cGA3qJxUC9UXk1_ajyhdg",
+        "id": "3UyMVeIqNCQ",
+        "snippet": {
+          "publishedAt": "2026-07-05T09:58:43Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/3UyMVeIqNCQ/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/3UyMVeIqNCQ/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/3UyMVeIqNCQ/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/3UyMVeIqNCQ/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/3UyMVeIqNCQ/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT58M31S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "5",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "IhbedTCDbhHxB5ZDheHB0FZ_upc",
+        "id": "9AcazRb8Wv4",
+        "snippet": {
+          "publishedAt": "2026-07-05T09:04:22Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/9AcazRb8Wv4/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/9AcazRb8Wv4/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/9AcazRb8Wv4/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/9AcazRb8Wv4/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/9AcazRb8Wv4/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT1H39M58S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "9",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "ABr5rT6C1y23OX421f15NyKXBHk",
+        "id": "MIVDJGo3trQ",
+        "snippet": {
+          "publishedAt": "2026-06-28T09:37:24Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+          "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/MIVDJGo3trQ/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/MIVDJGo3trQ/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/MIVDJGo3trQ/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/MIVDJGo3trQ/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/MIVDJGo3trQ/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "HarshplaysXP",
+            "007 First Light",
+            "007 First Light PS5",
+            "James Bond First Light",
+            "PS5 Gameplay Live",
+            "First Light 007 Walkthrough",
+            "007 First Light OBS",
+            "PS5 Streaming",
+            "New James Bond Game",
+            "Action Gameplay",
+            "Harshplays",
+            "Gaming Live Stream Indi"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔴 007: FIRST LIGHT | PS5 Full Walkthrough LIVE! (HarshplaysXP) 🔫 🎮",
+            "description": "🔴 WE ARE LIVE! Welcome back to HarshplaysXP! Today, we are diving headfirst into the highly anticipated 007: First Light on the PlayStation 5. It's time to see if we have what it takes to be the ultimate secret agent!\n\nWe will be playing through the campaign, exploring the stealth, the gadgets, and the explosive action, all running live from my PS5 via OBS. Join the chat, drop your theories, and let's experience this mission together!\n\nSupport the Stream!\n🌟 Subscribe to HarshplaysXP: [Link to your channel subscription]\n💬 Join the Community Discord: [Link to your Discord if you have one]\n📸 Follow me on Instagram: [Link to your Instagram]\n\nStream Setup:\nConsole: PlayStation 5\nStreaming Software: OBS Studio\nCapture Card: [Name of your Capture Card, e.g., Elgato HD60X]\n\nDon't Forget to:\n👍 Like the stream if you're enjoying the action!\n🔔 Hit the bell icon so you never miss another live drop!\n💬 Use the hashtag #HarshplaysXP in the chat!\n\n#007FirstLight #PS5Gameplay #HarshplaysXP #LiveStream #JamesBond #PS5Live #Gaming #OBSStudio #007 Walkthrough #Walkthrough\n\nHarshplaysXP, 007 First Light, 007 First Light PS5, James Bond First Light, PS5 Gameplay Live, First Light 007 Walkthrough, 007 First Light OBS, PS5 Streaming, New James Bond Game, Action Gameplay, Harshplays, Gaming Live Stream India"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT4H55M52S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "regionRestriction": {
+            "blocked": [
+              "BY",
+              "RU"
+            ]
+          },
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "41",
+          "likeCount": "5",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "VPG-6rXiOD7G3IT33QLJpo4pHCk",
+        "id": "_q6UyXyOqE0",
+        "snippet": {
+          "publishedAt": "2026-06-21T12:22:58Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "free a animal 🐎... #atsu #gaming #games #ghostofyotei #assassinscreed",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/_q6UyXyOqE0/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/_q6UyXyOqE0/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/_q6UyXyOqE0/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/_q6UyXyOqE0/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/_q6UyXyOqE0/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "free a animal 🐎... #atsu #gaming #games #ghostofyotei #assassinscreed",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M21S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "184",
+          "likeCount": "3",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "2"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "UbVXw85eJ5anZ0Fhg7o5EMGvJWM",
+        "id": "fm1P0Gq9lG0",
+        "snippet": {
+          "publishedAt": "2026-06-18T10:11:17Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "A combat legend in action 💪 #atsu #gaming #games #ghostofyotei #samuraigame #gameplay",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/fm1P0Gq9lG0/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/fm1P0Gq9lG0/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/fm1P0Gq9lG0/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/fm1P0Gq9lG0/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/fm1P0Gq9lG0/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "A combat legend in action 💪 #atsu #gaming #games #ghostofyotei #samuraigame #gameplay",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M35S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "49",
+          "likeCount": "3",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "6LMM2t5X5VFoPmdIAAoGMTHc268",
+        "id": "59vr8nuZ71Y",
+        "snippet": {
+          "publishedAt": "2026-06-16T18:49:57Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "The Samurai's Unexpected Intervention 😱 #atsu #gaming #games #ghostofyotei #samuraigame #gameplay",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/59vr8nuZ71Y/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/59vr8nuZ71Y/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/59vr8nuZ71Y/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/59vr8nuZ71Y/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/59vr8nuZ71Y/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "The Samurai's Unexpected Intervention 😱 #atsu #gaming #games #ghostofyotei #samuraigame #gameplay",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M8S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "50",
+          "likeCount": "4",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "1"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "wMkZUv5OvlUORuC9dy37SOrfh30",
+        "id": "SMPIDCJV-U8",
+        "snippet": {
+          "publishedAt": "2026-06-10T02:26:40Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Atsu going to search 🔍 for BLUE 🔵 YAMAUBA 👹",
+          "description": "🔥 ATSU BEGINS THE HUNT FOR THE BLUE YAMAUBA! 🔥\n\nIn this thrilling episode of Ghost of Yōtei, Atsu ventures deep into the dark and mysterious wilderness in search of the legendary Blue Yamauba. Rumors speak of a powerful spirit lurking in the shadows, and the journey to find her is filled with danger, secrets, and intense battles.\n\nWill Atsu uncover the truth behind the Blue Yamauba? Or will the ancient spirit prove too powerful to defeat?\n\n⚔️ Epic Combat\n👹 Mysterious Yokai Encounters\n🌙 Dark Atmospheric Exploration\n🔥 New Challenges and Story Progression\n\nIf you enjoy Ghost of Yōtei gameplay, samurai adventures, and intense boss hunts, don't forget to Like, Share, and Subscribe for more episodes!\n\n#GhostOfYotei #Atsu #BlueYamauba #GhostOfYoteiGameplay #SamuraiGame #Gaming #PlayStation #BossFight #Yokai #ActionAdventure",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/SMPIDCJV-U8/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/SMPIDCJV-U8/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/SMPIDCJV-U8/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/SMPIDCJV-U8/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/SMPIDCJV-U8/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Atsu going to search 🔍 for BLUE 🔵 YAMAUBA 👹",
+            "description": "🔥 ATSU BEGINS THE HUNT FOR THE BLUE YAMAUBA! 🔥\n\nIn this thrilling episode of Ghost of Yōtei, Atsu ventures deep into the dark and mysterious wilderness in search of the legendary Blue Yamauba. Rumors speak of a powerful spirit lurking in the shadows, and the journey to find her is filled with danger, secrets, and intense battles.\n\nWill Atsu uncover the truth behind the Blue Yamauba? Or will the ancient spirit prove too powerful to defeat?\n\n⚔️ Epic Combat\n👹 Mysterious Yokai Encounters\n🌙 Dark Atmospheric Exploration\n🔥 New Challenges and Story Progression\n\nIf you enjoy Ghost of Yōtei gameplay, samurai adventures, and intense boss hunts, don't forget to Like, Share, and Subscribe for more episodes!\n\n#GhostOfYotei #Atsu #BlueYamauba #GhostOfYoteiGameplay #SamuraiGame #Gaming #PlayStation #BossFight #Yokai #ActionAdventure"
+          },
+          "defaultAudioLanguage": "hi"
+        },
+        "contentDetails": {
+          "duration": "PT24M14S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "6",
+          "likeCount": "2",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "AcBw7cxHCG_7W674z1T_1L-PegE",
+        "id": "jLQCt9ULCuk",
+        "snippet": {
+          "publishedAt": "2026-05-08T14:02:44Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "🔥 BROKEN HORN GARRISON – FIND THE PRISONER 🔥 ",
+          "description": "🔥 BROKEN HORN GARRISON – FIND THE PRISONER 🔥\nAtsu walks straight into the flames of war to uncover the truth hidden inside the deadly Broken Horn Garrison. Surrounded by fire, enemies, and chaos, the mission becomes more dangerous than ever as a mysterious prisoner waits to be found. ⚔️🔥\nIn this intense gameplay of Ghost of Yōtei, Atsu fights through burning camps, brutal enemies, and dark secrets while risking everything in the fire-filled battlefield. Will Atsu survive the flames and rescue the prisoner before it’s too late?\n🔥 Mission: Find The Prisoner\n⚔️ Deadly Samurai Combat\n🔥 Atsu Burn In Fire Moment\n🎮 Cinematic Gameplay & Story\n👹 Epic Boss & Stealth Action\nIf you enjoyed the video, don’t forget to LIKE 👍, COMMENT 💬 and SUBSCRIBE 🔔 for more intense Ghost of Yōtei gameplay and story missions!",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/jLQCt9ULCuk/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/jLQCt9ULCuk/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/jLQCt9ULCuk/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/jLQCt9ULCuk/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/jLQCt9ULCuk/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "🔥 BROKEN HORN GARRISON – FIND THE PRISONER 🔥 ",
+            "description": "🔥 BROKEN HORN GARRISON – FIND THE PRISONER 🔥\nAtsu walks straight into the flames of war to uncover the truth hidden inside the deadly Broken Horn Garrison. Surrounded by fire, enemies, and chaos, the mission becomes more dangerous than ever as a mysterious prisoner waits to be found. ⚔️🔥\nIn this intense gameplay of Ghost of Yōtei, Atsu fights through burning camps, brutal enemies, and dark secrets while risking everything in the fire-filled battlefield. Will Atsu survive the flames and rescue the prisoner before it’s too late?\n🔥 Mission: Find The Prisoner\n⚔️ Deadly Samurai Combat\n🔥 Atsu Burn In Fire Moment\n🎮 Cinematic Gameplay & Story\n👹 Epic Boss & Stealth Action\nIf you enjoyed the video, don’t forget to LIKE 👍, COMMENT 💬 and SUBSCRIBE 🔔 for more intense Ghost of Yōtei gameplay and story missions!"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15M52S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "3",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "DfSmxQ2YJDCnfOgu43Wr8NsOU_k",
+        "id": "6Vp-D8oXpZw",
+        "snippet": {
+          "publishedAt": "2026-05-03T22:14:39Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "⚽ FIFA 26 Rank Push! | Road to Glory with HarshPlayXp 🎮",
+          "description": "Join the pitch with HarshPlayXp! We’re playing FIFA 26 live and hanging out with the chat. Drop your team suggestions and let’s see if we can take the trophy home.\n\n🚀 Support the Channel: Like the stream and hit that notification bell so you never miss a match!\n\n🎮 Playing on: PlayStation 5\n\n#FIFA #HarshPlayXp #PS5Gaming #YouTubeGaming #IndiaGaming",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/6Vp-D8oXpZw/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/6Vp-D8oXpZw/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/6Vp-D8oXpZw/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/6Vp-D8oXpZw/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/6Vp-D8oXpZw/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "⚽ FIFA 26 Rank Push! | Road to Glory with HarshPlayXp 🎮",
+            "description": "Join the pitch with HarshPlayXp! We’re playing FIFA 26 live and hanging out with the chat. Drop your team suggestions and let’s see if we can take the trophy home.\n\n🚀 Support the Channel: Like the stream and hit that notification bell so you never miss a match!\n\n🎮 Playing on: PlayStation 5\n\n#FIFA #HarshPlayXp #PS5Gaming #YouTubeGaming #IndiaGaming"
+          },
+          "defaultAudioLanguage": "en-US"
+        },
+        "contentDetails": {
+          "duration": "PT39M46S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": true,
+          "selfDeclaredMadeForKids": true
+        },
+        "statistics": {
+          "viewCount": "10",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "_UysvCiS7ptcq7CDADcrj8ZHzUI",
+        "id": "b_vgW-ZcaDI",
+        "snippet": {
+          "publishedAt": "2026-05-03T07:52:04Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "intense battle ➖ #ghostofyotei #gaming #ps5games #rdr2 #samuraigame #games #atsu #gameplay #gamer",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/b_vgW-ZcaDI/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/b_vgW-ZcaDI/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/b_vgW-ZcaDI/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/b_vgW-ZcaDI/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/b_vgW-ZcaDI/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "intense battle ➖ #ghostofyotei #gaming #ps5games #rdr2 #samuraigame #games #atsu #gameplay #gamer",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT45S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "627",
+          "likeCount": "10",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "czRZKbAieRrNA6UonHedbiyOxpM",
+        "id": "cPDFxeVkBY0",
+        "snippet": {
+          "publishedAt": "2026-04-28T04:06:31Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Atsu learn new skills ♥️/ new skill 🎍 / new journey🔍",
+          "description": "A new legend rises… ⚔️\nThe journey of Ghost of Yōtei begins from here!\nIn this gameplay, we step into a brand new path where the warrior unlocks powerful new skills and masters intense stick fighting techniques. From smooth combat moves to deadly precision strikes, this is just the beginning of an epic adventure.\n🔥 Watch as we:\nStart a new journey\nUnlock powerful combat skills\nExperience stick fight gameplay\nExplore a stunning open world\nPrepare for upcoming intense battles\nThis is only the start… many enemies, secrets, and challenges are waiting ahead.\n👉 Don’t forget to Like, Share & Subscribe for more epic gameplay!",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/cPDFxeVkBY0/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/cPDFxeVkBY0/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/cPDFxeVkBY0/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/cPDFxeVkBY0/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/cPDFxeVkBY0/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Atsu learn new skills ♥️/ new skill 🎍 / new journey🔍",
+            "description": "A new legend rises… ⚔️\nThe journey of Ghost of Yōtei begins from here!\nIn this gameplay, we step into a brand new path where the warrior unlocks powerful new skills and masters intense stick fighting techniques. From smooth combat moves to deadly precision strikes, this is just the beginning of an epic adventure.\n🔥 Watch as we:\nStart a new journey\nUnlock powerful combat skills\nExperience stick fight gameplay\nExplore a stunning open world\nPrepare for upcoming intense battles\nThis is only the start… many enemies, secrets, and challenges are waiting ahead.\n👉 Don’t forget to Like, Share & Subscribe for more epic gameplay!"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT19M26S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "16",
+          "likeCount": "1",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "2"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "-zh5PPy2okxhAzFqFC0YuCS4crs",
+        "id": "BY_JSzfFoEc",
+        "snippet": {
+          "publishedAt": "2026-04-25T20:11:20Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "ATSU fighting moves 🥵with real voice 😳#GhostOfYotei #Atsu #KabutoMushi #Gaming #Gameplay",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/BY_JSzfFoEc/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/BY_JSzfFoEc/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/BY_JSzfFoEc/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/BY_JSzfFoEc/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/BY_JSzfFoEc/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "ATSU fighting moves 🥵with real voice 😳#GhostOfYotei #Atsu #KabutoMushi #Gaming #Gameplay",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M1S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "20",
+          "likeCount": "3",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "wI3DVBWPP8fP2ZOI9dOjYRFmrTM",
+        "id": "qLPdFUrfk34",
+        "snippet": {
+          "publishedAt": "2026-04-20T13:29:51Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "You Won’t Believe This Rare Find🔥! Smiling Kabuto Mushi | Ghost of Yōtei 🥷",
+          "description": "🔥 Atsu Finds the Smiling Kabuto Mushi | Rare Moment in Ghost of Yōtei 🔥\nIn this episode of Ghost of Yōtei, Atsu discovers something truly unique — the Smiling Kabuto Mushi 🪲✨. This rare and symbolic moment adds a deeper layer to the journey, showing that even in a world filled with danger and battles, there are hidden moments of beauty and mystery waiting to be found.\nWatch as Atsu explores the environment, uncovers this special creature, and experiences a calm yet meaningful interaction that fans of the game won’t want to miss. This moment reflects the artistic storytelling and attention to detail that makes Ghost of Yōtei so immersive.\n🎮 What you'll see in this video:\nAtsu’s exploration and discovery\nThe rare Smiling Kabuto Mushi encounter\nStunning visuals and peaceful gameplay moment\nHidden details and symbolism\nIf you enjoy story-driven gameplay, hidden secrets, and relaxing moments in intense games, this clip is for you!\n👍 Like, 💬 Comment, and 🔔 Subscribe for more Ghost of Yōtei gameplay, secrets, and epic moments!",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/qLPdFUrfk34/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/qLPdFUrfk34/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/qLPdFUrfk34/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/qLPdFUrfk34/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/qLPdFUrfk34/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "You Won’t Believe This Rare Find🔥! Smiling Kabuto Mushi | Ghost of Yōtei 🥷",
+            "description": "🔥 Atsu Finds the Smiling Kabuto Mushi | Rare Moment in Ghost of Yōtei 🔥\nIn this episode of Ghost of Yōtei, Atsu discovers something truly unique — the Smiling Kabuto Mushi 🪲✨. This rare and symbolic moment adds a deeper layer to the journey, showing that even in a world filled with danger and battles, there are hidden moments of beauty and mystery waiting to be found.\nWatch as Atsu explores the environment, uncovers this special creature, and experiences a calm yet meaningful interaction that fans of the game won’t want to miss. This moment reflects the artistic storytelling and attention to detail that makes Ghost of Yōtei so immersive.\n🎮 What you'll see in this video:\nAtsu’s exploration and discovery\nThe rare Smiling Kabuto Mushi encounter\nStunning visuals and peaceful gameplay moment\nHidden details and symbolism\nIf you enjoy story-driven gameplay, hidden secrets, and relaxing moments in intense games, this clip is for you!\n👍 Like, 💬 Comment, and 🔔 Subscribe for more Ghost of Yōtei gameplay, secrets, and epic moments!"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT20M20S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "11",
+          "likeCount": "2",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "1"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "t-RadMgxcgBvCMA--9HbwBVhE1M",
+        "id": "qT1rp4tbt_Y",
+        "snippet": {
+          "publishedAt": "2026-04-13T09:10:56Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "atsu fight skills ♥️#GhostOfYotei#SamuraiGame#PS5Games#PCGaming#Gameplay#GamingReaction#NewGame",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/qT1rp4tbt_Y/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/qT1rp4tbt_Y/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/qT1rp4tbt_Y/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/qT1rp4tbt_Y/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/qT1rp4tbt_Y/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "atsu fight skills ♥️#GhostOfYotei#SamuraiGame#PS5Games#PCGaming#Gameplay#GamingReaction#NewGame",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M10S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": true,
+          "selfDeclaredMadeForKids": true
+        },
+        "statistics": {
+          "viewCount": "20",
+          "likeCount": "3",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "c0Twbqyk2Z3zjlKkMA0aYJob9vc",
+        "id": "nURmMocwG7E",
+        "snippet": {
+          "publishedAt": "2026-04-11T17:35:24Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Atsu going ⛰️ to search  🔍yotei 6 members👥/ intense battle  🔱⚔️",
+          "description": "Step into the world of Ghost of Yōtei where vengeance drives every step…\nIn this intense gameplay, Atsu begins her deadly journey to hunt down the remaining members of the Yōtei Six — the ruthless group responsible for destroying her family years ago. One by one, she follows clues, faces powerful enemies, and uncovers dark secrets hidden across the lands of Ezo.\nAfter defeating the first target, the real mission begins… tracking the rest of the Yōtei Six across a dangerous world filled with betrayal, samurai clans, and supernatural forces. Every encounter brings Atsu closer to revenge — but also closer to the truth behind the massacre. �\nGame8 +1\n⚔️ Explore a breathtaking open world\n⚔️ Hunt elite enemies in any order\n⚔️ Master deadly weapons and stealth combat\n⚔️ Experience a deep revenge story full of twists\nWill Atsu succeed in eliminating all six… or will the past consume her?\n🔥 This is just the beginning of the ultimate revenge saga.",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/nURmMocwG7E/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/nURmMocwG7E/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/nURmMocwG7E/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/nURmMocwG7E/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/nURmMocwG7E/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Atsu going ⛰️ to search  🔍yotei 6 members👥/ intense battle  🔱⚔️",
+            "description": "Step into the world of Ghost of Yōtei where vengeance drives every step…\nIn this intense gameplay, Atsu begins her deadly journey to hunt down the remaining members of the Yōtei Six — the ruthless group responsible for destroying her family years ago. One by one, she follows clues, faces powerful enemies, and uncovers dark secrets hidden across the lands of Ezo.\nAfter defeating the first target, the real mission begins… tracking the rest of the Yōtei Six across a dangerous world filled with betrayal, samurai clans, and supernatural forces. Every encounter brings Atsu closer to revenge — but also closer to the truth behind the massacre. �\nGame8 +1\n⚔️ Explore a breathtaking open world\n⚔️ Hunt elite enemies in any order\n⚔️ Master deadly weapons and stealth combat\n⚔️ Experience a deep revenge story full of twists\nWill Atsu succeed in eliminating all six… or will the past consume her?\n🔥 This is just the beginning of the ultimate revenge saga."
+          }
+        },
+        "contentDetails": {
+          "duration": "PT56M13S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "19",
+          "likeCount": "2",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "bzWVYGFhOEKX8flQBkCK4NGskDc",
+        "id": "2Zwg2qQ8Sqc",
+        "snippet": {
+          "publishedAt": "2026-04-05T18:00:35Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "part 2 full fight #GhostOfYotei#SamuraiGame#PS5Games#PCGaming#Gameplay#GamingReaction#NewGame",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/2Zwg2qQ8Sqc/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/2Zwg2qQ8Sqc/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/2Zwg2qQ8Sqc/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/2Zwg2qQ8Sqc/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/2Zwg2qQ8Sqc/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "part 2 full fight #GhostOfYotei#SamuraiGame#PS5Games#PCGaming#Gameplay#GamingReaction#NewGame",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT28S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "9",
+          "likeCount": "8",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "w3Cal47sY0h7J_gAyO9SLE6K4Cs",
+        "id": "BnknySZbFhY",
+        "snippet": {
+          "publishedAt": "2026-04-04T14:25:39Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "atsu epic fighting skills 🛡⚔️#GhostOfYotei#PS5Gaming#StealthGameplay#BossFight#GamingIndia#OpenWorld",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/BnknySZbFhY/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/BnknySZbFhY/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/BnknySZbFhY/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/BnknySZbFhY/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/BnknySZbFhY/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "atsu epic fighting skills 🛡⚔️#GhostOfYotei#PS5Gaming#StealthGameplay#BossFight#GamingIndia#OpenWorld",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M26S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "51",
+          "likeCount": "14",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "tnVbxYW0ga1zeyxzKjuhQ2mTuJs",
+        "id": "J7huzmVdFfQ",
+        "snippet": {
+          "publishedAt": "2026-04-03T10:17:47Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Atsu started her journey 🛡find rest of yotei 6 members 👤",
+          "description": "🔥 The Hunt Begins… 6 Enemies Remain! | Ghost of Yōtei Gameplay 🔥\nThe journey is far from over. In this intense episode of Ghost of Yōtei, we step deeper into the shadows as the mission becomes clear — track down and eliminate the remaining 6 members standing in our path. Each enemy is stronger, smarter, and more dangerous than the last.\nArmed with precision, stealth, and deadly combat skills, we explore new regions, uncover hidden clues, and prepare for brutal encounters that will test our strategy and reflexes. Every fight is not just a battle… it’s a step closer to uncovering the truth.\n⚔️ What to expect in this video:\nStrategic enemy tracking & hunting mechanics\nIntense sword combat and stealth gameplay\nExploration of new areas and hidden secrets\nBuild-up to epic boss-level encounters\nWill we defeat all 6 and complete the mission… or fall trying? Watch till the end to find out!\n🎮 Game: Ghost of Yōtei\n📌 Platform: PS5\n👍 Don’t forget to Like, Comment & Subscribe for more epic gameplay!",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/J7huzmVdFfQ/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/J7huzmVdFfQ/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/J7huzmVdFfQ/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/J7huzmVdFfQ/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/J7huzmVdFfQ/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Atsu started her journey 🛡find rest of yotei 6 members 👤",
+            "description": "🔥 The Hunt Begins… 6 Enemies Remain! | Ghost of Yōtei Gameplay 🔥\nThe journey is far from over. In this intense episode of Ghost of Yōtei, we step deeper into the shadows as the mission becomes clear — track down and eliminate the remaining 6 members standing in our path. Each enemy is stronger, smarter, and more dangerous than the last.\nArmed with precision, stealth, and deadly combat skills, we explore new regions, uncover hidden clues, and prepare for brutal encounters that will test our strategy and reflexes. Every fight is not just a battle… it’s a step closer to uncovering the truth.\n⚔️ What to expect in this video:\nStrategic enemy tracking & hunting mechanics\nIntense sword combat and stealth gameplay\nExploration of new areas and hidden secrets\nBuild-up to epic boss-level encounters\nWill we defeat all 6 and complete the mission… or fall trying? Watch till the end to find out!\n🎮 Game: Ghost of Yōtei\n📌 Platform: PS5\n👍 Don’t forget to Like, Comment & Subscribe for more epic gameplay!"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT17M21S",
+          "dimension": "2d",
+          "definition": "sd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "13",
+          "likeCount": "5",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "AeW2DTzCy9PPXIFdsTAsondtuw4",
+        "id": "PIPUxrpMceY",
+        "snippet": {
+          "publishedAt": "2026-03-24T03:59:37Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "True story 😱Yotei childhood ♥️ best music ever 💗#ghostofyotei #ps5games ",
+          "description": "Step into the intense world of Ghost of Yōtei as we witness one of the most powerful opening moments — Atsu’s brutal fight against The Snake.\nThis cinematic boss battle sets the tone for Atsu’s revenge journey against the deadly Yōtei Six. The Snake, a ruthless and sadistic warrior, was one of the men responsible for destroying Atsu’s life. Fueled by rage and pain, Atsu confronts him in a fierce duel filled with raw emotion and deadly sword combat.\nThe fight is not just about skill — it’s about survival. Both warriors strike each other in a brutal exchange, but even after being wounded, Atsu rises again, marking the birth of a terrifying legend… the Onryō (vengeful ghost). �\nDaze Puzzle Games Hub +1\n🔥 Highlights of this battle:\nIntense katana combat and cinematic storytelling\nFirst boss fight introducing core mechanics\nEmotional revenge-driven narrative\nThe moment Atsu becomes unstoppable\nAfter defeating The Snake, Atsu begins her relentless hunt, crossing his name off her list with his own blood — a symbol of vengeance that drives the entire story forward. �\nGame8\n🎮 If you love samurai action, storytelling, and epic boss fights, this is just the beginning!\n👉 Like, Share & Subscribe for more gameplay, boss fights, and story breakdowns from Ghost of Yōtei.",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/PIPUxrpMceY/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/PIPUxrpMceY/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/PIPUxrpMceY/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/PIPUxrpMceY/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/PIPUxrpMceY/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "True story 😱Yotei childhood ♥️ best music ever 💗#ghostofyotei #ps5games ",
+            "description": "Step into the intense world of Ghost of Yōtei as we witness one of the most powerful opening moments — Atsu’s brutal fight against The Snake.\nThis cinematic boss battle sets the tone for Atsu’s revenge journey against the deadly Yōtei Six. The Snake, a ruthless and sadistic warrior, was one of the men responsible for destroying Atsu’s life. Fueled by rage and pain, Atsu confronts him in a fierce duel filled with raw emotion and deadly sword combat.\nThe fight is not just about skill — it’s about survival. Both warriors strike each other in a brutal exchange, but even after being wounded, Atsu rises again, marking the birth of a terrifying legend… the Onryō (vengeful ghost). �\nDaze Puzzle Games Hub +1\n🔥 Highlights of this battle:\nIntense katana combat and cinematic storytelling\nFirst boss fight introducing core mechanics\nEmotional revenge-driven narrative\nThe moment Atsu becomes unstoppable\nAfter defeating The Snake, Atsu begins her relentless hunt, crossing his name off her list with his own blood — a symbol of vengeance that drives the entire story forward. �\nGame8\n🎮 If you love samurai action, storytelling, and epic boss fights, this is just the beginning!\n👉 Like, Share & Subscribe for more gameplay, boss fights, and story breakdowns from Ghost of Yōtei."
+          }
+        },
+        "contentDetails": {
+          "duration": "PT20M45S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "33",
+          "likeCount": "9",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "jCHaovNk2BRU8_MI3C0h_Okszrc",
+        "id": "SejSYQ4mNMc",
+        "snippet": {
+          "publishedAt": "2026-03-23T13:53:47Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Atsu VS The SNAKE 🐍 #ghostofyotei #ps5games #samuraigame #gaming #atsu #gameplay #newgame",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/SejSYQ4mNMc/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/SejSYQ4mNMc/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/SejSYQ4mNMc/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/SejSYQ4mNMc/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/SejSYQ4mNMc/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Atsu VS The SNAKE 🐍 #ghostofyotei #ps5games #samuraigame #gaming #atsu #gameplay #newgame",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "449",
+          "likeCount": "16",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "2"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "fTLhc2fO28aredzn2m4ByRgcMFU",
+        "id": "PghRnoEREO4",
+        "snippet": {
+          "publishedAt": "2026-03-23T07:16:51Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260113002954",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/PghRnoEREO4/default.jpg?sqp=CIj78dUG&rs=AOn4CLBoev5fMOJcGqFzwaGvhSaqn2CL8Q",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/PghRnoEREO4/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBv_r4ySuO66FgFNdyAHrzQKNbdhQ",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/PghRnoEREO4/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDB6PMQVvpvVjtslsLp1OUemlZW9w",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/PghRnoEREO4/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDePNOxugKT9SnRazQ1IXeYzUcRmA",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/PghRnoEREO4/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAcPcYbRdcfymzoznplLhDHd99tiQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260113002954",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT59M54S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "weAHFxFnGPhPV1CXGjZfUuz_R7M",
+        "id": "PPR7x3l2-Oo",
+        "snippet": {
+          "publishedAt": "2026-03-23T07:02:46Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260113012655",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/PPR7x3l2-Oo/default.jpg?sqp=CIj78dUG&rs=AOn4CLALYwwHmJHnL0oqlf5Tv4Sk-F0D7Q",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/PPR7x3l2-Oo/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDg3dAhxAxtpkwD-YQGz6tMh-2lFA",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/PPR7x3l2-Oo/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCw974r9srVFCVhCahFEZQ_ieR2Zw",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/PPR7x3l2-Oo/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLA7fJtnCq42HGz_UCnWkzJ1ZNQpSQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/PPR7x3l2-Oo/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDvjnMRH014CroLL-DdWWutFDhavQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260113012655",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT56M41S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "6tD1gp4JaLtoSxC0hWosf_fDHek",
+        "id": "U1pHTCHFQFU",
+        "snippet": {
+          "publishedAt": "2026-03-23T06:47:25Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260113022230",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/U1pHTCHFQFU/default.jpg?sqp=CIj78dUG&rs=AOn4CLAkmp8i_wPef4WCxs-NjWQzt2Vksg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/U1pHTCHFQFU/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDuxqizyOUNNxQQYuw2ZAPmAsLK-g",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/U1pHTCHFQFU/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCGcETdrmH8CUwGGbVl9tff0qYJcA",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/U1pHTCHFQFU/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAZczKL1xjVYBdtTBz7EftgKX8CSQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/U1pHTCHFQFU/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLALrDCUQWKyq2412s1SSxAkBEP3EA",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260113022230",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT55M31S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "gyq-z8S_f2ATagt6pF8NaFqikuY",
+        "id": "xr2r2L_B6io",
+        "snippet": {
+          "publishedAt": "2026-03-23T06:33:20Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260128232441",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/xr2r2L_B6io/default.jpg?sqp=CIj78dUG&rs=AOn4CLDto5bp2Ntb0QC6X7toXzgNmygb7w",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/xr2r2L_B6io/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCclZwaAuTmmbJOn-7_sbXn654eTA",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/xr2r2L_B6io/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCWeEgEAhcm6vSRRYKCr5UuHj0a_A",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/xr2r2L_B6io/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAsiIV_hRmwK19aFshdxKUtF9tqow",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/xr2r2L_B6io/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDOqIcK--8oXFlKP0yXg9M42f51fg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei_20260128232441",
+            "description": "#GhostOfYotei"
+          },
+          "defaultAudioLanguage": "en"
+        },
+        "contentDetails": {
+          "duration": "PT8M20S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "3",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "QYHsPYcvJFd_5428yFrKQeWFmOA",
+        "id": "Pz93Vg1czYc",
+        "snippet": {
+          "publishedAt": "2026-03-23T06:31:25Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260128231619",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/Pz93Vg1czYc/default.jpg?sqp=CIj78dUG&rs=AOn4CLDffnIaw4FDYm33hWbIDM1OEVC26w",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/Pz93Vg1czYc/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDZXaNiM3Y5Qax5MRsA612czyx07A",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/Pz93Vg1czYc/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDPOkyFHOfphBk0agbbub5xh6_EwA",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/Pz93Vg1czYc/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAFd4pDemNlEokxBopVPvhORMwQaw",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/Pz93Vg1czYc/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCTNIQ5drnuy-zHCxcjZ8Nk_SPr8A",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260128231619",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT56M1S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "xfMVw9X7cS4Cj8KNB6kSWkNJvkA",
+        "id": "WTjqNpuumtY",
+        "snippet": {
+          "publishedAt": "2026-03-23T06:02:09Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260207000557",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/WTjqNpuumtY/default.jpg?sqp=CIj78dUG&rs=AOn4CLB67GKU1WgnU_3xtaEHAxCCSgtc8w",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/WTjqNpuumtY/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDVwjeA_x7mypAqHfZFKZhl2bKwpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/WTjqNpuumtY/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBpjlLHOac64c7JQTQi3WKDfMhRLQ",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/WTjqNpuumtY/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLBG1VegjBZwebk5tJeT4RaoNHkxVw",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/WTjqNpuumtY/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBz2p_kKU0L4IYVCXBk99ROy1JfUQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260207000557",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT2M24S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "rZU0urOnVQdwNso5fZLzBM4r7ao",
+        "id": "oAkHAP-B6Tw",
+        "snippet": {
+          "publishedAt": "2026-03-23T06:01:58Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206235000",
+          "description": "Ghost of Yōtei\nThe Onryō Rests (GOLD)\nFind a future beyond the hunt. #PlayStationTrophy",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/oAkHAP-B6Tw/default.jpg?sqp=CIj78dUG&rs=AOn4CLALV4Z2QENCCja7sM3zGa_CXjbSxg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/oAkHAP-B6Tw/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAy3_dip7R18HekJ2HjfS8IEmH1-g",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/oAkHAP-B6Tw/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLD4VexLy83Xz1V4Qj1MHo91NZkdyA",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/oAkHAP-B6Tw/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLC5JXF8HxjdmagnFVV7ge0lmMqWvg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/oAkHAP-B6Tw/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLARz4m1Ts8WerGhhtAEjp5SNy-Uxg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206235000",
+            "description": "Ghost of Yōtei\nThe Onryō Rests (GOLD)\nFind a future beyond the hunt. #PlayStationTrophy"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "1",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "B_Dxd-iajyAEQO_DjQtJ9YUPwqs",
+        "id": "sp21wkt0jFk",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:59:08Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206234938",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/sp21wkt0jFk/default.jpg?sqp=CIj78dUG&rs=AOn4CLBvrIXGY3gW5t0nJK8B6TBx7Ob1vg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/sp21wkt0jFk/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLA-Vxn9gsDbZnEnqFBYLyb-HhB5WA",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/sp21wkt0jFk/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLC47JiLaO0qmPgCpSL_kWjZXcGn6w",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/sp21wkt0jFk/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDLgawWoCURrB8Ox_KlVgKj4RKkMQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/sp21wkt0jFk/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAgAPzaA_mwDDggCvxS14-OYEK_VQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206234938",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT10M44S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "LrEMh3j5y2RpUs4DQ2vNEy6hLtE",
+        "id": "X_vMcTnDkdw",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:41:44Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206233850",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/X_vMcTnDkdw/default.jpg?sqp=CIj78dUG&rs=AOn4CLAIvypeWHIjXhHTLVPTCKDfogKVjQ",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/X_vMcTnDkdw/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBQpC7imNKKcE3pqUlZHlyMx1guIw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/X_vMcTnDkdw/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAJYbHkpb3UWLkdOPJUdWX2m7g8TA",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/X_vMcTnDkdw/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLBCXrNcTo3k6PJwM-YyiBl46qC7uQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/X_vMcTnDkdw/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCLQNO9kSszBnVJgJCClBrxYp4SVQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206233850",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT55M7S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "qC2Z9Qb8-knft5HJrZyrbjzf6zY",
+        "id": "qZV7JeUPmVE",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:35:38Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206223829",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/qZV7JeUPmVE/default.jpg?sqp=CIj78dUG&rs=AOn4CLBZiSAlbMKDOLkjmdX7bGJ8EJSmlQ",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/qZV7JeUPmVE/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCeZLc4lXvLQuB8pGbkbvBQt7Lh6g",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/qZV7JeUPmVE/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBRVT0pJzOfy8qxJzY4GcyTsIREfA",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/qZV7JeUPmVE/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDDeUymuvVi3Yd8d3L5eK4mwOmfgA",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/qZV7JeUPmVE/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCGWF6oAVxUF4jxyz7xXnuRX9-NYg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206223829",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15M35S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "o9_cR1UXKDYjQliR6iArbnQ7JA0",
+        "id": "vHRWVbEOt9M",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:24:39Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206220050",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/vHRWVbEOt9M/default.jpg?sqp=CIj78dUG&rs=AOn4CLCqv4lMq3LkPonPfL7Z7Oc3TXwbPg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/vHRWVbEOt9M/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAMPv6k4fRmkeu2meS9Dyfjktkk9A",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/vHRWVbEOt9M/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBVWxRYu2664OFLHAVmwZN11wIazg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/vHRWVbEOt9M/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAZI-4Wy90Iqr5Heoujvmskd2_LgA",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/vHRWVbEOt9M/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLA6jwyIxLUkD_XDxdAhXyzbhiqE6w",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206220050",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT28M24S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "PeC9mVlKFLALiBDn8n1yDC5s2Ho",
+        "id": "sezK-eOZZ2g",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:22:03Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260201201807",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/sezK-eOZZ2g/default.jpg?sqp=CIj78dUG&rs=AOn4CLAVcMl6axeijQmS0EM2IAF0QhLubQ",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/sezK-eOZZ2g/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDhBKKlWUAV6jAQyrScy6H-AmRLug",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/sezK-eOZZ2g/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLB2epZPHOUai8-w9JMB6y6FBwUG2A",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/sezK-eOZZ2g/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLBLRdnQ087AqSlMMzAe0tbyFwB8Hg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/sezK-eOZZ2g/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCGk71w6YQ2IKJrXn2Us3SCPFn54g",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei_20260201201807",
+            "description": "#GhostOfYotei"
+          },
+          "defaultAudioLanguage": "en"
+        },
+        "contentDetails": {
+          "duration": "PT10M",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "VdyFa0mFmUuMJb_h-t_-mnan-cI",
+        "id": "DhlNJJADIwc",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:20:21Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206212449",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/DhlNJJADIwc/default.jpg?sqp=CIj78dUG&rs=AOn4CLA5pfKdZrPctMUyngZa6XdcP7Mchw",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/DhlNJJADIwc/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLD0sqn1N1HOR3trZ4UJSHNPp3cRQA",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/DhlNJJADIwc/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLB2u2ORlXGgBAJQWg1rhon5Je8TAw",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/DhlNJJADIwc/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLA1fIZ-iLo60wDl6SSOnLKn8ugr7w",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/DhlNJJADIwc/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCWFZTiLMNz0pN773zyQlfhYFbLYw",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206212449",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT11M51S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "CVWmi-PWfzirGKk_d26TKs-0n9M",
+        "id": "S5zkTn4fw60",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:20:10Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260206212355",
+          "description": "Ghost of Yōtei\nUnrivaled (BRONZE)\nDefeat Takezo the Unrivaled on the peak of Mount Yōtei. #PlayStationTrophy",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/S5zkTn4fw60/default.jpg?sqp=CIj78dUG&rs=AOn4CLC0ja5aBZ0CICGZhASwj7PJGzUPDQ",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/S5zkTn4fw60/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDlsn-5kRoAiA77tAygj6g7t78CSw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/S5zkTn4fw60/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBtEFbDnkutct_JlrC-uLKfMNQLdQ",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/S5zkTn4fw60/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDgmEhUnt_w0nsKqu6xRHe6E2mFJw",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/S5zkTn4fw60/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDmoxf9SdbaUS7ZGRYAg7egRQyRUg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260206212355",
+            "description": "Ghost of Yōtei\nUnrivaled (BRONZE)\nDefeat Takezo the Unrivaled on the peak of Mount Yōtei. #PlayStationTrophy"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "REZSvOAWjc-Up6-Ig5l3A56lJNw",
+        "id": "Iq74JD3XQhY",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:10:13Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260129232955",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/Iq74JD3XQhY/default.jpg?sqp=CIj78dUG&rs=AOn4CLD43w6CKort9iSRChjRuJZz-otLPQ",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/Iq74JD3XQhY/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBh1xEvPDZlUE-QaYrgwxAv7k6VuQ",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/Iq74JD3XQhY/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCjoBmDbhntY6dbBbNygxWjp0XZmg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/Iq74JD3XQhY/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLBUIpMrEI7SJTdb9TdnZksOwkBoGQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/Iq74JD3XQhY/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAjgVOuA0PWSeAnF2vYgWn3iZRj6w",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260129232955",
+            "description": "#GhostOfYotei"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT23M8S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "Z_lXdrRPK9ocTduQ5hj7esWylYs",
+        "id": "UlOIq-3YVKs",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:10:01Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260129224223",
+          "description": "Ghost of Yōtei\nFor the Living (SILVER)\nRid Ezo of all Yōtei Six Camps. #PlayStationTrophy",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/UlOIq-3YVKs/default.jpg?sqp=CIj78dUG&rs=AOn4CLDX7U5WX6ImkWbKytgmAKhGAjjbQA",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/UlOIq-3YVKs/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCp1Xut92CVbbdLwTUT9Z6JatDDSw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/UlOIq-3YVKs/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLByo8hOyCQziIVqdwlCJHDdZ1V23A",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/UlOIq-3YVKs/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAJhxlUkGMhhUKWMT8H97SGT7e0mQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/UlOIq-3YVKs/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLC0BcfD5QDAqlOgyefYVHB62VSIPg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260129224223",
+            "description": "Ghost of Yōtei\nFor the Living (SILVER)\nRid Ezo of all Yōtei Six Camps. #PlayStationTrophy"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "LRh1gjDj1AJGpxXDyzROambZ_7c",
+        "id": "_SEQP4-kUZA",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:09:46Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260129223447",
+          "description": "Ghost of Yōtei\nFrom the Hip (BRONZE)\nPerform a Pistol Parry during a Standoff. #PlayStationTrophy",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/_SEQP4-kUZA/default.jpg?sqp=CIj78dUG&rs=AOn4CLBuZV70_KrbOcrp2HFMe8CvjwGNbw",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/_SEQP4-kUZA/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLB1cDKz0nZRYThSMZDMtLhAzg4V9g",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/_SEQP4-kUZA/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLB2jJDrMObts0_kHs_9xbvVHNBYBg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/_SEQP4-kUZA/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDgPkvL-Shf_k_e_AhyIu2LPHmeIg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/_SEQP4-kUZA/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAzofaZPIYbN4o_b7ydQyeJclxvAA",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260129223447",
+            "description": "Ghost of Yōtei\nFrom the Hip (BRONZE)\nPerform a Pistol Parry during a Standoff. #PlayStationTrophy"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "z_Pa9EYNJuOamaLESnJApyzfIQo",
+        "id": "VkBRPnRlxQ0",
+        "snippet": {
+          "publishedAt": "2026-03-23T05:09:33Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260128233952",
+          "description": "Ghost of Yōtei\nWolves of Ezo (BRONZE)\nComplete all the Wolf Dens. #PlayStationTrophy",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/VkBRPnRlxQ0/default.jpg?sqp=CIj78dUG&rs=AOn4CLANrP4bO1NaU-h0iuvCSPqGE5mqtA",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/VkBRPnRlxQ0/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLC-SHlR3JY5kk40b51bqEb_W-QKmg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/VkBRPnRlxQ0/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCFM8sBk2ZVyEAWcg_qyQj2LD6peQ",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/VkBRPnRlxQ0/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAq--35xH6lws_7DspXfuaua4n3Tw",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/VkBRPnRlxQ0/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLAVVu7gdU-l76ICjoGiMJdV_ciLHQ",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "localized": {
+            "title": "Ghost of Yōtei_20260128233952",
+            "description": "Ghost of Yōtei\nWolves of Ezo (BRONZE)\nComplete all the Wolf Dens. #PlayStationTrophy"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT15S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "EAaSSBA5WN41PZUdd1GQh58tp6g",
+        "id": "jGiDmVm96MU",
+        "snippet": {
+          "publishedAt": "2026-03-20T16:14:33Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "First Blood — Atsu vs The Snake | Ghost of Yōtei #ghostofyotei #ps5games #gaming #samuraigame #games",
+          "description": "Sixteen years of waiting. One drunk warlord in a backwater village. Atsu finally crosses the first name off her sash — but The Snake doesn't go down without a dirty fight. 🐍⚔️\nGhost of Yōtei | Prologue Boss Fight | PS5\n#GhostOfYotei #PS5 #GhostOfYoteiShorts #Atsu #TheSnake #SuckerPunch",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/jGiDmVm96MU/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/jGiDmVm96MU/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/jGiDmVm96MU/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/jGiDmVm96MU/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/jGiDmVm96MU/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "#GhostOfYotei",
+            "#SamuraiGame",
+            "GhostOfYotei",
+            "#PS5Games",
+            "#Gameplay"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "First Blood — Atsu vs The Snake | Ghost of Yōtei #ghostofyotei #ps5games #gaming #samuraigame #games",
+            "description": "Sixteen years of waiting. One drunk warlord in a backwater village. Atsu finally crosses the first name off her sash — but The Snake doesn't go down without a dirty fight. 🐍⚔️\nGhost of Yōtei | Prologue Boss Fight | PS5\n#GhostOfYotei #PS5 #GhostOfYoteiShorts #Atsu #TheSnake #SuckerPunch"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT51S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "125",
+          "likeCount": "11",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "-pOe762oY074qcbPP8N10clvawc",
+        "id": "CRIfuXNsziQ",
+        "snippet": {
+          "publishedAt": "2026-03-19T05:12:01Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_P2 uploaded",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/CRIfuXNsziQ/default.jpg?sqp=CIj78dUG&rs=AOn4CLBDUt3SYEzKYj6JLji6G5XScl06Yw",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/CRIfuXNsziQ/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCJHDn-D7z6fWVD1A1ABa0INXH2cw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/CRIfuXNsziQ/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCkENF8M4AP2ZtCtJjaGXESOwueyQ",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/CRIfuXNsziQ/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLAJ6re6aM1WY7u6me6-WqJIspvWnA",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/CRIfuXNsziQ/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDcrN-l98JGi-BuS41NlPx48XgdsA",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei_P2 uploaded",
+            "description": "#GhostOfYotei"
+          },
+          "defaultAudioLanguage": "en"
+        },
+        "contentDetails": {
+          "duration": "PT45S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "3",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "FCtaRyg6xs2a3HZYaiGtUIbiwnc",
+        "id": "PYW_IA3g5Hc",
+        "snippet": {
+          "publishedAt": "2026-03-18T15:16:51Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "First sword fight of Atsu 🛡⚔️ #ghostofyotei #gaming #ps5games #games #samuraigame #gamer",
+          "description": "Under the gaze of Mount Yotei, a new story begins. ❄️ Atsu’s first stand against the 3 Ronin's shows just how different—and deadly—this journey will be. 300 years after Jin Sakai, the spirit of the Ghost remains.\n#GhostOfYotei #GamingVisuals #CinematicGaming #Atsu #PlayStation #SamuraiGame #GhostOfTsushima #GamingCommunity",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/PYW_IA3g5Hc/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/PYW_IA3g5Hc/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/PYW_IA3g5Hc/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/PYW_IA3g5Hc/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/PYW_IA3g5Hc/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "#GhostOfYotei",
+            "#SamuraiGame",
+            "GhostOfYotei",
+            "#PS5Games",
+            "#Gameplay"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "First sword fight of Atsu 🛡⚔️ #ghostofyotei #gaming #ps5games #games #samuraigame #gamer",
+            "description": "Under the gaze of Mount Yotei, a new story begins. ❄️ Atsu’s first stand against the 3 Ronin's shows just how different—and deadly—this journey will be. 300 years after Jin Sakai, the spirit of the Ghost remains.\n#GhostOfYotei #GamingVisuals #CinematicGaming #Atsu #PlayStation #SamuraiGame #GhostOfTsushima #GamingCommunity"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT52S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "831",
+          "likeCount": "24",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "S4ErcmX7AkJvnrtZeIcVhjj_HAA",
+        "id": "fGAZeaNk5JY",
+        "snippet": {
+          "publishedAt": "2026-03-17T18:55:50Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "ATSU vs THE SNAKE / IMPOSSIBLE TO WIN / LAST MINUTE FIGHT  ⚔️ 🛡 #GhostOfYotei#SamuraiGame#PS5Games",
+          "description": "Step into the intense world of Ghost of Yōtei as we witness one of the most powerful opening moments — Atsu’s brutal fight against The Snake.\nThis cinematic boss battle sets the tone for Atsu’s revenge journey against the deadly Yōtei Six. The Snake, a ruthless and sadistic warrior, was one of the men responsible for destroying Atsu’s life. Fueled by rage and pain, Atsu confronts him in a fierce duel filled with raw emotion and deadly sword combat.\nThe fight is not just about skill — it’s about survival. Both warriors strike each other in a brutal exchange, but even after being wounded, Atsu rises again, marking the birth of a terrifying legend… the Onryō (vengeful ghost). �\nDaze Puzzle Games Hub +1\n🔥 Highlights of this battle:\nIntense katana combat and cinematic storytelling\nFirst boss fight introducing core mechanics\nEmotional revenge-driven narrative\nThe moment Atsu becomes unstoppable\nAfter defeating The Snake, Atsu begins her relentless hunt, crossing his name off her list with his own blood — a symbol of vengeance that drives the entire story forward. �\nGame8\n🎮 If you love samurai action, storytelling, and epic boss fights, this is just the beginning!\n👉 Like, Share & Subscribe for more gameplay, boss fights, and story breakdowns from Ghost of Yōtei.",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/fGAZeaNk5JY/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/fGAZeaNk5JY/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/fGAZeaNk5JY/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/fGAZeaNk5JY/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/fGAZeaNk5JY/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "ATSU vs THE SNAKE / IMPOSSIBLE TO WIN / LAST MINUTE FIGHT  ⚔️ 🛡 #GhostOfYotei#SamuraiGame#PS5Games",
+            "description": "Step into the intense world of Ghost of Yōtei as we witness one of the most powerful opening moments — Atsu’s brutal fight against The Snake.\nThis cinematic boss battle sets the tone for Atsu’s revenge journey against the deadly Yōtei Six. The Snake, a ruthless and sadistic warrior, was one of the men responsible for destroying Atsu’s life. Fueled by rage and pain, Atsu confronts him in a fierce duel filled with raw emotion and deadly sword combat.\nThe fight is not just about skill — it’s about survival. Both warriors strike each other in a brutal exchange, but even after being wounded, Atsu rises again, marking the birth of a terrifying legend… the Onryō (vengeful ghost). �\nDaze Puzzle Games Hub +1\n🔥 Highlights of this battle:\nIntense katana combat and cinematic storytelling\nFirst boss fight introducing core mechanics\nEmotional revenge-driven narrative\nThe moment Atsu becomes unstoppable\nAfter defeating The Snake, Atsu begins her relentless hunt, crossing his name off her list with his own blood — a symbol of vengeance that drives the entire story forward. �\nGame8\n🎮 If you love samurai action, storytelling, and epic boss fights, this is just the beginning!\n👉 Like, Share & Subscribe for more gameplay, boss fights, and story breakdowns from Ghost of Yōtei."
+          }
+        },
+        "contentDetails": {
+          "duration": "PT11M39S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "78",
+          "likeCount": "8",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "2"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "mnk2WcancCJiNSsCLIjihmYso1o",
+        "id": "us7GCz4DNUg",
+        "snippet": {
+          "publishedAt": "2026-03-15T19:40:35Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei Gameplay & First Reaction | New Samurai Game is CRAZY!😱🥶",
+          "description": "",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/us7GCz4DNUg/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/us7GCz4DNUg/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/us7GCz4DNUg/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/us7GCz4DNUg/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/us7GCz4DNUg/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei Gameplay & First Reaction | New Samurai Game is CRAZY!😱🥶",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "duration": "PT6M21S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "152",
+          "likeCount": "21",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "10"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "oJ1VK5dOncvrMdk1z-FhXvBTE4A",
+        "id": "-6ssy7KOr_Q",
+        "snippet": {
+          "publishedAt": "2026-02-06T17:49:46Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260128231619",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/-6ssy7KOr_Q/default.jpg?sqp=CIj78dUG&rs=AOn4CLCuiiZG8I2J08IJd-SoVWaRzx1gAw",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/-6ssy7KOr_Q/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCoYIDPNAnUZ60LMHY72-SbvsYepw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/-6ssy7KOr_Q/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLDeExNlo_pahlmKTVfdgLbyD0gG5Q",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/-6ssy7KOr_Q/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLDBvqpui1kU6zDYXPk3oY0TVRh3jQ",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/-6ssy7KOr_Q/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBn7YExU_zlflHKqu64j_QJr7zUrg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei_20260128231619",
+            "description": "#GhostOfYotei"
+          },
+          "defaultAudioLanguage": "en"
+        },
+        "contentDetails": {
+          "duration": "PT56M1S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": true
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "5",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "8P_0cPOas_OZuJB5pvl6aZLRFkw",
+        "id": "9ek2XJ3vVBI",
+        "snippet": {
+          "publishedAt": "2026-01-31T07:52:51Z",
+          "channelId": "UC1qf3Q2gM46rN0kt4a4lR2g",
+          "title": "Ghost of Yōtei_20260113022230",
+          "description": "#GhostOfYotei",
+          "thumbnails": {
+            "default": {
+              "url": "https://i9.ytimg.com/vi/9ek2XJ3vVBI/default.jpg?sqp=CIj78dUG&rs=AOn4CLA16J-GIpL_X1dbSZ2wiySjs1za4w",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i9.ytimg.com/vi/9ek2XJ3vVBI/mqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLCfdZxNpn2WXWcjWkCW9KwAlM_oMw",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i9.ytimg.com/vi/9ek2XJ3vVBI/hqdefault.jpg?sqp=CIj78dUG&rs=AOn4CLBGOlds3E5fOZDUF_X248J7RMtT7g",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i9.ytimg.com/vi/9ek2XJ3vVBI/sddefault.jpg?sqp=CIj78dUG&rs=AOn4CLB9-VDI_8Xl2uwevvZBJ1IxREUlUw",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i9.ytimg.com/vi/9ek2XJ3vVBI/maxresdefault.jpg?sqp=CIj78dUG&rs=AOn4CLADXslRB-DP3Tg7zCDrQsNLjdHK2A",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "HarshplaysXP ",
+          "tags": [
+            "Ghost of Yōtei",
+            "PS5Share"
+          ],
+          "categoryId": "20",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Ghost of Yōtei_20260113022230",
+            "description": "#GhostOfYotei"
+          },
+          "defaultAudioLanguage": "en"
+        },
+        "contentDetails": {
+          "duration": "PT55M31S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "private",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false
+        },
+        "statistics": {
+          "viewCount": "0",
+          "likeCount": "0",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      }
+    ],
+    "collection_note": "POC collector. Replace/extend with the existing youtube_data_api_all_fields.py service for the full exploration schema."
+  },
+  "youtube_analytics_api": {
+    "status": "success",
+    "report": {
+      "kind": "youtubeAnalytics#resultTable",
+      "columnHeaders": [
+        {
+          "name": "day",
+          "columnType": "DIMENSION",
+          "dataType": "STRING"
+        },
+        {
+          "name": "views",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        },
+        {
+          "name": "likes",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        },
+        {
+          "name": "comments",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        }
+      ],
+      "rows": [
+        [
+          "2026-08-29",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08-30",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08-31",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-01",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-02",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-03",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-04",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-05",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-06",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-07",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-08",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-09",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-10",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-11",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-12",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-13",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-14",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-15",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-16",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-17",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-18",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-19",
+          3,
+          0,
+          0
+        ],
+        [
+          "2026-09-20",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-21",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-22",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-23",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-24",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-25",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-26",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-27",
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

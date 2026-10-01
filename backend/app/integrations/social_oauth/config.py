@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from urllib.parse import urljoin
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
+
+
+def env(name: str, default: str | None = None) -> str | None:
+    value = os.getenv(name)
+    if value is None or value == "":
+        return default
+    return value
+
+
+def required_env(name: str) -> str:
+    value = env(name)
+    if not value:
+        raise RuntimeError(f"{name} is not configured")
+    return value
+
+
+YOUTUBE_API_KEY = env("YOUTUBE_API_KEY")
+YOUTUBE_CLIENT_SECRET_FILE = Path(
+    env(
+        "YOUTUBE_CLIENT_SECRET_FILE",
+        "backend/app/integrations/youtube/oauth/client_secret_web.json",
+    )
+)
+if not YOUTUBE_CLIENT_SECRET_FILE.is_absolute():
+    YOUTUBE_CLIENT_SECRET_FILE = PROJECT_ROOT / YOUTUBE_CLIENT_SECRET_FILE
+
+YOUTUBE_OAUTH_REDIRECT_URI = env("YOUTUBE_OAUTH_REDIRECT_URI")
+YOUTUBE_OAUTH_SCOPES = [
+    item.strip()
+    for item in env(
+        "YOUTUBE_OAUTH_SCOPES",
+        "https://www.googleapis.com/auth/youtube.readonly,"
+        "https://www.googleapis.com/auth/yt-analytics.readonly",
+    ).split(",")
+    if item.strip()
+]
+
+INSTAGRAM_APP_ID = env("INSTAGRAM_APP_ID")
+INSTAGRAM_APP_SECRET = env("INSTAGRAM_APP_SECRET")
+INSTAGRAM_OAUTH_REDIRECT_URI = env("INSTAGRAM_OAUTH_REDIRECT_URI")
+INSTAGRAM_API_VERSION = env("INSTAGRAM_API_VERSION", "vXX.X")
+INSTAGRAM_OAUTH_SCOPES = [
+    item.strip()
+    for item in env(
+        "INSTAGRAM_OAUTH_SCOPES",
+        "instagram_business_basic",
+    ).split(",")
+    if item.strip()
+]
+
+INSTAGRAM_AUTHORIZE_URL = "https://www.instagram.com/oauth/authorize"
+INSTAGRAM_TOKEN_URL = "https://api.instagram.com/oauth/access_token"
+INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com"
+
+BLUESKY_PUBLIC_API = env(
+    "BLUESKY_PUBLIC_API",
+    "https://public.api.bsky.app/xrpc",
+)
+
+STATE_TTL_SECONDS = int(env("SOCIAL_OAUTH_STATE_TTL_SECONDS", "600") or "600")
+
+RAW_SOCIAL_ROOT = PROJECT_ROOT / "data" / "raw" / "social_connections"
+YOUTUBE_RAW_DIR = RAW_SOCIAL_ROOT / "youtube" / "combined"
+INSTAGRAM_RAW_DIR = RAW_SOCIAL_ROOT / "instagram" / "combined"
+
+YOUTUBE_RAW_DIR.mkdir(parents=True, exist_ok=True)
+INSTAGRAM_RAW_DIR.mkdir(parents=True, exist_ok=True)

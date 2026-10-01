@@ -1,8 +1,9 @@
 from functools import lru_cache
 import json
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -22,7 +23,9 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me-in-development"
     jwt_algorithm: str = "HS256"
 
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    cors_origins: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["http://localhost:5173"]
+    )
 
     llm_provider: str | None = None
     llm_api_key: str | None = None
@@ -36,7 +39,7 @@ class Settings(BaseSettings):
     youtube_max_videos_per_creator: int = 20
     youtube_search_pages_per_query: int = 1
     youtube_request_delay_seconds: float = 0.1
-    youtube_search_queries: list[str] = Field(
+    youtube_search_queries: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "fitness India",
             "nutrition India",
