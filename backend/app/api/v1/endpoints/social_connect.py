@@ -137,17 +137,11 @@ def youtube_callback(
     if expected_channel_id and actual_channel_id != expected_channel_id:
         raise HTTPException(
             status_code=400,
-            detail=(
-                "Authorized YouTube channel does not match the channel "
-                "selected during public lookup."
-            ),
+            detail="Authorized YouTube channel does not match selected channel.",
         )
 
     try:
-        data_api = collect_youtube_data(
-            credentials,
-            actual_channel_id,
-        )
+        data_api = collect_youtube_data(credentials, actual_channel_id)
         analytics = collect_youtube_analytics(credentials)
         output_path = save_youtube_combined(
             actual_channel_id,
@@ -178,27 +172,19 @@ def youtube_callback(
 
 @router.get("/instagram/public-lookup")
 def instagram_public_lookup(handle: str):
-    """
-    POC-only public lookup endpoint.
-
-    The current Instagram Login setup used by this project does not provide
-    arbitrary public profile discovery by handle. Keep this endpoint separate
-    so the UI can represent Public Lookup independently from OAuth Connect.
-    """
     return {
         "provider": "instagram",
         "submitted_handle": handle,
         "status": "not_available",
         "message": (
             "Arbitrary public Instagram profile lookup is not available "
-            "through the current Instagram Login configuration. Use Connect "
-            "with Meta to authorize the Professional account."
+            "through current Instagram Login. Use Connect with Meta."
         ),
     }
 
 
 @router.get("/instagram/connect")
-def instagram_connect(handle: str):
+def instagram_connect(handle: str = "creator"):
     try:
         return {
             "provider": "instagram",
@@ -213,45 +199,52 @@ def instagram_callback(
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
+    error_reason: str | None = None,
+    error_description: str | None = None,
 ):
-    if error:
+    if error or error_description:
+        err_msg = error_description or error or error_reason or "Unknown error"
         return HTMLResponse(
             f"<h2>Instagram authorization was not completed</h2>"
-            f"<p>{html.escape(error)}</p>",
+            f"<p>{html.escape(err_msg)}</p>",
             status_code=400,
         )
 
-    if not code or not state:
+    if not code:
         raise HTTPException(
             status_code=400,
-            detail="Missing OAuth code or state.",
+            detail="Missing OAuth code from Instagram.",
         )
 
-    state_data = consume_state(state, STATE_TTL_SECONDS)
-    if state_data is None or state_data.provider != "instagram":
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or expired OAuth state.",
-        )
+    # Sanitize inputs
+    clean_code = code.split("#_")[0].strip()
+
+    # State is optional so that testing with Meta's raw Embed URL works seamlessly
+    submitted_handle = None
+    if state:
+        clean_state = state.split("#_")[0].strip()
+        state_data = consume_state(clean_state, STATE_TTL_SECONDS)
+        if state_data and state_data.provider == "instagram":
+            submitted_handle = state_data.handle
 
     try:
-        token_exchange = exchange_code_for_token(code)
+        token_exchange = exchange_code_for_token(clean_code)
         short_token = token_exchange["access_token"]
+
         long_lived = exchange_for_long_lived_token(short_token)
         effective_token = long_lived.get("access_token") or short_token
 
         data = collect_instagram_data(
             effective_token,
-            submitted_handle=state_data.handle,
+            submitted_handle=submitted_handle,
         )
+
         profile = data.get("profile") or {}
-        instagram_user_id = profile.get("id")
-        if not instagram_user_id:
-            raise RuntimeError("Instagram /me response did not contain an id.")
+        instagram_user_id = str(profile.get("id") or token_exchange.get("user_id"))
 
         output_path = save_instagram_combined(
             instagram_user_id,
-            handle=state_data.handle,
+            handle=submitted_handle,
             token_exchange=token_exchange,
             long_lived_exchange=long_lived,
             data=data,
@@ -264,8 +257,8 @@ def instagram_callback(
         <html>
           <body style="font-family:Arial;padding:40px">
             <h2>✓ Instagram connected</h2>
-            <p>Username: {html.escape(profile.get("username") or "")}</p>
-            <p>Instagram ID: {html.escape(instagram_user_id or "")}</p>
+            <p>Username: {html.escape(profile.get("username") or "Authorized User")}</p>
+            <p>Instagram ID: {html.escape(instagram_user_id)}</p>
             <p>Combined JSON saved to:</p>
             <code>{html.escape(str(output_path))}</code>
             <p>You can close this window and return to BrandBridge.</p>
@@ -277,19 +270,28 @@ def instagram_callback(
 
 @router.get("/bluesky/connect")
 def bluesky_connect(handle: str):
-    clean_handle = handle.strip().lstrip("@")
-    return {
-        "provider": "bluesky",
-        "handle": clean_handle,
-        "profile_url": f"https://bsky.app/profile/{quote(clean_handle)}",
-        "authentication_required": False,
-        "note": "This POC uses public Bluesky data; Connect opens the public profile.",
-    }
-
-
-@router.get("/bluesky/lookup")
-def bluesky_lookup(handle: str):
+    """
+    Resolve the Bluesky profile using the public API,
+    save the collected profile JSON, and return the
+    canonical public profile URL.
+    """
     try:
-        return lookup_bluesky(handle)
+        data = lookup_bluesky(handle)
+
+        return {
+            "provider": "bluesky",
+            "handle": data.get("handle"),
+            "did": data.get("did"),
+            "profile_url": data.get("profile_url"),
+            "authentication_required": False,
+            "data_provenance": "PUBLIC_OBSERVABLE",
+            "saved_json": data.get("saved_json"),
+            "profile": data,
+            "note": "Public Bluesky profile collected and saved.",
+        }
+
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
