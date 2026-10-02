@@ -5,6 +5,8 @@ from typing import Annotated
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
+from app.core.database_url import normalize_database_url
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -61,6 +63,11 @@ class Settings(BaseSettings):
 
     meta_app_id: str | None = None
     meta_app_secret: str | None = None
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def parse_database_url(cls, value: str) -> str:
+        return normalize_database_url(value)
 
     @field_validator("cors_origins", mode="before")
     @classmethod
