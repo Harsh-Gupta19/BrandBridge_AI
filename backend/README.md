@@ -53,6 +53,42 @@ Open:
 - `http://localhost:8000/api/v1/health`
 - `http://localhost:8000/docs`
 
+## Use Supabase Postgres
+
+The backend and Alembic both read `DATABASE_URL` from `backend/.env`, the root
+`.env`, or the shell environment. Supabase connection strings copied as
+`postgresql://...` or `postgres://...` are normalized to `postgresql+psycopg://...`
+automatically.
+
+1. Create a Supabase project.
+2. In Supabase SQL Editor, enable pgvector:
+
+```sql
+create extension if not exists vector;
+```
+
+3. Copy the Supabase database connection string into `backend/.env`:
+
+```env
+DATABASE_URL=postgresql+psycopg://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require
+```
+
+If the password contains special characters such as `@`, `/`, `#`, `%`, or `:`,
+URL-encode it first:
+
+```bash
+python tests/encrypt_pass.py
+```
+
+4. Apply all Alembic migrations from `backend/`:
+
+```bash
+alembic upgrade head
+alembic current
+```
+
+The expected current revision is `0009_wall`.
+
 ## Test and Lint
 
 From `backend/`:
