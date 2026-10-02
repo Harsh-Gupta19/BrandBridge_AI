@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "provider": "bluesky",
+    "collected_at": "2026-10-02T02:09:27.346395+00:00",
+    "source": "Bluesky Public API",
+    "api_endpoint": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile",
+    "authentication_required": false,
+    "requested_identifier": "mdsanghi.bsky.social"
+  },
+  "profile": {
+    "did": "did:plc:hg7vlykxec5aifkkiyokpicy",
+    "handle": "mdsanghi.bsky.social",
+    "displayName": "",
+    "avatar": "https://cdn.bsky.app/img/avatar/plain/did:plc:hg7vlykxec5aifkkiyokpicy/bafkreihkelcwwuce4vjcxc2qlzt27bep6efyjidpq6iltagkwgq4bdkujy",
+    "associated": {
+      "lists": 0,
+      "feedgens": 0,
+      "starterPacks": 0,
+      "labeler": false,
+      "activitySubscription": {
+        "allowSubscriptions": "followers"
+      }
+    },
+    "labels": [],
+    "createdAt": "2026-09-19T17:14:16.554Z",
+    "indexedAt": "2026-09-19T17:14:41.663Z",
+    "followersCount": 0,
+    "followsCount": 1,
+    "postsCount": 0
+  },
+  "profile_url": "https://bsky.app/profile/mdsanghi.bsky.social",
+  "data_provenance": "PUBLIC_OBSERVABLE"
+}
