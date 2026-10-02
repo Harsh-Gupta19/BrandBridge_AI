@@ -9,7 +9,15 @@ import re
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictBool, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictBool,
+    field_validator,
+    model_validator,
+)
 
 from app.models.enums import UserRole
 
@@ -21,10 +29,29 @@ _HAS_LETTER = re.compile(r"[A-Za-z]")
 _HAS_DIGIT = re.compile(r"\d")
 
 
+class CreatorRegistrationProfile(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    display_name: str = Field(min_length=1, max_length=255)
+    bio: str | None = Field(default=None, max_length=5000)
+    location: str | None = Field(default=None, max_length=120)
+
+
+class BrandRegistrationProfile(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    brand_name: str = Field(min_length=1, max_length=255)
+    industry: str | None = Field(default=None, max_length=120)
+    description: str | None = Field(default=None, max_length=5000)
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    role: UserRole = Field(description="The first role for the account. More can be added later.")
+    role: UserRole | None = Field(default=None, description="Legacy single-role registration.")
+    roles: list[UserRole] = Field(default_factory=list, max_length=2)
+    creator_profile: CreatorRegistrationProfile | None = None
+    brand_profile: BrandRegistrationProfile | None = None
     accepted_terms: StrictBool = Field(
         description="Must be true. The checkbox on the sign-up form maps to this.",
     )
@@ -44,10 +71,31 @@ class RegisterRequest(BaseModel):
 
     @field_validator("role")
     @classmethod
-    def role_is_self_selectable(cls, value: UserRole) -> UserRole:
-        if value not in SELF_SERVICE_ROLES:
+    def role_is_self_selectable(cls, value: UserRole | None) -> UserRole | None:
+        if value is not None and value not in SELF_SERVICE_ROLES:
             raise ValueError("Role must be CREATOR or BRAND")
         return value
+
+    @model_validator(mode="after")
+    def validate_profiles_and_roles(self) -> RegisterRequest:
+        legacy = self.role is not None
+        if legacy:
+            if self.roles:
+                raise ValueError("Provide roles or the legacy role, not both")
+            self.roles = [self.role]
+        if not self.roles or any(role not in SELF_SERVICE_ROLES for role in self.roles):
+            raise ValueError("Choose at least one role: CREATOR or BRAND")
+        if len(set(self.roles)) != len(self.roles):
+            raise ValueError("Roles must not contain duplicates")
+        for role, profile in (
+            (UserRole.CREATOR, self.creator_profile),
+            (UserRole.BRAND, self.brand_profile),
+        ):
+            if profile is not None and role not in self.roles:
+                raise ValueError(f"Profile details require the {role.value} role")
+            if not legacy and role in self.roles and profile is None:
+                raise ValueError(f"Profile details are required for {role.value}")
+        return self
 
     @field_validator("accepted_terms")
     @classmethod

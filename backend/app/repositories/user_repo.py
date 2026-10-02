@@ -11,9 +11,12 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.models.brand_profile import BrandProfile
+from app.models.creator_profile import CreatorProfile
 from app.models.enums import UserRole
 from app.models.user import User
 from app.models.user_role import UserRoleRow
+from app.schemas.auth import BrandRegistrationProfile, CreatorRegistrationProfile
 
 
 def normalize_email(email: str) -> str:
@@ -44,14 +47,26 @@ class UserRepository:
     def email_exists(self, email: str) -> bool:
         return self.get_by_email(email) is not None
 
-    def create(self, *, email: str, hashed_password: str, role: UserRole) -> User:
-        """Add a user with one activated role. Flushes; the caller commits."""
+    def create(
+        self,
+        *,
+        email: str,
+        hashed_password: str,
+        roles: list[UserRole],
+        creator_profile: CreatorRegistrationProfile | None = None,
+        brand_profile: BrandRegistrationProfile | None = None,
+    ) -> User:
+        """Add an account, selected roles and profiles in the caller's transaction."""
         user = User(
             email=normalize_email(email),
             hashed_password=hashed_password,
             is_active=True,
-            roles=[UserRoleRow(role=role)],
+            roles=[UserRoleRow(role=role) for role in roles],
         )
+        if creator_profile is not None:
+            user.creator_profile = CreatorProfile(**creator_profile.model_dump())
+        if brand_profile is not None:
+            user.brand_profile = BrandProfile(**brand_profile.model_dump())
         self._db.add(user)
         self._db.flush()  # populate generated ids without committing
         return user

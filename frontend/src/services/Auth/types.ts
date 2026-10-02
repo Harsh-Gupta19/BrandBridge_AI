@@ -32,7 +32,9 @@ export type LoginRequest = {
 export type RegisterRequest = {
   email: string;
   password: string;
-  role: SelfServiceRole;
+  roles: SelfServiceRole[];
+  creator_profile?: { display_name: string; bio: string; location: string };
+  brand_profile?: { brand_name: string; industry: string; description: string };
   accepted_terms: boolean;
 };
 

@@ -1,8 +1,7 @@
 """Auth endpoint tests.
 
-Runs against an in-memory SQLite database, so no Postgres is needed. Only the
-``users`` and ``user_roles`` tables are created; the rest of the schema uses
-Postgres-only types and isn't needed here.
+Runs against an in-memory SQLite database, so no Postgres is needed.
+Auth and profile tables are created; JSONB compiles as JSON for SQLite.
 
     pytest tests/unit/test_auth.py
 """
@@ -14,7 +13,9 @@ from collections.abc import Iterator
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, update
+from sqlalchemy import create_engine, select, update
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -23,9 +24,16 @@ from app.api.deps import CurrentUser, require_role
 from app.api.v1.endpoints import auth as auth_endpoints
 from app.database.base import Base
 from app.database.session import get_db
+from app.models.brand_profile import BrandProfile
+from app.models.creator_profile import CreatorProfile
 from app.models.enums import UserRole
 from app.models.user import User
 from app.models.user_role import UserRoleRow
+
+
+@compiles(JSONB, "sqlite")
+def compile_jsonb_sqlite(_type, _compiler, **_kwargs):
+    return "JSON"
 
 
 @pytest.fixture()
@@ -35,7 +43,15 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    Base.metadata.create_all(engine, tables=[User.__table__, UserRoleRow.__table__])
+    Base.metadata.create_all(
+        engine,
+        tables=[
+            User.__table__,
+            UserRoleRow.__table__,
+            CreatorProfile.__table__,
+            BrandProfile.__table__,
+        ],
+    )
     yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
     engine.dispose()
 
@@ -212,3 +228,102 @@ def test_require_role_checks_role_membership(client: TestClient) -> None:
     as_brand = client.get("/api/v1/brand-only", headers=bearer(brand["access_token"]))
     assert as_creator.status_code == 403
     assert as_brand.status_code == 200
+
+
+MULTI_PROFILE = {
+    "email": "both@example.com",
+    "password": "millet2026",
+    "accepted_terms": True,
+    "roles": ["CREATOR", "BRAND"],
+    "creator_profile": {"display_name": "Priya", "bio": "Food creator", "location": "Mumbai"},
+    "brand_profile": {"brand_name": "Priya Studio", "industry": "Food", "description": "Recipes"},
+}
+
+
+def test_register_both_profiles(client: TestClient, session_factory: sessionmaker[Session]) -> None:
+    response = client.post("/api/v1/auth/register", json=MULTI_PROFILE)
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["user"]["roles"] == ["BRAND", "CREATOR"]
+    with session_factory() as db:
+        user = db.scalars(select(User)).one()
+        assert user.creator_profile.display_name == "Priya"
+        assert user.creator_profile.bio == "Food creator"
+        assert user.brand_profile.brand_name == "Priya Studio"
+        assert user.brand_profile.industry == "Food"
+        assert user.creator_profile.user_id == user.brand_profile.user_id == user.id
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": MULTI_PROFILE["email"],
+            "password": MULTI_PROFILE["password"],
+        },
+    )
+    assert login.json()["user"]["roles"] == ["BRAND", "CREATOR"]
+    refreshed = client.post(
+        "/api/v1/auth/refresh",
+        json={
+            "refresh_token": body["tokens"]["refresh_token"],
+        },
+    )
+    headers = bearer(refreshed.json()["access_token"])
+    assert client.get("/api/v1/auth/me", headers=headers).json()["roles"] == ["BRAND", "CREATOR"]
+    assert client.get("/api/v1/brand-only", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"roles": []},
+        {"roles": ["ADMIN"]},
+        {"roles": ["CREATOR", "ADMIN"]},
+        {"roles": ["CREATOR", "CREATOR"]},
+        {"roles": ["CREATOR"]},
+        {"role": "CREATOR"},
+        {"creator_profile": None},
+        {"brand_profile": None},
+        {"creator_profile": {"display_name": "   "}},
+        {"brand_profile": {"brand_name": "   "}},
+    ],
+)
+def test_invalid_multi_profile_creates_nothing(
+    client: TestClient,
+    session_factory: sessionmaker[Session],
+    overrides: dict,
+) -> None:
+    response = client.post("/api/v1/auth/register", json={**MULTI_PROFILE, **overrides})
+    assert response.status_code == 422
+    with session_factory() as db:
+        assert db.scalars(select(User)).all() == []
+        assert db.scalars(select(CreatorProfile)).all() == []
+        assert db.scalars(select(BrandProfile)).all() == []
+
+
+@pytest.mark.parametrize(
+    "role,profile,other_model",
+    [
+        ("CREATOR", "creator_profile", BrandProfile),
+        ("BRAND", "brand_profile", CreatorProfile),
+    ],
+)
+def test_register_single_profile(
+    client: TestClient,
+    session_factory: sessionmaker[Session],
+    role,
+    profile,
+    other_model,
+) -> None:
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": MULTI_PROFILE["email"],
+            "password": MULTI_PROFILE["password"],
+            "accepted_terms": True,
+            "roles": [role],
+            profile: MULTI_PROFILE[profile],
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["user"]["roles"] == [role]
+    with session_factory() as db:
+        assert db.scalars(select(other_model)).all() == []

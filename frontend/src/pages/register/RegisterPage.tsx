@@ -22,6 +22,7 @@ import {
   FieldLegend,
   FieldSet,
 } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { homePathFor } from "@/features/auth/homePath";
 import { useAuthStore } from "@/features/auth/authStore";
@@ -32,33 +33,71 @@ import { authService } from "@/services/Auth/authService";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 
 import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
-import styles from "./RegisterPage.module.scss";
 import { RoleOptions } from "./RoleOptions";
 import { PASSWORD_MIN_LENGTH, hasLetterAndNumber } from "./passwordStrength";
 
+import styles from "./RegisterPage.module.scss";
+
 function createRegisterSchema() {
   const roleRequired = trans("auth.validation.roleRequired");
-  return z.object({
-    role: z.enum(["creator", "brand"], {
-      required_error: roleRequired,
-      invalid_type_error: roleRequired,
-    }),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .min(1, trans("auth.validation.emailRequired"))
-      .email(trans("auth.validation.emailInvalid")),
-    password: z
-      .string()
-      .min(
-        PASSWORD_MIN_LENGTH,
-        trans("auth.validation.passwordTooShort", { min: PASSWORD_MIN_LENGTH }),
-      )
-      .max(128, trans("auth.validation.passwordTooLong"))
-      .refine(hasLetterAndNumber, trans("auth.validation.passwordNeedsLetterAndNumber")),
-    terms: z.boolean().refine(Boolean, trans("auth.validation.termsRequired")),
-  });
+  return z
+    .object({
+      roles: z.array(z.enum(["creator", "brand"])).min(1, roleRequired),
+      creatorName: z.string().trim(),
+      creatorBio: z.string().trim(),
+      creatorLocation: z.string().trim(),
+      brandName: z.string().trim(),
+      brandIndustry: z.string().trim(),
+      brandDescription: z.string().trim(),
+      email: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .min(1, trans("auth.validation.emailRequired"))
+        .email(trans("auth.validation.emailInvalid")),
+      password: z
+        .string()
+        .min(
+          PASSWORD_MIN_LENGTH,
+          trans("auth.validation.passwordTooShort", { min: PASSWORD_MIN_LENGTH }),
+        )
+        .max(128, trans("auth.validation.passwordTooLong"))
+        .refine(hasLetterAndNumber, trans("auth.validation.passwordNeedsLetterAndNumber")),
+      terms: z.boolean().refine(Boolean, trans("auth.validation.termsRequired")),
+    })
+    .superRefine((values, ctx) => {
+      const limits = [
+        ["creator", "creatorName", 255],
+        ["creator", "creatorBio", 5000],
+        ["creator", "creatorLocation", 120],
+        ["brand", "brandName", 255],
+        ["brand", "brandIndustry", 120],
+        ["brand", "brandDescription", 5000],
+      ] as const;
+      for (const [role, field, max] of limits) {
+        if (values.roles.includes(role) && values[field].length > max) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [field],
+            message: trans("auth.validation.profileTooLong"),
+          });
+        }
+      }
+      if (values.roles.includes("creator") && !values.creatorName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["creatorName"],
+          message: trans("auth.validation.creatorNameRequired"),
+        });
+      }
+      if (values.roles.includes("brand") && !values.brandName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["brandName"],
+          message: trans("auth.validation.brandNameRequired"),
+        });
+      }
+    });
 }
 
 type RegisterValues = z.infer<ReturnType<typeof createRegisterSchema>>;
@@ -72,15 +111,30 @@ export function RegisterPage() {
   const form = useForm<RegisterValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
-    defaultValues: { email: "", password: "", terms: false },
+    defaultValues: {
+      roles: [],
+      email: "",
+      password: "",
+      terms: false,
+      creatorName: "",
+      creatorBio: "",
+      creatorLocation: "",
+      brandName: "",
+      brandIndustry: "",
+      brandDescription: "",
+    },
   });
+
+  const selectedRoles = form.watch("roles");
 
   const register = useApi(authService.register, {
     onError: (error) => {
       const fields: Record<string, keyof RegisterValues> = {
         email: "email",
         password: "password",
-        role: "role",
+        roles: "roles",
+        creator_profile: "creatorName",
+        brand_profile: "brandName",
         accepted_terms: "terms",
       };
       if (error.status === 409) form.setError("email", { message: error.message });
@@ -92,9 +146,27 @@ export function RegisterPage() {
   });
 
   const onSubmit = form.handleSubmit(
-    async ({ role, email, password, terms }) => {
+    async ({ roles, email, password, terms, ...details }) => {
       const session = await register.execute({
-        role: role === "creator" ? "CREATOR" : "BRAND",
+        roles: roles.map((role) => (role === "creator" ? "CREATOR" : "BRAND")),
+        ...(roles.includes("creator")
+          ? {
+              creator_profile: {
+                display_name: details.creatorName,
+                bio: details.creatorBio,
+                location: details.creatorLocation,
+              },
+            }
+          : {}),
+        ...(roles.includes("brand")
+          ? {
+              brand_profile: {
+                brand_name: details.brandName,
+                industry: details.brandIndustry,
+                description: details.brandDescription,
+              },
+            }
+          : {}),
         email,
         password,
         accepted_terms: terms,
@@ -123,7 +195,7 @@ export function RegisterPage() {
             <FieldGroup className="gap-6">
               <Controller
                 control={form.control}
-                name="role"
+                name="roles"
                 render={({ field, fieldState }) => (
                   <FieldSet className="gap-2">
                     <FieldLegend variant="label" className="mb-1 text-sm font-semibold">
@@ -146,6 +218,76 @@ export function RegisterPage() {
                   </FieldSet>
                 )}
               />
+
+              {selectedRoles.includes("creator") ? (
+                <FieldSet className="gap-3">
+                  <FieldLegend variant="label">{trans("auth.register.creatorDetails")}</FieldLegend>
+                  {(["creatorName", "creatorBio", "creatorLocation"] as const).map((name) => (
+                    <Controller
+                      key={name}
+                      control={form.control}
+                      name={name}
+                      render={({ field, fieldState }) => (
+                        <Field className="gap-2">
+                          <FieldLabel htmlFor={`register-${name}`}>
+                            {trans(`auth.register.${name}`)}
+                          </FieldLabel>
+                          <Input
+                            id={`register-${name}`}
+                            name={field.name}
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            aria-invalid={fieldState.invalid}
+                            aria-describedby={
+                              fieldState.error ? `register-${name}-error` : undefined
+                            }
+                          />
+                          <FormError
+                            id={`register-${name}-error`}
+                            message={fieldState.error?.message}
+                          />
+                        </Field>
+                      )}
+                    />
+                  ))}
+                </FieldSet>
+              ) : null}
+
+              {selectedRoles.includes("brand") ? (
+                <FieldSet className="gap-3">
+                  <FieldLegend variant="label">{trans("auth.register.brandDetails")}</FieldLegend>
+                  {(["brandName", "brandIndustry", "brandDescription"] as const).map((name) => (
+                    <Controller
+                      key={name}
+                      control={form.control}
+                      name={name}
+                      render={({ field, fieldState }) => (
+                        <Field className="gap-2">
+                          <FieldLabel htmlFor={`register-${name}`}>
+                            {trans(`auth.register.${name}`)}
+                          </FieldLabel>
+                          <Input
+                            id={`register-${name}`}
+                            name={field.name}
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            aria-invalid={fieldState.invalid}
+                            aria-describedby={
+                              fieldState.error ? `register-${name}-error` : undefined
+                            }
+                          />
+                          <FormError
+                            id={`register-${name}-error`}
+                            message={fieldState.error?.message}
+                          />
+                        </Field>
+                      )}
+                    />
+                  ))}
+                </FieldSet>
+              ) : null}
 
               <Controller
                 control={form.control}
