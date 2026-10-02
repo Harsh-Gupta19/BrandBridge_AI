@@ -18,3 +18,10 @@ api_router.include_router(brands.router)
 api_router.include_router(campaigns.router)
 api_router.include_router(proposals.router)
 api_router.include_router(recommendations.router)
+from app.integrations.social_oauth.router import router as social_oauth_router
+
+api_router.include_router(
+    social_oauth_router,
+    prefix="/integrations",
+    tags=["social-oauth"],
+)

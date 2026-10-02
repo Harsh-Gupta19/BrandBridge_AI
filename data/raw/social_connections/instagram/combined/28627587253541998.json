@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "provider": "instagram",
+    "instagram_user_id": "28627587253541998",
+    "handle": "lapizziano",
+    "source": "BrandBridge AI social OAuth POC"
+  },
+  "authorization": {
+    "short_lived_token_received": true,
+    "long_lived_exchange": {
+      "token_type": "bearer",
+      "expires_in": 5102485
+    }
+  },
+  "instagram_api": {
+    "profile": {
+      "id": "28627587253541998",
+      "username": "lapizziano",
+      "name": "La Pizziano",
+      "account_type": "BUSINESS",
+      "profile_picture_url": "https://scontent-mia3-2.cdninstagram.com/v/t51.2885-19/474366246_581667027974864_5693768284745084181_n.jpg?stp=dst-jpg_s206x206_tt6&_nc_cat=103&ccb=7-5&_nc_sid=bf7eb4&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=EggssYoOhccQ7kNvwHDa7-3&_nc_oc=AdpgvZId2KXaLJpdc9H6eQZnNqJy8cDmCQE7H_NEXz62pPi0vusrxR0mPVSaOgO71R25unY420V-t4hoFhlDR519&_nc_zt=24&_nc_ht=scontent-mia3-2.cdninstagram.com&edm=AP4hL3IEAAAA&_nc_tpa=Q5bMBQLjY1NeBim9pzH94hh-3TgfN0up9iTtaRJceN5UE0xbdz9TCruqYN0VYrcaxfbwZIOY-K9ePh97yg&oh=00_AQO3KYm3yj4tBvWNic9GLzelKcjHsOALa1g1pYXaKFtkSQ&oe=6AC451A2",
+      "followers_count": 7,
+      "follows_count": 4,
+      "media_count": 0
+    },
+    "media": {
+      "data": []
+    },
+    "submitted_handle": "lapizziano",
+    "handle_match": true,
+    "collection_note": "BrandBridge Instagram collection POC"
+  }
+}

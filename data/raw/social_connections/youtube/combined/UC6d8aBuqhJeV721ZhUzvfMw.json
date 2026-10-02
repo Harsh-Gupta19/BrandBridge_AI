@@ -1,0 +1,453 @@
+{
+  "metadata": {
+    "provider": "youtube",
+    "channel_id": "UC6d8aBuqhJeV721ZhUzvfMw",
+    "handle": "manjusha7241",
+    "source": "BrandBridge AI social OAuth POC"
+  },
+  "authorization": {
+    "scopes": [
+      "https://www.googleapis.com/auth/youtube.readonly",
+      "https://www.googleapis.com/auth/yt-analytics.readonly"
+    ],
+    "has_refresh_token": true
+  },
+  "authorized_channel": {
+    "channel_id": "UC6d8aBuqhJeV721ZhUzvfMw",
+    "title": "Manjusha",
+    "description": "",
+    "statistics": {
+      "viewCount": "29",
+      "subscriberCount": "2",
+      "hiddenSubscriberCount": false,
+      "videoCount": "2"
+    },
+    "content_details": {
+      "relatedPlaylists": {
+        "likes": "LL",
+        "uploads": "UU6d8aBuqhJeV721ZhUzvfMw"
+      }
+    },
+    "status": {
+      "privacyStatus": "public",
+      "isLinked": true,
+      "longUploadsStatus": "eligible",
+      "isChannelMonetizationEnabled": false
+    },
+    "branding": {
+      "channel": {
+        "title": "Manjusha"
+      }
+    }
+  },
+  "youtube_data_api_v3": {
+    "channel": [
+      {
+        "kind": "youtube#channel",
+        "etag": "bA9hhsXaPDubhgM2S1n6FBx7-eE",
+        "id": "UC6d8aBuqhJeV721ZhUzvfMw",
+        "snippet": {
+          "title": "Manjusha",
+          "description": "",
+          "customUrl": "@manjusha7241",
+          "publishedAt": "2014-07-15T04:40:46Z",
+          "thumbnails": {
+            "default": {
+              "url": "https://yt3.ggpht.com/ytc/AIdro_m5DHdJOQs40hzoitGNZg5x-fmV6OYmJoszNAslGR0idT_rVnRjRUDprHsTC8XFm7CrIA=s88-c-k-c0x00ffffff-no-rj",
+              "width": 88,
+              "height": 88
+            },
+            "medium": {
+              "url": "https://yt3.ggpht.com/ytc/AIdro_m5DHdJOQs40hzoitGNZg5x-fmV6OYmJoszNAslGR0idT_rVnRjRUDprHsTC8XFm7CrIA=s240-c-k-c0x00ffffff-no-rj",
+              "width": 240,
+              "height": 240
+            },
+            "high": {
+              "url": "https://yt3.ggpht.com/ytc/AIdro_m5DHdJOQs40hzoitGNZg5x-fmV6OYmJoszNAslGR0idT_rVnRjRUDprHsTC8XFm7CrIA=s800-c-k-c0x00ffffff-no-rj",
+              "width": 800,
+              "height": 800
+            }
+          },
+          "localized": {
+            "title": "Manjusha",
+            "description": ""
+          }
+        },
+        "contentDetails": {
+          "relatedPlaylists": {
+            "likes": "LL",
+            "uploads": "UU6d8aBuqhJeV721ZhUzvfMw"
+          }
+        },
+        "statistics": {
+          "viewCount": "29",
+          "subscriberCount": "2",
+          "hiddenSubscriberCount": false,
+          "videoCount": "2"
+        },
+        "status": {
+          "privacyStatus": "public",
+          "isLinked": true,
+          "longUploadsStatus": "eligible",
+          "isChannelMonetizationEnabled": false
+        },
+        "brandingSettings": {
+          "channel": {
+            "title": "Manjusha"
+          }
+        }
+      }
+    ],
+    "videos": [
+      {
+        "kind": "youtube#video",
+        "etag": "CqeUDj-q5Whyho0GmYA4bULRRBw",
+        "id": "qZPAHTZs5MM",
+        "snippet": {
+          "publishedAt": "2021-05-27T16:34:25Z",
+          "channelId": "UC6d8aBuqhJeV721ZhUzvfMw",
+          "title": "Girl photoshoot#8 months#beautiful idea#cutebaby#lovelybaby",
+          "description": "Baby Girl PhotoShoot",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/qZPAHTZs5MM/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/qZPAHTZs5MM/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/qZPAHTZs5MM/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/qZPAHTZs5MM/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/qZPAHTZs5MM/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "Manjusha",
+          "categoryId": "1",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Girl photoshoot#8 months#beautiful idea#cutebaby#lovelybaby",
+            "description": "Baby Girl PhotoShoot"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT1M33S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": false,
+          "selfDeclaredMadeForKids": false
+        },
+        "statistics": {
+          "viewCount": "9",
+          "likeCount": "1",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "1"
+        }
+      },
+      {
+        "kind": "youtube#video",
+        "etag": "OoWoupQofU9BmPrFrd3d5MWT-VI",
+        "id": "ILdwq6veUPY",
+        "snippet": {
+          "publishedAt": "2021-05-27T16:31:37Z",
+          "channelId": "UC6d8aBuqhJeV721ZhUzvfMw",
+          "title": "Happy Christmas 🎄⛄ Christmas wishes#Cute girl",
+          "description": "sweet girl",
+          "thumbnails": {
+            "default": {
+              "url": "https://i.ytimg.com/vi/ILdwq6veUPY/default.jpg",
+              "width": 120,
+              "height": 90
+            },
+            "medium": {
+              "url": "https://i.ytimg.com/vi/ILdwq6veUPY/mqdefault.jpg",
+              "width": 320,
+              "height": 180
+            },
+            "high": {
+              "url": "https://i.ytimg.com/vi/ILdwq6veUPY/hqdefault.jpg",
+              "width": 480,
+              "height": 360
+            },
+            "standard": {
+              "url": "https://i.ytimg.com/vi/ILdwq6veUPY/sddefault.jpg",
+              "width": 640,
+              "height": 480
+            },
+            "maxres": {
+              "url": "https://i.ytimg.com/vi/ILdwq6veUPY/maxresdefault.jpg",
+              "width": 1280,
+              "height": 720
+            }
+          },
+          "channelTitle": "Manjusha",
+          "categoryId": "22",
+          "liveBroadcastContent": "none",
+          "defaultLanguage": "en",
+          "localized": {
+            "title": "Happy Christmas 🎄⛄ Christmas wishes#Cute girl",
+            "description": "sweet girl"
+          }
+        },
+        "contentDetails": {
+          "duration": "PT10S",
+          "dimension": "2d",
+          "definition": "hd",
+          "caption": "false",
+          "licensedContent": false,
+          "contentRating": {},
+          "projection": "rectangular",
+          "hasCustomThumbnail": false
+        },
+        "status": {
+          "uploadStatus": "processed",
+          "privacyStatus": "public",
+          "license": "youtube",
+          "embeddable": true,
+          "publicStatsViewable": true,
+          "madeForKids": true,
+          "selfDeclaredMadeForKids": true
+        },
+        "statistics": {
+          "viewCount": "20",
+          "likeCount": "2",
+          "dislikeCount": "0",
+          "favoriteCount": "0",
+          "commentCount": "0"
+        }
+      }
+    ],
+    "collection_note": "POC collector. Replace/extend with the existing youtube_data_api_all_fields.py service for the full exploration schema."
+  },
+  "youtube_analytics_api": {
+    "status": "success",
+    "report": {
+      "kind": "youtubeAnalytics#resultTable",
+      "columnHeaders": [
+        {
+          "name": "day",
+          "columnType": "DIMENSION",
+          "dataType": "STRING"
+        },
+        {
+          "name": "views",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        },
+        {
+          "name": "likes",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        },
+        {
+          "name": "comments",
+          "columnType": "METRIC",
+          "dataType": "INTEGER"
+        }
+      ],
+      "rows": [
+        [
+          "2026-08-31",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-01",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-02",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-03",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-04",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-05",
+          1,
+          0,
+          0
+        ],
+        [
+          "2026-09-06",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-07",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-08",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-09",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-10",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-11",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-12",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-13",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-14",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-15",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-16",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-17",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-18",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-19",
+          1,
+          0,
+          0
+        ],
+        [
+          "2026-09-20",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-21",
+          3,
+          1,
+          1
+        ],
+        [
+          "2026-09-22",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-23",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-24",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-25",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-26",
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09-27",
+          4,
+          0,
+          0
+        ],
+        [
+          "2026-09-28",
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}

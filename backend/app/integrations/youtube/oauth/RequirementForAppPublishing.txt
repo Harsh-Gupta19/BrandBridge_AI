@@ -1,0 +1,20 @@
+App name:
+BrandBridge AI
+
+User support email:
+your email
+
+Developer contact:
+your email
+
+Application logo:
+BrandBridge AI logo
+
+Application homepage:
+https://your-domain.com
+
+Privacy policy:
+https://your-domain.com/privacy
+
+Terms of service:
+https://your-domain.com/terms

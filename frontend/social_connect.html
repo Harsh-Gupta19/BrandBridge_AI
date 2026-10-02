@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BrandBridge AI — Social Connections</title>
+  <style>
+    :root {
+      --bg: #080b24;
+      --panel: rgba(17, 24, 56, .78);
+      --panel-2: rgba(10, 17, 44, .82);
+      --text: #f7f8ff;
+      --muted: #aeb8d7;
+      --line: rgba(139, 160, 220, .25);
+      --youtube: #ff3045;
+      --instagram: #d946ef;
+      --bluesky: #2ea7ff;
+      --accent: #8b5cf6;
+      --green: #37e6a0;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 85% 5%, rgba(102, 61, 255, .48), transparent 30%),
+        radial-gradient(circle at 5% 55%, rgba(31, 105, 255, .18), transparent 25%),
+        linear-gradient(135deg, #070a20 0%, #10143a 52%, #080b24 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      right: -170px;
+      top: -210px;
+      background: radial-gradient(circle, rgba(118, 73, 255, .55), rgba(118, 73, 255, 0));
+      pointer-events: none;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      left: -220px;
+      bottom: -180px;
+      background: radial-gradient(circle, rgba(0, 163, 255, .20), rgba(0, 163, 255, 0));
+      pointer-events: none;
+    }
+
+    .page { max-width: 1480px; margin: 0 auto; padding: 42px 42px 30px; position: relative; }
+
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 21px; letter-spacing: -.4px; }
+    .brand-mark { position: relative; width: 30px; height: 23px; }
+    .brand-mark::before, .brand-mark::after {
+      content: ""; position: absolute; width: 20px; height: 12px; border: 4px solid; border-radius: 12px; top: 3px;
+    }
+    .brand-mark::before { left: 0; border-color: #ff653f #ff653f #7c5cff #7c5cff; transform: rotate(2deg); }
+    .brand-mark::after { right: 0; border-color: #ff653f #ff653f #7c5cff #7c5cff; transform: rotate(-2deg); }
+    .brand span { background: linear-gradient(90deg, #fff, #ff6d4d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    .eyebrow { margin-top: 52px; color: #c8ef63; font-size: 11px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+    h1 { margin: 12px 0 12px; font-size: clamp(42px, 6vw, 76px); line-height: .98; letter-spacing: -3px; max-width: 900px; }
+    h1 .gradient { background: linear-gradient(90deg, #6e72ff, #c35dff, #ff6f9d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .subtitle { color: #b8c1e3; font-size: 18px; max-width: 760px; line-height: 1.55; }
+
+    .header-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; }
+    .header-copy { flex: 1; }
+    .legend { min-width: 370px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(135deg, rgba(24, 32, 72, .72), rgba(55, 39, 129, .38)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 70px rgba(0,0,0,.18); backdrop-filter: blur(18px); }
+    .legend-item { text-align: center; padding: 4px 14px; border-right: 1px solid var(--line); }
+    .legend-item:last-child { border-right: 0; }
+    .legend-icon { font-size: 24px; margin-bottom: 7px; color: #8bc6ff; }
+    .legend-label { font-size: 12px; color: #e6eaff; line-height: 1.4; }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 38px; }
+    .provider-card { position: relative; overflow: hidden; min-height: 510px; padding: 24px; border-radius: 24px; border: 1px solid var(--line); background: linear-gradient(150deg, rgba(17, 25, 58, .90), rgba(8, 15, 39, .86)); box-shadow: 0 24px 80px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.06); }
+    .provider-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--provider); box-shadow: 0 0 25px var(--provider); }
+    .provider-card::after { content: ""; position: absolute; width: 220px; height: 220px; border-radius: 50%; right: -140px; bottom: -150px; background: radial-gradient(circle, color-mix(in srgb, var(--provider) 18%, transparent), transparent 68%); pointer-events: none; }
+    .youtube { --provider: var(--youtube); }
+    .instagram { --provider: var(--instagram); }
+    .bluesky { --provider: var(--bluesky); }
+
+    .card-head { display: flex; align-items: center; gap: 14px; }
+    .platform-icon { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; flex: 0 0 auto; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+    .platform-icon svg { width: 36px; height: 36px; }
+    .card-title { font-size: 23px; font-weight: 800; }
+    .card-subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .badge { margin-left: auto; font-size: 11px; padding: 7px 10px; border-radius: 999px; color: #fff; background: color-mix(in srgb, var(--provider) 24%, transparent); border: 1px solid color-mix(in srgb, var(--provider) 45%, transparent); white-space: nowrap; }
+
+    .field-label { display: block; margin-top: 30px; margin-bottom: 9px; font-size: 13px; font-weight: 700; color: #f2f4ff; }
+    .input-wrap { display: flex; border: 1px solid rgba(153, 171, 230, .44); border-radius: 12px; overflow: hidden; background: rgba(5, 10, 30, .55); }
+    .prefix { width: 47px; display: grid; place-items: center; color: #d8def7; background: rgba(255,255,255,.05); border-right: 1px solid rgba(153, 171, 230, .26); font-weight: 800; }
+    input { width: 100%; padding: 14px 13px; border: 0; outline: 0; background: transparent; color: #fff; font-size: 14px; }
+    input::placeholder { color: #8290b6; }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    button, .button-link { min-height: 47px; border-radius: 11px; border: 1px solid rgba(255,255,255,.18); font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+    .lookup { background: rgba(8, 12, 32, .55); color: #f5f7ff; }
+    .connect { border: 0; background: linear-gradient(100deg, color-mix(in srgb, var(--provider) 88%, #1a1f45), #ff4c70); color: white; box-shadow: 0 10px 28px color-mix(in srgb, var(--provider) 20%, transparent); }
+    .youtube .connect { background: linear-gradient(100deg, #ff3345, #ff5d4d); }
+    .instagram .connect { background: linear-gradient(100deg, #7c3aed, #f04467); }
+    .bluesky .connect { background: linear-gradient(100deg, #1488f5, #3bbcff); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .hint { color: #a9b3d4; font-size: 13px; line-height: 1.55; margin-top: 14px; min-height: 62px; }
+    .result { margin-top: 18px; min-height: 150px; border: 1px dashed rgba(133, 159, 224, .44); border-radius: 15px; padding: 15px; background: rgba(7, 13, 34, .55); position: relative; }
+    .result-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; }
+    .ready { display: inline-flex; align-items: center; gap: 6px; color: #a9b7dd; font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    pre { white-space: pre-wrap; word-break: break-word; color: #cbd4f1; font-size: 11px; line-height: 1.5; margin: 13px 0 0; max-height: 150px; overflow: auto; }
+    .empty { display: grid; place-items: center; min-height: 105px; text-align: center; color: #8d99bb; font-size: 13px; line-height: 1.5; }
+    .tiny-note { margin-top: 14px; color: #7f8baa; font-size: 11px; }
+
+    footer { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(139, 160, 220, .18); color: #8995b8; font-size: 12px; }
+    .status-pill { border: 1px solid rgba(55, 230, 160, .4); color: #8ff2c8; padding: 7px 11px; border-radius: 999px; }
+
+    @media (max-width: 1100px) {
+      .header-row { flex-direction: column; align-items: stretch; }
+      .legend { min-width: 0; }
+      .cards { grid-template-columns: 1fr; }
+      .provider-card { min-height: auto; }
+    }
+    @media (max-width: 600px) {
+      .page { padding: 28px 16px; }
+      h1 { letter-spacing: -2px; }
+      .legend { grid-template-columns: 1fr; gap: 12px; }
+      .legend-item { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+      .legend-item:last-child { border-bottom: 0; }
+      .actions { grid-template-columns: 1fr; }
+      footer { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="brand"><div class="brand-mark"></div><span>BrandBridgeAI</span></div>
+
+    <section class="header-row">
+      <div class="header-copy">
+        <div class="eyebrow">Social intelligence for creator-brand collaborations</div>
+        <h1>Connect <span class="gradient">Social Accounts</span></h1>
+        <div class="subtitle">Look up public creator information and connect authorized accounts from one simple interface.</div>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-icon">◉</div><div class="legend-label">Public Data<br>Lookup</div></div>
+        <div class="legend-item"><div class="legend-icon">↗</div><div class="legend-label">Secure OAuth<br>Connection</div></div>
+        <div class="legend-item"><div class="legend-icon">▧</div><div class="legend-label">Collect &amp; Save<br>JSON</div></div>
+      </div>
+    </section>
+
+    <section class="cards">
+      <!-- YouTube -->
+      <article class="provider-card youtube">
+        <div class="card-head">
+          <div class="platform-icon" aria-label="YouTube">
+            <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+              <rect x="5" y="14" width="54" height="36" rx="11" fill="#ff2038"/>
+              <path d="M27 23.5 45 32 27 40.5Z" fill="white"/>
+            </svg>
+          </div>
+          <div><div class="card-title">YouTube</div><div class="card-subtitle">Channel lookup and connect with Google</div></div>
+          <div class="badge">Public + OAuth</div>
+        </div>
+        <label class="field-label" for="youtube">YouTube handle / URL</label>
+        <div class="input-wrap"><div class="prefix">@</div><input id="youtube" placeholder="creator or channel URL" /></div>
+        <div class="actions">
+          <button class="lookup" onclick="lookupProvider('youtube')">⌕&nbsp; Public lookup</button>
+          <button class="connect" onclick="connectProvider('youtube')">G&nbsp; Connect with Google</button>
+        </div>
+        <div class="hint">Look up public channel information and connect to fetch detailed data using YouTube Data API and Analytics API.</div>
+        <div class="result" id="youtube-result">
+          <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
+          <div class="empty">Enter a YouTube handle<br>and click “Public lookup”</div>
+        </div>
+      </article>
+
+      <!-- Instagram -->
+      <article class="provider-card instagram">
+        <div class="card-head">
+          <div class="platform-icon" aria-label="Instagram">
+            <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+              <defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffd15c"/><stop offset=".45" stop-color="#ff3b72"/><stop offset="1" stop-color="#8b35ff"/></linearGradient></defs>
+              <rect x="7" y="7" width="50" height="50" rx="15" fill="url(#ig)"/>
+              <rect x="18" y="18" width="28" height="28" rx="9" fill="none" stroke="white" stroke-width="4"/>
+              <circle cx="32" cy="32" r="7" fill="none" stroke="white" stroke-width="4"/>
+              <circle cx="43" cy="21" r="3" fill="white"/>
+            </svg>
+          </div>
+          <div><div class="card-title">Instagram</div><div class="card-subtitle">Profile lookup and connect with Meta</div></div>
+          <div class="badge">Public + OAuth</div>
+        </div>
+        <label class="field-label" for="instagram">Instagram handle</label>
+        <div class="input-wrap"><div class="prefix">@</div><input id="instagram" placeholder="e.g. harshit.gupta.33" /></div>
+        <div class="actions">
+          <button class="lookup" onclick="lookupProvider('instagram')">⌕&nbsp; Public lookup</button>
+          <button class="connect" onclick="connectProvider('instagram')">∞&nbsp; Connect with Meta</button>
+        </div>
+        <div class="hint">Look up profile information where publicly available and connect to fetch authorized Instagram API data.</div>
+        <div class="result" id="instagram-result">
+          <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
+          <div class="empty">Enter an Instagram handle<br>and click “Public lookup”</div>
+        </div>
+      </article>
+
+      <!-- Bluesky -->
+      <article class="provider-card bluesky">
+        <div class="card-head">
+          <div class="platform-icon" aria-label="Bluesky">
+            <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+              <path d="M32 31c-5-10-13-20-21-20-7 0-7 7-5 13 2 7 9 12 18 17-7-1-15 1-15 7 0 7 9 9 17 5 4-2 6-5 6-5s2 3 6 5c8 4 17 2 17-5 0-6-8-8-15-7 9-5 16-10 18-17 2-6 2-13-5-13-8 0-16 10-21 20Z" fill="#2ea7ff"/>
+            </svg>
+          </div>
+          <div><div class="card-title">Bluesky</div><div class="card-subtitle">Public profile lookup and profile link</div></div>
+          <div class="badge">Public + Connect</div>
+        </div>
+        <label class="field-label" for="bluesky">Bluesky handle</label>
+        <div class="input-wrap"><div class="prefix">@</div><input id="bluesky" placeholder="e.g. creator.bsky.social" /></div>
+        <div class="actions">
+          <button class="lookup" onclick="lookupProvider('bluesky')">⌕&nbsp; Public lookup</button>
+          <button class="connect" onclick="connectProvider('bluesky')">🦋&nbsp; Connect with Bluesky</button>
+        </div>
+        <div class="hint">Bluesky public lookup uses the public profile API. Connect opens the creator's public Bluesky profile; no OAuth is required for this POC.</div>
+        <div class="result" id="bluesky-result">
+          <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
+          <div class="empty">Enter a Bluesky handle<br>and click “Public lookup”</div>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <span>BrandBridge AI — Social Connection POC v3</span>
+      <span class="status-pill">● API Ready</span>
+    </footer>
+  </main>
+
+<script>
+const API = "/api/v1/integrations";
+
+function clean(value) { return (value || "").trim(); }
+function showResult(provider, data) {
+  const box = document.getElementById(`${provider}-result`);
+  box.innerHTML = `
+    <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Received</span></div>
+    <pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+}
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+async function lookupProvider(provider) {
+  const value = clean(document.getElementById(provider).value);
+  if (!value) {
+    showResult(provider, { error: `Enter a ${provider} handle first.` });
+    return;
+  }
+  showResult(provider, { status: "Looking up..." });
+  try {
+    let url;
+    if (provider === "youtube") {
+      url = `${API}/youtube/public-lookup?q=${encodeURIComponent(value)}`;
+    } else if (provider === "bluesky") {
+      url = `${API}/bluesky/lookup?handle=${encodeURIComponent(value)}`;
+    } else {
+      // Instagram public lookup is intentionally separated from OAuth.
+      // The current Instagram Login configuration does not provide arbitrary public profile lookup.
+      url = `${API}/instagram/public-lookup?handle=${encodeURIComponent(value)}`;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    showResult(provider, data);
+  } catch (error) {
+    showResult(provider, { error: String(error) });
+  }
+}
+
+async function connectProvider(provider) {
+  const value = clean(document.getElementById(provider).value);
+  if (!value) {
+    showResult(provider, { error: `Enter a ${provider} handle first.` });
+    return;
+  }
+  try {
+    let url;
+    if (provider === "youtube") {
+      const lookupResponse = await fetch(`${API}/youtube/public-lookup?q=${encodeURIComponent(value)}`);
+      const lookup = await lookupResponse.json();
+      const selected = lookup.selected || lookup;
+      if (!selected.channel_id) {
+        showResult(provider, lookup);
+        return;
+      }
+      const params = new URLSearchParams({ handle: value, channel_id: selected.channel_id });
+      url = `${API}/youtube/connect?${params}`;
+    } else if (provider === "instagram") {
+      url = `${API}/instagram/connect?handle=${encodeURIComponent(value)}`;
+    } else {
+      // Bluesky has no OAuth requirement in this POC. “Connect” opens the public profile returned by the API.
+      const response = await fetch(`${API}/bluesky/connect?handle=${encodeURIComponent(value)}`);
+      const data = await response.json();
+      if (data.profile_url) {
+        window.open(data.profile_url, "_blank", "noopener");
+      }
+      showResult(provider, data);
+      return;
+    }
+    const response = await fetch(url);
+    const data = await response.json();
+    if (data.authorization_url) {
+      window.open(data.authorization_url, "_blank", "noopener");
+      showResult(provider, { status: "Authorization page opened", provider, authorization_url: data.authorization_url });
+    } else {
+      showResult(provider, data);
+    }
+  } catch (error) {
+    showResult(provider, { error: String(error) });
+  }
+}
+</script>
+</body>
+</html>

@@ -3,11 +3,13 @@ from __future__ import annotations
 from logging.config import fileConfig
 from pathlib import Path
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import engine_from_config, pool
 
 import app.models  # noqa: F401
 from alembic import context
+from app.core.database_url import normalize_database_url
 from app.database.base import Base
 
 config = context.config
@@ -30,6 +32,11 @@ class MigrationSettings(BaseSettings):
         extra="ignore",
     )
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def parse_database_url(cls, value: str) -> str:
+        return normalize_database_url(value)
 
 
 if config.attributes.get("connection") is None:

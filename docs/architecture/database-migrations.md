@@ -42,6 +42,29 @@ Migration configuration reads only database settings, so unrelated API/provider
 settings cannot prevent a schema upgrade. No migration imports live ORM models;
 future model edits cannot change historical migration behavior.
 
+### Supabase target
+
+To create the schema in Supabase, set `DATABASE_URL` to the Supabase Postgres
+connection string before running `alembic upgrade head`. The app normalizes
+Supabase-style `postgresql://...` and `postgres://...` URLs to SQLAlchemy's
+`postgresql+psycopg://...` driver form.
+
+Use `sslmode=require`, and enable pgvector once in the Supabase SQL Editor if the
+project does not already have it:
+
+```sql
+create extension if not exists vector;
+```
+
+Then run from `backend/`:
+
+```bash
+alembic upgrade head
+alembic current
+```
+
+The current revision should be `0009_wall`.
+
 To inspect SQL without connecting:
 
 ```bash
