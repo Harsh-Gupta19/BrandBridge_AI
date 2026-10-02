@@ -1,11 +1,139 @@
-"""Identity service: register, login, refresh, me, role activation.
+"""Identity service: register, login, refresh and the current user.
 
-Planned contents:
-- register
-- login
-- refresh
-- get_me
-- activate_role
+Raises domain errors; the router turns them into HTTP responses. Nothing in here
+imports FastAPI, so the rules can be unit-tested without a request.
 
-Layer rule (Build Manual §3.1): orchestrates repositories and owns the transaction; no raw SQL, no fastapi import.
+Layer rule (Build Manual §3.1): orchestrates repositories and owns the
+transaction; no raw SQL, no fastapi import.
 """
+
+from __future__ import annotations
+
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.security import (
+    InvalidTokenError,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
+from app.models.enums import UserRole
+from app.models.user import User
+from app.repositories.user_repo import UserRepository
+from app.schemas.auth import TokenPairResponse
+
+
+class AuthError(Exception):
+    """Base class for auth failures the router knows how to translate."""
+
+
+class EmailAlreadyRegisteredError(AuthError):
+    pass
+
+
+class InvalidCredentialsError(AuthError):
+    pass
+
+
+class InactiveUserError(AuthError):
+    pass
+
+
+class InvalidRefreshTokenError(AuthError):
+    pass
+
+
+class IdentityService:
+    def __init__(self, db: Session) -> None:
+        self._db = db
+        self._users = UserRepository(db)
+
+    # ----------------------------------------------------------------- #
+    # Commands                                                           #
+    # ----------------------------------------------------------------- #
+
+    def register(self, *, email: str, password: str, role: UserRole) -> User:
+        if self._users.email_exists(email):
+            raise EmailAlreadyRegisteredError(email)
+
+        try:
+            user = self._users.create(
+                email=email,
+                hashed_password=hash_password(password),
+                role=role,
+            )
+            self._db.commit()
+        except IntegrityError as exc:
+            # Two sign-ups racing for the same address: the unique constraint wins.
+            self._db.rollback()
+            raise EmailAlreadyRegisteredError(email) from exc
+
+        self._db.refresh(user)
+        return user
+
+    def authenticate(self, *, email: str, password: str) -> User:
+        user = self._users.get_by_email(email)
+
+        # Verify against a dummy hash when the user does not exist, so a missing
+        # account and a wrong password take roughly the same time. A fast
+        # "no such user" reply is an account-enumeration oracle.
+        if user is None:
+            verify_password(password, _DUMMY_HASH)
+            raise InvalidCredentialsError(email)
+
+        if not verify_password(password, user.hashed_password):
+            raise InvalidCredentialsError(email)
+
+        if not user.is_active:
+            raise InactiveUserError(email)
+
+        return user
+
+    def issue_tokens(self, user: User) -> TokenPairResponse:
+        return TokenPairResponse(
+            access_token=create_access_token(
+                str(user.id),
+                email=user.email,
+                roles=[membership.role.value for membership in user.roles],
+            ),
+            refresh_token=create_refresh_token(str(user.id)),
+            expires_in=settings.access_token_expire_minutes * 60,
+        )
+
+    def refresh(self, refresh_token: str) -> tuple[User, TokenPairResponse]:
+        """Exchange a valid refresh token for a new pair.
+
+        A new refresh token is issued alongside the access token. Previously issued
+        tokens remain valid until expiry because this implementation is stateless.
+        """
+        try:
+            payload = decode_token(refresh_token, expected_type="refresh")
+            user_id = UUID(payload["sub"])
+        except (InvalidTokenError, KeyError, ValueError) as exc:
+            raise InvalidRefreshTokenError(str(exc)) from exc
+
+        user = self._users.get_by_id(user_id)
+        if user is None:
+            raise InvalidRefreshTokenError("user no longer exists")
+        if not user.is_active:
+            raise InactiveUserError(user.email)
+
+        return user, self.issue_tokens(user)
+
+    # ----------------------------------------------------------------- #
+    # Queries                                                            #
+    # ----------------------------------------------------------------- #
+
+    def get_user(self, user_id: UUID) -> User | None:
+        return self._users.get_by_id(user_id)
+
+
+# A real pbkdf2 hash of a value nobody will guess, used only to burn the same CPU
+# time as a genuine verification when the account does not exist.
+_DUMMY_HASH = hash_password("bb-timing-equaliser-not-a-real-password")

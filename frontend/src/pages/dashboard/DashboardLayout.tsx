@@ -3,13 +3,16 @@ import { NavLink, Outlet } from "react-router-dom";
 import { dashboardNavItems, paths } from "@/app/paths";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavigationLoader } from "@/components/NavigationLoader";
-import { buttonVariants } from "@/components/ui/button";
+import { signOut } from "@/features/auth/session";
+import { useAuthStore } from "@/features/auth/authStore";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import styles from "./DashboardLayout.module.scss";
 
 export function DashboardLayout() {
+  const user = useAuthStore((state) => state.user);
   return (
     <div className={cn(styles.root, "min-h-svh bg-muted/40")}>
       <NavigationLoader />
@@ -31,6 +34,12 @@ export function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className="flex items-center gap-3 text-sm">
+          <span>{user?.email}</span>
+          <Button variant="outline" onClick={() => void signOut()}>
+            {trans("auth.signOut")}
+          </Button>
+        </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-5 py-12">
         <Outlet />

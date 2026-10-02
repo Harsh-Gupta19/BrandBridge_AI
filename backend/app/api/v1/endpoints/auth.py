@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import AuthServiceDep, CurrentUser
+from app.api.deps import CurrentUser, IdentityServiceDep
 from app.schemas.auth import (
     AuthResponse,
     LoginRequest,
@@ -21,7 +21,7 @@ from app.schemas.auth import (
     TokenPairResponse,
     UserResponse,
 )
-from app.services.auth_service import (
+from app.services.identity import (
     EmailAlreadyRegisteredError,
     InactiveUserError,
     InvalidCredentialsError,
@@ -48,7 +48,7 @@ _INACTIVE = HTTPException(
     status_code=status.HTTP_201_CREATED,
     summary="Create an account and sign in",
 )
-def register(payload: RegisterRequest, service: AuthServiceDep) -> AuthResponse:
+def register(payload: RegisterRequest, service: IdentityServiceDep) -> AuthResponse:
     try:
         user = service.register(
             email=payload.email,
@@ -74,7 +74,7 @@ def register(payload: RegisterRequest, service: AuthServiceDep) -> AuthResponse:
     response_model=AuthResponse,
     summary="Exchange credentials for a token pair",
 )
-def login(payload: LoginRequest, service: AuthServiceDep) -> AuthResponse:
+def login(payload: LoginRequest, service: IdentityServiceDep) -> AuthResponse:
     try:
         user = service.authenticate(email=payload.email, password=payload.password)
     except InvalidCredentialsError as exc:
@@ -93,7 +93,7 @@ def login(payload: LoginRequest, service: AuthServiceDep) -> AuthResponse:
     response_model=TokenPairResponse,
     summary="Exchange a refresh token for a new pair",
 )
-def refresh(payload: RefreshRequest, service: AuthServiceDep) -> TokenPairResponse:
+def refresh(payload: RefreshRequest, service: IdentityServiceDep) -> TokenPairResponse:
     try:
         _user, tokens = service.refresh(payload.refresh_token)
     except InvalidRefreshTokenError as exc:

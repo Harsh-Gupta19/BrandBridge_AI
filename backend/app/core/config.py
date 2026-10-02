@@ -1,8 +1,8 @@
-from functools import lru_cache
 import json
+from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from app.core.database_url import normalize_database_url
@@ -24,6 +24,8 @@ class Settings(BaseSettings):
 
     jwt_secret: str = "change-me-in-development"
     jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 14
 
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
@@ -63,6 +65,18 @@ class Settings(BaseSettings):
 
     meta_app_id: str | None = None
     meta_app_secret: str | None = None
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def secret_is_not_the_default(cls, value: str, info: ValidationInfo) -> str:
+        """Stop a deployment going out on the placeholder secret."""
+        if info.data.get("app_env", "local") != "local":
+            if value == "change-me-in-development" or len(value) < 32:
+                raise ValueError(
+                    "JWT_SECRET must be set to a value of at least 32 characters "
+                    "outside local development"
+                )
+        return value
 
     @field_validator("database_url", mode="before")
     @classmethod

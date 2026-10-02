@@ -25,9 +25,10 @@ export const en = {
   },
 
   auth: {
+    signOut: "Sign out",
     fields: {
       email: "Email",
-      workEmail: "Work email",
+      workEmail: "Email",
       emailPlaceholder: "you@company.com",
       password: "Password",
       passwordPlaceholder: "Enter your password",
@@ -38,6 +39,7 @@ export const en = {
       emailRequired: "Enter your email address",
       emailInvalid: "That does not look like an email address",
       passwordRequired: "Enter your password",
+      passwordTooLong: "Use at most 128 characters",
       passwordTooShort: "Use at least $min characters",
       passwordNeedsLetterAndNumber: "Include at least one letter and one number",
       roleRequired: "Choose how you will use BrandBridge",

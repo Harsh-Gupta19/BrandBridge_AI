@@ -4,7 +4,7 @@ import { FieldLabel } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
-import type { UserRole } from "@/types/auth";
+type UserRole = "creator" | "brand";
 
 const roles: { value: UserRole; icon: LucideIcon }[] = [
   { value: "creator", icon: Video },

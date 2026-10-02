@@ -7,7 +7,7 @@ import { HomePage } from "@/pages/dashboard/home/HomePage";
 describe("HomePage", () => {
   it("shows the project name and portal links", () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <HomePage />
       </MemoryRouter>,
     );

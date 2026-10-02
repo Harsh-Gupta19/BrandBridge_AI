@@ -1,8 +1,41 @@
+"""Password hashing and JWT issuing / verification.
+
+The password helpers are unchanged. The JWT helpers are new.
+
+Design notes
+------------
+* Access tokens are short-lived (30 min) and carry the user id, email and roles,
+  so that ``get_current_user`` can authorise most requests cheaply.
+* Refresh tokens are long-lived (14 days), carry only the subject and a unique
+  ``jti``, and are marked ``typ="refresh"`` so a refresh token cannot be presented
+  where an access token is expected (or the reverse).
+* Refresh is **stateless**: there is no server-side token store, so
+  ``POST /auth/logout`` cannot revoke a refresh token before it expires. When
+  revocation is needed, add a ``revoked_tokens`` table keyed on ``jti`` and check
+  it in ``decode_token``.
+"""
+
 from __future__ import annotations
 
 import hashlib
 import hmac
 import secrets
+import uuid
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
+
+import jwt
+from jwt import InvalidTokenError
+
+from app.core.config import settings
+
+TokenType = Literal["access", "refresh"]
+
+
+# --------------------------------------------------------------------------- #
+# Passwords                                                                     #
+# --------------------------------------------------------------------------- #
 
 
 def hash_password(password: str) -> str:
@@ -34,3 +67,70 @@ def verify_password(password: str, password_hash: str) -> bool:
         iterations,
     )
     return hmac.compare_digest(digest.hex(), expected)
+
+
+# --------------------------------------------------------------------------- #
+# Tokens                                                                        #
+# --------------------------------------------------------------------------- #
+
+
+def _create_token(
+    subject: str,
+    token_type: TokenType,
+    expires_delta: timedelta,
+    extra_claims: dict[str, Any] | None = None,
+) -> str:
+    now = datetime.now(UTC)
+    payload: dict[str, Any] = {
+        "sub": subject,
+        "typ": token_type,
+        "iat": int(now.timestamp()),
+        "exp": int((now + expires_delta).timestamp()),
+        "jti": uuid.uuid4().hex,
+    }
+    if extra_claims:
+        payload.update(extra_claims)
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def create_access_token(subject: str, *, email: str, roles: Iterable[str]) -> str:
+    """Short-lived token sent as ``Authorization: Bearer <token>``."""
+    return _create_token(
+        subject,
+        "access",
+        timedelta(minutes=settings.access_token_expire_minutes),
+        {"email": email, "roles": sorted(roles)},
+    )
+
+
+def create_refresh_token(subject: str) -> str:
+    """Long-lived token used only against ``POST /auth/refresh``."""
+    return _create_token(
+        subject,
+        "refresh",
+        timedelta(days=settings.refresh_token_expire_days),
+    )
+
+
+def decode_token(token: str, *, expected_type: TokenType) -> dict[str, Any]:
+    """Decode and validate a token.
+
+    Raises ``InvalidTokenError`` when the signature is bad, the token has
+    expired, or the ``typ`` claim does not match ``expected_type``.
+    """
+    payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    if payload.get("typ") != expected_type:
+        raise InvalidTokenError(f"expected a {expected_type} token")
+    if not payload.get("sub"):
+        raise InvalidTokenError("token is missing a subject")
+    return payload
+
+
+__all__ = [
+    "InvalidTokenError",
+    "create_access_token",
+    "create_refresh_token",
+    "decode_token",
+    "hash_password",
+    "verify_password",
+]

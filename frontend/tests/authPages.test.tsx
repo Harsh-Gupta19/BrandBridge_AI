@@ -7,22 +7,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAuthStore } from "@/features/auth/authStore";
 import { LoginPage } from "@/pages/login/LoginPage";
 import { RegisterPage } from "@/pages/register/RegisterPage";
-import { authService } from "@/services/authService";
-import type { AuthResponse } from "@/types/auth";
+import { authService } from "@/services/Auth/authService";
+import type { AuthResponse } from "@/services/Auth/types";
 
 const session: AuthResponse = {
-  access_token: "t",
-  token_type: "bearer",
-  user: { id: "1", email: "priya@example.com", roles: ["creator"] },
+  tokens: { access_token: "t", refresh_token: "r", token_type: "bearer", expires_in: 1800 },
+  user: { id: "1", email: "priya@example.com", roles: ["CREATOR"], is_active: true },
 };
 
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      initialEntries={[path]}
+    >
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/dashboard/home" element={<p>Dashboard home</p>} />
+        <Route path="/dashboard/creator-portal" element={<p>Dashboard home</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -30,7 +32,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  useAuthStore.getState().signOut();
+  useAuthStore.getState().clearSession();
 });
 
 describe("LoginPage", () => {
@@ -58,14 +60,14 @@ describe("LoginPage", () => {
       email: "priya@example.com",
       password: "secret123",
     });
-    expect(useAuthStore.getState().token).toBe("t");
+    expect(useAuthStore.getState().accessToken).toBe("t");
   });
 });
 
 describe("RegisterPage", () => {
   it("shows every validation error from the mockup", async () => {
     renderAt("/register");
-    await userEvent.type(screen.getByLabelText("Work email"), "not-an-email");
+    await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
     await userEvent.type(screen.getByLabelText("Password"), "abc");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
@@ -83,14 +85,15 @@ describe("RegisterPage", () => {
     renderAt("/register");
 
     await userEvent.click(screen.getByRole("radio", { name: /I'm a creator/ }));
-    await userEvent.type(screen.getByLabelText("Work email"), "priya@example.com");
+    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
     await userEvent.click(screen.getByRole("checkbox"));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
     expect(register).toHaveBeenCalledWith(expect.any(AbortSignal), {
-      role: "creator",
+      role: "CREATOR",
+      accepted_terms: true,
       email: "priya@example.com",
       password: "Abcdefg1!",
     });

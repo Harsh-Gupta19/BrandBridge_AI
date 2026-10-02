@@ -109,6 +109,8 @@ If code is only useful for one feature, keep it inside that feature folder.
 
 Backend API calls.
 
+- `Auth/authService.ts` and `Auth/types.ts` - auth calls and their API contracts.
+- `Health/healthService.ts` and `Health/types.ts` - health calls and their API contracts.
 - `apiClient.ts` - the shared axios instance `api`. Add auth headers and interceptors here.
 - `apiError.ts` - `normalizeError()` turns any thrown value into an `AppError` the UI can render.
 
@@ -125,7 +127,7 @@ Use hooks to connect React pages/components to services or shared state.
 
 ## `types/`
 
-Shared TypeScript types.
+Shared non-API TypeScript types. API request/response types live alongside their services in `services/<Area>/types.ts`.
 
 Avoid `any`. Prefer explicit types that match backend schemas.
 

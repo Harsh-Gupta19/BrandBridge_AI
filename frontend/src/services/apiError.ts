@@ -19,6 +19,7 @@ export type AppError = {
   message: string;
   status?: number;
   cause: unknown;
+  fieldErrors?: Record<string, string>;
 };
 
 type ErrorCopyKey =
@@ -81,7 +82,16 @@ export function normalizeError(error: unknown): AppError {
   if (isAxiosError(error)) {
     if (!error.response) return build("network", error);
     const { status, data } = error.response;
-    return build(kindFromStatus(status), error, status, messageFromBody(data));
+    const result = build(kindFromStatus(status), error, status, messageFromBody(data));
+    if (Array.isArray(data?.detail)) {
+      result.fieldErrors = {};
+      for (const item of data.detail) {
+        if (Array.isArray(item.loc) && item.loc[0] === "body" && typeof item.loc[1] === "string") {
+          result.fieldErrors[item.loc[1]] = String(item.msg);
+        }
+      }
+    }
+    return result;
   }
 
   if (isRouteErrorResponse(error)) {

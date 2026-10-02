@@ -23,11 +23,12 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { homePathFor } from "@/features/auth/homePath";
 import { useAuthStore } from "@/features/auth/authStore";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
-import { authService } from "@/services/authService";
+import { authService } from "@/services/Auth/authService";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 
 import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
@@ -45,6 +46,7 @@ function createRegisterSchema() {
     email: z
       .string()
       .trim()
+      .toLowerCase()
       .min(1, trans("auth.validation.emailRequired"))
       .email(trans("auth.validation.emailInvalid")),
     password: z
@@ -53,6 +55,7 @@ function createRegisterSchema() {
         PASSWORD_MIN_LENGTH,
         trans("auth.validation.passwordTooShort", { min: PASSWORD_MIN_LENGTH }),
       )
+      .max(128, trans("auth.validation.passwordTooLong"))
       .refine(hasLetterAndNumber, trans("auth.validation.passwordNeedsLetterAndNumber")),
     terms: z.boolean().refine(Boolean, trans("auth.validation.termsRequired")),
   });
@@ -64,20 +67,41 @@ export function RegisterPage() {
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
   const signIn = useAuthStore((state) => state.signIn);
-  const register = useApi(authService.register);
 
   const schema = useMemo(createRegisterSchema, []);
   const form = useForm<RegisterValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: { email: "", password: "", terms: false },
   });
 
+  const register = useApi(authService.register, {
+    onError: (error) => {
+      const fields: Record<string, keyof RegisterValues> = {
+        email: "email",
+        password: "password",
+        role: "role",
+        accepted_terms: "terms",
+      };
+      if (error.status === 409) form.setError("email", { message: error.message });
+      for (const [key, message] of Object.entries(error.fieldErrors ?? {})) {
+        if (fields[key]) form.setError(fields[key], { message });
+      }
+      focusFirstInvalid(formRef.current);
+    },
+  });
+
   const onSubmit = form.handleSubmit(
-    async ({ role, email, password }) => {
-      const session = await register.execute({ role, email, password });
+    async ({ role, email, password, terms }) => {
+      const session = await register.execute({
+        role: role === "creator" ? "CREATOR" : "BRAND",
+        email,
+        password,
+        accepted_terms: terms,
+      });
       if (!session) return;
       signIn(session, false);
-      navigateTo(paths.dashboard.home, { replace: true });
+      navigateTo(homePathFor(session.user), { replace: true });
     },
     () => focusFirstInvalid(formRef.current),
   );

@@ -2,8 +2,8 @@
 
 ``get_current_user`` is the one most of the product will use. It is deliberately
 cheap: the access token already carries the user id, email and role, so the
-common path does one database read to confirm the account still exists and is
-active, and nothing more.
+common path does one database read to confirm the account still exists, is
+active, and to load its current roles.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from app.core.security import InvalidTokenError, decode_token
 from app.database.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
-from app.services.auth_service import AuthService
+from app.services.identity import IdentityService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -33,14 +33,14 @@ _UNAUTHENTICATED = HTTPException(
 )
 
 
-def get_auth_service(db: DbSession) -> AuthService:
-    return AuthService(db)
+def get_identity_service(db: DbSession) -> IdentityService:
+    return IdentityService(db)
 
 
-AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 
 
-def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
+def get_current_user(credentials: Credentials, service: IdentityServiceDep) -> User:
     if credentials is None or not credentials.credentials:
         raise _UNAUTHENTICATED
 
@@ -65,15 +65,13 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def require_role(*roles: UserRole):
-    """Dependency factory for role-gated routes.
+    """Dependency factory for role-gated routes. Passes if the user holds any of ``roles``.
 
         @router.get("/campaigns", dependencies=[Depends(require_role(UserRole.BRAND))])
     """
 
-    allowed = set(roles)
-
     def _guard(user: CurrentUser) -> User:
-        if user.role not in allowed:
+        if not any(user.has_role(role) for role in roles):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Your account does not have access to this resource",

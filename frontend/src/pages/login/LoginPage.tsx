@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { z } from "zod";
 
 import { paths } from "@/app/paths";
@@ -16,11 +16,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { homePathFor } from "@/features/auth/homePath";
 import { useAuthStore } from "@/features/auth/authStore";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
-import { authService } from "@/services/authService";
+import { authService } from "@/services/Auth/authService";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 
 import styles from "./LoginPage.module.scss";
@@ -30,6 +31,7 @@ function createLoginSchema() {
     email: z
       .string()
       .trim()
+      .toLowerCase()
       .min(1, trans("auth.validation.emailRequired"))
       .email(trans("auth.validation.emailInvalid")),
     password: z.string().min(1, trans("auth.validation.passwordRequired")),
@@ -40,15 +42,27 @@ function createLoginSchema() {
 type LoginValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
 export function LoginPage() {
+  const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
   const signIn = useAuthStore((state) => state.signIn);
-  const login = useApi(authService.login);
 
   const schema = useMemo(createLoginSchema, []);
   const form = useForm<LoginValues>({
     resolver: zodResolver(schema),
+    mode: "onTouched",
     defaultValues: { email: "", password: "", remember: true },
+  });
+
+  const login = useApi(authService.login, {
+    onError: (error) => {
+      const fields: Record<string, keyof LoginValues> = { email: "email", password: "password" };
+      if (error.status === 409) form.setError("email", { message: error.message });
+      for (const [key, message] of Object.entries(error.fieldErrors ?? {})) {
+        if (fields[key]) form.setError(fields[key], { message });
+      }
+      focusFirstInvalid(formRef.current);
+    },
   });
 
   const onSubmit = form.handleSubmit(
@@ -56,7 +70,14 @@ export function LoginPage() {
       const session = await login.execute(credentials);
       if (!session) return;
       signIn(session, remember);
-      navigateTo(paths.dashboard.home, { replace: true });
+      const from = location.state?.from;
+      const destination =
+        typeof from?.pathname === "string" &&
+        from.pathname.startsWith("/") &&
+        !from.pathname.startsWith("//")
+          ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
+          : homePathFor(session.user);
+      navigateTo(destination, { replace: true });
     },
     () => focusFirstInvalid(formRef.current),
   );

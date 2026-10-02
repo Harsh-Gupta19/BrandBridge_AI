@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { apiGet } from "@/services/apiClient";
-import type { HealthResponse } from "@/types/api";
+import { healthService } from "@/services/Health/healthService";
 
 export function useHealth() {
   return useQuery({
     queryKey: ["health"],
-    queryFn: ({ signal }) => apiGet<HealthResponse>("/health", { signal }),
+    queryFn: ({ signal }) => healthService.get(signal),
   });
 }
