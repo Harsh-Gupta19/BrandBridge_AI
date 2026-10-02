@@ -28,7 +28,7 @@ class UserRoleRow(Base):
         sa.Enum(UserRole, name="user_role", native_enum=False), nullable=False
     )
     activated_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
+        sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
     )
 
     __table_args__ = (

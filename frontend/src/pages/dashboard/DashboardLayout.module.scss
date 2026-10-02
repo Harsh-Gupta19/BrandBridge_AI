@@ -1,0 +1,4 @@
+// Layout-only styles Tailwind utilities can't express. Use shadcn tokens: var(--background), var(--primary)…
+.root {
+  color: var(--foreground);
+}

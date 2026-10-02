@@ -136,8 +136,10 @@ Example future pattern:
 
 ```text
 services/apiClient.ts
-services/creatorsApi.ts
-services/campaignsApi.ts
+services/Auth/authService.ts
+services/Auth/types.ts
+services/Health/healthService.ts
+services/Health/types.ts
 ```
 
 Do not call `fetch` directly from every page. Put API calls in services.
@@ -213,7 +215,36 @@ Page -> hook -> service -> backend API
 Example:
 
 ```text
-HomePage -> useHealth -> apiGet -> GET /health
+HomePage -> useHealth -> healthService.get -> GET /api/v1/health
 ```
 
 This keeps pages focused on UI, not networking details.
+
+## API service folders and deployment URLs
+
+Each API area has two files under `src/services/<Area>/`: its API calls and
+`types.ts` containing request/response types. Shared axios interceptors and error
+handling stay in `apiClient.ts` and `apiError.ts`.
+
+`vite.config.ts` loads `VITE_API_BASE_URL` and `VITE_API_PREFIX` for the selected
+Vite mode. The base URL is the backend origin (without `/api/v1`); the prefix
+defaults to `/api/v1`. Development defaults to `http://localhost:8000`.
+Other deployment modes default to same-origin `/api/v1`, which requires your
+hosting server to route `/api/v1` to the backend.
+
+```sh
+# Local development: optionally copy .env.example to .env.development.local
+npm run dev
+
+# Staging: loads .env.staging and .env.staging.local
+VITE_API_BASE_URL=https://staging-api.example.com npm run build -- --mode staging
+
+# Production: loads .env.production and .env.production.local
+VITE_API_BASE_URL=https://api.example.com npm run build
+```
+
+Replace the example domains with your backend hosts. Environment variables from
+the build process override .env files. Restart Vite after changing settings.
+These values are embedded at build time: rebuild for a different environment.
+`VITE_` values are public, so never put secrets in them. For a separate API host,
+configure backend `CORS_ORIGINS` to allow the deployed frontend origin.
