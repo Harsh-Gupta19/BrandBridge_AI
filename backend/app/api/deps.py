@@ -1,10 +1,83 @@
-"""Shared FastAPI dependencies used by every router.
+"""Shared FastAPI dependencies.
 
-Planned contents:
-- get_db: yield a SQLAlchemy Session
-- get_current_user: decode the JWT and load the user
-- require_role(role): check X-Active-Role against user_roles
-- active_profile: resolve and assert ownership of the brand/creator profile
-
-Layer rule (Build Manual §3.1): may decode tokens, load the user and assert ownership; must not contain domain logic.
+``get_current_user`` is the one most of the product will use. It is deliberately
+cheap: the access token already carries the user id, email and role, so the
+common path does one database read to confirm the account still exists and is
+active, and nothing more.
 """
+
+from __future__ import annotations
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.core.security import InvalidTokenError, decode_token
+from app.database.session import get_db
+from app.models.enums import UserRole
+from app.models.user import User
+from app.services.auth_service import AuthService
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+DbSession = Annotated[Session, Depends(get_db)]
+Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)]
+
+_UNAUTHENTICATED = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail="Not authenticated",
+    headers={"WWW-Authenticate": "Bearer"},
+)
+
+
+def get_auth_service(db: DbSession) -> AuthService:
+    return AuthService(db)
+
+
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
+
+
+def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
+    if credentials is None or not credentials.credentials:
+        raise _UNAUTHENTICATED
+
+    try:
+        payload = decode_token(credentials.credentials, expected_type="access")
+        user_id = UUID(payload["sub"])
+    except (InvalidTokenError, KeyError, ValueError) as exc:
+        raise _UNAUTHENTICATED from exc
+
+    user = service.get_user(user_id)
+    if user is None:
+        raise _UNAUTHENTICATED
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account has been deactivated",
+        )
+    return user
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_role(*roles: UserRole):
+    """Dependency factory for role-gated routes.
+
+        @router.get("/campaigns", dependencies=[Depends(require_role(UserRole.BRAND))])
+    """
+
+    allowed = set(roles)
+
+    def _guard(user: CurrentUser) -> User:
+        if user.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your account does not have access to this resource",
+            )
+        return user
+
+    return _guard
