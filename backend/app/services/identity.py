@@ -26,7 +26,7 @@ from app.core.security import (
 from app.models.enums import UserRole
 from app.models.user import User
 from app.repositories.user_repo import UserRepository
-from app.schemas.auth import TokenPairResponse
+from app.schemas.auth import BrandRegistrationProfile, CreatorRegistrationProfile, TokenPairResponse
 
 
 class AuthError(Exception):
@@ -58,7 +58,15 @@ class IdentityService:
     # Commands                                                           #
     # ----------------------------------------------------------------- #
 
-    def register(self, *, email: str, password: str, role: UserRole) -> User:
+    def register(
+        self,
+        *,
+        email: str,
+        password: str,
+        roles: list[UserRole],
+        creator_profile: CreatorRegistrationProfile | None = None,
+        brand_profile: BrandRegistrationProfile | None = None,
+    ) -> User:
         if self._users.email_exists(email):
             raise EmailAlreadyRegisteredError(email)
 
@@ -66,7 +74,9 @@ class IdentityService:
             user = self._users.create(
                 email=email,
                 hashed_password=hash_password(password),
-                role=role,
+                roles=roles,
+                creator_profile=creator_profile,
+                brand_profile=brand_profile,
             )
             self._db.commit()
         except IntegrityError as exc:

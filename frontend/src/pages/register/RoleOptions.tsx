@@ -1,7 +1,7 @@
 import { CircleCheck, Megaphone, Video, type LucideIcon } from "lucide-react";
 
 import { FieldLabel } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
 type UserRole = "creator" | "brand";
@@ -12,23 +12,17 @@ const roles: { value: UserRole; icon: LucideIcon }[] = [
 ];
 
 type RoleOptionsProps = {
-  value: UserRole | undefined;
-  onChange: (role: UserRole) => void;
+  value: UserRole[];
+  onChange: (roles: UserRole[]) => void;
   onBlur: () => void;
   invalid: boolean;
   describedBy?: string;
 };
 
-// Two selectable cards. The radio itself is visually hidden; the whole card is its label.
+// Each card independently toggles a profile.
 export function RoleOptions({ value, onChange, onBlur, invalid, describedBy }: RoleOptionsProps) {
   return (
-    <RadioGroup
-      value={value ?? ""}
-      onValueChange={(next) => onChange(next as UserRole)}
-      onBlur={onBlur}
-      aria-describedby={describedBy}
-      className="gap-3"
-    >
+    <div role="group" onBlur={onBlur} aria-describedby={describedBy} className="grid gap-3">
       {roles.map(({ value: role, icon: Icon }) => (
         <FieldLabel
           key={role}
@@ -40,11 +34,14 @@ export function RoleOptions({ value, onChange, onBlur, invalid, describedBy }: R
             invalid ? "border-destructive/50" : "border-input",
           )}
         >
-          <RadioGroupItem
+          <Checkbox
             id={`role-${role}`}
-            value={role}
+            checked={value.includes(role)}
+            onCheckedChange={(checked) =>
+              onChange(checked === true ? [...value, role] : value.filter((item) => item !== role))
+            }
+            aria-describedby={describedBy}
             aria-invalid={invalid}
-            // `absolute` overrides the base `relative` so the hidden radio takes no space in the row.
             className="absolute sr-only"
           />
           <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-has-[[data-state=checked]]/role:bg-primary group-has-[[data-state=checked]]/role:text-primary-foreground">
@@ -64,6 +61,6 @@ export function RoleOptions({ value, onChange, onBlur, invalid, describedBy }: R
           />
         </FieldLabel>
       ))}
-    </RadioGroup>
+    </div>
   );
 }

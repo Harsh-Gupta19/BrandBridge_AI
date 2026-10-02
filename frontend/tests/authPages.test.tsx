@@ -84,18 +84,76 @@ describe("RegisterPage", () => {
       .mockResolvedValue({ data: session, status: 201 } as AxiosResponse<AuthResponse>);
     renderAt("/register");
 
-    await userEvent.click(screen.getByRole("radio", { name: /I'm a creator/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
+    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
     await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
-    await userEvent.click(screen.getByRole("checkbox"));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
     expect(register).toHaveBeenCalledWith(expect.any(AbortSignal), {
-      role: "CREATOR",
+      roles: ["CREATOR"],
+      creator_profile: { display_name: "Priya", bio: "", location: "" },
       accepted_terms: true,
       email: "priya@example.com",
       password: "Abcdefg1!",
     });
+  });
+});
+
+describe("Multi-profile registration", () => {
+  it("requires details for both roles and submits both profiles", async () => {
+    const both = {
+      ...session,
+      user: { ...session.user, roles: ["CREATOR", "BRAND"] as AuthResponse["user"]["roles"] },
+    };
+    const register = vi
+      .spyOn(authService, "register")
+      .mockResolvedValue({ data: both, status: 201 } as AxiosResponse<AuthResponse>);
+    renderAt("/register");
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
+    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
+    await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("Enter your creator display name")).toBeInTheDocument();
+    expect(screen.getByText("Enter your brand name")).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByLabelText("Creator display name")).toHaveFocus());
+    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
+    await userEvent.type(screen.getByLabelText("Brand name"), "Priya Studio");
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+    expect(register).toHaveBeenCalledWith(expect.any(AbortSignal), {
+      email: "priya@example.com",
+      password: "Abcdefg1!",
+      accepted_terms: true,
+      roles: ["CREATOR", "BRAND"],
+      creator_profile: { display_name: "Priya", bio: "", location: "" },
+      brand_profile: { brand_name: "Priya Studio", industry: "", description: "" },
+    });
+    expect(useAuthStore.getState().user?.roles).toEqual(["CREATOR", "BRAND"]);
+  });
+
+  it("can deselect a profile and only submits the remaining profile", async () => {
+    const register = vi
+      .spyOn(authService, "register")
+      .mockResolvedValue({ data: session, status: 201 } as AxiosResponse<AuthResponse>);
+    renderAt("/register");
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
+    await userEvent.type(screen.getByLabelText("Brand name"), "B".repeat(256));
+    await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
+    expect(screen.queryByLabelText("Brand name")).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
+    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
+    await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await screen.findByText("Dashboard home");
+    expect(register.mock.calls[0][1]).not.toHaveProperty("brand_profile");
+    expect(register.mock.calls[0][1].roles).toEqual(["CREATOR"]);
   });
 });

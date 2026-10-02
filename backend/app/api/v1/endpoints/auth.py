@@ -1,10 +1,10 @@
 """Authentication endpoints.
 
-    POST /api/v1/auth/register   create an account and sign in
-    POST /api/v1/auth/login      exchange credentials for a token pair
-    POST /api/v1/auth/refresh    exchange a refresh token for a new pair
-    POST /api/v1/auth/logout     client-side token disposal (see note below)
-    GET  /api/v1/auth/me         the signed-in user
+POST /api/v1/auth/register   create an account and sign in
+POST /api/v1/auth/login      exchange credentials for a token pair
+POST /api/v1/auth/refresh    exchange a refresh token for a new pair
+POST /api/v1/auth/logout     client-side token disposal (see note below)
+GET  /api/v1/auth/me         the signed-in user
 """
 
 from __future__ import annotations
@@ -53,7 +53,9 @@ def register(payload: RegisterRequest, service: IdentityServiceDep) -> AuthRespo
         user = service.register(
             email=payload.email,
             password=payload.password,
-            role=payload.role,
+            roles=payload.roles,
+            creator_profile=payload.creator_profile,
+            brand_profile=payload.brand_profile,
         )
     except EmailAlreadyRegisteredError as exc:
         # 409 rather than 400: the request was well formed, it conflicts with
