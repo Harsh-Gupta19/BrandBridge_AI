@@ -108,10 +108,10 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1)
-
-
-class RefreshRequest(BaseModel):
-    refresh_token: str
+    remember: bool = Field(
+        default=True,
+        description="Keep the refresh cookie after the browser closes.",
+    )
 
 
 class UserResponse(BaseModel):
@@ -129,18 +129,19 @@ class UserResponse(BaseModel):
         return sorted(getattr(item, "role", item) for item in value)
 
 
-class TokenPairResponse(BaseModel):
+class AccessTokenResponse(BaseModel):
+    """The access token only. The refresh token is set as an httpOnly cookie."""
+
     access_token: str
-    refresh_token: str
     token_type: str = "bearer"
     expires_in: int = Field(description="Access-token lifetime in seconds.")
 
 
 class AuthResponse(BaseModel):
-    """What /auth/register and /auth/login return: the user and both tokens."""
+    """What /auth/register and /auth/login return: the user and an access token."""
 
     user: UserResponse
-    tokens: TokenPairResponse
+    tokens: AccessTokenResponse
 
 
 class MessageResponse(BaseModel):

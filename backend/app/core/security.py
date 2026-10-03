@@ -6,9 +6,10 @@ Design notes
 ------------
 * Access tokens are short-lived (30 min) and carry the user id, email and roles,
   so that ``get_current_user`` can authorise most requests cheaply.
-* Refresh tokens are long-lived (14 days), carry only the subject and a unique
-  ``jti``, and are marked ``typ="refresh"`` so a refresh token cannot be presented
-  where an access token is expected (or the reverse).
+* Refresh tokens are long-lived (14 days), carry only the subject, a unique
+  ``jti`` and the remember-me choice, are delivered only as an httpOnly cookie
+  (never in a response body), and are marked ``typ="refresh"`` so a refresh
+  token cannot be presented where an access token is expected (or the reverse).
 * Refresh is **stateless**: there is no server-side token store, so
   ``POST /auth/logout`` cannot revoke a refresh token before it expires. When
   revocation is needed, add a ``revoked_tokens`` table keyed on ``jti`` and check
@@ -103,12 +104,17 @@ def create_access_token(subject: str, *, email: str, roles: Iterable[str]) -> st
     )
 
 
-def create_refresh_token(subject: str) -> str:
-    """Long-lived token used only against ``POST /auth/refresh``."""
+def create_refresh_token(subject: str, *, remember: bool) -> str:
+    """Long-lived token used only against ``POST /auth/refresh``.
+
+    ``rem`` records whether the cookie should outlive the browser session, so a
+    rotated cookie keeps the choice made at sign-in.
+    """
     return _create_token(
         subject,
         "refresh",
         timedelta(days=settings.refresh_token_expire_days),
+        {"rem": remember},
     )
 
 

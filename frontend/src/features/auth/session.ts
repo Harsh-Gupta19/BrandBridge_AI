@@ -1,34 +1,30 @@
-import { isAxiosError } from "axios";
-
 import { authService } from "@/services/Auth/authService";
+import { refreshAccessToken } from "@/services/apiClient";
 
 import { useAuthStore } from "./authStore";
 
 /**
- * Called once at app start. A stored session is a claim, not a fact: the token may
- * have expired while the tab was closed, or the account may have been disabled.
+ * Called once at app start. The refresh token is an httpOnly cookie the page cannot
+ * see, so the only way to know whether a session exists is to try exchanging it.
  */
 export async function bootstrapSession() {
   if (useAuthStore.getState().status !== "loading") return;
+  // On failure refreshAccessToken has already cleared the session.
+  if (!(await refreshAccessToken())) return;
   try {
     const { data } = await authService.me();
     useAuthStore.getState().confirmUser(data);
-  } catch (error) {
-    const status = isAxiosError(error) ? error.response?.status : undefined;
-    if (status === 401 || status === 403) {
-      useAuthStore.getState().clearSession();
-    } else {
-      useAuthStore.getState().clearSession();
-    }
+  } catch {
+    useAuthStore.getState().clearSession();
   }
 }
 
-/** Tells the server, then clears the session whatever the outcome. */
+/** Asks the server to clear the refresh cookie, then clears the session whatever the outcome. */
 export async function signOut() {
   try {
     await authService.logout();
   } catch {
-    // Tokens are stateless server-side; discarding them locally is what signs out.
+    // Still sign out locally; the cookie expires on its own.
   } finally {
     useAuthStore.getState().clearSession();
   }

@@ -11,9 +11,9 @@ export type AuthUser = {
   is_active: boolean;
 };
 
-export type TokenPair = {
+/** The refresh token never appears here: the API sets it as an httpOnly cookie. */
+export type AccessToken = {
   access_token: string;
-  refresh_token: string;
   token_type: "bearer";
   /** Access-token lifetime in seconds. */
   expires_in: number;
@@ -21,12 +21,14 @@ export type TokenPair = {
 
 export type AuthResponse = {
   user: AuthUser;
-  tokens: TokenPair;
+  tokens: AccessToken;
 };
 
 export type LoginRequest = {
   email: string;
   password: string;
+  /** Keep the refresh cookie after the browser closes. */
+  remember: boolean;
 };
 
 export type RegisterRequest = {
@@ -38,5 +40,4 @@ export type RegisterRequest = {
   accepted_terms: boolean;
 };
 
-export type RefreshRequest = { refresh_token: string };
 export type LogoutResponse = { detail: string };

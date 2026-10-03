@@ -11,7 +11,7 @@ import { authService } from "@/services/Auth/authService";
 import type { AuthResponse } from "@/services/Auth/types";
 
 const session: AuthResponse = {
-  tokens: { access_token: "t", refresh_token: "r", token_type: "bearer", expires_in: 1800 },
+  tokens: { access_token: "t", token_type: "bearer", expires_in: 1800 },
   user: { id: "1", email: "priya@example.com", roles: ["CREATOR"], is_active: true },
 };
 
@@ -59,8 +59,10 @@ describe("LoginPage", () => {
     expect(login).toHaveBeenCalledWith(expect.any(AbortSignal), {
       email: "priya@example.com",
       password: "secret123",
+      remember: true,
     });
     expect(useAuthStore.getState().accessToken).toBe("t");
+    expect(localStorage.length).toBe(0);
   });
 });
 

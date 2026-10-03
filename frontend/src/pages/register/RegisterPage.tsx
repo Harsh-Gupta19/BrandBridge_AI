@@ -172,7 +172,7 @@ export function RegisterPage() {
         accepted_terms: terms,
       });
       if (!session) return;
-      signIn(session, false);
+      signIn(session);
       navigateTo(homePathFor(session.user), { replace: true });
     },
     () => focusFirstInvalid(formRef.current),

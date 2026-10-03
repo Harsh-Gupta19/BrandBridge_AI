@@ -1,58 +1,49 @@
 import { create } from "zustand";
 
-import type { AuthResponse, AuthUser, TokenPair, UserRole } from "@/services/Auth/types";
-
-import { authStorage } from "./authStorage";
+import type { AuthResponse, AuthUser, UserRole } from "@/services/Auth/types";
 
 /**
- * - `loading`: a stored session exists but `GET /auth/me` hasn't confirmed it yet.
+ * - `loading`: app start; the refresh cookie (if any) hasn't been exchanged yet.
  * - `authenticated` / `anonymous`: decided.
  */
 export type AuthStatus = "loading" | "authenticated" | "anonymous";
 
+// Nothing here is written to web storage. The access token lives in memory only and
+// the refresh token is an httpOnly cookie the page cannot read, so an injected script
+// has no long-lived credential to steal. A reload gets a new access token from
+// POST /auth/refresh (see session.ts).
 type AuthState = {
   status: AuthStatus;
   user: AuthUser | null;
   accessToken: string | null;
-  refreshToken: string | null;
   /** The role the UI is acting as. Defaults to the user's first role. */
   activeRole: UserRole | null;
 
-  signIn: (response: AuthResponse, remember: boolean) => void;
-  /** After `/auth/me` confirms a stored session. */
+  signIn: (response: AuthResponse) => void;
+  /** After `/auth/me` confirms the session on startup. */
   confirmUser: (user: AuthUser) => void;
-  /** After `/auth/refresh` returns a new pair. */
-  setTokens: (tokens: TokenPair) => void;
+  /** After `/auth/refresh` returns a new access token. */
+  setAccessToken: (accessToken: string) => void;
   clearSession: () => void;
   setActiveRole: (role: UserRole) => void;
 };
 
-const stored = authStorage.read();
-
 export const useAuthStore = create<AuthState>((set, get) => ({
-  status: stored ? "loading" : "anonymous",
-  user: stored?.user ?? null,
-  accessToken: stored?.accessToken ?? null,
-  refreshToken: stored?.refreshToken ?? null,
-  activeRole: stored?.user.roles[0] ?? null,
+  status: "loading",
+  user: null,
+  accessToken: null,
+  activeRole: null,
 
-  signIn: ({ user, tokens }, remember) => {
-    authStorage.write(
-      { user, accessToken: tokens.access_token, refreshToken: tokens.refresh_token },
-      remember,
-    );
+  signIn: ({ user, tokens }) =>
     set({
       status: "authenticated",
       user,
       accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
       activeRole: user.roles[0] ?? null,
-    });
-  },
+    }),
 
   confirmUser: (user) => {
-    const { accessToken, refreshToken, activeRole } = get();
-    if (accessToken && refreshToken) authStorage.write({ user, accessToken, refreshToken });
+    const { activeRole } = get();
     set({
       status: "authenticated",
       user,
@@ -60,28 +51,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
   },
 
-  setTokens: (tokens) => {
-    const { user } = get();
-    if (user) {
-      authStorage.write({
-        user,
-        accessToken: tokens.access_token,
-        refreshToken: tokens.refresh_token,
-      });
-    }
-    set({ accessToken: tokens.access_token, refreshToken: tokens.refresh_token });
-  },
+  setAccessToken: (accessToken) => set({ accessToken }),
 
-  clearSession: () => {
-    authStorage.clear();
-    set({
-      status: "anonymous",
-      user: null,
-      accessToken: null,
-      refreshToken: null,
-      activeRole: null,
-    });
-  },
+  clearSession: () => set({ status: "anonymous", user: null, accessToken: null, activeRole: null }),
 
   setActiveRole: (role) => set({ activeRole: role }),
 }));
