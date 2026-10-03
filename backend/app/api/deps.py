@@ -19,7 +19,7 @@ from app.core.security import InvalidTokenError, decode_token
 from app.database.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
-from app.services.identity import IdentityService
+from app.services.auth_service import AuthService
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -33,14 +33,14 @@ _UNAUTHENTICATED = HTTPException(
 )
 
 
-def get_identity_service(db: DbSession) -> IdentityService:
-    return IdentityService(db)
+def get_auth_service(db: DbSession) -> AuthService:
+    return AuthService(db)
 
 
-IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
+AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
-def get_current_user(credentials: Credentials, service: IdentityServiceDep) -> User:
+def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
     if credentials is None or not credentials.credentials:
         raise _UNAUTHENTICATED
 
@@ -67,7 +67,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 def require_role(*roles: UserRole):
     """Dependency factory for role-gated routes. Passes if the user holds any of ``roles``.
 
-        @router.get("/campaigns", dependencies=[Depends(require_role(UserRole.BRAND))])
+    @router.get("/campaigns", dependencies=[Depends(require_role(UserRole.BRAND))])
     """
 
     def _guard(user: CurrentUser) -> User:

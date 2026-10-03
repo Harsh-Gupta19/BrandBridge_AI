@@ -84,8 +84,15 @@ VALID = {
 }
 
 
+REFRESH_COOKIE = "bb_refresh"
+
+
 def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
+
+
+def set_cookie_header(response) -> str:
+    return response.headers.get("set-cookie", "")
 
 
 def test_register_returns_user_and_tokens(client: TestClient) -> None:
@@ -97,11 +104,23 @@ def test_register_returns_user_and_tokens(client: TestClient) -> None:
     assert body["user"]["roles"] == ["CREATOR"]
     assert body["user"]["is_active"] is True
     assert body["tokens"]["access_token"]
-    assert body["tokens"]["refresh_token"]
     assert body["tokens"]["token_type"] == "bearer"
     assert body["tokens"]["expires_in"] == 30 * 60
     # The hash must never leave the server.
     assert "hashed_password" not in body["user"]
+
+
+def test_refresh_token_is_an_httponly_cookie_not_in_the_body(client: TestClient) -> None:
+    response = client.post("/api/v1/auth/register", json=VALID)
+
+    assert "refresh_token" not in response.json()["tokens"]
+    cookie = set_cookie_header(response)
+    assert cookie.startswith(f"{REFRESH_COOKIE}=")
+    assert "HttpOnly" in cookie
+    assert "SameSite=strict" in cookie
+    assert "Path=/api/v1/auth" in cookie
+    # A new account gets a browser-session cookie.
+    assert "Max-Age" not in cookie
 
 
 def test_register_normalises_email_case(client: TestClient) -> None:
@@ -193,29 +212,71 @@ def test_me_returns_the_signed_in_user(client: TestClient) -> None:
 
 def test_refresh_token_is_rejected_as_an_access_token(client: TestClient) -> None:
     """The typ claim stops a refresh token being used to call the API."""
-    tokens = client.post("/api/v1/auth/register", json=VALID).json()["tokens"]
-    response = client.get("/api/v1/auth/me", headers=bearer(tokens["refresh_token"]))
+    client.post("/api/v1/auth/register", json=VALID)
+    response = client.get("/api/v1/auth/me", headers=bearer(client.cookies[REFRESH_COOKIE]))
     assert response.status_code == 401
 
 
-def test_refresh_returns_a_new_pair(client: TestClient) -> None:
-    tokens = client.post("/api/v1/auth/register", json=VALID).json()["tokens"]
-    response = client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+def test_refresh_uses_the_cookie_and_rotates_it(client: TestClient) -> None:
+    client.post("/api/v1/auth/register", json=VALID)
+    old_cookie = client.cookies[REFRESH_COOKIE]
+
+    response = client.post("/api/v1/auth/refresh")
+
     assert response.status_code == 200
     assert response.json()["access_token"]
-    assert response.json()["refresh_token"] != tokens["refresh_token"]
+    assert "refresh_token" not in response.json()
+    assert client.cookies[REFRESH_COOKIE] != old_cookie
+    me = client.get("/api/v1/auth/me", headers=bearer(response.json()["access_token"]))
+    assert me.status_code == 200
 
 
-def test_refresh_rejects_a_garbage_token(client: TestClient) -> None:
-    response = client.post("/api/v1/auth/refresh", json={"refresh_token": "not.a.token"})
+def test_refresh_without_a_cookie_is_401(client: TestClient) -> None:
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+
+
+def test_refresh_rejects_a_garbage_cookie(client: TestClient) -> None:
+    client.cookies.set(REFRESH_COOKIE, "not.a.token")
+    assert client.post("/api/v1/auth/refresh").status_code == 401
+
+
+def test_refresh_ignores_a_token_in_the_body(client: TestClient) -> None:
+    """Only the cookie counts; the old body field is gone."""
+    client.post("/api/v1/auth/register", json=VALID)
+    token = client.cookies[REFRESH_COOKIE]
+    client.cookies.clear()
+    response = client.post("/api/v1/auth/refresh", json={"refresh_token": token})
     assert response.status_code == 401
 
 
-def test_logout_requires_a_token_and_acknowledges(client: TestClient) -> None:
-    tokens = client.post("/api/v1/auth/register", json=VALID).json()["tokens"]
-    assert client.post("/api/v1/auth/logout").status_code == 401
-    response = client.post("/api/v1/auth/logout", headers=bearer(tokens["access_token"]))
+@pytest.mark.parametrize("remember", [True, False])
+def test_remember_me_controls_cookie_lifetime_across_refresh(
+    client: TestClient, remember: bool
+) -> None:
+    client.post("/api/v1/auth/register", json=VALID)
+    client.cookies.clear()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": VALID["email"], "password": VALID["password"], "remember": remember},
+    )
+    refreshed = client.post("/api/v1/auth/refresh")
+
+    for response in (login, refreshed):
+        cookie = set_cookie_header(response)
+        assert (f"Max-Age={14 * 24 * 60 * 60}" in cookie) is remember
+
+
+def test_logout_clears_the_cookie_without_needing_a_token(client: TestClient) -> None:
+    client.post("/api/v1/auth/register", json=VALID)
+
+    response = client.post("/api/v1/auth/logout")
+
     assert response.status_code == 200
+    cookie = set_cookie_header(response)
+    assert cookie.startswith(f'{REFRESH_COOKIE}=""') or cookie.startswith(f"{REFRESH_COOKIE}=;")
+    assert "Max-Age=0" in cookie
+    assert "Path=/api/v1/auth" in cookie
+    assert client.post("/api/v1/auth/refresh").status_code == 401
 
 
 def test_require_role_checks_role_membership(client: TestClient) -> None:
@@ -260,12 +321,7 @@ def test_register_both_profiles(client: TestClient, session_factory: sessionmake
         },
     )
     assert login.json()["user"]["roles"] == ["BRAND", "CREATOR"]
-    refreshed = client.post(
-        "/api/v1/auth/refresh",
-        json={
-            "refresh_token": body["tokens"]["refresh_token"],
-        },
-    )
+    refreshed = client.post("/api/v1/auth/refresh")
     headers = bearer(refreshed.json()["access_token"])
     assert client.get("/api/v1/auth/me", headers=headers).json()["roles"] == ["BRAND", "CREATOR"]
     assert client.get("/api/v1/brand-only", headers=headers).status_code == 200

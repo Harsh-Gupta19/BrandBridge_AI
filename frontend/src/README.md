@@ -98,7 +98,7 @@ Feature-specific code.
 
 Examples:
 
-- `features/auth/` - `authStore.ts` (zustand): token, user, `activeRole`, `signIn(response, remember)`, `signOut()`
+- `features/auth/` - `authStore.ts` (zustand): in-memory access token, user, `activeRole`, `signIn(response)`; `session.ts`: `bootstrapSession()`, `signOut()`. The refresh token is an httpOnly cookie; nothing auth-related goes in web storage
 - `features/creators/`
 - `features/campaigns/`
 - `features/recommendations/`

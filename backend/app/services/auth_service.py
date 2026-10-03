@@ -1,4 +1,4 @@
-"""Identity service: register, login, refresh and the current user.
+"""Authentication service: register, login, refresh and the current user.
 
 Raises domain errors; the router turns them into HTTP responses. Nothing in here
 imports FastAPI, so the rules can be unit-tested without a request.
@@ -9,6 +9,7 @@ transaction; no raw SQL, no fastapi import.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -25,8 +26,8 @@ from app.core.security import (
 )
 from app.models.enums import UserRole
 from app.models.user import User
-from app.repositories.user_repo import UserRepository
-from app.schemas.auth import BrandRegistrationProfile, CreatorRegistrationProfile, TokenPairResponse
+from app.repositories.user_repository import UserRepository
+from app.schemas.auth import BrandRegistrationProfile, CreatorRegistrationProfile
 
 
 class AuthError(Exception):
@@ -49,7 +50,17 @@ class InvalidRefreshTokenError(AuthError):
     pass
 
 
-class IdentityService:
+@dataclass(frozen=True)
+class IssuedTokens:
+    """A fresh token pair. The router puts ``refresh_token`` in a cookie, never a body."""
+
+    access_token: str
+    refresh_token: str
+    expires_in: int
+    remember: bool
+
+
+class AuthService:
     def __init__(self, db: Session) -> None:
         self._db = db
         self._users = UserRepository(db)
@@ -105,22 +116,24 @@ class IdentityService:
 
         return user
 
-    def issue_tokens(self, user: User) -> TokenPairResponse:
-        return TokenPairResponse(
+    def issue_tokens(self, user: User, *, remember: bool) -> IssuedTokens:
+        return IssuedTokens(
             access_token=create_access_token(
                 str(user.id),
                 email=user.email,
                 roles=[membership.role.value for membership in user.roles],
             ),
-            refresh_token=create_refresh_token(str(user.id)),
+            refresh_token=create_refresh_token(str(user.id), remember=remember),
             expires_in=settings.access_token_expire_minutes * 60,
+            remember=remember,
         )
 
-    def refresh(self, refresh_token: str) -> tuple[User, TokenPairResponse]:
+    def refresh(self, refresh_token: str) -> tuple[User, IssuedTokens]:
         """Exchange a valid refresh token for a new pair.
 
-        A new refresh token is issued alongside the access token. Previously issued
-        tokens remain valid until expiry because this implementation is stateless.
+        A new refresh token is issued alongside the access token, keeping the
+        remember-me choice it was signed with. Previously issued tokens remain
+        valid until expiry because this implementation is stateless.
         """
         try:
             payload = decode_token(refresh_token, expected_type="refresh")
@@ -134,7 +147,7 @@ class IdentityService:
         if not user.is_active:
             raise InactiveUserError(user.email)
 
-        return user, self.issue_tokens(user)
+        return user, self.issue_tokens(user, remember=bool(payload.get("rem")))
 
     # ----------------------------------------------------------------- #
     # Queries                                                            #

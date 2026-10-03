@@ -1,6 +1,6 @@
 import json
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import Field, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -26,6 +26,15 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 14
+
+    # The refresh token travels only in an httpOnly cookie scoped to the auth routes,
+    # so page scripts cannot read it. SameSite=strict holds while the frontend and API
+    # share a site (localhost:5173 and localhost:8000 do); a cross-site deployment
+    # needs "none" plus CSRF protection.
+    refresh_cookie_name: str = "bb_refresh"
+    refresh_cookie_samesite: Literal["lax", "strict", "none"] = "strict"
+    # Unset means secure everywhere except local development, which runs on plain http.
+    refresh_cookie_secure: bool | None = None
 
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
@@ -77,6 +86,16 @@ class Settings(BaseSettings):
                     "outside local development"
                 )
         return value
+
+    @property
+    def refresh_cookie_path(self) -> str:
+        return f"{self.api_v1_prefix}/auth"
+
+    @property
+    def refresh_cookie_is_secure(self) -> bool:
+        if self.refresh_cookie_secure is not None:
+            return self.refresh_cookie_secure
+        return self.app_env != "local"
 
     @field_validator("database_url", mode="before")
     @classmethod

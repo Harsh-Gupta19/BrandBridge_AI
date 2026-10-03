@@ -66,10 +66,10 @@ export function LoginPage() {
   });
 
   const onSubmit = form.handleSubmit(
-    async ({ remember, ...credentials }) => {
-      const session = await login.execute(credentials);
+    async (values) => {
+      const session = await login.execute(values);
       if (!session) return;
-      signIn(session, remember);
+      signIn(session);
       const from = location.state?.from;
       const destination =
         typeof from?.pathname === "string" &&
