@@ -270,11 +270,6 @@ def instagram_callback(
 
 @router.get("/bluesky/connect")
 def bluesky_connect(handle: str):
-    """
-    Resolve the Bluesky profile using the public API,
-    save the collected profile JSON, and return the
-    canonical public profile URL.
-    """
     try:
         data = lookup_bluesky(handle)
 
@@ -287,7 +282,10 @@ def bluesky_connect(handle: str):
             "data_provenance": "PUBLIC_OBSERVABLE",
             "saved_json": data.get("saved_json"),
             "profile": data,
-            "note": "Public Bluesky profile collected and saved.",
+            "derived_creator_metrics": data.get(
+                "derived_creator_metrics"
+            ),
+            "note": "Public Bluesky profile and creator data collected and saved.",
         }
 
     except Exception as exc:
