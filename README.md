@@ -82,6 +82,9 @@ cp .env.example .env
 ```
 
 Install backend and frontend dependencies separately while the project is in early foundation mode.
+The backend's optional sentence-transformers dependency is in
+`backend/requirements-ml.txt`; install it only when working on embedding/ML
+features because it can download large PyTorch and CUDA packages.
 
 ## Docker Setup
 

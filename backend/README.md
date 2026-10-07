@@ -47,6 +47,13 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
+For embedding and ML work that uses `sentence-transformers`, install its
+optional dependencies separately:
+
+```bash
+pip install -r requirements-ml.txt
+```
+
 Open:
 
 - `http://localhost:8000/health`

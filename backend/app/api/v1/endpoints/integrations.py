@@ -7,5 +7,5 @@ Planned contents:
 - DELETE /integrations/{platform}/{account_id}
 - GET /integrations/youtube/public-lookup
 
-Layer rule (Build Manual §3.1): declare path, method, schema and dependencies, then call exactly one service function.
+Layer rule: route handlers call one service function.
 """

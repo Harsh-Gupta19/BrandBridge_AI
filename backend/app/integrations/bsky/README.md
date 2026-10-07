@@ -53,7 +53,7 @@ config = BlueSkyCollectorConfig(
     max_creators=50,
     max_posts_per_creator=30,
     request_delay_seconds=0.15,
-    include_raw_api_payloads=True
+    include_raw_api_payloads=True,
 )
 
 dataset = collect_bsky_creator_data(config)

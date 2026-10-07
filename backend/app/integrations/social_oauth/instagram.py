@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
@@ -20,7 +20,6 @@ from .config import (
     INSTAGRAM_RAW_DIR,
 )
 from .state import create_state
-
 
 # =============================================================================
 # Constants
@@ -194,7 +193,7 @@ def normalize_handle(handle: str) -> str:
 
 def utc_now_iso() -> str:
     """Return the current UTC timestamp in ISO-8601 format."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def get_api_version_string() -> str:
@@ -358,7 +357,7 @@ def calculate_media_derived_metrics(
             "hashtag_count": 0,
         }
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     last_30_days = now - timedelta(days=30)
     last_90_days = now - timedelta(days=90)
 
@@ -391,9 +390,7 @@ def calculate_media_derived_metrics(
         # Media-level metric is "saved".
         saves = safe_float(insights.get("saved"))
 
-        total_interactions = safe_float(
-            insights.get("total_interactions")
-        )
+        total_interactions = safe_float(insights.get("total_interactions"))
 
         if likes is not None:
             likes_values.append(likes)
@@ -418,9 +415,7 @@ def calculate_media_derived_metrics(
 
         media_type = item.get("media_type")
         if media_type:
-            media_type_distribution[media_type] = (
-                media_type_distribution.get(media_type, 0) + 1
-            )
+            media_type_distribution[media_type] = media_type_distribution.get(media_type, 0) + 1
 
         media_product_type = item.get("media_product_type")
         if media_product_type:
@@ -432,14 +427,10 @@ def calculate_media_derived_metrics(
 
         if timestamp:
             try:
-                parsed_timestamp = datetime.fromisoformat(
-                    timestamp.replace("Z", "+00:00")
-                )
+                parsed_timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
 
                 if parsed_timestamp.tzinfo is None:
-                    parsed_timestamp = parsed_timestamp.replace(
-                        tzinfo=timezone.utc
-                    )
+                    parsed_timestamp = parsed_timestamp.replace(tzinfo=UTC)
 
                 if parsed_timestamp >= last_30_days:
                     posts_last_30_days += 1
@@ -453,9 +444,7 @@ def calculate_media_derived_metrics(
         hashtags = item.get("hashtags") or []
 
         for hashtag in hashtags:
-            hashtag_frequency[hashtag] = (
-                hashtag_frequency.get(hashtag, 0) + 1
-            )
+            hashtag_frequency[hashtag] = hashtag_frequency.get(hashtag, 0) + 1
 
     def average(values: list[float]) -> float | None:
         if not values:
@@ -474,9 +463,7 @@ def calculate_media_derived_metrics(
         if n % 2:
             return sorted_values[middle]
 
-        return (
-            sorted_values[middle - 1] + sorted_values[middle]
-        ) / 2.0
+        return (sorted_values[middle - 1] + sorted_values[middle]) / 2.0
 
     total_likes = sum(likes_values) if likes_values else 0.0
     total_comments = sum(comments_values) if comments_values else 0.0
@@ -485,10 +472,7 @@ def calculate_media_derived_metrics(
 
     if followers_count and followers_count > 0:
         if likes_values or comments_values:
-            engagement_rate = (
-                (total_likes + total_comments)
-                / followers_count
-            ) * 100.0
+            engagement_rate = ((total_likes + total_comments) / followers_count) * 100.0
 
     top_hashtags = sorted(
         hashtag_frequency.items(),
@@ -571,9 +555,7 @@ def instagram_authorization_url(handle: str | None = None) -> str:
             handle=normalized_handle,
         )
 
-    authorization_url = (
-        f"{INSTAGRAM_AUTHORIZE_URL}?{urlencode(params)}"
-    )
+    authorization_url = f"{INSTAGRAM_AUTHORIZE_URL}?{urlencode(params)}"
 
     print("========== INSTAGRAM AUTH URL ==========")
     print("API_VERSION:", get_api_version_string())
@@ -591,14 +573,10 @@ def exchange_code_for_token(code: str) -> dict:
         raise RuntimeError("INSTAGRAM_APP_ID is not configured")
 
     if not INSTAGRAM_APP_SECRET:
-        raise RuntimeError(
-            "INSTAGRAM_APP_SECRET is not configured"
-        )
+        raise RuntimeError("INSTAGRAM_APP_SECRET is not configured")
 
     if not INSTAGRAM_OAUTH_REDIRECT_URI:
-        raise RuntimeError(
-            "INSTAGRAM_OAUTH_REDIRECT_URI is not configured"
-        )
+        raise RuntimeError("INSTAGRAM_OAUTH_REDIRECT_URI is not configured")
 
     clean_code = code.split("#_")[0].strip()
     clean_redirect_uri = INSTAGRAM_OAUTH_REDIRECT_URI.strip()
@@ -613,9 +591,7 @@ def exchange_code_for_token(code: str) -> dict:
         "https://api.instagram.com/oauth/access_token",
         data={
             "client_id": str(INSTAGRAM_APP_ID).strip(),
-            "client_secret": str(
-                INSTAGRAM_APP_SECRET
-            ).strip(),
+            "client_secret": str(INSTAGRAM_APP_SECRET).strip(),
             "grant_type": "authorization_code",
             "redirect_uri": clean_redirect_uri,
             "code": clean_code,
@@ -650,9 +626,7 @@ def exchange_for_long_lived_token(
     if not INSTAGRAM_APP_SECRET:
         return {
             "status": "error",
-            "error": (
-                "INSTAGRAM_APP_SECRET is not configured"
-            ),
+            "error": ("INSTAGRAM_APP_SECRET is not configured"),
         }
 
     if not short_token:
@@ -667,9 +641,7 @@ def exchange_for_long_lived_token(
         url,
         params={
             "grant_type": "ig_exchange_token",
-            "client_secret": str(
-                INSTAGRAM_APP_SECRET
-            ).strip(),
+            "client_secret": str(INSTAGRAM_APP_SECRET).strip(),
             "access_token": short_token.strip(),
         },
         timeout=REQUEST_TIMEOUT_SECONDS,
@@ -728,10 +700,7 @@ def _graph_get(
         )
 
     if not isinstance(payload, dict):
-        raise RuntimeError(
-            f"Instagram Graph API returned unexpected "
-            f"response for {path}"
-        )
+        raise RuntimeError(f"Instagram Graph API returned unexpected response for {path}")
 
     return payload
 
@@ -844,9 +813,7 @@ def get_media(
             if next_url:
                 response = requests.get(
                     next_url,
-                    params={
-                        "access_token": access_token.strip()
-                    },
+                    params={"access_token": access_token.strip()},
                     timeout=REQUEST_TIMEOUT_SECONDS,
                 )
 
@@ -863,10 +830,7 @@ def get_media(
                     )
 
                 if not isinstance(payload, dict):
-                    raise RuntimeError(
-                        "Instagram media pagination returned "
-                        "an invalid response"
-                    )
+                    raise RuntimeError("Instagram media pagination returned an invalid response")
 
             else:
                 payload = _graph_get(
@@ -929,10 +893,7 @@ def _get_media_product_type(media: dict) -> str:
         REELS
         STORY
     """
-    return str(
-        media.get("media_product_type")
-        or ""
-    ).upper()
+    return str(media.get("media_product_type") or "").upper()
 
 
 def _media_insight_candidates(media: dict) -> list[str]:
@@ -942,9 +903,7 @@ def _media_insight_candidates(media: dict) -> list[str]:
     api_version = get_api_version_major()
     product_type = _get_media_product_type(media)
 
-    metrics: list[str] = list(
-        MEDIA_INSIGHTS_COMMON
-    )
+    metrics: list[str] = list(MEDIA_INSIGHTS_COMMON)
 
     if product_type == "REELS":
         metrics.extend(MEDIA_INSIGHTS_REELS)
@@ -1120,35 +1079,25 @@ def get_media_insights(
             if not isinstance(insight, dict):
                 continue
 
-            insight_name = (
-                insight.get("name")
-                or metric
-            )
+            insight_name = insight.get("name") or metric
 
             value = _extract_insight_value(insight)
 
             raw_metrics[insight_name] = insight
 
             if value is not None:
-                normalized_metrics[
-                    insight_name
-                ] = value
+                normalized_metrics[insight_name] = value
 
                 found_value = True
 
                 if insight_name not in available_metrics:
-                    available_metrics.append(
-                        insight_name
-                    )
+                    available_metrics.append(insight_name)
 
         if not found_value:
             unavailable_metrics.append(
                 {
                     "metric": metric,
-                    "reason": (
-                        "Metric was accepted but no value "
-                        "was returned"
-                    ),
+                    "reason": ("Metric was accepted but no value was returned"),
                 }
             )
 
@@ -1216,9 +1165,7 @@ def get_account_insights(
             "unavailable_metrics": [...]
         }
     """
-    clean_user_id = str(
-        instagram_user_id or ""
-    ).strip()
+    clean_user_id = str(instagram_user_id or "").strip()
 
     if not clean_user_id:
         return {
@@ -1229,9 +1176,7 @@ def get_account_insights(
             "unavailable_metrics": [
                 {
                     "metric": None,
-                    "reason": (
-                        "Missing Instagram user ID"
-                    ),
+                    "reason": ("Missing Instagram user ID"),
                 }
             ],
         }
@@ -1239,7 +1184,7 @@ def get_account_insights(
     if days <= 0:
         days = DEFAULT_ACCOUNT_INSIGHTS_DAYS
 
-    until_dt = datetime.now(timezone.utc)
+    until_dt = datetime.now(UTC)
     since_dt = until_dt - timedelta(days=days)
 
     since = int(since_dt.timestamp())
@@ -1257,7 +1202,6 @@ def get_account_insights(
     unavailable_metrics: list[dict] = []
 
     for metric in metrics:
-
         # Demographic metrics need different handling and may require
         # additional timeframe/breakdown parameters.
         is_demographic = metric in {
@@ -1321,24 +1265,15 @@ def get_account_insights(
             if not isinstance(insight, dict):
                 continue
 
-            insight_name = (
-                insight.get("name")
-                or metric
-            )
+            insight_name = insight.get("name") or metric
 
             value = _extract_insight_value(insight)
 
             #
             # Demographic metrics may return a more complex structure.
             #
-            if value is None and (
-                "values" in insight
-                or "total_value" in insight
-            ):
-                value = (
-                    insight.get("total_value")
-                    or insight.get("values")
-                )
+            if value is None and ("values" in insight or "total_value" in insight):
+                value = insight.get("total_value") or insight.get("values")
 
             if value is not None:
                 metric_values.append(value)
@@ -1347,13 +1282,9 @@ def get_account_insights(
 
         if metric_values:
             if len(metric_values) == 1:
-                normalized_metrics[
-                    metric
-                ] = metric_values[0]
+                normalized_metrics[metric] = metric_values[0]
             else:
-                normalized_metrics[
-                    metric
-                ] = metric_values
+                normalized_metrics[metric] = metric_values
 
             available_metrics.append(metric)
 
@@ -1361,9 +1292,7 @@ def get_account_insights(
             unavailable_metrics.append(
                 {
                     "metric": metric,
-                    "reason": (
-                        "Metric returned no usable value"
-                    ),
+                    "reason": ("Metric returned no usable value"),
                 }
             )
 
@@ -1413,23 +1342,13 @@ def normalize_media_record(
         "shortcode": media.get("shortcode"),
         "username": media.get("username"),
         "media_type": media.get("media_type"),
-        "media_product_type": media.get(
-            "media_product_type"
-        ),
+        "media_product_type": media.get("media_product_type"),
         "media_url": media.get("media_url"),
-        "thumbnail_url": media.get(
-            "thumbnail_url"
-        ),
+        "thumbnail_url": media.get("thumbnail_url"),
         "like_count": media.get("like_count"),
-        "comments_count": media.get(
-            "comments_count"
-        ),
-        "is_comment_enabled": media.get(
-            "is_comment_enabled"
-        ),
-        "is_shared_to_feed": media.get(
-            "is_shared_to_feed"
-        ),
+        "comments_count": media.get("comments_count"),
+        "is_comment_enabled": media.get("is_comment_enabled"),
+        "is_shared_to_feed": media.get("is_shared_to_feed"),
         "children": media.get("children"),
         "insights": {},
         "insight_collection": {
@@ -1438,11 +1357,7 @@ def normalize_media_record(
             "api_version": get_api_version_string(),
         },
         "derived": {
-            "caption_length": (
-                len(caption)
-                if isinstance(caption, str)
-                else 0
-            ),
+            "caption_length": (len(caption) if isinstance(caption, str) else 0),
             "hashtag_count": len(hashtags),
             "engagement_rate": (
                 calculate_engagement_rate(
@@ -1474,9 +1389,7 @@ def normalize_media_record(
                 "unavailable_metrics",
                 [],
             ),
-            "api_version": insight_result.get(
-                "api_version"
-            ),
+            "api_version": insight_result.get("api_version"),
         }
 
         #
@@ -1531,17 +1444,11 @@ def collect_instagram_data(
 
     instagram_user_id = profile.get("id")
 
-    followers_count = safe_int(
-        profile.get("followers_count")
-    )
+    followers_count = safe_int(profile.get("followers_count"))
 
-    follows_count = safe_int(
-        profile.get("follows_count")
-    )
+    follows_count = safe_int(profile.get("follows_count"))
 
-    media_count = safe_int(
-        profile.get("media_count")
-    )
+    media_count = safe_int(profile.get("media_count"))
 
     # -------------------------------------------------------------------------
     # 2. Paginated media
@@ -1564,13 +1471,9 @@ def collect_instagram_data(
     media_insights_errors: list[dict] = []
 
     for index, raw_item in enumerate(raw_media):
-
         should_collect_insights = collect_insights
 
-        if (
-            max_media_insights is not None
-            and index >= max_media_insights
-        ):
+        if max_media_insights is not None and index >= max_media_insights:
             should_collect_insights = False
 
         try:
@@ -1581,9 +1484,7 @@ def collect_instagram_data(
                 collect_insights=should_collect_insights,
             )
 
-            normalized_media.append(
-                normalized_item
-            )
+            normalized_media.append(normalized_item)
 
         except Exception as exc:
             #
@@ -1606,13 +1507,9 @@ def collect_instagram_data(
                     collect_insights=False,
                 )
 
-                fallback_item["collection_error"] = str(
-                    exc
-                )
+                fallback_item["collection_error"] = str(exc)
 
-                normalized_media.append(
-                    fallback_item
-                )
+                normalized_media.append(fallback_item)
 
             except Exception:
                 pass
@@ -1678,24 +1575,14 @@ def collect_instagram_data(
     normalized_submitted_handle = None
 
     if submitted_handle:
-        normalized_submitted_handle = normalize_handle(
-            submitted_handle
-        )
+        normalized_submitted_handle = normalize_handle(submitted_handle)
 
-    profile_username = profile.get(
-        "username"
-    )
+    profile_username = profile.get("username")
 
     handle_match = None
 
-    if (
-        normalized_submitted_handle
-        and profile_username
-    ):
-        handle_match = (
-            normalized_submitted_handle.lower()
-            == str(profile_username).lower()
-        )
+    if normalized_submitted_handle and profile_username:
+        handle_match = normalized_submitted_handle.lower() == str(profile_username).lower()
 
     # -------------------------------------------------------------------------
     # 7. Final normalized structure
@@ -1719,58 +1606,32 @@ def collect_instagram_data(
             "started_at": collection_started_at,
             "finished_at": collection_finished_at,
             "insights_enabled": collect_insights,
-            "media_pages_fetched": media_result.get(
-                "pages_fetched"
-            ),
-            "media_collected": len(
-                normalized_media
-            ),
-            "media_insight_limit": (
-                max_media_insights
-            ),
-            "account_insights_days": (
-                account_insights_days
-            ),
+            "media_pages_fetched": media_result.get("pages_fetched"),
+            "media_collected": len(normalized_media),
+            "media_insight_limit": (max_media_insights),
+            "account_insights_days": (account_insights_days),
         },
         "profile": {
             "id": profile.get("id"),
             "username": profile.get("username"),
             "name": profile.get("name"),
-            "account_type": profile.get(
-                "account_type"
-            ),
-            "profile_picture_url": profile.get(
-                "profile_picture_url"
-            ),
-            "followers_count": profile.get(
-                "followers_count"
-            ),
-            "following_count": profile.get(
-                "follows_count"
-            ),
-            "media_count": profile.get(
-                "media_count"
-            ),
+            "account_type": profile.get("account_type"),
+            "profile_picture_url": profile.get("profile_picture_url"),
+            "followers_count": profile.get("followers_count"),
+            "following_count": profile.get("follows_count"),
+            "media_count": profile.get("media_count"),
         },
         "submitted_handle": submitted_handle,
-        "normalized_submitted_handle": (
-            normalized_submitted_handle
-        ),
+        "normalized_submitted_handle": (normalized_submitted_handle),
         "handle_match": handle_match,
         "media": normalized_media,
         "account_insights": account_insights,
         "derived_creator_metrics": derived_metrics,
         "collection_diagnostics": {
-            "media_pagination_errors": (
-                media_result.get("errors", [])
-            ),
-            "media_insight_errors": (
-                media_insights_errors
-            ),
+            "media_pagination_errors": (media_result.get("errors", [])),
+            "media_insight_errors": (media_insights_errors),
             "raw_media_count": len(raw_media),
-            "normalized_media_count": len(
-                normalized_media
-            ),
+            "normalized_media_count": len(normalized_media),
         },
         "provenance": {
             "profile": "AUTHORIZED_API",
@@ -1778,13 +1639,10 @@ def collect_instagram_data(
             "media_insights": "AUTHORIZED_API",
             "account_insights": "AUTHORIZED_API",
             "hashtags": "DERIVED_FROM_AUTHORIZED_API_CAPTION",
-            "derived_creator_metrics": (
-                "DERIVED_FROM_AUTHORIZED_API_DATA"
-            ),
+            "derived_creator_metrics": ("DERIVED_FROM_AUTHORIZED_API_DATA"),
         },
         "collection_note": (
-            "BrandBridge Instagram collection using "
-            "Instagram Login / Business Login."
+            "BrandBridge Instagram collection using Instagram Login / Business Login."
         ),
     }
 
@@ -1808,25 +1666,18 @@ def save_instagram_combined(
     IMPORTANT:
     Access tokens are intentionally NOT persisted.
     """
-    output_path = (
-        INSTAGRAM_RAW_DIR
-        / f"{instagram_user_id}.json"
-    )
+    output_path = INSTAGRAM_RAW_DIR / f"{instagram_user_id}.json"
 
     payload = {
         "metadata": {
             "provider": "instagram",
             "instagram_user_id": instagram_user_id,
             "handle": handle,
-            "source": (
-                "BrandBridge AI social OAuth POC"
-            ),
+            "source": ("BrandBridge AI social OAuth POC"),
             "schema": (
                 data.get("schema")
                 or {
-                    "name": (
-                        "brandbridge.instagram"
-                    ),
+                    "name": ("brandbridge.instagram"),
                     "version": "2.0",
                 }
             ),
@@ -1835,16 +1686,10 @@ def save_instagram_combined(
         "authorization": {
             "login_type": "instagram_login",
             "business_login": True,
-            "short_lived_token_received": bool(
-                token_exchange.get(
-                    "access_token"
-                )
-            ),
+            "short_lived_token_received": bool(token_exchange.get("access_token")),
             "long_lived_exchange": {
                 key: value
-                for key, value in (
-                    long_lived_exchange or {}
-                ).items()
+                for key, value in (long_lived_exchange or {}).items()
                 if key != "access_token"
             },
         },

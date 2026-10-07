@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .config import STATE_FILE
@@ -34,7 +34,7 @@ def create_state(provider: str, payload: dict[str, Any]) -> str:
     data = _read()
     data[state] = {
         "provider": provider,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "payload": payload,
     }
     _write(data)
@@ -52,9 +52,7 @@ def consume_state(state: str, provider: str) -> dict[str, Any]:
 
     created_at = datetime.fromisoformat(record["created_at"])
 
-    if datetime.now(timezone.utc) - created_at > timedelta(
-        minutes=STATE_TTL_MINUTES
-    ):
+    if datetime.now(UTC) - created_at > timedelta(minutes=STATE_TTL_MINUTES):
         raise ValueError("OAuth state expired.")
 
     return record["payload"]

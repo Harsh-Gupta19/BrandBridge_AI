@@ -5,22 +5,20 @@ import os
 import re
 import statistics
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import requests
 
 from .config import BLUESKY_PUBLIC_API
 
-
 # ============================================================
 # Configuration
 # ============================================================
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_RAW_DIR = (
-    PROJECT_ROOT / "data" / "raw" / "social_connections" / "bluesky" / "combined"
-)
+DEFAULT_RAW_DIR = PROJECT_ROOT / "data" / "raw" / "social_connections" / "bluesky" / "combined"
 BLUESKY_RAW_DIR = Path(os.getenv("BLUESKY_RAW_DIR", str(DEFAULT_RAW_DIR)))
 BLUESKY_API_TIMEOUT = int(os.getenv("BLUESKY_API_TIMEOUT", "20"))
 BLUESKY_MAX_POSTS = max(1, int(os.getenv("BLUESKY_MAX_POSTS", "500")))
@@ -61,7 +59,7 @@ def normalize_handle(handle: str) -> str:
         "http://www.bsky.app/profile/",
     ):
         if value.startswith(prefix):
-            value = value[len(prefix):]
+            value = value[len(prefix) :]
             break
     value = value.rstrip("/").strip()
     if not value:
@@ -75,7 +73,7 @@ def safe_filename(value: str) -> str:
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def parse_datetime(value: str | None) -> datetime | None:
@@ -83,7 +81,7 @@ def parse_datetime(value: str | None) -> datetime | None:
         return None
     try:
         result = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return (result if result.tzinfo else result.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+        return (result if result.tzinfo else result.replace(tzinfo=UTC)).astimezone(UTC)
     except (TypeError, ValueError):
         return None
 
@@ -108,7 +106,9 @@ def safe_api_get(endpoint: str, params: dict[str, Any], label: str) -> dict[str,
     return payload
 
 
-def safe_optional_call(label: str, fn: Callable[[], Any], default: Any) -> tuple[Any, dict[str, Any]]:
+def safe_optional_call(
+    label: str, fn: Callable[[], Any], default: Any
+) -> tuple[Any, dict[str, Any]]:
     try:
         return fn(), {"status": "success", "error": None}
     except Exception as exc:
@@ -119,7 +119,9 @@ def safe_optional_call(label: str, fn: Callable[[], Any], default: Any) -> tuple
 def extract_hashtags(text: str | None) -> list[str]:
     if not text:
         return []
-    return list(dict.fromkeys(tag.lower().strip("-") for tag in HASHTAG_PATTERN.findall(text) if tag))
+    return list(
+        dict.fromkeys(tag.lower().strip("-") for tag in HASHTAG_PATTERN.findall(text) if tag)
+    )
 
 
 def extract_urls(text: str | None) -> list[str]:
@@ -181,7 +183,9 @@ def normalize_post_view(item: dict[str, Any]) -> dict[str, Any]:
         "urls": urls,
         "url_count": len(urls),
         "is_reply": bool(record.get("reply")),
-        "has_media": any(x in embed_type for x in ("embed.images", "embed.video", "embed.recordWithMedia")),
+        "has_media": any(
+            x in embed_type for x in ("embed.images", "embed.video", "embed.recordWithMedia")
+        ),
         "has_external": "embed.external" in embed_type,
         "raw": item,
     }
@@ -227,9 +231,17 @@ def get_author_feed(
 # ============================================================
 # Followers / following samples
 # ============================================================
-def _collect_graph(endpoint: str, actor: str, max_items: int, label: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _collect_graph(
+    endpoint: str, actor: str, max_items: int, label: str
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     if max_items <= 0:
-        return [], {"pages_collected": 0, "items_collected": 0, "last_cursor": None, "raw_pages": [], "collection_skipped": True}
+        return [], {
+            "pages_collected": 0,
+            "items_collected": 0,
+            "last_cursor": None,
+            "raw_pages": [],
+            "collection_skipped": True,
+        }
 
     actor = normalize_handle(actor)
     key = "followers" if endpoint == BLUESKY_FOLLOWERS_ENDPOINT else "follows"
@@ -247,14 +259,16 @@ def _collect_graph(endpoint: str, actor: str, max_items: int, label: str) -> tup
         page_items = payload.get(key) or []
         for item in page_items:
             if isinstance(item, dict):
-                items.append({
-                    "did": item.get("did"),
-                    "handle": item.get("handle"),
-                    "display_name": item.get("displayName"),
-                    "avatar": item.get("avatar"),
-                    "viewer": item.get("viewer"),
-                    "labels": item.get("labels") or [],
-                })
+                items.append(
+                    {
+                        "did": item.get("did"),
+                        "handle": item.get("handle"),
+                        "display_name": item.get("displayName"),
+                        "avatar": item.get("avatar"),
+                        "viewer": item.get("viewer"),
+                        "labels": item.get("labels") or [],
+                    }
+                )
                 if len(items) >= max_items:
                     break
         next_cursor = payload.get("cursor")
@@ -294,7 +308,9 @@ def _median(values: list[int]) -> float:
     return round(statistics.median(values), 4) if values else 0.0
 
 
-def calculate_derived_creator_metrics(profile: dict[str, Any], posts: list[dict[str, Any]]) -> dict[str, Any]:
+def calculate_derived_creator_metrics(
+    profile: dict[str, Any], posts: list[dict[str, Any]]
+) -> dict[str, Any]:
     followers = int(profile.get("followersCount") or 0)
     follows = int(profile.get("followsCount") or 0)
     declared_posts = int(profile.get("postsCount") or 0)
@@ -302,9 +318,9 @@ def calculate_derived_creator_metrics(profile: dict[str, Any], posts: list[dict[
     reposts = _values(posts, "repost_count")
     replies = _values(posts, "reply_count")
     quotes = _values(posts, "quote_count")
-    engagement = [a + b + c + d for a, b, c, d in zip(likes, reposts, replies, quotes)]
+    engagement = [a + b + c + d for a, b, c, d in zip(likes, reposts, replies, quotes, strict=True)]
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     recent_30 = 0
     recent_90 = 0
     dates: list[datetime] = []
@@ -320,7 +336,9 @@ def calculate_derived_creator_metrics(profile: dict[str, Any], posts: list[dict[
             recent_30 += dt >= now - timedelta(days=30)
             recent_90 += dt >= now - timedelta(days=90)
         hashtags.update(post.get("hashtags") or [])
-        languages.update(str(x).lower() for x in ((post.get("record") or {}).get("langs") or []) if x)
+        languages.update(
+            str(x).lower() for x in ((post.get("record") or {}).get("langs") or []) if x
+        )
         media_count += bool(post.get("has_media"))
         external_count += bool(post.get("has_external"))
 
@@ -347,13 +365,20 @@ def calculate_derived_creator_metrics(profile: dict[str, Any], posts: list[dict[
         "median_quotes": _median(quotes),
         "average_total_engagement": _mean(engagement),
         "median_total_engagement": _median(engagement),
-        "engagement_rate_mean": round(statistics.mean(per_post_rates), 6) if per_post_rates else 0.0,
-        "engagement_rate_overall": round(sum(engagement) / (len(engagement) * followers), 6) if engagement and followers else 0.0,
+        "engagement_rate_mean": round(statistics.mean(per_post_rates), 6)
+        if per_post_rates
+        else 0.0,
+        "engagement_rate_overall": round(sum(engagement) / (len(engagement) * followers), 6)
+        if engagement and followers
+        else 0.0,
         "media_post_ratio": round(media_count / len(posts), 6) if posts else 0.0,
         "external_link_post_ratio": round(external_count / len(posts), 6) if posts else 0.0,
         "views_available": False,
         "average_views": None,
-        "note_on_views": "Bluesky public author-feed data does not provide a standard public post view-count metric comparable to YouTube.",
+        "note_on_views": (
+            "Bluesky public author-feed data does not provide a standard public post "
+            "view-count metric comparable to YouTube."
+        ),
         "top_hashtags": [{"hashtag": x, "count": n} for x, n in hashtags.most_common(30)],
         "top_languages": [{"language": x, "count": n} for x, n in languages.most_common(20)],
     }
@@ -381,7 +406,9 @@ def build_normalized_payload(
             "requested_identifier": requested_identifier,
             "profile_handle": profile.get("handle"),
             "did": profile.get("did"),
-            "profile_url": f"https://bsky.app/profile/{profile['handle']}" if profile.get("handle") else None,
+            "profile_url": f"https://bsky.app/profile/{profile['handle']}"
+            if profile.get("handle")
+            else None,
             "post_limit": BLUESKY_MAX_POSTS,
             "follower_sample_limit": BLUESKY_MAX_FOLLOWERS,
             "following_sample_limit": BLUESKY_MAX_FOLLOWS,
@@ -422,7 +449,9 @@ def build_normalized_payload(
     }
 
 
-def save_bluesky_json(profile: dict[str, Any], requested_identifier: str, *, payload: dict[str, Any] | None = None) -> Path:
+def save_bluesky_json(
+    profile: dict[str, Any], requested_identifier: str, *, payload: dict[str, Any] | None = None
+) -> Path:
     BLUESKY_RAW_DIR.mkdir(parents=True, exist_ok=True)
     filename_id = safe_filename(profile.get("did") or profile.get("handle") or requested_identifier)
     output_path = BLUESKY_RAW_DIR / f"{filename_id}.json"
@@ -438,7 +467,9 @@ def save_bluesky_json(profile: dict[str, Any], requested_identifier: str, *, pay
                 "requested_identifier": requested_identifier,
             },
             "profile": profile,
-            "profile_url": f"https://bsky.app/profile/{profile['handle']}" if profile.get("handle") else None,
+            "profile_url": f"https://bsky.app/profile/{profile['handle']}"
+            if profile.get("handle")
+            else None,
             "data_provenance": "PUBLIC_OBSERVABLE",
         }
 
@@ -542,15 +573,17 @@ def collect_bluesky_data(handle: str) -> dict[str, Any]:
 
     # Preserve compatibility with existing callers.
     result = dict(profile)
-    result.update({
-        "profile_url": f"https://bsky.app/profile/{actual_handle}",
-        "authentication_required": False,
-        "data_provenance": "PUBLIC_OBSERVABLE",
-        "saved_json": str(output_path),
-        "normalized": payload,
-        "derived_creator_metrics": derived_metrics,
-        "collection_diagnostics": diagnostics,
-    })
+    result.update(
+        {
+            "profile_url": f"https://bsky.app/profile/{actual_handle}",
+            "authentication_required": False,
+            "data_provenance": "PUBLIC_OBSERVABLE",
+            "saved_json": str(output_path),
+            "normalized": payload,
+            "derived_creator_metrics": derived_metrics,
+            "collection_diagnostics": diagnostics,
+        }
+    )
     return result
 
 

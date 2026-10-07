@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 """
 BrandBridge AI - YouTube integration collector
 
@@ -40,19 +38,22 @@ Important:
       If you later need captions, add a separate transcript pipeline.
 """
 
+from __future__ import annotations
+
 import json
 import re
 import statistics
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from collections.abc import Iterable
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, Iterable
+from typing import Any
 
+import requests
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
-import requests
 
 from .config import (
     YOUTUBE_API_KEY,
@@ -62,7 +63,6 @@ from .config import (
     YOUTUBE_RAW_DIR,
 )
 from .state import create_state
-
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -86,8 +86,7 @@ DEFAULT_MAX_COUNTRIES = 50
 # Current creator-focused Data API parts. Restricted parts are requested
 # separately so a permission/availability error does not destroy the main result.
 CHANNEL_PUBLIC_PARTS = (
-    "id,snippet,contentDetails,statistics,topicDetails,status,"
-    "brandingSettings,localizations"
+    "id,snippet,contentDetails,statistics,topicDetails,status,brandingSettings,localizations"
 )
 CHANNEL_RESTRICTED_PARTS = "auditDetails,contentOwnerDetails"
 
@@ -111,7 +110,7 @@ DEMOGRAPHIC_METRICS = "viewerPercentage"
 # Temporary PKCE verifier store for the OAuth POC.
 # Key = OAuth state, Value = PKCE code verifier.
 # Production: move this to persistent server-side session/Redis/DB storage.
-PKCE_VERIFIERS: Dict[str, str] = {}
+PKCE_VERIFIERS: dict[str, str] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +174,7 @@ def normalize_handle(handle: str) -> str:
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _safe_int(value: Any, default: int = 0) -> int:
@@ -217,8 +216,8 @@ def _parse_iso_datetime(value: str | None) -> datetime | None:
         normalized = value.replace("Z", "+00:00")
         dt = datetime.fromisoformat(normalized)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
+        return dt.astimezone(UTC)
     except (TypeError, ValueError):
         return None
 
@@ -298,7 +297,7 @@ def _rows_to_records(report: dict[str, Any] | None) -> list[dict[str, Any]]:
     names = [h.get("name") for h in headers]
     records: list[dict[str, Any]] = []
     for row in report.get("rows") or []:
-        records.append({name: value for name, value in zip(names, row)})
+        records.append({name: value for name, value in zip(names, row, strict=False)})
     return records
 
 
@@ -338,11 +337,7 @@ def youtube_public_lookup(query: str) -> dict:
                     "channel_id": channel_id,
                     "title": snippet.get("title"),
                     "description": snippet.get("description"),
-                    "thumbnail_url": (
-                        snippet.get("thumbnails", {})
-                        .get("default", {})
-                        .get("url")
-                    ),
+                    "thumbnail_url": (snippet.get("thumbnails", {}).get("default", {}).get("url")),
                     "custom_url": snippet.get("customUrl"),
                 }
             )
@@ -361,9 +356,7 @@ def youtube_public_lookup(query: str) -> dict:
 
 def build_google_flow(state: str) -> Flow:
     if not YOUTUBE_CLIENT_SECRET_FILE.exists():
-        raise RuntimeError(
-            f"Google client secret file not found: {YOUTUBE_CLIENT_SECRET_FILE}"
-        )
+        raise RuntimeError(f"Google client secret file not found: {YOUTUBE_CLIENT_SECRET_FILE}")
     if not YOUTUBE_OAUTH_REDIRECT_URI:
         raise RuntimeError("YOUTUBE_OAUTH_REDIRECT_URI is not configured")
 
@@ -416,10 +409,14 @@ def youtube_credentials_from_callback(*, code: str, state: str) -> Credentials:
 
 
 def _get_channel_resource(youtube: Any, channel_id: str) -> dict[str, Any]:
-    response = youtube.channels().list(
-        part=CHANNEL_PUBLIC_PARTS,
-        id=channel_id,
-    ).execute()
+    response = (
+        youtube.channels()
+        .list(
+            part=CHANNEL_PUBLIC_PARTS,
+            id=channel_id,
+        )
+        .execute()
+    )
 
     items = response.get("items", [])
     if not items:
@@ -449,16 +446,18 @@ def _get_channel_resource(youtube: Any, channel_id: str) -> dict[str, Any]:
 
 def verify_authorized_channel(credentials: Credentials) -> dict:
     youtube = build("youtube", "v3", credentials=credentials)
-    response = youtube.channels().list(
-        part=CHANNEL_PUBLIC_PARTS,
-        mine=True,
-    ).execute()
+    response = (
+        youtube.channels()
+        .list(
+            part=CHANNEL_PUBLIC_PARTS,
+            mine=True,
+        )
+        .execute()
+    )
 
     items = response.get("items", [])
     if not items:
-        raise RuntimeError(
-            "The authorized Google account has no accessible YouTube channel."
-        )
+        raise RuntimeError("The authorized Google account has no accessible YouTube channel.")
 
     item = items[0]
     return {
@@ -511,12 +510,16 @@ def _get_playlist_items(
 
     while len(items) < max_items:
         request_size = min(DATA_API_PAGE_SIZE, max_items - len(items))
-        response = youtube.playlistItems().list(
-            part=PLAYLIST_ITEM_PARTS,
-            playlistId=playlist_id,
-            maxResults=request_size,
-            pageToken=next_page_token,
-        ).execute()
+        response = (
+            youtube.playlistItems()
+            .list(
+                part=PLAYLIST_ITEM_PARTS,
+                playlistId=playlist_id,
+                maxResults=request_size,
+                pageToken=next_page_token,
+            )
+            .execute()
+        )
         pages += 1
         items.extend(response.get("items", []))
         next_page_token = response.get("nextPageToken")
@@ -580,8 +583,7 @@ def _get_video_details(youtube: Any, video_ids: list[str]) -> dict[str, Any]:
                     by_id[vid] = _merge_dicts(by_id[vid], item)
         else:
             errors.append(
-                f"Restricted video parts unavailable for batch {batches}: "
-                f"{restricted['error']}"
+                f"Restricted video parts unavailable for batch {batches}: {restricted['error']}"
             )
 
         videos.extend(by_id.values())
@@ -614,13 +616,17 @@ def _get_comment_threads(
     try:
         while len(items) < max_threads:
             request_size = min(DATA_API_PAGE_SIZE, max_threads - len(items))
-            response = youtube.commentThreads().list(
-                part=COMMENT_THREAD_PARTS,
-                videoId=video_id,
-                maxResults=request_size,
-                pageToken=next_page_token,
-                textFormat="plainText",
-            ).execute()
+            response = (
+                youtube.commentThreads()
+                .list(
+                    part=COMMENT_THREAD_PARTS,
+                    videoId=video_id,
+                    maxResults=request_size,
+                    pageToken=next_page_token,
+                    textFormat="plainText",
+                )
+                .execute()
+            )
             items.extend(response.get("items", []))
             next_page_token = response.get("nextPageToken")
             if not next_page_token:
@@ -653,9 +659,7 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
     uploads_playlist_id = _get_uploads_playlist_id(channel)
 
     max_videos = _setting_int("YOUTUBE_MAX_VIDEOS", DEFAULT_MAX_VIDEOS)
-    max_comments = _setting_int(
-        "YOUTUBE_MAX_COMMENT_THREADS", DEFAULT_MAX_COMMENT_THREADS
-    )
+    max_comments = _setting_int("YOUTUBE_MAX_COMMENT_THREADS", DEFAULT_MAX_COMMENT_THREADS)
 
     if uploads_playlist_id:
         playlist_items = _get_playlist_items(
@@ -713,9 +717,7 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
         "playlists": {
             "available": playlists_result["available"],
             "items": (
-                playlists_result["value"].get("items", [])
-                if playlists_result["available"]
-                else []
+                playlists_result["value"].get("items", []) if playlists_result["available"] else []
             ),
             "error": playlists_result["error"],
         },
@@ -842,9 +844,7 @@ def _collect_analytics_reports(credentials: Credentials, video_ids: list[str]) -
     unique_video_ids = list(dict.fromkeys(x for x in video_ids if x))
     if unique_video_ids:
         for start in range(0, len(unique_video_ids), ANALYTICS_VIDEO_FILTER_BATCH_SIZE):
-            batch = unique_video_ids[
-                start : start + ANALYTICS_VIDEO_FILTER_BATCH_SIZE
-            ]
+            batch = unique_video_ids[start : start + ANALYTICS_VIDEO_FILTER_BATCH_SIZE]
             per_video_batches.append(
                 _analytics_query(
                     analytics,
@@ -990,9 +990,7 @@ def _derive_video(video: dict[str, Any], analytics_row: dict[str, Any] | None) -
     # every <= 180-second video is a Short; it is an engineering heuristic.
     short_form_heuristic = duration_seconds <= 180 and duration_seconds > 0
 
-    text_for_hashtags = " ".join(
-        [snippet.get("title") or "", snippet.get("description") or ""]
-    )
+    text_for_hashtags = " ".join([snippet.get("title") or "", snippet.get("description") or ""])
     hashtags = _extract_hashtags(text_for_hashtags)
 
     return {
@@ -1046,16 +1044,14 @@ def _derive_creator_metrics(
 
     video_rows = _analytics_rows_by_video(analytics)
     normalized_videos = [
-        _derive_video(video, video_rows.get(video.get("id", "")))
-        for video in videos
+        _derive_video(video, video_rows.get(video.get("id", ""))) for video in videos
     ]
 
     views = [_safe_int(v.get("statistics", {}).get("viewCount")) for v in videos]
     likes = [_safe_int(v.get("statistics", {}).get("likeCount")) for v in videos]
     comments = [_safe_int(v.get("statistics", {}).get("commentCount")) for v in videos]
     durations = [
-        _parse_duration_seconds(v.get("contentDetails", {}).get("duration"))
-        for v in videos
+        _parse_duration_seconds(v.get("contentDetails", {}).get("duration")) for v in videos
     ]
 
     analytics_rows = list(video_rows.values())
@@ -1064,7 +1060,7 @@ def _derive_creator_metrics(
     analytics_comments = [_safe_float(r.get("comments")) for r in analytics_rows]
     analytics_shares = [_safe_float(r.get("shares")) for r in analytics_rows]
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     last_30 = 0
     last_90 = 0
     for video in videos:
@@ -1080,24 +1076,16 @@ def _derive_creator_metrics(
     hashtag_counter = Counter()
     tag_counter = Counter()
     topic_counter = Counter()
-    for raw_video, normalized_video in zip(videos, normalized_videos):
+    for raw_video, normalized_video in zip(videos, normalized_videos, strict=True):
         hashtag_counter.update(normalized_video.get("hashtags", []))
         tag_counter.update(
-            tag.lower()
-            for tag in normalized_video.get("tags", [])
-            if isinstance(tag, str)
+            tag.lower() for tag in normalized_video.get("tags", []) if isinstance(tag, str)
         )
-        topic_categories = (
-            raw_video.get("topicDetails", {}).get("topicCategories", [])
-        )
+        topic_categories = raw_video.get("topicDetails", {}).get("topicCategories", [])
         topic_counter.update(topic_categories)
 
-    short_count = sum(
-        1 for video in normalized_videos if video["derived"]["short_form_heuristic"]
-    )
-    long_count = sum(
-        1 for video in normalized_videos if video["derived"]["long_form_heuristic"]
-    )
+    short_count = sum(1 for video in normalized_videos if video["derived"]["short_form_heuristic"])
+    long_count = sum(1 for video in normalized_videos if video["derived"]["long_form_heuristic"])
 
     return {
         "subscriber_count": subscriber_count,
@@ -1125,25 +1113,18 @@ def _derive_creator_metrics(
         "short_form_heuristic_ratio": _safe_ratio(short_count, len(videos)),
         "long_form_heuristic_ratio": _safe_ratio(long_count, len(videos)),
         "top_hashtags": [
-            {"hashtag": tag, "count": count}
-            for tag, count in hashtag_counter.most_common(20)
+            {"hashtag": tag, "count": count} for tag, count in hashtag_counter.most_common(20)
         ],
-        "top_tags": [
-            {"tag": tag, "count": count}
-            for tag, count in tag_counter.most_common(20)
-        ],
+        "top_tags": [{"tag": tag, "count": count} for tag, count in tag_counter.most_common(20)],
         "top_topic_categories": [
-            {"topic": topic, "count": count}
-            for topic, count in topic_counter.most_common(20)
+            {"topic": topic, "count": count} for topic, count in topic_counter.most_common(20)
         ],
         "analytics_average_views": _mean(analytics_views),
         "analytics_average_likes": _mean(analytics_likes),
         "analytics_average_comments": _mean(analytics_comments),
         "analytics_average_shares": _mean(analytics_shares),
         "analytics_engagement_rate": _safe_ratio(
-            _mean(analytics_likes)
-            + _mean(analytics_comments)
-            + _mean(analytics_shares),
+            _mean(analytics_likes) + _mean(analytics_comments) + _mean(analytics_shares),
             _mean(analytics_views),
         ),
     }
@@ -1159,8 +1140,7 @@ def _normalize_youtube_payload(
     analytics_rows = _analytics_rows_by_video(analytics)
 
     normalized_videos = [
-        _derive_video(video, analytics_rows.get(video.get("id", "")))
-        for video in raw_videos
+        _derive_video(video, analytics_rows.get(video.get("id", ""))) for video in raw_videos
     ]
 
     derived_creator_metrics = _derive_creator_metrics(
@@ -1291,11 +1271,7 @@ def collect_youtube_oauth_bundle(
     limitation of the legacy collect_youtube_analytics(credentials) signature.
     """
     data_api = collect_youtube_data(credentials, channel_id)
-    video_ids = [
-        video.get("id")
-        for video in data_api.get("videos", [])
-        if video.get("id")
-    ]
+    video_ids = [video.get("id") for video in data_api.get("videos", []) if video.get("id")]
     analytics = collect_youtube_analytics_for_videos(credentials, video_ids)
     authorized_channel = verify_authorized_channel(credentials)
     output_path = save_youtube_combined(
