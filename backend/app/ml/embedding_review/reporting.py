@@ -43,7 +43,7 @@ def export_review(directory, results):
                 + "</p><pre>"
             )
             document += html.escape(hit["chunk_text"]) + "</pre>"
-            document += f'<label>Relevance <select id="{escaped_id}"><option value="unsure">Unsure / unjudged</option value="relevant">Relevant</option><option value="irrelevant">Irrelevant</option></select></label></article>'
+            document += f'<label>Relevance <select id="{escaped_id}"><option value="unsure">Unsure / unjudged</option><option value="relevant">Relevant</option><option value="irrelevant">Irrelevant</option></select></label></article>'
             labels.append(
                 dict(
                     result_id=hit["result_id"],
