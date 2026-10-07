@@ -1,0 +1,39 @@
+{
+  "creator_data.json": {
+    "profile": {
+      "value": {
+        "id": null,
+        "username": "example_creator",
+        "name": "Example Creator",
+        "biography": "Creator bio",
+        "profile_picture_url": null,
+        "followers_count": null,
+        "media_count": null
+      },
+      "url": "https://www.instagram.com/example_creator/"
+    },
+    "media": [
+      {
+        "media": {
+          "id": null,
+          "shortcode": "ExampleShortcode",
+          "caption": "An example caption",
+          "media_type": "IMAGE",
+          "media_product_type": "FEED",
+          "timestamp": null,
+          "like_count": null,
+          "comments_count": null,
+          "permalink": "https://www.instagram.com/p/ExampleShortcode/",
+          "thumbnail_url": null
+        }
+      }
+    ]
+  },
+  "scraper_additional_data.json": {
+    "data_provenance": "PUBLIC_OBSERVABLE",
+    "verified_by_oauth": false,
+    "profile": {"field_evidence": {}},
+    "media": {}
+  },
+  "instructions": "This is documentation showing TWO separate JSON file contents. Save each nested object as its named file inside a creator folder. Replace examples with real observed values. Mark synthetic fixtures as SYNTHETIC in the additional file."
+}

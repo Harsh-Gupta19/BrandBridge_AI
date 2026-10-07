@@ -26,7 +26,7 @@ class SocialAccount(Base):
     platform: Mapped[Platform] = mapped_column(
         sa.Enum(Platform, native_enum=False, length=16, validate_strings=True), nullable=False
     )
-    external_account_id: Mapped[str] = mapped_column(sa.String(128), nullable=False)
+    external_account_id: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
     handle: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
     profile_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     account_type: Mapped[str | None] = mapped_column(sa.String(24), nullable=True)
@@ -52,6 +52,8 @@ class SocialAccount(Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
     )
+
+    provisional_key: Mapped[str | None] = mapped_column(sa.String(240), unique=True)
 
     __table_args__ = (
         sa.UniqueConstraint("platform", "external_account_id", name="uq_social_platform_account"),

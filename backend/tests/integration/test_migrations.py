@@ -31,8 +31,9 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0009_wall"
+HEAD = "0010_bulk_ingestion"
 EXPECTED_TABLES = {
+    "ingestion_batches",
     "users",
     "user_roles",
     "creator_profiles",
@@ -399,3 +400,53 @@ def test_existing_models_can_insert_and_read_at_head(db):
         assert creator.audience_summary == {}
         assert user.status == "ACTIVE"
         assert campaign.status == "DRAFT"
+
+
+def test_bulk_ingestion_on_postgresql(db, tmp_path):
+    """Real PostgreSQL migration, commit/replay and provenance contract."""
+    import json
+    import zipfile
+
+    from app.ingestion.export_reader import read_export
+    from app.models import CreatorContentItem, IngestionBatch, SocialAccount
+    from app.services.ingestion_service import import_report
+
+    command.upgrade(config(db), "head")
+    archive = tmp_path / "sample.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(
+            "data/alice/creator_data.json",
+            json.dumps(
+                {
+                    "profile": {"value": {"username": "alice", "name": "Alice"}},
+                    "media": [
+                        {
+                            "media": {
+                                "shortcode": "sample123",
+                                "caption": "A caption",
+                                "media_type": "IMAGE",
+                                "like_count": 0,
+                            }
+                        }
+                    ],
+                }
+            ),
+        )
+        z.writestr(
+            "data/alice/scraper_additional_data.json",
+            json.dumps({"data_provenance": "PUBLIC_OBSERVABLE", "verified_by_oauth": False}),
+        )
+    report = read_export(archive)
+    report["uploaded_by"] = "PostgreSQL test uploader"
+    with Session(bind=db, join_transaction_mode="create_savepoint") as session:
+        first = import_report(session, report)
+        assert first["database_written"] is True
+        second = import_report(session, report)
+        assert second["already_imported"] is True
+        creator = session.scalar(sa.select(CreatorProfile))
+        assert creator.user_id is None and creator.travel_willingness is None
+        account = session.scalar(sa.select(SocialAccount))
+        assert account.external_account_id is None
+        post = session.scalar(sa.select(CreatorContentItem))
+        assert post.data_provenance.value == "PUBLIC_OBSERVABLE"
+        assert session.scalar(sa.select(sa.func.count()).select_from(IngestionBatch)) == 1

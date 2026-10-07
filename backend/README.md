@@ -298,3 +298,21 @@ Example: `GET /api/v1/creators`.
 - LangChain and LangGraph for future AI workflows
 
 `requirements-dev.txt` adds development tools such as pytest, httpx, and Ruff.
+
+## Bulk research-data importer
+
+See [bulk ingestion](../docs/bulk-ingestion.md). The code is organized as:
+
+| Module | Responsibility |
+| --- | --- |
+| `app/ingestion/__main__.py` | Backend command arguments, mode selection and report export |
+| `app/ingestion/export_reader.py` | ZIP validation, source parsing, proposed IDs and source missingness |
+| `app/ingestion/reporting.py` | JSON audit and human-readable CSV/text reports |
+| `app/services/ingestion_service.py` | Atomic transaction, import serialization and replay detection |
+| `app/repositories/ingestion_repository.py` | Record matching and database writes |
+| `app/models/ingestion_batch.py` | Persistent committed-import audit |
+| `alembic/versions/0010_bulk_ingestion.py` | Schema changes for unclaimed/provisional identities |
+
+Start with `export_reader.read_export`, then follow `__main__.main` into
+`ingestion_service.import_report` and `IngestionRepository.import_creators`.
+The repository does not commit. The service owns the transaction.

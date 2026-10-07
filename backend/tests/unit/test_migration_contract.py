@@ -17,8 +17,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0009_wall"]
-    assert len(list(script.walk_revisions())) == 9
+    assert script.get_heads() == ["0010_bulk_ingestion"]
+    assert len(list(script.walk_revisions())) == 10
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql

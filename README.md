@@ -168,6 +168,28 @@ npm run lint
 npm run build
 ```
 
+## Bulk Creator Data Ingestion
+
+The backend can import per-creator Playwright research export ZIPs into PostgreSQL.
+It supports offline validation, missing-field reports, stable internal IDs,
+transactional imports, provenance retention and safe repeat imports. Imported
+creators are unclaimed profiles, with no fabricated login accounts.
+
+Apply migration `0010_bulk_ingestion` before database imports. From `backend/`:
+
+```bash
+# Validate the export and generate reports without connecting to the database.
+python -m app.ingestion /path/creator_import.zip --report-dir /path/dry_run
+
+# Persist the validated records using the configured DATABASE_URL.
+python -m app.ingestion /path/creator_import.zip --report-dir /path/imported --commit --uploaded-by "Your name"
+```
+
+See [the bulk ingestion guide](docs/bulk-ingestion.md) for Docker commands,
+source schema, provenance, missing values, generated IDs, migrations and tests.
+This command imports raw data only. Embeddings, classifications and a frontend
+upload/listing screen are separate integration work.
+
 ## AI/ML Roadmap
 
 The AI/ML modules are placeholders in Phase 1. Planned work includes:

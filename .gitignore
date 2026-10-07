@@ -44,3 +44,10 @@ token*.json
 
 # Local database runtime and data
 /.local/
+
+# Local bulk ingestion inputs and reports
+/creator_import.zip
+/data/imports/
+/reports/ingestion/
+
+/bulk_importer.patch

@@ -50,4 +50,9 @@ class CreatorContentItem(Base):
         sa.Enum(DataProvenance, native_enum=False, length=24, validate_strings=True), nullable=False
     )
 
+    import_key: Mapped[str | None] = mapped_column(sa.String(420), unique=True)
+    source_metadata: Mapped[dict[str, Any]] = mapped_column(
+        JSONB(), nullable=False, default=dict, server_default=sa.text("'{}'")
+    )
+
     __table_args__ = (sa.Index("ix_content_creator_pub", "creator_id", "published_at"),)

@@ -33,6 +33,7 @@ from app.models.enums import (
     UserRole,
 )
 from app.models.experiment_run import ExperimentRun
+from app.models.ingestion_batch import IngestionBatch
 from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.match_evidence import MatchEvidence
 from app.models.match_score import MatchScore
@@ -52,6 +53,7 @@ from app.models.wall_post import WallPost
 from app.models.wall_reaction import WallReaction
 
 __all__ = [
+    "IngestionBatch",
     "CampaignStatus",
     "CollaborationStatus",
     "InitiatedBy",

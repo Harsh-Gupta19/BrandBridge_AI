@@ -23,8 +23,8 @@ class CreatorProfile(TimestampMixin, Base):
     id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True), primary_key=True, nullable=False, default=uuid4
     )
-    user_id: Mapped[UUID] = mapped_column(
-        PostgresUUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=False
+    user_id: Mapped[UUID | None] = mapped_column(
+        PostgresUUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
     )
     display_name: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     bio: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
@@ -46,10 +46,10 @@ class CreatorProfile(TimestampMixin, Base):
     content_formats: Mapped[list[str]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
     )
-    travel_willingness: Mapped[bool] = mapped_column(
-        sa.Boolean(), nullable=False, server_default=sa.text("false")
+    travel_willingness: Mapped[bool | None] = mapped_column(
+        sa.Boolean().evaluates_none(), nullable=True, server_default=sa.text("false")
     )
-    profile_image_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
+    profile_image_url: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     headline: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
     is_discoverable: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("true")
@@ -66,6 +66,11 @@ class CreatorProfile(TimestampMixin, Base):
         sa.Integer(), nullable=False, server_default=sa.text("1")
     )
 
+    import_key: Mapped[str | None] = mapped_column(sa.String(240), unique=True)
+    import_metadata: Mapped[dict[str, Any]] = mapped_column(
+        JSONB(), nullable=False, default=dict, server_default=sa.text("'{}'")
+    )
+
     __table_args__ = (
         sa.UniqueConstraint("user_id"),
         sa.Index("ix_creator_categories", "categories", postgresql_using="gin"),
@@ -77,5 +82,5 @@ class CreatorProfile(TimestampMixin, Base):
         ),
     )
 
-    user: Mapped["User"] = relationship(back_populates="creator_profile")
+    user: Mapped["User | None"] = relationship(back_populates="creator_profile")
     proposals: Mapped[list["Proposal"]] = relationship(back_populates="creator_profile")
