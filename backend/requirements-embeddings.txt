@@ -1,0 +1,10 @@
+# Dedicated local worker environment; model weights download separately to HF cache.
+SQLAlchemy>=2.0,<3
+psycopg[binary]>=3.2,<4
+pgvector>=0.3,<0.5
+pydantic-settings>=2.7,<3
+python-dotenv>=1.0,<2
+numpy>=1.26,<3
+sentence-transformers>=3.4,<6
+transformers>=4.51,<5
+huggingface-hub>=0.26,<1

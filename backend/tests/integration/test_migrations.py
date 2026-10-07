@@ -10,13 +10,10 @@ from uuid import uuid4
 
 import pytest
 import sqlalchemy as sa
+from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy.exc import DBAPIError, IntegrityError
-from sqlalchemy.orm import Session, configure_mappers
-
-from alembic import command
 from app.database.base import Base
 from app.models import (
     BrandProfile,
@@ -28,11 +25,17 @@ from app.models import (
     UserRole,
     UserRoleRow,
 )
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.orm import Session, configure_mappers
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0010_bulk_ingestion"
+HEAD = "0011_text_embeddings"
 EXPECTED_TABLES = {
+    "embedding_configurations",
+    "embedding_runs",
+    "embedding_jobs",
+    "text_embeddings",
     "ingestion_batches",
     "users",
     "user_roles",
@@ -450,3 +453,87 @@ def test_bulk_ingestion_on_postgresql(db, tmp_path):
         post = session.scalar(sa.select(CreatorContentItem))
         assert post.data_provenance.value == "PUBLIC_OBSERVABLE"
         assert session.scalar(sa.select(sa.func.count()).select_from(IngestionBatch)) == 1
+
+
+def test_text_embedding_dimensions_and_configuration_foreign_keys(db):
+    """Real pgvector storage accepts native widths and rejects mismatched configs."""
+    from app.models import CreatorContentItem
+    from app.models.text_embedding import (
+        EmbeddingConfiguration,
+        EmbeddingJob,
+        EmbeddingRun,
+        TextEmbedding,
+    )
+
+    command.upgrade(config(db), "head")
+    with Session(bind=db, join_transaction_mode="create_savepoint") as session:
+        creator = CreatorProfile(display_name="Embedding test", data_provenance="PUBLIC_OBSERVABLE")
+        session.add(creator)
+        session.flush()
+        post = CreatorContentItem(
+            creator_id=creator.id, caption="Original caption.", data_provenance="PUBLIC_OBSERVABLE"
+        )
+        session.add(post)
+        session.flush()
+        for dimension in (384, 1024):
+            configuration = EmbeddingConfiguration(
+                fingerprint=str(dimension).zfill(64),
+                model_key="bge" if dimension == 384 else "qwen",
+                model_id="test/encoder",
+                revision="a" * 40,
+                dimensions=dimension,
+                settings={},
+            )
+            session.add(configuration)
+            session.flush()
+            run = EmbeddingRun(
+                configuration_id=configuration.id,
+                operator="Tester",
+                status="RUNNING",
+                runtime={},
+                counts={},
+            )
+            session.add(run)
+            session.flush()
+            job = EmbeddingJob(
+                configuration_id=configuration.id,
+                run_id=run.id,
+                creator_id=creator.id,
+                content_id=post.id,
+                source_key=f"caption:{post.id}",
+                source_kind="caption",
+                source_hash="b" * 64,
+                provenance="PUBLIC_OBSERVABLE",
+                status="READY",
+                attempts=1,
+                chunk_count=1,
+            )
+            session.add(job)
+            session.flush()
+            chunk = TextEmbedding(
+                job_id=job.id,
+                configuration_id=configuration.id,
+                dimensions=dimension,
+                chunk_index=0,
+                chunk_text=post.caption,
+                embedded_text=post.caption,
+                start_offset=0,
+                end_offset=len(post.caption),
+                token_count=3,
+                forced_split=False,
+                embedding=[1.0] + [0.0] * (dimension - 1),
+            )
+            session.add(chunk)
+            session.flush()
+            assert (
+                session.scalar(
+                    sa.select(sa.func.vector_dims(TextEmbedding.embedding)).where(
+                        TextEmbedding.id == chunk.id
+                    )
+                )
+                == dimension
+            )
+            with pytest.raises(IntegrityError), session.begin_nested():
+                chunk.embedding = [1.0, 0.0]
+                session.flush()
+        assert session.scalar(sa.select(sa.func.count()).select_from(TextEmbedding)) == 2

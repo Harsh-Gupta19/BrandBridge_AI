@@ -51,3 +51,11 @@ token*.json
 /reports/ingestion/
 
 /bulk_importer.patch
+
+# Local embedding inference artifacts / models (never upload collected text accidentally).
+backend/.venv-embeddings/
+backend/embedding_outputs/
+embedding_outputs/
+.hf-cache/
+*.safetensors
+/embedding_integration.patch

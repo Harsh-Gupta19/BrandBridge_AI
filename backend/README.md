@@ -316,3 +316,14 @@ See [bulk ingestion](../docs/bulk-ingestion.md). The code is organized as:
 Start with `export_reader.read_export`, then follow `__main__.main` into
 `ingestion_service.import_report` and `IngestionRepository.import_creators`.
 The repository does not commit. The service owns the transaction.
+
+## Creator text embedding experiments
+
+Three separately maintained adapters (BGE, multilingual E5 and Qwen3) share a resumable
+local worker. Migration `0011_text_embeddings` stores mixed vector dimensions in new
+tables, leaving legacy creator representations intact. Inference runs separately from
+the API, with operator audit, run reports and an independent HTML retrieval-review CLI.
+
+Use the dedicated `requirements-embeddings.txt` environment and follow
+[the embedding guide](../docs/text-embeddings.md) for installation, source previews,
+small trials, full generation, resume and analyst evaluation.

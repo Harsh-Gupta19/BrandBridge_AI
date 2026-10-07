@@ -251,3 +251,11 @@ These are not implemented in Phase 1:
 - Real LangChain LLM calls
 
 The repository already has folders where LangChain, LangGraph, RAG, embeddings, tools, and prompts will live later. See `docs/architecture/ai-agent-workflow.md`.
+
+### Local creator text embeddings
+
+The three-model integration supports BGE, multilingual E5 and Qwen3 with versioned,
+dimension-flexible vector storage, resumable local generation and operator audit.
+A separate review command exports HTML, JSON and CSV retrieval evidence for human
+comparison. See [docs/text-embeddings.md](docs/text-embeddings.md).
+Model weights, generated vectors and local reports are not included in Git commits.

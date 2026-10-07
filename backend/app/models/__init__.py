@@ -45,6 +45,12 @@ from app.models.proposal_version import ProposalVersion
 from app.models.rate_card_item import RateCardItem
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
+from app.models.text_embedding import (
+    EmbeddingConfiguration,
+    EmbeddingJob,
+    EmbeddingRun,
+    TextEmbedding,
+)
 from app.models.user import User
 from app.models.user_role import UserRoleRow
 from app.models.wall_comment import WallComment
@@ -53,6 +59,10 @@ from app.models.wall_post import WallPost
 from app.models.wall_reaction import WallReaction
 
 __all__ = [
+    "EmbeddingConfiguration",
+    "EmbeddingJob",
+    "EmbeddingRun",
+    "TextEmbedding",
     "IngestionBatch",
     "CampaignStatus",
     "CollaborationStatus",

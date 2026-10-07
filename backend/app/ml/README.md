@@ -15,3 +15,10 @@ Planned features include:
 - `creator_reliability`
 
 No final scoring weights are hardcoded in Phase 1. Experiments should live in notebooks or training modules before production APIs consume them.
+
+## Text embedding integration
+
+`embedding_models/` contains individual BGE, multilingual E5 and Qwen3 adapters.
+`embedding_worker/` manages caption/bio chunking, persistence, resume and run reports.
+`embedding_review/` handles retrieval evidence and human evaluation separately.
+See [the operational guide](../../../docs/text-embeddings.md).
