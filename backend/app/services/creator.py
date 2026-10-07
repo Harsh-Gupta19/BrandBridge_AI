@@ -6,5 +6,5 @@ Planned contents:
 - set_preferences / replace_rate_card / set_availability
 - rebuild_representation
 
-Layer rule (Build Manual §3.1): orchestrates repositories and owns the transaction; no raw SQL, no fastapi import.
+Layer rule: services coordinate repositories and own transactions; no raw SQL or FastAPI imports.
 """

@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import sys
 import time
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -134,9 +134,7 @@ def bsky_get(
     config: BlueSkyCollectorConfig,
 ) -> dict[str, Any]:
     request_params = {
-        key: value
-        for key, value in params.items()
-        if value is not None and value != ""
+        key: value for key, value in params.items() if value is not None and value != ""
     }
 
     url = f"{BSKY_API_BASE_URL}/{resource}?{urlencode(request_params)}"
@@ -311,9 +309,7 @@ def normalize_post(
         "reposts": reposts_count,
         "quotes": quotes_count,
         "total_engagement": engagement_count,
-        "engagement_rate": (
-            round((engagement_count / 1.0), 2) if engagement_count > 0 else 0
-        ),
+        "engagement_rate": (round((engagement_count / 1.0), 2) if engagement_count > 0 else 0),
         "reply": post_item.get("reply", {}),
         "reason": post_item.get("reason"),
         "raw": record if include_raw else None,
@@ -322,7 +318,23 @@ def normalize_post(
 
 def extract_top_words(posts: list[dict[str, Any]], limit: int = 25) -> list[str]:
     counter: Counter[str] = Counter()
-    stop_words = {"the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for", "is", "are", "was", "were"}
+    stop_words = {
+        "the",
+        "a",
+        "an",
+        "and",
+        "or",
+        "but",
+        "in",
+        "on",
+        "at",
+        "to",
+        "for",
+        "is",
+        "are",
+        "was",
+        "were",
+    }
 
     for post in posts:
         text = post.get("text", "").lower()
@@ -490,7 +502,7 @@ def build_creator_record(
 
 
 def collect_bsky_creator_data(config: BlueSkyCollectorConfig) -> dict[str, Any]:
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
     creator_lookup, raw_search_pages = search_creators(config)
 
     creators: list[dict[str, Any]] = []
@@ -523,7 +535,7 @@ def collect_bsky_creator_data(config: BlueSkyCollectorConfig) -> dict[str, Any]:
         reverse=True,
     )
 
-    finished_at = datetime.now(timezone.utc)
+    finished_at = datetime.now(UTC)
     return {
         "metadata": {
             "project": "BrandBridge AI",
@@ -538,7 +550,8 @@ def collect_bsky_creator_data(config: BlueSkyCollectorConfig) -> dict[str, Any]:
                 "Only public BlueSky API data is collected (no authentication required).",
                 "Access to private profiles and direct messages requires OAuth.",
                 "Rate card and collaboration preferences need creator input or later enrichment.",
-                "BlueSky API endpoints used: app.bsky.actor.searchActors, app.bsky.actor.getProfile, app.bsky.feed.getAuthorFeed",
+                "BlueSky API endpoints used: app.bsky.actor.searchActors, "
+                "app.bsky.actor.getProfile, app.bsky.feed.getAuthorFeed",
             ],
         },
         "collection_config": {
@@ -554,7 +567,7 @@ def collect_bsky_creator_data(config: BlueSkyCollectorConfig) -> dict[str, Any]:
 
 
 def save_dataset(dataset: dict[str, Any], output_dir: Path) -> dict[str, str]:
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
     dataset_path = output_dir / f"brandbridge_bsky_dataset_{timestamp}.json"
     creators_path = output_dir / f"brandbridge_bsky_creators_{timestamp}.json"
     posts_path = output_dir / f"brandbridge_bsky_posts_{timestamp}.json"

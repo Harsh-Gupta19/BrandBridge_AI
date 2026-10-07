@@ -810,26 +810,26 @@ def main() -> None:
             "collector": "youtube_data_api_all_fields.py",
             "api_base_url": YOUTUBE_API_BASE_URL,
             "discovery_url": DISCOVERY_URL,
-"notes": [
-    "API key is loaded directly from .env or process environment.",
-    (
-    "Documented fields missing from a response are represented"
-    "null/empty arrays using Discovery schema."
-    ),
-    (
-    "Restricted owner-only fields are attempted independently"
-    "retain an error when inaccessible."
-    ),
-    (
-     "Audience demographics are not public YouTube Data API fields; "
-     "use YouTube Analytics OAuth for those."
-    ),
-    "Channel country is channel metadata and does not represent audience geography.",
-    (
-     "This explorer focuses on creator-related read/list resources; "
-     "it does not execute mutating endpoints."
-    ),
-],
+            "notes": [
+                "API key is loaded directly from .env or process environment.",
+                (
+                    "Documented fields missing from a response are represented"
+                    "null/empty arrays using Discovery schema."
+                ),
+                (
+                    "Restricted owner-only fields are attempted independently"
+                    "retain an error when inaccessible."
+                ),
+                (
+                    "Audience demographics are not public YouTube Data API fields; "
+                    "use YouTube Analytics OAuth for those."
+                ),
+                "Channel country is channel metadata and does not represent audience geography.",
+                (
+                    "This explorer focuses on creator-related read/list resources; "
+                    "it does not execute mutating endpoints."
+                ),
+            ],
         },
         "collection_config": {
             "max_creators": get_int_env("YOUTUBE_MAX_CREATORS", 100),

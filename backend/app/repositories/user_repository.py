@@ -1,6 +1,6 @@
 """Repository for users and user_roles.
 
-Layer rule (Build Manual §3.1): the only place SQL is written; never commits and
+Layer rule: repositories own SQL; they do not commit or call other layers.
 never calls another repository or a service.
 """
 

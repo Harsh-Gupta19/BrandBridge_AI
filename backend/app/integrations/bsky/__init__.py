@@ -6,8 +6,8 @@ No authentication required for public endpoints.
 """
 
 from .bskydatacollector import (
-    BlueSkyCollectorConfig,
     BlueSkyCollectionError,
+    BlueSkyCollectorConfig,
     collect_bsky_creator_data,
 )
 

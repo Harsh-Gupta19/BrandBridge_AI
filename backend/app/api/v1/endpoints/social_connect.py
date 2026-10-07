@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import html
-import json
 from pathlib import Path
-from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse
 
 from app.integrations.social_oauth.bluesky import lookup_bluesky
 from app.integrations.social_oauth.config import STATE_TTL_SECONDS
@@ -33,11 +31,7 @@ router = APIRouter()
 
 @router.get("/social/ui", response_class=HTMLResponse)
 def social_connect_ui():
-    ui_path = (
-        Path(__file__).resolve().parents[5]
-        / "frontend"
-        / "social_connect.html"
-    )
+    ui_path = Path(__file__).resolve().parents[5] / "frontend" / "social_connect.html"
     if not ui_path.exists():
         raise HTTPException(status_code=404, detail="POC UI not found")
     return HTMLResponse(ui_path.read_text(encoding="utf-8"))
@@ -104,8 +98,7 @@ def youtube_callback(
 ):
     if error:
         return HTMLResponse(
-            f"<h2>YouTube authorization was not completed</h2>"
-            f"<p>{html.escape(error)}</p>",
+            f"<h2>YouTube authorization was not completed</h2><p>{html.escape(error)}</p>",
             status_code=400,
         )
 
@@ -205,8 +198,7 @@ def instagram_callback(
     if error or error_description:
         err_msg = error_description or error or error_reason or "Unknown error"
         return HTMLResponse(
-            f"<h2>Instagram authorization was not completed</h2>"
-            f"<p>{html.escape(err_msg)}</p>",
+            f"<h2>Instagram authorization was not completed</h2><p>{html.escape(err_msg)}</p>",
             status_code=400,
         )
 
@@ -270,11 +262,6 @@ def instagram_callback(
 
 @router.get("/bluesky/connect")
 def bluesky_connect(handle: str):
-    """
-    Resolve the Bluesky profile using the public API,
-    save the collected profile JSON, and return the
-    canonical public profile URL.
-    """
     try:
         data = lookup_bluesky(handle)
 
@@ -287,7 +274,8 @@ def bluesky_connect(handle: str):
             "data_provenance": "PUBLIC_OBSERVABLE",
             "saved_json": data.get("saved_json"),
             "profile": data,
-            "note": "Public Bluesky profile collected and saved.",
+            "derived_creator_metrics": data.get("derived_creator_metrics"),
+            "note": "Public Bluesky profile and creator data collected and saved.",
         }
 
     except Exception as exc:

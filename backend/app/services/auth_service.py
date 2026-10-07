@@ -3,7 +3,7 @@
 Raises domain errors; the router turns them into HTTP responses. Nothing in here
 imports FastAPI, so the rules can be unit-tested without a request.
 
-Layer rule (Build Manual §3.1): orchestrates repositories and owns the
+Layer rule: services coordinate repositories and own transactions; no raw SQL or FastAPI imports.
 transaction; no raw SQL, no fastapi import.
 """
 

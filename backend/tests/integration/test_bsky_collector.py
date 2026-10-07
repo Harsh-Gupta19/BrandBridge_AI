@@ -4,8 +4,8 @@ Quick test script for BlueSky data collector.
 This script demonstrates how to use the BlueSky integration programmatically.
 """
 
-import json
 from pathlib import Path
+
 from app.integrations.bsky import BlueSkyCollectorConfig, collect_bsky_creator_data
 
 
@@ -24,7 +24,7 @@ def test_bsky_collector_small():
         include_raw_api_payloads=False,  # Exclude raw data for smaller output
     )
 
-    print(f"Configuration:")
+    print("Configuration:")
     print(f"  Search Queries: {config.search_queries}")
     print(f"  Max Creators: {config.max_creators}")
     print(f"  Max Posts per Creator: {config.max_posts_per_creator}")
@@ -71,6 +71,7 @@ def test_bsky_collector_small():
     except Exception as error:
         print(f"Error during collection: {error}")
         import traceback
+
         traceback.print_exc()
         return False
 

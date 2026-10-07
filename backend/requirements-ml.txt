@@ -1,0 +1,5 @@
+# Install the standard backend dependencies plus sentence-transformers when
+# working on embedding/ML features. PyTorch can pull in large CUDA packages.
+-r requirements.txt
+
+sentence-transformers>=3.0.0,<4.0.0
