@@ -16,13 +16,15 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0011_text_embeddings"]
-    assert len(list(script.walk_revisions())) == 11
+    assert script.get_heads() == ["0012_annotation_facility"]
+    assert len(list(script.walk_revisions())) == 12
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
     assert "USING hnsw" in sql
     assert "VECTOR(384)" in sql
+    assert "CREATE TABLE annotation_tasks" in sql
+    assert "CREATE TABLE annotation_decision_history" in sql
     assert "CREATE TABLE text_embeddings" in sql
     assert "ck_text_embedding_dimension" in sql
     assert "CREATE TABLE user_roles" in sql

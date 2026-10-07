@@ -1,0 +1,58 @@
+{
+  "task_id": "00000000-0000-0000-0000-000000000001",
+  "reviews": [
+    {
+      "post_id": "00000000-0000-0000-0000-000000000002",
+      "caption_sha256": "db9f84ac7a6c8496dbbce262595752705098aa339824316a0edb51e695b12ea1",
+      "assessability": "Sufficient to label",
+      "labels": {
+        "Topic": [
+          "Beauty & personal care"
+        ],
+        "Subject": [
+          "Sunscreen"
+        ],
+        "Purpose": [
+          "Review/evaluation"
+        ],
+        "Disclosure": [
+          "Paid advertisement/partnership disclosed"
+        ],
+        "Language": [
+          "English"
+        ]
+      },
+      "evidence": {
+        "Topic|Beauty & personal care": [
+          {
+            "excerpt": "sunscreen",
+            "start": 2,
+            "end": 11
+          }
+        ],
+        "Subject|Sunscreen": [
+          {
+            "excerpt": "sunscreen",
+            "start": 2,
+            "end": 11
+          }
+        ],
+        "Purpose|Review/evaluation": [
+          {
+            "excerpt": "review",
+            "start": 12,
+            "end": 18
+          }
+        ],
+        "Disclosure|Paid advertisement/partnership disclosed": [
+          {
+            "excerpt": "#ad",
+            "start": 20,
+            "end": 23
+          }
+        ]
+      },
+      "notes": "Synthetic format example for caption: A sunscreen review. #ad"
+    }
+  ]
+}

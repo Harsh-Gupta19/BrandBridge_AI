@@ -30,8 +30,14 @@ from sqlalchemy.orm import Session, configure_mappers
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0011_text_embeddings"
+HEAD = "0012_annotation_facility"
 EXPECTED_TABLES = {
+    "annotation_tasks",
+    "annotation_task_items",
+    "annotation_suggestions",
+    "annotation_suggestion_exposures",
+    "annotation_decisions",
+    "annotation_decision_history",
     "embedding_configurations",
     "embedding_runs",
     "embedding_jobs",
@@ -537,3 +543,51 @@ def test_text_embedding_dimensions_and_configuration_foreign_keys(db):
                 chunk.embedding = [1.0, 0.0]
                 session.flush()
         assert session.scalar(sa.select(sa.func.count()).select_from(TextEmbedding)) == 2
+
+
+def test_annotation_facility_fixed_tasks_and_reviewer_decisions(db):
+    """Exercise the additive tables and PostgreSQL transaction locks in an isolated schema."""
+    from app.models import CreatorContentItem
+    from sqlalchemy.orm import sessionmaker
+
+    from tools.annotation_facility.labels import DIMENSIONS, UNKNOWN
+    from tools.annotation_facility.service import Service
+
+    command.upgrade(config(db), HEAD)
+    factory = sessionmaker(bind=db, autoflush=False)
+    creator_id, post_id = uuid4(), uuid4()
+    with factory.begin() as session:
+        session.add(
+            CreatorProfile(
+                id=creator_id,
+                display_name="Annotation test creator",
+                data_provenance="SYNTHETIC",
+            )
+        )
+        session.flush()
+        session.add(
+            CreatorContentItem(
+                id=post_id,
+                creator_id=creator_id,
+                caption="A synthetic caption.",
+                data_provenance="SYNTHETIC",
+            )
+        )
+    service = Service(factory)
+    filters = {"task_type": "caption classification", "history": "Not previously selected"}
+    selected = service.preview(filters)["posts"]
+    task_id = service.create_task("PostgreSQL workflow check", "Test reviewer", filters, selected)
+    assert service.preview(filters)["total"] == 0
+    value = {
+        "status": "Saved",
+        "assessability": "Limited but partly labelable",
+        "labels": {dimension: [UNKNOWN] for dimension in DIMENSIONS},
+        "evidence": {},
+        "notes": "Synthetic test only",
+    }
+    service.save(task_id, str(post_id), "Reviewer A", value, 0)
+    service.save(task_id, str(post_id), "Reviewer B", value, 0)
+    exported = service.export_reviews(task_id)
+    assert len(exported["reviews"]) == 2
+    assert len(exported["history"]) == 2
+    assert exported["posts"][0]["caption"] == "A synthetic caption."

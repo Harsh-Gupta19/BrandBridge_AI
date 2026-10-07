@@ -113,3 +113,5 @@ __all__ = [
     "WallPost",
     "WallReaction",
 ]
+
+from app.models import annotation_facility  # noqa: F401
