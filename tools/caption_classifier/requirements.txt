@@ -1,0 +1,8 @@
+# Install in your existing .venv-embeddings; preserve its working PyTorch installation.
+transformers>=4.51,<6
+sentencepiece>=0.2,<1
+huggingface-hub>=0.24,<2
+
+SQLAlchemy>=2,<3
+psycopg[binary]>=3.1,<4
+python-dotenv>=1,<2

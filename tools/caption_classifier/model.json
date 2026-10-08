@@ -1,0 +1,8 @@
+{
+ "key": "mdeberta-caption-nli",
+ "task": "zero-shot multi-label Topic/Purpose classification",
+ "model_id": "MoritzLaurer/mDeBERTa-v3-base-mnli-xnli",
+ "dimensions": "Topic / Purpose (not embedding dimensions)",
+ "implementation": "tools/caption_classifier/core.py",
+ "documentation": "tools/caption_classifier/README.md"
+}

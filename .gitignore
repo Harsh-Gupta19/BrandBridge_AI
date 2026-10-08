@@ -59,3 +59,12 @@ embedding_outputs/
 .hf-cache/
 *.safetensors
 /embedding_integration.patch
+
+# BrandBridge development console local outputs
+/backend/embedding_outputs/console/
+/tools/annotation_facility/annotation_outputs/
+/.local/console-install-backups/
+
+/backend/classification_outputs/
+
+/.local/classification-install-backups/

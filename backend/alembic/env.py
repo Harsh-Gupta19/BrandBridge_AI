@@ -7,6 +7,9 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import engine_from_config, pool
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import tools.caption_classifier.models  # noqa: F401
 import app.models  # noqa: F401
 from alembic import context
 from app.core.database_url import normalize_database_url

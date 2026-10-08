@@ -1,0 +1,188 @@
+"""Immutable caption datasets and dimension-specific, versioned reference snapshots."""
+import copy
+from uuid import UUID
+import sqlalchemy as sa
+from sqlalchemy.orm import Session
+from . import core
+from .storage import backend_path
+
+
+def person(value):
+ value=value.strip()
+ if not value or len(value)>160:raise ValueError('Operator must contain 1 to 160 characters.')
+ return value
+
+
+def title(value):
+ value=value.strip()
+ if not value or len(value)>200:raise ValueError('Name must contain 1 to 200 characters.')
+ return value
+
+
+def normalize_posts(document):
+ rows=document.get('posts') if isinstance(document,dict) else document
+ if not isinstance(rows,list) or not rows:raise ValueError('Source needs a nonempty posts list.')
+ normalized=[];seen=set()
+ for raw in rows:
+  pid=str(raw.get('post_id') or raw.get('id') or '')
+  text=raw.get('caption') or ''
+  if not pid or len(pid)>250 or pid in seen or not isinstance(text,str):raise ValueError('Invalid/duplicate post ID or caption.')
+  hash_value=core.caption_hash(text)
+  supplied=raw.get('caption_sha256') or raw.get('caption_hash')
+  if supplied and supplied!=hash_value:raise ValueError('Source caption hash mismatch for '+pid)
+  seen.add(pid)
+  normalized.append(dict(raw,post_id=pid,caption=text,caption_sha256=hash_value))
+ return normalized
+
+
+def dataset_hash(posts):return core.digest(sorted((p['post_id'],p['caption_sha256']) for p in posts))
+
+
+def lock(session,value):
+ if session.bind.dialect.name=='postgresql':
+  key=int.from_bytes(bytes.fromhex(core.digest(value))[:8],'big',signed=True)
+  session.execute(sa.text('SELECT pg_advisory_xact_lock(:key)'),{'key':key})
+
+
+class Datasets:
+ def __init__(self,engine):
+  backend_path();self.engine=engine
+ def create(self,name,operator,document,source_kind,source_info):
+  from .models import Dataset,DatasetItem
+  name=title(name);operator=person(operator)
+  if source_kind not in ('annotation_task','database','json'):raise ValueError('Unsupported source kind.')
+  posts=normalize_posts(document)
+  schema=document.get('label_schema',{}) if isinstance(document,dict) else {}
+  with Session(self.engine) as s,s.begin():
+   ds=Dataset(name=name,content_hash=dataset_hash(posts),source_kind=source_kind,source_info=copy.deepcopy(source_info),label_schema=copy.deepcopy(schema),created_by=operator)
+   s.add(ds);s.flush()
+   s.add_all([DatasetItem(dataset_id=ds.id,post_id=p['post_id'],caption_hash=p['caption_sha256'],caption=p['caption'],ordinal=i,snapshot=p) for i,p in enumerate(posts)])
+   return str(ds.id)
+ def list(self):
+  from .models import Dataset,DatasetItem
+  with Session(self.engine) as s:
+   return [dict(id=str(d.id),name=d.name,source=d.source_kind,content_hash=d.content_hash,created_at=str(d.created_at),posts=s.scalar(sa.select(sa.func.count()).select_from(DatasetItem).where(DatasetItem.dataset_id==d.id))) for d in s.scalars(sa.select(Dataset).order_by(Dataset.created_at.desc()))]
+ def export(self,dataset_id):
+  from .models import Dataset,DatasetItem
+  with Session(self.engine) as s:
+   d=s.get(Dataset,UUID(dataset_id))
+   if d is None:raise ValueError('Dataset not found.')
+   posts=[i.snapshot for i in s.scalars(sa.select(DatasetItem).where(DatasetItem.dataset_id==d.id).order_by(DatasetItem.ordinal))]
+   return dict(format='brandbridge-classification-dataset-v1',dataset_id=str(d.id),dataset_hash=d.content_hash,name=d.name,source_kind=d.source_kind,source_info=d.source_info,label_schema=d.label_schema,posts=posts)
+ def task_list(self):
+  from tools.annotation_facility.service import Service
+  from sqlalchemy.orm import sessionmaker
+  return Service(sessionmaker(self.engine)).tasks()
+ def task_source(self,task_id):
+  from tools.annotation_facility.service import Service
+  from sqlalchemy.orm import sessionmaker
+  return Service(sessionmaker(self.engine)).task_export(task_id)
+ def preview_database(self,filters,limit=500):
+  # Reuse the annotation facility's eligibility query and snapshot mapping. No task is created.
+  from tools.annotation_facility.service import source_query,snapshot
+  from app.models import CreatorContentItem
+  if not 1<=limit<=10000:raise ValueError('Preview limit must be 1 to 10000; refine filters for larger datasets.')
+  with Session(self.engine) as s:
+   query=source_query(filters)
+   count=s.scalar(sa.select(sa.func.count()).select_from(query.subquery()))
+   rows=s.execute(query.order_by(CreatorContentItem.id).limit(limit)).all()
+   return {'total':count,'posts':[snapshot(*r) for r in rows]}
+ def freeze_database_selection(self,name,operator,filters,selected,source_info=None):
+  from tools.annotation_facility.service import source_query,snapshot
+  from app.models import CreatorContentItem
+  # Revalidate all chosen IDs/eligibility and caption hashes in the same transaction as snapshot insertion.
+  from .models import Dataset,DatasetItem
+  expected=normalize_posts(selected);ids=[UUID(p['post_id']) for p in expected]
+  if not ids:raise ValueError('Select posts first.')
+  with Session(self.engine) as s,s.begin():
+   query=source_query(filters).where(CreatorContentItem.id.in_(ids)).with_for_update(of=CreatorContentItem)
+   current={str(r[0].id):snapshot(*r) for r in s.execute(query).all()}
+   if set(current)!=set(p['post_id'] for p in expected):raise ValueError('Selection eligibility changed. Preview again.')
+   for p in expected:
+    if core.caption_hash(current[p['post_id']]['caption'])!=p['caption_sha256']:raise ValueError('Caption changed since preview. Preview again.')
+   posts=normalize_posts([current[p['post_id']] for p in expected])
+   d=Dataset(name=title(name),content_hash=dataset_hash(posts),source_kind='database',source_info=copy.deepcopy(source_info or {'filters':filters}),label_schema={},created_by=person(operator))
+   s.add(d);s.flush()
+   s.add_all([DatasetItem(dataset_id=d.id,post_id=p['post_id'],caption_hash=p['caption_sha256'],caption=p['caption'],ordinal=i,snapshot=p) for i,p in enumerate(posts)])
+   return str(d.id)
+ def current_reviews(self,dataset_id):
+  from tools.annotation_facility.models import Item,Decision,Task
+  data=self.export(dataset_id)
+  ids=[]
+  for p in data['posts']:
+   try:ids.append(UUID(p['post_id']))
+   except ValueError:pass
+  if not ids:return []
+  task_id=data['source_info'].get('task_id') if data['source_kind']=='annotation_task' else None
+  query=sa.select(Item,Decision,Task).join(Decision,Decision.item_id==Item.id).join(Task,Task.id==Item.task_id).where(Item.source_id.in_(ids))
+  if task_id:query=query.where(Task.id==UUID(task_id))
+  reviews=[]
+  with Session(self.engine) as s:
+   for item,decision,task in s.execute(query).all():
+    reviews.append(dict(decision.payload,post_id=str(item.source_id),caption_sha256=item.caption_hash,
+     decision_id=str(decision.id),revision=decision.revision,reviewer=decision.reviewer,
+     annotation_origin=decision.origin,status=decision.status,task_id=str(task.id),
+     source_label_schema=task.label_schema,updated_at=str(decision.updated_at)))
+  return reviews
+ def coverage(self,dataset_id,reviews=None,reviewer='',independent=True):
+  data=self.export(dataset_id)
+  reviews=self.current_reviews(dataset_id) if reviews is None else reviews
+  return reference_candidates(data,reviews,reviewer,independent)[1]
+ def freeze_reference(self,dataset_id,name,operator,reviews=None,reviewer='',independent=True,source_info=None):
+  from .models import ReferenceSet,ReferenceLabel
+  data=self.export(dataset_id)
+  reviews=self.current_reviews(dataset_id) if reviews is None else reviews
+  labels,coverage=reference_candidates(data,reviews,reviewer,independent)
+  with Session(self.engine) as s,s.begin():
+   lock(s,'reference:'+dataset_id)
+   version=(s.scalar(sa.select(sa.func.max(ReferenceSet.version)).where(ReferenceSet.dataset_id==UUID(dataset_id))) or 0)+1
+   options={'reviewer':reviewer,'independent_only':independent,'source_info':source_info or {'kind':'current database annotation decisions'}}
+   ref=ReferenceSet(dataset_id=UUID(dataset_id),version=version,name=title(name),options=options,coverage=coverage,source_reviews=copy.deepcopy(reviews),reference_hash=core.digest({'labels':labels,'options':options,'dataset_hash':data['dataset_hash']}),created_by=person(operator))
+   s.add(ref);s.flush()
+   s.add_all([ReferenceLabel(reference_id=ref.id,post_id=l['post_id'],caption_hash=l['caption_sha256'],dimension=l['dimension'],labels=l['labels'],provenance=l['provenance']) for l in labels])
+   return {'id':str(ref.id),'version':version,'coverage':coverage}
+ def references(self,dataset_id):
+  from .models import ReferenceSet
+  with Session(self.engine) as s:return [dict(id=str(r.id),version=r.version,name=r.name,coverage=r.coverage,options=r.options,reference_hash=r.reference_hash) for r in s.scalars(sa.select(ReferenceSet).where(ReferenceSet.dataset_id==UUID(dataset_id)).order_by(ReferenceSet.version.desc()))]
+
+
+def reference_candidates(dataset,reviews,reviewer='',independent=True):
+ """Select one agreed label set per post/dimension; keep every exclusion explicit."""
+ posts=normalize_posts(dataset);references=[];coverage={}
+ grouped={}
+ for r in reviews:
+  if not isinstance(r,dict):raise ValueError('Each human review must be an object.')
+  grouped.setdefault(str(r.get('post_id')),[]).append(r)
+ for dimension in core.DESCRIPTIONS:
+  allowed=set(core.DESCRIPTIONS[dimension])
+  reasons={};origins={'human independent':0,'AI-assisted':0,'unknown':0};included=0;conflicts=0
+  for post in posts:
+   matches=[r for r in grouped.get(post['post_id'],[]) if (not reviewer or str(r.get('reviewer','')).casefold()==reviewer.strip().casefold())]
+   reason='no_review';candidates=[]
+   for r in matches:
+    hash_value=r.get('caption_sha256') or r.get('caption_hash')
+    if hash_value!=post['caption_sha256']:reason='caption_hash_mismatch';continue
+    if r.get('status')!='Saved':reason='not_completed';continue
+    labels=r.get('labels',{}).get(dimension,[])
+    if not isinstance(labels,list) or not labels:reason='dimension_unanswered';continue
+    if 'Unable to determine' in labels:reason='dimension_unresolved';continue
+    if len(set(labels))!=len(labels) or any(l not in allowed for l in labels):reason='unsupported_label_schema';continue
+    schema=r.get('source_label_schema') or {}
+    known=schema.get('topics' if dimension=='Topic' else 'purposes')
+    if known and set(known)!=allowed:reason='label_schema_mismatch';continue
+    origin=r.get('annotation_origin') or 'unknown'
+    if independent and origin!='human independent':reason='not_independent';continue
+    candidates.append(r)
+   if candidates:
+    sets={tuple(sorted(r['labels'][dimension])) for r in candidates}
+    if len(sets)>1:reason='reviewer_conflict';conflicts+=1
+    else:
+     included+=1
+     origin='human independent' if all(r.get('annotation_origin')=='human independent' for r in candidates) else 'AI-assisted' if any(r.get('annotation_origin')=='AI-assisted' for r in candidates) else 'unknown'
+     origins[origin]+=1
+     references.append({'post_id':post['post_id'],'caption_sha256':post['caption_sha256'],'dimension':dimension,'labels':list(next(iter(sets))),
+       'provenance':[{'decision_id':r.get('decision_id'),'revision':r.get('revision'),'reviewer':r.get('reviewer'),'origin':r.get('annotation_origin','unknown'),'task_id':r.get('task_id'),'source_label_schema':r.get('source_label_schema'),'status':r.get('status'),'updated_at':r.get('updated_at')} for r in candidates]})
+     continue
+   reasons[reason]=reasons.get(reason,0)+1
+  coverage[dimension]={'total':len(posts),'included':included,'excluded':len(posts)-included,'conflicts':conflicts,'origins':origins,'excluded_reasons':reasons}
+ return references,coverage

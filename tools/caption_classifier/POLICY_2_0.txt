@@ -1,0 +1,115 @@
+BRANDBRIDGE CAPTION ANNOTATION — POLICY 2.0
+
+SCOPE
+Judge only the original collected caption. Do not fill gaps from the creator's bio,
+reputation, image, comments, video or platform partnership labels outside the caption.
+Evidence proves what was written, not whether a claim is true.
+
+ASSESSABILITY
+Sufficient to label: meaningful caption supports judgments.
+Limited but partly labelable: some dimensions are assessable, others are unresolved.
+Missing/unusable: no useful caption text, including emoji-only text. Keep all labels,
+brand records and evidence empty. A missing retrieved caption does not prove that
+the original post had no caption.
+
+TOPIC — MULTIPLE LABELS
+Beauty & personal care; Fashion & accessories; Food & beverages; Travel & hospitality;
+Fitness & wellness; Gadgets and Technology; Children Products; Personal life;
+Entertainment & arts; Other; Unable to determine.
+Personal life requires relationships, family, milestones or daily experiences;
+first-person wording alone is insufficient. Entertainment & arts requires explicit
+arts/performance context. Children Products requires product-related content; a family
+story about a child does not establish it. Specific relevant hashtags can support topics; generic
+hashtag lists are weak evidence. Explain Other in notes.
+
+SUBJECT — MULTIPLE REUSABLE TAGS
+Use specific generic tags such as sunscreen, hair styling, recipe or desert camp.
+Dropdown lists are suggestions, not exhaustive restrictions. Additional supported
+subjects are allowed. Store each tag separately; the editor uses semicolons.
+Named destinations may be included but do not establish creator residence. Brand
+names belong in brand records, not automatically in subjects. Use Unable to determine
+when the subject cannot be established. Selecting a topic does not prove any subject.
+
+PURPOSE — MULTIPLE LABELS
+Tutorial/how-to: instructions or an explicit stated tutorial/routine. A request for
+a future tutorial or a recipe hashtag/title alone does not establish instructions.
+Review/evaluation: evaluation of performance, quality, strengths or limitations.
+Recommendation: explicit endorsement or encouragement to try, choose or buy.
+Comparison: alternatives compared on a stated feature, not simply two names.
+Personal experience/story: account of a visit, use, experience or event.
+Information/explanation: substantive facts or explanations.
+Entertainment: explicit humour, drama, performance or entertaining narrative.
+Showcase: presents a product, outfit, look, place or creative result.
+Unable to determine: insufficient caption support. Do not assume reels are entertainment.
+Purpose describes written/stated activity, not verified video activity.
+
+BRAND MENTION & COMMERCIAL DISCLOSURE — MULTIPLE LABELS
+The internal JSON dimension remains Disclosure.
+Brand praised: explicit positive evaluation of an identified brand.
+Brand mentioned neutrally: named/tagged brand without clear evaluation.
+Brand criticized: explicit negative evaluation of an identified brand.
+Mixed brand evaluation: both praise and criticism of the same brand.
+Paid advertisement/partnership disclosed: explicit #ad, sponsored or paid-partnership
+wording in the collected caption.
+Gifted product disclosed: explicit gifted-product wording.
+Affiliate relationship disclosed: explicit affiliate relationship wording.
+No explicit commercial disclosure observed: caption checked; no explicit relationship
+disclosure or ambiguous commercial relationship wording found. May accompany brand labels.
+Unclear: ambiguous relationship wording, such as unexplained #collaboration/PR wording.
+Brand praise/tagging alone does not warrant Unclear. May accompany brand labels.
+No explicit disclosure or brand mention observed: caption checked; neither identified
+brand mentions nor explicit/ambiguous commercial relationship wording. Must stand alone.
+Unable to determine: insufficient evidence for this dimension. Must stand alone.
+
+Brand evaluations can accompany paid/gifted/affiliate labels. Paid, gifted and
+affiliate may coexist when each is explicit. No explicit commercial disclosure
+observed and Unclear cannot coexist or accompany a disclosed relationship label.
+No disclosure is not proof of unpaid content. Brand tags, praise, purchase links
+and promotion do not prove payment, gifting or affiliation. Do not infer ownership
+from "our". A brand owner's promotion is not automatically a paid third-party partnership.
+
+Record each brand separately in brand_mentions with brand (the exact caption
+name/handle), evaluation (one of the four brand labels), and exact evidence entries.
+Use one evaluation per brand; use Mixed brand evaluation for both praise and criticism.
+One brand may be praised while another is criticized. Attach evidence showing the
+brand reference and the evaluation. A brand name must appear in the caption; do not
+invent it from reputation or an unexplained website URL. If no brand can be reliably
+identified, do not create a brand record. Commercial disclosures can exist without
+an identifiable brand name, e.g. #ad.
+
+LANGUAGE — MULTIPLE LABELS
+English; Hindi; Marathi; Tamil; Telugu; Malayalam; Kannada; Bengali; Gujarati;
+Punjabi; Other; Unable to determine. Romanized Hindi remains Hindi. Meaningful
+English and Hindi text supports both labels. Dish/brand/destination names alone do
+not establish an additional language. Spoken language is not assessed. Explain Other.
+
+EVIDENCE
+Positive topics, subjects, purposes, brand evaluations and disclosed relationships
+require exact caption excerpts. Language, unknown and absence judgments do not.
+JSON evidence keys are Dimension|Label, containing lists of {start, end, excerpt}.
+Offsets count Python Unicode characters from zero; end is exclusive. Do not calculate
+byte/UTF-16 offsets. Per-brand evidence uses the same entry format and also supports
+the aggregate Disclosure brand-evaluation label. Several excerpts can support a label.
+
+AI SUGGESTIONS / HUMAN REVIEW
+Use the exported response_template and exact allowed labels. AI responses can be
+partial: missing dimension keys become []; missing assessability stays blank.
+Empty means unanswered. Unable to determine means assessed but insufficient evidence.
+An absence label means the caption was checked. Do not guess to fill gaps.
+Supplied positive labels and supplied brand records still need valid evidence.
+Imported suggestions are not confirmed human judgments. Status is optional and is
+normalized to Needs another look. Existing human decisions remain until explicitly saved.
+Viewing/loading suggestions records AI assistance for later saves by that reviewer.
+Draft: unfinished; completeness checks waived. Confirm & next: completed Saved human
+judgment, requiring assessability and all five dimensions answered, with evidence and
+brand records for brand labels. Needs another look: complete fields but a judgment
+needs reconsideration. Skipped: bypassed temporarily, not a negative label.
+Use notes for Other, ambiguity, brand identity and explanations. Human confirmation
+is not independently verified truth. Evaluate models on independently annotated data.
+
+EXAMPLES
+"My morning walk": No explicit disclosure or brand mention observed.
+"Using Moxie today": Brand mentioned neutrally + No explicit commercial disclosure observed.
+"Moxie has done an incredible job": Brand praised + No explicit commercial disclosure observed.
+"Love Moxie! #ad": Brand praised + Paid advertisement/partnership disclosed.
+"Received this from Moxie as a gift": Brand mentioned neutrally + Gifted product disclosed.
