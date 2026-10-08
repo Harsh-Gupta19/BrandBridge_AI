@@ -10,13 +10,16 @@ from tkinter import filedialog, messagebox, ttk
 
 from .labels import (
     ASSESS,
+    BRAND_EVALUATIONS,
     DIMENSIONS,
-    DISCLOSURES,
     LANGUAGES,
+    NO_BRAND_OR_DISCLOSURE,
+    NO_COMMERCIAL,
     PURPOSES,
-    TOPICS,
+    RELATIONSHIPS,
     UNKNOWN,
 )
+from .subjects import SUBJECT_CATALOG, add_subject
 
 ROOT = Path(__file__).resolve().parent
 
@@ -30,6 +33,10 @@ class App:
         self.dirty = False
         self.current = None
         self.store = store
+        self.schema = store.schema
+        self.subject_catalog = self.schema.get("subject_suggestions", SUBJECT_CATALOG)
+        self.policy_v2 = self.schema["version"] == "2.0"
+        self.brand_mentions = []
         self.auto_suggestions = auto_suggestions
         self.editor_origin = "human independent"
         self.editor_suggestion_id = None
@@ -54,6 +61,7 @@ class App:
         ttk.Entry(top, textvariable=self.reviewer, width=18, state="readonly").pack(side="left")
         ttk.Button(top, text="Export & backup", command=self.export).pack(side="right")
         ttk.Button(top, text="Labelling guide", command=self.guide).pack(side="right", padx=5)
+        ttk.Label(top, text="Policy " + self.schema["version"]).pack(side="right", padx=8)
         filters = ttk.Frame(root, padding=(10, 0, 10, 8))
         filters.pack(fill="x")
         self.creator = tk.StringVar(value="All creators")
@@ -183,7 +191,7 @@ class App:
         cb = ttk.Combobox(form, textvariable=self.assess, values=ASSESS, state="readonly")
         cb.pack(fill="x", pady=5)
         cb.bind("<<ComboboxSelected>>", lambda e: self.changed())
-        self.group(form, "2. Broad topics", "Topic", TOPICS)
+        self.group(form, "2. Broad topics", "Topic", self.schema["topics"])
         ttk.Label(form, text="3. Specific subjects", style="Heading.TLabel").pack(
             anchor="w", pady=(9, 2)
         )
@@ -198,10 +206,48 @@ class App:
             form, text=UNKNOWN, variable=self.subjectunknown, command=self.subject_unknown
         ).pack(anchor="w")
         self.subjects.trace_add("write", lambda *args: self.changed())
+        self.subject_picker = ttk.Frame(form)
+        self.subject_picker.pack(fill="x", pady=4)
+        self.picker_topics = None
+        self.picker_choices = {}
+        ttk.Label(
+            form,
+            text="Topic dropdowns suggest subjects. Use the text field above "
+            "to add any missing subjects, separated by semicolons.",
+            wraplength=460,
+        ).pack(anchor="w", pady=3)
         self.group(form, "4. Content purposes", "Purpose", PURPOSES)
         self.group(
-            form, "5. Explicit commercial disclosure", "Disclosure", DISCLOSURES, unknown=False
+            form,
+            "5. Brand mention & commercial disclosure"
+            if self.policy_v2
+            else "5. Explicit commercial disclosure",
+            "Disclosure",
+            self.schema["disclosures"],
         )
+        if self.policy_v2:
+            ttk.Label(
+                form,
+                text="Brand evaluations below set the brand labels above. "
+                "Select each brand's exact caption name/handle and attach evidence.",
+                wraplength=460,
+            ).pack(anchor="w", pady=5)
+            self.brand_name = tk.StringVar()
+            ttk.Label(form, text="Brand name / handle (as written in caption)").pack(anchor="w")
+            ttk.Entry(form, textvariable=self.brand_name).pack(fill="x", pady=3)
+            self.brand_eval = tk.StringVar(value=BRAND_EVALUATIONS[0])
+            ttk.Combobox(
+                form, textvariable=self.brand_eval, values=BRAND_EVALUATIONS, state="readonly"
+            ).pack(fill="x", pady=3)
+            row = ttk.Frame(form)
+            row.pack(fill="x")
+            ttk.Button(row, text="Add / update brand", command=self.add_brand).pack(side="left")
+            ttk.Button(row, text="Remove selected brand", command=self.remove_brand).pack(
+                side="left", padx=4
+            )
+            self.brand_list = tk.Listbox(form, height=4, exportselection=False)
+            self.brand_list.pack(fill="x", pady=4)
+            self.brand_list.bind("<<ListboxSelect>>", self.select_brand)
         self.group(form, "6. Text languages", "Language", LANGUAGES)
         ttk.Label(
             form, text="8. Review note (optional; explain Other)", style="Heading.TLabel"
@@ -249,23 +295,113 @@ class App:
         for i, label in enumerate(labels + ([UNKNOWN] if unknown else [])):
             var = tk.BooleanVar()
             self.vars[dim][label] = var
-            ttk.Checkbutton(
+            button = ttk.Checkbutton(
                 frame,
                 text=label,
                 variable=var,
                 command=lambda d=dim, label_item=label: self.toggle(d, label_item),
-            ).grid(row=i // 2, column=i % 2, sticky="w", padx=(0, 8), pady=2)
+            )
+            button.grid(
+                row=i if dim == "Disclosure" else i // 2,
+                column=0 if dim == "Disclosure" else i % 2,
+                sticky="w",
+                padx=(0, 8),
+                pady=2,
+            )
+            if self.policy_v2 and dim == "Disclosure" and label in BRAND_EVALUATIONS:
+                button.configure(state="disabled")
 
     def toggle(self, dim, label):
         vs = self.vars[dim]
+        if dim == "Disclosure" and self.policy_v2:
+            if vs[label].get():
+                if label in (UNKNOWN, NO_BRAND_OR_DISCLOSURE):
+                    for other, var in vs.items():
+                        if other != label:
+                            var.set(False)
+                    self.brand_mentions = []
+                    self.refresh_brands()
+                else:
+                    vs[UNKNOWN].set(False)
+                    vs[NO_BRAND_OR_DISCLOSURE].set(False)
+                    if label in (NO_COMMERCIAL, "Unclear"):
+                        for other in RELATIONSHIPS + [NO_COMMERCIAL, "Unclear"]:
+                            if other != label:
+                                vs[other].set(False)
+                    elif label in RELATIONSHIPS:
+                        vs[NO_COMMERCIAL].set(False)
+                        vs["Unclear"].set(False)
+            self.changed()
+            return
         exclusive = (
-            [UNKNOWN] if dim != "Disclosure" else ["No explicit disclosure observed", "Unclear"]
+            [UNKNOWN]
+            if dim != "Disclosure"
+            else [UNKNOWN, "No explicit disclosure observed", "Unclear"]
         )
         if vs[label].get():
             for label_item, v in vs.items():
                 if label_item != label and (label in exclusive or label_item in exclusive):
                     v.set(False)
         self.changed()
+
+    def brand_key(self, record):
+        return "Brand|" + record["brand"] + "|" + record["evaluation"]
+
+    def refresh_brands(self):
+        self.brand_list.delete(0, "end")
+        for record in self.brand_mentions:
+            self.brand_list.insert("end", record["brand"] + " — " + record["evaluation"])
+
+    def sync_brand_labels(self):
+        for label in BRAND_EVALUATIONS:
+            self.vars["Disclosure"][label].set(
+                any(b["evaluation"] == label for b in self.brand_mentions)
+            )
+        if self.brand_mentions:
+            self.vars["Disclosure"][UNKNOWN].set(False)
+            self.vars["Disclosure"][NO_BRAND_OR_DISCLOSURE].set(False)
+        self.refresh_brands()
+
+    def add_brand(self):
+        name, evaluation = self.brand_name.get().strip(), self.brand_eval.get()
+        if not name or "|" in name or name.casefold() not in self.current["caption"].casefold():
+            messagebox.showerror(
+                "Brand name", "Enter the brand name/handle exactly as written in the caption."
+            )
+            return
+        existing = next(
+            (b for b in self.brand_mentions if b["brand"].casefold() == name.casefold()), None
+        )
+        record = dict(brand=name, evaluation=evaluation)
+        if existing:
+            previous = self.evidence.pop(self.brand_key(existing), [])
+            if existing["evaluation"] == evaluation:
+                self.evidence[self.brand_key(record)] = previous
+            self.brand_mentions[self.brand_mentions.index(existing)] = record
+        else:
+            self.brand_mentions.append(record)
+        self.sync_brand_labels()
+        self.changed()
+        self.target.set(self.brand_key(record))
+        self.notice.configure(
+            text="Brand added. Highlight caption evidence and attach it to this brand."
+        )
+
+    def select_brand(self, event=None):
+        selected = self.brand_list.curselection()
+        if selected:
+            record = self.brand_mentions[selected[0]]
+            self.brand_name.set(record["brand"])
+            self.brand_eval.set(record["evaluation"])
+            self.target.set(self.brand_key(record))
+
+    def remove_brand(self):
+        selected = self.brand_list.curselection()
+        if selected:
+            record = self.brand_mentions.pop(selected[0])
+            self.evidence.pop(self.brand_key(record), None)
+            self.sync_brand_labels()
+            self.changed()
 
     def subject_unknown(self):
         if self.subjectunknown.get():
@@ -294,8 +430,47 @@ class App:
         if self.loading:
             return
         self.dirty = True
+        self.refresh_subject_pickers()
         self.notice.configure(text="Unsaved changes — use Save or Save & next.")
         self.update_targets()
+
+    def refresh_subject_pickers(self):
+        topics = tuple(
+            label
+            for label, variable in self.vars["Topic"].items()
+            if variable.get() and label != UNKNOWN
+        )
+        if topics == self.picker_topics:
+            return
+        self.picker_topics = topics
+        previous = {topic: variable.get() for topic, variable in self.picker_choices.items()}
+        for child in self.subject_picker.winfo_children():
+            child.destroy()
+        self.picker_choices = {}
+        for topic in topics:
+            ttk.Label(self.subject_picker, text=topic).pack(anchor="w", pady=(4, 1))
+            choices = getattr(self, "subject_catalog", SUBJECT_CATALOG).get(topic, [])
+            if not choices:
+                ttk.Label(
+                    self.subject_picker, text="Enter a specific subject in the text field."
+                ).pack(anchor="w")
+                continue
+            frame = ttk.Frame(self.subject_picker)
+            frame.pack(fill="x")
+            variable = tk.StringVar(value=previous.get(topic, choices[0]))
+            self.picker_choices[topic] = variable
+            ttk.Combobox(frame, textvariable=variable, values=choices, state="readonly").pack(
+                side="left", fill="x", expand=True
+            )
+            ttk.Button(
+                frame, text="Add subject", command=lambda v=variable: self.choose_subject(v.get())
+            ).pack(side="right", padx=3)
+
+    def choose_subject(self, subject):
+        self.subjectunknown.set(False)
+        self.subjectentry.configure(state="normal")
+        self.subjects.set(add_subject(self.subjects.get(), subject))
+        self.changed()
 
     def update_targets(self):
         targets = [
@@ -303,8 +478,18 @@ class App:
             for d, ls in self.labels().items()
             for label_item in ls
             if d != "Language"
-            and label_item not in [UNKNOWN, "No explicit disclosure observed", "Unclear"]
+            and label_item
+            not in [
+                UNKNOWN,
+                "No explicit disclosure observed",
+                "Unclear",
+                NO_COMMERCIAL,
+                NO_BRAND_OR_DISCLOSURE,
+            ]
+            and not (self.policy_v2 and d == "Disclosure" and label_item in BRAND_EVALUATIONS)
         ]
+        if self.policy_v2:
+            targets.extend(self.brand_key(record) for record in self.brand_mentions)
         self.targetcombo.configure(values=targets)
         if self.target.get() not in targets:
             self.target.set(targets[0] if targets else "")
@@ -314,6 +499,8 @@ class App:
         self.evlist.delete(0, "end")
         self.evindex = []
         selected = {d + "|" + label_item for d, ls in self.labels().items() for label_item in ls}
+        if self.policy_v2:
+            selected.update(self.brand_key(record) for record in self.brand_mentions)
         for key, entries in self.evidence.items():
             if key not in selected:
                 continue
@@ -366,6 +553,10 @@ class App:
         self.subjectentry.configure(state="normal")
         self.subjects.set("")
         self.evidence = {}
+        if self.policy_v2:
+            self.brand_mentions = []
+            self.brand_name.set("")
+            self.refresh_brands()
         self.loading = False
         self.changed()
 
@@ -376,7 +567,7 @@ class App:
         origin = "AI-assisted" if exposed else self.editor_origin
         suggestion = self.store.suggestion(self.current["post_id"])
         sid = suggestion["suggestion_id"] if exposed and suggestion else self.editor_suggestion_id
-        return dict(
+        result = dict(
             reviewer=self.reviewer.get().strip() or "Reviewer",
             assessability=self.assess.get(),
             status=status or self.reviewstatus.get(),
@@ -386,6 +577,19 @@ class App:
             annotation_origin=origin,
             suggestion_id=sid,
         )
+        if self.policy_v2:
+            result["brand_mentions"] = [
+                dict(record, evidence=self.evidence.get(self.brand_key(record), []))
+                for record in self.brand_mentions
+            ]
+            for record in result["brand_mentions"]:
+                result["evidence"].pop("Disclosure|" + record["evaluation"], None)
+            # Per-brand evidence supplies the corresponding aggregate Disclosure evidence.
+            for record in result["brand_mentions"]:
+                result["evidence"].setdefault("Disclosure|" + record["evaluation"], []).extend(
+                    record["evidence"]
+                )
+        return result
 
     def save(self, advance=False, status=None):
         if not self.current:
@@ -556,11 +760,27 @@ class App:
         self.notes.insert("1.0", r.get("notes", ""))
         self.notes.edit_modified(False)
         self.reviewstatus.set(
-            r["status"] if r["status"] in ["Saved", "Needs another look", "Draft"] else "Saved"
+            r.get("status", "Needs another look")
+            if r.get("status", "Needs another look") in ["Saved", "Needs another look", "Draft"]
+            else "Saved"
         )
         import copy
 
         self.evidence = copy.deepcopy(r["evidence"])
+        if getattr(self, "policy_v2", False):
+            self.brand_mentions = [
+                dict(brand=b["brand"], evaluation=b["evaluation"])
+                for b in r.get("brand_mentions", [])
+            ]
+            for record, original in zip(
+                self.brand_mentions, r.get("brand_mentions", []), strict=True
+            ):
+                self.evidence[self.brand_key(record)] = copy.deepcopy(original.get("evidence", []))
+            self.brand_name.set("")
+            self.refresh_brands()
+        if hasattr(self, "subject_picker"):
+            self.picker_topics = None
+            self.refresh_subject_pickers()
         self.update_targets()
 
     def view_suggestion(self):
@@ -585,12 +805,13 @@ class App:
             "Assessability: " + s["assessability"],
         ]
         for d in DIMENSIONS:
-            sections.append(
-                "\n" + d + ": " + ("; ".join(s["labels"][d]) or "(none — unusable caption)")
-            )
+            sections.append("\n" + d + ": " + ("; ".join(s["labels"][d]) or "(not answered)"))
             for label in s["labels"][d]:
                 for e in s["evidence"].get(d + "|" + label, []):
                     sections.append("  " + label + " → " + e["excerpt"])
+        for brand in s.get("brand_mentions", []):
+            sections.append("\nBrand: " + brand["brand"] + " — " + brand["evaluation"])
+            sections.extend("  " + entry["excerpt"] for entry in brand["evidence"])
         sections.extend(["\nNotes: " + s["notes"], "\nORIGINAL CAPTION", self.current["caption"]])
         text.insert("1.0", "\n".join(sections))
         text.configure(state="disabled")
@@ -678,7 +899,7 @@ class App:
         w.geometry("760x650")
         text = tk.Text(w, wrap="word", padx=15, pady=15, font=("Helvetica", 12))
         text.pack(fill="both", expand=True)
-        text.insert("1.0", (ROOT / "LABEL_GUIDE.txt").read_text(encoding="utf-8"))
+        text.insert("1.0", self.store.guide)
         text.configure(state="disabled")
 
     def close(self):

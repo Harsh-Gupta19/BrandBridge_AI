@@ -11,6 +11,8 @@ class EditorStore:
     def __init__(self, service, task_id, reviewer):
         self.service, self.task_id, self.reviewer = service, task_id, reviewer
         self.preferences, self.loaded_versions = {}, {}
+        exported = service.task_export(task_id)
+        self.schema, self.guide = exported["label_schema"], exported["label_guide"]
         self.db = self
 
     def close(self):
@@ -54,6 +56,7 @@ class EditorStore:
                             set(review["labels"][d]) != set(suggestion["labels"][d])
                             for d in DIMENSIONS
                         )
+                        or review.get("brand_mentions", []) != suggestion.get("brand_mentions", [])
                     )
                 ),
             )

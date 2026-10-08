@@ -1,191 +1,161 @@
-# BrandBridge Annotation Facility
+# BrandBridge Annotation Facility — policy 2.0
 
-One desktop app for selecting fixed datasets from PostgreSQL and labeling captions
-manually or confirming separately prepared AI suggestions. This tool lives next
-to `tools/bulk_import_console/`. Existing embedding and importer code is unchanged.
+Select frozen caption tasks from PostgreSQL, annotate manually or review separately
+prepared AI suggestions, and save reviewer decisions with provenance and history.
 
-## What the app does
+## Launch
 
-1. Filter database posts and inspect previous selection history.
-2. Select specific displayed rows or draw a reproducible random sample.
-3. Create a named task with frozen post IDs, captions, metadata and label schema.
-4. Annotate blank fields, or export the task for AI and import returned suggestions.
-5. Confirm, flag, skip or save drafts; each reviewer has a separate current decision.
-6. Export decisions, suggestions, exposure records and revision history.
-
-The eight annotation dimensions remain: **topic, subject/subtopic, purpose,
-language, disclosure, assessability, evidence and notes**. Topics/purposes/languages
-allow multiple selections where appropriate. Subjects are free text tags separated
-by semicolons. The original apps' vocabulary and evidence rules are retained in
-`labels.py` and `LABEL_GUIDE.txt`; no historical labels are silently renamed.
-
-## Install and launch on your Mac
-
-Use the existing embedding environment. Keep Docker/PostgreSQL running. From the
-repository root:
+Use your existing backend environment and keep the configured PostgreSQL/Docker
+service running. From the repository root:
 
 ```bash
-cd backend
-python -m alembic upgrade head
-cd ..
-python -m tools.annotation_facility.tests
 python -m tools.annotation_facility
 ```
 
-The new revision is `0012_annotation_facility`, after `0011_text_embeddings`.
-It creates six new annotation tables and indexes. It does not rewrite existing
-creator/post/embedding rows. Database model registration uses a small bridge in
-`backend/app/models/annotation_facility.py`; the implementation is in this folder.
+The development console can launch the same facility. This update needs no new pip
+dependencies and no new database migration. The original annotation migration
+0012_annotation_facility must already be installed. The app does not apply migrations
+or start Docker automatically. Database credentials remain in existing environment
+configuration; never put them in code or exported files.
 
-Dependencies are already in `backend/requirements-embeddings.txt`. Tkinter is also
-required for the desktop interface. Check with `python -m tkinter`; this should
-open a test window. Tkinter is supplied by the Python installation, not this app.
-The tests do not open a graphical window.
+## Tasks and policy versions
 
-The existing backend reads `DATABASE_URL` from its environment/.env configuration.
-The default connection is your local PostgreSQL instance. Do not enter or share
-passwords in source code. The app does not start Docker or apply migrations on launch.
+New tasks use policy 2.0, including Gadgets and Technology and Children Products.
+The Existing tasks table shows each task's policy version. Policy 1.0 tasks retain
+their original topic/disclosure vocabulary, guide, suggestions and saved decisions.
+They can still be opened, imported into and saved without reinterpretation.
 
-## Choose a fixed dataset
+To use the same captions under the revised policy:
 
-Enter your reviewer/task creator name. Use the same unique name consistently.
-Open **Choose data / create task**:
+1. Enter your reviewer name, select the original task and click Create revised-policy copy.
+2. Enter a new task name. A new task ID is created with the same frozen captions.
+3. Open the new task to annotate, or export the new task for AI.
 
-- Reuse the task type `caption classification` for successive rounds of this same
-  labeling exercise. Put round names in **Task name**, not **Task type**.
-- Filter by creator name/handle, platform, format, caption text, provenance,
-  creator country/city and publication dates. Blank filter fields mean no restriction.
-- Nonempty captions only is enabled initially; disable it to annotate missing text.
-- Dates use YYYY-MM-DD. A publication end date includes that whole day in UTC.
-  Posts without publication dates do not match a publication date restriction.
-- Preview posts, select rows with Cmd/Ctrl-click, or select all displayed posts.
-- Optional sampling uses the displayed preview, not unseen matching rows. Increase
-  the preview limit first if you want a larger pool. The app displays total matches
-  versus displayed count and never silently claims that a capped preview is complete.
-- Random sampling uses the seed, and task filters record sampling settings.
-- Click **Create fixed task**. Selected post IDs are fixed; newly collected posts
-  are not added to an existing task automatically.
+The copy starts with no human reviews or AI suggestions. It does not copy prior
+labels into the new policy. Known AI exposure remains tracked across rounds for the
+same source post/caption. Do not relabel an AI-exposed post as an independent judgment.
+AI responses must match the new task ID and caption hashes. Source caption changes
+since the original round do not change the copied frozen captions.
 
-Filters/history and caption hashes are rechecked during task creation. If another
-person selected posts while you were creating a fresh-only task, refresh the preview.
-A changed caption also requires a fresh preview. Frozen captions remain available
-if a marketplace post is later changed or deleted.
+## Topics, subjects and purposes
 
-### Previous selection filters
+Choose all caption-supported topics. Each selected topic displays its own subject
+dropdown. Select a subject and click Add subject; repeat to add several. The existing
+subject field allows custom tags separated by semicolons. Suggested subjects are
+optional, not exhaustive restrictions, and topic selection does not assign subjects.
+The add button avoids duplicate case variants. Removing a topic does not silently
+delete subject tags already entered; review those tags yourself.
 
-History is scoped to the normalized task type. Spaces/case are normalized; distinct
-names remain distinct types. Choose an existing type rather than inventing synonyms.
+New tasks snapshot the suggested catalog in annotation_tasks.label_schema. Changes
+to subject_catalog.json affect newly created tasks; existing policy 2.0 tasks retain
+their saved suggestions. Custom post tags do not automatically become shared choices.
+The JSON catalog is the maintained default list, not a list of registered brands.
+For Other, enter a supported specific subject. Unable to determine has no suggestions.
 
-| Filter | Meaning |
-|---|---|
-| Not previously selected | No earlier facility task of this type selected the post |
-| Previously selected | At least one earlier task selected it |
-| Selected but not completed | Previously selected, with no Saved decision in any round of this type |
-| Previously completed | At least one Saved decision exists in any round of this type |
-| All | Include both new and reused posts |
+Purpose remains a separate dimension: Tutorial/how-to, Review/evaluation,
+Recommendation, Comparison, Personal experience/story, Information/explanation,
+Entertainment and Showcase. Use Unable to determine where needed. Read the full
+policy using Labelling guide. All judgments are caption-only.
 
-The preview shows earlier task counts and Saved decision counts. **Show selected
-post history** shows task name, selection date, reviewer and status. Counts distinguish
-selection from completion; Draft, Skipped and Needs another look are not completion.
-A Saved decision is a completed reviewer judgment, not an adjudicated consensus.
-Deliberately reuse posts using All or Previously selected for another independent
-reviewer or a repeat-labeling exercise.
+## Brand mention & commercial disclosure
 
-## Manual or AI-assisted annotation
+The UI uses the expanded title, while the internal dimension key remains Disclosure.
 
-In **Existing tasks / annotate**, select one task and enter a reviewer name.
-Leave **Prefill unseen posts from AI suggestions** off to start with blank fields.
-Turn it on to load suggestions for unreviewed posts that have them. Already saved
-human decisions open as saved decisions. Posts without suggestions still open blank.
+1. Enter the brand name/handle exactly as it appears in the caption.
+2. Choose Brand praised, Brand mentioned neutrally, Brand criticized or Mixed brand evaluation.
+3. Click Add / update brand. The matching summary brand label is set automatically.
+4. Select the Brand evidence target, highlight the brand reference and evaluation in
+   the caption, and click Attach selected caption text. You may attach several excerpts.
+5. Add separate records for additional brands. Select a record to edit/remove it.
+6. Select the commercial assessment: paid, gifted, affiliate, no explicit commercial
+   disclosure, Unclear, combined absence, or Unable to determine as appropriate.
 
-The annotation window retains caption selection, exact evidence highlights, multiple
-labels, subject tags, notes, creator/status filters and explicit Save/Confirm.
-The reviewer name is fixed while that editor window is open. Return to the manager
-to open the task for another reviewer.
+Brand evaluation checkboxes are read-only summaries driven by the brand records.
+Use one evaluation per brand. Mixed evaluation captures praise and criticism of the
+same brand; different brands can have different evaluations. A brand record is part
+of this annotation, not a registered marketplace brand account.
 
-- **Confirm & next** records a Saved decision.
-- **Save chosen status** supports Draft or Needs another look.
-- **Skip post** records Skipped; it is not a completed annotation.
-- **View AI suggestion** and **Use AI suggestion** record suggestion exposure.
-- Opening/prefilling suggestions does not create or confirm a human decision.
-- Any later save after known AI exposure is marked AI-assisted, including exposure
-  in another facility round containing the same post and caption snapshot.
-- Suggestions are versioned separately and never overwrite a saved human decision.
-- Two reviewers do not overwrite one another. Two windows editing the same reviewer
-  decision detect a revision conflict and require reloading before saving.
+Brand evaluations may coexist with disclosed relationships or commercial absence/
+Unclear. Paid, gifted and affiliate can coexist. No explicit commercial disclosure
+observed and Unclear are incompatible with each other and with positive relationship
+labels. No explicit disclosure or brand mention observed and Unable to determine
+must each stand alone. Brand tags/praise/purchase links do not prove payment. Brand
+praise alone does not justify Unclear. Absence does not prove unpaid content.
 
-Names are self-reported identities, not authenticated accounts. An independent
-annotation also requires that the reviewer has not seen suggestions outside this
-app; the app can only record exposure it knows about.
+Brand records and their exact evidence are saved with decisions, suggestions and
+revision history. Positive labels require evidence. Brand record evidence must also
+include the written name/handle, and confirmed brand labels require brand records.
 
-## Export a task for separate AI labeling
+## AI export/import
 
-Select the task and click **Export task for AI**. The JSON includes its task UUID,
-post UUIDs, frozen captions/hashes, label schema and full labeling guide. Send this
-file to your chosen AI workflow separately. This app does not call an LLM itself.
+Export task for AI contains frozen captions/hashes, the task's own policy, subject
+suggestions, its guide and response_template with exact output keys. Ask the AI to
+fill that template. The internal label keys are Topic, Subject, Purpose, Disclosure
+and Language, with lists of strings. Evidence uses Dimension|Label keys and lists of
+{start, end, excerpt}; offsets count Python Unicode characters, end exclusive.
+Policy 2.0 adds brand_mentions: [{brand, evaluation, evidence: [...]}].
 
-Ask the AI to return a JSON object with the same `task_id` and a `reviews` list.
-Each entry needs:
+Partial batches and partially filled posts are allowed. Missing dimensions remain
+empty; missing assessability stays blank. No guessed labels or automatic absence
+judgments are inserted. Supplied positive labels and brand records still need valid
+caption evidence. Unknown IDs, hashes, vocabulary or mismatching evidence reject the
+whole batch. Identical normalized responses are skipped; changed ones are versioned.
 
-- `post_id`: exactly the exported database post UUID.
-- `caption_sha256`: exactly the exported caption hash.
-- `assessability`: one of the exported assessability labels.
-- `labels`: all five keys Topic, Subject, Purpose, Disclosure and Language, each a list.
-- `evidence`: keys such as `Topic|Beauty & personal care`, each containing exact
-  excerpt/start/end entries. Offsets count Python Unicode characters from zero;
-  the end is exclusive. They are not byte or UTF-16 offsets.
-- `notes`: text; describe uncertain or Other cases.
+The importer also supports known plural/case dimension aliases and the nested exact-
+quote evidence format used by your other AI platform. Matching quotes are converted
+to character offsets (the first exact occurrence if repeated). Combined semicolon
+subject strings are split into tags. This changes structure, not semantic judgments.
+Unknown label meanings are rejected rather than guessed or mapped to the new policy.
 
-Positive topic, subject, purpose and explicit commercial labels require evidence;
-language labels do not. Unknowns must be explicit. Missing/unusable captions need
-empty label lists. The supplied `ai_response_example.json` is synthetic and illustrates
-this format; its fake IDs/hashes are not an import for your actual tasks.
+Status is normalized to Needs another look. Opening/viewing/prefilling suggestions
+does not confirm them. Close/reopen the editor after importing to refresh its data.
+The example JSON is synthetic and cannot be imported directly into your actual tasks.
 
-Use **Import AI suggestions**. Partial batches are allowed; omitted posts remain
-manual/unreviewed. Unknown/duplicate posts, wrong task IDs, mismatching caption
-hashes, unsupported labels and invalid evidence reject the whole batch. Identical
-suggestions are skipped on repeat import; changed suggestions create a new version.
-Close/reopen an annotation editor after importing a new batch to refresh its data.
+## Human workflow and exports
 
-The original app's `pilot.json` uses Instagram references rather than database UUIDs.
-Do not import that legacy file directly as a new task's AI response.
+Read caption, choose assessability, topics, subjects, purposes, brand/disclosure and
+language, attach evidence, and Confirm & next. Confirm saves a completed judgment;
+it is not independently verified truth. Draft allows unfinished work. Needs another
+look requires complete fields but flags reconsideration. Skipped is not completion.
+Missing/unusable requires empty labels, brands and evidence.
 
-## Exports and existing work
+Empty means unanswered; Unable to determine means assessed but insufficient evidence;
+absence means checked. Viewing/using suggestions records AI assistance for subsequent
+saves by that reviewer. Saved human decisions remain until explicitly revised.
+Names are self-reported identities, not authenticated accounts. Two reviewers have
+separate decisions; concurrent revisions of the same decision are checked.
 
-**Export decisions / history** exports all reviewers, current decisions, suggestions,
-exposure and historical revisions for the selected task. The annotation window's
-**Export & backup** also emits a confirmed independent subset. These JSON exports
-are not a full PostgreSQL backup; database backup is handled separately.
+Export decisions / history preserves task policy, every reviewer's decisions, AI
+suggestions, exposure and revisions. Export & backup additionally emits a confirmed
+independent subset. These are annotation exports, not full PostgreSQL backups.
 
-Your original SQLite annotation/review databases are not moved, changed or deleted.
-Old pilot selections/reviews are not automatically registered in this facility's
-history. Preserve their original Export & backup files. A later legacy import needs
-post-ID mapping and caption checks; that is not guessed by this version.
+## Database storage
 
-Save private JSON exports under ignored `annotation_outputs/` in this folder. Git
-tracks code and the synthetic response example, not collected captions or decisions.
+See DATABASE_POLICY_STORAGE.md. No table/column migration is needed: the existing
+JSONB fields hold versioned contracts, per-brand evidence and subject tags. Saved
+payloads carry schema_version and human_confirmed. Existing records are not backfilled,
+renamed or silently upgraded. All writes go through the existing transactional service.
 
-## Team use
+## Verification
 
-Each machine uses its configured database. For everyone to see the same tasks and
-history, configure access to the same approved PostgreSQL database. Independent
-local database copies do not synchronize automatically. This internal desktop
-utility is not an authenticated web portal and does not provision remote DB access.
+From your repository root and existing environment:
 
-## Code map and tests
+```bash
+python -m tools.annotation_facility.tests
+```
 
-| File | Responsibility |
-|---|---|
-| `manager.py` | Database filters, preview, task selection, JSON import/export |
-| `editor.py` | Shared manual/AI-assisted caption labeling interface |
-| `service.py` | Transactions, snapshots, history, suggestions and decision revisions |
-| `models.py` | Additive SQLAlchemy task/annotation tables |
-| `labels.py` | Original vocabulary and strict label/evidence validation |
-| `adapter.py` | Connects the editor to a task and reviewer |
-| `tests.py` | Synthetic workflow and storage contract tests |
+Tests use temporary SQLite contract databases, never your working database. They
+cover policy combinations, exact evidence, multi-brand records, subject dropdown
+selection, partial imports, concurrency/revisions, exports and legacy preservation.
+The native Mac UI and live PostgreSQL connection need a local trial.
 
-Run `python -m tools.annotation_facility.tests` from the repository root. These
-checks use temporary SQLite databases; they never touch your source DB. PostgreSQL
-migration/lock checks are in the existing integration test file and require a
-separate disposable `TEST_DATABASE_URL`. Never point that at your working dataset.
-Graphical layout and your real PostgreSQL connection need a trial on your Mac.
+## Code map
+
+- manager.py: selection, new rounds, task copies, import/export and policy display.
+- editor.py: topic dropdowns, custom subjects, brand records and review controls.
+- labels.py: versioned vocabulary, normalization and strict confirmation validation.
+- subjects.py / subject_catalog.json: reusable dropdown suggestions and tag handling.
+- service.py / adapter.py: transactional persistence, editor integration and exports.
+- models.py: existing additive annotation tables, unchanged by this update.
+- tests.py / policy_tests.py: isolated workflow and policy tests.
+- LABEL_GUIDE.txt / LABEL_GUIDE_v1.txt: new and original caption-only policies.

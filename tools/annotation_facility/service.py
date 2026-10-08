@@ -3,14 +3,22 @@
 import copy
 import hashlib
 from datetime import UTC, datetime
-from pathlib import Path
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from app.models import CreatorContentItem, CreatorProfile, SocialAccount
 
-from .labels import SCHEMA, blank, caption_hash, check_payload, payload_hash
+from .labels import (
+    SCHEMA,
+    blank,
+    caption_hash,
+    check_payload,
+    guide_text,
+    payload_hash,
+    supported_schema,
+)
 from .models import Decision, Exposure, Item, Revision, Suggestion, Task
+from .subjects import SUBJECT_CATALOG
 
 HISTORY = (
     "All",
@@ -238,6 +246,7 @@ class Service:
                     id=str(t.id),
                     name=t.name,
                     task_type=t.task_type,
+                    policy_version=t.label_schema["version"],
                     created_by=t.created_by,
                     selected=session.scalar(
                         sa.select(sa.func.count()).select_from(Item).where(Item.task_id == t.id)
@@ -252,6 +261,7 @@ class Service:
             task = session.get(Task, UUID(task_id))
             if task is None:
                 raise ValueError("Task not found")
+            schema = supported_schema(task.label_schema)
             items = session.scalars(
                 sa.select(Item).where(Item.task_id == task.id).order_by(Item.ordinal)
             ).all()
@@ -261,17 +271,87 @@ class Service:
                 name=task.name,
                 task_type=task.task_type,
                 label_schema=task.label_schema,
+                suggested_subjects={
+                    topic: schema.get("subject_suggestions", SUBJECT_CATALOG).get(topic, [])
+                    for topic in schema["topics"]
+                },
                 posts=[
                     item.snapshot | {"item_id": str(item.id), "caption_sha256": item.caption_hash}
                     for item in items
                 ],
-                label_guide=(Path(__file__).parent / "LABEL_GUIDE.txt").read_text(encoding="utf-8"),
+                label_guide=guide_text(schema),
+                response_template=dict(
+                    task_id=str(task.id),
+                    policy_version=schema["version"],
+                    reviews=[
+                        dict(
+                            post_id=str(item.source_id),
+                            caption_sha256=item.caption_hash,
+                            assessability="",
+                            labels={d: [] for d in schema["dimensions"]},
+                            evidence={},
+                            notes="",
+                            **({"brand_mentions": []} if schema["version"] == "2.0" else {}),
+                        )
+                        for item in items
+                    ],
+                ),
                 instructions=(
                     "Return task_id and reviews. Each review needs post_id, caption_sha256, "
-                    "assessability, labels, evidence and notes. "
+                    "labels, evidence and notes when available. Partial suggestions are allowed: "
+                    "leave unanswered label dimensions as [] or omit them; do not guess. "
+                    "Empty means not answered; Unable to determine means assessed but insufficient "
+                    "evidence. Absence labels mean the caption was checked. "
+                    "Assessability may be omitted or empty if not assessed. "
+                    "Use only the supplied vocabulary and collected caption. Positive topic, "
+                    "subject, purpose, brand evaluation and disclosed relationship labels need "
+                    "exact evidence, keyed "
+                    "as Dimension|Label with a list of {start, end, excerpt} objects. "
+                    "Offsets count "
+                    "Python Unicode characters from zero, with end exclusive. "
+                    "Status is optional; the importer assigns Needs another look. "
+                    "Follow response_template exactly: label keys are Topic, Subject, Purpose, "
+                    "Disclosure, Language. Use the exported task's policy version and vocabulary. "
+                    "For policy 2.0, brand_mentions contains objects with brand (exact caption "
+                    "name/handle), evaluation (one brand-evaluation label), and evidence (a list "
+                    "of start/end/excerpt entries). Brand records are separate per brand. "
+                    "Brand evaluation is not proof of payment, gifting or affiliation. "
                     "AI output is not a confirmed human decision."
                 ),
             )
+
+    def revised_policy_copy(self, task_id, name, creator):
+        """Create a fresh round from frozen captions; never reinterpret prior judgments."""
+        creator, _ = person(creator)
+        if not name.strip() or len(name.strip()) > 200:
+            raise ValueError("Task needs a name of 1 to 200 characters")
+        with self.factory.begin() as session:
+            original = session.get(Task, UUID(task_id))
+            if original is None:
+                raise ValueError("Task not found")
+            supported_schema(original.label_schema)
+            copied = Task(
+                name=name.strip(),
+                task_type=original.task_type,
+                created_by=creator,
+                filters=copy.deepcopy(original.filters) | {"copied_from_task": task_id},
+                label_schema=copy.deepcopy(SCHEMA),
+            )
+            session.add(copied)
+            session.flush()
+            for item in session.scalars(sa.select(Item).where(Item.task_id == original.id)):
+                session.add(
+                    Item(
+                        task_id=copied.id,
+                        source_id=item.source_id,
+                        creator_id=item.creator_id,
+                        caption=item.caption,
+                        caption_hash=item.caption_hash,
+                        snapshot=copy.deepcopy(item.snapshot),
+                        ordinal=item.ordinal,
+                    )
+                )
+            return str(copied.id)
 
     def import_suggestions(self, task_id, document, operator):
         """Validate the entire AI batch before inserting anything; never create human decisions."""
@@ -285,10 +365,9 @@ class Service:
             task = session.get(Task, UUID(task_id))
             if task is None:
                 raise ValueError("Task not found")
-            if task.label_schema != SCHEMA:
-                raise ValueError(
-                    "This task uses a different label schema; use its matching app version"
-                )
+            schema = supported_schema(task.label_schema)
+            if document.get("policy_version", schema["version"]) != schema["version"]:
+                raise ValueError("AI response policy_version does not match this task")
             lock_key(session, "annotation-import:" + str(task_id))
             items = session.scalars(sa.select(Item).where(Item.task_id == task.id)).all()
             by_post = {str(item.source_id): item for item in items}
@@ -301,7 +380,7 @@ class Service:
                 item = by_post[pid]
                 if review.get("caption_sha256") != item.caption_hash:
                     raise ValueError("Suggestion caption hash mismatch")
-                check_payload(item.caption, review, suggestion=True)
+                review = check_payload(item.caption, review, suggestion=True, schema=schema)
                 prepared.append((item, review))
             count, batch = 0, uuid4()
             for item, review in prepared:
@@ -345,8 +424,10 @@ class Service:
         with self.factory() as session:
             item = self._item(session, task_id, post_id)
             suggestion = self._latest(session, item.id)
+            schema = supported_schema(session.get(Task, item.task_id).label_schema)
             return (
-                copy.deepcopy(suggestion.payload) | {"suggestion_id": str(suggestion.id)}
+                check_payload(item.caption, suggestion.payload, suggestion=True, schema=schema)
+                | {"suggestion_id": str(suggestion.id)}
                 if suggestion
                 else None
             )
@@ -413,11 +494,8 @@ class Service:
             item = self._item(session, task_id, post_id)
             lock_key(session, f"annotation-review:{item.id}:{key}")
             task = session.get(Task, item.task_id)
-            if task.label_schema != SCHEMA:
-                raise ValueError(
-                    "This task uses a different label schema; use its matching app version"
-                )
-            value = check_payload(item.caption, payload)
+            schema = supported_schema(task.label_schema)
+            value = check_payload(item.caption, payload, schema=schema)
             decision = session.scalar(
                 sa.select(Decision)
                 .where(Decision.item_id == item.id, Decision.reviewer_key == key)
@@ -449,7 +527,7 @@ class Service:
                 annotation_origin=origin,
                 revision=actual + 1,
                 updated_at=now.isoformat(),
-                schema_version=SCHEMA["version"],
+                schema_version=schema["version"],
                 source_scope="caption_only",
                 human_confirmed=value["status"] == "Saved",
             )

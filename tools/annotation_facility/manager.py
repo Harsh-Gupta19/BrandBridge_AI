@@ -6,7 +6,7 @@ import json
 import random
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from .adapter import EditorStore
 from .editor import App
@@ -138,8 +138,8 @@ class Manager:
         ttk.Button(bottom, text="Create fixed task", command=self.create).pack(side="right")
         self.task_tree = self.make_tree(
             tasks,
-            ("name", "type", "creator", "count"),
-            ("Task name", "Task type", "Created by", "Posts"),
+            ("name", "type", "creator", "count", "policy"),
+            ("Task name", "Task type", "Created by", "Posts", "Policy version"),
         )
         row = ttk.Frame(tasks, padding=(0, 10))
         row.pack(fill="x")
@@ -158,6 +158,15 @@ class Manager:
         ttk.Button(tasks, text="Open selected task for annotation", command=self.open_task).pack(
             anchor="e"
         )
+        ttk.Button(tasks, text="Create revised-policy copy", command=self.copy_policy_task).pack(
+            anchor="e", pady=4
+        )
+        ttk.Label(
+            tasks,
+            text="New tasks use policy 2.0. Older tasks keep policy 1.0. "
+            "Create a revised-policy copy to label the same captions under the new policy.",
+            wraplength=1000,
+        ).pack(anchor="w", pady=4)
         ttk.Label(
             tasks,
             text="Manual mode opens blank fields. Viewing or using a suggestion records AI assistance.\nOpening posts does not confirm them. Confirm & next explicitly saves a completed decision.",
@@ -289,7 +298,13 @@ class Manager:
                 "",
                 "end",
                 iid=task["id"],
-                values=(task["name"], task["task_type"], task["created_by"], task["selected"]),
+                values=(
+                    task["name"],
+                    task["task_type"],
+                    task["created_by"],
+                    task["selected"],
+                    task["policy_version"],
+                ),
             )
 
     def selected_task(self):
@@ -351,6 +366,27 @@ class Manager:
                 window.destroy()
                 raise
             self.editors.append(editor)
+
+        self.error(run)
+
+    def copy_policy_task(self):
+        def run():
+            task_id = self.selected_task()
+            name = simpledialog.askstring(
+                "Revised policy round", "Name for the new policy 2.0 task:", parent=self.root
+            )
+            if name is None:
+                return
+            new_id = self.service.revised_policy_copy(task_id, name, self.reviewer.get())
+            self.refresh_tasks()
+            self.task_tree.selection_set(new_id)
+            self.task_tree.see(new_id)
+            messagebox.showinfo(
+                "New policy task created",
+                "Same frozen captions, new policy 2.0. "
+                "Previous reviews remain in the original task. "
+                "Export this new task for AI; its task ID is different.",
+            )
 
         self.error(run)
 

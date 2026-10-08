@@ -1,21 +1,23 @@
 {
   "task_id": "00000000-0000-0000-0000-000000000001",
+  "policy_version": "2.0",
   "reviews": [
     {
       "post_id": "00000000-0000-0000-0000-000000000002",
-      "caption_sha256": "db9f84ac7a6c8496dbbce262595752705098aa339824316a0edb51e695b12ea1",
+      "caption_sha256": "de432f89878ad648c9ba53fb4e20f491307f90b4e0742b1321671dee07d8fe2e",
       "assessability": "Sufficient to label",
       "labels": {
         "Topic": [
           "Beauty & personal care"
         ],
         "Subject": [
-          "Sunscreen"
+          "Lipstick"
         ],
         "Purpose": [
-          "Review/evaluation"
+          "Unable to determine"
         ],
         "Disclosure": [
+          "Brand praised",
           "Paid advertisement/partnership disclosed"
         ],
         "Language": [
@@ -25,34 +27,40 @@
       "evidence": {
         "Topic|Beauty & personal care": [
           {
-            "excerpt": "sunscreen",
-            "start": 2,
-            "end": 11
+            "start": 11,
+            "end": 19,
+            "excerpt": "lipstick"
           }
         ],
-        "Subject|Sunscreen": [
+        "Subject|Lipstick": [
           {
-            "excerpt": "sunscreen",
-            "start": 2,
-            "end": 11
-          }
-        ],
-        "Purpose|Review/evaluation": [
-          {
-            "excerpt": "review",
-            "start": 12,
-            "end": 18
+            "start": 11,
+            "end": 19,
+            "excerpt": "lipstick"
           }
         ],
         "Disclosure|Paid advertisement/partnership disclosed": [
           {
-            "excerpt": "#ad",
-            "start": 20,
-            "end": 23
+            "start": 21,
+            "end": 24,
+            "excerpt": "#ad"
           }
         ]
       },
-      "notes": "Synthetic format example for caption: A sunscreen review. #ad"
+      "brand_mentions": [
+        {
+          "brand": "Moxie",
+          "evaluation": "Brand praised",
+          "evidence": [
+            {
+              "start": 0,
+              "end": 20,
+              "excerpt": "Love Moxie lipstick!"
+            }
+          ]
+        }
+      ],
+      "notes": "Synthetic format example for caption: Love Moxie lipstick! #ad"
     }
   ]
 }

@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
@@ -20,7 +20,8 @@ from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
 
 from .labels import DIMENSIONS, SCHEMA, UNKNOWN
-from .models import TABLES, Task
+from .models import TABLES, Suggestion, Task
+from .policy_tests import PolicyTests  # noqa: F401 - Included in this unittest module's suite.
 from .service import Service
 
 
@@ -48,9 +49,19 @@ class FacilityTests(unittest.TestCase):
         self.creator, self.account = uuid4(), uuid4()
         self.ids = [uuid4() for _ in range(3)]
         with self.factory.begin() as session:
+            user_id = uuid4()
+            session.add(
+                User(
+                    id=user_id,
+                    email="synthetic@example.invalid",
+                    hashed_password="not-a-real-password",
+                )
+            )
+            session.flush()
             session.add(
                 CreatorProfile(
                     id=self.creator,
+                    user_id=user_id,
                     display_name="Synthetic creator",
                     city="Delhi",
                     country_code="IN",
@@ -61,6 +72,7 @@ class FacilityTests(unittest.TestCase):
             session.add(
                 SocialAccount(
                     id=self.account,
+                    external_account_id="synthetic-test-account",
                     creator_id=self.creator,
                     handle="synthetic_creator",
                     platform="INSTAGRAM",
@@ -257,6 +269,140 @@ class FacilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.service.save(task, str(self.ids[0]), "Alice", value, 0)
 
+    def test_partial_suggestion_import_draft_and_confirmation(self):
+        from .adapter import EditorStore
+
+        task = self.task([self.ids[0]])
+        doc = self.suggestions(task)
+        review = doc["reviews"][0]
+        for key in ("status", "assessability", "notes"):
+            review.pop(key, None)
+        review["labels"] = {"Topic": ["Beauty & personal care"]}
+        review["evidence"] = {
+            "Topic|Beauty & personal care": [dict(start=0, end=9, excerpt="Sunscreen")]
+        }
+        self.assertEqual(self.service.import_suggestions(task, doc, "Operator")["imported"], 1)
+        self.assertEqual(self.service.import_suggestions(task, doc, "Operator")["imported"], 0)
+        suggestion = self.service.suggestion(task, str(self.ids[0]))
+        self.assertEqual(suggestion["status"], "Needs another look")
+        self.assertEqual(suggestion["assessability"], "")
+        self.assertEqual(suggestion["labels"]["Purpose"], [])
+        self.assertEqual(suggestion["labels"]["Disclosure"], [])
+        self.assertEqual(suggestion["notes"], "")
+        with self.factory() as session:
+            stored = session.scalar(sa.select(Suggestion)).payload
+            self.assertEqual(stored["status"], "Needs another look")
+            self.assertEqual(set(stored["labels"]), set(DIMENSIONS))
+        store = EditorStore(self.service, task, "Alice")
+        store.mark_exposed(str(self.ids[0]))
+        self.assertEqual(store.review(str(self.ids[0]))["status"], "Not reviewed")
+        store.save(str(self.ids[0]), dict(suggestion, status="Draft"))
+        value = dict(suggestion, status="Saved", assessability="Sufficient to label")
+        with self.assertRaisesRegex(ValueError, "Choose Subject"):
+            store.save(str(self.ids[0]), value)
+        self.assertEqual(store.review(str(self.ids[0]))["status"], "Draft")
+        for dimension in DIMENSIONS:
+            if not value["labels"][dimension]:
+                value["labels"][dimension] = [UNKNOWN]
+        store.save(str(self.ids[0]), value)
+        saved = store.review(str(self.ids[0]))
+        self.assertEqual(saved["status"], "Saved")
+        self.assertTrue(saved["human_confirmed"])
+        self.assertEqual(saved["annotation_origin"], "AI-assisted")
+
+    def test_empty_suggestion_and_legacy_missing_status(self):
+        task = self.task([self.ids[0]])
+        doc = self.suggestions(task)
+        review = doc["reviews"][0]
+        for key in ("status", "assessability", "labels", "evidence", "notes"):
+            review.pop(key, None)
+        self.service.import_suggestions(task, doc, "Operator")
+        with self.factory.begin() as session:
+            row = session.scalar(sa.select(Suggestion))
+            row.payload = dict(review)  # Simulate a previously stored, unnormalized AI response.
+        loaded = self.service.suggestion(task, str(self.ids[0]))
+        self.assertEqual(loaded["status"], "Needs another look")
+        self.assertEqual(loaded["labels"], {d: [] for d in DIMENSIONS})
+        self.assertEqual(loaded["evidence"], {})
+        self.assertEqual(
+            self.service.review(task, str(self.ids[0]), "Alice")["status"], "Not reviewed"
+        )
+
+    def test_partial_import_still_rejects_invalid_labels_and_evidence(self):
+        task = self.task([self.ids[0]])
+        doc = self.suggestions(task)
+        review = doc["reviews"][0]
+        review["labels"] = {"Topic": ["Beauty & personal care"]}
+        review["evidence"] = {}
+        with self.assertRaisesRegex(ValueError, "Attach caption evidence"):
+            self.service.import_suggestions(task, doc, "Operator")
+        review["labels"] = {"Language": ["Invalid language"]}
+        with self.assertRaisesRegex(ValueError, "Unsupported label"):
+            self.service.import_suggestions(task, doc, "Operator")
+        review["labels"] = {"Unexpected": []}
+        with self.assertRaisesRegex(ValueError, "known dimensions"):
+            self.service.import_suggestions(task, doc, "Operator")
+        review["labels"] = {"Topic": ["Beauty & personal care"]}
+        review["evidence"] = {
+            "Topic|Beauty & personal care": [dict(start=0, end=9, excerpt="invented")]
+        }
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            self.service.import_suggestions(task, doc, "Operator")
+        self.assertIsNone(self.service.suggestion(task, str(self.ids[0])))
+
+    def test_partial_suggestion_loads_actual_editor_fields(self):
+        from .editor import App
+
+        class Widget:
+            def set(self, value):
+                self.value = value
+
+            def get(self):
+                return getattr(self, "value", "")
+
+            def configure(self, **kwargs):
+                pass
+
+            def delete(self, *args):
+                pass
+
+            def insert(self, *args):
+                pass
+
+            def edit_modified(self, *args):
+                pass
+
+        task = self.task([self.ids[0]])
+        doc = self.suggestions(task)
+        review = doc["reviews"][0]
+        review.pop("status")
+        review.pop("assessability")
+        review["labels"] = {"Language": ["English"]}
+        self.service.import_suggestions(task, doc, "Operator")
+        app = App.__new__(App)
+        app.current = self.service.task_export(task)["posts"][0]
+        app.vars = {"Language": {"English": Widget()}, "Topic": {"Other": Widget()}}
+        for name in (
+            "assess",
+            "subjectunknown",
+            "subjects",
+            "subjectentry",
+            "notes",
+            "reviewstatus",
+        ):
+            setattr(app, name, Widget())
+        app.update_targets = lambda: None
+        app.apply_fields(self.service.suggestion(task, str(self.ids[0])))
+        self.assertEqual(app.assess.get(), "")
+        self.assertTrue(app.vars["Language"]["English"].get())
+        self.assertFalse(app.vars["Topic"]["Other"].get())
+        self.assertEqual(app.subjects.get(), "")
+        self.assertEqual(app.reviewstatus.get(), "Needs another look")
+        self.assertEqual(app.evidence, {})
+        self.assertIn(
+            "Partial suggestions are allowed", self.service.task_export(task)["instructions"]
+        )
+
     def test_draft_is_not_completion_and_manual_adapter_has_no_ai(self):
         from .adapter import EditorStore
 
@@ -326,6 +472,75 @@ class FacilityTests(unittest.TestCase):
         self.assertTrue(store.was_exposed(str(self.ids[0])))
         self.assertEqual(
             self.service.review(task, str(self.ids[0]), "Alice")["status"], "Not reviewed"
+        )
+
+    def test_legacy_reviews_and_revised_policy_copy(self):
+        from .labels import LEGACY_SCHEMA
+
+        task = self.task([self.ids[0]])
+        with self.factory.begin() as session:
+            session.get(Task, UUID(task)).label_schema = LEGACY_SCHEMA
+        value = self.payload(self.ids[0])
+        value["labels"]["Disclosure"] = ["No explicit disclosure observed"]
+        saved = self.service.save(task, str(self.ids[0]), "Alice", value, 0)
+        self.assertEqual(saved["schema_version"], "1.0")
+        doc = self.suggestions(task)
+        doc["reviews"][0]["labels"]["Disclosure"] = ["No explicit disclosure observed"]
+        self.service.import_suggestions(task, doc, "Operator")
+        self.assertEqual(
+            self.service.suggestion(task, str(self.ids[0]))["labels"]["Disclosure"],
+            ["No explicit disclosure observed"],
+        )
+        original = self.service.task_export(task)
+        with self.factory.begin() as session:
+            session.get(CreatorContentItem, self.ids[0]).caption = "Changed source caption"
+        copied = self.service.revised_policy_copy(task, "New policy round", "Alice")
+        exported = self.service.task_export(copied)
+        self.assertEqual(exported["label_schema"]["version"], "2.0")
+        self.assertEqual(exported["posts"][0]["caption"], original["posts"][0]["caption"])
+        self.assertEqual(
+            self.service.review(copied, str(self.ids[0]), "Alice")["status"], "Not reviewed"
+        )
+        self.assertEqual(self.service.review(task, str(self.ids[0]), "Alice"), saved)
+        self.assertIn("VERSION 1.0", original["label_guide"])
+        self.assertIn("POLICY 2.0", exported["label_guide"])
+        self.assertIn("brand_mentions", exported["response_template"]["reviews"][0])
+        self.assertNotIn("brand_mentions", original["response_template"]["reviews"][0])
+        wrong_policy = dict(doc, task_id=copied, policy_version="1.0")
+        with self.assertRaisesRegex(ValueError, "policy_version"):
+            self.service.import_suggestions(copied, wrong_policy, "Operator")
+
+    def test_brand_records_round_trip_in_database_and_export(self):
+        with self.factory.begin() as session:
+            session.get(
+                CreatorContentItem, self.ids[0]
+            ).caption = "Love Moxie! BrandB disappoints. #ad"
+        task = self.task([self.ids[0]])
+        value = PolicyTests().payload()
+        exported = self.service.task_export(task)
+        doc = dict(
+            task_id=task,
+            policy_version="2.0",
+            reviews=[
+                dict(
+                    value,
+                    post_id=str(self.ids[0]),
+                    caption_sha256=exported["posts"][0]["caption_sha256"],
+                )
+            ],
+        )
+        self.service.import_suggestions(task, doc, "Operator")
+        suggestion = self.service.suggestion(task, str(self.ids[0]))
+        self.service.mark_exposed(task, str(self.ids[0]), "Alice")
+        saved = self.service.save(
+            task, str(self.ids[0]), "Alice", dict(suggestion, status="Saved"), 0
+        )
+        self.assertEqual(saved["brand_mentions"], value["brand_mentions"])
+        self.assertEqual(saved["schema_version"], "2.0")
+        self.assertEqual(saved["annotation_origin"], "AI-assisted")
+        self.assertEqual(
+            self.service.export_reviews(task)["reviews"][0]["brand_mentions"],
+            value["brand_mentions"],
         )
 
 
