@@ -6,6 +6,22 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 
+def load_env_files() -> None:
+    """Load the root .env for the standalone social OAuth integration code."""
+    for path in (PROJECT_ROOT / ".env",):
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            name, value = stripped.split("=", 1)
+            os.environ.setdefault(name.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env_files()
+
+
 def env(name: str, default: str | None = None) -> str | None:
     value = os.getenv(name)
     if value is None or value == "":

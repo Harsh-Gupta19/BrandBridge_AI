@@ -1,0 +1,15 @@
+{
+  "name": "BrandBridge v6 \u2014 import screens by flow",
+  "id": "brandbridge-v6-screens-import",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "none"
+    ]
+  }
+}

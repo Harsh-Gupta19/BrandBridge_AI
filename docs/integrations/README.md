@@ -2,6 +2,13 @@
 
 This folder explains external integrations.
 
+For the YouTube social-page database import, see
+[YouTube Adapter Import](youtube-adapter-import.md) and the
+[column mapping audit](youtube-adapter-mapping-audit.md).
+
+For the Bluesky social-page and saved-JSON database imports, see
+[Bluesky Adapter Import](bluesky-adapter-import.md).
+
 Current status:
 
 - YouTube integration folder exists as a placeholder.

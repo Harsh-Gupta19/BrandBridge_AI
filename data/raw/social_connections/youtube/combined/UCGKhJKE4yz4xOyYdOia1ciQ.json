@@ -1,0 +1,2400 @@
+{
+  "metadata": {
+    "provider": "youtube",
+    "channel_id": "UCGKhJKE4yz4xOyYdOia1ciQ",
+    "handle": "mayankSanghi-e4e",
+    "source": "BrandBridge AI social OAuth POC",
+    "schema_version": "2.0",
+    "collected_at": "2026-10-09T10:19:24.572168+00:00"
+  },
+  "authorization": {
+    "scopes": [
+      "https://www.googleapis.com/auth/yt-analytics.readonly",
+      "https://www.googleapis.com/auth/youtube.readonly",
+      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly"
+    ],
+    "has_refresh_token": true,
+    "token_expires_at": "2026-10-09T11:19:19"
+  },
+  "authorized_channel": {
+    "channel_id": "UCGKhJKE4yz4xOyYdOia1ciQ",
+    "title": "mayank Sanghi",
+    "description": "",
+    "custom_url": "@mayanksanghi-e4e",
+    "published_at": "2026-09-30T17:09:40.635834Z",
+    "country": null,
+    "default_language": null,
+    "localized": {
+      "title": "mayank Sanghi",
+      "description": ""
+    },
+    "statistics": {
+      "viewCount": "0",
+      "subscriberCount": "0",
+      "hiddenSubscriberCount": false,
+      "videoCount": "0"
+    },
+    "content_details": {
+      "relatedPlaylists": {
+        "likes": "LL",
+        "uploads": "UUGKhJKE4yz4xOyYdOia1ciQ"
+      }
+    },
+    "status": {
+      "privacyStatus": "public",
+      "isLinked": true,
+      "longUploadsStatus": "eligible",
+      "isChannelMonetizationEnabled": false
+    },
+    "branding": {
+      "channel": {
+        "title": "mayank Sanghi"
+      }
+    },
+    "topic_details": {},
+    "localizations": {}
+  },
+  "youtube_data_api_v3": {
+    "status": "success",
+    "channel": {
+      "kind": "youtube#channel",
+      "etag": "QaC80Uw1sJIrfOTdjyWPxBtacUA",
+      "id": "UCGKhJKE4yz4xOyYdOia1ciQ",
+      "snippet": {
+        "title": "mayank Sanghi",
+        "description": "",
+        "customUrl": "@mayanksanghi-e4e",
+        "publishedAt": "2026-09-30T17:09:40.635834Z",
+        "thumbnails": {
+          "default": {
+            "url": "https://yt3.ggpht.com/ytc/AIdro_m5a--2A0kSHPJTmfOyUzuJsCLEPkIBtYWgE0oYhjOZ492NqXOSvIXaZ7Lf_tvLkIVHtA=s88-c-k-c0x00ffffff-no-rj",
+            "width": 88,
+            "height": 88
+          },
+          "medium": {
+            "url": "https://yt3.ggpht.com/ytc/AIdro_m5a--2A0kSHPJTmfOyUzuJsCLEPkIBtYWgE0oYhjOZ492NqXOSvIXaZ7Lf_tvLkIVHtA=s240-c-k-c0x00ffffff-no-rj",
+            "width": 240,
+            "height": 240
+          },
+          "high": {
+            "url": "https://yt3.ggpht.com/ytc/AIdro_m5a--2A0kSHPJTmfOyUzuJsCLEPkIBtYWgE0oYhjOZ492NqXOSvIXaZ7Lf_tvLkIVHtA=s800-c-k-c0x00ffffff-no-rj",
+            "width": 800,
+            "height": 800
+          }
+        },
+        "localized": {
+          "title": "mayank Sanghi",
+          "description": ""
+        }
+      },
+      "contentDetails": {
+        "relatedPlaylists": {
+          "likes": "LL",
+          "uploads": "UUGKhJKE4yz4xOyYdOia1ciQ"
+        }
+      },
+      "statistics": {
+        "viewCount": "0",
+        "subscriberCount": "0",
+        "hiddenSubscriberCount": false,
+        "videoCount": "0"
+      },
+      "status": {
+        "privacyStatus": "public",
+        "isLinked": true,
+        "longUploadsStatus": "eligible",
+        "isChannelMonetizationEnabled": false
+      },
+      "brandingSettings": {
+        "channel": {
+          "title": "mayank Sanghi"
+        }
+      },
+      "_brandbridge_restricted_fields": {
+        "available": false,
+        "error": "YouTube API HTTP 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"The caller does not have permission\",\n    \"errors\": [\n      {\n        \"domain\": \"youtube.api.CommonRequestError\",\n        \"reason\": \"ERROR_MISSING_SCOPE\"\n      }\n    ],\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+      }
+    },
+    "uploads_playlist_id": "UUGKhJKE4yz4xOyYdOia1ciQ",
+    "playlist_items": {
+      "available": true,
+      "items": [],
+      "pages": 1,
+      "truncated": false,
+      "next_page_token": null,
+      "error": null
+    },
+    "videos": [],
+    "video_collection": {
+      "available": true,
+      "items": [],
+      "batches": 0,
+      "restricted_parts": [],
+      "errors": []
+    },
+    "comments": {},
+    "playlists": {
+      "available": true,
+      "items": [],
+      "error": null
+    },
+    "collection_config": {
+      "max_videos": 100,
+      "max_comment_threads_per_video": 0,
+      "max_playlists": 20
+    },
+    "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
+  },
+  "youtube_analytics_api": {
+    "status": "success",
+    "api_version": "v2",
+    "reports": {
+      "date_range": {
+        "start_date": "2026-09-08",
+        "end_date": "2026-10-07",
+        "days": 30
+      },
+      "channel_summary": {
+        "status": "success",
+        "request": {
+          "ids": "channel==MINE",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
+          "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
+        },
+        "report": {
+          "kind": "youtubeAnalytics#resultTable",
+          "columnHeaders": [
+            {
+              "name": "engagedViews",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "views",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "comments",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "likes",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "shares",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "estimatedMinutesWatched",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewDuration",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewPercentage",
+              "columnType": "METRIC",
+              "dataType": "FLOAT"
+            },
+            {
+              "name": "subscribersGained",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "subscribersLost",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            }
+          ],
+          "rows": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rows": [
+          {
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          }
+        ],
+        "error": null
+      },
+      "daily": {
+        "status": "success",
+        "request": {
+          "ids": "channel==MINE",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
+          "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
+          "dimensions": "day",
+          "sort": "day"
+        },
+        "report": {
+          "kind": "youtubeAnalytics#resultTable",
+          "columnHeaders": [
+            {
+              "name": "day",
+              "columnType": "DIMENSION",
+              "dataType": "STRING"
+            },
+            {
+              "name": "engagedViews",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "views",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "comments",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "likes",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "shares",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "estimatedMinutesWatched",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewDuration",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewPercentage",
+              "columnType": "METRIC",
+              "dataType": "FLOAT"
+            },
+            {
+              "name": "subscribersGained",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "subscribersLost",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            }
+          ],
+          "rows": [
+            [
+              "2026-09-08",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-09",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-10",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-11",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-12",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-13",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-14",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-15",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-16",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-17",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-18",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-19",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-20",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-21",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-22",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-23",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-24",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-25",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-26",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-27",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-28",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-29",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-09-30",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-01",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-02",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-03",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-04",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-05",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-06",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "rows": [
+          {
+            "day": "2026-09-08",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-09",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-10",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-11",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-12",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-13",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-14",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-15",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-16",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-17",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-18",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-19",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-20",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-21",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-22",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-23",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-24",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-25",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-26",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-27",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-28",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-29",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-09-30",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-01",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-02",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-03",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-04",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-05",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-06",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          }
+        ],
+        "error": null
+      },
+      "per_video": {
+        "status": "success",
+        "batches": [
+          {
+            "status": "success",
+            "request": {
+              "ids": "channel==MINE",
+              "startDate": "2026-09-08",
+              "endDate": "2026-10-07",
+              "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
+              "dimensions": "video",
+              "sort": "-views",
+              "maxResults": 200
+            },
+            "report": {
+              "kind": "youtubeAnalytics#resultTable",
+              "columnHeaders": [
+                {
+                  "name": "video",
+                  "columnType": "DIMENSION",
+                  "dataType": "STRING"
+                },
+                {
+                  "name": "engagedViews",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "views",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "comments",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "likes",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "shares",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "estimatedMinutesWatched",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "averageViewDuration",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "averageViewPercentage",
+                  "columnType": "METRIC",
+                  "dataType": "FLOAT"
+                },
+                {
+                  "name": "subscribersGained",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                },
+                {
+                  "name": "subscribersLost",
+                  "columnType": "METRIC",
+                  "dataType": "INTEGER"
+                }
+              ],
+              "rows": []
+            },
+            "rows": [],
+            "error": null
+          }
+        ],
+        "video_count": null,
+        "fallback": true
+      },
+      "country": {
+        "status": "success",
+        "request": {
+          "ids": "channel==MINE",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
+          "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
+          "dimensions": "country",
+          "sort": "-views",
+          "maxResults": 50
+        },
+        "report": {
+          "kind": "youtubeAnalytics#resultTable",
+          "columnHeaders": [
+            {
+              "name": "country",
+              "columnType": "DIMENSION",
+              "dataType": "STRING"
+            },
+            {
+              "name": "engagedViews",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "views",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "comments",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "likes",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "shares",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "estimatedMinutesWatched",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewDuration",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "averageViewPercentage",
+              "columnType": "METRIC",
+              "dataType": "FLOAT"
+            },
+            {
+              "name": "subscribersGained",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            },
+            {
+              "name": "subscribersLost",
+              "columnType": "METRIC",
+              "dataType": "INTEGER"
+            }
+          ],
+          "rows": []
+        },
+        "rows": [],
+        "error": null
+      },
+      "demographics": {
+        "status": "success",
+        "request": {
+          "ids": "channel==MINE",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
+          "metrics": "viewerPercentage",
+          "dimensions": "ageGroup,gender"
+        },
+        "report": {
+          "kind": "youtubeAnalytics#resultTable",
+          "columnHeaders": [
+            {
+              "name": "ageGroup",
+              "columnType": "DIMENSION",
+              "dataType": "STRING"
+            },
+            {
+              "name": "gender",
+              "columnType": "DIMENSION",
+              "dataType": "STRING"
+            },
+            {
+              "name": "viewerPercentage",
+              "columnType": "METRIC",
+              "dataType": "FLOAT"
+            }
+          ],
+          "rows": []
+        },
+        "rows": [],
+        "error": null
+      }
+    }
+  },
+  "normalized": {
+    "schema": {
+      "name": "brandbridge.youtube.normalized",
+      "version": "2.0"
+    },
+    "provider": "youtube",
+    "api_version": "v3",
+    "authentication": {
+      "login_type": "google_oauth",
+      "analytics_enabled": true
+    },
+    "channel": {
+      "id": "UCGKhJKE4yz4xOyYdOia1ciQ",
+      "title": "mayank Sanghi",
+      "description": "",
+      "custom_url": "@mayanksanghi-e4e",
+      "published_at": "2026-09-30T17:09:40.635834Z",
+      "country": null,
+      "default_language": null,
+      "statistics": {
+        "viewCount": "0",
+        "subscriberCount": "0",
+        "hiddenSubscriberCount": false,
+        "videoCount": "0"
+      },
+      "content_details": {
+        "relatedPlaylists": {
+          "likes": "LL",
+          "uploads": "UUGKhJKE4yz4xOyYdOia1ciQ"
+        }
+      },
+      "status": {
+        "privacyStatus": "public",
+        "isLinked": true,
+        "longUploadsStatus": "eligible",
+        "isChannelMonetizationEnabled": false
+      },
+      "branding": {
+        "channel": {
+          "title": "mayank Sanghi"
+        }
+      },
+      "topic_details": {},
+      "localizations": {}
+    },
+    "videos": [],
+    "channel_analytics": {
+      "status": "success",
+      "request": {
+        "ids": "channel==MINE",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
+        "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
+      },
+      "report": {
+        "kind": "youtubeAnalytics#resultTable",
+        "columnHeaders": [
+          {
+            "name": "engagedViews",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "views",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "comments",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "likes",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "shares",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "estimatedMinutesWatched",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewDuration",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewPercentage",
+            "columnType": "METRIC",
+            "dataType": "FLOAT"
+          },
+          {
+            "name": "subscribersGained",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "subscribersLost",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          }
+        ],
+        "rows": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "rows": [
+        {
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        }
+      ],
+      "error": null
+    },
+    "daily_analytics": {
+      "status": "success",
+      "request": {
+        "ids": "channel==MINE",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
+        "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
+        "dimensions": "day",
+        "sort": "day"
+      },
+      "report": {
+        "kind": "youtubeAnalytics#resultTable",
+        "columnHeaders": [
+          {
+            "name": "day",
+            "columnType": "DIMENSION",
+            "dataType": "STRING"
+          },
+          {
+            "name": "engagedViews",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "views",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "comments",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "likes",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "shares",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "estimatedMinutesWatched",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewDuration",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewPercentage",
+            "columnType": "METRIC",
+            "dataType": "FLOAT"
+          },
+          {
+            "name": "subscribersGained",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "subscribersLost",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          }
+        ],
+        "rows": [
+          [
+            "2026-09-08",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-09",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-10",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-11",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-12",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-13",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-14",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-15",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-16",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-17",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-18",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-19",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-20",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-21",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-22",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-23",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-24",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-25",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-26",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-27",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-28",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-29",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-09-30",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-01",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-02",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-03",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-04",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-05",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-06",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "rows": [
+        {
+          "day": "2026-09-08",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-09",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-10",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-11",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-12",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-13",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-14",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-15",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-16",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-17",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-18",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-19",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-20",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-21",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-22",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-23",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-24",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-25",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-26",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-27",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-28",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-29",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-09-30",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-01",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-02",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-03",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-04",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-05",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-06",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        }
+      ],
+      "error": null
+    },
+    "country_analytics": {
+      "status": "success",
+      "request": {
+        "ids": "channel==MINE",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
+        "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
+        "dimensions": "country",
+        "sort": "-views",
+        "maxResults": 50
+      },
+      "report": {
+        "kind": "youtubeAnalytics#resultTable",
+        "columnHeaders": [
+          {
+            "name": "country",
+            "columnType": "DIMENSION",
+            "dataType": "STRING"
+          },
+          {
+            "name": "engagedViews",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "views",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "comments",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "likes",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "shares",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "estimatedMinutesWatched",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewDuration",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "averageViewPercentage",
+            "columnType": "METRIC",
+            "dataType": "FLOAT"
+          },
+          {
+            "name": "subscribersGained",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          },
+          {
+            "name": "subscribersLost",
+            "columnType": "METRIC",
+            "dataType": "INTEGER"
+          }
+        ],
+        "rows": []
+      },
+      "rows": [],
+      "error": null
+    },
+    "demographics": {
+      "status": "success",
+      "request": {
+        "ids": "channel==MINE",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
+        "metrics": "viewerPercentage",
+        "dimensions": "ageGroup,gender"
+      },
+      "report": {
+        "kind": "youtubeAnalytics#resultTable",
+        "columnHeaders": [
+          {
+            "name": "ageGroup",
+            "columnType": "DIMENSION",
+            "dataType": "STRING"
+          },
+          {
+            "name": "gender",
+            "columnType": "DIMENSION",
+            "dataType": "STRING"
+          },
+          {
+            "name": "viewerPercentage",
+            "columnType": "METRIC",
+            "dataType": "FLOAT"
+          }
+        ],
+        "rows": []
+      },
+      "rows": [],
+      "error": null
+    },
+    "derived_creator_metrics": {
+      "subscriber_count": 0,
+      "video_count_collected": 0,
+      "average_views": 0.0,
+      "median_views": 0.0,
+      "average_likes": 0.0,
+      "median_likes": 0.0,
+      "average_comments": 0.0,
+      "median_comments": 0.0,
+      "average_duration_seconds": 0.0,
+      "median_duration_seconds": 0.0,
+      "engagement_rate_by_views": 0.0,
+      "views_to_subscriber_ratio": 0.0,
+      "videos_last_30_days": 0,
+      "videos_last_90_days": 0,
+      "upload_frequency_per_30_days": 0,
+      "upload_frequency_per_90_days": 0,
+      "short_form_heuristic_ratio": 0.0,
+      "long_form_heuristic_ratio": 0.0,
+      "top_hashtags": [],
+      "top_tags": [],
+      "top_topic_categories": [],
+      "analytics_average_views": 0.0,
+      "analytics_average_likes": 0.0,
+      "analytics_average_comments": 0.0,
+      "analytics_average_shares": 0.0,
+      "analytics_engagement_rate": 0.0
+    },
+    "provenance": {
+      "channel_metadata": "AUTHORIZED_API",
+      "video_metadata": "AUTHORIZED_API",
+      "video_statistics": "AUTHORIZED_API",
+      "analytics": "AUTHORIZED_API",
+      "derived_metrics": "AI_DERIVED",
+      "hashtags": "AI_DERIVED"
+    },
+    "diagnostics": {
+      "restricted_channel_fields": {
+        "available": false,
+        "error": "YouTube API HTTP 403: {\n  \"error\": {\n    \"code\": 403,\n    \"message\": \"The caller does not have permission\",\n    \"errors\": [\n      {\n        \"domain\": \"youtube.api.CommonRequestError\",\n        \"reason\": \"ERROR_MISSING_SCOPE\"\n      }\n    ],\n    \"status\": \"PERMISSION_DENIED\"\n  }\n}\n"
+      },
+      "video_collection": {
+        "available": true,
+        "items": [],
+        "batches": 0,
+        "restricted_parts": [],
+        "errors": []
+      },
+      "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
+    }
+  }
+}

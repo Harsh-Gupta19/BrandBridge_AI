@@ -62,8 +62,8 @@ Open:
 
 ## Use Supabase Postgres
 
-The backend and Alembic both read `DATABASE_URL` from `backend/.env`, the root
-`.env`, or the shell environment. Supabase connection strings copied as
+The backend and Alembic both read `DATABASE_URL` from the project root `.env`
+or the shell environment, which takes precedence. Supabase connection strings copied as
 `postgresql://...` or `postgres://...` are normalized to `postgresql+psycopg://...`
 automatically.
 
@@ -74,7 +74,7 @@ automatically.
 create extension if not exists vector;
 ```
 
-3. Copy the Supabase database connection string into `backend/.env`:
+3. Copy the Supabase database connection string into the project root `.env`:
 
 ```env
 DATABASE_URL=postgresql+psycopg://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require
