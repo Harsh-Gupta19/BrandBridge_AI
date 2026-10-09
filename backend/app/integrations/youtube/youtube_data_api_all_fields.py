@@ -64,7 +64,6 @@ def load_dotenv_values() -> dict[str, str]:
 
     for env_path in (
         PROJECT_ROOT / ".env",
-        PROJECT_ROOT / "backend" / ".env",
     ):
         if not env_path.exists():
             continue
@@ -121,8 +120,7 @@ def get_api_key() -> str:
         raise RuntimeError(
             "YOUTUBE_API_KEY is not configured.\n"
             "Checked:\n"
-            f"  {PROJECT_ROOT / '.env'}\n"
-            f"  {PROJECT_ROOT / 'backend' / '.env'}"
+            f"  {PROJECT_ROOT / '.env'}"
         )
     return key
 
@@ -786,7 +784,6 @@ def main() -> None:
 
     print(f"Project root: {PROJECT_ROOT}")
     print(f"Root .env exists: {(PROJECT_ROOT / '.env').exists()}")
-    print(f"Backend .env exists: {(PROJECT_ROOT / 'backend' / '.env').exists()}")
     print(f"YOUTUBE_API_KEY loaded: {bool(get_api_key())}")
 
     discovery = get_discovery()

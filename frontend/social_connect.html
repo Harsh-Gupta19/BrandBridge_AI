@@ -171,6 +171,8 @@
         </div>
         <label class="field-label" for="youtube">YouTube handle / URL</label>
         <div class="input-wrap"><div class="prefix">@</div><input id="youtube" placeholder="creator or channel URL" /></div>
+        <label class="field-label" for="youtube-creator-id">Creator profile UUID</label>
+        <div class="input-wrap"><div class="prefix">#</div><input id="youtube-creator-id" placeholder="optional, required for DB import" /></div>
         <div class="actions">
           <button class="lookup" onclick="lookupProvider('youtube')">⌕&nbsp; Public lookup</button>
           <button class="connect" onclick="connectProvider('youtube')">G&nbsp; Connect with Google</button>
@@ -303,6 +305,10 @@ async function connectProvider(provider) {
         return;
       }
       const params = new URLSearchParams({ handle: value, channel_id: selected.channel_id });
+      const creatorId = clean(document.getElementById("youtube-creator-id")?.value);
+      if (creatorId) {
+        params.set("creator_id", creatorId);
+      }
       url = `${API}/youtube/connect?${params}`;
     } else if (provider === "instagram") {
       url = `${API}/instagram/connect?handle=${encodeURIComponent(value)}`;

@@ -55,7 +55,7 @@ class BlueSkyCollectorConfig:
 def load_dotenv_values() -> dict[str, str]:
     values: dict[str, str] = {}
 
-    for env_path in (PROJECT_ROOT / ".env", PROJECT_ROOT / "backend" / ".env"):
+    for env_path in (PROJECT_ROOT / ".env",):
         if not env_path.exists():
             continue
         for line in env_path.read_text(encoding="utf-8").splitlines():

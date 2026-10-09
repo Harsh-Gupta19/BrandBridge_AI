@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import html
+import json
 from pathlib import Path
+from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
 
+from app.adapters.youtube.social_data_adapter import persist_youtube_combined
+from app.api.deps import DbSession
 from app.integrations.social_oauth.bluesky import lookup_bluesky
-from app.integrations.social_oauth.config import STATE_TTL_SECONDS
+from app.integrations.social_oauth.config import STATE_TTL_SECONDS, YOUTUBE_RAW_DIR
 from app.integrations.social_oauth.instagram import (
     collect_instagram_data,
     exchange_code_for_token,
@@ -27,6 +32,7 @@ from app.integrations.social_oauth.youtube import (
 )
 
 router = APIRouter()
+OptionalCreatorId = Annotated[UUID | None, Query()]
 
 
 @router.get("/social/ui", response_class=HTMLResponse)
@@ -76,11 +82,16 @@ def youtube_lookup(q: str):
 
 
 @router.get("/youtube/connect")
-def youtube_connect(handle: str, channel_id: str):
+def youtube_connect(
+    handle: str,
+    channel_id: str,
+    creator_id: OptionalCreatorId = None,
+):
     try:
         url = youtube_authorization_url(
             handle=handle,
             channel_id=channel_id,
+            creator_id=creator_id,
         )
         return {
             "provider": "youtube",
@@ -92,6 +103,7 @@ def youtube_connect(handle: str, channel_id: str):
 
 @router.get("/youtube/callback")
 def youtube_callback(
+    db: DbSession,
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
@@ -130,7 +142,13 @@ def youtube_callback(
     if expected_channel_id and actual_channel_id != expected_channel_id:
         raise HTTPException(
             status_code=400,
-            detail="Authorized YouTube channel does not match selected channel.",
+            detail=(
+                f"Selected YouTube channel: {expected_channel_id}. "
+                f"Google authorized channel: {authorized.get('title') or 'Unknown'} "
+                f"({actual_channel_id}). Sign in with the Google account or Brand Account "
+                "that owns the selected channel, or enter the authorized channel's exact "
+                "@handle and start a new connection."
+            ),
         )
 
     try:
@@ -144,8 +162,36 @@ def youtube_callback(
             analytics=analytics,
             credentials=credentials,
         )
+        import_result = None
+        if state_data.creator_id:
+            payload = json.loads(output_path.read_text(encoding="utf-8"))
+            import_result = persist_youtube_combined(
+                db,
+                creator_id=state_data.creator_id,
+                payload=payload,
+            )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    import_html = ""
+    if import_result:
+        import_html = (
+            '<div role="status" aria-live="polite" '
+            'style="margin:24px 0;padding:16px;border:1px solid #a7d9bb;'
+            'border-radius:6px;background:#edf8f1;color:#185b35;max-width:560px;'
+            'overflow-wrap:anywhere">'
+            '<strong>Saved to database successfully.</strong>'
+            f'<p style="margin:8px 0 0">'
+            f'{html.escape(authorized.get("title") or "YouTube")} is connected. '
+            f'{import_result.content_items_upserted} video records saved.</p>'
+            '</div>'
+            '<details><summary>Import details</summary>'
+            f"<ul>"
+            f"<li>Social account: {html.escape(str(import_result.social_account_id))}</li>"
+            f"<li>Metric snapshot: {html.escape(str(import_result.snapshot_id))}</li>"
+            f"<li>Content items: {import_result.content_items_upserted}</li>"
+            f"</ul></details>"
+        )
 
     return HTMLResponse(
         f"""
@@ -156,11 +202,37 @@ def youtube_callback(
             <p>Channel ID: {html.escape(actual_channel_id or "")}</p>
             <p>Combined JSON saved to:</p>
             <code>{html.escape(str(output_path))}</code>
+            {import_html}
             <p>You can close this window and return to BrandBridge.</p>
           </body>
         </html>
         """
     )
+
+
+@router.post("/youtube/import/{channel_id}")
+def import_saved_youtube_json(
+    channel_id: str,
+    creator_id: UUID,
+    db: DbSession,
+):
+    input_path = YOUTUBE_RAW_DIR / f"{channel_id}.json"
+    if not input_path.exists():
+        raise HTTPException(status_code=404, detail=f"YouTube JSON not found: {input_path}")
+    try:
+        payload = json.loads(input_path.read_text(encoding="utf-8"))
+        result = persist_youtube_combined(db, creator_id=creator_id, payload=payload)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {
+        "status": "imported",
+        "channel_id": channel_id,
+        "creator_id": str(creator_id),
+        "social_account_id": str(result.social_account_id),
+        "snapshot_id": str(result.snapshot_id),
+        "content_items_upserted": result.content_items_upserted,
+        "sync_log_id": str(result.sync_log_id),
+    }
 
 
 @router.get("/instagram/public-lookup")

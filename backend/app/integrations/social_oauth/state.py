@@ -3,6 +3,7 @@ from __future__ import annotations
 import secrets
 import time
 from dataclasses import dataclass
+from uuid import UUID
 
 
 @dataclass
@@ -10,6 +11,7 @@ class OAuthState:
     provider: str
     handle: str | None
     channel_id: str | None
+    creator_id: UUID | None
     created_at: float
 
 
@@ -21,12 +23,14 @@ def create_state(
     *,
     handle: str | None = None,
     channel_id: str | None = None,
+    creator_id: UUID | None = None,
 ) -> str:
     token = secrets.token_urlsafe(32)
     _STORE[token] = OAuthState(
         provider=provider,
         handle=handle,
         channel_id=channel_id,
+        creator_id=creator_id,
         created_at=time.time(),
     )
     return token
