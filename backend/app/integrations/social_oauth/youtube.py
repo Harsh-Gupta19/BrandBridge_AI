@@ -47,6 +47,7 @@ from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from uuid import UUID
 from typing import Any
 
 import requests
@@ -106,6 +107,7 @@ ANALYTICS_CORE_METRICS = (
 
 # Demographic reports support viewerPercentage, with ageGroup/gender dimensions.
 DEMOGRAPHIC_METRICS = "viewerPercentage"
+
 
 # Temporary PKCE verifier store for the OAuth POC.
 # Key = OAuth state, Value = PKCE code verifier.
@@ -311,16 +313,20 @@ def youtube_public_lookup(query: str) -> dict:
         raise RuntimeError("YOUTUBE_API_KEY is not configured")
 
     q = normalize_handle(query)
-    params = {
-        "part": "snippet",
-        "q": q,
-        "type": "channel",
-        "maxResults": 5,
-        "key": YOUTUBE_API_KEY,
-    }
+    if not q:
+        raise ValueError("Enter a YouTube handle or channel name.")
+    exact_lookup = not any(character.isspace() for character in q)
+    params = {"part": "snippet", "key": YOUTUBE_API_KEY}
+    if exact_lookup:
+        if re.fullmatch(r"UC[A-Za-z0-9_-]{22}", q):
+            params["id"] = q
+        else:
+            params["forHandle"] = q
+    else:
+        params.update({"q": q, "type": "channel", "maxResults": 5})
 
     response = requests.get(
-        f"{YOUTUBE_DATA_API_BASE}/search",
+        f"{YOUTUBE_DATA_API_BASE}/{'channels' if exact_lookup else 'search'}",
         params=params,
         timeout=30,
     )
@@ -329,7 +335,7 @@ def youtube_public_lookup(query: str) -> dict:
 
     candidates = []
     for item in payload.get("items", []):
-        channel_id = item.get("id", {}).get("channelId")
+        channel_id = item.get("id") if exact_lookup else item.get("id", {}).get("channelId")
         snippet = item.get("snippet", {})
         if channel_id:
             candidates.append(
@@ -345,7 +351,7 @@ def youtube_public_lookup(query: str) -> dict:
     return {
         "query": query,
         "candidates": candidates,
-        "selected": candidates[0] if candidates else None,
+        "selected": candidates[0] if exact_lookup and candidates else None,
     }
 
 
@@ -369,11 +375,17 @@ def build_google_flow(state: str) -> Flow:
     return flow
 
 
-def youtube_authorization_url(*, handle: str, channel_id: str) -> str:
+def youtube_authorization_url(
+    *,
+    handle: str,
+    channel_id: str,
+    creator_id: UUID | None = None,
+) -> str:
     state = create_state(
         "youtube",
         handle=handle,
         channel_id=channel_id,
+        creator_id=creator_id,
     )
 
     flow = build_google_flow(state)
@@ -399,6 +411,25 @@ def youtube_credentials_from_callback(*, code: str, state: str) -> Credentials:
 
     flow = build_google_flow(state)
     flow.code_verifier = code_verifier
+
+    def validate_granted_scopes(response: requests.Response) -> requests.Response:
+        token = response.json()
+        if response.ok and "scope" in token:
+            granted = token["scope"].split()
+            missing = set(YOUTUBE_OAUTH_SCOPES) - set(granted)
+            if missing:
+                raise RuntimeError(
+                    "Google did not grant required YouTube permissions: "
+                    + ", ".join(sorted(missing))
+                    + ". Please reconnect and approve these permissions."
+                )
+            # Incremental authorization can include previously granted scopes.
+            flow.oauth2session.scope = granted
+        return response
+
+    flow.oauth2session.register_compliance_hook(
+        "access_token_response", validate_granted_scopes
+    )
     flow.fetch_token(code=code)
     return flow.credentials
 

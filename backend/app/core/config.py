@@ -1,24 +1,29 @@
 import json
 from functools import lru_cache
-from typing import Annotated, Literal
+from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, ValidationInfo, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.database_url import normalize_database_url
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=("../.env", ".env"),
+        env_file=Path(__file__).resolve().parents[3] / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        enable_decoding=False,
     )
 
     app_env: str = "local"
     app_name: str = "BrandBridge AI API"
     app_version: str = "0.1.0"
     api_v1_prefix: str = "/api/v1"
+
+    supabase_url: str | None = None
+    supabase_key: str | None = None
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
 
@@ -36,7 +41,7 @@ class Settings(BaseSettings):
     # Unset means secure everywhere except local development, which runs on plain http.
     refresh_cookie_secure: bool | None = None
 
-    cors_origins: Annotated[list[str], NoDecode] = Field(
+    cors_origins: str | list[str] = Field(
         default_factory=lambda: ["http://localhost:5173"]
     )
 
@@ -52,7 +57,7 @@ class Settings(BaseSettings):
     youtube_max_videos_per_creator: int = 20
     youtube_search_pages_per_query: int = 1
     youtube_request_delay_seconds: float = 0.1
-    youtube_search_queries: Annotated[list[str], NoDecode] = Field(
+    youtube_search_queries: str | list[str] = Field(
         default_factory=lambda: [
             "fitness India",
             "nutrition India",

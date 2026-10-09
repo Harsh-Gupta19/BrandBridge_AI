@@ -37,7 +37,7 @@ alembic upgrade head
 alembic current
 ```
 
-`DATABASE_URL` is read from the environment or the project/backend `.env` files.
+`DATABASE_URL` is read from the environment or the project root `.env` file.
 Migration configuration reads only database settings, so unrelated API/provider
 settings cannot prevent a schema upgrade. No migration imports live ORM models;
 future model edits cannot change historical migration behavior.

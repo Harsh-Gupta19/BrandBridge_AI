@@ -75,7 +75,6 @@ def load_dotenv_values() -> dict[str, str]:
 
     candidates = [
         PROJECT_ROOT / ".env",
-        PROJECT_ROOT / "backend" / ".env",
     ]
 
     for env_path in candidates:
