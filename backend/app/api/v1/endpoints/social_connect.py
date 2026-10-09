@@ -2,13 +2,16 @@ from __future__ import annotations
 
 import html
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import HTMLResponse
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.adapters.bluesky.social_data_adapter import persist_bluesky_combined
 from app.adapters.youtube.social_data_adapter import persist_youtube_combined
 from app.api.deps import DbSession
 from app.integrations.social_oauth.bluesky import lookup_bluesky
@@ -30,6 +33,8 @@ from app.integrations.social_oauth.youtube import (
     youtube_credentials_from_callback,
     youtube_public_lookup,
 )
+from app.models.creator_profile import CreatorProfile
+from app.schemas.bluesky_import import BlueskyConnectRequest, BlueskyConnectResponse
 
 router = APIRouter()
 OptionalCreatorId = Annotated[UUID | None, Query()]
@@ -336,6 +341,7 @@ def instagram_callback(
     )
 
 
+@router.get("/bluesky/lookup")
 @router.get("/bluesky/connect")
 def bluesky_connect(handle: str):
     try:
@@ -359,3 +365,23 @@ def bluesky_connect(handle: str):
             status_code=400,
             detail=str(exc),
         ) from exc
+
+
+@router.post("/bluesky/connect", response_model=BlueskyConnectResponse)
+def import_bluesky_connection(request: BlueskyConnectRequest, db: DbSession):
+    if db.get(CreatorProfile, request.creator_id) is None:
+        raise HTTPException(status_code=404, detail="Creator profile not found.")
+    data = bluesky_connect(request.handle)
+    try:
+        result = persist_bluesky_combined(
+            db, creator_id=request.creator_id, payload=data["profile"]
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except SQLAlchemyError as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Bluesky database import failed.") from exc
+    data["database_import"] = asdict(result)
+    data["note"] = "Saved to database successfully."
+    return data

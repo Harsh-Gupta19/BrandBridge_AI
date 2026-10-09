@@ -109,6 +109,20 @@
     .instagram .connect { background: linear-gradient(100deg, #7c3aed, #f04467); }
     .bluesky .connect { background: linear-gradient(100deg, #1488f5, #3bbcff); }
     button:disabled { opacity: .55; cursor: not-allowed; }
+    .bluesky button[aria-busy="true"]::before {
+      content: ""; width: 14px; height: 14px; flex: 0 0 14px;
+      border: 2px solid currentColor; border-right-color: transparent;
+      border-radius: 50%; animation: bluesky-spin .8s linear infinite;
+    }
+    .bluesky .result [role="status"], .bluesky .result [role="alert"] {
+      display: block; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+    }
+    .bluesky .result[data-state="success"] [role="status"] { color: var(--green); }
+    .bluesky .result[data-state="error"] [role="alert"] { color: var(--text); }
+    @keyframes bluesky-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .bluesky button[aria-busy="true"]::before { animation: none; }
+    }
 
     .hint { color: #a9b3d4; font-size: 13px; line-height: 1.55; margin-top: 14px; min-height: 62px; }
     .result { margin-top: 18px; min-height: 150px; border: 1px dashed rgba(133, 159, 224, .44); border-radius: 15px; padding: 15px; background: rgba(7, 13, 34, .55); position: relative; }
@@ -225,11 +239,13 @@
         </div>
         <label class="field-label" for="bluesky">Bluesky handle</label>
         <div class="input-wrap"><div class="prefix">@</div><input id="bluesky" placeholder="e.g. creator.bsky.social" /></div>
+        <label class="field-label" for="bluesky-creator-id">Creator profile UUID</label>
+        <div class="input-wrap"><div class="prefix">#</div><input id="bluesky-creator-id" placeholder="optional, required for DB import" /></div>
         <div class="actions">
           <button class="lookup" onclick="lookupProvider('bluesky')">⌕&nbsp; Public lookup</button>
           <button class="connect" onclick="connectProvider('bluesky')">🦋&nbsp; Connect with Bluesky</button>
         </div>
-        <div class="hint">Bluesky public lookup uses the public profile API. Connect opens the creator's public Bluesky profile; no OAuth is required for this POC.</div>
+        <div class="hint">Public data only; no OAuth verification.</div>
         <div class="result" id="bluesky-result">
           <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
           <div class="empty">Enter a Bluesky handle<br>and click “Public lookup”</div>
@@ -247,10 +263,40 @@
 const API = "/api/v1/integrations";
 
 function clean(value) { return (value || "").trim(); }
+function setBlueskyBusy(busy, action = "connect") {
+  const card = document.querySelector(".provider-card.bluesky");
+  const button = card.querySelector(`.${action}`);
+  card.dataset.busy = String(busy);
+  document.getElementById("bluesky-result").setAttribute("aria-busy", String(busy));
+  for (const control of card.querySelectorAll("button, input")) {
+    if (busy) control.dataset.wasDisabled = String(control.disabled);
+    control.disabled = busy || control.dataset.wasDisabled === "true";
+  }
+  if (busy) {
+    button.dataset.originalLabel = button.innerHTML;
+    button.textContent = action === "connect" ? "Connecting..." : "Looking up...";
+    button.setAttribute("aria-busy", "true");
+  } else {
+    const active = card.querySelector('button[aria-busy="true"]');
+    if (active) {
+      active.innerHTML = active.dataset.originalLabel;
+      active.removeAttribute("aria-busy");
+    }
+  }
+}
 function showResult(provider, data) {
   const box = document.getElementById(`${provider}-result`);
+  const imported = data.database_import;
+  const error = data.error || data.detail;
+  const message = error
+    ? (typeof error === "string" ? error : JSON.stringify(error))
+    : imported
+      ? `Saved to database successfully. ${imported.content_items_upserted} posts saved.`
+      : data.message || data.status;
+  box.dataset.state = error ? "error" : imported || data.message ? "success" : "pending";
   box.innerHTML = `
-    <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Received</span></div>
+    <div class="result-head"><span>${imported ? "Database Import" : "Lookup Result"}</span><span class="ready">${error ? "Failed" : data.status ? "Processing" : imported ? "Saved" : "Received"}</span></div>
+    ${message ? `<p role="${error ? "alert" : "status"}">${escapeHtml(message)}</p>` : ""}
     <pre>${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
 }
 function escapeHtml(value) {
@@ -263,12 +309,14 @@ function escapeHtml(value) {
 }
 
 async function lookupProvider(provider) {
+  if (provider === "bluesky" && document.querySelector(".bluesky").dataset.busy === "true") return;
   const value = clean(document.getElementById(provider).value);
   if (!value) {
     showResult(provider, { error: `Enter a ${provider} handle first.` });
     return;
   }
   showResult(provider, { status: "Looking up..." });
+  if (provider === "bluesky") setBlueskyBusy(true, "lookup");
   try {
     let url;
     if (provider === "youtube") {
@@ -285,14 +333,21 @@ async function lookupProvider(provider) {
     showResult(provider, data);
   } catch (error) {
     showResult(provider, { error: String(error) });
+  } finally {
+    if (provider === "bluesky") setBlueskyBusy(false);
   }
 }
 
 async function connectProvider(provider) {
+  if (provider === "bluesky" && document.querySelector(".bluesky").dataset.busy === "true") return;
   const value = clean(document.getElementById(provider).value);
   if (!value) {
     showResult(provider, { error: `Enter a ${provider} handle first.` });
     return;
+  }
+  if (provider === "bluesky") {
+    setBlueskyBusy(true);
+    showResult(provider, { status: "Collecting Bluesky data and completing your connection..." });
   }
   try {
     let url;
@@ -313,13 +368,26 @@ async function connectProvider(provider) {
     } else if (provider === "instagram") {
       url = `${API}/instagram/connect?handle=${encodeURIComponent(value)}`;
     } else {
-      // Bluesky has no OAuth requirement in this POC. “Connect” opens the public profile returned by the API.
-      const response = await fetch(`${API}/bluesky/connect?handle=${encodeURIComponent(value)}`);
+      // A creator UUID requests a database import; otherwise this is public collection only.
+      const creatorId = clean(document.getElementById("bluesky-creator-id")?.value);
+      const response = creatorId
+        ? await fetch(`${API}/bluesky/connect`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ handle: value, creator_id: creatorId })
+          })
+        : await fetch(`${API}/bluesky/connect?handle=${encodeURIComponent(value)}`);
       const data = await response.json();
-      if (data.profile_url) {
+      if (!response.ok) {
+        throw new Error(typeof data.detail === "string" ? data.detail : "Bluesky connection failed.");
+      }
+      if (response.ok && data.profile_url && !data.database_import) {
         window.open(data.profile_url, "_blank", "noopener");
       }
-      showResult(provider, data);
+      showResult(provider, {
+        ...data,
+        message: data.database_import ? undefined : "Bluesky data collected successfully. No database import requested."
+      });
       return;
     }
     const response = await fetch(url);
@@ -332,6 +400,8 @@ async function connectProvider(provider) {
     }
   } catch (error) {
     showResult(provider, { error: String(error) });
+  } finally {
+    if (provider === "bluesky") setBlueskyBusy(false);
   }
 }
 </script>
