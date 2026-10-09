@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from statistics import median
 from typing import Any
+from urllib.parse import unquote, urlparse
 from uuid import UUID
 
 import sqlalchemy as sa
@@ -31,18 +33,27 @@ def persist_youtube_combined(
     *,
     creator_id: UUID,
     payload: dict[str, Any],
+    verified_by_oauth: bool = False,
+    token_expires_at: datetime | None = None,
 ) -> YouTubeImportResult:
     """Persist the combined YouTube OAuth JSON into BrandBridge social tables."""
-    creator_exists = db.scalar(
-        sa.select(sa.exists().where(CreatorProfile.id == creator_id))
+    creator = db.scalar(
+        sa.select(CreatorProfile).where(CreatorProfile.id == creator_id).with_for_update()
     )
-    if not creator_exists:
+    if creator is None:
         raise ValueError(f"Creator profile not found: {creator_id}")
 
     channel_id = _channel_id(payload)
     channel = _channel(payload)
     metadata = payload.get("metadata") or {}
     authorization = payload.get("authorization") or {}
+    captured_at = _parse_datetime(metadata.get("collected_at")) or datetime.now(UTC)
+    videos = _videos(payload)
+    for video in videos:
+        owner = (video.get("snippet") or {}).get("channelId")
+        normalized_owner = (video.get("_normalized") or {}).get("channel_id")
+        if any(value and value != channel_id for value in (owner, normalized_owner)):
+            raise ValueError("A video belongs to a different YouTube channel.")
 
     account = _upsert_social_account(
         db,
@@ -50,14 +61,25 @@ def persist_youtube_combined(
         channel_id=channel_id,
         handle=_handle(metadata, channel),
         scopes=authorization.get("scopes") or [],
+        captured_at=captured_at,
+        sync_status=_sync_status(payload),
+        verified_by_oauth=verified_by_oauth,
+        token_expires_at=token_expires_at,
     )
     db.flush()
+    is_current = account.last_synced_at == captured_at
+    if is_current:
+        _enrich_creator(creator, payload, captured_at)
     snapshot = _insert_metric_snapshot(db, account=account, payload=payload)
-    content_count = _upsert_content_items(
-        db,
-        creator_id=creator_id,
-        social_account_id=account.id,
-        videos=_videos(payload),
+    content_count = (
+        _upsert_content_items(
+            db,
+            creator_id=creator_id,
+            social_account_id=account.id,
+            videos=videos,
+        )
+        if is_current
+        else 0
     )
     sync_log = IntegrationSyncLog(
         social_account_id=account.id,
@@ -66,6 +88,7 @@ def persist_youtube_combined(
         status="SUCCESS",
     )
     db.add(sync_log)
+    _insert_provider_logs(db, account, payload)
     db.commit()
     db.refresh(account)
     db.refresh(snapshot)
@@ -85,6 +108,10 @@ def _upsert_social_account(
     channel_id: str,
     handle: str | None,
     scopes: list[str],
+    captured_at: datetime,
+    sync_status: str,
+    verified_by_oauth: bool,
+    token_expires_at: datetime | None,
 ) -> SocialAccount:
     account = db.scalar(
         sa.select(SocialAccount).where(
@@ -95,7 +122,6 @@ def _upsert_social_account(
     if account and account.creator_id != creator_id:
         raise ValueError("This YouTube channel is already connected to another creator.")
 
-    now = datetime.now(UTC)
     profile_url = (
         f"https://www.youtube.com/@{handle}"
         if handle
@@ -110,13 +136,17 @@ def _upsert_social_account(
         )
         db.add(account)
 
+    if account.last_synced_at and captured_at < _aware(account.last_synced_at):
+        return account
     account.handle = handle
     account.profile_url = profile_url
-    account.account_type = "CHANNEL"
-    account.verified_by_oauth = True
+    account.account_type = None
+    account.verified_by_oauth = bool(account.verified_by_oauth or verified_by_oauth)
     account.granted_scopes = scopes
-    account.last_synced_at = now
-    account.sync_status = "SUCCESS"
+    if token_expires_at is not None and verified_by_oauth:
+        account.token_expires_at = _aware(token_expires_at)
+    account.last_synced_at = captured_at
+    account.sync_status = sync_status
     account.data_provenance = DataProvenance.AUTHORIZED_API
     return account
 
@@ -132,11 +162,20 @@ def _insert_metric_snapshot(
     video_stats = [_video_statistics(video) for video in videos]
     analytics_report = _analytics_report(payload)
     analytics_rows = analytics_report.get("rows") or []
+    normalized = payload.get("normalized") or {}
+    captured_at = _parse_datetime(
+        (payload.get("metadata") or {}).get("collected_at")
+    ) or datetime.now(UTC)
+    published = [
+        timestamp
+        for video in videos
+        if (timestamp := _parse_datetime((video.get("snippet") or {}).get("publishedAt")))
+    ]
 
     view_values = [
         value
         for value in (_int(item.get("viewCount")) for item in video_stats)
-        if value
+        if value is not None
     ]
     like_values = [
         value
@@ -148,28 +187,25 @@ def _insert_metric_snapshot(
         for value in (_int(item.get("commentCount")) for item in video_stats)
         if value is not None
     ]
-    total_video_views = sum(view_values)
-    total_video_likes = sum(like_values)
-    total_video_comments = sum(comment_values)
-
     snapshot = SocialMetricSnapshot(
         social_account_id=account.id,
-        followers=_int(channel_stats.get("subscriberCount")),
+        captured_at=captured_at,
+        followers=(
+            None
+            if channel_stats.get("hiddenSubscriberCount")
+            else _int(channel_stats.get("subscriberCount"))
+        ),
         total_content=_int(channel_stats.get("videoCount")),
         total_views=_int(channel_stats.get("viewCount")),
         sample_size=len(videos),
-        sample_window_start=_analytics_window_edge(analytics_rows, first=True),
-        sample_window_end=_analytics_window_edge(analytics_rows, first=False),
+        sample_window_start=min(published) if published else None,
+        sample_window_end=max(published) if published else None,
         average_views=_average(view_values),
         median_views=_decimal(median(view_values)) if view_values else None,
         average_likes=_average(like_values),
         average_comments=_average(comment_values),
-        engagement_rate=_engagement_rate(
-            likes=total_video_likes,
-            comments=total_video_comments,
-            views=total_video_views,
-        ),
-        posts_last_30_days=_posts_last_30_days(videos),
+        engagement_rate=_sample_engagement(video_stats),
+        posts_last_30_days=_posts_last_30_days(videos, captured_at=captured_at),
         platform_specific={
             "provider": "youtube",
             "channel_id": account.external_account_id,
@@ -177,9 +213,32 @@ def _insert_metric_snapshot(
             "analytics_status": (payload.get("youtube_analytics_api") or {}).get("status"),
             "analytics_column_headers": analytics_report.get("columnHeaders") or [],
             "analytics_rows": analytics_rows,
-            "video_sample_external_ids": [
-                video.get("id") for video in videos if video.get("id")
-            ],
+            "video_sample_external_ids": [video.get("id") for video in videos if video.get("id")],
+            "channel_analytics": _safe_json(normalized.get("channel_analytics")),
+            "country_analytics": _safe_json(normalized.get("country_analytics")),
+            "demographics": _safe_json(normalized.get("demographics")),
+            "analytics_reports": _safe_json(
+                (payload.get("youtube_analytics_api") or {}).get("reports")
+            ),
+            "derived_creator_metrics": _safe_json(normalized.get("derived_creator_metrics") or {}),
+            "topic_categories": (_channel(payload).get("topicDetails") or {}).get(
+                "topicCategories", []
+            ),
+            "provenance": normalized.get("provenance") or {},
+            "diagnostics": _safe_json(normalized.get("diagnostics") or {}),
+            "collection_config": (payload.get("youtube_data_api_v3") or {}).get("collection_config")
+            or {},
+            "video_collection": (payload.get("youtube_data_api_v3") or {}).get("video_collection")
+            or {},
+            "valid_metric_counts": {
+                "views": len(view_values),
+                "likes": len(like_values),
+                "comments": len(comment_values),
+            },
+            "engagement_formula": (
+                "sum(likes + comments) / sum(views) for videos with all three counts"
+            ),
+            "activity_basis": "sampled videos relative to collected_at",
         },
         data_provenance=DataProvenance.AUTHORIZED_API,
     )
@@ -202,6 +261,7 @@ def _upsert_content_items(
         item = db.scalar(
             sa.select(CreatorContentItem).where(
                 CreatorContentItem.creator_id == creator_id,
+                CreatorContentItem.social_account_id == social_account_id,
                 CreatorContentItem.external_content_id == video_id,
             )
         )
@@ -216,21 +276,49 @@ def _upsert_content_items(
         snippet = video.get("snippet") or {}
         content_details = video.get("contentDetails") or {}
         item.social_account_id = social_account_id
-        item.media_type = _content_type(content_details.get("duration"))
-        item.caption = snippet.get("title")
-        item.transcript = None
+        if content_details.get("duration"):
+            item.media_type = _content_type(content_details["duration"])
+        item.caption = (
+            "\n\n".join(filter(None, [snippet.get("title"), snippet.get("description")]))
+            or item.caption
+        )
+        normalized = video.get("_normalized") or {}
+        if normalized.get("transcript"):
+            item.transcript = normalized["transcript"]
         item.published_at = _parse_datetime(snippet.get("publishedAt"))
-        item.organic_or_sponsored = "UNKNOWN"
+        paid = (video.get("paidProductPlacementDetails") or {}).get("hasPaidProductPlacement")
+        if paid is None:
+            paid = normalized.get("has_paid_product_placement")
+        if paid is True:
+            item.organic_or_sponsored = "SPONSORED"
+        elif not item.organic_or_sponsored:
+            item.organic_or_sponsored = "UNKNOWN"
         item.metrics_json = {
-            "provider": "youtube",
-            "video_url": f"https://www.youtube.com/watch?v={video_id}",
-            "description": snippet.get("description"),
-            "category_id": snippet.get("categoryId"),
-            "duration": content_details.get("duration"),
-            "statistics": video.get("statistics") or {},
-            "content_details": content_details,
-            "status": video.get("status") or {},
-            "thumbnails": snippet.get("thumbnails") or {},
+            **(item.metrics_json or {}),
+            **_safe_json(
+                {
+                    "provider": "youtube",
+                    "video_url": f"https://www.youtube.com/watch?v={video_id}",
+                    "description": snippet.get("description"),
+                    "category_id": snippet.get("categoryId"),
+                    "duration": content_details.get("duration"),
+                    "statistics": video.get("statistics") or {},
+                    "content_details": content_details,
+                    "status": video.get("status") or {},
+                    "thumbnails": snippet.get("thumbnails") or {},
+                    "title": snippet.get("title"),
+                    "tags": snippet.get("tags") or normalized.get("tags") or [],
+                    "hashtags": normalized.get("hashtags") or [],
+                    "default_language": snippet.get("defaultLanguage"),
+                    "default_audio_language": snippet.get("defaultAudioLanguage"),
+                    "analytics": normalized.get("analytics") or {},
+                    "derived": normalized.get("derived") or {},
+                    "has_paid_product_placement": paid,
+                    "media_type_basis": (
+                        "duration heuristic <=180 seconds; not verified Shorts classification"
+                    ),
+                }
+            ),
         }
         item.data_provenance = DataProvenance.AUTHORIZED_API
         count += 1
@@ -238,26 +326,77 @@ def _upsert_content_items(
 
 
 def _channel_id(payload: dict[str, Any]) -> str:
-    value = (payload.get("metadata") or {}).get("channel_id") or (
-        payload.get("authorized_channel") or {}
-    ).get("channel_id")
+    provider = (payload.get("metadata") or {}).get("provider")
+    if provider and provider.lower() != "youtube":
+        raise ValueError("Expected a YouTube payload.")
+    value = (
+        (payload.get("metadata") or {}).get("channel_id")
+        or (payload.get("authorized_channel") or {}).get("channel_id")
+        or _channel(payload).get("id")
+    )
     if not value:
         raise ValueError("YouTube payload does not contain a channel id.")
+    identities = [
+        (payload.get("authorized_channel") or {}).get("channel_id"),
+        _channel(payload).get("id"),
+        ((payload.get("normalized") or {}).get("channel") or {}).get("id"),
+    ]
+    if any(identity and str(identity) != str(value) for identity in identities):
+        raise ValueError("YouTube payload contains conflicting channel ids.")
     return str(value)
 
 
 def _channel(payload: dict[str, Any]) -> dict[str, Any]:
-    channel = (payload.get("youtube_data_api_v3") or {}).get("channel") or []
-    if isinstance(channel, dict):
+    channel = (payload.get("youtube_data_api_v3") or {}).get("channel")
+    if isinstance(channel, dict) and channel:
         return channel
-    if isinstance(channel, list):
-        return channel[0] if channel else {}
-    return {}
+    if isinstance(channel, list) and channel:
+        return channel[0]
+    normalized = (payload.get("normalized") or {}).get("channel") or {}
+    authorized = payload.get("authorized_channel") or {}
+    source = normalized or authorized
+    return {
+        "id": source.get("id") or source.get("channel_id"),
+        "snippet": {
+            "title": source.get("title"),
+            "description": source.get("description"),
+            "customUrl": source.get("custom_url"),
+            "country": source.get("country"),
+            "defaultLanguage": source.get("default_language"),
+        },
+        "statistics": source.get("statistics") or {},
+        "topicDetails": source.get("topic_details") or {},
+    }
 
 
 def _videos(payload: dict[str, Any]) -> list[dict[str, Any]]:
     videos = (payload.get("youtube_data_api_v3") or {}).get("videos") or []
-    return [video for video in videos if isinstance(video, dict)]
+    normalized = {
+        video["id"]: video
+        for video in (payload.get("normalized") or {}).get("videos", [])
+        if isinstance(video, dict) and video.get("id")
+    }
+    by_id = {
+        video["id"]: dict(video) for video in videos if isinstance(video, dict) and video.get("id")
+    }
+    for video_id, video in normalized.items():
+        if video_id not in by_id:
+            by_id[video_id] = {
+                "id": video_id,
+                "snippet": {
+                    "title": video.get("title"),
+                    "description": video.get("description"),
+                    "publishedAt": video.get("published_at"),
+                    "channelId": video.get("channel_id"),
+                    "tags": video.get("tags"),
+                    "defaultLanguage": video.get("default_language"),
+                    "defaultAudioLanguage": video.get("default_audio_language"),
+                },
+                "contentDetails": {"duration": video.get("duration_iso8601")},
+                "statistics": video.get("statistics") or {},
+            }
+        by_id[video_id]["_normalized"] = video
+    return list(by_id.values())
 
 
 def _channel_statistics(payload: dict[str, Any]) -> dict[str, Any]:
@@ -273,7 +412,7 @@ def _analytics_report(payload: dict[str, Any]) -> dict[str, Any]:
     legacy_report = analytics.get("report")
     if isinstance(legacy_report, dict):
         return legacy_report
-    daily_report = ((analytics.get("reports") or {}).get("daily") or {})
+    daily_report = (analytics.get("reports") or {}).get("daily") or {}
     if isinstance(daily_report, dict):
         return daily_report
     return {}
@@ -284,10 +423,19 @@ def _video_statistics(video: dict[str, Any]) -> dict[str, Any]:
 
 
 def _handle(metadata: dict[str, Any], channel: dict[str, Any]) -> str | None:
-    raw = metadata.get("handle") or (channel.get("snippet") or {}).get("customUrl")
+    raw = (channel.get("snippet") or {}).get("customUrl") or metadata.get("handle")
     if not raw:
         return None
-    return str(raw).removeprefix("@")
+    value = str(raw).strip()
+    if value.startswith(("https://", "http://")):
+        value = urlparse(value).path.strip("/")
+    if (
+        re.fullmatch(r"UC[A-Za-z0-9_-]{22}", value)
+        or "/" in value
+        or any(c.isspace() for c in value)
+    ):
+        return None
+    return value.removeprefix("@")
 
 
 def _int(value: Any) -> int | None:
@@ -296,20 +444,20 @@ def _int(value: Any) -> int | None:
     return int(value)
 
 
-def _decimal(value: int | float) -> Decimal:
+def _decimal(value: int | float | Decimal) -> Decimal:
     return Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _average(values: list[int]) -> Decimal | None:
     if not values:
         return None
-    return _decimal(sum(values) / len(values))
+    return _decimal(Decimal(sum(values)) / Decimal(len(values)))
 
 
 def _engagement_rate(*, likes: int, comments: int, views: int) -> Decimal | None:
     if views <= 0:
         return None
-    return Decimal((likes + comments) / views).quantize(
+    return (Decimal(likes + comments) / Decimal(views)).quantize(
         Decimal("0.0001"),
         rounding=ROUND_HALF_UP,
     )
@@ -339,22 +487,25 @@ def _parse_date(value: str | None) -> datetime | None:
 def _parse_datetime(value: str | None) -> datetime | None:
     if not value:
         return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return _aware(datetime.fromisoformat(value.replace("Z", "+00:00")))
 
 
-def _posts_last_30_days(videos: list[dict[str, Any]]) -> int:
-    cutoff = datetime.now(UTC) - timedelta(days=30)
+def _posts_last_30_days(
+    videos: list[dict[str, Any]], *, captured_at: datetime | None = None
+) -> int:
+    captured_at = captured_at or datetime.now(UTC)
+    cutoff = captured_at - timedelta(days=30)
     count = 0
     for video in videos:
         published_at = _parse_datetime((video.get("snippet") or {}).get("publishedAt"))
-        if published_at and published_at >= cutoff:
+        if published_at and cutoff <= published_at <= captured_at:
             count += 1
     return count
 
 
 def _content_type(duration: str | None) -> ContentType:
     seconds = _duration_seconds(duration)
-    if seconds is not None and seconds <= 60:
+    if seconds is not None and 0 < seconds <= 180:
         return ContentType.SHORT
     return ContentType.VIDEO
 
@@ -380,3 +531,236 @@ def _duration_seconds(duration: str | None) -> int | None:
         elif char == "S":
             total += amount
     return total
+
+
+def _aware(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _sample_engagement(statistics: list[dict[str, Any]]) -> Decimal | None:
+    complete = [
+        row
+        for row in statistics
+        if all(_int(row.get(key)) is not None for key in ("viewCount", "likeCount", "commentCount"))
+    ]
+    return _engagement_rate(
+        views=sum(int(row["viewCount"]) for row in complete),
+        likes=sum(int(row["likeCount"]) for row in complete),
+        comments=sum(int(row["commentCount"]) for row in complete),
+    )
+
+
+def _safe_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _safe_json(item)
+            for key, item in value.items()
+            if key.lower()
+            not in {
+                "access_token",
+                "refresh_token",
+                "client_secret",
+                "key",
+                "authorization",
+                "token",
+            }
+        }
+    if isinstance(value, list):
+        return [_safe_json(item) for item in value]
+    if isinstance(value, str):
+        return re.sub(
+            r"(?i)((?:key|access_token|refresh_token|client_secret)=)[^&\s\"']+",
+            r"\1[redacted]",
+            value,
+        )
+    return value
+
+
+def _provider_blocks(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    data = payload.get("youtube_data_api_v3") or {}
+    analytics = payload.get("youtube_analytics_api") or {}
+    blocks = [("YOUTUBE_DATA", data), ("YOUTUBE_ANALYTICS", analytics)]
+    blocks.extend(
+        (f"YT_ANALYTICS_{name}"[:40], report)
+        for name, report in (analytics.get("reports") or {}).items()
+        if isinstance(report, dict) and report.get("status")
+    )
+    restricted = _channel(payload).get("_brandbridge_restricted_fields") or {}
+    if restricted.get("available") is False:
+        blocks.append(
+            ("YT_CHANNEL_RESTRICTED", {"status": "error", "error": restricted.get("error")})
+        )
+    return blocks
+
+
+def _sync_status(payload: dict[str, Any]) -> str:
+    return (
+        "PARTIAL"
+        if any(
+            block.get("status") in {"error", "partial", "unavailable"}
+            for _, block in _provider_blocks(payload)
+        )
+        else "SUCCESS"
+    )
+
+
+def _insert_provider_logs(db: Session, account: SocialAccount, payload: dict[str, Any]) -> None:
+    for request_class, block in _provider_blocks(payload):
+        if not block.get("status"):
+            continue
+        error = block.get("error")
+        status = str(block["status"]).upper()
+        if status not in {"SUCCESS", "ERROR", "PARTIAL", "SKIPPED", "UNAVAILABLE"}:
+            status = "UNKNOWN"
+        db.add(
+            IntegrationSyncLog(
+                social_account_id=account.id,
+                platform=Platform.YOUTUBE,
+                request_class=request_class,
+                status=status,
+                error_category="PROVIDER_ERROR" if error else None,
+                error_detail=str(_safe_json(error)) if error else None,
+                latency_ms=block.get("latency_ms"),
+            )
+        )
+
+
+def _enrich_creator(
+    creator: CreatorProfile, payload: dict[str, Any], captured_at: datetime
+) -> None:
+    channel = _channel(payload)
+    normalized = payload.get("normalized") or {}
+    authorized = payload.get("authorized_channel") or {}
+    snippet = channel.get("snippet") or {}
+    videos = _videos(payload)
+    derived = normalized.get("derived_creator_metrics") or {}
+    summary = dict(creator.audience_summary or {})
+    previous = summary.get("youtube") or {}
+    previous_time = _parse_datetime(previous.get("captured_at"))
+    if previous_time and captured_at < previous_time:
+        return
+    topics = (channel.get("topicDetails") or authorized.get("topic_details") or {}).get(
+        "topicCategories"
+    ) or []
+    topic_map = {
+        "Video_game_culture": "gaming",
+        "Action_game": "gaming",
+        "Action-adventure_game": "gaming",
+        "Role-playing_video_game": "gaming",
+        "Sports_game": "gaming",
+        "Puzzle_video_game": "gaming",
+        "Tourism": "travel",
+        "Music": "music",
+        "Sport": "sports",
+        "Physical_fitness": "fitness",
+        "Food": "food",
+        "Fashion": "fashion",
+        "Technology": "technology",
+        "Entertainment": "entertainment",
+        "Film": "entertainment",
+        "Lifestyle_(sociology)": "lifestyle",
+        "Hobby": "lifestyle",
+    }
+    categories = sorted(
+        {
+            topic_map[unquote(urlparse(topic).path.rsplit("/", 1)[-1])]
+            for topic in topics
+            if unquote(urlparse(topic).path.rsplit("/", 1)[-1]) in topic_map
+        }
+    )
+    languages = {snippet.get("defaultLanguage") or authorized.get("default_language")}
+    for video in videos:
+        languages.update(
+            (video.get("snippet") or {}).get(key)
+            for key in ("defaultLanguage", "defaultAudioLanguage")
+        )
+    content_topics = sorted(
+        {
+            str(item[key])
+            for key, items in (
+                ("hashtag", derived.get("top_hashtags") or []),
+                ("tag", derived.get("top_tags") or []),
+            )
+            for item in items
+            if item.get(key)
+        }
+    )
+    if not content_topics:
+        content_topics = sorted(
+            {
+                str(tag)
+                for video in videos
+                for tag in ((video.get("snippet") or {}).get("tags") or [])
+            }
+            | {
+                tag.lower()
+                for video in videos
+                for tag in re.findall(
+                    r"#(\w+)",
+                    " ".join(
+                        filter(
+                            None,
+                            [
+                                (video.get("snippet") or {}).get("title"),
+                                (video.get("snippet") or {}).get("description"),
+                            ],
+                        )
+                    ),
+                )
+            }
+        )
+    thumbnails = snippet.get("thumbnails") or {}
+    image = next(
+        (
+            thumbnails[size].get("url")
+            for size in ("high", "medium", "default")
+            if thumbnails.get(size, {}).get("url")
+        ),
+        None,
+    )
+    country = snippet.get("country") or authorized.get("country")
+    if country and (len(country) != 2 or not country.isalpha()):
+        country = None
+    proposed = {
+        "display_name": snippet.get("title") or authorized.get("title"),
+        "bio": snippet.get("description") or authorized.get("description"),
+        "location": country,
+        "country_code": country.upper() if country else None,
+        "categories": categories,
+        "languages": sorted(language for language in languages if language),
+        "content_topics": content_topics,
+        "content_formats": sorted(
+            {
+                _content_type((video.get("contentDetails") or {}).get("duration")).value
+                for video in videos
+                if (video.get("contentDetails") or {}).get("duration")
+            }
+        ),
+        "profile_image_url": image,
+    }
+    managed = dict(previous.get("profile_fields") or {})
+    changed = False
+    for field, value in proposed.items():
+        current = getattr(creator, field)
+        if value and (not current or (field in managed and current == managed[field])):
+            if current != value:
+                setattr(creator, field, value)
+                changed = True
+            managed[field] = value
+    enrichment = {
+        "channel_id": _channel_id(payload),
+        "captured_at": captured_at.isoformat(),
+        "profile_fields": managed,
+        "suggested_profile": proposed,
+        "topic_categories": topics,
+        "country_analytics": normalized.get("country_analytics"),
+        "demographics": normalized.get("demographics"),
+        "provenance": normalized.get("provenance") or {},
+        "content_format_basis": "duration heuristic; not verified Shorts classification",
+    }
+    if previous != enrichment:
+        summary["youtube"] = _safe_json(enrichment)
+        creator.audience_summary = summary
+        changed = True
+    if changed:
+        creator.profile_version = (creator.profile_version or 1) + 1
