@@ -93,7 +93,7 @@ CHANNEL_RESTRICTED_PARTS = "auditDetails,contentOwnerDetails"
 
 VIDEO_PUBLIC_PARTS = (
     "id,snippet,contentDetails,statistics,status,topicDetails,"
-    "recordingDetails,liveStreamingDetails,localizations,player"
+    "recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails"
 )
 VIDEO_RESTRICTED_PARTS = "fileDetails,processingDetails,suggestions"
 
@@ -1040,6 +1040,9 @@ def _derive_video(video: dict[str, Any], analytics_row: dict[str, Any] | None) -
         "duration_seconds": duration_seconds,
         "definition": content.get("definition"),
         "caption_available": content.get("caption"),
+        "has_paid_product_placement": (video.get("paidProductPlacementDetails") or {}).get(
+            "hasPaidProductPlacement"
+        ),
         "licensed_content": content.get("licensedContent"),
         "projection": content.get("projection"),
         "statistics": statistics_data,
@@ -1269,6 +1272,7 @@ def save_youtube_combined(
             # Never write access/refresh token values to this JSON file.
             "scopes": list(credentials.scopes or []),
             "has_refresh_token": bool(credentials.refresh_token),
+            "token_expires_at": credentials.expiry.isoformat() if credentials.expiry else None,
         },
         "authorized_channel": authorized_channel,
         "youtube_data_api_v3": data_api,

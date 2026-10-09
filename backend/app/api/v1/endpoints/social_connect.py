@@ -22,7 +22,7 @@ from app.integrations.social_oauth.instagram import (
 )
 from app.integrations.social_oauth.state import consume_state
 from app.integrations.social_oauth.youtube import (
-    collect_youtube_analytics,
+    collect_youtube_analytics_for_videos,
     collect_youtube_data,
     save_youtube_combined,
     verify_authorized_channel,
@@ -153,7 +153,9 @@ def youtube_callback(
 
     try:
         data_api = collect_youtube_data(credentials, actual_channel_id)
-        analytics = collect_youtube_analytics(credentials)
+        analytics = collect_youtube_analytics_for_videos(
+            credentials, [video["id"] for video in data_api.get("videos", []) if video.get("id")]
+        )
         output_path = save_youtube_combined(
             actual_channel_id,
             handle=state_data.handle,
@@ -169,6 +171,8 @@ def youtube_callback(
                 db,
                 creator_id=state_data.creator_id,
                 payload=payload,
+                verified_by_oauth=True,
+                token_expires_at=credentials.expiry,
             )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc

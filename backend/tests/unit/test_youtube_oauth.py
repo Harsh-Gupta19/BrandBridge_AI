@@ -133,7 +133,7 @@ def _mock_token_exchange(monkeypatch, granted):
 def test_oauth_callback_imports_only_when_creator_is_provided(tmp_path, monkeypatch, with_creator):
     creator_id = uuid4() if with_creator else None
     state = create_state("youtube", channel_id="test-channel", creator_id=creator_id)
-    credentials = object()
+    credentials = SimpleNamespace(expiry=None)
     payload = {"metadata": {"channel_id": "test-channel"}}
     saved = tmp_path / "combined.json"
     saved.write_text(json.dumps(payload), encoding="utf-8")
@@ -146,7 +146,8 @@ def test_oauth_callback_imports_only_when_creator_is_provided(tmp_path, monkeypa
         Mock(return_value={"channel_id": "test-channel", "title": "Test"}),
     )
     monkeypatch.setattr(social_connect, "collect_youtube_data", Mock(return_value={}))
-    monkeypatch.setattr(social_connect, "collect_youtube_analytics", Mock(return_value={}))
+    analytics = Mock(return_value={})
+    monkeypatch.setattr(social_connect, "collect_youtube_analytics_for_videos", analytics)
     monkeypatch.setattr(social_connect, "save_youtube_combined", Mock(return_value=saved))
     importer = Mock(
         return_value=SimpleNamespace(
@@ -160,10 +161,17 @@ def test_oauth_callback_imports_only_when_creator_is_provided(tmp_path, monkeypa
 
     assert response.status_code == 200
     if with_creator:
-        importer.assert_called_once_with(db, creator_id=creator_id, payload=payload)
+        importer.assert_called_once_with(
+            db,
+            creator_id=creator_id,
+            payload=payload,
+            verified_by_oauth=True,
+            token_expires_at=None,
+        )
         assert b"Saved to database successfully." in response.body
         assert b"2 video records saved." in response.body
         assert b'role="status"' in response.body
     else:
         importer.assert_not_called()
         assert b"Saved to database successfully." not in response.body
+    analytics.assert_called_once_with(credentials, [])

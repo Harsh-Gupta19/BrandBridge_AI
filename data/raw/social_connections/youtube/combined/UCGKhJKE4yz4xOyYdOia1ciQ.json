@@ -5,15 +5,16 @@
     "handle": "mayankSanghi-e4e",
     "source": "BrandBridge AI social OAuth POC",
     "schema_version": "2.0",
-    "collected_at": "2026-10-09T08:17:30.833387+00:00"
+    "collected_at": "2026-10-09T10:19:24.572168+00:00"
   },
   "authorization": {
     "scopes": [
+      "https://www.googleapis.com/auth/yt-analytics.readonly",
       "https://www.googleapis.com/auth/youtube.readonly",
-      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
-      "https://www.googleapis.com/auth/yt-analytics.readonly"
+      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly"
     ],
-    "has_refresh_token": true
+    "has_refresh_token": true,
+    "token_expires_at": "2026-10-09T11:19:19"
   },
   "authorized_channel": {
     "channel_id": "UCGKhJKE4yz4xOyYdOia1ciQ",
@@ -142,7 +143,7 @@
       "max_comment_threads_per_video": 0,
       "max_playlists": 20
     },
-    "collection_timestamp": "2026-10-09T08:17:27.438642+00:00"
+    "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
   },
   "youtube_analytics_api": {
     "status": "success",
@@ -1266,8 +1267,7 @@
         "rows": [],
         "error": null
       }
-    },
-    "note": "Backward-compatible call. Because this function can be called without video IDs by the existing OAuth callback, the per-video report falls back to the channel's top videos. Use collect_youtube_analytics_for_videos() when exact collected-video filtering is required."
+    }
   },
   "normalized": {
     "schema": {
@@ -2394,7 +2394,7 @@
         "restricted_parts": [],
         "errors": []
       },
-      "collection_timestamp": "2026-10-09T08:17:27.438642+00:00"
+      "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
     }
   }
 }

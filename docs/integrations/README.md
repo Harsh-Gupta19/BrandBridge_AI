@@ -2,6 +2,10 @@
 
 This folder explains external integrations.
 
+For the YouTube social-page database import, see
+[YouTube Adapter Import](youtube-adapter-import.md) and the
+[column mapping audit](youtube-adapter-mapping-audit.md).
+
 Current status:
 
 - YouTube integration folder exists as a placeholder.
