@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router-dom";
-import { z } from "zod";
+import { z as zod } from "zod";
 
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
@@ -26,29 +26,29 @@ import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 
 import styles from "./LoginPage.module.scss";
 
-function createLoginSchema() {
-  return z.object({
-    email: z
+const createLoginFormSchema = () => {
+  return zod.object({
+    email: zod
       .string()
       .trim()
       .toLowerCase()
       .min(1, trans("auth.validation.emailRequired"))
       .email(trans("auth.validation.emailInvalid")),
-    password: z.string().min(1, trans("auth.validation.passwordRequired")),
-    remember: z.boolean(),
+    password: zod.string().min(1, trans("auth.validation.passwordRequired")),
+    remember: zod.boolean(),
   });
-}
+};
 
-type LoginValues = z.infer<ReturnType<typeof createLoginSchema>>;
+type LoginFormValues = zod.infer<ReturnType<typeof createLoginFormSchema>>;
 
-export function LoginPage() {
+export const LoginPage = () => {
   const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
   const signIn = useAuthStore((state) => state.signIn);
 
-  const schema = useMemo(createLoginSchema, []);
-  const form = useForm<LoginValues>({
+  const schema = useMemo(createLoginFormSchema, []);
+  const form = useForm<LoginFormValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: { email: "", password: "", remember: true },
@@ -56,7 +56,7 @@ export function LoginPage() {
 
   const login = useApi(authService.login, {
     onError: (error) => {
-      const fields: Record<string, keyof LoginValues> = { email: "email", password: "password" };
+      const fields: Record<string, keyof LoginFormValues> = { email: "email", password: "password" };
       if (error.status === 409) form.setError("email", { message: error.message });
       for (const [key, message] of Object.entries(error.fieldErrors ?? {})) {
         if (fields[key]) form.setError(fields[key], { message });
@@ -216,6 +216,6 @@ export function LoginPage() {
       </p>
     </AuthLayout>
   );
-}
+};
 
 export { LoginPage as Component };

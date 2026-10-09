@@ -7,13 +7,13 @@ import type { UserRole } from "@/services/Auth/types";
 import { useAuthStore } from "./authStore";
 import { homePathFor } from "./homePath";
 
-type RequireAuthProps = {
+interface RequireAuthProps {
   /** When set, the user needs at least one of these roles. */
   roles?: UserRole[];
-};
+}
 
 /** Wraps routes that need a signed-in user. Anonymous users go to login and come back after. */
-export function RequireAuth({ roles }: RequireAuthProps) {
+export const RequireAuth = ({ roles }: RequireAuthProps) => {
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
   const location = useLocation();
@@ -31,10 +31,10 @@ export function RequireAuth({ roles }: RequireAuthProps) {
   }
 
   return <Outlet />;
-}
+};
 
 /** Wraps login / register / reset. A signed-in user is sent to their home instead. */
-export function AnonymousOnly() {
+export const AnonymousOnly = () => {
   const status = useAuthStore((state) => state.status);
   const user = useAuthStore((state) => state.user);
   const activeRole = useAuthStore((state) => state.activeRole);
@@ -42,4 +42,4 @@ export function AnonymousOnly() {
   if (status === "loading") return <PageLoader fullPage />;
   if (status === "authenticated") return <Navigate to={homePathFor(user, activeRole)} replace />;
   return <Outlet />;
-}
+};

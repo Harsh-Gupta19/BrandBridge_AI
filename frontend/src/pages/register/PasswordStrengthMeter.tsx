@@ -14,7 +14,11 @@ const toneByScore = [
 ];
 const fillByScore = ["", "bg-destructive", "bg-warning", "bg-success", "bg-success"];
 
-export function PasswordStrengthMeter({ password }: { password: string }) {
+interface PasswordStrengthMeterProps {
+  password: string;
+}
+
+export const PasswordStrengthMeter = ({ password }: PasswordStrengthMeterProps) => {
   if (!password) return null;
 
   const { score, level } = getPasswordStrength(password);
@@ -41,4 +45,4 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
       <span className={cn("text-sm font-medium", toneByScore[score])}>{label}</span>
     </div>
   );
-}
+};

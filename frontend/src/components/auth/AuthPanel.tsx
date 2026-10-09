@@ -8,15 +8,13 @@ const ROTATE_EVERY_MS = 8000;
 // Illustrative numbers for the sample match card (not live data).
 const sampleScores = { overall: 0.78, forBrand: 0.81, forCreator: 0.75 };
 
-function ScoreBar({
-  label,
-  value,
-  tone,
-}: {
+interface ScoreBarProps {
   label: string;
   value: number;
   tone: "brand" | "creator";
-}) {
+}
+
+const ScoreBar = ({ label, value, tone }: ScoreBarProps) => {
   return (
     <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-4 text-sm">
       <span className="text-panel-muted-foreground">{label}</span>
@@ -32,9 +30,9 @@ function ScoreBar({
       <span className="font-semibold text-panel-foreground tabular-nums">{value.toFixed(2)}</span>
     </div>
   );
-}
+};
 
-function SampleMatchCard() {
+const SampleMatchCard = () => {
   return (
     <div className="rounded-2xl border border-panel-foreground/10 bg-panel-foreground/5 p-5 backdrop-blur-sm">
       <div className="flex items-start gap-4">
@@ -70,19 +68,16 @@ function SampleMatchCard() {
       </p>
     </div>
   );
-}
+};
 
-function DirectionCard({
-  eyebrow,
-  flow,
-  question,
-  tone,
-}: {
+interface DirectionCardProps {
   eyebrow: string;
   flow: string;
   question: string;
   tone: "brand" | "creator";
-}) {
+}
+
+const DirectionCard = ({ eyebrow, flow, question, tone }: DirectionCardProps) => {
   return (
     <div className="rounded-2xl border border-panel-foreground/10 bg-panel-foreground/5 p-5 backdrop-blur-sm">
       <p
@@ -97,7 +92,7 @@ function DirectionCard({
       <p className="mt-1 text-sm text-panel-muted-foreground">{question}</p>
     </div>
   );
-}
+};
 
 const slides = [
   {
@@ -138,15 +133,15 @@ const slides = [
   },
 ];
 
-function prefersReducedMotion() {
+const prefersReducedMotion = () => {
   return (
     typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
   );
-}
+};
 
 // Navy brand panel shown beside the auth forms on large screens. Rotates through three highlights;
 // pauses while hovered/focused and doesn't auto-rotate for users who prefer reduced motion.
-export function AuthPanel() {
+export const AuthPanel = () => {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -208,4 +203,4 @@ export function AuthPanel() {
       </div>
     </aside>
   );
-}
+};

@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
-import { z } from "zod";
+import { z as zod } from "zod";
 
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
@@ -38,24 +38,24 @@ import { PASSWORD_MIN_LENGTH, hasLetterAndNumber } from "./passwordStrength";
 
 import styles from "./RegisterPage.module.scss";
 
-function createRegisterSchema() {
+const createRegistrationFormSchema = () => {
   const roleRequired = trans("auth.validation.roleRequired");
-  return z
+  return zod
     .object({
-      roles: z.array(z.enum(["creator", "brand"])).min(1, roleRequired),
-      creatorName: z.string().trim(),
-      creatorBio: z.string().trim(),
-      creatorLocation: z.string().trim(),
-      brandName: z.string().trim(),
-      brandIndustry: z.string().trim(),
-      brandDescription: z.string().trim(),
-      email: z
+      roles: zod.array(zod.enum(["creator", "brand"])).min(1, roleRequired),
+      creatorName: zod.string().trim(),
+      creatorBio: zod.string().trim(),
+      creatorLocation: zod.string().trim(),
+      brandName: zod.string().trim(),
+      brandIndustry: zod.string().trim(),
+      brandDescription: zod.string().trim(),
+      email: zod
         .string()
         .trim()
         .toLowerCase()
         .min(1, trans("auth.validation.emailRequired"))
         .email(trans("auth.validation.emailInvalid")),
-      password: z
+      password: zod
         .string()
         .min(
           PASSWORD_MIN_LENGTH,
@@ -63,7 +63,7 @@ function createRegisterSchema() {
         )
         .max(128, trans("auth.validation.passwordTooLong"))
         .refine(hasLetterAndNumber, trans("auth.validation.passwordNeedsLetterAndNumber")),
-      terms: z.boolean().refine(Boolean, trans("auth.validation.termsRequired")),
+      terms: zod.boolean().refine(Boolean, trans("auth.validation.termsRequired")),
     })
     .superRefine((values, ctx) => {
       const limits = [
@@ -77,7 +77,7 @@ function createRegisterSchema() {
       for (const [role, field, max] of limits) {
         if (values.roles.includes(role) && values[field].length > max) {
           ctx.addIssue({
-            code: z.ZodIssueCode.custom,
+            code: zod.ZodIssueCode.custom,
             path: [field],
             message: trans("auth.validation.profileTooLong"),
           });
@@ -85,30 +85,30 @@ function createRegisterSchema() {
       }
       if (values.roles.includes("creator") && !values.creatorName) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: zod.ZodIssueCode.custom,
           path: ["creatorName"],
           message: trans("auth.validation.creatorNameRequired"),
         });
       }
       if (values.roles.includes("brand") && !values.brandName) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: zod.ZodIssueCode.custom,
           path: ["brandName"],
           message: trans("auth.validation.brandNameRequired"),
         });
       }
     });
-}
+};
 
-type RegisterValues = z.infer<ReturnType<typeof createRegisterSchema>>;
+type RegistrationFormValues = zod.infer<ReturnType<typeof createRegistrationFormSchema>>;
 
-export function RegisterPage() {
+export const RegisterPage = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
   const signIn = useAuthStore((state) => state.signIn);
 
-  const schema = useMemo(createRegisterSchema, []);
-  const form = useForm<RegisterValues>({
+  const schema = useMemo(createRegistrationFormSchema, []);
+  const form = useForm<RegistrationFormValues>({
     resolver: zodResolver(schema),
     mode: "onTouched",
     defaultValues: {
@@ -129,7 +129,7 @@ export function RegisterPage() {
 
   const register = useApi(authService.register, {
     onError: (error) => {
-      const fields: Record<string, keyof RegisterValues> = {
+      const fields: Record<string, keyof RegistrationFormValues> = {
         email: "email",
         password: "password",
         roles: "roles",
@@ -422,6 +422,6 @@ export function RegisterPage() {
       </p>
     </AuthLayout>
   );
-}
+};
 
 export { RegisterPage as Component };

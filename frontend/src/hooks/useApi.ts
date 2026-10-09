@@ -1,76 +1,90 @@
-import type { AxiosResponse } from "axios";
-import { isCancel } from "axios";
+import { isAxiosError, isCancel, type AxiosResponse } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type AppError, normalizeError } from "@/services/apiError";
 
-// The request receives an AbortSignal so a newer call (or unmount) can cancel it.
 export type ApiRequest<TData, TArgs extends unknown[]> = (
   signal: AbortSignal,
   ...args: TArgs
 ) => Promise<AxiosResponse<TData>>;
 
-export type UseApiOptions<TData> = {
-  /** Run once on mount. Only for requests that take no arguments. */
+export interface UseApiOptions<TData> {
+  /** Run once when the hook mounts. Use only with requests that take no arguments. */
   immediate?: boolean;
   onSuccess?: (data: TData, response: AxiosResponse<TData>) => void;
   onError?: (error: AppError) => void;
-};
+}
 
-export type UseApiResult<TData, TArgs extends unknown[]> = {
+export interface UseApiResult<TData, TArgs extends unknown[]> {
+  /** Response body returned by Axios. */
   data: TData | undefined;
+  /** Full successful Axios response, including headers and status. */
   response: AxiosResponse<TData> | undefined;
+  /** Normalized error that is safe for the UI to display. */
   error: AppError | undefined;
+  /** Original Axios error response, when the server returned one. */
+  errorResponse: AxiosResponse<unknown> | undefined;
   isLoading: boolean;
-  /** Resolves with the data, or `undefined` if the call failed or was cancelled. */
+  /** Run the request. Resolves with response data, or undefined on failure/cancellation. */
   execute: (...args: TArgs) => Promise<TData | undefined>;
+  /** Cancel an active request and clear the result and errors. */
   reset: () => void;
-};
+}
 
-export function useApi<TData, TArgs extends unknown[] = []>(
+export const useApi = <TData, TArgs extends unknown[] = []>(
   request: ApiRequest<TData, TArgs>,
   options: UseApiOptions<TData> = {},
-): UseApiResult<TData, TArgs> {
+): UseApiResult<TData, TArgs> => {
   const [response, setResponse] = useState<AxiosResponse<TData>>();
   const [error, setError] = useState<AppError>();
-  const [isLoading, setIsLoading] = useState(Boolean(options.immediate));
+  const [errorResponse, setErrorResponse] = useState<AxiosResponse<unknown>>();
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Refs keep `execute` stable even when callers pass inline functions.
+  // Refs keep execute stable while letting it use the latest request and callbacks.
   const requestRef = useRef(request);
   const optionsRef = useRef(options);
+  const controllerRef = useRef<AbortController>();
   requestRef.current = request;
   optionsRef.current = options;
-  const controllerRef = useRef<AbortController>();
 
-  const execute = useCallback(async (...args: TArgs) => {
+  const execute = useCallback(async (...args: TArgs): Promise<TData | undefined> => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
     setIsLoading(true);
     setError(undefined);
+    setErrorResponse(undefined);
 
     try {
-      const result = await requestRef.current(controller.signal, ...args);
+      const nextResponse = await requestRef.current(controller.signal, ...args);
       if (controller.signal.aborted) return undefined;
-      setResponse(result);
-      setIsLoading(false);
-      optionsRef.current.onSuccess?.(result.data, result);
-      return result.data;
+
+      setResponse(nextResponse);
+      optionsRef.current.onSuccess?.(nextResponse.data, nextResponse);
+      return nextResponse.data;
     } catch (caught) {
       if (isCancel(caught) || controller.signal.aborted) return undefined;
-      const appError = normalizeError(caught);
-      setError(appError);
-      setIsLoading(false);
-      optionsRef.current.onError?.(appError);
+
+      const nextError = normalizeError(caught);
+      setError(nextError);
+      if (isAxiosError(caught)) setErrorResponse(caught.response);
+      optionsRef.current.onError?.(nextError);
       return undefined;
+    } finally {
+      if (controllerRef.current === controller) {
+        controllerRef.current = undefined;
+        setIsLoading(false);
+      }
     }
   }, []);
 
   const reset = useCallback(() => {
     controllerRef.current?.abort();
+    controllerRef.current = undefined;
     setResponse(undefined);
     setError(undefined);
+    setErrorResponse(undefined);
     setIsLoading(false);
   }, []);
 
@@ -79,5 +93,13 @@ export function useApi<TData, TArgs extends unknown[] = []>(
     return () => controllerRef.current?.abort();
   }, [execute]);
 
-  return { data: response?.data, response, error, isLoading, execute, reset };
-}
+  return {
+    data: response?.data,
+    response,
+    error,
+    errorResponse,
+    isLoading,
+    execute,
+    reset,
+  };
+};

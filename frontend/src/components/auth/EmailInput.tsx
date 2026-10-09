@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
-export function EmailInput(props: Omit<ComponentProps<"input">, "type">) {
+export const EmailInput = (props: Omit<ComponentProps<"input">, "type">) => {
   return (
     <InputGroup className="h-11 bg-card">
       <InputGroupAddon className="pl-3.5">
@@ -19,4 +19,4 @@ export function EmailInput(props: Omit<ComponentProps<"input">, "type">) {
       />
     </InputGroup>
   );
-}
+};
