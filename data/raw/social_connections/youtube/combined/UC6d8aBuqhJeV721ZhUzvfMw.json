@@ -5,13 +5,23 @@
     "handle": "manjusha7241",
     "source": "BrandBridge AI social OAuth POC",
     "schema_version": "2.0",
-    "collected_at": "2026-10-06T16:54:39.476597+00:00"
+    "collected_at": "2026-10-09T21:36:58.532301+00:00"
   },
   "authorization": {
     "scopes": [
+      "https://www.googleapis.com/auth/youtube.force-ssl",
       "https://www.googleapis.com/auth/youtube.readonly",
       "https://www.googleapis.com/auth/yt-analytics.readonly"
     ],
+    "access_token": "aes256gcm:BcH4Ou-lhnAly6ib:hg1zJHLq48HEkrpN0oHFnofJ1OVhuRYsCVvENss_Tye9SzA3Ew15RTpSKAHERuR8msIId0YKNUt_NYyfPoen1tXLr0amYRAPY1shtRTOp-cu4z2JYqfQYiBPCwJGS2AXtiBd_WRsn3A-uUCF-aITB9m8fQreLNze7g4UCE3spNv-d4RDB54NuR5-ypcQL-e0VgfxLX2la11tv9WRIsVqp4MeNqUIV1tbZvYMx6y31j9K-S8VdQZnNTwJovH-6eFtoh4x1bzPs6md_vMqIUdPG6bKnDwYXbBaZezK2xKkGvNSxuN2PyYMLm7j0hOoqN8wu7H0BjIOv3ZpOsxW5akxDAucoGhte51MzpjsZcw=",
+    "refresh_token": "aes256gcm:J6_5EG4Wt84e2sUL:OiJfHddOqrvrhL4kCj6NnSeAbH6PP23W-0_jsYnU4Yz2T13X7jltx_QKpGvWIfK3ZOys0rSdk8LXZkgRIXaafm4uxidkKRYkC61IDdKJVYvxf6kjk33LqHA698m9ydvStZMR8rN9jMWgIqMx50sidmmtiPiMuBI=",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "expiry": "2026-10-09T22:36:52",
+    "expires_in": 3593,
+    "original_expires_in": null,
+    "token_received_at": "2026-10-09T21:36:58.532299+00:00",
+    "token_received_at_source": "COLLECTION_TIME_FALLBACK",
+    "token_expires_at": "2026-10-09T22:36:52+00:00",
     "has_refresh_token": true
   },
   "authorized_channel": {
@@ -57,6 +67,14 @@
         "https://en.wikipedia.org/wiki/Lifestyle_(sociology)"
       ]
     },
+    "topic_categories": [
+      {
+        "source_url": "https://en.wikipedia.org/wiki/Lifestyle_(sociology)",
+        "wikipedia_topic": "Lifestyle (sociology)",
+        "category_id": "lifestyle_sociology",
+        "mapping_source": "NORMALIZED_WIKIPEDIA_TITLE"
+      }
+    ],
     "localizations": {}
   },
   "youtube_data_api_v3": {
@@ -244,7 +262,8 @@
       "pages": 1,
       "truncated": false,
       "next_page_token": null,
-      "error": null
+      "error": null,
+      "latency_ms": 207.75
     },
     "videos": [
       {
@@ -333,6 +352,9 @@
             "title": "Girl photoshoot#8 months#beautiful idea#cutebaby#lovelybaby",
             "description": "Baby Girl PhotoShoot"
           }
+        },
+        "paidProductPlacementDetails": {
+          "hasPaidProductPlacement": false
         },
         "fileDetails": {
           "fileSize": "18932393"
@@ -431,6 +453,9 @@
             "title": "Happy Christmas 🎄⛄ Christmas wishes#Cute girl",
             "description": "sweet girl"
           }
+        },
+        "paidProductPlacementDetails": {
+          "hasPaidProductPlacement": false
         },
         "fileDetails": {
           "fileSize": "4032623"
@@ -535,6 +560,9 @@
               "description": "Baby Girl PhotoShoot"
             }
           },
+          "paidProductPlacementDetails": {
+            "hasPaidProductPlacement": false
+          },
           "fileDetails": {
             "fileSize": "18932393"
           },
@@ -633,6 +661,9 @@
               "description": "sweet girl"
             }
           },
+          "paidProductPlacementDetails": {
+            "hasPaidProductPlacement": false
+          },
           "fileDetails": {
             "fileSize": "4032623"
           },
@@ -652,7 +683,8 @@
         "processingDetails",
         "suggestions"
       ],
-      "errors": []
+      "errors": [],
+      "latency_ms": 263.85
     },
     "comments": {},
     "playlists": {
@@ -708,23 +740,28 @@
       "max_comment_threads_per_video": 0,
       "max_playlists": 20
     },
-    "collection_timestamp": "2026-10-06T16:54:36.175892+00:00"
+    "collection_timestamp": "2026-10-09T21:36:55.721293+00:00",
+    "channel_latency_ms": 1395.5,
+    "playlist_items_latency_ms": 207.75,
+    "videos_latency_ms": 263.85,
+    "comments_latency_ms": 0.0,
+    "playlists_latency_ms": 142.24
   },
   "youtube_analytics_api": {
     "status": "success",
     "api_version": "v2",
     "reports": {
       "date_range": {
-        "start_date": "2026-09-05",
-        "end_date": "2026-10-04",
+        "start_date": "2026-09-08",
+        "end_date": "2026-10-07",
         "days": 30
       },
       "channel_summary": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-05",
-          "endDate": "2026-10-04",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
         },
         "report": {
@@ -784,7 +821,7 @@
           "rows": [
             [
               7,
-              9,
+              8,
               1,
               1,
               0,
@@ -799,7 +836,7 @@
         "rows": [
           {
             "engagedViews": 7,
-            "views": 9,
+            "views": 8,
             "comments": 1,
             "likes": 1,
             "shares": 0,
@@ -810,14 +847,15 @@
             "subscribersLost": 0
           }
         ],
+        "latency_ms": 935.82,
         "error": null
       },
       "daily": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-05",
-          "endDate": "2026-10-04",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
           "dimensions": "day",
           "sort": "day"
@@ -882,45 +920,6 @@
             }
           ],
           "rows": [
-            [
-              "2026-09-05",
-              0,
-              1,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              "2026-09-06",
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
-            [
-              "2026-09-07",
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
             [
               "2026-09-08",
               0,
@@ -1258,49 +1257,62 @@
               0,
               0,
               0
+            ],
+            [
+              "2026-10-04",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-05",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-06",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              "2026-10-07",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
             ]
           ]
         },
         "rows": [
-          {
-            "day": "2026-09-05",
-            "engagedViews": 0,
-            "views": 1,
-            "comments": 0,
-            "likes": 0,
-            "shares": 0,
-            "estimatedMinutesWatched": 0,
-            "averageViewDuration": 0,
-            "averageViewPercentage": 0,
-            "subscribersGained": 0,
-            "subscribersLost": 0
-          },
-          {
-            "day": "2026-09-06",
-            "engagedViews": 0,
-            "views": 0,
-            "comments": 0,
-            "likes": 0,
-            "shares": 0,
-            "estimatedMinutesWatched": 0,
-            "averageViewDuration": 0,
-            "averageViewPercentage": 0,
-            "subscribersGained": 0,
-            "subscribersLost": 0
-          },
-          {
-            "day": "2026-09-07",
-            "engagedViews": 0,
-            "views": 0,
-            "comments": 0,
-            "likes": 0,
-            "shares": 0,
-            "estimatedMinutesWatched": 0,
-            "averageViewDuration": 0,
-            "averageViewPercentage": 0,
-            "subscribersGained": 0,
-            "subscribersLost": 0
-          },
           {
             "day": "2026-09-08",
             "engagedViews": 0,
@@ -1638,8 +1650,61 @@
             "averageViewPercentage": 0,
             "subscribersGained": 0,
             "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-04",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-05",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-06",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-07",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
           }
         ],
+        "latency_ms": 151.42,
         "error": null
       },
       "per_video": {
@@ -1649,12 +1714,13 @@
             "status": "success",
             "request": {
               "ids": "channel==MINE",
-              "startDate": "2026-09-05",
-              "endDate": "2026-10-04",
+              "startDate": "2026-09-08",
+              "endDate": "2026-10-07",
               "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
               "dimensions": "video",
+              "filters": "video==qZPAHTZs5MM,ILdwq6veUPY",
               "sort": "-views",
-              "maxResults": 200
+              "maxResults": 500
             },
             "report": {
               "kind": "youtubeAnalytics#resultTable",
@@ -1719,7 +1785,7 @@
                 [
                   "ILdwq6veUPY",
                   4,
-                  6,
+                  5,
                   0,
                   1,
                   0,
@@ -1748,7 +1814,7 @@
               {
                 "video": "ILdwq6veUPY",
                 "engagedViews": 4,
-                "views": 6,
+                "views": 5,
                 "comments": 0,
                 "likes": 1,
                 "shares": 0,
@@ -1772,18 +1838,19 @@
                 "subscribersLost": 0
               }
             ],
+            "latency_ms": 183.98,
             "error": null
           }
         ],
-        "video_count": null,
-        "fallback": true
+        "video_count": 2,
+        "fallback": false
       },
       "country": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-05",
-          "endDate": "2026-10-04",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
           "dimensions": "country",
           "sort": "-views",
@@ -1851,14 +1918,15 @@
           "rows": []
         },
         "rows": [],
+        "latency_ms": 190.84,
         "error": null
       },
       "demographics": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-05",
-          "endDate": "2026-10-04",
+          "startDate": "2026-09-08",
+          "endDate": "2026-10-07",
           "metrics": "viewerPercentage",
           "dimensions": "ageGroup,gender"
         },
@@ -1884,10 +1952,38 @@
           "rows": []
         },
         "rows": [],
+        "latency_ms": 125.57,
         "error": null
       }
-    },
-    "note": "Backward-compatible call. Because this function can be called without video IDs by the existing OAuth callback, the per-video report falls back to the channel's top videos. Use collect_youtube_analytics_for_videos() when exact collected-video filtering is required."
+    }
+  },
+  "youtube_transcripts": {
+    "status": "success",
+    "top_n": 2,
+    "selection_method": "view_count_desc",
+    "videos": [
+      {
+        "rank": 1,
+        "video_id": "ILdwq6veUPY",
+        "title": "Happy Christmas 🎄⛄ Christmas wishes#Cute girl",
+        "view_count": 20,
+        "language": null,
+        "track_kind": null,
+        "status": "no_caption_track",
+        "transcript": null
+      },
+      {
+        "rank": 2,
+        "video_id": "qZPAHTZs5MM",
+        "title": "Girl photoshoot#8 months#beautiful idea#cutebaby#lovelybaby",
+        "view_count": 9,
+        "language": null,
+        "track_kind": null,
+        "status": "no_caption_track",
+        "transcript": null
+      }
+    ],
+    "latency_ms": 1049.37
   },
   "normalized": {
     "schema": {
@@ -1939,6 +2035,14 @@
           "https://en.wikipedia.org/wiki/Lifestyle_(sociology)"
         ]
       },
+      "topic_categories": [
+        {
+          "source_url": "https://en.wikipedia.org/wiki/Lifestyle_(sociology)",
+          "wikipedia_topic": "Lifestyle (sociology)",
+          "category_id": "lifestyle_sociology",
+          "mapping_source": "NORMALIZED_WIKIPEDIA_TITLE"
+        }
+      ],
       "localizations": {}
     },
     "videos": [
@@ -1952,12 +2056,27 @@
         "category_id": "1",
         "tags": [],
         "hashtags": [],
+        "topic_categories": [
+          {
+            "source_url": "https://en.wikipedia.org/wiki/Hobby",
+            "wikipedia_topic": "Hobby",
+            "category_id": "hobbies",
+            "mapping_source": "BRANDBRIDGE_TOPIC_MAP"
+          },
+          {
+            "source_url": "https://en.wikipedia.org/wiki/Lifestyle_(sociology)",
+            "wikipedia_topic": "Lifestyle (sociology)",
+            "category_id": "lifestyle_sociology",
+            "mapping_source": "NORMALIZED_WIKIPEDIA_TITLE"
+          }
+        ],
         "default_language": "en",
         "default_audio_language": null,
         "duration_iso8601": "PT1M33S",
         "duration_seconds": 93,
         "definition": "hd",
         "caption_available": "false",
+        "has_paid_product_placement": false,
         "licensed_content": false,
         "projection": "rectangular",
         "statistics": {
@@ -1991,7 +2110,10 @@
           "analytics_likes": 0.0,
           "analytics_comments": 1.0,
           "analytics_shares": 0.0
-        }
+        },
+        "transcript": null,
+        "transcript_status": "no_caption_track",
+        "transcript_language": null
       },
       {
         "id": "ILdwq6veUPY",
@@ -2003,12 +2125,21 @@
         "category_id": "22",
         "tags": [],
         "hashtags": [],
+        "topic_categories": [
+          {
+            "source_url": "https://en.wikipedia.org/wiki/Lifestyle_(sociology)",
+            "wikipedia_topic": "Lifestyle (sociology)",
+            "category_id": "lifestyle_sociology",
+            "mapping_source": "NORMALIZED_WIKIPEDIA_TITLE"
+          }
+        ],
         "default_language": "en",
         "default_audio_language": null,
         "duration_iso8601": "PT10S",
         "duration_seconds": 10,
         "definition": "hd",
         "caption_available": "false",
+        "has_paid_product_placement": false,
         "licensed_content": false,
         "projection": "rectangular",
         "statistics": {
@@ -2021,7 +2152,7 @@
         "analytics": {
           "video": "ILdwq6veUPY",
           "engagedViews": 4,
-          "views": 6,
+          "views": 5,
           "comments": 0,
           "likes": 1,
           "shares": 0,
@@ -2035,22 +2166,25 @@
           "short_form_heuristic": true,
           "long_form_heuristic": false,
           "engagement_rate_by_views": 0.1,
-          "analytics_engagement_rate_by_views": 0.16666666666666666,
+          "analytics_engagement_rate_by_views": 0.2,
           "views_to_likes_ratio": 10.0,
           "views_to_comments_ratio": 0.0,
-          "analytics_views": 6.0,
+          "analytics_views": 5.0,
           "analytics_likes": 1.0,
           "analytics_comments": 0.0,
           "analytics_shares": 0.0
-        }
+        },
+        "transcript": null,
+        "transcript_status": "no_caption_track",
+        "transcript_language": null
       }
     ],
     "channel_analytics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-05",
-        "endDate": "2026-10-04",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
       },
       "report": {
@@ -2110,7 +2244,7 @@
         "rows": [
           [
             7,
-            9,
+            8,
             1,
             1,
             0,
@@ -2125,7 +2259,7 @@
       "rows": [
         {
           "engagedViews": 7,
-          "views": 9,
+          "views": 8,
           "comments": 1,
           "likes": 1,
           "shares": 0,
@@ -2136,14 +2270,15 @@
           "subscribersLost": 0
         }
       ],
+      "latency_ms": 935.82,
       "error": null
     },
     "daily_analytics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-05",
-        "endDate": "2026-10-04",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
         "dimensions": "day",
         "sort": "day"
@@ -2208,45 +2343,6 @@
           }
         ],
         "rows": [
-          [
-            "2026-09-05",
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            "2026-09-06",
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          [
-            "2026-09-07",
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           [
             "2026-09-08",
             0,
@@ -2584,49 +2680,62 @@
             0,
             0,
             0
+          ],
+          [
+            "2026-10-04",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-05",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-06",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "2026-10-07",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
           ]
         ]
       },
       "rows": [
-        {
-          "day": "2026-09-05",
-          "engagedViews": 0,
-          "views": 1,
-          "comments": 0,
-          "likes": 0,
-          "shares": 0,
-          "estimatedMinutesWatched": 0,
-          "averageViewDuration": 0,
-          "averageViewPercentage": 0,
-          "subscribersGained": 0,
-          "subscribersLost": 0
-        },
-        {
-          "day": "2026-09-06",
-          "engagedViews": 0,
-          "views": 0,
-          "comments": 0,
-          "likes": 0,
-          "shares": 0,
-          "estimatedMinutesWatched": 0,
-          "averageViewDuration": 0,
-          "averageViewPercentage": 0,
-          "subscribersGained": 0,
-          "subscribersLost": 0
-        },
-        {
-          "day": "2026-09-07",
-          "engagedViews": 0,
-          "views": 0,
-          "comments": 0,
-          "likes": 0,
-          "shares": 0,
-          "estimatedMinutesWatched": 0,
-          "averageViewDuration": 0,
-          "averageViewPercentage": 0,
-          "subscribersGained": 0,
-          "subscribersLost": 0
-        },
         {
           "day": "2026-09-08",
           "engagedViews": 0,
@@ -2964,16 +3073,69 @@
           "averageViewPercentage": 0,
           "subscribersGained": 0,
           "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-04",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-05",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-06",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-07",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
         }
       ],
+      "latency_ms": 151.42,
       "error": null
     },
     "country_analytics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-05",
-        "endDate": "2026-10-04",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
         "dimensions": "country",
         "sort": "-views",
@@ -3041,14 +3203,15 @@
         "rows": []
       },
       "rows": [],
+      "latency_ms": 190.84,
       "error": null
     },
     "demographics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-05",
-        "endDate": "2026-10-04",
+        "startDate": "2026-09-08",
+        "endDate": "2026-10-07",
         "metrics": "viewerPercentage",
         "dimensions": "ageGroup,gender"
       },
@@ -3074,8 +3237,10 @@
         "rows": []
       },
       "rows": [],
+      "latency_ms": 125.57,
       "error": null
     },
+    "audience_summary": {},
     "derived_creator_metrics": {
       "subscriber_count": 2,
       "video_count_collected": 2,
@@ -3107,11 +3272,11 @@
           "count": 1
         }
       ],
-      "analytics_average_views": 4.5,
+      "analytics_average_views": 4.0,
       "analytics_average_likes": 0.5,
       "analytics_average_comments": 0.5,
       "analytics_average_shares": 0.0,
-      "analytics_engagement_rate": 0.2222222222222222
+      "analytics_engagement_rate": 0.25
     },
     "provenance": {
       "channel_metadata": "AUTHORIZED_API",
@@ -3216,6 +3381,9 @@
                 "description": "Baby Girl PhotoShoot"
               }
             },
+            "paidProductPlacementDetails": {
+              "hasPaidProductPlacement": false
+            },
             "fileDetails": {
               "fileSize": "18932393"
             },
@@ -3314,6 +3482,9 @@
                 "description": "sweet girl"
               }
             },
+            "paidProductPlacementDetails": {
+              "hasPaidProductPlacement": false
+            },
             "fileDetails": {
               "fileSize": "4032623"
             },
@@ -3333,9 +3504,10 @@
           "processingDetails",
           "suggestions"
         ],
-        "errors": []
+        "errors": [],
+        "latency_ms": 263.85
       },
-      "collection_timestamp": "2026-10-06T16:54:36.175892+00:00"
+      "collection_timestamp": "2026-10-09T21:36:55.721293+00:00"
     }
   }
 }

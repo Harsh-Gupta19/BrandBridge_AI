@@ -1,7 +1,11 @@
+
+
+
 from __future__ import annotations
 
 import json
 import re
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -20,6 +24,7 @@ from .config import (
     INSTAGRAM_RAW_DIR,
 )
 from .state import create_state
+from .token_crypto import encrypt_token
 
 # =============================================================================
 # Constants
@@ -28,11 +33,11 @@ from .state import create_state
 REQUEST_TIMEOUT_SECONDS = 60
 
 # Number of media objects requested per page.
-DEFAULT_MEDIA_PAGE_LIMIT = 100
+DEFAULT_MEDIA_PAGE_LIMIT = 30
 
 # Maximum number of media pages to follow during one collection.
 # Set to None for unlimited pagination.
-DEFAULT_MAX_MEDIA_PAGES: int | None = None
+DEFAULT_MAX_MEDIA_PAGES: int | None = 1
 
 # Account-level Insights lookback window.
 DEFAULT_ACCOUNT_INSIGHTS_DAYS = 30
@@ -306,8 +311,10 @@ def calculate_engagement_rate(
     """
     Calculate simple follower-based engagement rate.
 
-    Formula:
-        (likes + comments) / followers * 100
+    Formula (fraction, not percentage):
+        (likes + comments) / followers
+
+    Example: 4.7% is returned as 0.047, suitable for NUMERIC(6,4).
 
     This is a BrandBridge-derived metric.
     """
@@ -321,7 +328,7 @@ def calculate_engagement_rate(
     likes_value = likes_value or 0.0
     comments_value = comments_value or 0.0
 
-    return ((likes_value + comments_value) / followers_value) * 100.0
+    return (likes_value + comments_value) / followers_value
 
 
 def calculate_media_derived_metrics(
@@ -468,11 +475,21 @@ def calculate_media_derived_metrics(
     total_likes = sum(likes_values) if likes_values else 0.0
     total_comments = sum(comments_values) if comments_values else 0.0
 
-    engagement_rate = None
-
+    # Average per-media engagement rate, expressed as a fraction. Summing
+    # engagement across multiple posts and dividing by followers can produce
+    # values greater than 1, which is not a per-post engagement rate.
+    per_media_engagement_rates: list[float] = []
     if followers_count and followers_count > 0:
-        if likes_values or comments_values:
-            engagement_rate = ((total_likes + total_comments) / followers_count) * 100.0
+        for item in media:
+            likes = safe_float(item.get("like_count")) or 0.0
+            comments = safe_float(item.get("comments_count")) or 0.0
+            if item.get("like_count") is not None or item.get("comments_count") is not None:
+                per_media_engagement_rates.append((likes + comments) / followers_count)
+
+    engagement_rate = (
+        sum(per_media_engagement_rates) / len(per_media_engagement_rates)
+        if per_media_engagement_rates else None
+    )
 
     top_hashtags = sorted(
         hashtag_frequency.items(),
@@ -678,11 +695,13 @@ def _graph_get(
     request_params = dict(params or {})
     request_params["access_token"] = access_token.strip()
 
+    request_started = time.perf_counter()
     response = requests.get(
         url,
         params=request_params,
         timeout=REQUEST_TIMEOUT_SECONDS,
     )
+    request_latency_ms = round((time.perf_counter() - request_started) * 1000, 2)
 
     try:
         payload = response.json()
@@ -702,6 +721,7 @@ def _graph_get(
     if not isinstance(payload, dict):
         raise RuntimeError(f"Instagram Graph API returned unexpected response for {path}")
 
+    payload.setdefault("_brandbridge_latency_ms", request_latency_ms)
     return payload
 
 
@@ -755,6 +775,7 @@ def get_profile(access_token: str) -> dict:
             "username",
             "name",
             "account_type",
+            "biography",
             "profile_picture_url",
             "followers_count",
             "follows_count",
@@ -1109,6 +1130,10 @@ def get_media_insights(
         "available_metrics": available_metrics,
         "unavailable_metrics": unavailable_metrics,
         "api_version": get_api_version_string(),
+        "latency_ms": round(sum(
+            safe_float(raw.get("_brandbridge_latency_ms")) or 0.0
+            for raw in raw_metrics.values() if isinstance(raw, dict)
+        ), 2),
     }
 
 
@@ -1201,7 +1226,9 @@ def get_account_insights(
     available_metrics: list[str] = []
     unavailable_metrics: list[dict] = []
 
+    metric_latency_ms: dict[str, float] = {}
     for metric in metrics:
+        metric_started = time.perf_counter()
         # Demographic metrics need different handling and may require
         # additional timeframe/breakdown parameters.
         is_demographic = metric in {
@@ -1222,6 +1249,9 @@ def get_account_insights(
             #
             params["period"] = "lifetime"
             params["timeframe"] = "last_30_days"
+            params["metric_type"] = "total_value"
+            if metric == "follower_demographics":
+                params["breakdown"] = "age,gender,country,city"
 
         elif metric == "follower_count":
             params["period"] = "lifetime"
@@ -1237,6 +1267,7 @@ def get_account_insights(
             params=params,
         )
 
+        metric_latency_ms[metric] = round((time.perf_counter() - metric_started) * 1000, 2)
         if error:
             unavailable_metrics.append(
                 {
@@ -1296,6 +1327,7 @@ def get_account_insights(
                 }
             )
 
+    follower_demographics_raw = raw_metrics.get("follower_demographics", {})
     return {
         "instagram_user_id": clean_user_id,
         "api_version": get_api_version_string(),
@@ -1308,6 +1340,23 @@ def get_account_insights(
         },
         "metrics": normalized_metrics,
         "raw": raw_metrics,
+        "follower_demographics": {
+            "raw": follower_demographics_raw,
+            "total_value": (
+                follower_demographics_raw.get("total_value")
+                if isinstance(follower_demographics_raw, dict) else None
+            ),
+            "breakdowns": (
+                (follower_demographics_raw.get("total_value") or {}).get("breakdowns", [])
+                if isinstance(follower_demographics_raw, dict)
+                and isinstance(follower_demographics_raw.get("total_value"), dict)
+                else []
+            ),
+        },
+        "latency_ms": {
+            "total_account_insights_latency_ms": round(sum(metric_latency_ms.values()), 2),
+            "per_metric": metric_latency_ms,
+        },
         "available_metrics": available_metrics,
         "unavailable_metrics": unavailable_metrics,
     }
@@ -1440,7 +1489,9 @@ def collect_instagram_data(
     # 1. Profile
     # -------------------------------------------------------------------------
 
+    block_started = time.perf_counter()
     profile = get_profile(access_token)
+    profile_latency_ms = round((time.perf_counter() - block_started) * 1000, 2)
 
     instagram_user_id = profile.get("id")
 
@@ -1454,11 +1505,13 @@ def collect_instagram_data(
     # 2. Paginated media
     # -------------------------------------------------------------------------
 
+    block_started = time.perf_counter()
     media_result = get_media(
         access_token,
         limit=media_limit,
         max_pages=max_media_pages,
     )
+    media_pagination_latency_ms = round((time.perf_counter() - block_started) * 1000, 2)
 
     raw_media = media_result.get("data") or []
 
@@ -1469,8 +1522,11 @@ def collect_instagram_data(
     normalized_media: list[dict] = []
 
     media_insights_errors: list[dict] = []
+    media_normalization_started = time.perf_counter()
+    media_latency_by_id: dict[str, float] = {}
 
     for index, raw_item in enumerate(raw_media):
+        item_started = time.perf_counter()
         should_collect_insights = collect_insights
 
         if max_media_insights is not None and index >= max_media_insights:
@@ -1484,6 +1540,8 @@ def collect_instagram_data(
                 collect_insights=should_collect_insights,
             )
 
+            normalized_item["latency_ms"] = round((time.perf_counter() - item_started) * 1000, 2)
+            media_latency_by_id[str(raw_item.get("id") or index)] = normalized_item["latency_ms"]
             normalized_media.append(normalized_item)
 
         except Exception as exc:
@@ -1508,6 +1566,8 @@ def collect_instagram_data(
                 )
 
                 fallback_item["collection_error"] = str(exc)
+                fallback_item["latency_ms"] = round((time.perf_counter() - item_started) * 1000, 2)
+                media_latency_by_id[str(raw_item.get("id") or index)] = fallback_item["latency_ms"]
 
                 normalized_media.append(fallback_item)
 
@@ -1515,9 +1575,12 @@ def collect_instagram_data(
                 pass
 
     # -------------------------------------------------------------------------
+    media_normalization_latency_ms = round((time.perf_counter() - media_normalization_started) * 1000, 2)
+
     # 4. Account-level Insights
     # -------------------------------------------------------------------------
 
+    account_insights_started = time.perf_counter()
     account_insights = {
         "instagram_user_id": instagram_user_id,
         "api_version": get_api_version_string(),
@@ -1549,6 +1612,8 @@ def collect_instagram_data(
                 ],
                 "period": {},
             }
+
+    account_insights_latency_ms = round((time.perf_counter() - account_insights_started) * 1000, 2)
 
     # -------------------------------------------------------------------------
     # 5. Creator-level derived metrics
@@ -1585,7 +1650,7 @@ def collect_instagram_data(
         handle_match = normalized_submitted_handle.lower() == str(profile_username).lower()
 
     # -------------------------------------------------------------------------
-    # 7. Final normalized structure
+    # 8. Final normalized structure
     # -------------------------------------------------------------------------
 
     collection_finished_at = utc_now_iso()
@@ -1605,6 +1670,17 @@ def collect_instagram_data(
         "collection": {
             "started_at": collection_started_at,
             "finished_at": collection_finished_at,
+            "latency_ms": {
+                "profile_latency_ms": profile_latency_ms,
+                "media_pagination_latency_ms": media_pagination_latency_ms,
+                "media_normalization_latency_ms": media_normalization_latency_ms,
+                "account_insights_latency_ms": account_insights_latency_ms,
+                "media_by_id": media_latency_by_id,
+                "total_collection_latency_ms": round(
+                    (datetime.fromisoformat(collection_finished_at) -
+                     datetime.fromisoformat(collection_started_at)).total_seconds() * 1000, 2
+                ),
+            },
             "insights_enabled": collect_insights,
             "media_pages_fetched": media_result.get("pages_fetched"),
             "media_collected": len(normalized_media),
@@ -1616,6 +1692,7 @@ def collect_instagram_data(
             "username": profile.get("username"),
             "name": profile.get("name"),
             "account_type": profile.get("account_type"),
+            "biography": profile.get("biography"),
             "profile_picture_url": profile.get("profile_picture_url"),
             "followers_count": profile.get("followers_count"),
             "following_count": profile.get("follows_count"),
@@ -1644,6 +1721,26 @@ def collect_instagram_data(
         "collection_note": (
             "BrandBridge Instagram collection using Instagram Login / Business Login."
         ),
+    }
+
+
+
+def transcribe_top_instagram_media(
+    access_token: str,
+    media: list[dict],
+    limit: int = 10,
+) -> dict:
+    """
+    Backward-compatible no-op for older worker imports.
+
+    Transcript collection is intentionally disabled. This function does not
+    download media, load Whisper, or generate transcripts.
+    """
+    return {
+        "status": "disabled",
+        "reason": "Instagram media transcription is disabled in BrandBridge.",
+        "top_n": 0,
+        "media": [],
     }
 
 
@@ -1687,6 +1784,27 @@ def save_instagram_combined(
             "login_type": "instagram_login",
             "business_login": True,
             "short_lived_token_received": bool(token_exchange.get("access_token")),
+            "permissions": (
+                token_exchange.get("permissions")
+                or long_lived_exchange.get("permissions")
+                or []
+            ),
+            "token_received_at": (
+                token_exchange.get("token_received_at")
+                or token_exchange.get("received_at")
+                or utc_now_iso()
+            ),
+            "access_token": encrypt_token(
+                long_lived_exchange.get("access_token")
+                or token_exchange.get("access_token")
+            ),
+            "refresh_token": None,
+            "refresh_method": "instagram long-lived token refresh endpoint",
+            "token_type": (
+                long_lived_exchange.get("token_type")
+                or token_exchange.get("token_type")
+            ),
+            "expires_in": long_lived_exchange.get("expires_in"),
             "long_lived_exchange": {
                 key: value
                 for key, value in (long_lived_exchange or {}).items()

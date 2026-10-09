@@ -1,3 +1,6 @@
+
+
+
 """
 BrandBridge AI - YouTube integration collector
 
@@ -40,9 +43,11 @@ Important:
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import statistics
+import time
 from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
@@ -54,7 +59,10 @@ import requests
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
+from googleapiclient.http import MediaIoBaseDownload
 from googleapiclient.errors import HttpError
+
+from .token_crypto import encrypt_token
 
 from .config import (
     YOUTUBE_API_KEY,
@@ -93,7 +101,8 @@ CHANNEL_RESTRICTED_PARTS = "auditDetails,contentOwnerDetails"
 
 VIDEO_PUBLIC_PARTS = (
     "id,snippet,contentDetails,statistics,status,topicDetails,"
-    "recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails"
+    "recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails,"
+    "paidProductPlacementDetails"
 )
 VIDEO_RESTRICTED_PARTS = "fileDetails,processingDetails,suggestions"
 
@@ -258,6 +267,92 @@ def _extract_hashtags(text: str | None) -> list[str]:
     return result
 
 
+def _map_topic_url_to_app_category(topic_url: str) -> dict[str, str]:
+    """Map a YouTube Wikipedia topic URL to a stable BrandBridge category.
+
+    The original URL is always retained so the mapping remains auditable.
+    Unknown topics are normalized from their Wikipedia page title rather than
+    being silently discarded or incorrectly assigned to a known category.
+    """
+    from urllib.parse import unquote, urlparse
+
+    parsed = urlparse(topic_url or "")
+    page_title = unquote(parsed.path.rsplit("/", 1)[-1]).replace("_", " ").strip()
+    title_key = re.sub(r"[^a-z0-9]+", " ", page_title.lower()).strip()
+
+    aliases = {
+        "food": "food_beverage",
+        "cooking": "food_beverage",
+        "drink": "food_beverage",
+        "beverage": "food_beverage",
+        "fashion": "fashion_beauty",
+        "beauty": "fashion_beauty",
+        "music": "music",
+        "sport": "sports",
+        "sports": "sports",
+        "video game culture": "gaming",
+        "video games": "gaming",
+        "gaming": "gaming",
+        "technology": "technology",
+        "computer": "technology",
+        "software": "technology",
+        "science": "science_education",
+        "education": "science_education",
+        "knowledge": "science_education",
+        "travel": "travel",
+        "tourism": "travel",
+        "film": "film_animation",
+        "animation": "film_animation",
+        "television program": "film_animation",
+        "entertainment": "entertainment",
+        "performing arts": "entertainment",
+        "comedy": "comedy",
+        "politics": "news_politics",
+        "news": "news_politics",
+        "business": "business_finance",
+        "economics": "business_finance",
+        "vehicle": "autos_vehicles",
+        "vehicles": "autos_vehicles",
+        "automobile": "autos_vehicles",
+        "lifestyle": "lifestyle",
+        "health": "health_fitness",
+        "physical fitness": "health_fitness",
+        "fitness": "health_fitness",
+        "animal": "pets_animals",
+        "animals": "pets_animals",
+        "pet": "pets_animals",
+        "pets": "pets_animals",
+        "society": "people_blogs",
+        "religion": "religion",
+        "hobby": "hobbies",
+        "hobbies": "hobbies",
+    }
+    category_id = aliases.get(title_key)
+    if category_id is None:
+        category_id = re.sub(r"[^a-z0-9]+", "_", title_key).strip("_") or "unknown"
+
+    return {
+        "source_url": topic_url,
+        "wikipedia_topic": page_title or None,
+        "category_id": category_id,
+        "mapping_source": "BRANDBRIDGE_TOPIC_MAP" if title_key in aliases else "NORMALIZED_WIKIPEDIA_TITLE",
+    }
+
+
+def _normalize_topic_categories(topic_urls: Any) -> list[dict[str, str]]:
+    """Normalize topicDetails.topicCategories while preserving original URLs."""
+    if not isinstance(topic_urls, list):
+        return []
+    result = []
+    seen = set()
+    for url in topic_urls:
+        if not isinstance(url, str) or not url.strip() or url in seen:
+            continue
+        seen.add(url)
+        result.append(_map_topic_url_to_app_category(url))
+    return result
+
+
 def _merge_dicts(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
     result = dict(base)
     for key, value in extra.items():
@@ -279,16 +374,24 @@ def _api_error_message(exc: Exception) -> str:
 
 
 def _safe_api_call(label: str, call: Any) -> dict[str, Any]:
-    """Execute a Google API request without allowing optional fields to abort collection."""
+    """Execute an optional Google API request and record its latency in milliseconds."""
+    started = time.perf_counter()
     try:
         response = call.execute()
-        return {"available": True, "label": label, "value": response, "error": None}
+        return {
+            "available": True,
+            "label": label,
+            "value": response,
+            "error": None,
+            "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+        }
     except Exception as exc:
         return {
             "available": False,
             "label": label,
             "value": None,
             "error": _api_error_message(exc),
+            "latency_ms": round((time.perf_counter() - started) * 1000, 2),
         }
 
 
@@ -431,7 +534,28 @@ def youtube_credentials_from_callback(*, code: str, state: str) -> Credentials:
         "access_token_response", validate_granted_scopes
     )
     flow.fetch_token(code=code)
-    return flow.credentials
+
+    # Preserve token-response timing metadata for the JSON authorization block.
+    token_received_at = datetime.now(UTC)
+    token_payload = getattr(flow, "token", {}) or {}
+    raw_expires_in = token_payload.get("expires_in")
+    credentials = flow.credentials
+    # OAuth libraries do not expose the token payload identically in every version.
+    # If expires_in is absent, derive the original lifetime from credentials.expiry.
+    if raw_expires_in is not None:
+        expires_in = max(0, _safe_int(raw_expires_in, 0))
+    elif credentials.expiry is not None:
+        expiry_dt = credentials.expiry
+        if expiry_dt.tzinfo is None:
+            expiry_dt = expiry_dt.replace(tzinfo=UTC)
+        else:
+            expiry_dt = expiry_dt.astimezone(UTC)
+        expires_in = max(0, int((expiry_dt - token_received_at).total_seconds()))
+    else:
+        expires_in = None
+    credentials._brandbridge_token_received_at = token_received_at.isoformat()
+    credentials._brandbridge_expires_in = expires_in
+    return credentials
 
 
 # ---------------------------------------------------------------------------
@@ -505,6 +629,9 @@ def verify_authorized_channel(credentials: Credentials) -> dict:
         "status": item.get("status", {}),
         "branding": item.get("brandingSettings", {}),
         "topic_details": item.get("topicDetails", {}),
+        "topic_categories": _normalize_topic_categories(
+            (item.get("topicDetails") or {}).get("topicCategories", [])
+        ),
         "localizations": item.get("localizations", {}),
     }
 
@@ -685,13 +812,17 @@ def _get_comment_threads(
 
 def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
     youtube = build("youtube", "v3", credentials=credentials)
+    block_latencies: dict[str, float] = {}
 
+    started = time.perf_counter()
     channel = _get_channel_resource(youtube, channel_id)
+    block_latencies["channel_latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
     uploads_playlist_id = _get_uploads_playlist_id(channel)
 
     max_videos = _setting_int("YOUTUBE_MAX_VIDEOS", DEFAULT_MAX_VIDEOS)
     max_comments = _setting_int("YOUTUBE_MAX_COMMENT_THREADS", DEFAULT_MAX_COMMENT_THREADS)
 
+    started = time.perf_counter()
     if uploads_playlist_id:
         playlist_items = _get_playlist_items(
             youtube,
@@ -706,6 +837,8 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
             "truncated": False,
             "error": "Uploads playlist ID unavailable.",
         }
+    block_latencies["playlist_items_latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    playlist_items["latency_ms"] = block_latencies["playlist_items_latency_ms"]
 
     video_ids = [
         item.get("contentDetails", {}).get("videoId")
@@ -713,10 +846,14 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
         if item.get("contentDetails", {}).get("videoId")
     ]
 
+    started = time.perf_counter()
     video_details = _get_video_details(youtube, video_ids)
+    block_latencies["videos_latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    video_details["latency_ms"] = block_latencies["videos_latency_ms"]
     videos = video_details.get("items", [])
 
     comments: dict[str, Any] = {}
+    started = time.perf_counter()
     if max_comments > 0:
         for video_id in video_ids:
             comments[video_id] = _get_comment_threads(
@@ -724,10 +861,12 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
                 video_id,
                 max_comments,
             )
+    block_latencies["comments_latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
 
     # Optional public playlists. This is useful for content organization but not
     # required for matching, so failures are recorded rather than fatal.
     max_playlists = _setting_int("YOUTUBE_MAX_PLAYLISTS", DEFAULT_MAX_PLAYLISTS)
+    started = time.perf_counter()
     playlists_result = _safe_api_call(
         "playlists",
         youtube.playlists().list(
@@ -736,6 +875,8 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
             maxResults=min(max_playlists, DATA_API_PAGE_SIZE),
         ),
     )
+    block_latencies["playlists_latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    playlists_result["latency_ms"] = block_latencies["playlists_latency_ms"]
 
     return {
         "status": "success",
@@ -758,6 +899,7 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
             "max_playlists": max_playlists,
         },
         "collection_timestamp": _utc_now(),
+        **block_latencies,
     }
 
 
@@ -820,6 +962,7 @@ def _analytics_query(
             "request": params,
             "report": report,
             "rows": _rows_to_records(report),
+            "latency_ms": result.get("latency_ms"),
             "error": None,
         }
 
@@ -828,6 +971,7 @@ def _analytics_query(
         "request": params,
         "report": None,
         "rows": [],
+        "latency_ms": result.get("latency_ms"),
         "error": result["error"],
     }
 
@@ -1034,6 +1178,9 @@ def _derive_video(video: dict[str, Any], analytics_row: dict[str, Any] | None) -
         "category_id": snippet.get("categoryId"),
         "tags": snippet.get("tags", []),
         "hashtags": hashtags,
+        "topic_categories": _normalize_topic_categories(
+            (video.get("topicDetails") or {}).get("topicCategories", [])
+        ),
         "default_language": snippet.get("defaultLanguage"),
         "default_audio_language": snippet.get("defaultAudioLanguage"),
         "duration_iso8601": content.get("duration"),
@@ -1164,18 +1311,200 @@ def _derive_creator_metrics(
     }
 
 
+
+def _vtt_to_plain_text(vtt_text: str) -> str:
+    """Convert a downloaded WebVTT caption file to plain transcript text."""
+    lines: list[str] = []
+    for line in vtt_text.splitlines():
+        line = line.strip()
+        if not line or line == "WEBVTT" or "-->" in line:
+            continue
+        if line.isdigit():
+            continue
+        lines.append(line)
+    return " ".join(lines)
+
+
+def collect_youtube_transcripts(
+    credentials: Credentials,
+    videos: list[dict[str, Any]],
+    limit: int = 10,
+) -> dict[str, Any]:
+    """
+    Collect captions/transcripts for the creator's top videos by public view count.
+
+    YouTube caption listing/downloading requires the youtube.force-ssl scope (or
+    a partner scope). Videos without an available caption track are recorded as
+    no_caption_track rather than failing the complete social collection.
+    """
+    youtube = build("youtube", "v3", credentials=credentials)
+
+    ranked_videos = sorted(
+        [video for video in videos if video.get("id")],
+        key=lambda video: _safe_int(
+            (video.get("statistics") or {}).get("viewCount"),
+            0,
+        ),
+        reverse=True,
+    )[: max(0, limit)]
+
+    results: list[dict[str, Any]] = []
+    transcript_started = time.perf_counter()
+
+    for rank, video in enumerate(ranked_videos, start=1):
+        video_id = video.get("id")
+        title = (video.get("snippet") or {}).get("title") or ""
+        view_count = _safe_int(
+            (video.get("statistics") or {}).get("viewCount"),
+            0,
+        )
+
+        item: dict[str, Any] = {
+            "rank": rank,
+            "video_id": video_id,
+            "title": title,
+            "view_count": view_count,
+            "language": None,
+            "track_kind": None,
+            "status": None,
+            "transcript": None,
+        }
+
+        try:
+            caption_response = (
+                youtube.captions()
+                .list(part="id,snippet", videoId=video_id)
+                .execute()
+            )
+            tracks = [
+                track
+                for track in (caption_response.get("items") or [])
+                if not (track.get("snippet") or {}).get("isDraft")
+            ]
+
+            if not tracks:
+                item["status"] = "no_caption_track"
+                results.append(item)
+                continue
+
+            selected = next(
+                (
+                    track for track in tracks
+                    if (track.get("snippet") or {}).get("language") == "en"
+                ),
+                tracks[0],
+            )
+
+            snippet = selected.get("snippet") or {}
+            item["language"] = snippet.get("language")
+            item["track_kind"] = snippet.get("trackKind")
+
+            request = youtube.captions().download(
+                id=selected.get("id"),
+                tfmt="vtt",
+            )
+            buffer = io.BytesIO()
+            downloader = MediaIoBaseDownload(buffer, request)
+            done = False
+            while not done:
+                _, done = downloader.next_chunk()
+
+            item["transcript"] = _vtt_to_plain_text(
+                buffer.getvalue().decode("utf-8", errors="replace")
+            )
+            item["status"] = "success"
+
+        except Exception as exc:
+            item["status"] = "error"
+            item["error"] = _api_error_message(exc)
+
+        results.append(item)
+
+    return {
+        "status": "success",
+        "top_n": len(ranked_videos),
+        "selection_method": "view_count_desc",
+        "videos": results,
+        "latency_ms": round((time.perf_counter() - transcript_started) * 1000, 2),
+    }
+
+
+def _analytics_rows(report: Any) -> list[dict[str, Any]]:
+    """Return actual Analytics rows, preserving an empty list when unavailable."""
+    if not isinstance(report, dict):
+        return []
+    rows = report.get("rows")
+    return rows if isinstance(rows, list) else []
+
+
+def _audience_summary(demographics: Any, countries: Any) -> dict[str, Any]:
+    """Derive compact audience indicators only from returned Analytics rows."""
+    demographic_rows = _analytics_rows(demographics)
+    country_rows = _analytics_rows(countries)
+    result: dict[str, Any] = {}
+
+    age_shares: dict[str, float] = {}
+    gender_shares: dict[str, float] = {}
+    for row in demographic_rows:
+        if not isinstance(row, dict):
+            continue
+        age = row.get("ageGroup")
+        gender = row.get("gender")
+        share = _safe_float(row.get("viewerPercentage"), -1.0)
+        if share < 0:
+            continue
+        if age:
+            age_shares[str(age)] = age_shares.get(str(age), 0.0) + share
+        if gender:
+            gender_shares[str(gender).lower()] = gender_shares.get(str(gender).lower(), 0.0) + share
+
+    # YouTube viewerPercentage is generally reported per age/gender combination.
+    # Aggregate gender rows by age, and gender rows across age groups only when
+    # the API returns the corresponding dimensions/values.
+    for age, share in age_shares.items():
+        result[age] = round(share, 2)
+    for gender, share in gender_shares.items():
+        result[gender] = round(share, 2)
+
+    valid_countries = [
+        row for row in country_rows
+        if isinstance(row, dict) and row.get("country")
+    ]
+    if valid_countries:
+        by_views = sorted(valid_countries, key=lambda r: _safe_float(r.get("views")), reverse=True)
+        total_views = sum(_safe_float(row.get("views")) for row in valid_countries)
+        top = by_views[0]
+        result["top_country"] = top.get("country")
+        if total_views > 0:
+            result[f"{top.get('country')}_share"] = round(
+                100.0 * _safe_float(top.get("views")) / total_views, 2
+            )
+    return result
+
+
 def _normalize_youtube_payload(
     *,
     channel: dict[str, Any],
     data_api: dict[str, Any],
     analytics: dict[str, Any],
+    transcripts: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     raw_videos = data_api.get("videos", [])
     analytics_rows = _analytics_rows_by_video(analytics)
+    transcript_by_video_id = {
+        item.get("video_id"): item
+        for item in ((transcripts or {}).get("videos") or [])
+        if item.get("video_id")
+    }
 
-    normalized_videos = [
-        _derive_video(video, analytics_rows.get(video.get("id", ""))) for video in raw_videos
-    ]
+    normalized_videos = []
+    for video in raw_videos:
+        normalized = _derive_video(video, analytics_rows.get(video.get("id", "")))
+        transcript_item = transcript_by_video_id.get(video.get("id"), {})
+        normalized["transcript"] = transcript_item.get("transcript")
+        normalized["transcript_status"] = transcript_item.get("status", "not_requested")
+        normalized["transcript_language"] = transcript_item.get("language")
+        normalized_videos.append(normalized)
 
     derived_creator_metrics = _derive_creator_metrics(
         channel,
@@ -1207,13 +1536,26 @@ def _normalize_youtube_payload(
             "status": channel.get("status", {}),
             "branding": channel.get("brandingSettings", {}),
             "topic_details": channel.get("topicDetails", {}),
+            "topic_categories": _normalize_topic_categories(
+                (channel.get("topicDetails") or {}).get("topicCategories", [])
+            ),
             "localizations": channel.get("localizations", {}),
         },
         "videos": normalized_videos,
         "channel_analytics": (analytics.get("reports") or {}).get("channel_summary"),
         "daily_analytics": (analytics.get("reports") or {}).get("daily"),
-        "country_analytics": (analytics.get("reports") or {}).get("country"),
-        "demographics": (analytics.get("reports") or {}).get("demographics"),
+        "country_analytics": {
+            **((analytics.get("reports") or {}).get("country") or {}),
+            "rows": _analytics_rows((analytics.get("reports") or {}).get("country")),
+        },
+        "demographics": {
+            **((analytics.get("reports") or {}).get("demographics") or {}),
+            "rows": _analytics_rows((analytics.get("reports") or {}).get("demographics")),
+        },
+        "audience_summary": _audience_summary(
+            (analytics.get("reports") or {}).get("demographics"),
+            (analytics.get("reports") or {}).get("country"),
+        ),
         "derived_creator_metrics": derived_creator_metrics,
         "provenance": {
             "channel_metadata": "AUTHORIZED_API",
@@ -1243,6 +1585,7 @@ def save_youtube_combined(
     authorized_channel: dict,
     data_api: dict,
     analytics: dict,
+    transcripts: dict | None = None,
     credentials: Credentials,
 ) -> Path:
     """Save raw + normalized YouTube data in the existing POC location."""
@@ -1257,6 +1600,38 @@ def save_youtube_combined(
         channel=channel,
         data_api=data_api,
         analytics=analytics,
+        transcripts=transcripts,
+    )
+
+    token_received_at_raw = getattr(credentials, "_brandbridge_token_received_at", None)
+    token_received_at_dt = _parse_iso_datetime(token_received_at_raw) if token_received_at_raw else None
+    expires_in_raw = getattr(credentials, "_brandbridge_expires_in", None)
+    expiry_dt = credentials.expiry
+    if expiry_dt is not None:
+        # google-auth credentials may expose expiry as a naive datetime.
+        # Normalize it to UTC before subtracting an aware datetime.
+        if expiry_dt.tzinfo is None:
+            expiry_dt = expiry_dt.replace(tzinfo=UTC)
+        else:
+            expiry_dt = expiry_dt.astimezone(UTC)
+
+    # `expires_in` in the saved file means remaining lifetime at save time.
+    # Preserve the original OAuth lifetime separately for debugging/auditing.
+    original_expires_in = (
+        _safe_int(expires_in_raw, 0) if expires_in_raw is not None else None
+    )
+    expires_in = (
+        max(0, int((expiry_dt - datetime.now(UTC)).total_seconds()))
+        if expiry_dt is not None else None
+    )
+    if token_received_at_dt is None:
+        token_received_at_dt = datetime.now(UTC)
+        token_received_at_source = "COLLECTION_TIME_FALLBACK"
+    else:
+        token_received_at_source = "GOOGLE_TOKEN_RESPONSE"
+    token_expires_at_dt = (
+        token_received_at_dt + timedelta(seconds=original_expires_in)
+        if original_expires_in is not None else expiry_dt
     )
 
     payload = {
@@ -1269,14 +1644,29 @@ def save_youtube_combined(
             "collected_at": _utc_now(),
         },
         "authorization": {
-            # Never write access/refresh token values to this JSON file.
             "scopes": list(credentials.scopes or []),
+            "access_token": encrypt_token(credentials.token),
+            "refresh_token": encrypt_token(credentials.refresh_token),
+            "token_uri": credentials.token_uri,
+            "expiry": (
+                credentials.expiry.isoformat()
+                if credentials.expiry else None
+            ),
+            "expires_in": expires_in,
+            "original_expires_in": original_expires_in,
+            "token_received_at": token_received_at_dt.isoformat(),
+            "token_received_at_source": token_received_at_source,
+            "token_expires_at": token_expires_at_dt.isoformat() if token_expires_at_dt else None,
             "has_refresh_token": bool(credentials.refresh_token),
-            "token_expires_at": credentials.expiry.isoformat() if credentials.expiry else None,
         },
         "authorized_channel": authorized_channel,
         "youtube_data_api_v3": data_api,
         "youtube_analytics_api": analytics,
+        "youtube_transcripts": transcripts or {
+            "status": "not_requested",
+            "top_n": 0,
+            "videos": [],
+        },
         "normalized": normalized,
     }
 
@@ -1308,6 +1698,11 @@ def collect_youtube_oauth_bundle(
     data_api = collect_youtube_data(credentials, channel_id)
     video_ids = [video.get("id") for video in data_api.get("videos", []) if video.get("id")]
     analytics = collect_youtube_analytics_for_videos(credentials, video_ids)
+    transcripts = collect_youtube_transcripts(
+        credentials,
+        data_api.get("videos", []),
+        limit=10,
+    )
     authorized_channel = verify_authorized_channel(credentials)
     output_path = save_youtube_combined(
         channel_id,
@@ -1315,6 +1710,7 @@ def collect_youtube_oauth_bundle(
         authorized_channel=authorized_channel,
         data_api=data_api,
         analytics=analytics,
+        transcripts=transcripts,
         credentials=credentials,
     )
     return data_api, analytics, output_path
