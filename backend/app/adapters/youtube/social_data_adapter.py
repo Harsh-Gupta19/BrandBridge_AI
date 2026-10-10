@@ -382,6 +382,12 @@ def _upsert_content_items(
                 }
             ),
         }
+        statistics = video.get("statistics") or {}
+        item.view_count = _int(statistics.get("viewCount"))
+        item.like_count = _int(statistics.get("likeCount"))
+        item.comment_count = _int(statistics.get("commentCount"))
+        # Lifetime shares are not in the Data API; Analytics only has a 30-day window.
+        item.share_count = None
         item.data_provenance = DataProvenance.AUTHORIZED_API
         count += 1
     return count

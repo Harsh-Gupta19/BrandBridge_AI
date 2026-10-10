@@ -1,10 +1,12 @@
 import { nextStep, SETUP_STEPS } from "@/features/creators/setup/setupFlow";
 import {
   type AvailabilityRange,
-  CollaborationType,
   type Completeness,
   ContentAnalysisStatus,
   ContentFormat,
+  type ContentItem,
+  type ContentItemPage,
+  type ContentItemQuery,
   ContentType,
   type CreatorProfile,
   CreatorProfileStatus,
@@ -17,25 +19,27 @@ import {
   SectionStatus,
   type SocialAccount,
   SocialAccountStatus,
-  type SocialAccountWrite,
   TravelScope,
 } from "@/services/Creators/types";
 import {
   ConnectionMode,
   ConnectionStage,
   type SocialConnection,
-  type SocialConnectionResult,
   type StartConnectionRequest,
 } from "@/services/Integrations/types";
 
-// An in-browser stand-in for the creator and integration APIs, used by MSW in development.
-// It mirrors what the backend will do: build the profile from the first connected account,
-// read posts in the background, and compute completeness on every write.
+// An in-browser stand-in for the creator and integration APIs, used by MSW when
+// VITE_API_MOCKS=true and by tests. It mirrors the backend: a connection reads the account,
+// saving the profile with the connection id stores the account, its numbers and posts, and
+// completeness is recomputed on every write.
 
 const STORAGE_KEY = "brandbridge.mock.creatorProfiles";
 const POSTS_READ_MS = 300;
 
-type StoredProfile = CreatorProfile & { analysis_started_at: number | null };
+type StoredProfile = CreatorProfile & {
+  analysis_started_at: number | null;
+  content_items: ContentItem[];
+};
 
 function loadAll(): Record<string, StoredProfile> {
   try {
@@ -84,6 +88,7 @@ interface MockConnection {
   mode: ConnectionMode;
   handle: string;
   startedAt: number;
+  cancelled: boolean;
 }
 
 const connections = new Map<string, MockConnection>();
@@ -101,6 +106,7 @@ export function startConnection(
     mode: body.mode,
     handle: body.handle.replace(/^@/, "") || "priya.nair",
     startedAt: Date.now(),
+    cancelled: false,
   };
   connections.set(connection.id, connection);
   return describeConnection(connection);
@@ -111,14 +117,22 @@ export function getConnection(connectionId: string): SocialConnection | null {
   return connection ? describeConnection(connection) : null;
 }
 
+export function cancelConnection(connectionId: string): SocialConnection | null {
+  const connection = connections.get(connectionId);
+  if (!connection) return null;
+  connection.cancelled = true;
+  return describeConnection(connection);
+}
+
 function describeConnection(connection: MockConnection): SocialConnection {
   const authorize = connection.mode === ConnectionMode.OAuth ? STAGE_TIMES.authorize : 0;
   const elapsed = Date.now() - connection.startedAt;
   const postsStart = authorize + STAGE_TIMES.profile;
   const doneAt = postsStart + STAGE_TIMES.posts;
 
-  const stage =
-    elapsed < authorize
+  const stage = connection.cancelled
+    ? ConnectionStage.Cancelled
+    : elapsed < authorize
       ? ConnectionStage.Authorizing
       : elapsed < postsStart
         ? ConnectionStage.ReadingProfile
@@ -132,6 +146,15 @@ function describeConnection(connection: MockConnection): SocialConnection {
       : stage === ConnectionStage.ReadingPosts
         ? Math.floor(((elapsed - postsStart) / STAGE_TIMES.posts) * POSTS_PER_CONNECTION)
         : 0;
+  const progress = {
+    [ConnectionStage.Authorizing]: 5,
+    [ConnectionStage.ReadingProfile]: 20,
+    [ConnectionStage.ReadingPosts]: 30 + Math.round((65 * postsRead) / POSTS_PER_CONNECTION),
+    [ConnectionStage.Done]: 100,
+    [ConnectionStage.Failed]: 0,
+    [ConnectionStage.Cancelled]: 0,
+  }[stage];
+  const data = platformData(connection);
 
   return {
     id: connection.id,
@@ -140,10 +163,20 @@ function describeConnection(connection: MockConnection): SocialConnection {
     stage,
     // A real OAuth start returns the provider URL; the mock approves on its own.
     authorization_url: null,
+    progress,
+    message: stage === ConnectionStage.ReadingPosts ? "Reading your recent posts" : null,
     posts_read: postsRead,
     posts_total: POSTS_PER_CONNECTION,
-    error: null,
-    result: stage === ConnectionStage.Done ? connectionResult(connection) : null,
+    error: connection.cancelled ? "Connection cancelled." : null,
+    preview:
+      stage === ConnectionStage.Authorizing
+        ? { handle: connection.handle }
+        : {
+            handle: connection.handle,
+            display_name: data.display_name,
+            followers: data.metrics.followers,
+          },
+    social_account_id: null,
   };
 }
 
@@ -155,19 +188,20 @@ const SAMPLE_CAPTIONS = [
   "High-protein millet khichdi",
 ];
 
-function connectionResult(connection: MockConnection): SocialConnectionResult {
-  const verified = connection.mode === ConnectionMode.OAuth;
+function platformData(connection: MockConnection) {
   const capturedAt = now();
   const handle = connection.handle;
-  const platformData = {
+  return {
     [Platform.Instagram]: {
       display_name: nameFromHandle(handle),
-      account_type: "Business",
+      account_type: "BUSINESS",
       profile_url: `https://instagram.com/${handle}`,
       metrics: {
         followers: 84200,
         median_views: 28400,
         average_views: 41830,
+        average_likes: 2210,
+        average_comments: 96,
         engagement_rate: 0.047,
         posts_last_30_days: 14,
         sample_size: 30,
@@ -178,12 +212,14 @@ function connectionResult(connection: MockConnection): SocialConnectionResult {
     },
     [Platform.YouTube]: {
       display_name: `${nameFromHandle(handle)} Kitchen`,
-      account_type: "Channel",
+      account_type: null,
       profile_url: `https://youtube.com/@${handle}`,
       metrics: {
         followers: 46200,
         median_views: 18400,
         average_views: 22100,
+        average_likes: 940,
+        average_comments: 61,
         engagement_rate: null,
         posts_last_30_days: 9,
         sample_size: 30,
@@ -194,12 +230,14 @@ function connectionResult(connection: MockConnection): SocialConnectionResult {
     },
     [Platform.Bluesky]: {
       display_name: nameFromHandle(handle.split(".")[0]),
-      account_type: "Personal",
+      account_type: null,
       profile_url: `https://bsky.app/profile/${handle}`,
       metrics: {
         followers: 3200,
         median_views: null,
         average_views: null,
+        average_likes: 41,
+        average_comments: 6,
         engagement_rate: 0.021,
         posts_last_30_days: 22,
         sample_size: 30,
@@ -209,39 +247,52 @@ function connectionResult(connection: MockConnection): SocialConnectionResult {
       mediaTypes: [ContentType.Post],
     },
   }[connection.platform];
+}
 
+/** What saving a finished connection writes: the account and its posts. */
+function connectionAccount(connection: MockConnection, accountId: string) {
+  const verified = connection.mode === ConnectionMode.OAuth;
+  const data = platformData(connection);
   const day = 24 * 60 * 60 * 1000;
-  return {
-    account: {
-      platform: connection.platform,
-      external_account_id: `${connection.platform.toLowerCase()}-${handle}`,
-      handle,
-      display_name: platformData.display_name,
-      profile_url: platformData.profile_url,
-      account_type: platformData.account_type,
-      verified_by_oauth: verified,
-      data_provenance: verified ? DataProvenance.AuthorizedApi : DataProvenance.PublicObservable,
-      permissions: verified ? ["read_posts_and_stats", "read_only"] : ["public_data"],
-      token_expires_at: verified ? new Date(Date.now() + 60 * day).toISOString() : null,
-      metrics: platformData.metrics,
-      content_items: Array.from({ length: POSTS_PER_CONNECTION }, (_, index) => ({
-        external_content_id: `${connection.platform}-${handle}-${index}`,
-        media_type: platformData.mediaTypes[index % platformData.mediaTypes.length],
-        caption: SAMPLE_CAPTIONS[index % SAMPLE_CAPTIONS.length],
-        published_at: new Date(Date.now() - index * 2 * day).toISOString(),
-        metrics: { views: 12000 + ((index * 7919) % 30000), likes: 600 + index * 13, comments: 40 },
-      })),
-    },
-    profile_prefill: {
-      display_name: nameFromHandle(handle),
-      headline: "Clean-eating recipes for people who lift",
-      bio: "Nutritionist turned recipe creator. High-protein Indian food, mostly under 20 minutes. I test everything in my own kitchen before it goes up.",
-      profile_image_url: null,
-      country_code: "IN",
-      city: "Mumbai, Maharashtra",
-      languages: ["en"],
-    },
+  const account: SocialAccount = {
+    id: accountId,
+    platform: connection.platform,
+    handle: connection.handle,
+    display_name: data.display_name,
+    profile_url: data.profile_url,
+    account_type: data.account_type,
+    status: verified ? SocialAccountStatus.Verified : SocialAccountStatus.Public,
+    verified_by_oauth: verified,
+    data_provenance: verified ? DataProvenance.AuthorizedApi : DataProvenance.PublicObservable,
+    permissions: verified ? ["read_posts_and_stats", "read_only"] : ["public_data"],
+    token_expires_at: verified ? new Date(Date.now() + 60 * day).toISOString() : null,
+    last_synced_at: now(),
+    metrics: data.metrics,
+    content_items_count: POSTS_PER_CONNECTION,
   };
+  const items: ContentItem[] = Array.from({ length: POSTS_PER_CONNECTION }, (_, index) => ({
+    id: id(),
+    platform: connection.platform,
+    external_content_id: `${connection.platform}-${connection.handle}-${index}`,
+    media_type: data.mediaTypes[index % data.mediaTypes.length],
+    caption: SAMPLE_CAPTIONS[index % SAMPLE_CAPTIONS.length],
+    published_at: new Date(Date.now() - index * 2 * day).toISOString(),
+    url: data.profile_url,
+    view_count: connection.platform === Platform.Bluesky ? null : 12000 + ((index * 7919) % 30000),
+    like_count: 600 + index * 13,
+    comment_count: 40 + (index % 7),
+    share_count: connection.platform === Platform.YouTube ? null : 12 + (index % 5),
+    organic_or_sponsored: "UNKNOWN",
+    data_provenance: account.data_provenance,
+  }));
+  const prefill = {
+    display_name: nameFromHandle(connection.handle),
+    bio: "Nutritionist turned recipe creator. High-protein Indian food, mostly under 20 minutes. I test everything in my own kitchen before it goes up.",
+    profile_image_url: null,
+    country_code: "IN",
+    languages: ["en"],
+  };
+  return { account, items, prefill };
 }
 
 // ---- Profiles ---------------------------------------------------------------
@@ -255,12 +306,23 @@ export function getProfile(user: string): CreatorProfile | null {
   return present(profile);
 }
 
-export function createProfile(user: string, body: CreatorProfileWrite): CreatorProfile | "exists" {
-  const profiles = loadAll();
-  if (profiles[user]) return "exists";
+/** Thrown for a write the real API answers with 409 (e.g. an unfinished connection). */
+export class MockConflict extends Error {}
 
-  const source = body.social_accounts?.[0]?.platform;
-  const prefill = body.profile ?? {};
+/** POST /creators: creates the profile, or updates it when it already exists. */
+export function createProfile(
+  user: string,
+  body: CreatorProfileWrite,
+): { profile: CreatorProfile; created: boolean } {
+  const profiles = loadAll();
+  const existing = profiles[user];
+  if (existing) {
+    applyWrite(existing, body);
+    recompute(existing);
+    saveAll(profiles);
+    return { profile: present(existing), created: false };
+  }
+
   const profile: StoredProfile = {
     id: id(),
     user_id: user,
@@ -268,7 +330,7 @@ export function createProfile(user: string, body: CreatorProfileWrite): CreatorP
     setup_step: CreatorSetupStep.ConnectAccounts,
     completed_steps: [],
     completeness: { score: 0, publish_threshold: 0.6, sections: [] },
-    display_name: prefill.display_name ?? "",
+    display_name: body.profile?.display_name ?? "",
     headline: null,
     bio: null,
     profile_image_url: null,
@@ -286,7 +348,7 @@ export function createProfile(user: string, body: CreatorProfileWrite): CreatorP
       min_rate_inr: null,
       max_campaigns_month: null,
       responds_within_hours: null,
-      collaboration_types: [CollaborationType.Paid],
+      collaboration_types: [],
       excluded_categories: [],
       values_statement: null,
       is_paused: false,
@@ -299,20 +361,14 @@ export function createProfile(user: string, body: CreatorProfileWrite): CreatorP
     published_at: null,
     updated_at: now(),
     analysis_started_at: null,
+    content_items: [],
   };
 
-  applyWrite(profile, { ...body, profile: undefined });
-  Object.assign(profile, stripUndefined(prefill));
-  if (source) {
-    for (const field of ["display_name", "headline", "bio", "profile_image_url", "city"] as const) {
-      if (prefill[field]) profile.field_sources[field] = source;
-    }
-  }
+  applyWrite(profile, body);
   recompute(profile);
-
   profiles[user] = profile;
   saveAll(profiles);
-  return present(profile);
+  return { profile: present(profile), created: true };
 }
 
 export function updateProfile(
@@ -330,14 +386,19 @@ export function updateProfile(
   return present(profile);
 }
 
-export function syncAccount(user: string, accountId: string): SocialAccount | null {
-  const profiles = loadAll();
-  const account = profiles[user]?.social_accounts.find((entry) => entry.id === accountId);
-  if (!account) return null;
-  account.last_synced_at = now();
-  if (account.metrics) account.metrics.captured_at = account.last_synced_at;
-  saveAll(profiles);
-  return account;
+export function listContent(
+  user: string,
+  creatorId: string,
+  query: ContentItemQuery,
+): ContentItemPage | null {
+  const profile = loadAll()[user];
+  if (!profile || profile.id !== creatorId) return null;
+  const limit = query.limit ?? 20;
+  const offset = query.offset ?? 0;
+  const items = (profile.content_items ?? [])
+    .filter((item) => !query.platform || item.platform === query.platform)
+    .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  return { items: items.slice(offset, offset + limit), total: items.length, limit, offset };
 }
 
 export function disconnectAccount(user: string, accountId: string) {
@@ -358,12 +419,18 @@ function stripUndefined<T extends object>(value: T): Partial<T> {
 }
 
 function present(profile: StoredProfile): CreatorProfile {
-  const { analysis_started_at: _ignored, ...rest } = profile;
-  void _ignored;
+  const { analysis_started_at: _started, content_items: _items, ...rest } = profile;
+  void _started;
+  void _items;
   return structuredClone(rest);
 }
 
 function applyWrite(profile: StoredProfile, body: CreatorProfileWrite) {
+  if (body.social_accounts?.length) {
+    for (const write of body.social_accounts) saveConnection(profile, write.connection_id);
+    startAnalysis(profile);
+  }
+
   if (body.profile) {
     const { suggestion_decision, ...fields } = body.profile;
     for (const [field, value] of Object.entries(stripUndefined(fields))) {
@@ -379,14 +446,11 @@ function applyWrite(profile: StoredProfile, body: CreatorProfileWrite) {
     if (suggestion_decision !== undefined) profile.content_analysis.decision = suggestion_decision;
   }
 
-  if (body.social_accounts?.length) {
-    for (const write of body.social_accounts) upsertAccount(profile, write);
-    startAnalysis(profile);
-  }
-
   if (body.preferences) profile.preferences = { ...profile.preferences, ...body.preferences };
   if (body.rate_card) {
-    profile.rate_card = body.rate_card.items;
+    profile.rate_card = body.rate_card.items.filter(
+      (item) => item.offered && item.rate_amount != null,
+    );
     profile.bundles = body.rate_card.bundles;
   }
   if (body.availability) profile.availability = body.availability as AvailabilityRange[];
@@ -408,27 +472,34 @@ function applyWrite(profile: StoredProfile, body: CreatorProfileWrite) {
   profile.updated_at = now();
 }
 
-function upsertAccount(profile: StoredProfile, write: SocialAccountWrite) {
-  const account: SocialAccount = {
-    id: profile.social_accounts.find((entry) => entry.platform === write.platform)?.id ?? id(),
-    platform: write.platform,
-    handle: write.handle,
-    display_name: write.display_name,
-    profile_url: write.profile_url,
-    account_type: write.account_type,
-    status: write.verified_by_oauth ? SocialAccountStatus.Verified : SocialAccountStatus.Public,
-    verified_by_oauth: write.verified_by_oauth,
-    data_provenance: write.data_provenance,
-    permissions: write.permissions,
-    token_expires_at: write.token_expires_at,
-    last_synced_at: now(),
-    metrics: write.metrics,
-    content_items_count: write.content_items.length,
-  };
+/** What the server's adapters do: store the account and posts, pre-fill empty fields. */
+function saveConnection(profile: StoredProfile, connectionId: string) {
+  const connection = connections.get(connectionId);
+  if (!connection || describeConnection(connection).stage !== ConnectionStage.Done) {
+    throw new MockConflict(
+      "This account hasn't finished connecting yet. Wait for it, or connect again.",
+    );
+  }
+  const accountId =
+    profile.social_accounts.find((entry) => entry.platform === connection.platform)?.id ?? id();
+  const { account, items, prefill } = connectionAccount(connection, accountId);
   profile.social_accounts = [
-    ...profile.social_accounts.filter((entry) => entry.platform !== write.platform),
+    ...profile.social_accounts.filter((entry) => entry.platform !== connection.platform),
     account,
   ];
+  profile.content_items = [
+    ...(profile.content_items ?? []).filter((item) => item.platform !== connection.platform),
+    ...items,
+  ];
+  for (const [field, value] of Object.entries(prefill)) {
+    const key = field as keyof typeof prefill;
+    const current = profile[key];
+    if (value == null || (Array.isArray(current) ? current.length : current)) continue;
+    Object.assign(profile, { [key]: value });
+    if (field === "display_name" || field === "bio") {
+      profile.field_sources[field] = connection.platform;
+    }
+  }
 }
 
 // ---- Content analysis -------------------------------------------------------

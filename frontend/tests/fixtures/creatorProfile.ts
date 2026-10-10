@@ -4,6 +4,10 @@ import {
   type CreatorProfile,
   CreatorProfileStatus,
   CreatorSetupStep,
+  DataProvenance,
+  Platform,
+  type SocialAccount,
+  SocialAccountStatus,
   TravelScope,
 } from "@/services/Creators/types";
 
@@ -58,5 +62,25 @@ export function profileFixture(overrides: Partial<CreatorProfile> = {}): Creator
     published_at: null,
     updated_at: "2026-10-10T09:00:00Z",
     ...overrides,
+  };
+}
+
+/** A connected account: the rest of setup only opens once a profile has one. */
+export function accountFixture(platform: Platform = Platform.Instagram): SocialAccount {
+  return {
+    id: platform,
+    platform,
+    handle: "priya",
+    display_name: null,
+    profile_url: null,
+    account_type: null,
+    status: SocialAccountStatus.Verified,
+    verified_by_oauth: true,
+    data_provenance: DataProvenance.AuthorizedApi,
+    permissions: [],
+    token_expires_at: null,
+    last_synced_at: null,
+    metrics: null,
+    content_items_count: 30,
   };
 }

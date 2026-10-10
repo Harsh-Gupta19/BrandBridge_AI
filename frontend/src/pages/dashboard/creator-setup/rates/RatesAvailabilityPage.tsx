@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   BadgeCheck,
+  CircleAlert,
   Coffee,
   Eye,
   History,
@@ -70,6 +71,7 @@ import { BundleDialog } from "./BundleDialog";
 import { RateTable } from "./RateTable";
 import {
   bundleItemised,
+  bundleRows,
   bundleSummary,
   createRatesSchema,
   parseAmount,
@@ -77,6 +79,7 @@ import {
   type RatesFormValues,
   ratesDefaults,
   savingPercent,
+  takesPaidWork,
 } from "./ratesForm";
 
 import styles from "./RatesAvailabilityPage.module.scss";
@@ -84,8 +87,8 @@ import styles from "./RatesAvailabilityPage.module.scss";
 // YouTube's long-form price usually anchors a deal, so it is listed first.
 const PLATFORM_ORDER = [Platform.YouTube, Platform.Instagram, Platform.Bluesky];
 
-// Rates & availability, one screen: floor and capacity, collaboration types (which unlock the
-// rates), the price list per platform, bundles, and the dates the creator is free.
+// Rates & availability, one screen: floor and capacity, collaboration types (ticking Paid shows
+// the price list per platform and the bundles), a break switch, and the dates the creator is free.
 export function RatesAvailabilityPage() {
   const { profile, goToStep } = useCreatorSetup();
   const save = useSaveStep();
@@ -101,13 +104,26 @@ export function RatesAvailabilityPage() {
   if (!profile) return null;
 
   const values = watch();
-  const locked = values.collaboration_types.length === 0;
-  const rows = pricedRows(values.rates);
-  const cheapest = rows.length ? Math.min(...rows.map((row) => row.amount)) : null;
+  const paid = takesPaidWork(values.collaboration_types);
+  // Every offered format can go in a bundle; the priced ones give the card its "From" price.
+  const rows = bundleRows(values.rates);
+  const priced = pricedRows(values.rates);
+  const cheapest = priced.length ? Math.min(...priced.map((row) => row.amount)) : null;
   const connected = PLATFORM_ORDER.map((platform) =>
     profile.social_accounts.find((account) => account.platform === platform),
   );
-  const ratesError = (formState.errors.rates as { message?: string } | undefined)?.message;
+  const ratesErrors = formState.errors.rates as
+    ({ message?: string; root?: { message?: string } } & unknown[]) | undefined;
+  const ratesError = ratesErrors?.root?.message ?? ratesErrors?.message;
+
+  // After a failed save, say what's missing next to the button — the fields can be far above.
+  const missing = [
+    formState.errors.min_rate_inr && trans("creatorSetup.rates.minimum"),
+    formState.errors.max_campaigns_month && trans("creatorSetup.rates.maxCampaigns"),
+    formState.errors.responds_within_hours && trans("creatorSetup.rates.replyWithin"),
+    formState.errors.collaboration_types && trans("creatorSetup.rates.collabTitle"),
+    ratesErrors && trans("creatorSetup.rates.errorRates"),
+  ].filter((entry): entry is string => Boolean(entry));
 
   const submit = form.handleSubmit(
     (data) =>
@@ -120,15 +136,20 @@ export function RatesAvailabilityPage() {
           collaboration_types: data.collaboration_types,
           is_paused: data.is_paused,
         },
-        rate_card: {
-          items: data.rates.map((rate) => (rate.offered ? rate : { ...rate, rate_amount: null })),
-          // A bundle only makes sense while every format in it is still offered.
-          bundles: data.bundles.filter((bundle) =>
-            bundle.items.every((item) =>
-              pricedRows(data.rates).some((row) => row.key === item.rate_key),
-            ),
-          ),
-        },
+        // Without paid work there is no price list: saving clears any earlier prices.
+        rate_card: takesPaidWork(data.collaboration_types)
+          ? {
+              items: data.rates.map((rate) =>
+                rate.offered ? rate : { ...rate, rate_amount: null },
+              ),
+              // A bundle only makes sense while every format in it is still offered.
+              bundles: data.bundles.filter((bundle) =>
+                bundle.items.every((item) =>
+                  pricedRows(data.rates).some((row) => row.key === item.rate_key),
+                ),
+              ),
+            }
+          : { items: [], bundles: [] },
         availability: data.availability,
       }),
     () => focusFirstInvalid(formRef.current),
@@ -324,7 +345,7 @@ export function RatesAvailabilityPage() {
                 />
               </div>
 
-              {/* 2 · Collaboration types: picking one unlocks the rates */}
+              {/* 2 · Collaboration types: ticking Paid shows the rates */}
               <Controller
                 control={control}
                 name="collaboration_types"
@@ -384,224 +405,212 @@ export function RatesAvailabilityPage() {
                 {trans("creatorSetup.rates.ratesDescription")}
               </p>
             </div>
-            {locked ? (
+            {!paid ? (
               <Alert className="border-primary/30 bg-accent">
                 <Lock className="text-primary" aria-hidden />
                 <AlertDescription className="text-foreground">
                   {trans("creatorSetup.rates.ratesLocked")}
                 </AlertDescription>
               </Alert>
-            ) : null}
-            <fieldset
-              disabled={locked}
-              className={cn(
-                "grid gap-4 transition-opacity",
-                locked && "pointer-events-none opacity-50",
-              )}
-            >
-              {PLATFORM_ORDER.map((platform, position) => {
-                const account = connected[position];
-                if (!account) {
-                  return (
-                    <Card key={platform} size="sm" className="[--card-spacing:--spacing(5)]">
-                      <CardContent className="flex flex-wrap items-center gap-3">
-                        <PlatformIcon platform={platform} variant="tile" />
-                        <div className="grid flex-1 gap-0.5">
-                          <p className="flex items-center gap-2 font-medium">
-                            {platformName(platform)}
-                            <Badge variant="secondary">
-                              {trans("creatorSetup.rates.notConnected")}
-                            </Badge>
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            {trans("creatorSetup.rates.connectToPrice", {
+            ) : (
+              <div className="grid gap-4 animate-in fade-in-0 slide-in-from-top-2 duration-300">
+                {PLATFORM_ORDER.map((platform, position) => {
+                  const account = connected[position];
+                  if (!account) {
+                    return (
+                      <Card key={platform} size="sm" className="[--card-spacing:--spacing(5)]">
+                        <CardContent className="flex flex-wrap items-center gap-3">
+                          <PlatformIcon platform={platform} variant="tile" />
+                          <div className="grid flex-1 gap-0.5">
+                            <p className="flex items-center gap-2 font-medium">
+                              {platformName(platform)}
+                              <Badge variant="secondary">
+                                {trans("creatorSetup.rates.notConnected")}
+                              </Badge>
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {trans("creatorSetup.rates.connectToPrice", {
+                                platform: platformName(platform),
+                              })}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => goToStep(CreatorSetupStep.ConnectAccounts)}
+                          >
+                            <Plug data-icon="inline-start" />
+                            {trans("creatorSetup.rates.connectPlatform", {
                               platform: platformName(platform),
                             })}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => goToStep(CreatorSetupStep.ConnectAccounts)}
-                        >
-                          <Plug data-icon="inline-start" />
-                          {trans("creatorSetup.rates.connectPlatform", {
-                            platform: platformName(platform),
-                          })}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                }
-                const indexes = values.rates
-                  .map((rate, index) => (rate.platform === platform ? index : -1))
-                  .filter((index) => index >= 0);
-                const offered = indexes.filter((index) => values.rates[index].offered).length;
-                return (
-                  <RateTable
-                    key={platform}
-                    control={control}
-                    indexes={indexes}
-                    icon={<PlatformIcon platform={platform} variant="tile" />}
-                    title={platformName(platform)}
-                    description={trans("creatorSetup.rates.platformMeta", {
-                      audience: audienceText(platform, account.metrics?.followers ?? null),
-                      offered,
-                      total: indexes.length,
-                    })}
-                    badge={
-                      account.status === SocialAccountStatus.Verified ? (
-                        <Badge className="bg-success/15 text-success">
-                          <BadgeCheck aria-hidden />
-                          {trans("creatorSetup.connect.status.verified")}
-                        </Badge>
-                      ) : null
-                    }
-                    floor={values.min_rate_inr}
-                  />
-                );
-              })}
-              {(() => {
-                const indexes = values.rates
-                  .map((rate, index) => (rate.platform === null ? index : -1))
-                  .filter((index) => index >= 0);
-                if (!indexes.length) return null;
-                return (
-                  <RateTable
-                    control={control}
-                    indexes={indexes}
-                    icon={
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
-                        <Package className="size-4 text-muted-foreground" aria-hidden />
-                      </span>
-                    }
-                    title={trans("creatorSetup.rates.ownFormatsTitle")}
-                    description={trans("creatorSetup.rates.ownFormatsMeta", {
-                      offered: indexes.filter((index) => values.rates[index].offered).length,
-                      total: indexes.length,
-                    })}
-                    floor={values.min_rate_inr}
-                  />
-                );
-              })()}
-              <FormError id="rates-error" message={ratesError} />
-
-              {/* 4 · Bundles */}
-              <Card className="[--card-spacing:--spacing(6)]">
-                <CardHeader>
-                  <CardTitle className="text-base">
-                    {trans("creatorSetup.rates.bundlesTitle")}
-                  </CardTitle>
-                  <CardDescription>
-                    {trans("creatorSetup.rates.bundlesDescription")}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-3">
-                  {values.bundles.map((bundle, index) => {
-                    const itemised = bundleItemised(bundle, rows);
-                    const saving = savingPercent(bundle.price_inr, itemised);
-                    return (
-                      <div
-                        key={bundle.id}
-                        className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
-                      >
-                        <Controller
-                          control={control}
-                          name={`bundles.${index}.active`}
-                          render={({ field }) => (
-                            <Switch
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              aria-label={trans("creatorSetup.rates.bundleActive", {
-                                name: bundle.name,
-                              })}
-                              className="data-checked:bg-success"
-                            />
-                          )}
-                        />
-                        <div className="grid min-w-0 flex-1 gap-0.5">
-                          <p className="text-sm font-medium">{bundle.name}</p>
-                          <p className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
-                            {/* An unnamed bundle is already called by its contents. */}
-                            {bundle.name !== bundleSummary(bundle, rows) ? (
-                              <span>{bundleSummary(bundle, rows)} ·</span>
-                            ) : null}
-                            {itemised ? (
-                              <span className="line-through">
-                                {trans("creatorSetup.rates.itemised", {
-                                  amount: formatCurrency(itemised),
-                                })}
-                              </span>
-                            ) : null}
-                          </p>
-                        </div>
-                        <span className="font-heading font-semibold tabular-nums">
-                          {formatCurrency(bundle.price_inr)}
-                        </span>
-                        {saving ? (
-                          <Badge className="bg-success/15 text-success">
-                            {trans("creatorSetup.rates.saves", { percent: saving })}
-                          </Badge>
-                        ) : null}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setBundleDialog({ bundle })}
-                          aria-label={trans("creatorSetup.rates.editBundle", { name: bundle.name })}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() =>
-                            setValue(
-                              "bundles",
-                              values.bundles.filter((entry) => entry.id !== bundle.id),
-                              { shouldDirty: true },
-                            )
-                          }
-                          aria-label={trans("creatorSetup.rates.removeBundle", {
-                            name: bundle.name,
-                          })}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
+                          </Button>
+                        </CardContent>
+                      </Card>
                     );
-                  })}
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={rows.length === 0}
-                      onClick={() => setBundleDialog({})}
-                    >
-                      <Plus data-icon="inline-start" />
-                      {trans("creatorSetup.rates.addBundle")}
-                    </Button>
-                    {rows.length === 0 ? (
-                      <span className="text-xs text-muted-foreground">
-                        {trans("creatorSetup.rates.bundleNeedsRates")}
-                      </span>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
-            </fieldset>
-          </section>
+                  }
+                  const indexes = values.rates
+                    .map((rate, index) => (rate.platform === platform ? index : -1))
+                    .filter((index) => index >= 0);
+                  const offered = indexes.filter((index) => values.rates[index].offered).length;
+                  return (
+                    <RateTable
+                      key={platform}
+                      control={control}
+                      indexes={indexes}
+                      icon={<PlatformIcon platform={platform} variant="tile" />}
+                      title={platformName(platform)}
+                      description={trans("creatorSetup.rates.platformMeta", {
+                        audience: audienceText(platform, account.metrics?.followers ?? null),
+                        offered,
+                        total: indexes.length,
+                      })}
+                      badge={
+                        account.status === SocialAccountStatus.Verified ? (
+                          <Badge className="bg-success/15 text-success">
+                            <BadgeCheck aria-hidden />
+                            {trans("creatorSetup.connect.status.verified")}
+                          </Badge>
+                        ) : null
+                      }
+                      floor={values.min_rate_inr}
+                    />
+                  );
+                })}
+                {(() => {
+                  const indexes = values.rates
+                    .map((rate, index) => (rate.platform === null ? index : -1))
+                    .filter((index) => index >= 0);
+                  if (!indexes.length) return null;
+                  return (
+                    <RateTable
+                      control={control}
+                      indexes={indexes}
+                      icon={
+                        <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
+                          <Package className="size-4 text-muted-foreground" aria-hidden />
+                        </span>
+                      }
+                      title={trans("creatorSetup.rates.ownFormatsTitle")}
+                      description={trans("creatorSetup.rates.ownFormatsMeta", {
+                        offered: indexes.filter((index) => values.rates[index].offered).length,
+                        total: indexes.length,
+                      })}
+                      floor={values.min_rate_inr}
+                    />
+                  );
+                })()}
+                <FormError id="rates-error" message={ratesError} />
 
-          {/* 5 · Availability */}
-          <Controller
-            control={control}
-            name="availability"
-            render={({ field }) => (
-              <AvailabilityPanel value={field.value} onChange={field.onChange} />
+                {/* 4 · Bundles */}
+                <Card className="[--card-spacing:--spacing(6)]">
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      {trans("creatorSetup.rates.bundlesTitle")}
+                    </CardTitle>
+                    <CardDescription>
+                      {trans("creatorSetup.rates.bundlesDescription")}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-3">
+                    {values.bundles.map((bundle, index) => {
+                      const itemised = bundleItemised(bundle, rows);
+                      const saving = savingPercent(bundle.price_inr, itemised);
+                      return (
+                        <div
+                          key={bundle.id}
+                          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                        >
+                          <Controller
+                            control={control}
+                            name={`bundles.${index}.active`}
+                            render={({ field }) => (
+                              <Switch
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                aria-label={trans("creatorSetup.rates.bundleActive", {
+                                  name: bundle.name,
+                                })}
+                                className="data-checked:bg-success"
+                              />
+                            )}
+                          />
+                          <div className="grid min-w-0 flex-1 gap-0.5">
+                            <p className="text-sm font-medium">{bundle.name}</p>
+                            <p className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+                              {/* An unnamed bundle is already called by its contents. */}
+                              {bundle.name !== bundleSummary(bundle, rows) ? (
+                                <span>{bundleSummary(bundle, rows)} ·</span>
+                              ) : null}
+                              {itemised ? (
+                                <span className="line-through">
+                                  {trans("creatorSetup.rates.itemised", {
+                                    amount: formatCurrency(itemised),
+                                  })}
+                                </span>
+                              ) : null}
+                            </p>
+                          </div>
+                          <span className="font-heading font-semibold tabular-nums">
+                            {formatCurrency(bundle.price_inr)}
+                          </span>
+                          {saving ? (
+                            <Badge className="bg-success/15 text-success">
+                              {trans("creatorSetup.rates.saves", { percent: saving })}
+                            </Badge>
+                          ) : null}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => setBundleDialog({ bundle })}
+                            aria-label={trans("creatorSetup.rates.editBundle", {
+                              name: bundle.name,
+                            })}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() =>
+                              setValue(
+                                "bundles",
+                                values.bundles.filter((entry) => entry.id !== bundle.id),
+                                { shouldDirty: true },
+                              )
+                            }
+                            aria-label={trans("creatorSetup.rates.removeBundle", {
+                              name: bundle.name,
+                            })}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      );
+                    })}
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={rows.length === 0}
+                        onClick={() => setBundleDialog({})}
+                      >
+                        <Plus data-icon="inline-start" />
+                        {trans("creatorSetup.rates.addBundle")}
+                      </Button>
+                      {rows.length === 0 ? (
+                        <span className="text-xs text-muted-foreground">
+                          {trans("creatorSetup.rates.bundleNeedsRates")}
+                        </span>
+                      ) : null}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             )}
-          />
+          </section>
 
           <Controller
             control={control}
@@ -630,6 +639,34 @@ export function RatesAvailabilityPage() {
               </div>
             )}
           />
+
+          {/* 6 · Availability — switched off while the creator is on a break */}
+          <Controller
+            control={control}
+            name="availability"
+            render={({ field }) => (
+              <AvailabilityPanel
+                value={field.value}
+                onChange={field.onChange}
+                disabled={values.is_paused}
+              />
+            )}
+          />
+
+          {formState.submitCount > 0 && missing.length ? (
+            <Alert variant="destructive" aria-live="polite">
+              <CircleAlert aria-hidden />
+              <AlertTitle>{trans("creatorSetup.rates.errorSummaryTitle")}</AlertTitle>
+              <AlertDescription>
+                <p>{trans("creatorSetup.rates.errorSummaryBody")}</p>
+                <ul className="list-disc pl-4">
+                  {missing.map((entry) => (
+                    <li key={entry}>{entry}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          ) : null}
         </form>
 
         <SetupFooter

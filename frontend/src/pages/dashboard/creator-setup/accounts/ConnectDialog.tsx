@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Circle, CircleAlert, CircleCheck, CircleX, ShieldCheck } from "lucide-react";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z as zod } from "zod";
 
@@ -36,7 +36,11 @@ import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { type CreatorProfile, Platform } from "@/services/Creators/types";
-import { ConnectionMode, ConnectionStage } from "@/services/Integrations/types";
+import {
+  ConnectionMode,
+  ConnectionStage,
+  type OAuthCompleteRequest,
+} from "@/services/Integrations/types";
 
 function createHandleSchema(platform: Platform, required: boolean) {
   const name = platformName(platform);
@@ -66,10 +70,14 @@ type ConnectDialogProps = {
   onOpenChange: (open: boolean) => void;
   profile: CreatorProfile | null;
   defaultHandle?: string;
+  /** Set when the platform has just sent the creator back here after signing in. */
+  oauthReturn?: OAuthCompleteRequest | null;
   onConnected: (profile: CreatorProfile) => void;
 };
 
 // Connect one platform: ask for the handle, then show each stage while we read the account.
+// The dialog has its own URL (/dashboard/setup/creator/accounts/connect/{platform}); Instagram
+// and YouTube send the creator back to it after sign-in, and the dialog picks up from there.
 // The page mounts a fresh dialog (keyed) for every connect, so it always starts at the handle.
 export function ConnectDialog({
   platform,
@@ -78,6 +86,7 @@ export function ConnectDialog({
   onOpenChange,
   profile,
   defaultHandle = "",
+  oauthReturn = null,
   onConnected,
 }: ConnectDialogProps) {
   const name = platformName(platform);
@@ -86,7 +95,11 @@ export function ConnectDialog({
   const handleRequired = isLookup || platform !== Platform.Instagram;
   const formRef = useRef<HTMLFormElement>(null);
 
-  const { state, start, reset } = useSocialConnect({ platform, profile, onSaved: onConnected });
+  const { state, start, resume, reset, openTab, reopenTab } = useSocialConnect({
+    platform,
+    profile,
+    onSaved: onConnected,
+  });
   const schema = useMemo(
     () => createHandleSchema(platform, handleRequired),
     [platform, handleRequired],
@@ -101,12 +114,32 @@ export function ConnectDialog({
     onOpenChange(false);
   };
 
+  // Back from the platform's sign-in page: finish connecting without asking again.
+  useEffect(() => {
+    if (oauthReturn) void resume(oauthReturn);
+  }, [oauthReturn, resume]);
+
   const submit = form.handleSubmit(
     (values) => void start(values.handle, mode),
-    () => focusFirstInvalid(formRef.current),
+    () => {
+      reset();
+      focusFirstInvalid(formRef.current);
+    },
   );
 
-  const busy = state.phase === ConnectPhase.Connecting || state.phase === ConnectPhase.Saving;
+  // Open the sign-in tab inside the click itself; a tab opened after the API answers is
+  // treated as an unrequested pop-up and blocked. Only when the handle will pass validation.
+  const onSubmitClick = () => {
+    const handle = form.getValues("handle").trim();
+    if (!isLookup && (!handleRequired || handle) && /^@?[A-Za-z0-9._-]{0,60}$/.test(handle)) {
+      openTab();
+    }
+  };
+
+  const busy =
+    state.phase === ConnectPhase.Redirecting ||
+    state.phase === ConnectPhase.Connecting ||
+    state.phase === ConnectPhase.Saving;
   const handleId = `connect-${platform}-handle`;
   const handleError = form.formState.errors.handle?.message;
 
@@ -200,9 +233,23 @@ export function ConnectDialog({
           </form>
         ) : null}
 
-        {busy ? <ConnectProgress state={state} platform={platform} mode={mode} /> : null}
+        {busy ? (
+          <ConnectProgress state={state} platform={platform} mode={mode} onReopen={reopenTab} />
+        ) : null}
 
-        {state.phase === ConnectPhase.Done && state.account ? (
+        {state.phase === ConnectPhase.HandedBack ? (
+          <div className="grid justify-items-center gap-2 py-4 text-center" role="status">
+            <CircleCheck className="size-10 text-success" aria-hidden />
+            <p className="font-heading text-base font-semibold">
+              {trans("creatorSetup.connect.dialog.handedBackTitle", { platform: name })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {trans("creatorSetup.connect.dialog.handedBackDescription")}
+            </p>
+          </div>
+        ) : null}
+
+        {state.phase === ConnectPhase.Done ? (
           <div className="grid justify-items-center gap-2 py-4 text-center">
             <CircleCheck className="size-10 text-success" aria-hidden />
             <p className="font-heading text-base font-semibold">
@@ -210,9 +257,9 @@ export function ConnectDialog({
             </p>
             <p className="text-sm text-muted-foreground">
               {trans("creatorSetup.connect.dialog.doneDescription", {
-                handle: state.account.handle,
-                audience: audienceText(platform, state.account.metrics.followers),
-                count: state.account.content_items.length,
+                handle: state.preview?.handle ?? "",
+                audience: audienceText(platform, state.preview?.followers ?? null),
+                count: state.postsRead,
               })}
             </p>
           </div>
@@ -229,7 +276,8 @@ export function ConnectDialog({
             <AlertDescription>
               {state.phase === ConnectPhase.Failed
                 ? state.error
-                : trans("creatorSetup.connect.dialog.cancelledDescription", { platform: name })}
+                : (state.error ??
+                  trans("creatorSetup.connect.dialog.cancelledDescription", { platform: name }))}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -240,7 +288,7 @@ export function ConnectDialog({
               <Button type="button" variant="outline" onClick={close}>
                 {trans("creatorSetup.connect.dialog.cancel")}
               </Button>
-              <Button type="submit" form={`${handleId}-form`}>
+              <Button type="submit" form={`${handleId}-form`} onClick={onSubmitClick}>
                 {isLookup
                   ? trans("creatorSetup.connect.dialog.continueLookup")
                   : trans("creatorSetup.connect.dialog.continueOAuth", { platform: name })}
@@ -250,6 +298,11 @@ export function ConnectDialog({
           {busy ? (
             <Button type="button" variant="outline" onClick={close}>
               {trans("creatorSetup.connect.dialog.cancel")}
+            </Button>
+          ) : null}
+          {state.phase === ConnectPhase.HandedBack ? (
+            <Button type="button" onClick={() => window.close()}>
+              {trans("creatorSetup.connect.dialog.closeTab")}
             </Button>
           ) : null}
           {state.phase === ConnectPhase.Done ? (
@@ -283,10 +336,12 @@ function ConnectProgress({
   state,
   platform,
   mode,
+  onReopen,
 }: {
   state: ConnectState;
   platform: Platform;
   mode: ConnectionMode;
+  onReopen: () => void;
 }) {
   const name = platformName(platform);
   const percent = connectPercent(state);
@@ -294,7 +349,8 @@ function ConnectProgress({
     state.phase === ConnectPhase.Saving
       ? 3
       : STAGE_ORDER.indexOf(state.stage ?? ConnectionStage.Authorizing);
-  const posts = { read: state.postsRead, total: state.postsTotal || 30 };
+  const posts = { read: state.postsRead, total: state.postsTotal };
+  const found = state.preview?.handle ? `@${state.preview.handle}` : name;
 
   const rows = [
     ...(mode === ConnectionMode.OAuth
@@ -312,13 +368,15 @@ function ConnectProgress({
       done:
         mode === ConnectionMode.OAuth
           ? trans("creatorSetup.connect.dialog.stages.profileDone")
-          : trans("creatorSetup.connect.dialog.stages.found"),
+          : trans("creatorSetup.connect.dialog.stages.foundAccount", { account: found }),
     },
     {
       index: 2,
-      active: trans("creatorSetup.connect.dialog.stages.posts", posts),
+      active: posts.total
+        ? trans("creatorSetup.connect.dialog.stages.posts", posts)
+        : trans("creatorSetup.connect.dialog.stages.postsStarting"),
       done: trans("creatorSetup.connect.dialog.stages.postsDone", {
-        read: posts.total,
+        read: posts.read,
         total: posts.total,
       }),
     },
@@ -341,6 +399,9 @@ function ConnectProgress({
           aria-label={trans("creatorSetup.connect.dialog.progressLabel")}
           className="h-2 *:data-[slot=progress-indicator]:bg-success"
         />
+        {state.message && state.phase === ConnectPhase.Connecting ? (
+          <p className="text-xs text-muted-foreground">{state.message}</p>
+        ) : null}
       </div>
       <ol className="grid gap-3">
         {rows.map((row) => {
@@ -365,7 +426,28 @@ function ConnectProgress({
                   {status === "done" ? row.done : row.active}
                 </span>
               </span>
-              {row.index === 2 && status === "active" ? (
+              {row.index === 0 &&
+              status === "active" &&
+              state.phase === ConnectPhase.Redirecting ? (
+                <p className="ml-6.5 text-xs text-muted-foreground">
+                  {trans("creatorSetup.connect.dialog.redirectHint", { platform: name })}
+                </p>
+              ) : null}
+              {row.index === 0 && status === "active" && state.signInUrl ? (
+                <p className="ml-6.5 text-xs text-muted-foreground">
+                  {trans("creatorSetup.connect.dialog.tabHint", { platform: name })}{" "}
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs"
+                    onClick={onReopen}
+                  >
+                    {trans("creatorSetup.connect.dialog.reopenTab")}
+                  </Button>
+                </p>
+              ) : null}
+              {row.index === 2 && status === "active" && posts.total > 0 ? (
                 <Progress
                   value={(posts.read / posts.total) * 100}
                   aria-hidden

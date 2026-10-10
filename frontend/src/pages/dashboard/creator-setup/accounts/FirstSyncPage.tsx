@@ -33,6 +33,7 @@ import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
 import { SetupFooter } from "../SetupFooter";
 import { AccountStatusBadge } from "./PlatformAccountRow";
+import { RecentPostsCard } from "./RecentPostsCard";
 
 import styles from "./FirstSyncPage.module.scss";
 
@@ -226,6 +227,8 @@ export function FirstSyncPage() {
             ))}
           </CardContent>
         </Card>
+
+        <RecentPostsCard creatorId={profile.id} />
 
         {skewed?.metrics ? (
           <Alert className="bg-muted/60">

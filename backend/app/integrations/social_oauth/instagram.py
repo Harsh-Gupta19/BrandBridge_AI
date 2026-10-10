@@ -533,9 +533,17 @@ def calculate_media_derived_metrics(
 
 
 def instagram_authorization_url(
-    handle: str | None = None, *, creator_id: UUID | None = None
+    handle: str | None = None,
+    *,
+    creator_id: UUID | None = None,
+    state: str | None = None,
 ) -> str:
-    """Build the Instagram Business Login authorization URL."""
+    """Build the Instagram Business Login authorization URL.
+
+    ``state`` lets the caller own the OAuth state (the creator connect flow keeps it in
+    social_connections); without it an in-memory state is created when there is a handle
+    or creator to remember.
+    """
     if not INSTAGRAM_APP_ID:
         raise RuntimeError("INSTAGRAM_APP_ID is not configured")
 
@@ -568,7 +576,9 @@ def instagram_authorization_url(
         "scope": ",".join(scopes),
     }
 
-    if handle or creator_id:
+    if state:
+        params["state"] = state
+    elif handle or creator_id:
         normalized_handle = normalize_handle(handle) if handle else None
 
         params["state"] = create_state(

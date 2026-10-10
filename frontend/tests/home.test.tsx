@@ -14,7 +14,7 @@ import {
   SectionStatus,
 } from "@/services/Creators/types";
 
-import { profileFixture } from "./fixtures/creatorProfile";
+import { accountFixture, profileFixture } from "./fixtures/creatorProfile";
 
 function signInAs(roles: ("CREATOR" | "BRAND")[]) {
   useAuthStore.getState().signIn({
@@ -24,12 +24,10 @@ function signInAs(roles: ("CREATOR" | "BRAND")[]) {
 }
 
 function mockProfile(profile: CreatorProfile | null) {
-  return vi
-    .spyOn(creatorService, "getMine")
-    .mockResolvedValue({
-      data: profile,
-      status: profile ? 200 : 404,
-    } as AxiosResponse<CreatorProfile | null>);
+  return vi.spyOn(creatorService, "getMine").mockResolvedValue({
+    data: profile,
+    status: profile ? 200 : 404,
+  } as AxiosResponse<CreatorProfile | null>);
 }
 
 function renderHome() {
@@ -63,6 +61,7 @@ describe("HomePage (setup hub)", () => {
     signInAs(["CREATOR"]);
     mockProfile(
       profileFixture({
+        social_accounts: [accountFixture()],
         setup_step: CreatorSetupStep.RatesAvailability,
         completeness: {
           score: 0.5,

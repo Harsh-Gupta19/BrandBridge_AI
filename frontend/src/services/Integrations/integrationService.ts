@@ -1,18 +1,31 @@
 import { api } from "@/services/apiClient";
 import type { Platform } from "@/services/Creators/types";
 
-import type { SocialConnection, StartConnectionRequest, SyncResponse } from "./types";
+import type {
+  OAuthCompleteRequest,
+  OAuthCompleteResponse,
+  SocialConnection,
+  StartConnectionRequest,
+} from "./types";
 
 const segment = (platform: Platform) => platform.toLowerCase();
 
-// Social account connect, sync and disconnect. Paths are relative to /api/v1.
+// Social account connect, progress, cancel and disconnect. Paths are relative to /api/v1.
 export const integrationService = {
   startConnection: (signal: AbortSignal, platform: Platform, body: StartConnectionRequest) =>
     api.post<SocialConnection>(`/integrations/${segment(platform)}/connections`, body, { signal }),
   getConnection: (signal: AbortSignal, connectionId: string) =>
     api.get<SocialConnection>(`/integrations/connections/${connectionId}`, { signal }),
-  sync: (signal: AbortSignal, platform: Platform, accountId: string) =>
-    api.post<SyncResponse>(`/integrations/${segment(platform)}/${accountId}/sync`, undefined, {
+  cancelConnection: (signal: AbortSignal, connectionId: string) =>
+    api.post<SocialConnection>(`/integrations/connections/${connectionId}/cancel`, undefined, {
+      signal,
+    }),
+  /**
+   * Finish a sign-in when the platform sends the creator back to the connect dialog. Needs no access token: the
+   * single-use state from the platform proves the request.
+   */
+  completeOAuth: (signal: AbortSignal, platform: Platform, body: OAuthCompleteRequest) =>
+    api.post<OAuthCompleteResponse>(`/integrations/${segment(platform)}/oauth/complete`, body, {
       signal,
     }),
   /** Removes the connection; numbers already read stay with their dates. */

@@ -16,6 +16,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.adapters.bluesky.social_data_adapter import persist_bluesky_combined
 from app.adapters.youtube.social_data_adapter import persist_youtube_combined
 from app.api.deps import DbSession
+from app.api.v1.endpoints.integrations import handle_connection_callback
 from app.integrations.social_oauth.bluesky import lookup_bluesky
 from app.integrations.social_oauth.config import STATE_TTL_SECONDS, YOUTUBE_RAW_DIR
 
@@ -27,7 +28,7 @@ from app.integrations.social_oauth.instagram import (
     save_instagram_combined,
 )
 
-from app.integrations.social_oauth.state import consume_state
+from app.integrations.social_oauth.state import consume_state, is_pending_state
 from app.integrations.social_oauth.token_crypto import encrypt_token
 from app.integrations.social_oauth.social_jobs import create_job, get_job, retry_job, run_job
 
@@ -42,6 +43,7 @@ from app.integrations.social_oauth.youtube import (
     youtube_public_lookup,
 )
 from app.models.creator_profile import CreatorProfile
+from app.models.enums import Platform
 from app.schemas.bluesky_import import BlueskyConnectRequest, BlueskyConnectResponse
 
 
@@ -623,10 +625,19 @@ def youtube_connect(
 def youtube_callback(
     request: Request,
     background_tasks: BackgroundTasks,
+    db: DbSession = None,
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
 ):
+    # Connections started from the creator setup screens keep their state in the database.
+    if db is not None and not is_pending_state(state):
+        page = handle_connection_callback(
+            db, background_tasks, platform=Platform.YOUTUBE, state=state, code=code, error=error
+        )
+        if page is not None:
+            return page
+
     if error:
         return RedirectResponse(
             _social_ui_url(
@@ -837,12 +848,26 @@ def instagram_connect(
 def instagram_callback(
     request: Request,
     background_tasks: BackgroundTasks,
+    db: DbSession = None,
     code: str | None = None,
     state: str | None = None,
     error: str | None = None,
     error_reason: str | None = None,
     error_description: str | None = None,
 ):
+    # Connections started from the creator setup screens keep their state in the database.
+    if db is not None and not is_pending_state(state):
+        page = handle_connection_callback(
+            db,
+            background_tasks,
+            platform=Platform.INSTAGRAM,
+            state=state,
+            code=code,
+            error=error_reason or error if (error or error_description) else None,
+        )
+        if page is not None:
+            return page
+
     if error or error_description:
         err_msg = error_description or error or error_reason or "Unknown error"
         return RedirectResponse(

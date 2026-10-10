@@ -31,7 +31,7 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0009_wall"
+HEAD = "0010_creator_setup"
 EXPECTED_TABLES = {
     "users",
     "user_roles",
@@ -71,6 +71,8 @@ EXPECTED_TABLES = {
     "wall_comments",
     "wall_reactions",
     "wall_follows",
+    "rate_card_bundles",
+    "social_connections",
 }
 
 

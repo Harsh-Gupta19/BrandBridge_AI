@@ -41,8 +41,10 @@ from app.models.model_version import ModelVersion
 from app.models.pair_label import PairLabel
 from app.models.proposal import Proposal
 from app.models.proposal_version import ProposalVersion
+from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
 from app.models.social_account import SocialAccount
+from app.models.social_connection import SocialConnection
 from app.models.social_metric_snapshot import SocialMetricSnapshot
 from app.models.user import User
 from app.models.user_role import UserRoleRow
@@ -90,8 +92,10 @@ __all__ = [
     "Proposal",
     "ProposalStatus",
     "ProposalVersion",
+    "RateCardBundle",
     "RateCardItem",
     "SocialAccount",
+    "SocialConnection",
     "SocialMetricSnapshot",
     "User",
     "UserRole",

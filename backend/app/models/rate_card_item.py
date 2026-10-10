@@ -29,7 +29,14 @@ class RateCardItem(Base):
     content_type: Mapped[ContentType] = mapped_column(
         sa.Enum(ContentType, native_enum=False, length=16, validate_strings=True), nullable=False
     )
+    # The B06 row this price belongs to (RateFormat in app/schemas/creator.py). Null on
+    # rows written before creator setup existed.
+    rate_format: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    # The creator's own name for a CUSTOM format.
+    label: Mapped[str | None] = mapped_column(sa.String(80), nullable=True)
     rate_amount: Mapped[Decimal] = mapped_column(sa.Numeric(12, 2), nullable=False)
+    # How long the brand may reuse the content, in days.
+    usage_days: Mapped[int | None] = mapped_column(sa.SmallInteger(), nullable=True)
     currency: Mapped[str] = mapped_column(
         sa.CHAR(3), nullable=False, server_default=sa.text("'INR'")
     )
@@ -49,12 +56,15 @@ class RateCardItem(Base):
 
     __table_args__ = (
         sa.CheckConstraint("rate_amount >= 0", name="ck_rate_amount_nonnegative"),
+        # One active price per format; custom formats are told apart by their label.
         sa.Index(
             "uq_rate_active",
             "creator_id",
             "platform",
             "content_type",
+            sa.text("coalesce(label, '')"),
             unique=True,
             postgresql_where=sa.text("active = true"),
+            sqlite_where=sa.text("active = 1"),
         ),
     )

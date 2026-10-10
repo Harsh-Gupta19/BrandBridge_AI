@@ -9,23 +9,27 @@ import {
   type CreatorProfileWrite,
   CreatorSetupStep,
   type Platform,
-  type SocialAccountWrite,
 } from "@/services/Creators/types";
 import { integrationService } from "@/services/Integrations/integrationService";
 import {
   ConnectionMode,
+  type ConnectionPreview,
   ConnectionStage,
+  type OAuthCompleteRequest,
+  type OAuthCompleteResponse,
   type SocialConnection,
 } from "@/services/Integrations/types";
-
-import { platformName } from "./catalog";
 
 /** Where the connect dialog is. Drives which view it shows. */
 export enum ConnectPhase {
   Idle = "IDLE",
+  /** Leaving this tab for the platform's sign-in page (only when a new tab was blocked). */
+  Redirecting = "REDIRECTING",
+  /** This is the sign-in tab: it handed the code to the API; the original tab carries on. */
+  HandedBack = "HANDED_BACK",
   /** Waiting on the platform: approval, numbers, posts. */
   Connecting = "CONNECTING",
-  /** Platform done; writing the account to the creator profile. */
+  /** Platform done; saving the account, its numbers and posts to the creator profile. */
   Saving = "SAVING",
   Done = "DONE",
   Failed = "FAILED",
@@ -35,56 +39,74 @@ export enum ConnectPhase {
 export interface ConnectState {
   phase: ConnectPhase;
   stage: ConnectionStage | null;
+  /** 0–100 as reported by the server. */
+  progress: number;
+  /** The server's line for the current step, e.g. "Reading YouTube Analytics". */
+  message: string | null;
   postsRead: number;
   postsTotal: number;
   error: string | null;
-  account: SocialAccountWrite | null;
+  preview: ConnectionPreview | null;
+  /** The platform's sign-in page, open in another tab, so it can be brought back. */
+  signInUrl: string | null;
 }
 
 const idle: ConnectState = {
   phase: ConnectPhase.Idle,
   stage: null,
+  progress: 0,
+  message: null,
   postsRead: 0,
   postsTotal: 0,
   error: null,
-  account: null,
+  preview: null,
+  signInUrl: null,
 };
 
-const POLL_MS = 700;
+const POLL_MS = 1000;
+
+/** Sent by a sign-in tab to the BrandBridge tab that opened it, when sign-in is done. */
+export interface SignInDoneMessage {
+  source: "brandbridge";
+  type: "social-connect";
+  connectionId: string;
+  ok: boolean;
+}
+
+function isSignInDone(data: unknown): data is SignInDoneMessage {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    (data as SignInDoneMessage).source === "brandbridge" &&
+    (data as SignInDoneMessage).type === "social-connect"
+  );
+}
 
 const finished = (stage: ConnectionStage) =>
   stage === ConnectionStage.Done ||
   stage === ConnectionStage.Failed ||
   stage === ConnectionStage.Cancelled;
 
-function wait(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        window.clearTimeout(timer);
-        reject(new DOMException("Aborted", "AbortError"));
-      },
-      { once: true },
-    );
-  });
+// The OAuth state is single use. React's development StrictMode runs effects twice, so the
+// completion request is remembered per state and both runs share it.
+const completions = new Map<string, Promise<OAuthCompleteResponse>>();
+
+function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
+  let request = completions.get(body.state);
+  if (!request) {
+    request = integrationService
+      .completeOAuth(new AbortController().signal, platform, body)
+      .then((response) => response.data);
+    completions.set(body.state, request);
+  }
+  return request;
 }
 
-/** 0–100 for the progress bar. */
+/** 0–100 for the progress bar. The last stretch is saving to the profile. */
 export function connectPercent(state: ConnectState) {
   if (state.phase === ConnectPhase.Done) return 100;
   if (state.phase === ConnectPhase.Saving) return 95;
-  switch (state.stage) {
-    case ConnectionStage.Authorizing:
-      return 8;
-    case ConnectionStage.ReadingProfile:
-      return 25;
-    case ConnectionStage.ReadingPosts:
-      return 25 + Math.round((65 * state.postsRead) / Math.max(state.postsTotal, 1));
-    default:
-      return 0;
-  }
+  return Math.max(4, Math.round(state.progress * 0.9));
 }
 
 interface UseSocialConnectOptions {
@@ -95,34 +117,155 @@ interface UseSocialConnectOptions {
 }
 
 /**
- * Connects one platform end to end: start the connection, send the creator to the platform's
- * sign-in window when there is one, poll until the account and posts are read, then save them
- * to the profile — POST /creators the first time, PUT /creators/{id} after that.
+ * Connects one platform end to end.
+ *
+ * - Bluesky (public lookup): start the connection, poll while the server reads the account,
+ *   then save it to the profile.
+ * - Instagram and YouTube (OAuth): start the connection and open the platform's sign-in page in
+ *   a new tab. This tab keeps the dialog open and polls. The platform sends the sign-in tab back
+ *   to the redirect URI: the API's callback page, or this dialog's URL
+ *   (…/accounts/connect/{platform}?code=…&state=…), where `resume` hands the code to the API and
+ *   the tab closes. If the browser blocks the new tab, this tab goes to the platform instead
+ *   and `resume` carries on here when it comes back.
+ *
+ * Saving is POST /creators the first time, PUT /creators/{id} after that.
  */
 export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnectOptions) {
   const [state, setState] = useState<ConnectState>(idle);
   const controllerRef = useRef<AbortController>();
-  const popupRef = useRef<Window | null>(null);
+  const connectionIdRef = useRef<string | null>(null);
+  const tabRef = useRef<Window | null>(null);
+  const wakeRef = useRef<(() => void) | null>(null);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
 
   const stop = useCallback(() => {
     controllerRef.current?.abort();
     controllerRef.current = undefined;
-    popupRef.current?.close();
-    popupRef.current = null;
   }, []);
 
   useEffect(() => stop, [stop]);
 
+  // The sign-in tab says it's done: check now instead of on the next poll.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (isSignInDone(event.data) && event.data.connectionId === connectionIdRef.current) {
+        wakeRef.current?.();
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  const wait = useCallback(
+    (ms: number, signal: AbortSignal) =>
+      new Promise<void>((resolve, reject) => {
+        const done = () => {
+          window.clearTimeout(timer);
+          wakeRef.current = null;
+          resolve();
+        };
+        const timer = window.setTimeout(done, ms);
+        wakeRef.current = done;
+        signal.addEventListener(
+          "abort",
+          () => {
+            window.clearTimeout(timer);
+            reject(new DOMException("Aborted", "AbortError"));
+          },
+          { once: true },
+        );
+      }),
+    [],
+  );
+
+  const begin = useCallback(() => {
+    stop();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    return controller;
+  }, [stop]);
+
+  const fail = useCallback((error: unknown, signal: AbortSignal) => {
+    if (signal.aborted || isCancel(error)) return;
+    tabRef.current?.close();
+    tabRef.current = null;
+    setState((current) => ({
+      ...current,
+      phase: ConnectPhase.Failed,
+      error: normalizeError(error).message,
+    }));
+  }, []);
+
+  /**
+   * Open the sign-in tab now, inside the click that asked for it. Browsers block tabs opened
+   * later (after waiting for the API), so it starts empty and gets the platform's address
+   * once the API returns it.
+   */
+  const openTab = useCallback(() => {
+    if (tabRef.current && !tabRef.current.closed) return;
+    tabRef.current = window.open("about:blank", "_blank");
+  }, []);
+
+  /** Poll a running connection until it ends, then save it to the profile. */
+  const follow = useCallback(
+    async (first: SocialConnection, signal: AbortSignal) => {
+      let connection = first;
+      connectionIdRef.current = connection.id;
+      const track = (next: SocialConnection) =>
+        setState((current) => ({
+          ...current,
+          stage: next.stage,
+          progress: next.progress,
+          message: next.message,
+          postsRead: next.posts_read,
+          postsTotal: next.posts_total,
+          preview: next.preview,
+        }));
+
+      while (!finished(connection.stage)) {
+        track(connection);
+        await wait(POLL_MS, signal);
+        ({ data: connection } = await integrationService.getConnection(signal, connection.id));
+      }
+      track(connection);
+      tabRef.current = null;
+
+      if (connection.stage !== ConnectionStage.Done) {
+        setState((current) => ({
+          ...current,
+          phase:
+            connection.stage === ConnectionStage.Cancelled
+              ? ConnectPhase.Cancelled
+              : ConnectPhase.Failed,
+          error: connection.error ?? trans("errors.unknown.message"),
+        }));
+        return;
+      }
+
+      setState((current) => ({ ...current, phase: ConnectPhase.Saving }));
+      // The server saves the account, its numbers and its posts from what it read itself.
+      const body: CreatorProfileWrite = {
+        setup_step: CreatorSetupStep.ConnectAccounts,
+        social_accounts: [{ connection_id: connection.id }],
+      };
+      const current = profileRef.current;
+      const { data: saved } = current
+        ? await creatorService.update(signal, current.id, body)
+        : await creatorService.create(signal, body);
+
+      setState((latest) => ({ ...latest, phase: ConnectPhase.Done }));
+      onSavedRef.current(saved);
+    },
+    [wait],
+  );
+
   const start = useCallback(
     async (handle: string, mode: ConnectionMode) => {
-      stop();
-      const controller = new AbortController();
-      controllerRef.current = controller;
+      const controller = begin();
       const { signal } = controller;
-      const name = platformName(platform);
-
       setState({
         ...idle,
         phase: ConnectPhase.Connecting,
@@ -131,99 +274,110 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
             ? ConnectionStage.Authorizing
             : ConnectionStage.ReadingProfile,
       });
-
-      const track = (connection: SocialConnection) =>
-        setState((current) => ({
-          ...current,
-          stage: connection.stage,
-          postsRead: connection.posts_read,
-          postsTotal: connection.posts_total,
-        }));
-
       try {
-        let { data: connection } = await integrationService.startConnection(signal, platform, {
-          handle: handle.replace(/^@/, ""),
+        const { data: connection } = await integrationService.startConnection(signal, platform, {
+          handle: handle.trim().replace(/^@/, ""),
           mode,
-          creator_id: profile?.id ?? null,
+          creator_id: profileRef.current?.id ?? null,
         });
-
-        if (connection.authorization_url) {
-          popupRef.current = window.open(
-            connection.authorization_url,
-            "brandbridge-connect",
-            "popup,width=520,height=720",
-          );
-          if (!popupRef.current) {
-            setState({
-              ...idle,
-              phase: ConnectPhase.Failed,
-              error: trans("creatorSetup.connect.dialog.popupBlocked", { platform: name }),
-            });
+        const url = connection.authorization_url;
+        if (url) {
+          const tab = tabRef.current;
+          if (tab && !tab.closed) {
+            tab.location.href = url;
+            setState((current) => ({ ...current, signInUrl: url }));
+          } else {
+            // The browser blocked the new tab: sign in here instead and come back.
+            setState((current) => ({ ...current, phase: ConnectPhase.Redirecting }));
+            window.location.assign(url);
             return;
           }
+        } else {
+          // Nothing to sign in to (public lookup): drop a tab opened for it.
+          tabRef.current?.close();
+          tabRef.current = null;
         }
+        await follow(connection, signal);
+      } catch (error) {
+        fail(error, signal);
+      }
+    },
+    [begin, fail, follow, platform],
+  );
 
-        while (!finished(connection.stage)) {
-          track(connection);
-          await wait(POLL_MS, signal);
-          const popupClosed = popupRef.current?.closed ?? false;
-          ({ data: connection } = await integrationService.getConnection(signal, connection.id));
-          // The window closed and the platform never confirmed: the creator backed out.
-          if (popupClosed && connection.stage === ConnectionStage.Authorizing) {
-            popupRef.current = null;
-            setState({ ...idle, phase: ConnectPhase.Cancelled });
-            return;
-          }
-        }
-        popupRef.current?.close();
-        popupRef.current = null;
-
-        if (connection.stage === ConnectionStage.Cancelled) {
-          setState({ ...idle, phase: ConnectPhase.Cancelled });
-          return;
-        }
-        if (connection.stage !== ConnectionStage.Done || !connection.result) {
+  /**
+   * Back from the platform's sign-in page, on this dialog's URL. In the sign-in tab (opened by
+   * BrandBridge) only finish the sign-in and close; the original tab follows the reading.
+   * Otherwise finish here and follow the reading in this tab.
+   */
+  const resume = useCallback(
+    async (callback: OAuthCompleteRequest) => {
+      const controller = begin();
+      const { signal } = controller;
+      const signInTab = Boolean(window.opener);
+      setState({ ...idle, phase: ConnectPhase.Connecting, stage: ConnectionStage.Authorizing });
+      try {
+        const result = await completeOnce(platform, callback);
+        connectionIdRef.current = result.connection_id;
+        if (signal.aborted) return;
+        if (signInTab) {
+          const message: SignInDoneMessage = {
+            source: "brandbridge",
+            type: "social-connect",
+            connectionId: result.connection_id,
+            ok: result.ok,
+          };
+          window.opener?.postMessage(message, window.location.origin);
           setState({
             ...idle,
-            phase: ConnectPhase.Failed,
-            error: connection.error ?? trans("errors.unknown.message"),
+            phase: result.ok ? ConnectPhase.HandedBack : ConnectPhase.Failed,
+            error: result.ok ? null : result.message,
+          });
+          if (result.ok) window.setTimeout(() => window.close(), 1500);
+          return;
+        }
+        const { data: connection } = await integrationService.getConnection(
+          signal,
+          result.connection_id,
+        );
+        if (!result.ok) {
+          setState({
+            ...idle,
+            phase:
+              connection.stage === ConnectionStage.Cancelled
+                ? ConnectPhase.Cancelled
+                : ConnectPhase.Failed,
+            error: result.message,
           });
           return;
         }
-
-        track(connection);
-        setState((current) => ({ ...current, phase: ConnectPhase.Saving }));
-
-        const account: SocialAccountWrite = {
-          ...connection.result.account,
-          connection_id: connection.id,
-        };
-        const body: CreatorProfileWrite = {
-          setup_step: CreatorSetupStep.ConnectAccounts,
-          social_accounts: [account],
-          // First account: the profile is created from what the platform told us.
-          ...(profile ? {} : { profile: connection.result.profile_prefill }),
-        };
-        const { data: saved } = profile
-          ? await creatorService.update(signal, profile.id, body)
-          : await creatorService.create(signal, body);
-
-        setState((current) => ({ ...current, phase: ConnectPhase.Done, account }));
-        onSavedRef.current(saved);
+        await follow(connection, signal);
       } catch (error) {
-        if (signal.aborted || isCancel(error)) return;
-        setState({ ...idle, phase: ConnectPhase.Failed, error: normalizeError(error).message });
-      } finally {
-        if (controllerRef.current === controller) controllerRef.current = undefined;
+        fail(error, signal);
       }
     },
-    [platform, profile, stop],
+    [begin, fail, follow, platform],
   );
 
-  const reset = useCallback(() => {
-    stop();
-    setState(idle);
-  }, [stop]);
+  /** Bring the sign-in tab back, e.g. after the creator closed it by mistake. */
+  const reopenTab = useCallback(() => {
+    if (state.signInUrl) tabRef.current = window.open(state.signInUrl, "_blank");
+  }, [state.signInUrl]);
 
-  return { state, start, reset };
+  /** Stop and forget. Tells the server when a connection was still running. */
+  const reset = useCallback(() => {
+    const connectionId = connectionIdRef.current;
+    const running = state.phase === ConnectPhase.Connecting;
+    stop();
+    tabRef.current = null;
+    connectionIdRef.current = null;
+    if (connectionId && running) {
+      void integrationService
+        .cancelConnection(new AbortController().signal, connectionId)
+        .catch(() => {});
+    }
+    setState(idle);
+  }, [state.phase, stop]);
+
+  return { state, start, resume, reset, openTab, reopenTab };
 }

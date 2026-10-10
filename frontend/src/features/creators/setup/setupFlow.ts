@@ -171,9 +171,20 @@ export function previousStep(
   );
 }
 
+/** At least one social account connected: the rest of setup opens up. */
+export function hasConnectedAccount(profile: CreatorProfile | null) {
+  return Boolean(profile?.social_accounts.length);
+}
+
+/** Every step after "Connect accounts" needs a connected account (the API enforces it too). */
+export function isStepUnlocked(step: CreatorSetupStep, profile: CreatorProfile | null) {
+  return step === CreatorSetupStep.ConnectAccounts || hasConnectedAccount(profile);
+}
+
 /** The screen a creator lands on from the home hub. */
 export function resumeStep(profile: CreatorProfile | null): CreatorSetupStep {
-  return profile?.setup_step ?? CreatorSetupStep.ConnectAccounts;
+  const step = profile?.setup_step ?? CreatorSetupStep.ConnectAccounts;
+  return isStepUnlocked(step, profile) ? step : CreatorSetupStep.ConnectAccounts;
 }
 
 export function sectionStatus(

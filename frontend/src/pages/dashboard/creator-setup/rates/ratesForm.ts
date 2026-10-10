@@ -72,9 +72,9 @@ export function createRatesSchema() {
           path: ["collaboration_types"],
           message: trans("creatorSetup.rates.validation.collabRequired"),
         });
-        // Rates stay locked until a type is picked, so there is nothing more to check.
-        return;
       }
+      // Rates are only shown, and only needed, for paid work.
+      if (!takesPaidWork(values.collaboration_types)) return;
       values.rates.forEach((rate, index) => {
         if (rate.offered && !rate.rate_amount) {
           context.addIssue({
@@ -87,7 +87,8 @@ export function createRatesSchema() {
       if (!values.rates.some((rate) => rate.offered && rate.rate_amount)) {
         context.addIssue({
           code: "custom",
-          path: ["rates"],
+          // `root`: react-hook-form keeps an array's own error there.
+          path: ["rates", "root"],
           message: trans("creatorSetup.rates.validation.atLeastOneRate"),
         });
       }
@@ -116,7 +117,27 @@ export function parseAmount(text: string): number | null {
   return digits ? Number(digits) : null;
 }
 
-/** The rows a bundle can be built from: offered and priced. */
+/** Paid work is what the price list is for; it stays hidden until Paid is ticked. */
+export function takesPaidWork(types: CollaborationType[]) {
+  return types.includes(CollaborationType.Paid);
+}
+
+/**
+ * The rows a bundle can be built from: every offered format, priced or not yet. Saving the
+ * page still needs a price on each offered format.
+ */
+export function bundleRows(rates: RateCardItem[]) {
+  return rates
+    .filter((rate) => rate.offered)
+    .map((rate) => ({
+      key: rateKey(rate),
+      label: rateLabel(rate),
+      platform: rate.platform,
+      amount: rate.rate_amount,
+    }));
+}
+
+/** Offered and priced rows: what the card's "From" price and the saved bundles use. */
 export function pricedRows(rates: RateCardItem[]) {
   return rates
     .filter((rate) => rate.offered && rate.rate_amount)
@@ -128,12 +149,12 @@ export function pricedRows(rates: RateCardItem[]) {
     }));
 }
 
-export type PricedRow = ReturnType<typeof pricedRows>[number];
+export type PricedRow = ReturnType<typeof bundleRows>[number];
 
 export function bundleItemised(bundle: Pick<RateBundle, "items">, rows: PricedRow[]) {
   return bundle.items.reduce((sum, item) => {
     const row = rows.find((entry) => entry.key === item.rate_key);
-    return sum + (row ? row.amount * item.quantity : 0);
+    return sum + (row?.amount ?? 0) * item.quantity;
   }, 0);
 }
 

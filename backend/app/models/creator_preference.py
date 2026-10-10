@@ -30,6 +30,7 @@ class CreatorPreference(Base):
     excluded_brand_ids: Mapped[list[str]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
     )
+    # Collaboration types the creator accepts: PAID, AFFILIATE, BARTER, GIFTING.
     preferred_models: Mapped[list[str]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
     )
@@ -40,6 +41,10 @@ class CreatorPreference(Base):
     )
     max_campaigns_month: Mapped[int | None] = mapped_column(sa.SmallInteger(), nullable=True)
     responds_within_hours: Mapped[int | None] = mapped_column(sa.SmallInteger(), nullable=True)
+    # "Take a break": no new offers while true.
+    is_paused: Mapped[bool] = mapped_column(
+        sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
+    )
     updated_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True),
         nullable=False,

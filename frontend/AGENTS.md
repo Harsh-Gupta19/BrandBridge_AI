@@ -116,7 +116,7 @@ navigateTo(paths.login, { replace: true });
 - Endpoints are relative to `/api/v1` (the axios `baseURL` adds it). Put calls for an area in
   `src/services/<area>Service.ts`, e.g. `authService.login(signal, body)`.
 - Until the backend implements an endpoint, add an MSW handler in `src/mocks/handlers.ts`.
-  Mocks run in `npm run dev` only; set `VITE_API_MOCKS=false` to hit the real backend.
+  Mocks run in `npm run dev` only when `VITE_API_MOCKS=true`; by default the app calls the real backend.
 - All HTTP goes through the shared axios instance `api` in `src/services/apiClient.ts`.
   Never call `fetch` or `axios` directly in a component.
 - Use `useApi` for requests a page triggers (load on mount, submit a form, approve a proposal):

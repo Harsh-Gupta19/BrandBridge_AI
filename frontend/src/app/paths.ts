@@ -33,6 +33,13 @@ export const paths = {
     creatorSetup: {
       root: "/dashboard/setup/creator",
       accounts: "/dashboard/setup/creator/accounts",
+      /**
+       * The connect dialog for one platform. Also the OAuth redirect URI: Instagram and YouTube
+       * send the creator back here after sign-in, e.g. …/accounts/connect/youtube.
+       */
+      connect: (platform: string) =>
+        `/dashboard/setup/creator/accounts/connect/${platform.toLowerCase()}`,
+      connectPattern: "/dashboard/setup/creator/accounts/connect/:platform",
       firstSync: "/dashboard/setup/creator/accounts/sync",
       basics: "/dashboard/setup/creator/profile/basics",
       content: "/dashboard/setup/creator/profile/content",
