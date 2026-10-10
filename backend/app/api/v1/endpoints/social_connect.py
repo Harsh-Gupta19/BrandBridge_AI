@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -10,7 +11,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.adapters.bluesky.social_data_adapter import persist_bluesky_combined
 from app.adapters.youtube.social_data_adapter import persist_youtube_combined
 from app.api.deps import DbSession
 from app.integrations.social_oauth.bluesky import lookup_bluesky
@@ -38,6 +41,8 @@ from app.integrations.social_oauth.youtube import (
     youtube_credentials_from_callback,
     youtube_public_lookup,
 )
+from app.models.creator_profile import CreatorProfile
+from app.schemas.bluesky_import import BlueskyConnectRequest, BlueskyConnectResponse
 
 
 router = APIRouter()
