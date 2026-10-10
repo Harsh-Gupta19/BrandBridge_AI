@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
+from uuid import UUID
 
 import requests
 
@@ -531,7 +532,9 @@ def calculate_media_derived_metrics(
 # =============================================================================
 
 
-def instagram_authorization_url(handle: str | None = None) -> str:
+def instagram_authorization_url(
+    handle: str | None = None, *, creator_id: UUID | None = None
+) -> str:
     """Build the Instagram Business Login authorization URL."""
     if not INSTAGRAM_APP_ID:
         raise RuntimeError("INSTAGRAM_APP_ID is not configured")
@@ -565,12 +568,13 @@ def instagram_authorization_url(handle: str | None = None) -> str:
         "scope": ",".join(scopes),
     }
 
-    if handle:
-        normalized_handle = normalize_handle(handle)
+    if handle or creator_id:
+        normalized_handle = normalize_handle(handle) if handle else None
 
         params["state"] = create_state(
             "instagram",
             handle=normalized_handle,
+            creator_id=creator_id,
         )
 
     authorization_url = f"{INSTAGRAM_AUTHORIZE_URL}?{urlencode(params)}"

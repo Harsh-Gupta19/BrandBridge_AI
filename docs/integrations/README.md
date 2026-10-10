@@ -2,6 +2,9 @@
 
 This folder explains external integrations.
 
+For Instagram social-page and saved-JSON database imports, see
+[Instagram Adapter Import](instagram-adapter-import.md).
+
 For the YouTube social-page database import, see
 [YouTube Adapter Import](youtube-adapter-import.md) and the
 [column mapping audit](youtube-adapter-mapping-audit.md).

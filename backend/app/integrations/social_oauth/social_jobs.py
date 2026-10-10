@@ -49,6 +49,8 @@ def _sync_job_into_combined(job: dict[str, Any]) -> None:
                 "started_at", "completed_at", "retry_count",
             )
         }
+        if job.get("database_import"):
+            combined["processing"]["database_import"] = job["database_import"]
         temp_path = path.with_suffix(path.suffix + ".tmp")
         temp_path.write_text(json.dumps(combined, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
         os.replace(temp_path, path)
@@ -221,6 +223,12 @@ def run_job(job_id: str) -> None:
                     db.close()
 
         elif provider == "instagram":
+            from dataclasses import asdict
+            from datetime import datetime, timedelta
+            from uuid import UUID
+
+            from app.adapters.instagram.social_data_adapter import persist_instagram_combined
+            from app.database.session import SessionLocal
             from app.integrations.social_oauth.instagram import (
                 collect_instagram_data,
                 save_instagram_combined,
@@ -234,6 +242,8 @@ def run_job(job_id: str) -> None:
 
             update_job(job_id, progress=15, current_step="Collecting Instagram profile, media and insights")
             data = collect_instagram_data(access_token, submitted_handle=submitted_handle)
+            if str((data.get("profile") or {}).get("id")) != instagram_user_id:
+                raise ValueError("Collected Instagram profile does not match the authorized account.")
 
             update_job(job_id, progress=75, current_step="Preparing combined Instagram JSON")
 
@@ -244,22 +254,52 @@ def run_job(job_id: str) -> None:
             token_exchange["access_token"] = payload.get("short_token_encrypted") and decrypt_token(payload["short_token_encrypted"]) or access_token
             long_lived = dict(long_lived)
             long_lived["access_token"] = access_token
-            save_instagram_combined(
+            output_path = save_instagram_combined(
                 instagram_user_id,
                 handle=submitted_handle,
                 token_exchange=token_exchange,
                 long_lived_exchange=long_lived,
                 data=data,
             )
+            if payload.get("creator_id"):
+                update_job(job_id, progress=94, current_step="Saving Instagram data to database")
+                saved_payload = json.loads(output_path.read_text(encoding="utf-8"))
+                expires_in = long_lived.get("expires_in")
+                token_received = (saved_payload.get("authorization") or {}).get("token_received_at")
+                received_at = (
+                    datetime.fromisoformat(token_received)
+                    if token_received else datetime.now(timezone.utc)
+                )
+                expiry = received_at + timedelta(seconds=int(expires_in)) if expires_in else None
+                with SessionLocal() as db:
+                    try:
+                        imported = persist_instagram_combined(
+                            db, creator_id=UUID(payload["creator_id"]),
+                            payload=saved_payload, verified_by_oauth=True,
+                            token_expires_at=expiry,
+                        )
+                    except Exception:
+                        db.rollback()
+                        raise
+                job["database_import"] = asdict(imported)
         else:
             raise ValueError(f"Unsupported provider: {provider}")
 
-        update_job(job_id, status="completed", progress=100, current_step="All data collected and saved", clear_error=True, completed=True)
+        completion = "All data collected and saved"
+        if provider == "instagram":
+            completion = (
+                "Saved to database successfully."
+                if job.get("database_import")
+                else "Combined JSON saved successfully; no database import requested."
+            )
+        update_job(job_id, status="completed", progress=100, current_step=completion, clear_error=True, completed=True)
 
     except Exception as exc:
         logger.exception("Social data job %s failed", job_id)
         # Do not send tracebacks or secrets to the browser.
         safe_message = str(exc) or exc.__class__.__name__
+        if JOBS.get(job_id, {}).get("provider") == "instagram":
+            safe_message = "Instagram processing or database save failed. Check backend logs."
         update_job(
             job_id,
             status="failed",
