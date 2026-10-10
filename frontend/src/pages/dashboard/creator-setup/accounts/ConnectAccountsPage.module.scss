@@ -1,4 +1,14 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B01 · Connect accounts.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// "Where you post": one row per platform, divided by lines, flush with the card's bottom edge.
+.platformsCard {
+  @apply gap-0 pb-0;
+}
+
+// CardHeader pads its bottom only for a literal `border-b` class, so the padding is set here.
+.platformsHeader {
+  @apply border-b pb-(--card-spacing);
 }

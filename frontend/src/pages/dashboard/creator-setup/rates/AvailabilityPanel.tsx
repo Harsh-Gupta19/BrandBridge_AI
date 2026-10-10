@@ -18,8 +18,11 @@ import {
 } from "@/features/creators/setup/availability";
 import { formatShortDate } from "@/features/creators/setup/format";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { type AvailabilityRange, AvailabilityStatus } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./AvailabilityPanel.module.scss";
 
 type AvailabilityPanelProps = {
   value: AvailabilityRange[];
@@ -71,25 +74,25 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
   };
 
   return (
-    <Card className="gap-0 py-0 [--card-spacing:--spacing(5)]">
+    <Card className={mergeClassProp(common.cardCompact, styles.root)}>
       <Collapsible open={open} onOpenChange={setExpanded} disabled={disabled}>
-        <div className="flex flex-wrap items-center gap-3 p-5">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-            <CalendarDays className="size-5 text-muted-foreground" aria-hidden />
+        <div className={styles.summary}>
+          <span className={styles.summaryIcon}>
+            <CalendarDays className={styles.calendarIcon} aria-hidden />
           </span>
-          <div className="grid min-w-0 flex-1 gap-0.5">
-            <p className="font-heading font-semibold">{trans("creatorSetup.availability.title")}</p>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <div className={common.textColumn}>
+            <p className={styles.title}>{trans("creatorSetup.availability.title")}</p>
+            <p className={styles.status}>
               {disabled ? (
-                <Badge className="bg-warning/15 text-warning">
+                <Badge className={common.badgeWarning}>
                   {trans("creatorSetup.availability.onBreak")}
                 </Badge>
               ) : isUnavailableToday(value, today) ? (
-                <Badge className="bg-destructive/10 text-destructive">
+                <Badge className={common.badgeDestructive}>
                   {trans("creatorSetup.availability.awayNow")}
                 </Badge>
               ) : (
-                <Badge className="bg-success/15 text-success">
+                <Badge className={common.badgeSuccess}>
                   {trans("creatorSetup.availability.openNow")}
                 </Badge>
               )}
@@ -105,7 +108,7 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
             >
               <ChevronDown
                 data-icon="inline-start"
-                className={cn("transition-transform duration-200", open && "rotate-180")}
+                className={mergeClassProp(styles.chevron, open && styles.chevronOpen)}
               />
               {open
                 ? trans("creatorSetup.availability.hide")
@@ -116,13 +119,13 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
 
         <CollapsibleContent
           id="availability-calendar"
-          className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down"
+          className={styles.calendarPanel}
         >
-          <CardContent className="grid gap-4 border-t py-5">
-            <p className="text-sm text-muted-foreground">
+          <CardContent className={styles.calendarBody}>
+            <p className={common.mutedText}>
               {trans("creatorSetup.availability.description")}
             </p>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className={styles.toolbar}>
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -133,20 +136,20 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
               >
                 <ToggleGroupItem
                   value={AvailabilityStatus.Available}
-                  className="px-3 data-[state=on]:bg-success/15 data-[state=on]:text-success"
+                  className={mergeClassProp(styles.mode, styles.modeAvailable)}
                 >
                   <CalendarCheck aria-hidden />
                   {trans("creatorSetup.availability.markAvailable")}
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value={AvailabilityStatus.Unavailable}
-                  className="px-3 data-[state=on]:bg-destructive/10 data-[state=on]:text-destructive"
+                  className={mergeClassProp(styles.mode, styles.modeUnavailable)}
                 >
                   <CalendarX aria-hidden />
                   {trans("creatorSetup.availability.markUnavailable")}
                 </ToggleGroupItem>
               </ToggleGroup>
-              <p className="text-xs text-muted-foreground" aria-live="polite">
+              <p className={common.hint} aria-live="polite">
                 {anchor
                   ? trans("creatorSetup.availability.pickingFrom", {
                       date: formatShortDate(toIsoDate(anchor)),
@@ -173,63 +176,61 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
                 picking: anchor ? [anchor] : [],
               }}
               modifiersClassNames={{
-                available: "bg-success/15 text-success font-medium",
-                unavailable: "bg-destructive/10 text-destructive line-through",
-                picking: "ring-2 ring-primary ring-inset",
+                available: styles.dayAvailable,
+                unavailable: styles.dayUnavailable,
+                picking: styles.dayPicking,
               }}
-              className="w-full rounded-lg border p-3 [--cell-size:--spacing(9)]"
+              className={styles.calendar}
               classNames={{
-                root: "w-full",
-                months: "flex flex-col gap-6 md:flex-row md:justify-around",
+                root: common.fullWidth,
+                months: styles.calendarMonths,
               }}
             />
 
-            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground" aria-hidden>
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm bg-success/30" />
+            <div className={styles.legend} aria-hidden>
+              <span className={styles.legendItem}>
+                <span className={mergeClassProp(styles.swatch, styles.swatchAvailable)} />
                 {trans("creatorSetup.availability.legendAvailable")}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm bg-destructive/20" />
+              <span className={styles.legendItem}>
+                <span className={mergeClassProp(styles.swatch, styles.swatchUnavailable)} />
                 {trans("creatorSetup.availability.legendUnavailable")}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm bg-muted ring-1 ring-border" />
+              <span className={styles.legendItem}>
+                <span className={mergeClassProp(styles.swatch, styles.swatchToday)} />
                 {trans("creatorSetup.availability.legendToday")}
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-3 rounded-sm ring-2 ring-primary" />
+              <span className={styles.legendItem}>
+                <span className={mergeClassProp(styles.swatch, styles.swatchPicking)} />
                 {trans("creatorSetup.availability.legendPicking")}
               </span>
             </div>
 
             {value.length ? (
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium">
+              <div className={common.stackSmall}>
+                <div className={common.rowBetween}>
+                  <p className={styles.rangesTitle}>
                     {trans("creatorSetup.availability.rangesTitle")}
                   </p>
                   <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
                     {trans("creatorSetup.availability.clearAll")}
                   </Button>
                 </div>
-                <ul className="flex flex-wrap gap-2">
+                <ul className={styles.ranges}>
                   {value.map((range) => {
                     const text = rangeText(range);
                     const isAvailable = range.status === AvailabilityStatus.Available;
                     return (
                       <li key={`${range.start_date}-${range.status}`}>
                         <Badge
-                          className={cn(
-                            "h-7 gap-1.5 pr-1 pl-2.5 text-sm font-normal",
-                            isAvailable
-                              ? "bg-success/15 text-success"
-                              : "bg-destructive/10 text-destructive",
+                          className={mergeClassProp(
+                            common.chip,
+                            isAvailable ? common.badgeSuccess : common.badgeDestructive,
                           )}
                         >
                           {isAvailable ? <CalendarCheck aria-hidden /> : <CalendarX aria-hidden />}
                           {text}
-                          <span className="text-xs opacity-70">
+                          <span className={styles.rangeDays}>
                             · {dayCount(rangeLength(range))}
                           </span>
                           <button
@@ -238,9 +239,9 @@ export function AvailabilityPanel({ value, onChange, disabled = false }: Availab
                             aria-label={trans("creatorSetup.availability.removeRange", {
                               range: text,
                             })}
-                            className="flex size-5 items-center justify-center rounded-full hover:bg-background/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className={styles.rangeRemove}
                           >
-                            <X className="size-3" aria-hidden />
+                            <X className={common.chipRemoveIcon} aria-hidden />
                           </button>
                         </Badge>
                       </li>

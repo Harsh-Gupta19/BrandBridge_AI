@@ -1,0 +1,91 @@
+// The price list of one platform (or the creator's own formats): offer, format, rate,
+// negotiable and usage rights per format.
+
+// Rows run to the card's edges.
+.root {
+  @apply gap-0 pb-0;
+}
+
+// CardHeader pads its bottom only for a literal `border-b` class, so the padding is set here.
+.header {
+  @apply border-b pb-(--card-spacing);
+}
+
+.title {
+  @apply flex items-center gap-3 text-base leading-6;
+}
+
+// ---- Columns ----------------------------------------------------------------------------
+
+.headRow {
+  @apply text-xs;
+}
+
+.offerColumn {
+  @apply w-14 pl-5;
+}
+
+.rateColumn {
+  @apply w-40;
+}
+
+.negotiableColumn {
+  @apply w-24;
+}
+
+.usageColumn {
+  @apply w-36 pr-5;
+}
+
+// ---- Cells ------------------------------------------------------------------------------
+
+// A format the creator doesn't offer is greyed out.
+.rowOff {
+  @apply text-muted-foreground;
+}
+
+.topCell {
+  @apply align-top;
+}
+
+.wrapCell {
+  @apply align-top whitespace-normal;
+}
+
+.offerCell {
+  @apply pl-5 align-top;
+}
+
+.usageCell {
+  @apply pr-5 align-top;
+}
+
+.offerCheckbox {
+  @apply mt-1;
+}
+
+.formatName {
+  @apply font-medium;
+}
+
+.formatNameOffered {
+  @apply text-foreground;
+}
+
+// "Below your minimum of ₹5,000".
+.belowFloor {
+  @apply flex items-center gap-1 text-xs text-warning;
+}
+
+.rateError {
+  @apply text-xs;
+}
+
+.negotiableSwitch {
+  @apply mt-1.5;
+}
+
+// The dash shown instead of usage for a format not offered.
+.notOffered {
+  @apply inline-block pt-1.5;
+}

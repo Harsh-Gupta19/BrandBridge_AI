@@ -1,4 +1,103 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B06/B07 · Rates & availability on one screen: floor and capacity, collaboration types (Paid
+// shows the price list), the price list per platform, bundles, a break switch and the dates.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// Minimum, campaigns a month and reply time side by side.
+.limits {
+  @apply grid gap-4 md:grid-cols-3;
+}
+
+// Paid / Affiliate / Barter / Gifting tiles.
+.collaborationTypes {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.collaborationHint {
+  @apply text-xs leading-4;
+}
+
+// ---- Your rates -------------------------------------------------------------------------
+
+// "Tick Paid above to set your rates" while Paid isn't ticked.
+.ratesLocked {
+  @apply border-primary/30 bg-accent;
+}
+
+.ratesLockedIcon {
+  @apply text-primary;
+}
+
+.ratesLockedText {
+  @apply text-foreground;
+}
+
+// A platform that isn't connected: name, hint and a Connect button.
+.unconnected {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.unconnectedName {
+  @apply flex items-center gap-2 font-medium;
+}
+
+// The tile icon of the "Your own formats" table.
+.ownFormatsIcon {
+  @apply flex size-8 items-center justify-center rounded-lg bg-muted;
+}
+
+// ---- Bundles ----------------------------------------------------------------------------
+
+.bundlesTitle {
+  @apply text-base leading-6;
+}
+
+// One bundle: on/off, name and contents, price, saving and edit / remove.
+.bundle {
+  @apply flex flex-wrap items-center gap-3 rounded-lg border p-3;
+}
+
+.bundleName {
+  @apply text-sm font-medium;
+}
+
+.bundleContents {
+  @apply flex flex-wrap gap-x-1.5 text-xs text-muted-foreground;
+}
+
+.bundleItemised {
+  @apply line-through;
+}
+
+.bundlePrice {
+  @apply font-heading font-semibold tabular-nums;
+}
+
+.removeBundle {
+  @apply text-destructive hover:text-destructive;
+}
+
+.addBundle {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// ---- Take a break -----------------------------------------------------------------------
+
+.breakSwitch {
+  @apply bg-card;
+}
+
+// "Matching is paused" while the break is on.
+.paused {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.pausedIcon {
+  @apply text-warning;
+}
+
+// The list of what is missing after a failed save.
+.missingList {
+  @apply list-disc pl-4;
 }

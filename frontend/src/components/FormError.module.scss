@@ -1,0 +1,8 @@
+// Inline field error: an alert icon and the message on one line.
+.root {
+  @apply flex items-center gap-1.5;
+}
+
+.icon {
+  @apply size-4 shrink-0;
+}

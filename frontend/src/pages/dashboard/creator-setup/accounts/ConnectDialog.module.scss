@@ -1,0 +1,97 @@
+// Connect one platform: the handle form, live progress while the account is read, and the
+// result (connected, signed in in another tab, failed or cancelled).
+
+.dialog {
+  @apply sm:max-w-md;
+}
+
+// Platform logo beside the title and description.
+.header {
+  @apply flex-row items-center gap-3;
+}
+
+// ---- Handle form ------------------------------------------------------------------------
+
+// "We read … / We never …" under the handle field.
+.access {
+  @apply grid gap-2 rounded-lg bg-muted/60 p-3 text-xs;
+}
+
+.accessLine {
+  @apply flex items-start gap-2;
+}
+
+.accessIcon {
+  @apply mt-0.5 size-3.5 text-muted-foreground;
+}
+
+.accessIconRead {
+  @apply text-success;
+}
+
+.accessLabel {
+  @apply font-semibold;
+}
+
+// ---- Progress ---------------------------------------------------------------------------
+
+.progress {
+  @apply grid gap-1.5;
+}
+
+// Platform name on the left, percentage on the right, above the bar.
+.progressLabels {
+  @apply flex items-center justify-between text-xs text-muted-foreground;
+}
+
+.progressPercent {
+  @apply font-medium text-foreground tabular-nums;
+}
+
+// One stage: status icon and text, with an optional note or posts bar under it.
+.stage {
+  @apply grid gap-1.5;
+}
+
+.stageLine {
+  @apply flex items-center gap-2.5 text-sm;
+}
+
+.stageSpinner {
+  @apply text-primary;
+}
+
+.stagePending {
+  @apply text-muted-foreground;
+}
+
+.stageActive {
+  @apply font-medium;
+}
+
+// Lines and bars under a stage are indented to the stage text.
+.stageNote {
+  @apply ml-6.5 text-xs text-muted-foreground;
+}
+
+.stageNoteLink {
+  @apply h-auto p-0 text-xs;
+}
+
+.postsBar {
+  @apply ml-6.5 h-1 w-auto;
+}
+
+// ---- Result -----------------------------------------------------------------------------
+
+.outcome {
+  @apply grid justify-items-center gap-2 py-4 text-center;
+}
+
+.outcomeIcon {
+  @apply size-10 text-success;
+}
+
+.outcomeTitle {
+  @apply font-heading text-base font-semibold;
+}

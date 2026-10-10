@@ -9,15 +9,17 @@ import {
 } from "@/components/ui/input-group";
 import { trans } from "@/i18n";
 
+import styles from "./AuthInput.module.scss";
+
 export const PasswordInput = (props: Omit<ComponentProps<"input">, "type">) => {
   const [visible, setVisible] = useState(false);
 
   return (
-    <InputGroup className="h-11 bg-card">
-      <InputGroupAddon className="pl-3.5">
+    <InputGroup className={styles.field}>
+      <InputGroupAddon className={styles.leadingIcon}>
         <Lock aria-hidden />
       </InputGroupAddon>
-      <InputGroupInput type={visible ? "text" : "password"} className="text-[15px]" {...props} />
+      <InputGroupInput type={visible ? "text" : "password"} className={styles.input} {...props} />
       <InputGroupAddon align="inline-end">
         <InputGroupButton
           size="icon-sm"
@@ -26,7 +28,7 @@ export const PasswordInput = (props: Omit<ComponentProps<"input">, "type">) => {
           }
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
-          className="text-muted-foreground hover:text-foreground"
+          className={styles.revealButton}
         >
           {visible ? <EyeOff /> : <Eye />}
         </InputGroupButton>

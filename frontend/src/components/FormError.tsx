@@ -1,7 +1,9 @@
 import { CircleAlert } from "lucide-react";
 
 import { FieldError } from "@/components/ui/field";
-import { cn } from "@/lib/utils";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./FormError.module.scss";
 
 type FormErrorProps = {
   id?: string;
@@ -14,8 +16,8 @@ export function FormError({ id, message, className }: FormErrorProps) {
   if (!message) return null;
 
   return (
-    <FieldError id={id} className={cn("flex items-center gap-1.5", className)}>
-      <CircleAlert className="size-4 shrink-0" aria-hidden />
+    <FieldError id={id} className={mergeClassProp(styles.root, className)}>
+      <CircleAlert className={styles.icon} aria-hidden />
       {message}
     </FieldError>
   );

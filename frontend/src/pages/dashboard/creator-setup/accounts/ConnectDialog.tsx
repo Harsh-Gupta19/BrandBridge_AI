@@ -33,7 +33,6 @@ import {
   useSocialConnect,
 } from "@/features/creators/setup/useSocialConnect";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { type CreatorProfile, Platform } from "@/services/Creators/types";
 import {
@@ -41,6 +40,10 @@ import {
   ConnectionStage,
   type OAuthCompleteRequest,
 } from "@/services/Integrations/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./ConnectDialog.module.scss";
 
 function createHandleSchema(platform: Platform, required: boolean) {
   const name = platformName(platform);
@@ -145,10 +148,10 @@ export function ConnectDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
-        <DialogHeader className="flex-row items-center gap-3">
+      <DialogContent className={styles.dialog} showCloseButton={!busy}>
+        <DialogHeader className={styles.header}>
           <PlatformIcon platform={platform} variant="tile" size="lg" />
-          <div className="grid gap-1">
+          <div className={common.stackTight}>
             <DialogTitle>
               {busy
                 ? trans("creatorSetup.connect.dialog.progressTitle", { platform: name })
@@ -172,7 +175,7 @@ export function ConnectDialog({
             id={`${handleId}-form`}
             onSubmit={submit}
             noValidate
-            className="grid gap-4"
+            className={common.stackMedium}
           >
             <Controller
               control={form.control}
@@ -210,20 +213,20 @@ export function ConnectDialog({
                 </Field>
               )}
             />
-            <div className="grid gap-2 rounded-lg bg-muted/60 p-3 text-xs">
-              <p className="flex items-start gap-2">
-                <ShieldCheck className="mt-0.5 size-3.5 text-success" aria-hidden />
+            <div className={styles.access}>
+              <p className={styles.accessLine}>
+                <ShieldCheck className={mergeClassProp(styles.accessIcon, styles.accessIconRead)} aria-hidden />
                 <span>
-                  <span className="font-semibold">
+                  <span className={styles.accessLabel}>
                     {trans("creatorSetup.connect.rail.readLabel")}:{" "}
                   </span>
                   {trans("creatorSetup.connect.rail.read")}
                 </span>
               </p>
-              <p className="flex items-start gap-2">
-                <CircleX className="mt-0.5 size-3.5 text-muted-foreground" aria-hidden />
+              <p className={styles.accessLine}>
+                <CircleX className={styles.accessIcon} aria-hidden />
                 <span>
-                  <span className="font-semibold">
+                  <span className={styles.accessLabel}>
                     {trans("creatorSetup.connect.rail.neverLabel")}:{" "}
                   </span>
                   {trans("creatorSetup.connect.rail.never")}
@@ -238,24 +241,24 @@ export function ConnectDialog({
         ) : null}
 
         {state.phase === ConnectPhase.HandedBack ? (
-          <div className="grid justify-items-center gap-2 py-4 text-center" role="status">
-            <CircleCheck className="size-10 text-success" aria-hidden />
-            <p className="font-heading text-base font-semibold">
+          <div className={styles.outcome} role="status">
+            <CircleCheck className={styles.outcomeIcon} aria-hidden />
+            <p className={styles.outcomeTitle}>
               {trans("creatorSetup.connect.dialog.handedBackTitle", { platform: name })}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className={common.mutedText}>
               {trans("creatorSetup.connect.dialog.handedBackDescription")}
             </p>
           </div>
         ) : null}
 
         {state.phase === ConnectPhase.Done ? (
-          <div className="grid justify-items-center gap-2 py-4 text-center">
-            <CircleCheck className="size-10 text-success" aria-hidden />
-            <p className="font-heading text-base font-semibold">
+          <div className={styles.outcome}>
+            <CircleCheck className={styles.outcomeIcon} aria-hidden />
+            <p className={styles.outcomeTitle}>
               {trans("creatorSetup.connect.dialog.doneTitle", { platform: name })}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className={common.mutedText}>
               {trans("creatorSetup.connect.dialog.doneDescription", {
                 handle: state.preview?.handle ?? "",
                 audience: audienceText(platform, state.preview?.followers ?? null),
@@ -388,39 +391,39 @@ function ConnectProgress({
   ];
 
   return (
-    <div className="grid gap-4" aria-live="polite">
-      <div className="grid gap-1.5">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+    <div className={common.stackMedium} aria-live="polite">
+      <div className={styles.progress}>
+        <div className={styles.progressLabels}>
           <span>{name}</span>
-          <span className="font-medium text-foreground tabular-nums">{percent}%</span>
+          <span className={styles.progressPercent}>{percent}%</span>
         </div>
         <Progress
           value={percent}
           aria-label={trans("creatorSetup.connect.dialog.progressLabel")}
-          className="h-2 *:data-[slot=progress-indicator]:bg-success"
+          className={common.successBar}
         />
         {state.message && state.phase === ConnectPhase.Connecting ? (
-          <p className="text-xs text-muted-foreground">{state.message}</p>
+          <p className={common.hint}>{state.message}</p>
         ) : null}
       </div>
-      <ol className="grid gap-3">
+      <ol className={common.stack}>
         {rows.map((row) => {
           const status =
             row.index < current ? "done" : row.index === current ? "active" : "pending";
           return (
-            <li key={row.index} className="grid gap-1.5">
-              <span className="flex items-center gap-2.5 text-sm">
+            <li key={row.index} className={styles.stage}>
+              <span className={styles.stageLine}>
                 {status === "done" ? (
-                  <CircleCheck className="size-4 text-success" aria-hidden />
+                  <CircleCheck className={common.iconSuccess} aria-hidden />
                 ) : status === "active" ? (
-                  <Spinner className="text-primary" />
+                  <Spinner className={styles.stageSpinner} />
                 ) : (
-                  <Circle className="size-4 text-muted-foreground" aria-hidden />
+                  <Circle className={common.iconMuted} aria-hidden />
                 )}
                 <span
-                  className={cn(
-                    status === "pending" && "text-muted-foreground",
-                    status === "active" && "font-medium",
+                  className={mergeClassProp(
+                    status === "pending" && styles.stagePending,
+                    status === "active" && styles.stageActive,
                   )}
                 >
                   {status === "done" ? row.done : row.active}
@@ -429,18 +432,18 @@ function ConnectProgress({
               {row.index === 0 &&
               status === "active" &&
               state.phase === ConnectPhase.Redirecting ? (
-                <p className="ml-6.5 text-xs text-muted-foreground">
+                <p className={styles.stageNote}>
                   {trans("creatorSetup.connect.dialog.redirectHint", { platform: name })}
                 </p>
               ) : null}
               {row.index === 0 && status === "active" && state.signInUrl ? (
-                <p className="ml-6.5 text-xs text-muted-foreground">
+                <p className={styles.stageNote}>
                   {trans("creatorSetup.connect.dialog.tabHint", { platform: name })}{" "}
                   <Button
                     type="button"
                     variant="link"
                     size="sm"
-                    className="h-auto p-0 text-xs"
+                    className={styles.stageNoteLink}
                     onClick={onReopen}
                   >
                     {trans("creatorSetup.connect.dialog.reopenTab")}
@@ -451,7 +454,7 @@ function ConnectProgress({
                 <Progress
                   value={(posts.read / posts.total) * 100}
                   aria-hidden
-                  className="ml-6.5 h-1 w-auto"
+                  className={styles.postsBar}
                 />
               ) : null}
             </li>

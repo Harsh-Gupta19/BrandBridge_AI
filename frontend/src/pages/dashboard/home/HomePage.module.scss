@@ -1,4 +1,43 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// A03 · Setup hub: one checklist card per role, then what's open while setting up.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+.eyebrow {
+  @apply text-primary;
+}
+
+// "Only you can see this for now".
+.privacyNote {
+  @apply bg-muted/50;
+}
+
+// The creator and brand setup cards; side by side when the user has both roles.
+.profiles {
+  @apply grid gap-6;
+}
+
+.profilesSideBySide {
+  @apply lg:grid-cols-2;
+}
+
+// "What you can do while setting up": open now, unlocks later, and a note for both roles.
+.whileSettingUp {
+  @apply grid gap-6 md:grid-cols-2;
+}
+
+.whileSettingUpWide {
+  @apply md:grid-cols-3;
+}
+
+.featureList {
+  @apply grid content-start gap-2;
+}
+
+.lockedFeature {
+  @apply text-muted-foreground;
+}
+
+.bothNote {
+  @apply text-xs leading-relaxed text-muted-foreground;
 }

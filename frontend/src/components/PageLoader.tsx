@@ -1,6 +1,8 @@
 import { Spinner } from "@/components/ui/spinner";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./PageLoader.module.scss";
 
 type PageLoaderProps = {
   label?: string;
@@ -16,13 +18,13 @@ export function PageLoader({
 }: PageLoaderProps) {
   return (
     <div
-      className={cn(
-        "flex items-center justify-center gap-2 text-sm text-muted-foreground",
-        fullPage ? "min-h-svh" : "min-h-80",
+      className={mergeClassProp(
+        styles.root,
+        fullPage ? styles.fullPage : styles.section,
         className,
       )}
     >
-      <Spinner className="size-5" />
+      <Spinner className={styles.spinner} />
       <span>{label}</span>
     </div>
   );

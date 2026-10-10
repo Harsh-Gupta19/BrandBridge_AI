@@ -4,6 +4,8 @@ import { useCreatorSetup } from "@/features/creators/setup/useCreatorSetup";
 
 import { CompletenessMeter } from "./CompletenessMeter";
 
+import styles from "./SetupColumns.module.scss";
+
 type SetupColumnsProps = {
   children: ReactNode;
   /** Step-specific cards under the completeness meter. */
@@ -14,9 +16,9 @@ type SetupColumnsProps = {
 export function SetupColumns({ children, aside }: SetupColumnsProps) {
   const { profile } = useCreatorSetup();
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="grid min-w-0 gap-6">{children}</div>
-      <aside className="grid gap-4 lg:sticky lg:top-6">
+    <div className={styles.root}>
+      <div className={styles.main}>{children}</div>
+      <aside className={styles.rail}>
         <CompletenessMeter profile={profile} />
         {aside}
       </aside>

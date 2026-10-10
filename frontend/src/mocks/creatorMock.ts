@@ -246,6 +246,24 @@ function platformData(connection: MockConnection) {
       },
       mediaTypes: [ContentType.Post],
     },
+    [Platform.FACEBOOK]: {
+      display_name: nameFromHandle(handle),
+      account_type: "PAGE",
+      profile_url: `https://facebook.com/${handle}`,
+      metrics: {
+        followers: 12400,
+        median_views: null,
+        average_views: null,
+        average_likes: 180,
+        average_comments: 12,
+        engagement_rate: 0.016,
+        posts_last_30_days: 10,
+        sample_size: 30,
+        total_content: 380,
+        captured_at: capturedAt,
+      },
+      mediaTypes: [ContentType.Post, ContentType.Video],
+    },
   }[connection.platform];
 }
 

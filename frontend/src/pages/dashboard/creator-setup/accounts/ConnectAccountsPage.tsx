@@ -22,10 +22,11 @@ import { paths } from "@/app/paths";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { CreatorSetupStep, Platform, type SocialAccount } from "@/services/Creators/types";
 import { integrationService } from "@/services/Integrations/integrationService";
 import { ConnectionMode, type OAuthCompleteRequest } from "@/services/Integrations/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
@@ -108,7 +109,7 @@ export function ConnectAccountsPage() {
     platformInfo(platform).supportsOAuth ? ConnectionMode.OAuth : ConnectionMode.PublicLookup;
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           <RailCard icon={ShieldCheck} title={trans("creatorSetup.connect.rail.title")}>
@@ -124,9 +125,9 @@ export function ConnectAccountsPage() {
           </RailCard>
         }
       >
-        <Card className="gap-0 pb-0 [--card-spacing:--spacing(6)]">
-          <CardHeader className="border-b">
-            <CardTitle className="text-lg">{trans("creatorSetup.connect.whereTitle")}</CardTitle>
+        <Card className={mergeClassProp(common.cardRoomy, styles.platformsCard)}>
+          <CardHeader className={styles.platformsHeader}>
+            <CardTitle className={common.cardTitle}>{trans("creatorSetup.connect.whereTitle")}</CardTitle>
             <CardDescription>{trans("creatorSetup.connect.whereDescription")}</CardDescription>
           </CardHeader>
           <ul>
@@ -161,13 +162,13 @@ export function ConnectAccountsPage() {
           </ul>
         </Card>
 
-        <Alert className="bg-muted/60">
+        <Alert className={common.calloutMuted}>
           <Sparkles aria-hidden />
           <AlertTitle>{trans("creatorSetup.connect.whyFirstTitle")}</AlertTitle>
           <AlertDescription>{trans("creatorSetup.connect.whyFirstBody")}</AlertDescription>
         </Alert>
 
-        <div className="grid gap-3">
+        <div className={common.stack}>
           {needOne ? (
             <FormError id="connect-need-one" message={trans("creatorSetup.connect.needOne")} />
           ) : null}

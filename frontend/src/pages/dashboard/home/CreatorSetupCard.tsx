@@ -22,7 +22,6 @@ import {
 } from "@/features/creators/setup/setupFlow";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans, type TranslationKey } from "@/i18n";
-import { cn } from "@/lib/utils";
 import {
   type CreatorProfile,
   CreatorProfileStatus,
@@ -30,6 +29,10 @@ import {
   CreatorSetupStep,
   SectionStatus,
 } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./SetupCard.module.scss";
 
 const checklistKeys: Record<CreatorSetupSection, TranslationKey> = {
   [CreatorSetupSection.Connect]: "home.creator.checklist.connect",
@@ -39,9 +42,9 @@ const checklistKeys: Record<CreatorSetupSection, TranslationKey> = {
 };
 
 const statusIcon = {
-  [SectionStatus.Done]: <CircleCheck className="size-4 text-success" aria-hidden />,
-  [SectionStatus.InProgress]: <CircleDashed className="size-4 text-warning" aria-hidden />,
-  [SectionStatus.NotStarted]: <Circle className="size-4 text-muted-foreground" aria-hidden />,
+  [SectionStatus.Done]: <CircleCheck className={common.iconSuccess} aria-hidden />,
+  [SectionStatus.InProgress]: <CircleDashed className={common.iconWarning} aria-hidden />,
+  [SectionStatus.NotStarted]: <Circle className={common.iconMuted} aria-hidden />,
 };
 
 type CreatorSetupCardProps = {
@@ -90,42 +93,42 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
       <Badge variant="secondary">{trans("home.status.notStarted")}</Badge>
     ),
     [CreatorProfileStatus.Draft]: (
-      <Badge className="bg-warning/15 text-warning">{trans("home.status.inProgress")}</Badge>
+      <Badge className={common.badgeWarning}>{trans("home.status.inProgress")}</Badge>
     ),
     [CreatorProfileStatus.Published]: (
-      <Badge className="bg-success/15 text-success">{trans("home.status.published")}</Badge>
+      <Badge className={common.badgeSuccess}>{trans("home.status.published")}</Badge>
     ),
   }[status];
 
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
-      <CardHeader className="grid-cols-[auto_1fr_auto] items-center gap-x-3">
-        <Avatar size="lg" className="row-span-2">
+    <Card className={styles.card}>
+      <CardHeader className={styles.header}>
+        <Avatar size="lg" className={styles.avatar}>
           {profile?.profile_image_url ? (
             <AvatarImage src={profile.profile_image_url} alt="" />
           ) : null}
-          <AvatarFallback className="bg-success font-semibold text-success-foreground">
+          <AvatarFallback className={styles.creatorAvatar}>
             {initials(profile?.display_name || email.split("@")[0])}
           </AvatarFallback>
         </Avatar>
-        <h2 className="font-heading text-lg font-semibold">
+        <h2 className={styles.title}>
           {profile?.display_name
             ? trans("home.creator.titleNamed", { name: profile.display_name })
             : trans("home.creator.title")}
         </h2>
-        <div className="row-span-2 self-start">{badge}</div>
-        <p className="text-sm text-muted-foreground">
+        <div className={styles.statusBadge}>{badge}</div>
+        <p className={styles.subline}>
           {profile
             ? `${trans("home.creator.stepsDone", { done: doneCount, total: SETUP_SECTIONS.length })} · ${trans("home.creator.lastEdited", { when: formatDateTime(profile.updated_at) })}`
             : trans("home.creator.notStartedHint")}
         </p>
       </CardHeader>
 
-      <CardContent className="grid flex-1 content-start gap-4">
-        <div className="grid gap-2">
-          <p className="flex items-baseline gap-2">
-            <span className="font-heading text-3xl font-bold">{percent}%</span>
-            <span className="text-sm text-muted-foreground">
+      <CardContent className={styles.body}>
+        <div className={styles.progress}>
+          <p className={styles.percentLine}>
+            <span className={styles.percent}>{percent}%</span>
+            <span className={styles.percentHint}>
               {trans("home.percentComplete", { threshold: Math.round(threshold * 100) })}
             </span>
           </p>
@@ -136,7 +139,7 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
           />
         </div>
 
-        <ul className="grid gap-1" aria-label={trans("home.checklistLabel")}>
+        <ul className={styles.checklist} aria-label={trans("home.checklistLabel")}>
           {SETUP_SECTIONS.map(({ section, titleKey }) => {
             const sectionState = sectionStatus(profile, section);
             const isNext = section === next && status !== CreatorProfileStatus.Published;
@@ -144,21 +147,21 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
             const row = (
               <>
                 {isNext && sectionState === SectionStatus.NotStarted ? (
-                  <CircleDashed className="size-4 text-primary" aria-hidden />
+                  <CircleDashed className={styles.nextIcon} aria-hidden />
                 ) : (
                   statusIcon[sectionState]
                 )}
                 <span
-                  className={cn(
-                    "flex-1",
-                    sectionState === SectionStatus.Done && "text-muted-foreground line-through",
-                    isNext && "font-medium",
+                  className={mergeClassProp(
+                    styles.stepLabel,
+                    sectionState === SectionStatus.Done && styles.stepLabelDone,
+                    isNext && styles.stepNextText,
                   )}
                 >
                   {trans(checklistKeys[section])}
                 </span>
                 {isNext ? <Badge>{trans("home.next")}</Badge> : null}
-                <span className="hidden text-xs text-muted-foreground sm:inline">
+                <span className={styles.stepSection}>
                   {trans(titleKey)}
                 </span>
               </>
@@ -169,15 +172,16 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
                   <Link
                     to={pathForStep(firstStepOf(section))}
                     onClick={() => setActiveRole("CREATOR")}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                      isNext && "bg-accent hover:bg-accent",
+                    className={mergeClassProp(
+                      styles.step,
+                      styles.stepLink,
+                      isNext && styles.stepNext,
                     )}
                   >
                     {row}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-3 px-3 py-2.5 text-sm">{row}</div>
+                  <div className={mergeClassProp(styles.step, isNext && styles.stepNext)}>{row}</div>
                 )}
               </li>
             );
@@ -185,23 +189,23 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
         </ul>
 
         {!profile ? (
-          <p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
-            <Timer className="size-4" aria-hidden />
+          <p className={styles.timeHint}>
+            <Timer className={common.icon} aria-hidden />
             {trans("home.creator.timeHint")}
           </p>
         ) : null}
       </CardContent>
 
-      <CardFooter className="justify-between gap-3">
+      <CardFooter className={styles.footer}>
         <Button
           size="lg"
-          className="bg-success text-success-foreground hover:bg-success/90"
+          className={styles.continueButton}
           onClick={() => open(target)}
         >
           {action}
           <ArrowRight data-icon="inline-end" />
         </Button>
-        <span className="text-xs text-muted-foreground">{footnote}</span>
+        <span className={common.hint}>{footnote}</span>
       </CardFooter>
     </Card>
   );
@@ -209,17 +213,17 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
 
 export function CreatorSetupCardSkeleton() {
   return (
-    <Card className="[--card-spacing:--spacing(6)]" aria-busy>
-      <CardHeader className="grid-cols-[auto_1fr] items-center gap-x-3">
-        <Skeleton className="row-span-2 size-10 rounded-full" />
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="h-4 w-64" />
+    <Card className={styles.card} aria-busy>
+      <CardHeader className={styles.skeletonHeader}>
+        <Skeleton className={styles.skeletonAvatar} />
+        <Skeleton className={styles.skeletonTitle} />
+        <Skeleton className={styles.skeletonSubline} />
       </CardHeader>
-      <CardContent className="grid gap-4">
-        <Skeleton className="h-9 w-40" />
-        <Skeleton className="h-1.5 w-full" />
+      <CardContent className={styles.skeletonBody}>
+        <Skeleton className={styles.skeletonPercent} />
+        <Skeleton className={styles.skeletonBar} />
         {SETUP_SECTIONS.map(({ section }) => (
-          <Skeleton key={section} className="h-9 w-full" />
+          <Skeleton key={section} className={styles.skeletonStep} />
         ))}
       </CardContent>
     </Card>

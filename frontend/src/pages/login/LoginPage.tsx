@@ -8,6 +8,7 @@ import { z as zod } from "zod";
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import authForm from "@/components/auth/AuthForm.module.scss";
 import { EmailInput } from "@/components/auth/EmailInput";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,6 +24,8 @@ import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
 import { authService } from "@/services/Auth/authService";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./LoginPage.module.scss";
 
@@ -84,23 +87,23 @@ export const LoginPage = () => {
 
   return (
     <AuthLayout className={styles.root}>
-      <Card className="w-full max-w-sm gap-7 rounded-2xl shadow-sm [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(7)]">
-        <CardHeader className="gap-2">
-          <CardTitle className="text-[1.625rem] font-bold tracking-tight">
+      <Card className={authForm.card}>
+        <CardHeader className={authForm.header}>
+          <CardTitle className={authForm.title}>
             <h1>{trans("auth.login.title")}</h1>
           </CardTitle>
-          <CardDescription className="text-[15px]">{trans("auth.login.subtitle")}</CardDescription>
+          <CardDescription className={authForm.subtitle}>{trans("auth.login.subtitle")}</CardDescription>
         </CardHeader>
 
         <CardContent>
           <form ref={formRef} noValidate onSubmit={onSubmit}>
-            <FieldGroup className="gap-6">
+            <FieldGroup className={authForm.fields}>
               <Controller
                 control={form.control}
                 name="email"
                 render={({ field, fieldState }) => (
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="login-email" className="font-semibold">
+                  <Field className={authForm.field}>
+                    <FieldLabel htmlFor="login-email" className={authForm.label}>
                       {trans("auth.fields.email")}
                     </FieldLabel>
                     <EmailInput
@@ -123,8 +126,8 @@ export const LoginPage = () => {
                 control={form.control}
                 name="password"
                 render={({ field, fieldState }) => (
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="login-password" className="font-semibold">
+                  <Field className={authForm.field}>
+                    <FieldLabel htmlFor="login-password" className={authForm.label}>
                       {trans("auth.fields.password")}
                     </FieldLabel>
                     <PasswordInput
@@ -143,12 +146,12 @@ export const LoginPage = () => {
                 )}
               />
 
-              <div className="-mt-2 flex items-center justify-between gap-4">
+              <div className={styles.options}>
                 <Controller
                   control={form.control}
                   name="remember"
                   render={({ field }) => (
-                    <Field orientation="horizontal" className="w-auto gap-2.5">
+                    <Field orientation="horizontal" className={styles.remember}>
                       <Checkbox
                         id="login-remember"
                         checked={field.value}
@@ -157,7 +160,7 @@ export const LoginPage = () => {
                       />
                       <FieldLabel
                         htmlFor="login-remember"
-                        className="font-normal text-muted-foreground"
+                        className={styles.rememberLabel}
                       >
                         {trans("auth.login.rememberMe")}
                       </FieldLabel>
@@ -166,14 +169,14 @@ export const LoginPage = () => {
                 />
                 <Link
                   to={paths.forgotPassword}
-                  className="shrink-0 text-sm font-semibold text-primary hover:underline"
+                  className={mergeClassProp(common.link, styles.forgotLink)}
                 >
                   {trans("auth.login.forgotPassword")}
                 </Link>
               </div>
 
               {login.error ? (
-                <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
+                <Alert variant="destructive" className={authForm.formError}>
                   <CircleAlert />
                   <AlertDescription>{login.error.message}</AlertDescription>
                 </Alert>
@@ -183,7 +186,7 @@ export const LoginPage = () => {
                 type="submit"
                 size="lg"
                 disabled={login.isLoading}
-                className="h-11 w-full text-base font-bold"
+                className={authForm.submit}
               >
                 {login.isLoading ? (
                   <>
@@ -202,12 +205,12 @@ export const LoginPage = () => {
         </CardContent>
       </Card>
 
-      <p className="text-[15px] text-muted-foreground">
+      <p className={authForm.switchLine}>
         <Trans
           k="auth.login.noAccount"
           values={{
             link: (text) => (
-              <Link to={paths.register} className="font-semibold text-primary hover:underline">
+              <Link to={paths.register} className={common.link}>
                 {text}
               </Link>
             ),

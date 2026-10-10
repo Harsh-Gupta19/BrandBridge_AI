@@ -1,0 +1,9 @@
+// A free-text list: the added items as removable chips (common.chip), then a box to add another.
+
+.chips {
+  @apply flex flex-wrap gap-2;
+}
+
+.addField {
+  @apply max-w-md;
+}

@@ -10,7 +10,10 @@ import { useAuthStore } from "@/features/auth/authStore";
 import { PUBLISH_THRESHOLD } from "@/features/creators/setup/setupFlow";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans, type TranslationKey } from "@/i18n";
-import { cn } from "@/lib/utils";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./SetupCard.module.scss";
 
 const steps: { labelKey: TranslationKey; sectionKey: TranslationKey }[] = [
   { labelKey: "home.brand.checklist.company", sectionKey: "home.brand.sections.company" },
@@ -24,25 +27,25 @@ export function BrandSetupCard() {
   const { navigateTo } = useAppNavigate();
 
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
-      <CardHeader className="grid-cols-[auto_1fr_auto] items-center gap-x-3">
-        <Avatar size="lg" className="row-span-2 rounded-lg after:rounded-lg">
-          <AvatarFallback className="rounded-lg bg-primary text-primary-foreground">
-            <Building2 className="size-5" aria-hidden />
+    <Card className={styles.card}>
+      <CardHeader className={styles.header}>
+        <Avatar size="lg" className={mergeClassProp(styles.avatar, styles.brandAvatar)}>
+          <AvatarFallback className={styles.brandAvatarFallback}>
+            <Building2 className={common.iconLarge} aria-hidden />
           </AvatarFallback>
         </Avatar>
-        <h2 className="font-heading text-lg font-semibold">{trans("home.brand.title")}</h2>
-        <Badge variant="secondary" className="row-span-2 self-start">
+        <h2 className={styles.title}>{trans("home.brand.title")}</h2>
+        <Badge variant="secondary" className={styles.statusBadge}>
           {trans("home.status.notStarted")}
         </Badge>
-        <p className="text-sm text-muted-foreground">{trans("home.brand.subline")}</p>
+        <p className={styles.subline}>{trans("home.brand.subline")}</p>
       </CardHeader>
 
-      <CardContent className="grid flex-1 content-start gap-4">
-        <div className="grid gap-2">
-          <p className="flex items-baseline gap-2">
-            <span className="font-heading text-3xl font-bold">0%</span>
-            <span className="text-sm text-muted-foreground">
+      <CardContent className={styles.body}>
+        <div className={styles.progress}>
+          <p className={styles.percentLine}>
+            <span className={styles.percent}>0%</span>
+            <span className={styles.percentHint}>
               {trans("home.percentComplete", { threshold: Math.round(PUBLISH_THRESHOLD * 100) })}
             </span>
           </p>
@@ -52,23 +55,23 @@ export function BrandSetupCard() {
             label={trans("creatorSetup.meter.title")}
           />
         </div>
-        <ul className="grid gap-1" aria-label={trans("home.checklistLabel")}>
+        <ul className={styles.checklist} aria-label={trans("home.checklistLabel")}>
           {steps.map(({ labelKey, sectionKey }, index) => (
             <li
               key={labelKey}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm",
-                index === 0 && "bg-accent font-medium",
+              className={mergeClassProp(
+                styles.step,
+                index === 0 && [styles.stepNext, styles.stepNextText],
               )}
             >
               {index === 0 ? (
-                <CircleDashed className="size-4 text-primary" aria-hidden />
+                <CircleDashed className={styles.nextIcon} aria-hidden />
               ) : (
-                <Circle className="size-4 text-muted-foreground" aria-hidden />
+                <Circle className={common.iconMuted} aria-hidden />
               )}
-              <span className="flex-1">{trans(labelKey)}</span>
+              <span className={styles.stepLabel}>{trans(labelKey)}</span>
               {index === 0 ? <Badge>{trans("home.next")}</Badge> : null}
-              <span className="hidden text-xs text-muted-foreground sm:inline">
+              <span className={styles.stepSection}>
                 {trans(sectionKey)}
               </span>
             </li>
@@ -76,7 +79,7 @@ export function BrandSetupCard() {
         </ul>
       </CardContent>
 
-      <CardFooter className="justify-between gap-3">
+      <CardFooter className={styles.footer}>
         <Button
           size="lg"
           onClick={() => {
@@ -87,7 +90,7 @@ export function BrandSetupCard() {
           {trans("home.brand.start")}
           <ArrowRight data-icon="inline-end" />
         </Button>
-        <span className="text-xs text-muted-foreground">{trans("home.brand.startsWith")}</span>
+        <span className={common.hint}>{trans("home.brand.startsWith")}</span>
       </CardFooter>
     </Card>
   );

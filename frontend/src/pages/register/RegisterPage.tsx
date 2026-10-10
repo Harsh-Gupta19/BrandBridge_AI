@@ -8,6 +8,7 @@ import { z as zod } from "zod";
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { AuthLayout } from "@/components/auth/AuthLayout";
+import authForm from "@/components/auth/AuthForm.module.scss";
 import { EmailInput } from "@/components/auth/EmailInput";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -31,6 +32,8 @@ import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
 import { authService } from "@/services/Auth/authService";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { PasswordStrengthMeter } from "./PasswordStrengthMeter";
 import { RoleOptions } from "./RoleOptions";
@@ -180,25 +183,25 @@ export const RegisterPage = () => {
 
   return (
     <AuthLayout className={styles.root}>
-      <Card className="w-full max-w-[27rem] gap-7 rounded-2xl shadow-sm [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(7)]">
-        <CardHeader className="gap-2">
-          <CardTitle className="text-[1.625rem] font-bold tracking-tight">
+      <Card className={mergeClassProp(authForm.card, styles.card)}>
+        <CardHeader className={authForm.header}>
+          <CardTitle className={authForm.title}>
             <h1>{trans("auth.register.title")}</h1>
           </CardTitle>
-          <CardDescription className="text-[15px]">
+          <CardDescription className={authForm.subtitle}>
             {trans("auth.register.subtitle")}
           </CardDescription>
         </CardHeader>
 
         <CardContent>
           <form ref={formRef} noValidate onSubmit={onSubmit}>
-            <FieldGroup className="gap-6">
+            <FieldGroup className={authForm.fields}>
               <Controller
                 control={form.control}
                 name="roles"
                 render={({ field, fieldState }) => (
-                  <FieldSet className="gap-2">
-                    <FieldLegend variant="label" className="mb-1 text-sm font-semibold">
+                  <FieldSet className={styles.roleSet}>
+                    <FieldLegend variant="label" className={styles.roleLegend}>
                       {trans("auth.register.roleLegend")}
                     </FieldLegend>
                     <RoleOptions
@@ -220,7 +223,7 @@ export const RegisterPage = () => {
               />
 
               {selectedRoles.includes("creator") ? (
-                <FieldSet className="gap-3">
+                <FieldSet className={styles.profileDetails}>
                   <FieldLegend variant="label">{trans("auth.register.creatorDetails")}</FieldLegend>
                   {(["creatorName", "creatorBio", "creatorLocation"] as const).map((name) => (
                     <Controller
@@ -228,7 +231,7 @@ export const RegisterPage = () => {
                       control={form.control}
                       name={name}
                       render={({ field, fieldState }) => (
-                        <Field className="gap-2">
+                        <Field className={authForm.field}>
                           <FieldLabel htmlFor={`register-${name}`}>
                             {trans(`auth.register.${name}`)}
                           </FieldLabel>
@@ -255,7 +258,7 @@ export const RegisterPage = () => {
               ) : null}
 
               {selectedRoles.includes("brand") ? (
-                <FieldSet className="gap-3">
+                <FieldSet className={styles.profileDetails}>
                   <FieldLegend variant="label">{trans("auth.register.brandDetails")}</FieldLegend>
                   {(["brandName", "brandIndustry", "brandDescription"] as const).map((name) => (
                     <Controller
@@ -263,7 +266,7 @@ export const RegisterPage = () => {
                       control={form.control}
                       name={name}
                       render={({ field, fieldState }) => (
-                        <Field className="gap-2">
+                        <Field className={authForm.field}>
                           <FieldLabel htmlFor={`register-${name}`}>
                             {trans(`auth.register.${name}`)}
                           </FieldLabel>
@@ -293,8 +296,8 @@ export const RegisterPage = () => {
                 control={form.control}
                 name="email"
                 render={({ field, fieldState }) => (
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="register-email" className="font-semibold">
+                  <Field className={authForm.field}>
+                    <FieldLabel htmlFor="register-email" className={authForm.label}>
                       {trans("auth.fields.workEmail")}
                     </FieldLabel>
                     <EmailInput
@@ -317,8 +320,8 @@ export const RegisterPage = () => {
                 control={form.control}
                 name="password"
                 render={({ field, fieldState }) => (
-                  <Field className="gap-2">
-                    <FieldLabel htmlFor="register-password" className="font-semibold">
+                  <Field className={authForm.field}>
+                    <FieldLabel htmlFor="register-password" className={authForm.label}>
                       {trans("auth.fields.password")}
                     </FieldLabel>
                     <PasswordInput
@@ -352,11 +355,8 @@ export const RegisterPage = () => {
                 control={form.control}
                 name="terms"
                 render={({ field, fieldState }) => (
-                  <div className="grid gap-2">
-                    <Field
-                      orientation="horizontal"
-                      className="items-start gap-3 rounded-lg bg-muted/70 px-4 py-3.5"
-                    >
+                  <div className={common.stackSmall}>
+                    <Field orientation="horizontal" className={styles.terms}>
                       <Checkbox
                         id="register-terms"
                         checked={field.value}
@@ -364,11 +364,11 @@ export const RegisterPage = () => {
                         onBlur={field.onBlur}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={fieldState.error ? "register-terms-error" : undefined}
-                        className="mt-0.5 bg-card"
+                        className={styles.termsCheckbox}
                       />
                       <FieldLabel
                         htmlFor="register-terms"
-                        className="leading-normal font-normal text-muted-foreground"
+                        className={styles.termsLabel}
                       >
                         {trans("auth.register.terms")}
                       </FieldLabel>
@@ -379,7 +379,7 @@ export const RegisterPage = () => {
               />
 
               {register.error ? (
-                <Alert variant="destructive" className="border-destructive/30 bg-destructive/5">
+                <Alert variant="destructive" className={authForm.formError}>
                   <CircleAlert />
                   <AlertDescription>{register.error.message}</AlertDescription>
                 </Alert>
@@ -389,7 +389,7 @@ export const RegisterPage = () => {
                 type="submit"
                 size="lg"
                 disabled={register.isLoading}
-                className="h-11 w-full text-base font-bold"
+                className={authForm.submit}
               >
                 {register.isLoading ? (
                   <>
@@ -408,12 +408,12 @@ export const RegisterPage = () => {
         </CardContent>
       </Card>
 
-      <p className="text-[15px] text-muted-foreground">
+      <p className={authForm.switchLine}>
         <Trans
           k="auth.register.haveAccount"
           values={{
             link: (text) => (
-              <Link to={paths.login} className="font-semibold text-primary hover:underline">
+              <Link to={paths.login} className={common.link}>
                 {text}
               </Link>
             ),

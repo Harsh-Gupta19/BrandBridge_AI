@@ -1,4 +1,13 @@
-// Layout-only styles Tailwind utilities can't express. Use shadcn tokens: var(--background), var(--primary)…
+// Creator setup shell: the screen's header, the four-step stepper and the screen itself.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+// "Set up your creator profile · Step 1 of 4" in the creator colour.
+.eyebrow {
+  @apply text-success;
+}
+
+.description {
+  @apply max-w-3xl;
 }

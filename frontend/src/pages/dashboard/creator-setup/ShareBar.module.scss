@@ -1,0 +1,16 @@
+// One row of a share breakdown (topics, languages): label, bar and percentage in columns.
+.root {
+  @apply grid grid-cols-[minmax(0,9rem)_1fr_2.5rem] items-center gap-3 text-xs;
+}
+
+.label {
+  @apply truncate;
+}
+
+.bar {
+  @apply h-1.5;
+}
+
+.value {
+  @apply text-right font-medium tabular-nums;
+}

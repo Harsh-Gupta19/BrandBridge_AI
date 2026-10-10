@@ -1,4 +1,31 @@
-// Layout-only styles Tailwind utilities can't express. Use shadcn tokens: var(--background), var(--primary)…
+// The signed-in app shell: header with logo, section links and the account area, then the page.
 .root {
-  color: var(--foreground);
+  @apply min-h-svh bg-muted/40 text-foreground;
+}
+
+.header {
+  @apply flex flex-col gap-4 border-b bg-background px-5 py-4 md:flex-row md:items-center md:justify-between md:px-12;
+}
+
+.logoLink {
+  @apply w-fit;
+}
+
+// Section links (Home, Creator Portal, …).
+.nav {
+  @apply flex flex-wrap gap-1;
+}
+
+// Signed-in email, theme switch and Sign out.
+.account {
+  @apply flex items-center gap-3 text-sm;
+}
+
+.email {
+  @apply truncate;
+}
+
+// The page itself, centred with a readable maximum width.
+.main {
+  @apply mx-auto w-full max-w-6xl px-5 py-12;
 }

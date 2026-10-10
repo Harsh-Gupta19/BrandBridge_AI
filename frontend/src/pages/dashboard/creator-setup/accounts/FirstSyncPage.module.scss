@@ -1,4 +1,63 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B02 · First sync: what was read from each account, with the date brands will see.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// ---- "Reading your recent posts" checklist ---------------------------------------------
+
+.checklist {
+  @apply grid divide-y;
+}
+
+.checklistRow {
+  @apply flex items-start gap-3 py-3 first:pt-0 last:pb-0;
+}
+
+.checklistIcon {
+  @apply mt-0.5;
+}
+
+.checklistSpinner {
+  @apply text-primary;
+}
+
+.checklistLabel {
+  @apply text-sm font-medium;
+}
+
+// ---- "What came back": one block per account -------------------------------------------
+
+// Logo, "Instagram · @handle", status badge and "as of" date.
+.accountLine {
+  @apply flex flex-wrap items-center gap-2 text-sm;
+}
+
+.accountName {
+  @apply font-medium;
+}
+
+.capturedAt {
+  @apply ml-auto text-xs text-muted-foreground;
+}
+
+// Followers, median views, engagement and posts per month.
+.metrics {
+  @apply grid grid-cols-2 gap-3 md:grid-cols-4;
+}
+
+.metric {
+  @apply grid content-start gap-1 rounded-lg border p-3;
+}
+
+.metricValue {
+  @apply font-heading text-2xl font-bold;
+}
+
+// A metric the platform hasn't shared yet: dashed outline.
+.metricPending {
+  @apply grid content-start gap-1 rounded-lg border border-dashed p-3 text-xs text-muted-foreground;
+}
+
+.metricPendingTitle {
+  @apply text-sm text-foreground;
 }

@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./RailCard.module.scss";
 
 type RailCardProps = {
   icon: LucideIcon;
@@ -19,16 +22,16 @@ export function RailCard({ icon: Icon, title, subtitle, children, tone = "card" 
   return (
     <Card
       size="sm"
-      className={cn("[--card-spacing:--spacing(5)]", tone === "muted" && "bg-muted/60")}
+      className={mergeClassProp(tone === "muted" && common.calloutMuted)}
     >
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <Icon className="size-4 text-muted-foreground" aria-hidden />
+        <CardTitle className={styles.title}>
+          <Icon className={common.iconMuted} aria-hidden />
           {title}
         </CardTitle>
-        {subtitle ? <CardDescription className="text-xs">{subtitle}</CardDescription> : null}
+        {subtitle ? <CardDescription className={styles.subtitle}>{subtitle}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="grid gap-3 text-xs leading-relaxed">{children}</CardContent>
+      <CardContent className={styles.body}>{children}</CardContent>
     </Card>
   );
 }
@@ -36,8 +39,8 @@ export function RailCard({ icon: Icon, title, subtitle, children, tone = "card" 
 /** A label column and its explanation: "WE READ  Followers, views…". */
 export function RailFact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] gap-3">
-      <span className="font-semibold tracking-wider text-muted-foreground uppercase">{label}</span>
+    <div className={styles.fact}>
+      <span className={styles.factLabel}>{label}</span>
       <span>{children}</span>
     </div>
   );
@@ -55,14 +58,14 @@ export function RailVisibility({
 }) {
   const Icon = shown ? Eye : EyeOff;
   return (
-    <div className="grid grid-cols-[auto_1fr_auto] items-start gap-x-2 gap-y-0.5">
+    <div className={styles.visibility}>
       <Icon
-        className={cn("mt-0.5 size-3.5", shown ? "text-success" : "text-muted-foreground")}
+        className={mergeClassProp(styles.visibilityIcon, shown && styles.visibilityIconShown)}
         aria-hidden
       />
-      <span className="font-medium">{title}</span>
+      <span className={styles.visibilityTitle}>{title}</span>
       {shown ? (
-        <Badge className="bg-success/15 text-success">
+        <Badge className={common.badgeSuccess}>
           {trans("creatorSetup.rates.rail.shown")}
         </Badge>
       ) : (
@@ -71,7 +74,7 @@ export function RailVisibility({
           {trans("creatorSetup.rates.rail.hidden")}
         </Badge>
       )}
-      <span className="col-start-2 col-end-4 text-muted-foreground">{hint}</span>
+      <span className={styles.visibilityHint}>{hint}</span>
     </div>
   );
 }

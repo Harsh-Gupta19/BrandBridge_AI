@@ -29,9 +29,9 @@ import {
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans, type TranslationKey } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { CreatorProfileStatus, CreatorSetupStep, SectionStatus } from "@/services/Creators/types";
 import { formatCurrency } from "@/utils/formatCurrency";
+import common from "@/common.module.scss";
 
 import { SetupColumns } from "../SetupColumns";
 import { SetupFooter } from "../SetupFooter";
@@ -92,12 +92,12 @@ export function ReviewPage() {
     trans("creatorSetup.review.ready.finish", { section: trans(titleKey) });
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
-          <Card size="sm" className="[--card-spacing:--spacing(5)]">
+          <Card size="sm">
             <CardHeader>
-              <CardTitle className="text-base">
+              <CardTitle className={styles.readyTitle}>
                 {wasPublished
                   ? trans("creatorSetup.review.ready.liveTitle")
                   : ready
@@ -114,17 +114,17 @@ export function ReviewPage() {
                     : trans("creatorSetup.review.ready.notReadyBody", { threshold })}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4">
+            <CardContent className={common.stackMedium}>
               {!ready ? (
-                <ul className="grid gap-1">
+                <ul className={common.stackTight}>
                   {unfinished.map(({ section, titleKey }) => (
                     <li key={section}>
                       <Link
                         to={pathForStep(firstStepOf(section))}
-                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                        className={styles.finishLink}
                       >
                         {finishKey(titleKey)}
-                        <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                        <ArrowRight className={common.iconMuted} aria-hidden />
                       </Link>
                     </li>
                   ))}
@@ -137,11 +137,11 @@ export function ReviewPage() {
                     checked={discoverable}
                     onCheckedChange={setDiscoverable}
                     disabled={!ready}
-                    className="data-checked:bg-success"
+                    className={common.successSwitch}
                   />
                   <FieldContent>
                     <FieldTitle>{trans("creatorSetup.review.ready.discoverable")}</FieldTitle>
-                    <FieldDescription className="text-xs">
+                    <FieldDescription className={styles.discoverableHint}>
                       {trans("creatorSetup.review.ready.discoverableHint")}
                     </FieldDescription>
                   </FieldContent>
@@ -156,7 +156,7 @@ export function ReviewPage() {
               ) : null}
               <Button
                 size="lg"
-                className="w-full"
+                className={common.fullWidth}
                 disabled={!ready || publish.isLoading}
                 onClick={onPublish}
               >
@@ -171,36 +171,36 @@ export function ReviewPage() {
           </Card>
         }
       >
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-2 text-sm font-semibold">
+        <div className={common.stack}>
+          <div className={styles.previewHeader}>
+            <p className={styles.previewTitle}>
               {trans("creatorSetup.review.brandsSee")}
               <Badge variant="outline">{trans("creatorSetup.review.preview")}</Badge>
             </p>
-            <p className="text-xs text-muted-foreground">{trans("creatorSetup.review.exactly")}</p>
+            <p className={common.hint}>{trans("creatorSetup.review.exactly")}</p>
           </div>
           <CreatorCardPreview profile={profile} />
         </div>
 
-        <Card className="[--card-spacing:--spacing(6)]">
+        <Card className={common.cardRoomy}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <EyeOff className="size-4 text-muted-foreground" aria-hidden />
+            <CardTitle className={common.cardTitleWithIcon}>
+              <EyeOff className={common.iconMuted} aria-hidden />
               {trans("creatorSetup.review.hiddenTitle")}
             </CardTitle>
             <CardDescription>{trans("creatorSetup.review.hiddenDescription")}</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4">
-            <ul className="grid gap-x-8 gap-y-2 md:grid-cols-2">
+          <CardContent className={common.stackMedium}>
+            <ul className={styles.hiddenList}>
               {hidden.map((line) => (
-                <li key={line} className="flex items-center gap-2 border-b py-2 text-sm">
-                  <Lock className="size-3.5 text-muted-foreground" aria-hidden />
-                  <span className="flex-1">{line}</span>
+                <li key={line} className={styles.hiddenItem}>
+                  <Lock className={styles.lockIcon} aria-hidden />
+                  <span className={common.grow}>{line}</span>
                   <Badge variant="secondary">{trans("creatorSetup.review.private")}</Badge>
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">
+            <p className={common.hint}>
               {trans("creatorSetup.review.hiddenNote")}
             </p>
           </CardContent>
@@ -218,7 +218,7 @@ export function ReviewPage() {
           disabled={!ready || publish.isLoading}
           extra={
             !wasPublished ? (
-              <span className="text-xs text-muted-foreground">
+              <span className={common.hint}>
                 {trans("creatorSetup.review.notVisible")}
               </span>
             ) : null

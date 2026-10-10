@@ -1,18 +1,15 @@
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { getPasswordStrength } from "./passwordStrength";
 
+import styles from "./PasswordStrengthMeter.module.scss";
+
 const SEGMENTS = 4;
 
-const toneByScore = [
-  "text-destructive",
-  "text-destructive",
-  "text-warning",
-  "text-success",
-  "text-success",
-];
-const fillByScore = ["", "bg-destructive", "bg-warning", "bg-success", "bg-success"];
+// Index = strength score (0–4).
+const toneByScore = [styles.weak, styles.weak, styles.fair, styles.strong, styles.strong];
+const fillByScore = ["", styles.fillWeak, styles.fillFair, styles.fillStrong, styles.fillStrong];
 
 interface PasswordStrengthMeterProps {
   password: string;
@@ -32,17 +29,17 @@ export const PasswordStrengthMeter = ({ password }: PasswordStrengthMeterProps) 
       aria-valuemax={SEGMENTS}
       aria-valuenow={score}
       aria-valuetext={label}
-      className="flex items-center gap-3"
+      className={styles.root}
     >
-      <div className="grid flex-1 grid-cols-4 gap-1.5">
+      <div className={styles.segments}>
         {Array.from({ length: SEGMENTS }, (_, i) => (
           <span
             key={i}
-            className={cn("h-1 rounded-full bg-border", i < score && fillByScore[score])}
+            className={mergeClassProp(styles.segment, i < score && fillByScore[score])}
           />
         ))}
       </div>
-      <span className={cn("text-sm font-medium", toneByScore[score])}>{label}</span>
+      <span className={mergeClassProp(styles.label, toneByScore[score])}>{label}</span>
     </div>
   );
 };

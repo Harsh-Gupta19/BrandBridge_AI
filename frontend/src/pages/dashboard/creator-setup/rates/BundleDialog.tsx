@@ -26,10 +26,11 @@ import {
 } from "@/components/ui/input-group";
 import { Separator } from "@/components/ui/separator";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import type { RateBundle } from "@/services/Creators/types";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import {
   bundleItemised,
@@ -38,6 +39,8 @@ import {
   type PricedRow,
   savingPercent,
 } from "./ratesForm";
+
+import styles from "./BundleDialog.module.scss";
 
 const MAX_QUANTITY = 10;
 
@@ -117,7 +120,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className={styles.dialog}>
         <DialogHeader>
           <DialogTitle>
             {bundle
@@ -127,7 +130,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
           <DialogDescription>{trans("creatorSetup.bundle.description")}</DialogDescription>
         </DialogHeader>
 
-        <form ref={formRef} id="bundle-form" onSubmit={submit} noValidate className="grid gap-5">
+        <form ref={formRef} id="bundle-form" onSubmit={submit} noValidate className={styles.form}>
           <Controller
             control={control}
             name="name"
@@ -158,7 +161,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid || undefined}>
                 <FieldTitle>{trans("creatorSetup.bundle.items")}</FieldTitle>
-                <ul className="grid max-h-64 divide-y overflow-y-auto rounded-lg border">
+                <ul className={styles.items}>
                   {rows.map((row, index) => {
                     const quantity = field.value[index]?.quantity ?? 0;
                     const setQuantity = (next: number) =>
@@ -170,15 +173,12 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                     return (
                       <li
                         key={row.key}
-                        className={cn(
-                          "flex items-center gap-3 px-3 py-2.5",
-                          quantity > 0 && "bg-muted/40",
-                        )}
+                        className={mergeClassProp(styles.item, quantity > 0 && styles.itemChosen)}
                       >
                         {row.platform ? <PlatformIcon platform={row.platform} /> : null}
-                        <span className="grid flex-1 gap-0.5">
-                          <span className="text-sm font-medium">{row.label}</span>
-                          <span className="text-xs text-muted-foreground">
+                        <span className={common.textColumn}>
+                          <span className={styles.itemName}>{row.label}</span>
+                          <span className={common.hint}>
                             {row.amount
                               ? trans("creatorSetup.bundle.each", {
                                   amount: formatCurrency(row.amount),
@@ -186,7 +186,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                               : trans("creatorSetup.bundle.noPriceYet")}
                           </span>
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className={styles.stepper}>
                           <Button
                             type="button"
                             variant="outline"
@@ -200,7 +200,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                             <Minus />
                           </Button>
                           <span
-                            className="w-6 text-center text-sm font-semibold tabular-nums"
+                            className={styles.quantity}
                             aria-live="polite"
                           >
                             {trans("creatorSetup.bundle.quantity", { quantity })}
@@ -229,12 +229,12 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
 
           <Separator />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid content-start gap-1">
-              <span className="text-sm text-muted-foreground">
+          <div className={styles.totals}>
+            <div className={styles.itemisedTotal}>
+              <span className={common.mutedText}>
                 {trans("creatorSetup.bundle.itemisedTotal")}
               </span>
-              <span className="font-heading text-2xl font-bold tabular-nums">
+              <span className={styles.itemisedAmount}>
                 {formatCurrency(itemised)}
               </span>
             </div>
@@ -262,7 +262,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                     />
                     {saving ? (
                       <InputGroupAddon align="inline-end">
-                        <Badge className="bg-success/15 text-success">
+                        <Badge className={common.badgeSuccess}>
                           {trans("creatorSetup.rates.saves", { percent: saving })}
                         </Badge>
                       </InputGroupAddon>
@@ -275,7 +275,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
           </div>
           <p
             id="bundle-saving"
-            className={cn("text-xs", saving ? "text-success" : "text-muted-foreground")}
+            className={mergeClassProp(styles.savingNote, saving && styles.savingNoteGood)}
           >
             {saving
               ? trans("creatorSetup.bundle.saving", { percent: saving })

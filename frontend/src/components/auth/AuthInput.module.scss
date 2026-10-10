@@ -1,0 +1,21 @@
+// The tall inputs of the sign-in, sign-up and reset forms (EmailInput, PasswordInput).
+
+// The whole field: taller than the default and on the card colour.
+.field {
+  @apply h-11 bg-card;
+}
+
+// The leading icon slot (mail, lock).
+.leadingIcon {
+  @apply pl-3.5;
+}
+
+// The text the user types.
+.input {
+  @apply text-[15px];
+}
+
+// The show / hide password button.
+.revealButton {
+  @apply text-muted-foreground hover:text-foreground;
+}

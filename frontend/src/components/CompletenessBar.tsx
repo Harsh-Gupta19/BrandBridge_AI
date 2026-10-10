@@ -1,5 +1,7 @@
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./CompletenessBar.module.scss";
 
 type CompletenessBarProps = {
   /** 0–1. */
@@ -16,19 +18,16 @@ export function CompletenessBar({ score, threshold, label, className }: Complete
   const reached = score >= threshold;
 
   return (
-    <div className={cn("relative py-1", className)}>
+    <div className={mergeClassProp(styles.root, className)}>
       <Progress
         value={percent}
         aria-label={label}
-        className={cn("h-1.5", reached ? "*:data-[slot=progress-indicator]:bg-success" : undefined)}
+        className={mergeClassProp(styles.bar, reached && styles.barReached)}
       />
-      {/* The publish line is always 60%, so a fixed utility places it. */}
+      {/* The publish line is always 60%, so a fixed position places it. */}
       <span
         aria-hidden
-        className={cn(
-          "absolute inset-y-0 w-0.5 rounded-full bg-foreground",
-          threshold === 0.6 ? "left-3/5" : "hidden",
-        )}
+        className={mergeClassProp(styles.publishLine, threshold !== 0.6 && styles.hidden)}
       />
     </div>
   );

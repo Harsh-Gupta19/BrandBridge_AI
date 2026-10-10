@@ -10,7 +10,10 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./ChipInput.module.scss";
 
 type ChipInputProps = {
   id: string;
@@ -76,20 +79,20 @@ export function ChipInput({
   const errorId = `${id}-chip-error`;
 
   return (
-    <div className={cn("grid gap-2", className)}>
+    <div className={mergeClassProp(common.stackSmall, className)}>
       {values.length ? (
-        <ul className="flex flex-wrap gap-2">
+        <ul className={styles.chips}>
           {values.map((value) => (
             <li key={value}>
-              <Badge variant="outline" className="h-7 gap-1.5 pr-1 pl-2.5 text-sm font-normal">
+              <Badge variant="outline" className={common.chip}>
                 {renderLabel(value)}
                 <button
                   type="button"
                   onClick={() => onChange(values.filter((entry) => entry !== value))}
                   aria-label={trans("creatorSetup.chips.remove", { item: renderLabel(value) })}
-                  className="flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  className={common.chipRemove}
                 >
-                  <X className="size-3" aria-hidden />
+                  <X className={common.chipRemoveIcon} aria-hidden />
                 </button>
               </Badge>
             </li>
@@ -97,7 +100,7 @@ export function ChipInput({
         </ul>
       ) : null}
       {!atLimit ? (
-        <InputGroup className="max-w-md">
+        <InputGroup className={styles.addField}>
           <InputGroupInput
             id={id}
             value={draft}

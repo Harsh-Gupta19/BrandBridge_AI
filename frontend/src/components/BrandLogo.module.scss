@@ -1,0 +1,16 @@
+// The BrandBridge mark (a dot on a dark tile) and the product name.
+.root {
+  @apply inline-flex items-center gap-3;
+}
+
+.mark {
+  @apply flex size-7 items-center justify-center rounded-lg bg-panel ring-1 ring-border;
+}
+
+.markDot {
+  @apply size-2.5 rounded-full bg-primary;
+}
+
+.name {
+  @apply font-heading text-base font-bold whitespace-nowrap text-foreground;
+}

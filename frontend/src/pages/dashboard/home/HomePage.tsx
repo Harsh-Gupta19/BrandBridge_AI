@@ -7,8 +7,9 @@ import { useAuthStore } from "@/features/auth/authStore";
 import { PUBLISH_THRESHOLD } from "@/features/creators/setup/setupFlow";
 import { useApi } from "@/hooks/useApi";
 import { trans, type TranslationKey } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { creatorService } from "@/services/Creators/creatorService";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { BrandSetupCard } from "./BrandSetupCard";
 import { CreatorSetupCard, CreatorSetupCardSkeleton } from "./CreatorSetupCard";
@@ -42,18 +43,18 @@ export function HomePage() {
       : trans("home.titleCreator");
 
   return (
-    <section className={cn(styles.root, "grid gap-6")}>
-      <header className="grid gap-1">
-        <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+    <section className={styles.root}>
+      <header className={common.pageHeader}>
+        <p className={mergeClassProp(common.pageEyebrow, styles.eyebrow)}>
           {trans("home.eyebrow")}
         </p>
-        <h1 className="font-heading text-3xl font-bold tracking-tight">{title}</h1>
-        <p className="text-muted-foreground">
+        <h1 className={common.pageTitle}>{title}</h1>
+        <p className={common.pageDescription}>
           {both ? trans("home.subtitleBoth") : trans("home.subtitleSingle")}
         </p>
       </header>
 
-      <Alert className="bg-muted/50">
+      <Alert className={styles.privacyNote}>
         <EyeOff aria-hidden />
         <AlertTitle>{trans("home.privacyTitle")}</AlertTitle>
         <AlertDescription>
@@ -63,7 +64,7 @@ export function HomePage() {
 
       <div
         role="group"
-        className={cn("grid gap-6", both && "lg:grid-cols-2")}
+        className={mergeClassProp(styles.profiles, both && styles.profilesSideBySide)}
         aria-label={trans("home.profilesLabel")}
       >
         {isCreator ? (
@@ -80,36 +81,36 @@ export function HomePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ListChecks className="size-4 text-muted-foreground" aria-hidden />
+          <CardTitle className={common.row}>
+            <ListChecks className={common.iconMuted} aria-hidden />
             {trans("home.whileSettingUp.title")}
           </CardTitle>
         </CardHeader>
-        <CardContent className={cn("grid gap-6", both ? "md:grid-cols-3" : "md:grid-cols-2")}>
-          <div className="grid content-start gap-2">
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <CardContent className={mergeClassProp(styles.whileSettingUp, both && styles.whileSettingUpWide)}>
+          <div className={styles.featureList}>
+            <p className={common.eyebrow}>
               {trans("home.whileSettingUp.openNow")}
             </p>
             {openNow.map((key) => (
-              <p key={key} className="flex items-center gap-2">
-                <LockOpen className="size-4 text-success" aria-hidden />
+              <p key={key} className={common.row}>
+                <LockOpen className={common.iconSuccess} aria-hidden />
                 {trans(key)}
               </p>
             ))}
           </div>
-          <div className="grid content-start gap-2">
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className={styles.featureList}>
+            <p className={common.eyebrow}>
               {trans("home.whileSettingUp.unlocks")}
             </p>
             {unlocks.map((key) => (
-              <p key={key} className="flex items-center gap-2 text-muted-foreground">
-                <Lock className="size-4" aria-hidden />
+              <p key={key} className={mergeClassProp(common.row, styles.lockedFeature)}>
+                <Lock className={common.icon} aria-hidden />
                 {trans(key)}
               </p>
             ))}
           </div>
           {both ? (
-            <p className="text-xs leading-relaxed text-muted-foreground">
+            <p className={styles.bothNote}>
               {trans("home.whileSettingUp.bothNote")}
             </p>
           ) : null}

@@ -21,8 +21,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { type AppErrorKind, normalizeError } from "@/services/apiError";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./ErrorScreen.module.scss";
 
 const icons: Record<AppErrorKind, LucideIcon> = {
   network: WifiOff,
@@ -69,26 +72,26 @@ export function ErrorScreen({
   return (
     <div
       role="alert"
-      className={cn(
-        "flex items-center justify-center p-4",
-        fullPage ? "min-h-svh" : "min-h-80",
+      className={mergeClassProp(
+        styles.root,
+        fullPage ? styles.fullPage : styles.section,
         className,
       )}
     >
-      <Card className="w-full max-w-md text-center">
-        <CardHeader className="justify-items-center">
-          <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <Icon className="size-6" aria-hidden />
+      <Card className={styles.card}>
+        <CardHeader className={styles.header}>
+          <div className={styles.iconBadge}>
+            <Icon className={styles.icon} aria-hidden />
           </div>
-          <CardTitle className="text-lg">{title ?? appError.title}</CardTitle>
+          <CardTitle className={common.cardTitle}>{title ?? appError.title}</CardTitle>
           <CardDescription>{message ?? appError.message}</CardDescription>
         </CardHeader>
         {appError.status ? (
-          <CardContent className="text-xs text-muted-foreground">
+          <CardContent className={common.hint}>
             {trans("errors.errorCode", { status: appError.status })}
           </CardContent>
         ) : null}
-        <CardFooter className="justify-center gap-2 border-t bg-muted/50 py-3">
+        <CardFooter className={styles.actions}>
           {retry ? (
             <Button onClick={retry}>
               <RefreshCw />

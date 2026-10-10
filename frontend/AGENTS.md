@@ -3,47 +3,102 @@
 These rules apply to any code generated in `frontend/` by Claude, GPT/Codex, Copilot or any other LLM.
 They extend the repo-wide rules in `../AGENTS.md`. Read `src/README.md` for the folder layout.
 
-Stack: React 18 + TypeScript, Vite, React Router 6 (data router), Tailwind CSS v4, shadcn/ui (Radix),
-lucide-react, react-hook-form + zod, zustand, TanStack Query, axios, MSW.
+Stack: React 18 + TypeScript, Vite, React Router 6 (data router), Tailwind CSS v4 (via PostCSS) with
+SCSS modules, shadcn/ui (Radix), lucide-react, next-themes, react-hook-form + zod, zustand,
+TanStack Query, axios, MSW.
 
-## Rule 1: every page has its own SCSS module
+## Rule 1: styles live in SCSS modules with meaningful class names
 
-- Each page file `XPage.tsx` has a co-located `XPage.module.scss` in the same folder.
-- Import it as `import styles from "./XPage.module.scss";` (last import, after a blank line).
-- Put `styles.root` on the page's outermost element, merged with Tailwind classes via `cn`:
-  `className={cn(styles.root, "grid gap-6")}`.
-- The SCSS file is only for what Tailwind utilities can't express cleanly: complex selectors,
-  keyframes, `grid-template-areas`, third-party overrides. Do not use `@apply` in SCSS.
-- Never create global class names. Global CSS lives only in `src/styles.css` (theme tokens).
+No Tailwind utility strings in JSX. Every element's look is a named class in a `.module.scss` file,
+so the class name says what the element is (`styles.bundlePrice`, `styles.checklistRow`) and the
+SCSS says how it looks.
+
+- Every component or page `X.tsx` that styles anything has a co-located `X.module.scss`. Import it
+  as `import styles from "./X.module.scss";` (last import, after a blank line). Components that
+  share a structure may share one module (e.g. `AuthInput.module.scss`, `SetupCard.module.scss`).
+- Pages put `styles.root` on their outermost element (`.root` includes `@apply text-foreground`).
+- Inside a class, use the theme's utilities with `@apply` (Tailwind runs in PostCSS and every SCSS
+  file gets `@reference "src/styles.css"` automatically, see `vite.config.ts`):
 
 ```scss
-// CampaignsPage.module.scss
-.root {
-  color: var(--foreground);
+// RatesAvailabilityPage.module.scss
+// One bundle: on/off, name and contents, price, saving and edit / remove.
+.bundle {
+  @apply flex flex-wrap items-center gap-3 rounded-lg border p-3;
 }
 
-.board {
-  grid-template-areas: "filters list" "filters detail";
+.bundlePrice {
+  @apply font-heading font-semibold tabular-nums;
 }
 ```
 
-## Rule 2: use shadcn/ui components and Tailwind classes, not custom classes
+- Name classes after what the element is, in camelCase: `header`, `summary`, `statusLine`,
+  `bundlePrice`. State and variant classes extend the base name: `step` + `stepDone`,
+  `pill` + `pillCurrent`. Never name a class after its looks (`flexRow`, `grayText`).
+- Write a one-line comment above each class (or group) saying what it is on screen.
+- Group related rules with `// ---- Section ----` dividers in larger modules.
+- Do not edit `src/components/ui/` (shadcn). Style a shadcn component by passing a module class
+  in `className`.
+- Radix triggers (`DropdownMenuTrigger`, `PopoverTrigger`…) must not wrap `<Button>` with `asChild`:
+  shadcn's Button doesn't forward refs on React 18, so the menu can't be positioned. Style the
+  trigger itself: `className={mergeClassProp(buttonVariants({ variant: "ghost" }), styles.trigger)}`.
 
-- Build UI from `@/components/ui/*` (Button, Card, Input, Field, Badge, Dialog, Table, Tabs,
-  Select, Skeleton, Spinner…) and Tailwind utility classes.
-- Need a component that isn't there? Add it with `npx shadcn@latest add <name>`. Do not hand-write
-  an equivalent.
-- Do not edit files in `src/components/ui/` for one page's needs. Pass `className` instead.
-- Style links that look like buttons with `buttonVariants(...)` or `<Button asChild>`.
-- Merge classes with `cn()` from `@/lib/utils`. No string concatenation for class names.
-- No inline `style={{...}}` for colour, spacing or typography.
+## Rule 2: shared patterns go in `src/common.module.scss`; combine classes with `mergeClassProp`
 
-## Rule 3: colours and text only from theme tokens
+- `src/common.module.scss` holds patterns used by two or more pages: page header (`pageHeader`,
+  `pageEyebrow`, `pageTitle`), text (`hint`, `mutedText`, `eyebrow`, `link`, `cardTitle`), icons
+  (`icon`, `iconMuted`, `iconSuccess`…), badges (`badgeSuccess`, `badgeWarning`), card spacing
+  (`cardRoomy`, `cardCompact`), layout (`stack*`, `row`, `rowWrap`, `rowBetween`, `textColumn`),
+  chips, switches and motion (`reveal`, `spin`, `pulse`). Read it before writing a new class.
+- Add a class to `common.module.scss` only when a second page needs it; otherwise keep it in the
+  page's module. Import it as `import common from "@/common.module.scss";`.
+- Combine classes with `mergeClassProp` from `@/utils/mergeClassProp` — never string
+  concatenation, never `cn()` in app code (`cn` is for `components/ui` only). Falsy values are
+  skipped, so conditions read naturally:
 
-Light and dark themes are switched by the tokens in `src/styles.css` (`:root` and `.dark`).
-Using tokens is what makes dark mode work for free.
+```tsx
+<p className={mergeClassProp(common.hint, styles.saveNote, failed && styles.saveNoteError)} />
+<Badge className={isDone ? common.badgeSuccess : common.badgeWarning} />
+```
 
-| Use                    | Tailwind class                                                   | In SCSS                                 |
+- A common class and a module class used together must not set the same property (their order in
+  the stylesheet isn't guaranteed). Put the shared part in common and only the difference in the module.
+- Values that change at runtime (a bar's width from data) may use `style={{ width: … }}`. No inline
+  `style` for colour, spacing or typography.
+
+### SCSS module gotchas (CSS modules rename classes and keyframes)
+
+- **Theme**: never use the `dark:` variant in modules — the theme tokens switch by themselves. If a
+  rule really differs per theme, write `:global(.dark) & { … }`.
+- **Animations from tw-animate-css / shadcn** (`animate-in`, `fade-in`, `slide-in-*`,
+  `animate-collapsible-*`): apply them inside a `:global` block so the keyframe name isn't renamed,
+  and list the utility in the `@source inline(...)` line of `src/styles.css` so its keyframes are
+  generated (Tailwind doesn't scan SCSS):
+
+```scss
+.calendarPanel {
+  &[data-state="open"] :global {
+    @apply animate-collapsible-down;
+  }
+}
+```
+
+- **`group-*` / `peer-*` variants** don't work in modules; write the relationship as nested SCSS
+  instead (`.option:has([data-state="checked"]) .title { @apply text-primary; }`).
+- **shadcn components that set their own line height or size** (`CardTitle`, `FieldDescription`,
+  `ItemTitle`…): module classes beat the component's own utilities. When you change a text size on
+  them, set the matching line height too (`text-lg leading-7`, `text-sm leading-5`, `text-xs leading-4`).
+  `CardHeader` pads its bottom only for a literal `border-b` class: with a module class, add
+  `pb-(--card-spacing)` yourself. Don't add `common.cardCompact` to `<Card size="sm">`.
+
+## Rule 3: colours only from theme tokens; light and dark themes
+
+The app has a light and a dark theme (`ThemeToggle` in the dashboard header and the sign-in pages;
+light / dark / system, remembered in `localStorage` under `brandbridge.theme`). The `.dark` class on
+`<html>` switches every token in `src/styles.css` (`:root` for light, `.dark` for dark), so a
+component that uses tokens works in both themes with no extra code.
+
+| Use                    | Utility in `@apply`                                              | Plain CSS                               |
 | ---------------------- | ---------------------------------------------------------------- | --------------------------------------- |
 | Page background / text | `bg-background` `text-foreground`                                | `var(--background)` `var(--foreground)` |
 | Card surface           | `bg-card` `text-card-foreground`                                 | `var(--card)`                           |
@@ -57,21 +112,25 @@ Using tokens is what makes dark mode work for free.
 | Positive / creator     | `text-success` `bg-success`                                      | `var(--success)`                        |
 | Medium / caution       | `text-warning` `bg-warning`                                      | `var(--warning)`                        |
 | Always-dark brand area | `bg-panel` `text-panel-foreground` `text-panel-muted-foreground` | `var(--panel)`                          |
+| Platform brand marks   | `text-instagram` `text-youtube` `text-bluesky` `text-facebook`   | `var(--instagram)` …                    |
 
 - Never write hex, `rgb()`, `oklch()` or named colours in components or SCSS.
 - Never use Tailwind palette colours (`bg-blue-500`, `text-gray-600`). Use the tokens above.
-- Need a new brand colour (e.g. for a status)? Add a token to `:root` **and** `.dark` in
-  `src/styles.css`, map it in `@theme inline`, then use it.
+- Need a new colour (e.g. for a status)? Add a token to `:root` **and** `.dark` in
+  `src/styles.css`, map it in `@theme inline`, then use it. Check the screen in both themes.
+- Theme code: `src/features/theme/` (`ThemeProvider`, `theme.ts`) and `src/components/ThemeToggle.tsx`.
+  `index.html` applies the saved theme before React loads, so a dark page doesn't flash white.
 
 ## Rule 4: icons come from lucide-react
 
 - Import from `lucide-react`: `import { Megaphone } from "lucide-react";`.
 - No other icon libraries, no inline SVG icons, no emoji as icons.
-- One exception: platform logos (Instagram, YouTube, Bluesky). lucide has no brand icons, so render
-  them only through `<PlatformIcon platform=… />` in `src/components/PlatformIcon.tsx`, which wraps
-  `@icons-pack/react-simple-icons` and colours them with the `--instagram` / `--youtube` / `--bluesky` tokens.
+- One exception: platform logos (Instagram, YouTube, Bluesky, Facebook). lucide has no brand icons, so
+  render them only through `<PlatformIcon platform=… />` in `src/components/PlatformIcon.tsx`, which
+  wraps `@icons-pack/react-simple-icons` and colours them with the platform tokens.
 - Icon-only buttons need an `aria-label`. Decorative icons get `aria-hidden`.
-- Inside shadcn `Button` the icon is auto-sized. Elsewhere use `size-4` / `size-5`.
+- Inside shadcn `Button` the icon is auto-sized. Elsewhere size it with `common.icon` /
+  `common.iconSmall` / `common.iconLarge` (or a module class).
 
 ## Rule 5: every user-facing string comes from `src/i18n/en.ts`
 
@@ -160,6 +219,30 @@ if (campaigns.error)
 - Something used by one section lives next to its page in that section's folder.
 - Hooks shared across sections go in `src/hooks/`. Types matching backend schemas go in `src/types/`.
 
+## Creator setup (A03 → B09) rules
+
+- The flow's steps, order and section of each screen are in `src/features/creators/setup/setupFlow.ts`;
+  the backend mirror is `backend/app/services/creator_setup.py`. Change both together.
+- **A connected account comes first.** Every step after "Connect accounts" is locked until at least one
+  social account is connected: the stepper, the home card and direct URLs all use
+  `isStepUnlocked(step, profile)`, and the API refuses the save (409). Don't add a way around it.
+- **"Save and continue" saves only that step's sections** with `useSaveStep` (POST `/creators` the
+  first time, PUT `/creators/{id}` after). The server moves `setup_step` on and recomputes completeness;
+  never compute completeness or the next step on the client.
+- **Social accounts are never sent from the browser.** Connecting returns a `connection_id`; the save
+  sends `{ social_accounts: [{ connection_id }] }` and the server writes the account, numbers and posts.
+- **Connect dialog = URL.** Opening it navigates to `paths.dashboard.creatorSetup.connect(platform)`
+  (`/dashboard/setup/creator/accounts/connect/{platform}`). Instagram and YouTube sign in in a **new tab**
+  opened inside the click (`openTab()` before any `await`, or browsers block it). The platform sends the
+  tab back to the redirect URI from the backend `.env` — the API callback (ngrok) or this dialog URL —
+  which finishes sign-in and closes the tab; the original tab polls `GET /integrations/connections/{id}`
+  and shows the server's `progress` and `message`. Bluesky is a public lookup with no sign-in.
+- Progress shown in the dialog comes from the server (`progress`, `message`, `posts_read`,
+  `posts_total`); don't fake timings in the UI.
+- Rates are shown and required only when the creator ticks **Paid**; "Take a break" switches the
+  availability calendar off.
+
 ## Before finishing
 
-Run `npm run lint`, `npm test` and `npm run build`. All three must pass with zero warnings.
+Run `npm run lint`, `npm test` and `npm run build`. All three must pass with zero warnings. For UI
+changes, look at the screen in both the light and the dark theme.

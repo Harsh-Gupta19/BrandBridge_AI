@@ -1,0 +1,144 @@
+// The dark brand panel beside the sign-in forms (large screens only). It rotates through three
+// slides; each has an eyebrow, a title, a body and an optional illustration card.
+
+.root {
+  @apply relative hidden overflow-hidden bg-panel bg-[url(/images/auth/panel-bg.jpg)] bg-cover bg-center text-panel-foreground lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:px-16 xl:px-20;
+}
+
+// ---- Slide ------------------------------------------------------------------------------
+
+// Fades and slides in on every change. The keyframes are global (tw-animate-css), so the
+// animation is written inside :global to keep their name.
+.slide {
+  @apply max-w-md;
+
+  :global {
+    @apply animate-in duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none;
+  }
+}
+
+.slideEyebrow {
+  @apply text-xs font-bold tracking-[0.2em] text-primary uppercase;
+}
+
+.slideTitle {
+  @apply mt-4 font-heading text-4xl leading-[1.1] font-extrabold tracking-tight text-balance;
+}
+
+.slideBody {
+  @apply mt-5 text-[15px] leading-relaxed text-panel-muted-foreground;
+}
+
+.slideVisual {
+  @apply mt-10;
+}
+
+// ---- Slide position dots ---------------------------------------------------------------
+
+.dots {
+  @apply absolute bottom-10 flex gap-2;
+}
+
+.dot {
+  @apply h-1.5 w-4 rounded-full bg-panel-foreground/25 transition-all hover:bg-panel-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+.dotActive {
+  @apply w-8 bg-primary hover:bg-primary;
+}
+
+// ---- Illustration cards ----------------------------------------------------------------
+
+// A translucent card on the dark panel.
+.glassCard {
+  @apply rounded-2xl border border-panel-foreground/10 bg-panel-foreground/5 p-5 backdrop-blur-sm;
+}
+
+// Sample match: avatar, name and overall score.
+.matchHeader {
+  @apply flex items-start gap-4;
+}
+
+.matchAvatar {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground;
+}
+
+.matchText {
+  @apply min-w-0 flex-1;
+}
+
+.matchName {
+  @apply font-semibold text-panel-foreground;
+}
+
+.matchMeta {
+  @apply text-sm text-panel-muted-foreground;
+}
+
+.matchScore {
+  @apply rounded-md bg-primary/20 px-2 py-0.5 text-sm font-bold text-primary tabular-nums;
+}
+
+.matchNote {
+  @apply mt-5 border-t border-panel-foreground/10 pt-4 text-xs text-panel-muted-foreground;
+}
+
+// Score bars: label, track and value in three columns.
+.scoreList {
+  @apply mt-6 grid gap-3;
+}
+
+.scoreRow {
+  @apply grid grid-cols-[7rem_1fr_auto] items-center gap-4 text-sm;
+}
+
+.scoreLabel {
+  @apply text-panel-muted-foreground;
+}
+
+.scoreTrack {
+  @apply h-1.5 overflow-hidden rounded-full bg-panel-foreground/15;
+}
+
+// The width comes from the score (inline style).
+.scoreFill {
+  @apply block h-full rounded-full;
+}
+
+.scoreValue {
+  @apply font-semibold text-panel-foreground tabular-nums;
+}
+
+// Brand side in coral, creator side in green.
+.toneBrand {
+  @apply bg-primary;
+}
+
+.toneCreator {
+  @apply bg-success;
+}
+
+.toneBrandText {
+  @apply text-primary;
+}
+
+.toneCreatorText {
+  @apply text-success;
+}
+
+// The two direction cards (brand finds creators, creator finds campaigns).
+.directionList {
+  @apply grid gap-3;
+}
+
+.directionEyebrow {
+  @apply text-xs font-bold tracking-[0.2em] uppercase;
+}
+
+.directionFlow {
+  @apply mt-2 font-semibold text-panel-foreground;
+}
+
+.directionQuestion {
+  @apply mt-1 text-sm text-panel-muted-foreground;
+}

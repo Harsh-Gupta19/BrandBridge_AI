@@ -1,0 +1,70 @@
+// The four setup sections in a row: number (or tick), title and time, joined by lines that turn
+// green once the section before is done. On small screens only the current title shows.
+
+.root {
+  @apply rounded-xl bg-card ring-1 ring-foreground/10;
+}
+
+.steps {
+  @apply flex items-center gap-2 px-4 py-3;
+}
+
+.step {
+  @apply shrink-0;
+}
+
+.stepContent {
+  @apply flex items-center gap-2 p-1;
+}
+
+// A section that can be opened.
+.stepLink {
+  @apply rounded-lg transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+// ---- Number circle ----------------------------------------------------------------------
+
+.number {
+  @apply flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold;
+}
+
+.numberDone {
+  @apply bg-success text-success-foreground;
+}
+
+.numberCurrent {
+  @apply bg-foreground text-background;
+}
+
+.numberUpcoming {
+  @apply border border-input text-muted-foreground;
+}
+
+// ---- Title and time ---------------------------------------------------------------------
+
+.text {
+  @apply grid leading-tight;
+}
+
+// Hidden (still read aloud) on small screens unless it is the current section.
+.textCollapsible {
+  @apply max-sm:sr-only;
+}
+
+.title {
+  @apply text-sm text-muted-foreground;
+}
+
+.titleCurrent {
+  @apply font-semibold text-foreground;
+}
+
+// ---- Line between sections --------------------------------------------------------------
+
+.connector {
+  @apply h-px min-w-4 flex-1 bg-border;
+}
+
+.connectorDone {
+  @apply bg-success;
+}

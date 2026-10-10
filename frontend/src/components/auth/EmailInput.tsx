@@ -3,10 +3,12 @@ import type { ComponentProps } from "react";
 
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 
+import styles from "./AuthInput.module.scss";
+
 export const EmailInput = (props: Omit<ComponentProps<"input">, "type">) => {
   return (
-    <InputGroup className="h-11 bg-card">
-      <InputGroupAddon className="pl-3.5">
+    <InputGroup className={styles.field}>
+      <InputGroupAddon className={styles.leadingIcon}>
         <Mail aria-hidden />
       </InputGroupAddon>
       <InputGroupInput
@@ -14,7 +16,7 @@ export const EmailInput = (props: Omit<ComponentProps<"input">, "type">) => {
         inputMode="email"
         autoCapitalize="none"
         spellCheck={false}
-        className="text-[15px]"
+        className={styles.input}
         {...props}
       />
     </InputGroup>

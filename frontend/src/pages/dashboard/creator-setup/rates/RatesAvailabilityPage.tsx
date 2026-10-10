@@ -53,7 +53,6 @@ import {
 } from "@/features/creators/setup/catalog";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import {
   CreatorSetupStep,
   Platform,
@@ -62,6 +61,8 @@ import {
 } from "@/services/Creators/types";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { RailCard, RailVisibility } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
@@ -164,7 +165,7 @@ export function RatesAvailabilityPage() {
   };
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           <>
@@ -228,21 +229,21 @@ export function RatesAvailabilityPage() {
           </>
         }
       >
-        <form ref={formRef} id="rates-form" onSubmit={submit} noValidate className="grid gap-6">
+        <form ref={formRef} id="rates-form" onSubmit={submit} noValidate className={common.stackLarge}>
           {/* 1 · Floor and capacity */}
-          <Card className="[--card-spacing:--spacing(6)]">
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="text-lg">{trans("creatorSetup.rates.floorTitle")}</CardTitle>
+              <CardTitle className={common.cardTitle}>{trans("creatorSetup.rates.floorTitle")}</CardTitle>
               <CardDescription>{trans("creatorSetup.rates.floorDescription")}</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-6">
-              <div className="grid gap-4 md:grid-cols-3">
+            <CardContent className={common.stackLarge}>
+              <div className={styles.limits}>
                 <Controller
                   control={control}
                   name="min_rate_inr"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid || undefined}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className={common.rowBetween}>
                         <FieldLabel htmlFor="min_rate_inr">
                           {trans("creatorSetup.rates.minimum")}
                         </FieldLabel>
@@ -319,7 +320,7 @@ export function RatesAvailabilityPage() {
                       >
                         <SelectTrigger
                           id="responds_within_hours"
-                          className="w-full"
+                          className={common.fullWidth}
                           aria-invalid={fieldState.invalid || undefined}
                           aria-describedby="responds_within_hours-hint responds_within_hours-error"
                         >
@@ -357,7 +358,7 @@ export function RatesAvailabilityPage() {
                     <div
                       role="group"
                       aria-labelledby="collab-label"
-                      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                      className={styles.collaborationTypes}
                     >
                       {COLLABORATION_TYPES.map((type) => {
                         const id = `collab-${type.value}`;
@@ -378,7 +379,7 @@ export function RatesAvailabilityPage() {
                               />
                               <FieldContent>
                                 <FieldTitle>{trans(type.labelKey)}</FieldTitle>
-                                <FieldDescription className="text-xs">
+                                <FieldDescription className={styles.collaborationHint}>
                                   {trans(type.hintKey)}
                                 </FieldDescription>
                               </FieldContent>
@@ -396,39 +397,39 @@ export function RatesAvailabilityPage() {
           </Card>
 
           {/* 3 · Rates, per platform */}
-          <section className="grid gap-4" aria-labelledby="rates-title">
-            <div className="grid gap-1">
-              <h2 id="rates-title" className="font-heading text-lg font-semibold">
+          <section className={common.stackMedium} aria-labelledby="rates-title">
+            <div className={common.stackTight}>
+              <h2 id="rates-title" className={common.sectionHeading}>
                 {trans("creatorSetup.rates.ratesTitle")}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className={common.mutedText}>
                 {trans("creatorSetup.rates.ratesDescription")}
               </p>
             </div>
             {!paid ? (
-              <Alert className="border-primary/30 bg-accent">
-                <Lock className="text-primary" aria-hidden />
-                <AlertDescription className="text-foreground">
+              <Alert className={styles.ratesLocked}>
+                <Lock className={styles.ratesLockedIcon} aria-hidden />
+                <AlertDescription className={styles.ratesLockedText}>
                   {trans("creatorSetup.rates.ratesLocked")}
                 </AlertDescription>
               </Alert>
             ) : (
-              <div className="grid gap-4 animate-in fade-in-0 slide-in-from-top-2 duration-300">
+              <div className={mergeClassProp(common.stackMedium, common.reveal)}>
                 {PLATFORM_ORDER.map((platform, position) => {
                   const account = connected[position];
                   if (!account) {
                     return (
-                      <Card key={platform} size="sm" className="[--card-spacing:--spacing(5)]">
-                        <CardContent className="flex flex-wrap items-center gap-3">
+                      <Card key={platform} size="sm">
+                        <CardContent className={styles.unconnected}>
                           <PlatformIcon platform={platform} variant="tile" />
-                          <div className="grid flex-1 gap-0.5">
-                            <p className="flex items-center gap-2 font-medium">
+                          <div className={common.textColumn}>
+                            <p className={styles.unconnectedName}>
                               {platformName(platform)}
                               <Badge variant="secondary">
                                 {trans("creatorSetup.rates.notConnected")}
                               </Badge>
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <p className={common.hint}>
                               {trans("creatorSetup.rates.connectToPrice", {
                                 platform: platformName(platform),
                               })}
@@ -466,7 +467,7 @@ export function RatesAvailabilityPage() {
                       })}
                       badge={
                         account.status === SocialAccountStatus.Verified ? (
-                          <Badge className="bg-success/15 text-success">
+                          <Badge className={common.badgeSuccess}>
                             <BadgeCheck aria-hidden />
                             {trans("creatorSetup.connect.status.verified")}
                           </Badge>
@@ -486,8 +487,8 @@ export function RatesAvailabilityPage() {
                       control={control}
                       indexes={indexes}
                       icon={
-                        <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
-                          <Package className="size-4 text-muted-foreground" aria-hidden />
+                        <span className={styles.ownFormatsIcon}>
+                          <Package className={common.iconMuted} aria-hidden />
                         </span>
                       }
                       title={trans("creatorSetup.rates.ownFormatsTitle")}
@@ -502,23 +503,23 @@ export function RatesAvailabilityPage() {
                 <FormError id="rates-error" message={ratesError} />
 
                 {/* 4 · Bundles */}
-                <Card className="[--card-spacing:--spacing(6)]">
+                <Card className={common.cardRoomy}>
                   <CardHeader>
-                    <CardTitle className="text-base">
+                    <CardTitle className={styles.bundlesTitle}>
                       {trans("creatorSetup.rates.bundlesTitle")}
                     </CardTitle>
                     <CardDescription>
                       {trans("creatorSetup.rates.bundlesDescription")}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="grid gap-3">
+                  <CardContent className={common.stack}>
                     {values.bundles.map((bundle, index) => {
                       const itemised = bundleItemised(bundle, rows);
                       const saving = savingPercent(bundle.price_inr, itemised);
                       return (
                         <div
                           key={bundle.id}
-                          className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                          className={styles.bundle}
                         >
                           <Controller
                             control={control}
@@ -530,19 +531,19 @@ export function RatesAvailabilityPage() {
                                 aria-label={trans("creatorSetup.rates.bundleActive", {
                                   name: bundle.name,
                                 })}
-                                className="data-checked:bg-success"
+                                className={common.successSwitch}
                               />
                             )}
                           />
-                          <div className="grid min-w-0 flex-1 gap-0.5">
-                            <p className="text-sm font-medium">{bundle.name}</p>
-                            <p className="flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+                          <div className={common.textColumn}>
+                            <p className={styles.bundleName}>{bundle.name}</p>
+                            <p className={styles.bundleContents}>
                               {/* An unnamed bundle is already called by its contents. */}
                               {bundle.name !== bundleSummary(bundle, rows) ? (
                                 <span>{bundleSummary(bundle, rows)} ·</span>
                               ) : null}
                               {itemised ? (
-                                <span className="line-through">
+                                <span className={styles.bundleItemised}>
                                   {trans("creatorSetup.rates.itemised", {
                                     amount: formatCurrency(itemised),
                                   })}
@@ -550,11 +551,11 @@ export function RatesAvailabilityPage() {
                               ) : null}
                             </p>
                           </div>
-                          <span className="font-heading font-semibold tabular-nums">
+                          <span className={styles.bundlePrice}>
                             {formatCurrency(bundle.price_inr)}
                           </span>
                           {saving ? (
-                            <Badge className="bg-success/15 text-success">
+                            <Badge className={common.badgeSuccess}>
                               {trans("creatorSetup.rates.saves", { percent: saving })}
                             </Badge>
                           ) : null}
@@ -573,7 +574,7 @@ export function RatesAvailabilityPage() {
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            className="text-destructive hover:text-destructive"
+                            className={styles.removeBundle}
                             onClick={() =>
                               setValue(
                                 "bundles",
@@ -590,7 +591,7 @@ export function RatesAvailabilityPage() {
                         </div>
                       );
                     })}
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className={styles.addBundle}>
                       <Button
                         type="button"
                         variant="outline"
@@ -601,7 +602,7 @@ export function RatesAvailabilityPage() {
                         {trans("creatorSetup.rates.addBundle")}
                       </Button>
                       {rows.length === 0 ? (
-                        <span className="text-xs text-muted-foreground">
+                        <span className={common.hint}>
                           {trans("creatorSetup.rates.bundleNeedsRates")}
                         </span>
                       ) : null}
@@ -616,13 +617,13 @@ export function RatesAvailabilityPage() {
             control={control}
             name="is_paused"
             render={({ field }) => (
-              <div className="grid gap-3">
-                <FieldLabel htmlFor="is_paused" className="bg-card">
+              <div className={common.stack}>
+                <FieldLabel htmlFor="is_paused" className={styles.breakSwitch}>
                   <Field orientation="horizontal">
                     <Switch id="is_paused" checked={field.value} onCheckedChange={field.onChange} />
                     <FieldContent>
                       <FieldTitle>
-                        <Coffee className="size-4 text-muted-foreground" aria-hidden />
+                        <Coffee className={common.iconMuted} aria-hidden />
                         {trans("creatorSetup.rates.breakTitle")}
                       </FieldTitle>
                       <FieldDescription>{trans("creatorSetup.rates.breakHint")}</FieldDescription>
@@ -630,8 +631,8 @@ export function RatesAvailabilityPage() {
                   </Field>
                 </FieldLabel>
                 {field.value ? (
-                  <Alert className="border-warning/40 bg-warning/10">
-                    <Coffee className="text-warning" aria-hidden />
+                  <Alert className={styles.paused}>
+                    <Coffee className={styles.pausedIcon} aria-hidden />
                     <AlertTitle>{trans("creatorSetup.rates.pausedTitle")}</AlertTitle>
                     <AlertDescription>{trans("creatorSetup.rates.pausedBody")}</AlertDescription>
                   </Alert>
@@ -659,7 +660,7 @@ export function RatesAvailabilityPage() {
               <AlertTitle>{trans("creatorSetup.rates.errorSummaryTitle")}</AlertTitle>
               <AlertDescription>
                 <p>{trans("creatorSetup.rates.errorSummaryBody")}</p>
-                <ul className="list-disc pl-4">
+                <ul className={styles.missingList}>
                   {missing.map((entry) => (
                     <li key={entry}>{entry}</li>
                   ))}

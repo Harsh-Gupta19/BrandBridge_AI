@@ -1,0 +1,103 @@
+// The creator card exactly as brands will see it: identity, numbers with their dates, what the
+// creator makes, their words and their prices.
+
+.body {
+  @apply grid gap-5;
+}
+
+// ---- Identity ---------------------------------------------------------------------------
+
+.identity {
+  @apply flex flex-wrap items-start gap-4;
+}
+
+.avatar {
+  @apply size-14;
+}
+
+.avatarFallback {
+  @apply bg-success text-lg font-semibold text-success-foreground;
+}
+
+.identityText {
+  @apply grid min-w-0 flex-1 gap-1;
+}
+
+.name {
+  @apply font-heading text-lg font-bold;
+}
+
+.accountBadge {
+  @apply font-normal;
+}
+
+// City, languages and collaboration types in one line.
+.facts {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground;
+}
+
+.fact {
+  @apply flex items-center gap-1;
+}
+
+.categories {
+  @apply flex flex-wrap gap-1.5;
+}
+
+.category {
+  @apply bg-primary/10 text-primary;
+}
+
+// ---- Numbers ----------------------------------------------------------------------------
+
+.stats {
+  @apply grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5;
+}
+
+.stat {
+  @apply grid content-start gap-0.5 rounded-lg border p-3;
+}
+
+.statValue {
+  @apply font-heading text-xl font-bold;
+}
+
+// ---- What they make / their prices ------------------------------------------------------
+
+.columns {
+  @apply grid gap-6 md:grid-cols-2;
+}
+
+.makes {
+  @apply grid content-start gap-3;
+}
+
+// "In their own words" under the topics.
+.words {
+  @apply grid gap-2 pt-2;
+}
+
+.rates {
+  @apply grid content-start gap-2;
+}
+
+// "RATES" on the left, "From ₹3,000" on the right.
+.ratesHeading {
+  @apply flex items-baseline justify-between;
+}
+
+.fromPrice {
+  @apply text-sm tracking-normal text-foreground normal-case;
+}
+
+.rateList {
+  @apply grid divide-y text-sm;
+}
+
+.rate {
+  @apply flex items-center gap-2 py-1.5;
+}
+
+.ratePrice {
+  @apply font-medium tabular-nums;
+}
