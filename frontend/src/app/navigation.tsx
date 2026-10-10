@@ -93,6 +93,8 @@ export const router = createBrowserRouter([
                             handle: setupStep(CreatorSetupStep.ConnectAccounts),
                             lazy: () =>
                               import("@/pages/dashboard/creator-setup/accounts/ConnectAccountsPage"),
+                            // The connect dialog, open over the page (see paths.connect).
+                            children: [{ path: "connect/:platform" }],
                           },
                           {
                             path: "accounts/sync",

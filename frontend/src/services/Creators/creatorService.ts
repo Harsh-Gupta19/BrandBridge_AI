@@ -2,7 +2,12 @@ import { isAxiosError, type AxiosResponse } from "axios";
 
 import { api } from "@/services/apiClient";
 
-import type { CreatorProfile, CreatorProfileWrite } from "./types";
+import type {
+  ContentItemPage,
+  ContentItemQuery,
+  CreatorProfile,
+  CreatorProfileWrite,
+} from "./types";
 
 // Creator profile calls. Paths are relative to /api/v1.
 export const creatorService = {
@@ -23,4 +28,7 @@ export const creatorService = {
   /** Every later step saves its own sections here. */
   update: (signal: AbortSignal, creatorId: string, body: CreatorProfileWrite) =>
     api.put<CreatorProfile>(`/creators/${creatorId}`, body, { signal }),
+  /** Posts read from the connected platforms, newest first, with likes and comments. */
+  listContent: (signal: AbortSignal, creatorId: string, query: ContentItemQuery = {}) =>
+    api.get<ContentItemPage>(`/creators/${creatorId}/content`, { signal, params: query }),
 };

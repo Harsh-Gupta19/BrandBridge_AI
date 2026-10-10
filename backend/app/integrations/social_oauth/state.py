@@ -43,3 +43,8 @@ def consume_state(token: str, ttl_seconds: int) -> OAuthState | None:
     if time.time() - item.created_at > ttl_seconds:
         return None
     return item
+
+
+def is_pending_state(token: str | None) -> bool:
+    """True when ``token`` is an unused state created by ``create_state`` in this process."""
+    return bool(token) and token.split("#_")[0].strip() in _STORE

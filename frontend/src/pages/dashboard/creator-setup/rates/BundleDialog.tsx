@@ -179,9 +179,11 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                         <span className="grid flex-1 gap-0.5">
                           <span className="text-sm font-medium">{row.label}</span>
                           <span className="text-xs text-muted-foreground">
-                            {trans("creatorSetup.bundle.each", {
-                              amount: formatCurrency(row.amount),
-                            })}
+                            {row.amount
+                              ? trans("creatorSetup.bundle.each", {
+                                  amount: formatCurrency(row.amount),
+                                })
+                              : trans("creatorSetup.bundle.noPriceYet")}
                           </span>
                         </span>
                         <div className="flex items-center gap-1">

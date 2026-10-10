@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import {
   firstStepOf,
+  isStepUnlocked,
   pathForStep,
   SETUP_SECTIONS,
   sectionStatus,
@@ -17,7 +18,8 @@ type SetupStepperProps = {
   currentSection: CreatorSetupSection;
 };
 
-// The four setup steps with time hints. Steps are links once there is a profile to edit.
+// The four setup steps with time hints. Steps after "Connect accounts" become links once a
+// social account is connected.
 export function SetupStepper({ profile, currentSection }: SetupStepperProps) {
   return (
     <nav
@@ -28,7 +30,8 @@ export function SetupStepper({ profile, currentSection }: SetupStepperProps) {
         {SETUP_SECTIONS.map(({ section, number, titleKey, timeKey }, index) => {
           const isCurrent = section === currentSection;
           const isDone = !isCurrent && sectionStatus(profile, section) === SectionStatus.Done;
-          const reachable = Boolean(profile) || section === CreatorSetupSection.Connect;
+          // Locked until a social account is connected.
+          const reachable = isStepUnlocked(firstStepOf(section), profile);
 
           const content = (
             <>

@@ -285,6 +285,12 @@ def _save_posts(db, creator_id, account_id, posts, captured_at) -> int:
         item.published_at = post["published_at"]
         item.media_type = _media_type(post["embed"])
         item.data_provenance = DataProvenance.PUBLIC_OBSERVABLE
+        statistics = post["statistics"]
+        # Bluesky does not publish view counts; replies are its comments, reposts its shares.
+        item.view_count = None
+        item.like_count = _count(statistics.get("like_count"))
+        item.comment_count = _count(statistics.get("reply_count"))
+        item.share_count = _count(statistics.get("repost_count"))
         item.metrics_json = {
             **(item.metrics_json or {}),
             "provider": "bluesky",

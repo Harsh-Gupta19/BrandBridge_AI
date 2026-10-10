@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyRange, countDays, toIsoDate } from "@/features/creators/setup/availability";
 import { buildRateRows } from "@/features/creators/setup/catalog";
 import {
+  isStepUnlocked,
   nextStep,
   pathForStep,
   previousStep,
@@ -55,9 +56,21 @@ describe("creator setup flow", () => {
 
   it("resumes where the server says", () => {
     expect(resumeStep(null)).toBe(CreatorSetupStep.ConnectAccounts);
-    expect(pathForStep(resumeStep(profileFixture({ setup_step: CreatorSetupStep.Values })))).toBe(
-      "/dashboard/setup/creator/values",
-    );
+    const connected = profileFixture({
+      setup_step: CreatorSetupStep.Values,
+      social_accounts: [account(Platform.Instagram)],
+    });
+    expect(pathForStep(resumeStep(connected))).toBe("/dashboard/setup/creator/values");
+  });
+
+  it("keeps every step after Connect locked until an account is connected", () => {
+    const empty = profileFixture({ setup_step: CreatorSetupStep.Values });
+    expect(resumeStep(empty)).toBe(CreatorSetupStep.ConnectAccounts);
+    expect(isStepUnlocked(CreatorSetupStep.ConnectAccounts, empty)).toBe(true);
+    expect(isStepUnlocked(CreatorSetupStep.Basics, empty)).toBe(false);
+    expect(isStepUnlocked(CreatorSetupStep.RatesAvailability, null)).toBe(false);
+    const connected = profileFixture({ social_accounts: [account(Platform.Bluesky)] });
+    expect(isStepUnlocked(CreatorSetupStep.RatesAvailability, connected)).toBe(true);
   });
 });
 

@@ -1,9 +1,9 @@
-// Creator profile API contract. The backend schemas (backend/app/schemas/creator.py) will mirror
-// this file; keep both in step. Until then the MSW handlers in src/mocks/ answer these calls.
+// Creator profile API contract, mirrored by backend/app/schemas/creator.py; keep both in step.
 //
-//   GET  /creators/me          -> CreatorProfile (404 until the first account is connected)
-//   POST /creators             -> CreatorProfile (first save, built from the connected account)
-//   PUT  /creators/{creatorId} -> CreatorProfile (every later "Save and continue")
+//   GET  /creators/me                  -> CreatorProfile (404 until a profile exists)
+//   POST /creators                     -> CreatorProfile (first save; creates the profile)
+//   PUT  /creators/{creatorId}         -> CreatorProfile (every later "Save and continue")
+//   GET  /creators/{creatorId}/content -> ContentItemPage (posts read from the platforms)
 
 /** Where a creator profile is in its life. */
 export enum CreatorProfileStatus {
@@ -41,6 +41,7 @@ export enum Platform {
   Instagram = "INSTAGRAM",
   YouTube = "YOUTUBE",
   Bluesky = "BLUESKY",
+  FACEBOOK = "FACEBOOK",
 }
 
 export enum SocialAccountStatus {
@@ -158,6 +159,8 @@ export interface SocialMetrics {
   followers: number | null;
   median_views: number | null;
   average_views: number | null;
+  average_likes: number | null;
+  average_comments: number | null;
   /** 0–1. */
   engagement_rate: number | null;
   posts_last_30_days: number | null;
@@ -322,31 +325,13 @@ export interface CreatorProfileFields {
   is_discoverable?: boolean;
 }
 
-/** One creator_content_items row read from a platform. */
-export interface ContentItemWrite {
-  external_content_id: string;
-  media_type: ContentType;
-  caption: string | null;
-  published_at: string;
-  metrics: { views?: number; likes?: number; comments?: number };
-}
-
-/** One social_accounts row with its social_metric_snapshots and creator_content_items rows. */
+/**
+ * Attach a finished connection (see Integrations). The server saves the account, its numbers
+ * and its posts from what it read itself — social_accounts, social_metric_snapshots and
+ * creator_content_items — so the numbers on a profile can't be edited from the browser.
+ */
 export interface SocialAccountWrite {
-  /** The connection that produced this data (see Integrations). */
   connection_id: string;
-  platform: Platform;
-  external_account_id: string;
-  handle: string;
-  display_name: string | null;
-  profile_url: string | null;
-  account_type: string | null;
-  verified_by_oauth: boolean;
-  data_provenance: DataProvenance;
-  permissions: string[];
-  token_expires_at: string | null;
-  metrics: SocialMetrics;
-  content_items: ContentItemWrite[];
 }
 
 /**
@@ -363,4 +348,37 @@ export interface CreatorProfileWrite {
   availability?: AvailabilityRange[];
   /** Review & publish: make the profile visible to brands. */
   publish?: boolean;
+}
+
+// ---- Posts read from the platforms ---------------------------------------------
+
+/** One creator_content_items row, with the engagement counts the platform reported. */
+export interface ContentItem {
+  id: string;
+  platform: Platform | null;
+  external_content_id: string | null;
+  media_type: ContentType | null;
+  caption: string | null;
+  published_at: string | null;
+  url: string | null;
+  /** Null when the platform doesn't share the number (Bluesky has no views). */
+  view_count: number | null;
+  like_count: number | null;
+  comment_count: number | null;
+  share_count: number | null;
+  organic_or_sponsored: string;
+  data_provenance: DataProvenance;
+}
+
+export interface ContentItemPage {
+  items: ContentItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ContentItemQuery {
+  platform?: Platform;
+  limit?: number;
+  offset?: number;
 }

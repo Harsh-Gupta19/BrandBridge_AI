@@ -13,6 +13,7 @@ import {
   completenessScore,
   firstStepOf,
   nextOpenSection,
+  isStepUnlocked,
   pathForStep,
   PUBLISH_THRESHOLD,
   resumeStep,
@@ -139,7 +140,7 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
           {SETUP_SECTIONS.map(({ section, titleKey }) => {
             const sectionState = sectionStatus(profile, section);
             const isNext = section === next && status !== CreatorProfileStatus.Published;
-            const reachable = Boolean(profile) || section === CreatorSetupSection.Connect;
+            const reachable = isStepUnlocked(firstStepOf(section), profile);
             const row = (
               <>
                 {isNext && sectionState === SectionStatus.NotStarted ? (

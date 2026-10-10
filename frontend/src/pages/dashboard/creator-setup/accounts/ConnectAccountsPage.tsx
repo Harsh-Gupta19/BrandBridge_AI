@@ -1,5 +1,6 @@
 import { CircleAlert, ShieldCheck, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useMatch, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -13,27 +14,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/FormError";
-import { useAuthStore } from "@/features/auth/authStore";
-import { PLATFORMS, platformName } from "@/features/creators/setup/catalog";
+import { PLATFORMS, platformInfo, platformName } from "@/features/creators/setup/catalog";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
+import { paths } from "@/app/paths";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { CreatorSetupStep, type Platform, type SocialAccount } from "@/services/Creators/types";
+import { CreatorSetupStep, Platform, type SocialAccount } from "@/services/Creators/types";
 import { integrationService } from "@/services/Integrations/integrationService";
-import { ConnectionMode } from "@/services/Integrations/types";
+import { ConnectionMode, type OAuthCompleteRequest } from "@/services/Integrations/types";
 
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
@@ -43,28 +35,39 @@ import { PlatformAccountRow } from "./PlatformAccountRow";
 
 import styles from "./ConnectAccountsPage.module.scss";
 
-enum Fallback {
-  Lookup = "LOOKUP",
-  Manual = "MANUAL",
-}
-
-/** "priya.nair@site.in" -> "Priya Nair": a starting display name for a hand-made profile. */
-function nameFromEmail(email: string) {
-  return email
-    .split("@")[0]
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
 // B01 · Connect accounts. The first connected account creates the creator profile.
 export function ConnectAccountsPage() {
   const { profile, setProfile, reload } = useCreatorSetup();
-  const email = useAuthStore((state) => state.user?.email ?? "");
-  const [dialog, setDialog] = useState<{ platform: Platform; mode: ConnectionMode } | null>(null);
+  const { navigateTo } = useAppNavigate();
+  // The connect dialog lives in the URL (…/accounts/connect/{platform}), so a reload or the
+  // platform's sign-in redirect lands back on it.
+  const connectMatch = useMatch(paths.dashboard.creatorSetup.connectPattern);
+  const dialogPlatform = Object.values(Platform).find(
+    (value) => value.toLowerCase() === connectMatch?.params.platform,
+  );
+  const [searchParams, setSearchParams] = useSearchParams();
+  // What Instagram or YouTube sent back after sign-in, read once; the URL is then cleaned so a
+  // reload doesn't replay the single-use code.
+  const [oauthReturn] = useState<OAuthCompleteRequest | null>(() => {
+    const state = searchParams.get("state");
+    return state
+      ? {
+          state,
+          code: searchParams.get("code"),
+          error:
+            searchParams.get("error_reason") ??
+            searchParams.get("error") ??
+            searchParams.get("error_description"),
+        }
+      : null;
+  });
+  useEffect(() => {
+    if (oauthReturn) setSearchParams({}, { replace: true });
+  }, [oauthReturn, setSearchParams]);
+  const openDialog = (platform: Platform) =>
+    navigateTo(paths.dashboard.creatorSetup.connect(platform));
+  const closeDialog = () => navigateTo(paths.dashboard.creatorSetup.accounts, { replace: true });
   const [toDisconnect, setToDisconnect] = useState<SocialAccount | null>(null);
-  const [fallback, setFallback] = useState<Fallback | "">("");
   const [needOne, setNeedOne] = useState(false);
 
   const save = useSaveStep();
@@ -72,19 +75,6 @@ export function ConnectAccountsPage() {
   const accountFor = (platform: Platform) =>
     accounts.find((account) => account.platform === platform);
 
-  const sync = useApi(
-    (signal, account: SocialAccount) =>
-      integrationService.sync(signal, account.platform, account.id),
-    {
-      onSuccess: (account) => {
-        toast.success(
-          trans("creatorSetup.connect.syncStarted", { platform: platformName(account.platform) }),
-        );
-        void reload();
-      },
-      onError: (error) => toast.error(error.message),
-    },
-  );
   const disconnect = useApi(
     (signal, account: SocialAccount) =>
       integrationService.disconnect(signal, account.platform, account.id),
@@ -104,24 +94,18 @@ export function ConnectAccountsPage() {
     },
   );
 
+  // Setup moves on only once at least one account is connected; the API enforces it too.
   const onContinue = () => {
     if (accounts.length) {
       void save.execute({ setup_step: CreatorSetupStep.ConnectAccounts });
-    } else if (fallback === Fallback.Manual) {
-      void save.execute({
-        setup_step: CreatorSetupStep.ConnectAccounts,
-        profile: profile ? undefined : { display_name: nameFromEmail(email) },
-      });
     } else {
       setNeedOne(true);
     }
   };
 
+  // Bluesky is read publicly; Instagram and YouTube need the creator to sign in.
   const modeFor = (platform: Platform) =>
-    fallback === Fallback.Lookup &&
-    PLATFORMS.find((info) => info.platform === platform)?.supportsPublicLookup
-      ? ConnectionMode.PublicLookup
-      : ConnectionMode.OAuth;
+    platformInfo(platform).supportsOAuth ? ConnectionMode.OAuth : ConnectionMode.PublicLookup;
 
   return (
     <div className={cn(styles.root)}>
@@ -149,7 +133,6 @@ export function ConnectAccountsPage() {
             {PLATFORMS.map((info) => {
               const account = accountFor(info.platform);
               const mode = modeFor(info.platform);
-              const lookupBlocked = fallback === Fallback.Lookup && !info.supportsPublicLookup;
               return (
                 <PlatformAccountRow
                   key={info.platform}
@@ -164,14 +147,14 @@ export function ConnectAccountsPage() {
                           platform: platformName(info.platform),
                         })
                   }
-                  connectDisabled={lookupBlocked}
                   onConnect={() => {
                     setNeedOne(false);
-                    setDialog({ platform: info.platform, mode });
+                    openDialog(info.platform);
                   }}
-                  onSync={() => account && void sync.execute(account)}
+                  // A sync reads the account again through the same connect flow.
+                  onSync={() => openDialog(info.platform)}
                   onDisconnect={() => account && setToDisconnect(account)}
-                  syncing={sync.isLoading}
+                  syncing={false}
                 />
               );
             })}
@@ -184,85 +167,24 @@ export function ConnectAccountsPage() {
           <AlertDescription>{trans("creatorSetup.connect.whyFirstBody")}</AlertDescription>
         </Alert>
 
-        {!accounts.length ? (
-          <Card className="[--card-spacing:--spacing(6)]">
-            <CardHeader>
-              <CardTitle>{trans("creatorSetup.connect.fallback.title")}</CardTitle>
-              <CardDescription>
-                {trans("creatorSetup.connect.fallback.description")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FieldSet>
-                <FieldLegend className="sr-only">
-                  {trans("creatorSetup.connect.fallback.legend")}
-                </FieldLegend>
-                <RadioGroup
-                  value={fallback}
-                  onValueChange={(value) => {
-                    setFallback(value as Fallback);
-                    setNeedOne(false);
-                  }}
-                >
-                  <FieldLabel htmlFor="fallback-lookup">
-                    <Field orientation="horizontal">
-                      <RadioGroupItem value={Fallback.Lookup} id="fallback-lookup" />
-                      <FieldContent>
-                        <FieldTitle>{trans("creatorSetup.connect.fallback.lookup")}</FieldTitle>
-                        <FieldDescription>
-                          {trans("creatorSetup.connect.fallback.lookupHint")}
-                        </FieldDescription>
-                      </FieldContent>
-                    </Field>
-                  </FieldLabel>
-                  <FieldLabel htmlFor="fallback-manual">
-                    <Field orientation="horizontal">
-                      <RadioGroupItem value={Fallback.Manual} id="fallback-manual" />
-                      <FieldContent>
-                        <FieldTitle>{trans("creatorSetup.connect.fallback.manual")}</FieldTitle>
-                        <FieldDescription>
-                          {trans("creatorSetup.connect.fallback.manualHint")}
-                        </FieldDescription>
-                      </FieldContent>
-                    </Field>
-                  </FieldLabel>
-                </RadioGroup>
-                {fallback === Fallback.Lookup ? (
-                  <FieldDescription>
-                    {trans("creatorSetup.connect.fallback.lookupNote")}
-                  </FieldDescription>
-                ) : null}
-              </FieldSet>
-            </CardContent>
-          </Card>
-        ) : null}
-
         <div className="grid gap-3">
           {needOne ? (
             <FormError id="connect-need-one" message={trans("creatorSetup.connect.needOne")} />
           ) : null}
-          <SetupFooter
-            onContinue={onContinue}
-            continueLabel={
-              !accounts.length && fallback === Fallback.Manual
-                ? trans("creatorSetup.actions.continueWithout")
-                : undefined
-            }
-            saving={save.isLoading}
-            error={save.error}
-          />
+          <SetupFooter onContinue={onContinue} saving={save.isLoading} error={save.error} />
         </div>
       </SetupColumns>
 
-      {dialog ? (
+      {dialogPlatform ? (
         <ConnectDialog
-          key={`${dialog.platform}-${dialog.mode}`}
-          platform={dialog.platform}
-          mode={dialog.mode}
+          key={dialogPlatform}
+          platform={dialogPlatform}
+          mode={modeFor(dialogPlatform)}
           open
-          onOpenChange={(open) => !open && setDialog(null)}
+          onOpenChange={(open) => !open && closeDialog()}
           profile={profile}
-          defaultHandle={accountFor(dialog.platform)?.handle}
+          defaultHandle={accountFor(dialogPlatform)?.handle}
+          oauthReturn={oauthReturn}
           onConnected={(saved) => setProfile(saved)}
         />
       ) : null}

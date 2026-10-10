@@ -464,19 +464,67 @@ def youtube_public_lookup(query: str) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def build_google_flow(state: str) -> Flow:
-    if not YOUTUBE_CLIENT_SECRET_FILE.exists():
-        raise RuntimeError(f"Google client secret file not found: {YOUTUBE_CLIENT_SECRET_FILE}")
-    if not YOUTUBE_OAUTH_REDIRECT_URI:
-        raise RuntimeError("YOUTUBE_OAUTH_REDIRECT_URI is not configured")
+class GoogleOAuthNotConfigured(RuntimeError):
+    """The Google OAuth client is missing; the message says what to add."""
 
-    flow = Flow.from_client_secrets_file(
-        str(YOUTUBE_CLIENT_SECRET_FILE),
-        scopes=YOUTUBE_OAUTH_SCOPES,
-        state=state,
-    )
+
+def _google_client_config() -> dict[str, Any] | None:
+    """The OAuth web client from GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, if both are set."""
+    client_id = _raw_env("GOOGLE_CLIENT_ID")
+    client_secret = _raw_env("GOOGLE_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        return None
+    return {
+        "web": {
+            "client_id": client_id.strip(),
+            "client_secret": client_secret.strip(),
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token",
+            "redirect_uris": [YOUTUBE_OAUTH_REDIRECT_URI] if YOUTUBE_OAUTH_REDIRECT_URI else [],
+        }
+    }
+
+
+def build_google_flow(state: str) -> Flow:
+    if not YOUTUBE_OAUTH_REDIRECT_URI:
+        raise GoogleOAuthNotConfigured("YOUTUBE_OAUTH_REDIRECT_URI is not set in .env.")
+
+    if YOUTUBE_CLIENT_SECRET_FILE.exists():
+        flow = Flow.from_client_secrets_file(
+            str(YOUTUBE_CLIENT_SECRET_FILE),
+            scopes=YOUTUBE_OAUTH_SCOPES,
+            state=state,
+        )
+    elif (client_config := _google_client_config()) is not None:
+        flow = Flow.from_client_config(client_config, scopes=YOUTUBE_OAUTH_SCOPES, state=state)
+    else:
+        raise GoogleOAuthNotConfigured(
+            "The Google OAuth client is missing. Put the client JSON from Google Cloud Console at "
+            f"{YOUTUBE_CLIENT_SECRET_FILE}, or set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET "
+            "in .env."
+        )
     flow.redirect_uri = YOUTUBE_OAUTH_REDIRECT_URI
     return flow
+
+
+def youtube_authorization_request(state: str) -> tuple[str, str]:
+    """Build the Google consent URL for a caller-owned state.
+
+    Returns the URL and the PKCE code verifier. The caller keeps the verifier (the creator
+    connect flow stores it encrypted in social_connections) and passes it back to
+    ``youtube_credentials_from_callback``.
+    """
+    flow = build_google_flow(state)
+    url, _ = flow.authorization_url(
+        access_type="offline",
+        include_granted_scopes="true",
+        prompt="consent",
+    )
+
+    if not flow.code_verifier:
+        raise RuntimeError("Google OAuth PKCE code verifier was not generated")
+
+    return url, flow.code_verifier
 
 
 def youtube_authorization_url(
@@ -492,22 +540,18 @@ def youtube_authorization_url(
         creator_id=creator_id,
     )
 
-    flow = build_google_flow(state)
-    url, _ = flow.authorization_url(
-        access_type="offline",
-        include_granted_scopes="true",
-        prompt="consent",
-    )
-
-    if not flow.code_verifier:
-        raise RuntimeError("Google OAuth PKCE code verifier was not generated")
-
-    PKCE_VERIFIERS[state] = flow.code_verifier
+    url, code_verifier = youtube_authorization_request(state)
+    PKCE_VERIFIERS[state] = code_verifier
     return url
 
 
-def youtube_credentials_from_callback(*, code: str, state: str) -> Credentials:
-    code_verifier = PKCE_VERIFIERS.pop(state, None)
+def youtube_credentials_from_callback(
+    *, code: str, state: str, code_verifier: str | None = None
+) -> Credentials:
+    """Exchange the callback code for credentials. Without ``code_verifier`` the verifier
+    saved in process memory by ``youtube_authorization_url`` is used."""
+    if code_verifier is None:
+        code_verifier = PKCE_VERIFIERS.pop(state, None)
     if not code_verifier:
         raise RuntimeError(
             "OAuth PKCE verifier not found. Please start a new Google OAuth connection."

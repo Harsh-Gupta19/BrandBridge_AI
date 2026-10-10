@@ -1,5 +1,6 @@
 """Database mapping for creator_profiles."""
 
+from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
@@ -51,8 +52,9 @@ class CreatorProfile(TimestampMixin, Base):
     )
     profile_image_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     headline: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
+    # A profile stays hidden from brands until the creator publishes it.
     is_discoverable: Mapped[bool] = mapped_column(
-        sa.Boolean(), nullable=False, server_default=sa.text("true")
+        sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
     )
     completeness_score: Mapped[Decimal] = mapped_column(
         sa.Numeric(4, 3), nullable=False, server_default=sa.text("0")
@@ -64,6 +66,38 @@ class CreatorProfile(TimestampMixin, Base):
     )
     profile_version: Mapped[int] = mapped_column(
         sa.Integer(), nullable=False, server_default=sa.text("1")
+    )
+
+    # Creator setup (A03 -> B09). Values are the API enums in app/schemas/creator.py.
+    status: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, server_default=sa.text("'DRAFT'"), default="DRAFT"
+    )
+    setup_step: Mapped[str] = mapped_column(
+        sa.String(24),
+        nullable=False,
+        server_default=sa.text("'CONNECT_ACCOUNTS'"),
+        default="CONNECT_ACCOUNTS",
+    )
+    completed_steps: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    published_at: Mapped[datetime | None] = mapped_column(
+        sa.DateTime(timezone=True), nullable=True
+    )
+    travel_scope: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, server_default=sa.text("'NONE'"), default="NONE"
+    )
+    # Formats the creator typed in themselves, beside the fixed content_formats list.
+    custom_formats: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    # Who last wrote each profile field: a platform (INSTAGRAM, ...) or CREATOR.
+    field_sources: Mapped[dict[str, str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
+    )
+    # Topics, languages and formats read from the creator's posts (B04/B05).
+    content_analysis: Mapped[dict[str, Any]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
 
     __table_args__ = (

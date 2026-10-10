@@ -379,6 +379,7 @@ export const en = {
       instagram: "Instagram",
       youtube: "YouTube",
       bluesky: "Bluesky",
+      facebook: "Facebook",
     },
     metrics: {
       followers: "Followers",
@@ -399,7 +400,7 @@ export const en = {
     connect: {
       whereTitle: "Where you post",
       whereDescription:
-        "Connect at least one account. We read your public numbers and your last 30 posts. We never post, message or see your followers.",
+        "Connect at least one account. We read your public numbers and your recent posts. We never post, message or see your followers.",
       status: {
         verified: "Verified",
         public: "Public data",
@@ -431,21 +432,9 @@ export const en = {
       disconnected: "$platform disconnected",
       whyFirstTitle: "Why this is the first step",
       whyFirstBody:
-        "In step 2 we pre-fill your name, photo and headline from your account, and suggest what you create from your last 30 posts. Connecting first means less typing.",
-      fallback: {
-        title: "Can't connect right now?",
-        description:
-          "You can still continue. Matching works, but brands trust unverified numbers less.",
-        legend: "Another way to start",
-        lookup: "Look me up by handle",
-        lookupHint: "Public data only. Your card shows a “public” badge instead of “verified”.",
-        manual: "Enter my details myself",
-        manualHint:
-          "Allowed, and marked “self-reported” everywhere brands see it. You can connect later.",
-        lookupNote: "Instagram can't be looked up without signing in — use YouTube or Bluesky.",
-      },
+        "In step 2 we pre-fill your name, photo and headline from your account, and suggest what you create from your recent posts. Connecting first means less typing.",
       needOne:
-        "Connect at least one account, or choose an option under “Can't connect right now?”.",
+        "Connect at least one account to continue. Your profile, rates and availability open up once one is connected.",
       rail: {
         title: "What we read, exactly",
         readLabel: "We read",
@@ -477,19 +466,29 @@ export const en = {
         continueLookup: "Look me up",
         cancel: "Cancel",
         progressTitle: "Connecting $platform",
-        progressDescription: "Keep this window open. It takes under a minute.",
+        progressDescription:
+          "Keep this page open while we read your account. It usually takes a minute or two.",
         progressLabel: "Connection progress",
         stages: {
           authorizing: "Waiting for you to approve in the $platform window",
           authorized: "Account verified",
           found: "Account found",
+          foundAccount: "Found $account",
           profile: "Reading your numbers",
           profileDone: "Your numbers read",
           posts: "Reading recent posts $read / $total",
+          postsStarting: "Reading recent posts",
           postsDone: "Recent posts read $read / $total",
-          saving: "Saving to your profile",
+          saving: "Saving your account, numbers and posts",
           saved: "Saved to your profile",
         },
+        redirectHint: "Taking you to $platform to sign in. You'll come straight back here.",
+        tabHint: "Finish signing in to $platform in the new tab. This page carries on by itself.",
+        reopenTab: "Open the sign-in tab again",
+        handedBackTitle: "Signed in to $platform",
+        handedBackDescription:
+          "BrandBridge is reading your account in your other tab. This tab closes on its own.",
+        closeTab: "Close this tab",
         doneTitle: "$platform connected",
         doneDescription: "@$handle · $audience · $count posts read",
         done: "Done",
@@ -497,8 +496,6 @@ export const en = {
         cancelledTitle: "Connection cancelled",
         cancelledDescription:
           "The $platform window was closed before you approved access. Nothing was saved.",
-        popupBlocked:
-          "Your browser blocked the $platform window. Allow pop-ups for BrandBridge and try again.",
         tryAgain: "Try again",
         validation: {
           handleRequired: "Enter your $platform handle",
@@ -507,6 +504,27 @@ export const en = {
       },
     },
     firstSync: {
+      posts: {
+        title: "Recent posts we read",
+        description: "$total posts read. The newest, with the numbers each platform shares.",
+        loading: "Loading the posts we read…",
+        empty: "No posts were read yet.",
+        noCaption: "Post without a caption",
+        views: "Views",
+        likes: "Likes",
+        comments: "Comments",
+        shares: "Shares",
+        open: "Open the post",
+        mediaTypes: {
+          REEL: "Reel",
+          STORY: "Story",
+          POST: "Post",
+          SHORT: "Short",
+          VIDEO: "Video",
+          CAROUSEL: "Carousel",
+          OTHER: "Link or quote",
+        },
+      },
       readingTitle: "Reading your recent posts",
       readingDescription: "$platforms, read while you connected.",
       done: "Done",
@@ -686,12 +704,12 @@ export const en = {
       replyPlaceholder: "Choose one",
       replyHint: "Shown as self-reported until we can measure it.",
       collabTitle: "Collaboration types I accept",
-      collabHint:
-        "Untick a type and those offers stop reaching you. Your rates unlock once you pick at least one.",
+      collabHint: "Untick a type and those offers stop reaching you. Tick Paid to set your rates.",
       ratesTitle: "Your rates",
       ratesDescription:
         "One price per format, per platform. Campaigns are matched to what you actually charge.",
-      ratesLocked: "Pick a collaboration type above to set your rates.",
+      ratesLocked:
+        "Tick Paid above to set your rates. Affiliate, barter and gifting offers don't need a price list.",
       table: {
         offer: "Offer",
         format: "Format",
@@ -720,7 +738,10 @@ export const en = {
       bundleActive: "Offer $name",
       itemised: "Itemised $amount",
       saves: "Save $percent%",
-      bundleNeedsRates: "Price at least one format above to build a bundle.",
+      bundleNeedsRates: "Tick at least one format above to build a bundle.",
+      errorSummaryTitle: "A few things are missing",
+      errorSummaryBody: "Fix these, then save again:",
+      errorRates: "Prices for the formats you ticked",
       validation: {
         minimumRequired: "Enter the lowest budget you'd consider",
         capacityRequired: "Enter how many campaigns a month you can take",
@@ -772,6 +793,7 @@ export const en = {
       decrease: "One fewer $format",
       increase: "One more $format",
       each: "$amount each",
+      noPriceYet: "No price yet — add it in the table",
       itemisedTotal: "Itemised total",
       price: "Bundle price",
       saving: "Brands save $percent% against the itemised total.",
@@ -789,6 +811,8 @@ export const en = {
       description:
         "Mark the dates you're free and the dates you're not, on one calendar. Only you see why.",
       nothingMarked: "Nothing marked yet — you're shown as open.",
+      paused: "You're taking a break, so dates are switched off. Turn the break off to set them.",
+      onBreak: "On a break",
       summary: "$available available · $unavailable not available",
       awayNow: "Not available today",
       openNow: "Open now",

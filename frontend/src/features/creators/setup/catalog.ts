@@ -26,6 +26,8 @@ export interface PlatformInfo {
   optional: boolean;
   /** Public lookup by handle works without signing in. */
   supportsPublicLookup: boolean;
+  /** Can sign in through the platform (OAuth). Bluesky data is public, so it has no sign-in. */
+  supportsOAuth: boolean;
   /** What the followers number is called on this platform. */
   audienceKey: TranslationKey;
 }
@@ -36,13 +38,16 @@ export const PLATFORMS: PlatformInfo[] = [
     nameKey: "creatorSetup.platforms.instagram",
     optional: false,
     supportsPublicLookup: false,
+    supportsOAuth: true,
     audienceKey: "creatorSetup.metrics.followers",
   },
   {
     platform: Platform.YouTube,
     nameKey: "creatorSetup.platforms.youtube",
     optional: false,
-    supportsPublicLookup: true,
+    // A channel's full numbers need the creator's consent; a lookup only finds the channel.
+    supportsPublicLookup: false,
+    supportsOAuth: true,
     audienceKey: "creatorSetup.metrics.subscribers",
   },
   {
@@ -50,6 +55,15 @@ export const PLATFORMS: PlatformInfo[] = [
     nameKey: "creatorSetup.platforms.bluesky",
     optional: true,
     supportsPublicLookup: true,
+    supportsOAuth: false,
+    audienceKey: "creatorSetup.metrics.followers",
+  },
+  {
+    platform: Platform.FACEBOOK,
+    nameKey: "creatorSetup.platforms.facebook",
+    optional: true,
+    supportsPublicLookup: true,
+    supportsOAuth: false,
     audienceKey: "creatorSetup.metrics.followers",
   },
 ];

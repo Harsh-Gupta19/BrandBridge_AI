@@ -157,6 +157,6 @@ Vite exposes only variables starting with `VITE_`.
 Temporary mock data for UI development.
 
 - `handlers.ts` - MSW handlers that answer API calls the backend doesn't implement yet (currently `/auth/login` and `/auth/register`).
-- `browser.ts` - the MSW worker, started from `main.tsx` in dev unless `VITE_API_MOCKS=false`.
+- `browser.ts` - the MSW worker, started from `main.tsx` in dev only when `VITE_API_MOCKS=true`.
 
 Do not treat mock data as production data.

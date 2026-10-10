@@ -1,21 +1,25 @@
-import type {
-  CreatorProfileFields,
-  Platform,
-  SocialAccount,
-  SocialAccountWrite,
-} from "@/services/Creators/types";
+import type { Platform } from "@/services/Creators/types";
 
-// Social connection contract. The frontend never builds a provider URL or sees a token:
+// Social connection contract, mirrored by backend/app/schemas/integration.py. The frontend
+// never builds a provider URL or sees a token:
 //
-//   POST /integrations/{platform}/connections  -> SocialConnection (authorization_url for OAuth)
-//   GET  /integrations/connections/{id}         -> SocialConnection (poll until DONE / FAILED)
-//   POST /integrations/{platform}/{accountId}/sync
+//   POST   /integrations/{platform}/connections  -> SocialConnection (+ authorization_url for OAuth)
+//   GET    /integrations/connections/{id}         -> SocialConnection (poll until DONE / FAILED)
+//   POST   /integrations/connections/{id}/cancel  -> SocialConnection
 //   DELETE /integrations/{platform}/{accountId}
+//
+//   POST   /integrations/{platform}/oauth/complete -> OAuthCompleteResponse
+//
+// Instagram and YouTube: the tab goes to the platform's sign-in page, which sends the creator back
+// to the redirect URI in the backend .env: the connect dialog's own URL,
+// /dashboard/setup/creator/accounts/connect/{platform}?code=…&state=…. The dialog posts the code
+// and state to /oauth/complete and the API reads the account in the background. Saving the
+// profile with the connection id stores it.
 
 export enum ConnectionMode {
-  /** Sign in on the platform; numbers are verified. */
+  /** Sign in on the platform; numbers are verified. Instagram and YouTube. */
   OAuth = "OAUTH",
-  /** Public lookup by handle; no sign-in, public numbers only. */
+  /** Public lookup by handle; no sign-in, public numbers only. Bluesky. */
   PublicLookup = "PUBLIC_LOOKUP",
 }
 
@@ -33,15 +37,16 @@ export enum ConnectionStage {
 export interface StartConnectionRequest {
   handle: string;
   mode: ConnectionMode;
-  /** Set once the creator profile exists, so the server can attach the account to it. */
+  /** Accepted for compatibility; the server uses the signed-in creator's profile. */
   creator_id: string | null;
 }
 
-export interface SocialConnectionResult {
-  /** Normalised account, numbers and recent posts, ready to save to the profile. */
-  account: Omit<SocialAccountWrite, "connection_id">;
-  /** Profile fields read from the account, used to pre-fill "Your profile". */
-  profile_prefill: CreatorProfileFields;
+/** What the dialog shows once the account is found. */
+export interface ConnectionPreview {
+  handle?: string | null;
+  display_name?: string | null;
+  profile_image_url?: string | null;
+  followers?: number | null;
 }
 
 export interface SocialConnection {
@@ -49,12 +54,29 @@ export interface SocialConnection {
   platform: Platform;
   mode: ConnectionMode;
   stage: ConnectionStage;
-  /** Open this in a pop-up while `stage` is AUTHORIZING. Null for public lookups. */
+  /** Open this in a pop-up while `stage` is AUTHORIZING. Only set on the start response. */
   authorization_url: string | null;
+  /** 0–100, reported by the server as it reads the account. */
+  progress: number;
+  /** A short line about the current step, e.g. "Reading YouTube Analytics". */
+  message: string | null;
   posts_read: number;
   posts_total: number;
   error: string | null;
-  result: SocialConnectionResult | null;
+  preview: ConnectionPreview;
+  /** Set once the connection was saved to the creator profile. */
+  social_account_id: string | null;
 }
 
-export type SyncResponse = SocialAccount;
+/** What the platform sent back to the connect dialog's URL after sign-in. */
+export interface OAuthCompleteRequest {
+  state: string;
+  code: string | null;
+  error: string | null;
+}
+
+export interface OAuthCompleteResponse {
+  connection_id: string;
+  ok: boolean;
+  message: string;
+}

@@ -235,6 +235,11 @@ def _save_media(db, creator_id, account_id, media, captured_at):
         item.data_provenance = DataProvenance.AUTHORIZED_API
         if m.get("transcript"):
             item.transcript = m["transcript"]
+        insights = m.get("insights") or {}
+        item.view_count = _count(insights.get("views"))
+        item.like_count = _metric(m, "like_count", "likes")
+        item.comment_count = _metric(m, "comments_count", "comments")
+        item.share_count = _count(insights.get("shares"))
         item.metrics_json = {
             **(item.metrics_json or {}),
             "provider": "instagram",

@@ -6,11 +6,19 @@ import type { StartConnectionRequest } from "@/services/Integrations/types";
 
 import * as creatorMock from "./creatorMock";
 
-// Auth is implemented by the backend; requests pass through to the real API.
-// Creator profile and social connection endpoints are mocked until the backend implements them.
+// Auth always goes to the real API. With VITE_API_MOCKS=true the creator profile and social
+// connection endpoints are answered here instead (offline work, demos, tests); the real
+// endpoints live in backend/app/api/v1/endpoints/creators.py and integrations.py.
 const url = (path: string) => `${env.apiBaseUrl}${env.apiPrefix}${path}`;
 
 const notFound = (detail: string) => HttpResponse.json({ detail }, { status: 404 });
+
+const conflict = (error: unknown) => {
+  if (error instanceof creatorMock.MockConflict) {
+    return HttpResponse.json({ detail: error.message }, { status: 409 });
+  }
+  throw error;
+};
 
 const platformParam = (value: string | readonly string[] | undefined) =>
   String(value).toUpperCase() as Platform;
@@ -27,18 +35,34 @@ export const handlers = [
   http.post(url("/creators"), async ({ request }) => {
     await delay(500);
     const body = (await request.json()) as CreatorProfileWrite;
-    const result = creatorMock.createProfile(userOf(request), body);
-    if (result === "exists") {
-      return HttpResponse.json({ detail: "creator_profile_exists" }, { status: 409 });
+    try {
+      const { profile, created } = creatorMock.createProfile(userOf(request), body);
+      return HttpResponse.json(profile, { status: created ? 201 : 200 });
+    } catch (error) {
+      return conflict(error);
     }
-    return HttpResponse.json(result, { status: 201 });
   }),
 
   http.put(url("/creators/:creatorId"), async ({ request, params }) => {
     await delay(500);
     const body = (await request.json()) as CreatorProfileWrite;
-    const profile = creatorMock.updateProfile(userOf(request), String(params.creatorId), body);
-    return profile ? HttpResponse.json(profile) : notFound("Creator profile not found.");
+    try {
+      const profile = creatorMock.updateProfile(userOf(request), String(params.creatorId), body);
+      return profile ? HttpResponse.json(profile) : notFound("Creator profile not found.");
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+
+  http.get(url("/creators/:creatorId/content"), async ({ request, params }) => {
+    await delay(200);
+    const query = new URL(request.url).searchParams;
+    const page = creatorMock.listContent(userOf(request), String(params.creatorId), {
+      platform: (query.get("platform") as Platform | null) ?? undefined,
+      limit: Number(query.get("limit") ?? 20),
+      offset: Number(query.get("offset") ?? 0),
+    });
+    return page ? HttpResponse.json(page) : notFound("Creator profile not found.");
   }),
 
   http.post(url("/integrations/:platform/connections"), async ({ request, params }) => {
@@ -55,10 +79,10 @@ export const handlers = [
     return connection ? HttpResponse.json(connection) : notFound("Connection not found.");
   }),
 
-  http.post(url("/integrations/:platform/:accountId/sync"), async ({ request, params }) => {
-    await delay(800);
-    const account = creatorMock.syncAccount(userOf(request), String(params.accountId));
-    return account ? HttpResponse.json(account) : notFound("Account not found.");
+  http.post(url("/integrations/connections/:connectionId/cancel"), async ({ params }) => {
+    await delay(150);
+    const connection = creatorMock.cancelConnection(String(params.connectionId));
+    return connection ? HttpResponse.json(connection) : notFound("Connection not found.");
   }),
 
   http.delete(url("/integrations/:platform/:accountId"), async ({ request, params }) => {

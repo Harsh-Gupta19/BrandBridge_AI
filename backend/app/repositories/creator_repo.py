@@ -1,7 +1,134 @@
-"""Repository for creator_profiles, creator_preferences, rate_card_items, creator_availability.
-
-Planned contents:
-- get / add / list queries for these tables
+"""Repository for creator_profiles, creator_preferences, rate_card_items, rate_card_bundles
+and creator_availability.
 
 Layer rule: repositories own SQL; they do not commit or call other layers.
 """
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models.creator_availability import CreatorAvailability
+from app.models.creator_preference import CreatorPreference
+from app.models.creator_profile import CreatorProfile
+from app.models.rate_card_bundle import RateCardBundle
+from app.models.rate_card_item import RateCardItem
+
+
+class CreatorRepository:
+    def __init__(self, db: Session) -> None:
+        self._db = db
+
+    # ---- creator_profiles ---------------------------------------------------
+
+    def get(self, creator_id: UUID) -> CreatorProfile | None:
+        return self._db.get(CreatorProfile, creator_id)
+
+    def get_by_user(self, user_id: UUID) -> CreatorProfile | None:
+        stmt = select(CreatorProfile).where(CreatorProfile.user_id == user_id)
+        return self._db.execute(stmt).scalar_one_or_none()
+
+    def add(self, profile: CreatorProfile) -> CreatorProfile:
+        self._db.add(profile)
+        self._db.flush()
+        return profile
+
+    # ---- creator_preferences ------------------------------------------------
+
+    def get_preferences(self, creator_id: UUID) -> CreatorPreference | None:
+        return self._db.get(CreatorPreference, creator_id)
+
+    def ensure_preferences(self, creator_id: UUID) -> CreatorPreference:
+        preferences = self.get_preferences(creator_id)
+        if preferences is None:
+            # No collaboration type until the creator picks one; ticking Paid opens the rates.
+            preferences = CreatorPreference(creator_id=creator_id, preferred_models=[])
+            self._db.add(preferences)
+            self._db.flush()
+        return preferences
+
+    # ---- rate_card_items ----------------------------------------------------
+
+    def list_active_rates(self, creator_id: UUID) -> list[RateCardItem]:
+        stmt = (
+            select(RateCardItem)
+            .where(RateCardItem.creator_id == creator_id, RateCardItem.active.is_(True))
+            .order_by(RateCardItem.created_at)
+        )
+        return list(self._db.execute(stmt).scalars())
+
+    def replace_active_rates(self, creator_id: UUID, rows: list[RateCardItem]) -> None:
+        """Make ``rows`` the active rate card.
+
+        An unchanged price keeps its row. A changed or removed price is closed
+        (active = false, effective_to = today) rather than deleted, so the price history
+        stays for matching and negotiation.
+        """
+
+        def key(item: RateCardItem) -> tuple:
+            return (item.platform, item.content_type, item.label or "")
+
+        def same(old: RateCardItem, new: RateCardItem) -> bool:
+            return (
+                Decimal(old.rate_amount) == Decimal(new.rate_amount)
+                and old.is_negotiable == new.is_negotiable
+                and old.usage_days == new.usage_days
+                and old.rate_format == new.rate_format
+            )
+
+        incoming = {key(row): row for row in rows}
+        today = date.today()
+        for existing in self.list_active_rates(creator_id):
+            replacement = incoming.get(key(existing))
+            if replacement is not None and same(existing, replacement):
+                incoming.pop(key(existing))
+                continue
+            existing.active = False
+            existing.effective_to = today
+        # Close the old rows before inserting, so the partial unique index never sees two.
+        self._db.flush()
+        for row in incoming.values():
+            row.creator_id = creator_id
+            self._db.add(row)
+        self._db.flush()
+
+    # ---- rate_card_bundles --------------------------------------------------
+
+    def list_bundles(self, creator_id: UUID) -> list[RateCardBundle]:
+        stmt = (
+            select(RateCardBundle)
+            .where(RateCardBundle.creator_id == creator_id)
+            .order_by(RateCardBundle.created_at)
+        )
+        return list(self._db.execute(stmt).scalars())
+
+    def replace_bundles(self, creator_id: UUID, bundles: list[RateCardBundle]) -> None:
+        self._db.execute(delete(RateCardBundle).where(RateCardBundle.creator_id == creator_id))
+        for bundle in bundles:
+            bundle.creator_id = creator_id
+            self._db.add(bundle)
+        self._db.flush()
+
+    # ---- creator_availability -----------------------------------------------
+
+    def list_availability(self, creator_id: UUID) -> list[CreatorAvailability]:
+        stmt = (
+            select(CreatorAvailability)
+            .where(CreatorAvailability.creator_id == creator_id)
+            .order_by(CreatorAvailability.start_date)
+        )
+        return list(self._db.execute(stmt).scalars())
+
+    def replace_availability(self, creator_id: UUID, ranges: list[CreatorAvailability]) -> None:
+        self._db.execute(
+            delete(CreatorAvailability).where(CreatorAvailability.creator_id == creator_id)
+        )
+        for entry in ranges:
+            entry.creator_id = creator_id
+            self._db.add(entry)
+        self._db.flush()

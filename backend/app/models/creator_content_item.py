@@ -43,6 +43,12 @@ class CreatorContentItem(Base):
     brand_entity: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
     detection_evidence: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     detection_confidence: Mapped[Decimal | None] = mapped_column(sa.Numeric(4, 3), nullable=True)
+    # Engagement counts as the platform reported them. Null means the platform did not share
+    # the number (Bluesky has no views); metrics_json keeps the raw provider payload.
+    view_count: Mapped[int | None] = mapped_column(sa.BigInteger(), nullable=True)
+    like_count: Mapped[int | None] = mapped_column(sa.BigInteger(), nullable=True)
+    comment_count: Mapped[int | None] = mapped_column(sa.BigInteger(), nullable=True)
+    share_count: Mapped[int | None] = mapped_column(sa.BigInteger(), nullable=True)
     metrics_json: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )

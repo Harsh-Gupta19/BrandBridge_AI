@@ -24,6 +24,8 @@ import { type AvailabilityRange, AvailabilityStatus } from "@/services/Creators/
 type AvailabilityPanelProps = {
   value: AvailabilityRange[];
   onChange: (ranges: AvailabilityRange[]) => void;
+  /** On a break: dates can't be set until the break is switched off. */
+  disabled?: boolean;
 };
 
 const rangeText = (range: AvailabilityRange) =>
@@ -36,8 +38,10 @@ const rangeText = (range: AvailabilityRange) =>
 
 // "When you're open to work": a summary row that expands into one calendar where the creator
 // paints ranges as available or not available.
-export function AvailabilityPanel({ value, onChange }: AvailabilityPanelProps) {
-  const [open, setOpen] = useState(false);
+export function AvailabilityPanel({ value, onChange, disabled = false }: AvailabilityPanelProps) {
+  const [expanded, setExpanded] = useState(false);
+  // A break closes the calendar; it reopens as the creator left it once the break ends.
+  const open = expanded && !disabled;
   const [mode, setMode] = useState<AvailabilityStatus>(AvailabilityStatus.Unavailable);
   const [anchor, setAnchor] = useState<Date | null>(null);
   const today = useMemo(() => startOfToday(), []);
@@ -68,7 +72,7 @@ export function AvailabilityPanel({ value, onChange }: AvailabilityPanelProps) {
 
   return (
     <Card className="gap-0 py-0 [--card-spacing:--spacing(5)]">
-      <Collapsible open={open} onOpenChange={setOpen}>
+      <Collapsible open={open} onOpenChange={setExpanded} disabled={disabled}>
         <div className="flex flex-wrap items-center gap-3 p-5">
           <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
             <CalendarDays className="size-5 text-muted-foreground" aria-hidden />
@@ -76,7 +80,11 @@ export function AvailabilityPanel({ value, onChange }: AvailabilityPanelProps) {
           <div className="grid min-w-0 flex-1 gap-0.5">
             <p className="font-heading font-semibold">{trans("creatorSetup.availability.title")}</p>
             <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              {isUnavailableToday(value, today) ? (
+              {disabled ? (
+                <Badge className="bg-warning/15 text-warning">
+                  {trans("creatorSetup.availability.onBreak")}
+                </Badge>
+              ) : isUnavailableToday(value, today) ? (
                 <Badge className="bg-destructive/10 text-destructive">
                   {trans("creatorSetup.availability.awayNow")}
                 </Badge>
@@ -85,11 +93,16 @@ export function AvailabilityPanel({ value, onChange }: AvailabilityPanelProps) {
                   {trans("creatorSetup.availability.openNow")}
                 </Badge>
               )}
-              {summary}
+              {disabled ? trans("creatorSetup.availability.paused") : summary}
             </p>
           </div>
           <CollapsibleTrigger asChild>
-            <Button type="button" variant="outline" aria-controls="availability-calendar">
+            <Button
+              type="button"
+              variant="outline"
+              aria-controls="availability-calendar"
+              disabled={disabled}
+            >
               <ChevronDown
                 data-icon="inline-start"
                 className={cn("transition-transform duration-200", open && "rotate-180")}

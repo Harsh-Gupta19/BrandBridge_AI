@@ -4,6 +4,7 @@ import { Navigate, Outlet, useMatches } from "react-router-dom";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import {
+  isStepUnlocked,
   pathForStep,
   sectionConfig,
   SETUP_SECTIONS,
@@ -72,8 +73,8 @@ export function CreatorSetupLayout() {
     return <PageLoader />;
   }
 
-  // Nothing exists yet: every screen but "Connect accounts" needs a profile.
-  if (profile === null && step !== CreatorSetupStep.ConnectAccounts) {
+  // Every screen but "Connect accounts" needs a connected social account.
+  if (!isStepUnlocked(step, profile)) {
     return <Navigate to={pathForStep(CreatorSetupStep.ConnectAccounts)} replace />;
   }
 
