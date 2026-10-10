@@ -48,9 +48,16 @@
   --panel: oklch(0.220 0.051 267.3); /* #101932 */
   --panel-foreground: oklch(1.000 0 0); /* #ffffff */
   --panel-muted-foreground: oklch(0.763 0.029 267.5); /* #aab2c5 */
+  /* Platform brand marks (PlatformIcon only) */
+  --instagram: oklch(0.619 0.2 14.6); /* #e4405f */
+  --youtube: oklch(0.628 0.258 29.2); /* #ff0000 */
+  --bluesky: oklch(0.626 0.203 255.4); /* #1185fe */
 }
 
 @theme inline {
+  --color-instagram: var(--instagram);
+  --color-youtube: var(--youtube);
+  --color-bluesky: var(--bluesky);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -140,6 +147,9 @@
   --panel: oklch(0.188 0.042 267.7); /* #0b1226 */
   --panel-foreground: oklch(1.000 0 0); /* #ffffff */
   --panel-muted-foreground: oklch(0.763 0.029 267.5); /* #aab2c5 */
+  --instagram: oklch(0.684 0.176 8.7); /* #f06283 */
+  --youtube: oklch(0.673 0.215 25); /* #ff4d4d */
+  --bluesky: oklch(0.705 0.159 252.4); /* #4da3ff */
 }
 
 @layer base {

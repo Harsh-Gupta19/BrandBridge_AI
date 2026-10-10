@@ -76,7 +76,7 @@ export const LoginPage = () => {
         from.pathname.startsWith("/") &&
         !from.pathname.startsWith("//")
           ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
-          : homePathFor(session.user);
+          : homePathFor();
       navigateTo(destination, { replace: true });
     },
     () => focusFirstInvalid(formRef.current),

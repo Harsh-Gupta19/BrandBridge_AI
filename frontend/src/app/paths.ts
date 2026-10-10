@@ -30,6 +30,16 @@ export const paths = {
     proposals: "/dashboard/proposals",
     creatorPortal: "/dashboard/creator-portal",
     brandPortal: "/dashboard/brand-portal",
+    creatorSetup: {
+      root: "/dashboard/setup/creator",
+      accounts: "/dashboard/setup/creator/accounts",
+      firstSync: "/dashboard/setup/creator/accounts/sync",
+      basics: "/dashboard/setup/creator/profile/basics",
+      content: "/dashboard/setup/creator/profile/content",
+      ratesAvailability: "/dashboard/setup/creator/rates",
+      values: "/dashboard/setup/creator/values",
+      review: "/dashboard/setup/creator/review",
+    },
   },
 } as const;
 

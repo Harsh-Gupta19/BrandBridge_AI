@@ -67,6 +67,9 @@ Using tokens is what makes dark mode work for free.
 
 - Import from `lucide-react`: `import { Megaphone } from "lucide-react";`.
 - No other icon libraries, no inline SVG icons, no emoji as icons.
+- One exception: platform logos (Instagram, YouTube, Bluesky). lucide has no brand icons, so render
+  them only through `<PlatformIcon platform=… />` in `src/components/PlatformIcon.tsx`, which wraps
+  `@icons-pack/react-simple-icons` and colours them with the `--instagram` / `--youtube` / `--bluesky` tokens.
 - Icon-only buttons need an `aria-label`. Decorative icons get `aria-hidden`.
 - Inside shadcn `Button` the icon is auto-sized. Elsewhere use `size-4` / `size-5`.
 

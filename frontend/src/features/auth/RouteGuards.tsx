@@ -36,10 +36,8 @@ export const RequireAuth = ({ roles }: RequireAuthProps) => {
 /** Wraps login / register / reset. A signed-in user is sent to their home instead. */
 export const AnonymousOnly = () => {
   const status = useAuthStore((state) => state.status);
-  const user = useAuthStore((state) => state.user);
-  const activeRole = useAuthStore((state) => state.activeRole);
 
   if (status === "loading") return <PageLoader fullPage />;
-  if (status === "authenticated") return <Navigate to={homePathFor(user, activeRole)} replace />;
+  if (status === "authenticated") return <Navigate to={homePathFor()} replace />;
   return <Outlet />;
 };

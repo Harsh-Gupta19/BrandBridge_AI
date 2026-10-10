@@ -3,8 +3,12 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import { RouteErrorScreen, RouteErrorScreenFullPage } from "@/components/ErrorScreen";
 
 import { AnonymousOnly, RequireAuth } from "@/features/auth/RouteGuards";
+import type { SetupRouteHandle } from "@/pages/dashboard/creator-setup/CreatorSetupLayout";
+import { CreatorSetupStep } from "@/services/Creators/types";
 
 import { paths } from "./paths";
+
+const setupStep = (step: CreatorSetupStep): SetupRouteHandle => ({ setupStep: step });
 
 // Every page file exports `Component`, so `lazy: () => import(...)` is all a route needs.
 // The page downloads only when the user first navigates to it.
@@ -72,6 +76,59 @@ export const router = createBrowserRouter([
                       {
                         path: "creator-portal",
                         lazy: () => import("@/pages/dashboard/creator-portal/CreatorPortalPage"),
+                      },
+                      {
+                        // Creator setup (B01–B09). The layout loads the profile once for every step.
+                        path: "setup/creator",
+                        lazy: () => import("@/pages/dashboard/creator-setup/CreatorSetupLayout"),
+                        children: [
+                          {
+                            index: true,
+                            element: (
+                              <Navigate to={paths.dashboard.creatorSetup.accounts} replace />
+                            ),
+                          },
+                          {
+                            path: "accounts",
+                            handle: setupStep(CreatorSetupStep.ConnectAccounts),
+                            lazy: () =>
+                              import("@/pages/dashboard/creator-setup/accounts/ConnectAccountsPage"),
+                          },
+                          {
+                            path: "accounts/sync",
+                            handle: setupStep(CreatorSetupStep.FirstSync),
+                            lazy: () =>
+                              import("@/pages/dashboard/creator-setup/accounts/FirstSyncPage"),
+                          },
+                          {
+                            path: "profile/basics",
+                            handle: setupStep(CreatorSetupStep.Basics),
+                            lazy: () =>
+                              import("@/pages/dashboard/creator-setup/profile/BasicsPage"),
+                          },
+                          {
+                            path: "profile/content",
+                            handle: setupStep(CreatorSetupStep.Content),
+                            lazy: () =>
+                              import("@/pages/dashboard/creator-setup/profile/ContentPage"),
+                          },
+                          {
+                            path: "rates",
+                            handle: setupStep(CreatorSetupStep.RatesAvailability),
+                            lazy: () =>
+                              import("@/pages/dashboard/creator-setup/rates/RatesAvailabilityPage"),
+                          },
+                          {
+                            path: "values",
+                            handle: setupStep(CreatorSetupStep.Values),
+                            lazy: () => import("@/pages/dashboard/creator-setup/values/ValuesPage"),
+                          },
+                          {
+                            path: "review",
+                            handle: setupStep(CreatorSetupStep.Review),
+                            lazy: () => import("@/pages/dashboard/creator-setup/review/ReviewPage"),
+                          },
+                        ],
                       },
                     ],
                   },

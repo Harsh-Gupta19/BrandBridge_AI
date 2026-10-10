@@ -173,7 +173,7 @@ export const RegisterPage = () => {
       });
       if (!session) return;
       signIn(session);
-      navigateTo(homePathFor(session.user), { replace: true });
+      navigateTo(homePathFor(), { replace: true });
     },
     () => focusFirstInvalid(formRef.current),
   );
