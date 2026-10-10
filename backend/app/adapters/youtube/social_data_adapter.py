@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import math
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -47,6 +49,10 @@ def persist_youtube_combined(
     channel = _channel(payload)
     metadata = payload.get("metadata") or {}
     authorization = payload.get("authorization") or {}
+    authentication = (payload.get("normalized") or {}).get("authentication") or {}
+    oauth_verified = verified_by_oauth or (
+        authentication.get("login_type") == "google_oauth" and bool(metadata.get("channel_id"))
+    )
     captured_at = _parse_datetime(metadata.get("collected_at")) or datetime.now(UTC)
     videos = _videos(payload)
     for video in videos:
@@ -63,8 +69,9 @@ def persist_youtube_combined(
         scopes=authorization.get("scopes") or [],
         captured_at=captured_at,
         sync_status=_sync_status(payload),
-        verified_by_oauth=verified_by_oauth,
-        token_expires_at=token_expires_at,
+        verified_by_oauth=oauth_verified,
+        token_expires_at=token_expires_at or _token_expiry(authorization),
+        token_ciphertext=_encrypted_tokens(authorization) if oauth_verified else None,
     )
     db.flush()
     is_current = account.last_synced_at == captured_at
@@ -112,6 +119,7 @@ def _upsert_social_account(
     sync_status: str,
     verified_by_oauth: bool,
     token_expires_at: datetime | None,
+    token_ciphertext: bytes | None = None,
 ) -> SocialAccount:
     account = db.scalar(
         sa.select(SocialAccount).where(
@@ -145,10 +153,46 @@ def _upsert_social_account(
     account.granted_scopes = scopes
     if token_expires_at is not None and verified_by_oauth:
         account.token_expires_at = _aware(token_expires_at)
+    if token_ciphertext is not None and verified_by_oauth:
+        account.token_ciphertext = token_ciphertext
     account.last_synced_at = captured_at
     account.sync_status = sync_status
     account.data_provenance = DataProvenance.AUTHORIZED_API
     return account
+
+
+def _encrypted_tokens(authorization: dict[str, Any]) -> bytes | None:
+    tokens = {
+        name: authorization[name]
+        for name in ("access_token", "refresh_token")
+        if authorization.get(name)
+    }
+    if not tokens:
+        return None
+    if any(
+        not isinstance(value, str) or not value.startswith("aes256gcm:")
+        for value in tokens.values()
+    ):
+        raise ValueError("YouTube token persistence requires encrypted token values.")
+    return json.dumps(tokens, separators=(",", ":")).encode("utf-8")
+
+
+def _token_expiry(authorization: dict[str, Any]) -> datetime | None:
+    # Older files saved remaining lifetime as expires_in; prefer their absolute expiry.
+    absolute = authorization.get("token_expires_at") or authorization.get("expiry")
+    if absolute:
+        return _parse_datetime(absolute)
+    received = _parse_datetime(authorization.get("token_received_at"))
+    lifetime = authorization.get("original_expires_in")
+    if lifetime is None:
+        lifetime = authorization.get("expires_in")
+    if received is None or isinstance(lifetime, bool):
+        return None
+    try:
+        seconds = int(lifetime)
+        return received + timedelta(seconds=seconds) if seconds >= 0 else None
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 def _insert_metric_snapshot(
@@ -283,12 +327,19 @@ def _upsert_content_items(
             or item.caption
         )
         normalized = video.get("_normalized") or {}
-        if normalized.get("transcript"):
-            item.transcript = normalized["transcript"]
+        transcript = normalized.get("transcript")
+        if (
+            isinstance(transcript, str)
+            and transcript.strip()
+            and normalized.get("transcript_status") in (None, "success")
+        ):
+            item.transcript = transcript.strip()
         item.published_at = _parse_datetime(snippet.get("publishedAt"))
         paid = (video.get("paidProductPlacementDetails") or {}).get("hasPaidProductPlacement")
-        if paid is None:
+        if not isinstance(paid, bool):
             paid = normalized.get("has_paid_product_placement")
+        if not isinstance(paid, bool):
+            paid = None
         if paid is True:
             item.organic_or_sponsored = "SPONSORED"
         elif not item.organic_or_sponsored:
@@ -314,6 +365,17 @@ def _upsert_content_items(
                     "analytics": normalized.get("analytics") or {},
                     "derived": normalized.get("derived") or {},
                     "has_paid_product_placement": paid,
+                    "organic_or_sponsored_basis": (
+                        "YouTube declared paid product placement"
+                        if paid is True
+                        else "No declared paid placement; existing classification preserved"
+                    ),
+                    "caption_available": normalized.get(
+                        "caption_available", content_details.get("caption")
+                    ),
+                    "transcript_status": normalized.get("transcript_status", "not_requested"),
+                    "transcript_language": normalized.get("transcript_language"),
+                    "transcript_track_kind": normalized.get("transcript_track_kind"),
                     "media_type_basis": (
                         "duration heuristic <=180 seconds; not verified Shorts classification"
                     ),
@@ -395,7 +457,22 @@ def _videos(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 "contentDetails": {"duration": video.get("duration_iso8601")},
                 "statistics": video.get("statistics") or {},
             }
-        by_id[video_id]["_normalized"] = video
+        by_id[video_id]["_normalized"] = dict(video)
+    for transcript in (payload.get("youtube_transcripts") or {}).get("videos") or []:
+        if not isinstance(transcript, dict):
+            continue
+        video = by_id.get(transcript.get("video_id"))
+        if video is None:
+            continue
+        details = video.setdefault("_normalized", {})
+        if not details.get("transcript"):
+            for target, source in (
+                ("transcript", "transcript"),
+                ("transcript_status", "status"),
+                ("transcript_language", "language"),
+                ("transcript_track_kind", "track_kind"),
+            ):
+                details[target] = transcript.get(source)
     return list(by_id.values())
 
 
@@ -580,6 +657,34 @@ def _provider_blocks(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]
     data = payload.get("youtube_data_api_v3") or {}
     analytics = payload.get("youtube_analytics_api") or {}
     blocks = [("YOUTUBE_DATA", data), ("YOUTUBE_ANALYTICS", analytics)]
+    for name, nested_name in (
+        ("channel", "channel"),
+        ("playlist_items", "playlist_items"),
+        ("videos", "video_collection"),
+        ("comments", "comments"),
+        ("playlists", "playlists"),
+    ):
+        nested = data.get(nested_name) or {}
+        latency = data.get(f"{name}_latency_ms", nested.get("latency_ms"))
+        if latency is None:
+            continue
+        status = nested.get("status")
+        if not isinstance(status, str) or not status:
+            status = (
+                "error" if nested.get("available") is False
+                else "partial" if nested.get("errors")
+                else "success"
+            )
+        if name == "comments" and not nested:
+            status = "skipped"
+            latency = None
+        blocks.append(
+            (f"YT_DATA_{name.upper()}", {
+                "status": status,
+                "latency_ms": latency,
+                "error": nested.get("error"),
+            })
+        )
     blocks.extend(
         (f"YT_ANALYTICS_{name}"[:40], report)
         for name, report in (analytics.get("reports") or {}).items()
@@ -593,14 +698,27 @@ def _provider_blocks(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]
     return blocks
 
 
+def _latency_ms(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not math.isfinite(value) or not 0 <= value <= 2_147_483_647:
+        return None
+    return int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
 def _sync_status(payload: dict[str, Any]) -> str:
+    data_status = (payload.get("youtube_data_api_v3") or {}).get("status")
+    analytics_status = (payload.get("youtube_analytics_api") or {}).get("status")
+    if data_status in {"error", "unavailable"}:
+        return "ERROR"
     return (
         "PARTIAL"
         if any(
             block.get("status") in {"error", "partial", "unavailable"}
             for _, block in _provider_blocks(payload)
         )
-        else "SUCCESS"
+        else "OK" if data_status == analytics_status == "success"
+        else "UNKNOWN"
     )
 
 
@@ -620,9 +738,33 @@ def _insert_provider_logs(db: Session, account: SocialAccount, payload: dict[str
                 status=status,
                 error_category="PROVIDER_ERROR" if error else None,
                 error_detail=str(_safe_json(error)) if error else None,
-                latency_ms=block.get("latency_ms"),
+                latency_ms=_latency_ms(block.get("latency_ms")),
             )
         )
+
+
+def _audience_report(report: Any, *, basis: str) -> dict[str, Any]:
+    source = report if isinstance(report, dict) else {}
+    rows = [row for row in (source.get("rows") or []) if isinstance(row, dict)]
+    status = source.get("status")
+    available = bool(rows) and status in (None, "success", "partial")
+    request = source.get("request") or {}
+    return {
+        **source,
+        "rows": rows,
+        "available": available,
+        "availability": (
+            "available" if available
+            else "empty_report" if status == "success" and not rows
+            else "not_requested" if not source or status == "skipped"
+            else "unavailable"
+        ),
+        "date_range": {
+            "start_date": request.get("startDate"),
+            "end_date": request.get("endDate"),
+        },
+        "basis": basis,
+    }
 
 
 def _enrich_creator(
@@ -753,8 +895,14 @@ def _enrich_creator(
         "profile_fields": managed,
         "suggested_profile": proposed,
         "topic_categories": topics,
-        "country_analytics": normalized.get("country_analytics"),
-        "demographics": normalized.get("demographics"),
+        "country_analytics": _audience_report(
+            normalized.get("country_analytics"),
+            basis="Country-level views during the reporting period; not follower residence",
+        ),
+        "demographics": _audience_report(
+            normalized.get("demographics"),
+            basis="Viewer percentages by ageGroup and gender during the reporting period",
+        ),
         "provenance": normalized.get("provenance") or {},
         "content_format_basis": "duration heuristic; not verified Shorts classification",
     }

@@ -38,8 +38,9 @@ Important:
       scopes configured in your existing .env.
     - Restricted Data API parts are attempted separately so one unavailable part does
       not break the main public/owner-accessible collection.
-    - Transcript/caption text is intentionally not fabricated or inferred here.
-      If you later need captions, add a separate transcript pipeline.
+    - Transcript text comes only from captions.list and captions.download for the
+      top sampled videos; caption access requires youtube.force-ssl and permission
+      to manage the video. Missing or inaccessible captions remain unavailable.
 """
 
 from __future__ import annotations
@@ -102,8 +103,7 @@ CHANNEL_RESTRICTED_PARTS = "auditDetails,contentOwnerDetails"
 
 VIDEO_PUBLIC_PARTS = (
     "id,snippet,contentDetails,statistics,status,topicDetails,"
-    "recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails,"
-    "paidProductPlacementDetails"
+    "recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails"
 )
 VIDEO_RESTRICTED_PARTS = "fileDetails,processingDetails,suggestions"
 
@@ -889,6 +889,7 @@ def collect_youtube_data(credentials: Credentials, channel_id: str) -> dict:
         "comments": comments,
         "playlists": {
             "available": playlists_result["available"],
+            "latency_ms": playlists_result["latency_ms"],
             "items": (
                 playlists_result["value"].get("items", []) if playlists_result["available"] else []
             ),
@@ -1505,6 +1506,7 @@ def _normalize_youtube_payload(
         normalized["transcript"] = transcript_item.get("transcript")
         normalized["transcript_status"] = transcript_item.get("status", "not_requested")
         normalized["transcript_language"] = transcript_item.get("language")
+        normalized["transcript_track_kind"] = transcript_item.get("track_kind")
         normalized_videos.append(normalized)
 
     derived_creator_metrics = _derive_creator_metrics(
@@ -1618,8 +1620,7 @@ def save_youtube_combined(
         else:
             expiry_dt = expiry_dt.astimezone(UTC)
 
-    # `expires_in` in the saved file means remaining lifetime at save time.
-    # Preserve the original OAuth lifetime separately for debugging/auditing.
+    # Keep the token-response lifetime paired with token_received_at.
     original_expires_in = (
         _safe_int(expires_in_raw, 0) if expires_in_raw is not None else None
     )
@@ -1655,7 +1656,8 @@ def save_youtube_combined(
                 credentials.expiry.isoformat()
                 if credentials.expiry else None
             ),
-            "expires_in": expires_in,
+            "expires_in": original_expires_in,
+            "remaining_expires_in": expires_in,
             "original_expires_in": original_expires_in,
             "token_received_at": token_received_at_dt.isoformat(),
             "token_received_at_source": token_received_at_source,
