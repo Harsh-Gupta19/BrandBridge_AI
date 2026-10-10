@@ -1,0 +1,235 @@
+// Shared style patterns used across pages. Import as `common` and combine with a page's own
+// module classes using `mergeClassProp`:
+//
+//   import common from "@/common.module.scss";
+//   <CardTitle className={common.cardTitle}>…</CardTitle>
+//   <p className={mergeClassProp(common.hint, styles.saveNote)}>…</p>
+//
+// Every SCSS file can use the theme's utilities with @apply (see vite.config.ts). Colours come
+// only from theme tokens, so light and dark themes work without extra rules.
+// Add a class here only when two or more pages need it; otherwise keep it in the page module.
+
+// ---- Page header ------------------------------------------------------------------------
+
+// Eyebrow, title and description at the top of a page.
+.pageHeader {
+  @apply grid gap-1;
+}
+
+// The small uppercase line above the title; each page picks its colour.
+.pageEyebrow {
+  @apply text-xs font-semibold tracking-wider uppercase;
+}
+
+.pageTitle {
+  @apply font-heading text-3xl font-bold tracking-tight;
+}
+
+.pageDescription {
+  @apply text-muted-foreground;
+}
+
+// ---- Text -------------------------------------------------------------------------------
+
+// Small secondary line under a field, a row or a title.
+.hint {
+  @apply text-xs text-muted-foreground;
+}
+
+// Secondary body text: descriptions, empty states.
+.mutedText {
+  @apply text-sm text-muted-foreground;
+}
+
+// Small uppercase label above a group of items.
+.eyebrow {
+  @apply text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+// A heading inside a card or section.
+.sectionHeading {
+  @apply font-heading text-lg font-semibold;
+}
+
+// The title of a card (shadcn CardTitle) at the setup screens' size.
+// shadcn CardTitle sets leading-snug; keep the size's own line height.
+.cardTitle {
+  @apply text-lg leading-7;
+}
+
+// A card title with a small icon before it.
+.cardTitleWithIcon {
+  @apply flex items-center gap-2 text-lg leading-7;
+}
+
+// An inline text link.
+.link {
+  @apply font-semibold text-primary hover:underline;
+}
+
+// Numbers that should line up in columns.
+.numeric {
+  @apply tabular-nums;
+}
+
+// ---- Icons ------------------------------------------------------------------------------
+
+.icon {
+  @apply size-4 shrink-0;
+}
+
+.iconSmall {
+  @apply size-3.5 shrink-0;
+}
+
+.iconLarge {
+  @apply size-5 shrink-0;
+}
+
+.iconMuted {
+  @apply size-4 shrink-0 text-muted-foreground;
+}
+
+.iconSuccess {
+  @apply size-4 shrink-0 text-success;
+}
+
+.iconWarning {
+  @apply size-4 shrink-0 text-warning;
+}
+
+// ---- Status badges (shadcn Badge) ------------------------------------------------------
+
+.badgeSuccess {
+  @apply bg-success/15 text-success;
+}
+
+.badgeWarning {
+  @apply bg-warning/15 text-warning;
+}
+
+.badgeDestructive {
+  @apply bg-destructive/10 text-destructive;
+}
+
+// ---- Removable chips --------------------------------------------------------------------
+
+// A chosen value shown as a chip (shadcn Badge, outline) with a × to remove it.
+.chip {
+  @apply h-7 gap-1.5 pr-1 pl-2.5 text-sm font-normal;
+}
+
+.chipRemove {
+  @apply flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+.chipRemoveIcon {
+  @apply size-3;
+}
+
+// ---- Surfaces ---------------------------------------------------------------------------
+
+// Card padding for the main cards of a page (shadcn Card reads --card-spacing).
+.cardRoomy {
+  @apply [--card-spacing:--spacing(6)];
+}
+
+// Card padding for compact cards, e.g. a rate table. Small cards (`<Card size="sm">`) already
+// set their own spacing; don't add this to them.
+.cardCompact {
+  @apply [--card-spacing:--spacing(5)];
+}
+
+// A progress bar (shadcn Progress) in the success colour, e.g. reading an account.
+.successBar {
+  @apply h-2 *:data-[slot=progress-indicator]:bg-success;
+}
+
+// An on/off switch (shadcn Switch) that turns green when on.
+.successSwitch {
+  @apply data-checked:bg-success;
+}
+
+// A soft, tinted callout (shadcn Alert) for tips and explanations.
+.calloutMuted {
+  @apply bg-muted/60;
+}
+
+// The creator's values statement as a green-edged quote (Values preview, card preview).
+.valuesQuote {
+  @apply rounded-r-lg border-l-4 border-success bg-success/10 px-4 py-3 text-sm;
+}
+
+// ---- Layout -----------------------------------------------------------------------------
+
+// Vertical stacks with consistent spacing.
+.stackTight {
+  @apply grid gap-1;
+}
+
+.stackSmall {
+  @apply grid gap-2;
+}
+
+.stack {
+  @apply grid gap-3;
+}
+
+.stackMedium {
+  @apply grid gap-4;
+}
+
+.stackLarge {
+  @apply grid gap-6;
+}
+
+// Items in a line, vertically centred.
+.row {
+  @apply flex items-center gap-2;
+}
+
+// Items in a line that wrap on narrow screens.
+.rowWrap {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// Two ends of a line: a label and its action.
+.rowBetween {
+  @apply flex items-center justify-between gap-2;
+}
+
+// Text block next to an icon that takes the remaining width and can shrink.
+.textColumn {
+  @apply grid min-w-0 flex-1 gap-0.5;
+}
+
+.grow {
+  @apply flex-1;
+}
+
+.fullWidth {
+  @apply w-full;
+}
+
+// Visible to screen readers only.
+.srOnly {
+  @apply sr-only;
+}
+
+// ---- Motion -----------------------------------------------------------------------------
+
+// Fades and slides a section in when it appears. The keyframes are global (tw-animate-css),
+// so the rule is written inside :global to keep their name.
+.reveal {
+  :global {
+    @apply animate-in duration-300 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none;
+  }
+}
+
+.spin {
+  @apply animate-spin;
+}
+
+.pulse {
+  @apply animate-pulse;
+}

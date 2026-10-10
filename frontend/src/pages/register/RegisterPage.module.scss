@@ -1,4 +1,35 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// A little wider than the other auth cards: it holds the profile choice and its details.
+.card {
+  @apply max-w-[27rem];
+}
+
+// "I'm joining as": the creator / brand cards.
+.roleSet {
+  @apply gap-2;
+}
+
+.roleLegend {
+  @apply mb-1 text-sm font-semibold;
+}
+
+// The details asked for each chosen profile (creator name, brand name, …).
+.profileDetails {
+  @apply gap-3;
+}
+
+// The terms checkbox on a tinted strip.
+.terms {
+  @apply items-start gap-3 rounded-lg bg-muted/70 px-4 py-3.5;
+}
+
+.termsCheckbox {
+  @apply mt-0.5 bg-card;
+}
+
+.termsLabel {
+  @apply leading-normal font-normal text-muted-foreground;
 }

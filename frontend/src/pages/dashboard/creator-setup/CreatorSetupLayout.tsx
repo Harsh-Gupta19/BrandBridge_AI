@@ -14,9 +14,10 @@ import type { CreatorSetupContextValue } from "@/features/creators/setup/useCrea
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { creatorService } from "@/services/Creators/creatorService";
 import { type CreatorProfile, CreatorSetupStep } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { SetupStepper } from "./SetupStepper";
 import { StepParts } from "./StepParts";
@@ -82,13 +83,15 @@ export function CreatorSetupLayout() {
   const { number, parts } = sectionConfig(section);
 
   return (
-    <section className={cn(styles.root, "grid gap-6")}>
-      <header className="grid gap-1">
-        <p className="text-xs font-semibold tracking-wider text-success uppercase">
+    <section className={styles.root}>
+      <header className={common.pageHeader}>
+        <p className={mergeClassProp(common.pageEyebrow, styles.eyebrow)}>
           {trans("creatorSetup.eyebrow", { number, total: SETUP_SECTIONS.length })}
         </p>
-        <h1 className="font-heading text-3xl font-bold tracking-tight">{trans(titleKey)}</h1>
-        <p className="max-w-3xl text-muted-foreground">{trans(descriptionKey)}</p>
+        <h1 className={common.pageTitle}>{trans(titleKey)}</h1>
+        <p className={mergeClassProp(common.pageDescription, styles.description)}>
+          {trans(descriptionKey)}
+        </p>
       </header>
 
       <SetupStepper profile={profile} currentSection={section} />

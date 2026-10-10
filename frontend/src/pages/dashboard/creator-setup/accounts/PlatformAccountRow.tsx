@@ -17,6 +17,9 @@ import { audienceText, type PlatformInfo, platformName } from "@/features/creato
 import { formatDate, formatDateTime } from "@/features/creators/setup/format";
 import { trans, type TranslationKey } from "@/i18n";
 import { type SocialAccount, SocialAccountStatus } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+
+import styles from "./PlatformAccountRow.module.scss";
 
 const permissionKeys: Record<string, TranslationKey> = {
   read_posts_and_stats: "creatorSetup.connect.permission.read_posts_and_stats",
@@ -31,7 +34,7 @@ export function AccountStatusBadge({ account }: { account?: SocialAccount }) {
   switch (account.status) {
     case SocialAccountStatus.Verified:
       return (
-        <Badge className="bg-success/15 text-success">
+        <Badge className={common.badgeSuccess}>
           <BadgeCheck aria-hidden />
           {trans("creatorSetup.connect.status.verified")}
         </Badge>
@@ -45,14 +48,14 @@ export function AccountStatusBadge({ account }: { account?: SocialAccount }) {
       );
     case SocialAccountStatus.Syncing:
       return (
-        <Badge className="bg-warning/15 text-warning">
-          <RefreshCw className="animate-spin" aria-hidden />
+        <Badge className={common.badgeWarning}>
+          <RefreshCw className={common.spin} aria-hidden />
           {trans("creatorSetup.connect.status.syncing")}
         </Badge>
       );
     case SocialAccountStatus.Expired:
       return (
-        <Badge className="bg-warning/15 text-warning">
+        <Badge className={common.badgeWarning}>
           <CircleAlert aria-hidden />
           {trans("creatorSetup.connect.status.expired")}
         </Badge>
@@ -89,15 +92,15 @@ export function PlatformAccountRow({
   const expired = account?.status === SocialAccountStatus.Expired;
 
   return (
-    <li className="grid gap-3 border-t px-6 py-5 first:border-t-0">
-      <div className="flex flex-wrap items-start gap-4">
+    <li className={styles.root}>
+      <div className={styles.summary}>
         <PlatformIcon platform={info.platform} variant="tile" size="lg" />
-        <div className="grid min-w-0 flex-1 gap-0.5">
-          <p className="flex flex-wrap items-center gap-2 font-heading font-semibold">
+        <div className={common.textColumn}>
+          <p className={styles.name}>
             {name}
             <AccountStatusBadge account={account} />
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className={common.mutedText}>
             {account
               ? trans("creatorSetup.connect.accountMeta", {
                   handle: account.handle,
@@ -109,7 +112,7 @@ export function PlatformAccountRow({
                 : trans("creatorSetup.connect.required")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={common.rowWrap}>
           {account && !expired ? (
             <>
               <Button variant="outline" onClick={onSync} disabled={syncing}>
@@ -120,7 +123,7 @@ export function PlatformAccountRow({
               </Button>
               <Button
                 variant="ghost"
-                className="text-destructive hover:text-destructive"
+                className={styles.disconnectButton}
                 onClick={onDisconnect}
               >
                 <Unplug data-icon="inline-start" />
@@ -141,16 +144,16 @@ export function PlatformAccountRow({
       </div>
 
       {account ? (
-        <div className="grid gap-2 sm:pl-14">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <div className={styles.details}>
+          <p className={styles.statusLine}>
             {expired ? (
               <>
-                <CircleAlert className="size-3.5 text-warning" aria-hidden />
+                <CircleAlert className={styles.statusIconWarning} aria-hidden />
                 {trans("creatorSetup.connect.expiredLine")}
               </>
             ) : (
               <>
-                <CircleCheck className="size-3.5 text-success" aria-hidden />
+                <CircleCheck className={styles.statusIconOk} aria-hidden />
                 {trans("creatorSetup.connect.readLine", { count: account.content_items_count })}
                 {" · "}
                 {account.verified_by_oauth
@@ -161,12 +164,12 @@ export function PlatformAccountRow({
               </>
             )}
           </p>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted-foreground">
+          <div className={styles.permissions}>
+            <span className={styles.permissionsLabel}>
               {trans("creatorSetup.connect.permissions")}
             </span>
             {account.permissions.map((permission) => (
-              <Badge key={permission} variant="outline" className="font-normal">
+              <Badge key={permission} variant="outline" className={styles.permission}>
                 <Check aria-hidden />
                 {permissionKeys[permission] ? trans(permissionKeys[permission]) : permission}
               </Badge>

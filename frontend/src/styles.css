@@ -5,6 +5,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Animations used only inside SCSS modules (via @apply). Tailwind doesn't scan .scss files, so
+   list them here to make sure their keyframes are generated. Add any new one you use in SCSS. */
+@source inline("animate-collapsible-up animate-collapsible-down animate-in fade-in fade-in-0 slide-in-from-top-2 slide-in-from-bottom-2 animate-spin animate-pulse");
+
 :root {
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -52,12 +56,14 @@
   --instagram: oklch(0.619 0.2 14.6); /* #e4405f */
   --youtube: oklch(0.628 0.258 29.2); /* #ff0000 */
   --bluesky: oklch(0.626 0.203 255.4); /* #1185fe */
+  --facebook: oklch(0.548 0.191 258.6); /* #0866ff */
 }
 
 @theme inline {
   --color-instagram: var(--instagram);
   --color-youtube: var(--youtube);
   --color-bluesky: var(--bluesky);
+  --color-facebook: var(--facebook);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -150,6 +156,7 @@
   --instagram: oklch(0.684 0.176 8.7); /* #f06283 */
   --youtube: oklch(0.673 0.215 25); /* #ff4d4d */
   --bluesky: oklch(0.705 0.159 252.4); /* #4da3ff */
+  --facebook: oklch(0.668 0.161 257.1); /* #4b8dff */
 }
 
 @layer base {

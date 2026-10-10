@@ -42,7 +42,6 @@ import {
 import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import {
   type ContentAnalysis,
   ContentAnalysisStatus,
@@ -52,6 +51,8 @@ import {
   SuggestionDecision,
 } from "@/services/Creators/types";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
 import { RailCard, RailFact } from "../RailCard";
@@ -197,7 +198,7 @@ export function ContentPage() {
   );
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           running ? (
@@ -223,9 +224,9 @@ export function ContentPage() {
         }
       >
         {status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
-          <Card className="[--card-spacing:--spacing(6)]" aria-busy={running || undefined}>
+          <Card className={common.cardRoomy} aria-busy={running || undefined}>
             <CardHeader>
-              <CardTitle className="text-lg">{trans("creatorSetup.content.foundTitle")}</CardTitle>
+              <CardTitle className={common.cardTitle}>{trans("creatorSetup.content.foundTitle")}</CardTitle>
               <CardDescription>
                 {running
                   ? trans("creatorSetup.content.runningDescription", {
@@ -238,61 +239,61 @@ export function ContentPage() {
               </CardDescription>
               <CardAction>
                 {running ? (
-                  <Badge className="bg-primary/10 text-primary">
-                    <Sparkles className="animate-pulse" aria-hidden />
+                  <Badge className={styles.readingBadge}>
+                    <Sparkles className={common.pulse} aria-hidden />
                     {trans("creatorSetup.content.reading")}
                   </Badge>
                 ) : (
-                  <Badge className="bg-success/15 text-success">
+                  <Badge className={common.badgeSuccess}>
                     <Check aria-hidden />
                     {trans("creatorSetup.content.ready")}
                   </Badge>
                 )}
               </CardAction>
             </CardHeader>
-            <CardContent className="grid gap-5">
+            <CardContent className={styles.cardBody}>
               {running ? (
-                <div className="grid gap-1.5" aria-live="polite">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium">
+                <div className={styles.readProgress} aria-live="polite">
+                  <div className={styles.readProgressLabels}>
+                    <span className={styles.readProgressCount}>
                       {trans("creatorSetup.content.readProgress", {
                         read: analysis.posts_read,
                         total: analysis.posts_total,
                       })}
                     </span>
-                    <span className="text-muted-foreground">
+                    <span className={styles.readProgressTime}>
                       {trans("creatorSetup.content.timeLeft", { seconds: remainingSeconds })}
                     </span>
                   </div>
                   <Progress
                     value={(analysis.posts_read / Math.max(analysis.posts_total, 1)) * 100}
                     aria-label={trans("creatorSetup.content.reading")}
-                    className="h-2"
+                    className={styles.readProgressBar}
                   />
                 </div>
               ) : null}
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="grid content-start gap-2.5">
-                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className={styles.findings}>
+                <div className={styles.finding}>
+                  <p className={common.eyebrow}>
                     {trans("creatorSetup.content.topicsHeading")}
                   </p>
                   {running
-                    ? [0, 1, 2].map((row) => <Skeleton key={row} className="h-3 w-full" />)
+                    ? [0, 1, 2].map((row) => <Skeleton key={row} className={styles.skeletonShare} />)
                     : analysis.topics.map((topic) => (
                         <ShareBar key={topic.label} label={topic.label} share={topic.share} />
                       ))}
                   {!running ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={common.hint}>
                       {trans("creatorSetup.content.topicsNote")}
                     </p>
                   ) : null}
                 </div>
-                <div className="grid content-start gap-2.5">
-                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                <div className={styles.finding}>
+                  <p className={common.eyebrow}>
                     {trans("creatorSetup.content.languagesHeading")}
                   </p>
                   {running
-                    ? [0, 1, 2].map((row) => <Skeleton key={row} className="h-3 w-full" />)
+                    ? [0, 1, 2].map((row) => <Skeleton key={row} className={styles.skeletonShare} />)
                     : analysis.languages.map((language) => (
                         <ShareBar
                           key={language.code}
@@ -301,7 +302,7 @@ export function ContentPage() {
                         />
                       ))}
                   {!running ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={common.hint}>
                       {trans("creatorSetup.content.languagesNote")}
                     </p>
                   ) : null}
@@ -312,7 +313,7 @@ export function ContentPage() {
         ) : null}
 
         {running ? (
-          <Alert className="bg-muted/60">
+          <Alert className={common.calloutMuted}>
             <Info aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.waitingTitle")}</AlertTitle>
             <AlertDescription>{trans("creatorSetup.content.waitingBody")}</AlertDescription>
@@ -320,29 +321,29 @@ export function ContentPage() {
         ) : null}
         {status === ContentAnalysisStatus.Failed ? (
           <Alert>
-            <TriangleAlert className="text-warning" aria-hidden />
+            <TriangleAlert className={styles.warningIcon} aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.failedTitle")}</AlertTitle>
             <AlertDescription>{trans("creatorSetup.content.failedBody")}</AlertDescription>
           </Alert>
         ) : null}
         {status === ContentAnalysisStatus.NotAvailable ? (
-          <Alert className="bg-muted/60">
+          <Alert className={common.calloutMuted}>
             <Info aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.noAccountTitle")}</AlertTitle>
             <AlertDescription>{trans("creatorSetup.content.noAccountBody")}</AlertDescription>
           </Alert>
         ) : null}
         {showSuggestion ? (
-          <Alert className="border-primary/30 bg-accent">
-            <Sparkles className="text-primary" aria-hidden />
-            <AlertDescription className="pr-32 text-foreground">
+          <Alert className={styles.suggestion}>
+            <Sparkles className={styles.suggestionIcon} aria-hidden />
+            <AlertDescription className={styles.suggestionText}>
               {trans("creatorSetup.content.suggestion", {
                 topics: analysis.topics
                   .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
                   .join(", "),
               })}
             </AlertDescription>
-            <AlertAction className="flex gap-1">
+            <AlertAction className={styles.suggestionActions}>
               <Button size="sm" onClick={applySuggestions}>
                 {trans("creatorSetup.content.useThese")}
               </Button>
@@ -359,25 +360,25 @@ export function ContentPage() {
           </Alert>
         ) : null}
         {decision === SuggestionDecision.Used && formState.dirtyFields.suggestion_decision ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-success">
-            <Check className="size-4" aria-hidden />
+          <p role="status" className={styles.suggestionUsed}>
+            <Check className={common.icon} aria-hidden />
             {trans("creatorSetup.content.suggestionUsed")}
           </p>
         ) : null}
 
-        <form ref={formRef} id="content-form" onSubmit={submit} noValidate className="grid gap-6">
-          <Card className="[--card-spacing:--spacing(6)]">
+        <form ref={formRef} id="content-form" onSubmit={submit} noValidate className={common.stackLarge}>
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="text-lg">{trans("creatorSetup.content.createTitle")}</CardTitle>
+              <CardTitle className={common.cardTitle}>{trans("creatorSetup.content.createTitle")}</CardTitle>
               <CardDescription>{trans("creatorSetup.content.createDescription")}</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-5">
+            <CardContent className={styles.cardBody}>
               <Controller
                 control={control}
                 name="categories"
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid || undefined}>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={common.rowWrap}>
                       <FieldTitle id="categories-label">
                         {trans("creatorSetup.content.categories", { max: MAX_CATEGORIES })}
                       </FieldTitle>
@@ -389,7 +390,7 @@ export function ContentPage() {
                       </Badge>
                       {analysis.suggested_categories.length &&
                       status === ContentAnalysisStatus.Ready ? (
-                        <Badge variant="outline" className="border-primary/30 text-primary">
+                        <Badge variant="outline" className={styles.suggestedBadge}>
                           <Sparkles aria-hidden />
                           {trans("creatorSetup.content.suggested", {
                             categories: analysis.suggested_categories.map(categoryLabel).join(", "),
@@ -406,7 +407,7 @@ export function ContentPage() {
                       onValueChange={(value) => field.onChange(value.slice(0, MAX_CATEGORIES))}
                       aria-labelledby="categories-label"
                       aria-describedby="categories-hint categories-error"
-                      className="flex-wrap"
+                      className={styles.categories}
                     >
                       {CATEGORIES.map((category) => {
                         const selected = categories.includes(category.value);
@@ -415,7 +416,7 @@ export function ContentPage() {
                             key={category.value}
                             value={category.value}
                             disabled={!selected && categories.length >= MAX_CATEGORIES}
-                            className="rounded-full px-3 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background"
+                            className={styles.category}
                           >
                             {selected ? <Check aria-hidden /> : null}
                             {trans(category.labelKey)}
@@ -434,23 +435,23 @@ export function ContentPage() {
               {status === ContentAnalysisStatus.Ready && analysis.low_content_categories.length ? (
                 <>
                   <Separator />
-                  <div className="grid gap-2">
-                    <p className="text-sm font-medium">
+                  <div className={common.stackSmall}>
+                    <p className={styles.littleTitle}>
                       {trans("creatorSetup.content.littleTitle")}
                     </p>
-                    <div className="flex flex-wrap gap-2">
+                    <div className={styles.littleList}>
                       {analysis.low_content_categories.map((entry) => (
                         <Badge
                           key={entry.category}
                           variant="outline"
-                          className="h-7 px-3 font-normal text-muted-foreground"
+                          className={styles.littleCategory}
                         >
                           {categoryLabel(entry.category)}
-                          <span className="tabular-nums">{toWholePercent(entry.share)}%</span>
+                          <span className={common.numeric}>{toWholePercent(entry.share)}%</span>
                         </Badge>
                       ))}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className={common.hint}>
                       {trans("creatorSetup.content.littleHint")}
                     </p>
                   </div>
@@ -458,13 +459,13 @@ export function ContentPage() {
               ) : running ? (
                 <>
                   <Separator />
-                  <div className="grid gap-2">
-                    <p className="text-sm font-medium">
+                  <div className={common.stackSmall}>
+                    <p className={styles.littleTitle}>
                       {trans("creatorSetup.content.littleTitle")}
                     </p>
-                    <div className="flex gap-2">
+                    <div className={styles.littleList}>
                       {[0, 1, 2, 3].map((chip) => (
-                        <Skeleton key={chip} className="h-7 w-20 rounded-full" />
+                        <Skeleton key={chip} className={styles.skeletonChip} />
                       ))}
                     </div>
                   </div>
@@ -497,9 +498,9 @@ export function ContentPage() {
             </CardContent>
           </Card>
 
-          <Card className="[--card-spacing:--spacing(6)]">
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="text-lg">
+              <CardTitle className={common.cardTitle}>
                 {trans("creatorSetup.content.formatsTitle")}
               </CardTitle>
               <CardDescription>
@@ -508,16 +509,16 @@ export function ContentPage() {
                   : trans("creatorSetup.content.formatsDescription")}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-5">
+            <CardContent className={styles.cardBody}>
               <Controller
                 control={control}
                 name="content_formats"
                 render={({ field, fieldState }) => (
-                  <div className="grid gap-2">
+                  <div className={common.stackSmall}>
                     <div
                       role="group"
                       aria-label={trans("creatorSetup.content.formatsTitle")}
-                      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                      className={styles.formats}
                     >
                       {CONTENT_FORMATS.map((info) => {
                         const available = connected.has(info.platform);
@@ -528,7 +529,7 @@ export function ContentPage() {
                           <FieldLabel
                             key={info.format}
                             htmlFor={id}
-                            className={cn(!available && "opacity-60")}
+                            className={mergeClassProp(!available && styles.formatUnavailable)}
                           >
                             <Field orientation="horizontal" data-disabled={!available || undefined}>
                               <Checkbox
@@ -549,13 +550,13 @@ export function ContentPage() {
                                   <PlatformIcon platform={info.platform} size="sm" />
                                   {trans(info.labelKey)}
                                 </FieldTitle>
-                                <FieldDescription className="text-xs">
+                                <FieldDescription className={styles.formatHint}>
                                   {trans(info.hintKey)}
                                 </FieldDescription>
                                 <span
-                                  className={cn(
-                                    "text-xs",
-                                    seen ? "text-success" : "text-muted-foreground",
+                                  className={mergeClassProp(
+                                    styles.formatSeen,
+                                    seen && styles.formatSeenInPosts,
                                   )}
                                 >
                                   {!available
@@ -571,7 +572,7 @@ export function ContentPage() {
                                           })
                                         : trans("creatorSetup.content.notSeen")}
                                 </span>
-                                {running && available ? <Skeleton className="h-2 w-24" /> : null}
+                                {running && available ? <Skeleton className={styles.skeletonSeen} /> : null}
                               </FieldContent>
                             </Field>
                           </FieldLabel>
@@ -609,8 +610,8 @@ export function ContentPage() {
                 )}
               />
 
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Info className="size-3.5" aria-hidden />
+              <p className={styles.priceNote}>
+                <Info className={common.iconSmall} aria-hidden />
                 {trans("creatorSetup.content.priceNote")}
               </p>
             </CardContent>

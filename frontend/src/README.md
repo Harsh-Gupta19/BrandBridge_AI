@@ -19,6 +19,8 @@ Route page
 ```text
 src/
 |-- App.tsx
+|-- styles.css          theme tokens (light :root, dark .dark) and Tailwind setup
+|-- common.module.scss  style patterns shared by two or more pages
 |-- app/
 |-- components/
 |-- features/
@@ -34,7 +36,14 @@ src/
 
 ## `App.tsx`
 
-Renders the global providers (TanStack Query, router). Nothing route-specific lives here.
+Renders the global providers (theme, TanStack Query, router, toasts). Nothing route-specific lives here.
+
+## Styling
+
+- Each component's styles are named classes in its co-located `X.module.scss`, written with
+  `@apply` and theme tokens. Shared patterns are in `common.module.scss`. Classes are combined with
+  `mergeClassProp` (`utils/mergeClassProp.ts`). See rules 1–3 in `../AGENTS.md`.
+- Light and dark themes: `features/theme/` and `components/ThemeToggle.tsx`; tokens in `styles.css`.
 
 ## `app/`
 

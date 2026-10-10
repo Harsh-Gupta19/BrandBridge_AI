@@ -1,0 +1,22 @@
+// The moon sits on top of the sun, so the button positions it.
+.trigger {
+  @apply relative;
+}
+
+// The trigger shows a sun in the light theme and a moon in the dark one. The `.dark` class sits
+// on <html>, outside this module, so it is referenced with :global.
+.sunIcon {
+  @apply size-4 scale-100 rotate-0 transition-transform;
+
+  :global(.dark) & {
+    @apply scale-0 -rotate-90;
+  }
+}
+
+.moonIcon {
+  @apply absolute size-4 scale-0 rotate-90 transition-transform;
+
+  :global(.dark) & {
+    @apply scale-100 rotate-0;
+  }
+}

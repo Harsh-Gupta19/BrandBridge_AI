@@ -12,6 +12,12 @@ export const en = {
     placeholderBadge: "Phase 1 placeholder",
   },
 
+  theme: {
+    label: "Theme",
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+  },
   nav: {
     label: "Primary navigation",
     home: "Home",

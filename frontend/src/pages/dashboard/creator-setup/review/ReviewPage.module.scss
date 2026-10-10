@@ -1,4 +1,46 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B09 · Review & publish: the card brands will see, what stays private, and the publish panel.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// ---- Publish panel (rail) ---------------------------------------------------------------
+
+// A title in a small card renders at the small size (as CardTitle does for size="sm").
+.readyTitle {
+  @apply text-sm leading-5;
+}
+
+// "Finish your profile →" links to the sections still open.
+.finishLink {
+  @apply flex items-center justify-between rounded-lg px-2 py-1.5 text-sm hover:bg-muted;
+}
+
+.discoverableHint {
+  @apply text-xs leading-4;
+}
+
+// ---- Card preview -----------------------------------------------------------------------
+
+// "What brands see · Preview" and "Exactly as shown".
+.previewHeader {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.previewTitle {
+  @apply flex items-center gap-2 text-sm font-semibold;
+}
+
+// ---- What stays private -----------------------------------------------------------------
+
+// Two columns of private items, each with a lock and a "Private" badge.
+.hiddenList {
+  @apply grid gap-x-8 gap-y-2 md:grid-cols-2;
+}
+
+.hiddenItem {
+  @apply flex items-center gap-2 border-b py-2 text-sm;
+}
+
+.lockIcon {
+  @apply size-3.5 text-muted-foreground;
 }

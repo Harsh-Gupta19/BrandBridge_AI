@@ -24,3 +24,49 @@ Rules for AI coding assistants:
 18. External social APIs must not become mandatory dependencies for the base application.
 19. Preserve backward compatibility where practical.
 20. Prefer simple solutions appropriate to a five-person, 2-3 month academic project.
+
+
+## Where the detailed rules are
+
+- Frontend: `frontend/AGENTS.md` (styling with SCSS modules and `mergeClassProp`, themes, i18n,
+  routing, API calls, forms, creator setup flow).
+- Backend: the "Backend rules" below.
+
+## Backend rules
+
+1. **Layers.** Routes (`app/api/v1/endpoints`) translate HTTP and call one service method.
+   Services (`app/services`) hold the business rules and own the transaction (`commit`).
+   Repositories (`app/repositories`) hold all SQL and never commit. Schemas (`app/schemas`) are
+   Pydantic and never import SQLAlchemy models.
+2. **Database.** The shared database is Supabase Postgres (`DATABASE_URL` in the root `.env`).
+   Change the schema only with an Alembic migration in `backend/alembic/versions`, with a working
+   `downgrade`. Test it up → down → up on a local Postgres before running it on Supabase, and keep
+   the models and migrations identical (autogenerate must show no difference). Update
+   `tests/unit/test_migration_contract.py` with the new head.
+3. **Creator profile API.** `GET /creators/me`, `POST /creators`, `PUT /creators/{id}` (each setup
+   step sends only its own sections), `GET /creators/{id}/content`. A creator only reads or writes
+   their own profile (403 otherwise). No setup step can be saved until at least one social account
+   is connected (409). Completeness and the next step are computed on the server
+   (`app/services/creator_setup.py`, mirrored by the frontend's `setupFlow.ts`).
+4. **Social connections.** Connecting goes through `social_connections`
+   (`app/services/social_connection.py`): the OAuth state, PKCE verifier and progress live in the
+   database, never in process memory, so the callback can arrive on any backend. The browser only
+   ever sends a `connection_id`; the server saves the account, metrics and posts it read itself,
+   through the platform adapters in `app/adapters/<platform>/social_data_adapter.py`.
+5. **Adapters write the social tables.** `social_accounts`, `social_metric_snapshots`,
+   `creator_content_items` (with typed `view_count`, `like_count`, `comment_count`, `share_count`;
+   NULL means the platform doesn't share it) and `integration_sync_logs` are written only by the
+   adapters. Keep raw provider data in `metrics_json`.
+6. **Tokens.** OAuth tokens are encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY` (AES-256-GCM, see
+   `app/integrations/social_oauth/token_crypto.py`), never returned by an API, never logged. Every
+   backend that serves an OAuth callback must use the same key.
+7. **OAuth redirect URIs** come from `.env` (`YOUTUBE_OAUTH_REDIRECT_URI`,
+   `INSTAGRAM_OAUTH_REDIRECT_URI`) and must match exactly what is registered with Google / Meta
+   (no extra `/callback` unless registered that way). Two forms are supported: the API callback
+   (`/api/v1/integrations/{platform}/callback`, e.g. through ngrok; Meta needs HTTPS) or the
+   frontend connect dialog (`http://localhost:5173/dashboard/setup/creator/accounts/connect/{platform}`),
+   which posts to `/integrations/{platform}/oauth/complete`. Restart the backend after editing `.env`.
+8. **Errors.** Services raise domain errors; routes map them to HTTP. Messages shown to users are
+   plain language; details go to the log only.
+9. **Tests.** New behaviour gets tests in `backend/tests/unit` (in-memory SQLite with JSONB compiled
+   as JSON; see `tests/unit/test_creator_api.py`). Run `pytest` and `ruff check` before finishing.

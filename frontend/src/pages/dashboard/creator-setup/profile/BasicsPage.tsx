@@ -37,9 +37,10 @@ import { initials } from "@/features/creators/setup/format";
 import { previousStep } from "@/features/creators/setup/setupFlow";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { type CreatorProfile, CreatorSetupStep, TravelScope } from "@/services/Creators/types";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
@@ -141,7 +142,7 @@ export function BasicsPage() {
   );
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           <RailCard icon={CircleHelp} title={trans("creatorSetup.basics.rail.title")}>
@@ -157,10 +158,10 @@ export function BasicsPage() {
           </RailCard>
         }
       >
-        <form ref={formRef} id="basics-form" onSubmit={submit} noValidate className="grid gap-6">
-          <Card className="[--card-spacing:--spacing(6)]">
+        <form ref={formRef} id="basics-form" onSubmit={submit} noValidate className={common.stackLarge}>
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="text-lg">{trans("creatorSetup.basics.basicsTitle")}</CardTitle>
+              <CardTitle className={common.cardTitle}>{trans("creatorSetup.basics.basicsTitle")}</CardTitle>
               <CardDescription>
                 {firstAccount
                   ? trans("creatorSetup.basics.basicsDescription", { handle: firstAccount.handle })
@@ -173,15 +174,15 @@ export function BasicsPage() {
                   control={control}
                   name="profile_image_url"
                   render={({ field }) => (
-                    <div className="flex flex-wrap items-center gap-4">
-                      <Avatar className="size-16">
+                    <div className={styles.photo}>
+                      <Avatar className={styles.avatar}>
                         {field.value ? <AvatarImage src={field.value} alt="" /> : null}
-                        <AvatarFallback className="bg-success text-lg font-semibold text-success-foreground">
+                        <AvatarFallback className={styles.avatarFallback}>
                           {initials(watch("display_name"))}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="grid gap-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <div className={styles.photoControls}>
+                        <div className={common.rowWrap}>
                           <Button
                             type="button"
                             variant="outline"
@@ -204,7 +205,7 @@ export function BasicsPage() {
                             edited={dirty.profile_image_url}
                           />
                         </div>
-                        <p className="text-xs text-muted-foreground">
+                        <p className={common.hint}>
                           {trans("creatorSetup.basics.photoHint")}
                         </p>
                         <FormError id="photo-error" message={photoError} />
@@ -213,7 +214,7 @@ export function BasicsPage() {
                         ref={fileRef}
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
+                        className={common.srOnly}
                         aria-label={trans("creatorSetup.basics.photo")}
                         onChange={onPhoto}
                       />
@@ -226,7 +227,7 @@ export function BasicsPage() {
                   name="display_name"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid || undefined}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className={common.rowBetween}>
                         <FieldLabel htmlFor="display_name">
                           {trans("creatorSetup.basics.displayName")}
                         </FieldLabel>
@@ -255,7 +256,7 @@ export function BasicsPage() {
                   name="headline"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid || undefined}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className={common.rowBetween}>
                         <FieldLabel htmlFor="headline">
                           {trans("creatorSetup.basics.headline")}
                         </FieldLabel>
@@ -277,9 +278,9 @@ export function BasicsPage() {
                         />
                         <InputGroupAddon align="inline-end">
                           <InputGroupText
-                            className={cn(
-                              "tabular-nums",
-                              headline.length > HEADLINE_MAX && "text-destructive",
+                            className={mergeClassProp(
+                              common.numeric,
+                              headline.length > HEADLINE_MAX && styles.overLimit,
                             )}
                           >
                             {trans("creatorSetup.basics.counter", {
@@ -300,13 +301,13 @@ export function BasicsPage() {
             </CardContent>
           </Card>
 
-          <Card className="[--card-spacing:--spacing(6)]">
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="text-lg">{trans("creatorSetup.basics.whereTitle")}</CardTitle>
+              <CardTitle className={common.cardTitle}>{trans("creatorSetup.basics.whereTitle")}</CardTitle>
               <CardDescription>{trans("creatorSetup.basics.whereDescription")}</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-5">
-              <div className="grid gap-4 md:grid-cols-3">
+            <CardContent className={styles.whereContent}>
+              <div className={styles.whereFields}>
                 <Controller
                   control={control}
                   name="country_code"
@@ -324,7 +325,7 @@ export function BasicsPage() {
                       >
                         <SelectTrigger
                           id="country_code"
-                          className="w-full"
+                          className={common.fullWidth}
                           aria-invalid={fieldState.invalid || undefined}
                         >
                           <SelectValue placeholder={trans("creatorSetup.basics.selectCountry")} />
@@ -346,18 +347,18 @@ export function BasicsPage() {
                   name="city"
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid || undefined}>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className={common.rowBetween}>
                         <FieldLabel htmlFor="city">{trans("creatorSetup.basics.city")}</FieldLabel>
                         <SourceBadge source={profile.field_sources.city} edited={dirty.city} />
                       </div>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger
                           id="city"
-                          className="w-full"
+                          className={common.fullWidth}
                           aria-invalid={fieldState.invalid || undefined}
                           aria-describedby="city-error"
                         >
-                          <MapPin className="text-muted-foreground" aria-hidden />
+                          <MapPin className={styles.cityIcon} aria-hidden />
                           <SelectValue placeholder={trans("creatorSetup.basics.selectCity")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -381,7 +382,7 @@ export function BasicsPage() {
                         {trans("creatorSetup.basics.travel")}
                       </FieldLabel>
                       <Select value={field.value} onValueChange={field.onChange}>
-                        <SelectTrigger id="travel_scope" className="w-full">
+                        <SelectTrigger id="travel_scope" className={common.fullWidth}>
                           <SelectValue placeholder={trans("creatorSetup.basics.selectTravel")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -405,12 +406,12 @@ export function BasicsPage() {
                     <FieldLabel htmlFor="add-language">
                       {trans("creatorSetup.basics.languages")}
                     </FieldLabel>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={common.rowWrap}>
                       {field.value.map((code) => (
                         <Badge
                           key={code}
                           variant="outline"
-                          className="h-7 gap-1.5 pr-1 pl-2.5 text-sm font-normal"
+                          className={common.chip}
                         >
                           {languageLabel(code)}
                           <button
@@ -421,9 +422,9 @@ export function BasicsPage() {
                             aria-label={trans("creatorSetup.basics.removeLanguage", {
                               language: languageLabel(code),
                             })}
-                            className="flex size-5 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                            className={common.chipRemove}
                           >
-                            <X className="size-3" aria-hidden />
+                            <X className={common.chipRemoveIcon} aria-hidden />
                           </button>
                         </Badge>
                       ))}
@@ -435,7 +436,7 @@ export function BasicsPage() {
                           <SelectTrigger
                             id="add-language"
                             size="sm"
-                            className="border-dashed"
+                            className={styles.addLanguage}
                             aria-invalid={fieldState.invalid || undefined}
                             aria-describedby="languages-error"
                           >
@@ -458,7 +459,7 @@ export function BasicsPage() {
                 )}
               />
 
-              <Alert className="bg-muted/60">
+              <Alert className={common.calloutMuted}>
                 <Languages aria-hidden />
                 <AlertDescription>{trans("creatorSetup.basics.languageRule")}</AlertDescription>
               </Alert>

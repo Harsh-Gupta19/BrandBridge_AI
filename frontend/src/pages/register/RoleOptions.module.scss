@@ -1,0 +1,62 @@
+// "I'm joining as": one card per profile (creator, brand). Clicking a card toggles its hidden
+// checkbox; a chosen card is outlined and tinted, with its icon and title in the brand colour
+// and a check mark in the corner.
+
+.list {
+  @apply grid gap-3;
+}
+
+.option {
+  @apply relative w-full cursor-pointer items-start gap-4 rounded-xl border-2 border-input bg-card p-4 transition-colors hover:bg-muted/50;
+  @apply has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50;
+  @apply has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5;
+}
+
+.optionInvalid {
+  @apply border-destructive/50;
+}
+
+// The real checkbox is hidden; the whole card is its label.
+.checkbox {
+  @apply absolute sr-only;
+}
+
+.iconTile {
+  @apply flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors;
+}
+
+.icon {
+  @apply size-5;
+}
+
+.text {
+  @apply grid gap-1 pr-6;
+}
+
+.title {
+  @apply text-base font-semibold text-foreground;
+}
+
+.description {
+  @apply text-sm leading-normal font-normal text-muted-foreground;
+}
+
+.checkMark {
+  @apply absolute top-3 right-3 hidden size-6 fill-primary text-primary-foreground;
+}
+
+// ---- Chosen card ------------------------------------------------------------------------
+
+.option:has([data-state="checked"]) {
+  .iconTile {
+    @apply bg-primary text-primary-foreground;
+  }
+
+  .title {
+    @apply text-primary;
+  }
+
+  .checkMark {
+    @apply block;
+  }
+}

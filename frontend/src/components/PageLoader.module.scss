@@ -1,0 +1,18 @@
+// A centred spinner with a label, for the first app load and sections waiting on data.
+.root {
+  @apply flex items-center justify-center gap-2 text-sm text-muted-foreground;
+}
+
+// Fills the window (first load).
+.fullPage {
+  @apply min-h-svh;
+}
+
+// Holds the space of a page section.
+.section {
+  @apply min-h-80;
+}
+
+.spinner {
+  @apply size-5;
+}

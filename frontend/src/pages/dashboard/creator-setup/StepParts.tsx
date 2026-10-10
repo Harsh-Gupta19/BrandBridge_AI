@@ -4,8 +4,11 @@ import { Link } from "react-router-dom";
 
 import { pathForStep, type SetupSectionConfig } from "@/features/creators/setup/setupFlow";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import type { CreatorProfile, CreatorSetupStep } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./StepParts.module.scss";
 
 type StepPartsProps = {
   parts: SetupSectionConfig["parts"];
@@ -18,27 +21,27 @@ export function StepParts({ parts, step, profile }: StepPartsProps) {
   return (
     <nav
       aria-label={trans("creatorSetup.partsLabel")}
-      className="flex flex-wrap items-center gap-2"
+      className={common.rowWrap}
     >
-      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+      <span className={common.eyebrow}>
         {trans("creatorSetup.thisStep")}
       </span>
       {parts.map((part, index) => {
         const isCurrent = part.step === step;
         const isDone = !isCurrent && Boolean(profile?.completed_steps.includes(part.step));
-        const pillClass = cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
-          isCurrent && "border-foreground bg-foreground text-background",
-          isDone && "border-success/30 bg-success/10 text-success hover:bg-success/15",
-          !isCurrent && !isDone && "text-muted-foreground hover:bg-muted",
+        const pillClass = mergeClassProp(
+          styles.pill,
+          isCurrent && styles.pillCurrent,
+          isDone && styles.pillDone,
+          !isCurrent && !isDone && styles.pillUpcoming,
         );
         const marker = isDone ? (
-          <Check className="size-3.5" aria-hidden />
+          <Check className={common.iconSmall} aria-hidden />
         ) : (
           <span
-            className={cn(
-              "flex size-4 items-center justify-center rounded-full text-[0.65rem]",
-              isCurrent ? "bg-background text-foreground" : "border",
+            className={mergeClassProp(
+              styles.number,
+              isCurrent ? styles.numberCurrent : styles.numberUpcoming,
             )}
           >
             {index + 1}
@@ -48,7 +51,7 @@ export function StepParts({ parts, step, profile }: StepPartsProps) {
         return (
           <Fragment key={part.step}>
             {index > 0 ? (
-              <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
+              <ChevronRight className={styles.separator} aria-hidden />
             ) : null}
             {isCurrent || !profile ? (
               <span className={pillClass} aria-current={isCurrent ? "step" : undefined}>

@@ -1,10 +1,14 @@
 import type { ReactNode } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { AuthPanel } from "./AuthPanel";
+
+import styles from "./AuthLayout.module.scss";
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -14,13 +18,16 @@ interface AuthLayoutProps {
 // Split screen for login / register / password reset: form on the left, brand panel on the right (lg+).
 export const AuthLayout = ({ children, className }: AuthLayoutProps) => {
   return (
-    <div className={cn("grid min-h-svh bg-background lg:grid-cols-2", className)}>
-      <div className="flex min-w-0 flex-col px-5 py-6 sm:px-10 lg:px-20 lg:py-8">
-        <BrandLogo />
-        <main className="flex flex-1 flex-col items-center justify-center gap-6 py-8">
+    <div className={mergeClassProp(styles.root, className)}>
+      <div className={styles.formColumn}>
+        <div className={styles.topBar}>
+          <BrandLogo />
+          <ThemeToggle />
+        </div>
+        <main className={styles.main}>
           {children}
         </main>
-        <footer className="text-xs text-muted-foreground">{trans("common.footer")}</footer>
+        <footer className={common.hint}>{trans("common.footer")}</footer>
       </div>
       <AuthPanel />
     </div>

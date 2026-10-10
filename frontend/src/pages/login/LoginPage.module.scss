@@ -1,4 +1,20 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// "Remember me" on the left, "Forgot password?" on the right.
+.options {
+  @apply -mt-2 flex items-center justify-between gap-4;
+}
+
+.remember {
+  @apply w-auto gap-2.5;
+}
+
+.rememberLabel {
+  @apply font-normal text-muted-foreground;
+}
+
+.forgotLink {
+  @apply shrink-0 text-sm;
 }

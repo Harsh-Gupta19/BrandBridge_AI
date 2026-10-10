@@ -1,0 +1,39 @@
+// "This step: ① Basics › ② What you create": the screens inside the current section.
+
+// One screen: a numbered (or ticked) pill.
+.pill {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors;
+}
+
+// The screen being shown.
+.pillCurrent {
+  @apply border-foreground bg-foreground text-background;
+}
+
+// A screen already saved.
+.pillDone {
+  @apply border-success/30 bg-success/10 text-success hover:bg-success/15;
+}
+
+// A screen not reached yet.
+.pillUpcoming {
+  @apply text-muted-foreground hover:bg-muted;
+}
+
+// The number inside a pill.
+.number {
+  @apply flex size-4 items-center justify-center rounded-full text-[0.65rem];
+}
+
+.numberCurrent {
+  @apply bg-background text-foreground;
+}
+
+.numberUpcoming {
+  @apply border;
+}
+
+// The › between pills.
+.separator {
+  @apply size-3.5 text-muted-foreground;
+}

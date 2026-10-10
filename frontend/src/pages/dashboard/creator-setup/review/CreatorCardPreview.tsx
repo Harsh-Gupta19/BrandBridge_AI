@@ -23,15 +23,19 @@ import { toIsoDate } from "@/features/creators/setup/availability";
 import { trans } from "@/i18n";
 import { ContentAnalysisStatus, type CreatorProfile } from "@/services/Creators/types";
 import { formatCurrency } from "@/utils/formatCurrency";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ShareBar } from "../ShareBar";
 
+import styles from "./CreatorCardPreview.module.scss";
+
 function StatTile({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="grid content-start gap-0.5 rounded-lg border p-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="font-heading text-xl font-bold">{value}</span>
-      <span className="text-xs text-muted-foreground">{detail}</span>
+    <div className={styles.stat}>
+      <span className={common.hint}>{label}</span>
+      <span className={styles.statValue}>{value}</span>
+      <span className={common.hint}>{detail}</span>
     </div>
   );
 }
@@ -57,22 +61,22 @@ export function CreatorCardPreview({ profile }: { profile: CreatorProfile }) {
   const prefs = profile.preferences;
 
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
-      <CardContent className="grid gap-5">
-        <div className="flex flex-wrap items-start gap-4">
-          <Avatar className="size-14">
+    <Card className={common.cardRoomy}>
+      <CardContent className={styles.body}>
+        <div className={styles.identity}>
+          <Avatar className={styles.avatar}>
             {profile.profile_image_url ? (
               <AvatarImage src={profile.profile_image_url} alt="" />
             ) : null}
-            <AvatarFallback className="bg-success text-lg font-semibold text-success-foreground">
+            <AvatarFallback className={styles.avatarFallback}>
               {initials(profile.display_name)}
             </AvatarFallback>
           </Avatar>
-          <div className="grid min-w-0 flex-1 gap-1">
-            <p className="flex flex-wrap items-center gap-2">
-              <span className="font-heading text-lg font-bold">{profile.display_name}</span>
+          <div className={styles.identityText}>
+            <p className={common.rowWrap}>
+              <span className={styles.name}>{profile.display_name}</span>
               {verified ? (
-                <Badge className="bg-success/15 text-success">
+                <Badge className={common.badgeSuccess}>
                   <BadgeCheck aria-hidden />
                   {trans("creatorSetup.review.verified")}
                 </Badge>
@@ -88,46 +92,46 @@ export function CreatorCardPreview({ profile }: { profile: CreatorProfile }) {
                 </Badge>
               )}
               {accounts.map((account) => (
-                <Badge key={account.id} variant="outline" className="font-normal">
+                <Badge key={account.id} variant="outline" className={styles.accountBadge}>
                   <PlatformIcon platform={account.platform} size="sm" />
                   {platformName(account.platform)}
                 </Badge>
               ))}
             </p>
             {profile.headline ? (
-              <p className="text-sm text-muted-foreground">{profile.headline}</p>
+              <p className={common.mutedText}>{profile.headline}</p>
             ) : null}
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <p className={styles.facts}>
               {profile.city ? (
-                <span className="flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden />
+                <span className={styles.fact}>
+                  <MapPin className={common.iconSmall} aria-hidden />
                   {profile.city}
                 </span>
               ) : null}
               {profile.languages.length ? (
-                <span className="flex items-center gap-1">
-                  <Languages className="size-3.5" aria-hidden />
+                <span className={styles.fact}>
+                  <Languages className={common.iconSmall} aria-hidden />
                   {profile.languages.map((code) => code.toUpperCase()).join(" · ")}
                 </span>
               ) : null}
               {prefs.collaboration_types.length ? (
-                <span className="flex items-center gap-1">
-                  <Handshake className="size-3.5" aria-hidden />
+                <span className={styles.fact}>
+                  <Handshake className={common.iconSmall} aria-hidden />
                   {prefs.collaboration_types.map(collaborationLabel).join(" · ")}
                 </span>
               ) : null}
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className={styles.categories}>
             {profile.categories.map((category) => (
-              <Badge key={category} className="bg-primary/10 text-primary">
+              <Badge key={category} className={styles.category}>
                 {categoryLabel(category)}
               </Badge>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className={styles.stats}>
           {accounts.map((account) => (
             <StatTile
               key={account.id}
@@ -168,9 +172,9 @@ export function CreatorCardPreview({ profile }: { profile: CreatorProfile }) {
 
         <Separator />
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="grid content-start gap-3">
-            <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+        <div className={styles.columns}>
+          <div className={styles.makes}>
+            <p className={common.eyebrow}>
               {trans("creatorSetup.review.makesTitle")}
             </p>
             {topics.length ? (
@@ -178,56 +182,56 @@ export function CreatorCardPreview({ profile }: { profile: CreatorProfile }) {
                 <ShareBar key={topic.label} label={topic.label} share={topic.share} />
               ))
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className={common.hint}>
                 {trans("creatorSetup.review.topicsEmpty")}
               </p>
             )}
             {prefs.values_statement ? (
-              <div className="grid gap-2 pt-2">
-                <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+              <div className={styles.words}>
+                <p className={common.eyebrow}>
                   {trans("creatorSetup.review.wordsTitle")}
                 </p>
-                <blockquote className="rounded-r-lg border-l-4 border-success bg-success/10 px-4 py-3 text-sm">
+                <blockquote className={common.valuesQuote}>
                   “{prefs.values_statement}”
                 </blockquote>
               </div>
             ) : null}
           </div>
 
-          <div className="grid content-start gap-2">
-            <p className="flex items-baseline justify-between text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className={styles.rates}>
+            <p className={mergeClassProp(common.eyebrow, styles.ratesHeading)}>
               {trans("creatorSetup.review.ratesTitle")}
               {cheapest != null ? (
-                <span className="text-sm tracking-normal text-foreground normal-case">
+                <span className={styles.fromPrice}>
                   {trans("creatorSetup.review.from", { amount: formatCurrency(cheapest) })}
                 </span>
               ) : null}
             </p>
             {offered.length ? (
-              <ul className="grid divide-y text-sm">
+              <ul className={styles.rateList}>
                 {offered.map((item) => (
-                  <li key={rateKey(item)} className="flex items-center gap-2 py-1.5">
+                  <li key={rateKey(item)} className={styles.rate}>
                     {item.platform ? <PlatformIcon platform={item.platform} size="sm" /> : null}
-                    <span className="flex-1">{rateLabel(item)}</span>
-                    <span className="font-medium tabular-nums">
+                    <span className={common.grow}>{rateLabel(item)}</span>
+                    <span className={styles.ratePrice}>
                       {formatCurrency(item.rate_amount ?? 0)}
                     </span>
                   </li>
                 ))}
                 {bundles.map((bundle) => (
-                  <li key={bundle.id} className="flex items-center gap-2 py-1.5">
-                    <Badge className="bg-success/15 text-success">
+                  <li key={bundle.id} className={styles.rate}>
+                    <Badge className={common.badgeSuccess}>
                       {trans("creatorSetup.review.bundle")}
                     </Badge>
-                    <span className="flex-1">{bundle.name}</span>
-                    <span className="font-medium tabular-nums">
+                    <span className={common.grow}>{bundle.name}</span>
+                    <span className={styles.ratePrice}>
                       {formatCurrency(bundle.price_inr)}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-xs text-muted-foreground">
+              <p className={common.hint}>
                 {trans("creatorSetup.review.ratesEmpty")}
               </p>
             )}

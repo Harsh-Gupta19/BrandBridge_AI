@@ -1,0 +1,69 @@
+// A platform logo, plain or on a tinted tile. Brand colours are theme tokens (styles.css).
+
+.mark {
+  @apply shrink-0;
+}
+
+.tile {
+  @apply flex shrink-0 items-center justify-center;
+}
+
+// ---- Sizes ------------------------------------------------------------------------------
+
+.iconSmall {
+  @apply size-3.5;
+}
+
+.iconMedium {
+  @apply size-4;
+}
+
+.iconLarge {
+  @apply size-5;
+}
+
+.tileSmall {
+  @apply size-6 rounded-md;
+}
+
+.tileMedium {
+  @apply size-8 rounded-lg;
+}
+
+.tileLarge {
+  @apply size-10 rounded-lg;
+}
+
+// ---- Brand colours ----------------------------------------------------------------------
+
+.instagram {
+  @apply text-instagram;
+}
+
+.instagramTile {
+  @apply bg-instagram/10;
+}
+
+.youtube {
+  @apply text-youtube;
+}
+
+.youtubeTile {
+  @apply bg-youtube/10;
+}
+
+.bluesky {
+  @apply text-bluesky;
+}
+
+.blueskyTile {
+  @apply bg-bluesky/10;
+}
+
+.facebook {
+  @apply text-facebook;
+}
+
+.facebookTile {
+  @apply bg-facebook/10;
+}

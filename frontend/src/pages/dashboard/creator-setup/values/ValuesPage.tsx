@@ -18,9 +18,10 @@ import {
 import { initials } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { CreatorSetupStep } from "@/services/Creators/types";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
 import { RailCard, RailVisibility } from "../RailCard";
@@ -77,7 +78,7 @@ export function ValuesPage() {
   );
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           <>
@@ -103,15 +104,15 @@ export function ValuesPage() {
           </>
         }
       >
-        <form ref={formRef} id="values-form" onSubmit={submit} noValidate className="grid gap-6">
-          <Card className="[--card-spacing:--spacing(6)]">
+        <form ref={formRef} id="values-form" onSubmit={submit} noValidate className={common.stackLarge}>
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Ban className="size-4 text-muted-foreground" aria-hidden />
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Ban className={common.iconMuted} aria-hidden />
                 {trans("creatorSetup.values.excludedTitle")}
               </CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-3">
+            <CardContent className={common.stack}>
               <Controller
                 control={control}
                 name="excluded_categories"
@@ -129,8 +130,8 @@ export function ValuesPage() {
                 )}
               />
               {suggestions.length ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted-foreground">
+                <div className={common.rowWrap}>
+                  <span className={common.hint}>
                     {trans("creatorSetup.values.suggestionsLabel")}
                   </span>
                   {suggestions.map((suggestion) => (
@@ -139,7 +140,7 @@ export function ValuesPage() {
                       type="button"
                       variant="outline"
                       size="xs"
-                      className="rounded-full border-dashed"
+                      className={styles.suggestion}
                       onClick={() =>
                         setValue("excluded_categories", [...excluded, suggestion.value], {
                           shouldDirty: true,
@@ -157,18 +158,18 @@ export function ValuesPage() {
               ) : null}
               <p
                 id="excluded-hint"
-                className="flex items-center gap-2 text-xs text-muted-foreground"
+                className={styles.privacyNote}
               >
-                <EyeOff className="size-3.5" aria-hidden />
+                <EyeOff className={common.iconSmall} aria-hidden />
                 {trans("creatorSetup.values.excludedHint")}
               </p>
             </CardContent>
           </Card>
 
-          <Card className="[--card-spacing:--spacing(6)]">
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Quote className="size-4 text-muted-foreground" aria-hidden />
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Quote className={common.iconMuted} aria-hidden />
                 {trans("creatorSetup.values.standTitle")}
               </CardTitle>
             </CardHeader>
@@ -180,7 +181,7 @@ export function ValuesPage() {
                   <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldLabel htmlFor="values_statement">
                       {trans("creatorSetup.values.standLabel")}
-                      <span className="font-normal text-muted-foreground">
+                      <span className={styles.optional}>
                         {trans("creatorSetup.values.optional")}
                       </span>
                     </FieldLabel>
@@ -195,17 +196,15 @@ export function ValuesPage() {
                       aria-invalid={fieldState.invalid || undefined}
                       aria-describedby="values_statement-hint values_statement-error values_statement-count"
                     />
-                    <div className="flex items-start justify-between gap-4">
+                    <div className={styles.statementFooter}>
                       <FieldDescription id="values_statement-hint">
                         {trans("creatorSetup.values.standHint")}
                       </FieldDescription>
                       <span
                         id="values_statement-count"
-                        className={cn(
-                          "shrink-0 text-xs tabular-nums",
-                          field.value.length > VALUES_STATEMENT_MAX
-                            ? "text-destructive"
-                            : "text-muted-foreground",
+                        className={mergeClassProp(
+                          styles.counter,
+                          field.value.length > VALUES_STATEMENT_MAX && styles.counterOver,
                         )}
                       >
                         {trans("creatorSetup.basics.counter", {
@@ -221,36 +220,36 @@ export function ValuesPage() {
             </CardContent>
           </Card>
 
-          <Card className="[--card-spacing:--spacing(6)]">
+          <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <IdCard className="size-4 text-muted-foreground" aria-hidden />
+              <CardTitle className={common.cardTitleWithIcon}>
+                <IdCard className={common.iconMuted} aria-hidden />
                 {trans("creatorSetup.values.previewTitle")}
               </CardTitle>
               <CardDescription>{trans("creatorSetup.values.previewDescription")}</CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
-              <div className="grid gap-3 rounded-lg border p-4" aria-live="polite">
-                <div className="flex items-center gap-3">
+            <CardContent className={common.stack}>
+              <div className={styles.preview} aria-live="polite">
+                <div className={styles.previewIdentity}>
                   <Avatar size="lg">
                     {profile.profile_image_url ? (
                       <AvatarImage src={profile.profile_image_url} alt="" />
                     ) : null}
-                    <AvatarFallback className="bg-success font-semibold text-success-foreground">
+                    <AvatarFallback className={styles.previewAvatar}>
                       {initials(profile.display_name)}
                     </AvatarFallback>
                   </Avatar>
-                  <p className="text-sm">
-                    <span className="font-semibold">{profile.display_name}</span>
+                  <p className={styles.previewName}>
+                    <span className={styles.previewDisplayName}>{profile.display_name}</span>
                     {profile.headline ? (
-                      <span className="text-muted-foreground"> · {profile.headline}</span>
+                      <span className={styles.previewHeadline}> · {profile.headline}</span>
                     ) : null}
                   </p>
                 </div>
                 <blockquote
-                  className={cn(
-                    "rounded-r-lg border-l-4 border-success bg-success/10 px-4 py-3 text-sm",
-                    !statement.trim() && "text-muted-foreground italic",
+                  className={mergeClassProp(
+                    common.valuesQuote,
+                    !statement.trim() && styles.quoteEmpty,
                   )}
                 >
                   {statement.trim()
@@ -258,8 +257,8 @@ export function ValuesPage() {
                     : trans("creatorSetup.values.previewEmpty")}
                 </blockquote>
               </div>
-              <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                <EyeOff className="size-3.5" aria-hidden />
+              <p className={styles.privacyNote}>
+                <EyeOff className={common.iconSmall} aria-hidden />
                 {trans("creatorSetup.values.previewNote")}
               </p>
             </CardContent>

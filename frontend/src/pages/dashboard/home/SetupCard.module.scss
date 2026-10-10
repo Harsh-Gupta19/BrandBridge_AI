@@ -1,0 +1,151 @@
+// A role's setup card on the A03 hub (creator and brand): avatar, title and status badge, the
+// completeness figure and bar, the four-step checklist, and the button to continue.
+
+.card {
+  @apply [--card-spacing:--spacing(6)];
+}
+
+// Avatar spanning two lines, then title over subline, then the status badge.
+.header {
+  @apply grid-cols-[auto_1fr_auto] items-center gap-x-3;
+}
+
+.avatar {
+  @apply row-span-2;
+}
+
+.creatorAvatar {
+  @apply bg-success font-semibold text-success-foreground;
+}
+
+// The brand avatar is a rounded square with a building icon.
+.brandAvatar {
+  @apply rounded-lg after:rounded-lg;
+}
+
+.brandAvatarFallback {
+  @apply rounded-lg bg-primary text-primary-foreground;
+}
+
+.title {
+  @apply font-heading text-lg font-semibold;
+}
+
+.statusBadge {
+  @apply row-span-2 self-start;
+}
+
+.subline {
+  @apply text-sm text-muted-foreground;
+}
+
+.body {
+  @apply grid flex-1 content-start gap-4;
+}
+
+// "50% complete · publishing needs 60%" and the bar under it.
+.progress {
+  @apply grid gap-2;
+}
+
+.percentLine {
+  @apply flex items-baseline gap-2;
+}
+
+.percent {
+  @apply font-heading text-3xl font-bold;
+}
+
+.percentHint {
+  @apply text-sm text-muted-foreground;
+}
+
+// ---- Checklist --------------------------------------------------------------------------
+
+.checklist {
+  @apply grid gap-1;
+}
+
+// One step: status icon, label, "Next" badge and the section name.
+.step {
+  @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm;
+}
+
+// A step that links to its screen.
+.stepLink {
+  @apply transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+// The step to do next: highlighted row, emphasised text.
+.stepNext {
+  @apply bg-accent hover:bg-accent;
+}
+
+.stepNextText {
+  @apply font-medium;
+}
+
+.stepLabel {
+  @apply flex-1;
+}
+
+.stepLabelDone {
+  @apply text-muted-foreground line-through;
+}
+
+.stepSection {
+  @apply hidden text-xs text-muted-foreground sm:inline;
+}
+
+.nextIcon {
+  @apply size-4 text-primary;
+}
+
+// "Takes about 10 minutes" shown before the creator starts.
+.timeHint {
+  @apply flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground;
+}
+
+// ---- Footer -----------------------------------------------------------------------------
+
+.footer {
+  @apply justify-between gap-3;
+}
+
+.continueButton {
+  @apply bg-success text-success-foreground hover:bg-success/90;
+}
+
+// ---- Loading skeleton -------------------------------------------------------------------
+
+.skeletonHeader {
+  @apply grid-cols-[auto_1fr] items-center gap-x-3;
+}
+
+.skeletonAvatar {
+  @apply row-span-2 size-10 rounded-full;
+}
+
+.skeletonTitle {
+  @apply h-5 w-48;
+}
+
+.skeletonSubline {
+  @apply h-4 w-64;
+}
+
+.skeletonBody {
+  @apply grid gap-4;
+}
+
+.skeletonPercent {
+  @apply h-9 w-40;
+}
+
+.skeletonBar {
+  @apply h-1.5 w-full;
+}
+
+.skeletonStep {
+  @apply h-9 w-full;
+}

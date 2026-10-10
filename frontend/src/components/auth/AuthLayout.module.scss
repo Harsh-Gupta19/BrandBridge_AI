@@ -1,0 +1,19 @@
+// Split screen for sign-in, sign-up and password reset: the form on the left, the brand panel
+// on the right (large screens).
+.root {
+  @apply grid min-h-svh bg-background lg:grid-cols-2;
+}
+
+.formColumn {
+  @apply flex min-w-0 flex-col px-5 py-6 sm:px-10 lg:px-20 lg:py-8;
+}
+
+// Logo on the left, theme switch on the right.
+.topBar {
+  @apply flex items-center justify-between gap-4;
+}
+
+// The form, centred in the remaining height.
+.main {
+  @apply flex flex-1 flex-col items-center justify-center gap-6 py-8;
+}

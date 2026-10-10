@@ -20,14 +20,17 @@ import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { creatorService } from "@/services/Creators/creatorService";
 import type { ContentItem } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+
+import styles from "./RecentPostsCard.module.scss";
 
 const POSTS_SHOWN = 6;
 
 function Count({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
   return (
-    <span className="inline-flex items-center gap-1 tabular-nums" title={label}>
-      <Icon className="size-3.5" aria-hidden />
-      <span className="sr-only">{label}: </span>
+    <span className={styles.count} title={label}>
+      <Icon className={common.iconSmall} aria-hidden />
+      <span className={common.srOnly}>{label}: </span>
       {formatCompact(value)}
     </span>
   );
@@ -54,14 +57,14 @@ function PostRow({ item }: { item: ContentItem }) {
           <PlatformIcon platform={item.platform} />
         </ItemMedia>
       ) : null}
-      <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-1 w-full">
+      <ItemContent className={styles.postText}>
+        <ItemTitle className={styles.caption}>
           {item.caption?.split("\n")[0] || trans("creatorSetup.firstSync.posts.noCaption")}
         </ItemTitle>
-        <ItemDescription className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <ItemDescription className={styles.postMeta}>
           <span>{formatDate(item.published_at)}</span>
           {item.media_type ? (
-            <Badge variant="outline" className="font-normal">
+            <Badge variant="outline" className={styles.mediaType}>
               {trans(`creatorSetup.firstSync.posts.mediaTypes.${item.media_type}`)}
             </Badge>
           ) : null}
@@ -76,10 +79,10 @@ function PostRow({ item }: { item: ContentItem }) {
             href={item.url}
             target="_blank"
             rel="noreferrer"
-            className="text-muted-foreground hover:text-foreground"
+            className={styles.openLink}
             aria-label={trans("creatorSetup.firstSync.posts.open")}
           >
-            <ExternalLink className="size-4" aria-hidden />
+            <ExternalLink className={common.icon} aria-hidden />
           </a>
         </ItemActions>
       ) : null}
@@ -95,9 +98,9 @@ export function RecentPostsCard({ creatorId }: { creatorId: string }) {
   );
 
   return (
-    <Card className="[--card-spacing:--spacing(6)]">
+    <Card className={common.cardRoomy}>
       <CardHeader>
-        <CardTitle className="text-lg">{trans("creatorSetup.firstSync.posts.title")}</CardTitle>
+        <CardTitle className={common.cardTitle}>{trans("creatorSetup.firstSync.posts.title")}</CardTitle>
         <CardDescription>
           {posts.data
             ? trans("creatorSetup.firstSync.posts.description", { total: posts.data.total })
@@ -108,19 +111,19 @@ export function RecentPostsCard({ creatorId }: { creatorId: string }) {
         {posts.error ? (
           <ErrorScreen error={posts.error} onRetry={() => posts.execute()} />
         ) : !posts.data ? (
-          <div className="grid gap-2">
+          <div className={common.stackSmall}>
             {Array.from({ length: 3 }, (_, index) => (
-              <Skeleton key={index} className="h-14 w-full" />
+              <Skeleton key={index} className={styles.skeletonRow} />
             ))}
           </div>
         ) : posts.data.items.length ? (
-          <ItemGroup className="gap-2">
+          <ItemGroup>
             {posts.data.items.map((item) => (
               <PostRow key={item.id} item={item} />
             ))}
           </ItemGroup>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className={common.mutedText}>
             {trans("creatorSetup.firstSync.posts.empty")}
           </p>
         )}

@@ -1,0 +1,13 @@
+// Bottom of every setup screen: an API error if the save failed, then Back on the left and
+// "Save and continue" (plus any extra action) on the right.
+.root {
+  @apply grid gap-4 border-t pt-6;
+}
+
+.actions {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.forwardActions {
+  @apply flex flex-wrap items-center gap-3;
+}

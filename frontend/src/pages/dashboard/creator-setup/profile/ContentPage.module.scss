@@ -1,4 +1,145 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B04/B05 · What you create: what we found in the creator's posts, the suggestion to use it,
+// then categories and formats (including the creator's own formats).
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+.cardBody {
+  @apply grid gap-5;
+}
+
+// ---- "What we found" ---------------------------------------------------------------------
+
+.readingBadge {
+  @apply bg-primary/10 text-primary;
+}
+
+// "Read 12 / 30 posts · about 20 s left" over a bar, while the posts are being read.
+.readProgress {
+  @apply grid gap-1.5;
+}
+
+.readProgressLabels {
+  @apply flex items-center justify-between text-xs;
+}
+
+.readProgressCount {
+  @apply font-medium;
+}
+
+.readProgressTime {
+  @apply text-muted-foreground;
+}
+
+.readProgressBar {
+  @apply h-2;
+}
+
+// Topics and languages side by side.
+.findings {
+  @apply grid gap-6 md:grid-cols-2;
+}
+
+.finding {
+  @apply grid content-start gap-2.5;
+}
+
+.skeletonShare {
+  @apply h-3 w-full;
+}
+
+.warningIcon {
+  @apply text-warning;
+}
+
+// ---- Suggestion -------------------------------------------------------------------------
+
+// "Your posts are mostly about … Use these?" with the buttons on the right.
+.suggestion {
+  @apply border-primary/30 bg-accent;
+}
+
+.suggestionIcon {
+  @apply text-primary;
+}
+
+// Leaves room for the two buttons that sit over the right edge.
+.suggestionText {
+  @apply pr-32 text-foreground;
+}
+
+.suggestionActions {
+  @apply flex gap-1;
+}
+
+.suggestionUsed {
+  @apply flex items-center gap-2 text-sm text-success;
+}
+
+// ---- Categories -------------------------------------------------------------------------
+
+.suggestedBadge {
+  @apply border-primary/30 text-primary;
+}
+
+.categories {
+  @apply flex-wrap;
+}
+
+// A category pill: dark when chosen.
+.category {
+  @apply rounded-full px-3;
+  @apply aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background;
+  @apply data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background;
+}
+
+// "You barely post about": categories with their share of posts.
+.littleTitle {
+  @apply text-sm font-medium;
+}
+
+.littleList {
+  @apply flex flex-wrap gap-2;
+}
+
+.littleCategory {
+  @apply h-7 px-3 font-normal text-muted-foreground;
+}
+
+.skeletonChip {
+  @apply h-7 w-20 rounded-full;
+}
+
+// ---- Formats ----------------------------------------------------------------------------
+
+// One tile per format; four across on wide screens.
+.formats {
+  @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4;
+}
+
+// A format of a platform that isn't connected.
+.formatUnavailable {
+  @apply opacity-60;
+}
+
+// FieldDescription sets leading-normal; keep the small size's own line height.
+.formatHint {
+  @apply text-xs leading-4;
+}
+
+// "Seen in 12 of 30 posts" (green), or "Not in your recent posts".
+.formatSeen {
+  @apply text-xs text-muted-foreground;
+}
+
+.formatSeenInPosts {
+  @apply text-success;
+}
+
+.skeletonSeen {
+  @apply h-2 w-24;
+}
+
+.priceNote {
+  @apply flex items-center gap-2 text-xs text-muted-foreground;
 }

@@ -1,0 +1,48 @@
+// The pieces every auth form shares (sign in, sign up, reset password). Import as `authForm`;
+// each page keeps only what is unique to it in its own module.
+
+// The form card.
+.card {
+  @apply w-full max-w-sm gap-7 rounded-2xl shadow-sm [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(7)];
+}
+
+.header {
+  @apply gap-2;
+}
+
+// Takes the card's line height rather than CardTitle's leading-snug.
+.title {
+  @apply text-[1.625rem] leading-[inherit] font-bold tracking-tight;
+}
+
+.subtitle {
+  @apply text-[15px];
+}
+
+// The stack of fields inside the form.
+.fields {
+  @apply gap-6;
+}
+
+// One field: label, input, hint and error.
+.field {
+  @apply gap-2;
+}
+
+.label {
+  @apply font-semibold;
+}
+
+// The API error shown above the submit button.
+.formError {
+  @apply border-destructive/30 bg-destructive/5;
+}
+
+.submit {
+  @apply h-11 w-full text-base font-bold;
+}
+
+// "New to BrandBridge? Create an account" under the card.
+.switchLine {
+  @apply text-[15px] text-muted-foreground;
+}

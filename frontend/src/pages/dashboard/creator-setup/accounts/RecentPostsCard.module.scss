@@ -1,0 +1,31 @@
+// B02 · The newest posts read from the platforms, with their engagement counts.
+
+.postText {
+  @apply min-w-0;
+}
+
+// The first line of the caption, cut to one line.
+.caption {
+  @apply line-clamp-1 w-full;
+}
+
+// Date, type and the views / likes / comments / shares counts.
+.postMeta {
+  @apply flex flex-wrap items-center gap-x-3 gap-y-1;
+}
+
+.mediaType {
+  @apply font-normal;
+}
+
+.count {
+  @apply inline-flex items-center gap-1 tabular-nums;
+}
+
+.openLink {
+  @apply text-muted-foreground hover:text-foreground;
+}
+
+.skeletonRow {
+  @apply h-14 w-full;
+}

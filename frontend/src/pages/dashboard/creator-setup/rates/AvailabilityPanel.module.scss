@@ -1,0 +1,148 @@
+// "When you're open to work": a summary row that expands (animated) into one calendar where the
+// creator marks ranges as available or not available. Switched off during a break.
+
+// The calendar opens below the summary, flush with the card's edges.
+.root {
+  @apply gap-0 py-0;
+}
+
+// ---- Summary row ------------------------------------------------------------------------
+
+.summary {
+  @apply flex flex-wrap items-center gap-3 p-5;
+}
+
+.summaryIcon {
+  @apply flex size-10 items-center justify-center rounded-lg bg-muted;
+}
+
+.calendarIcon {
+  @apply size-5 text-muted-foreground;
+}
+
+.title {
+  @apply font-heading font-semibold;
+}
+
+// Open now / Not available today / On a break, then what is marked.
+.status {
+  @apply flex flex-wrap items-center gap-2 text-sm text-muted-foreground;
+}
+
+.chevron {
+  @apply transition-transform duration-200;
+}
+
+.chevronOpen {
+  @apply rotate-180;
+}
+
+// ---- Calendar panel ---------------------------------------------------------------------
+
+// Slides open and closed. The keyframes are global (shadcn), so each animation is written
+// inside :global to keep its name.
+.calendarPanel {
+  @apply overflow-hidden;
+
+  &[data-state="closed"] :global {
+    @apply animate-collapsible-up;
+  }
+
+  &[data-state="open"] :global {
+    @apply animate-collapsible-down;
+  }
+}
+
+.calendarBody {
+  @apply grid gap-4 border-t py-5;
+}
+
+// Available / Not available switch and the instructions.
+.toolbar {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+.mode {
+  @apply px-3;
+}
+
+.modeAvailable {
+  @apply data-[state=on]:bg-success/15 data-[state=on]:text-success;
+}
+
+.modeUnavailable {
+  @apply data-[state=on]:bg-destructive/10 data-[state=on]:text-destructive;
+}
+
+// Two months, side by side on wide screens.
+.calendar {
+  @apply w-full rounded-lg border p-3 [--cell-size:--spacing(9)];
+}
+
+.calendarMonths {
+  @apply flex flex-col gap-6 md:flex-row md:justify-around;
+}
+
+// Day states (react-day-picker modifiers).
+.dayAvailable {
+  @apply bg-success/15 font-medium text-success;
+}
+
+.dayUnavailable {
+  @apply bg-destructive/10 text-destructive line-through;
+}
+
+// The first day of a range being picked.
+.dayPicking {
+  @apply ring-2 ring-primary ring-inset;
+}
+
+// ---- Legend -----------------------------------------------------------------------------
+
+.legend {
+  @apply flex flex-wrap gap-4 text-xs text-muted-foreground;
+}
+
+.legendItem {
+  @apply flex items-center gap-1.5;
+}
+
+.swatch {
+  @apply size-3 rounded-sm;
+}
+
+.swatchAvailable {
+  @apply bg-success/30;
+}
+
+.swatchUnavailable {
+  @apply bg-destructive/20;
+}
+
+.swatchToday {
+  @apply bg-muted ring-1 ring-border;
+}
+
+.swatchPicking {
+  @apply ring-2 ring-primary;
+}
+
+// ---- Marked ranges ----------------------------------------------------------------------
+
+.rangesTitle {
+  @apply text-sm font-medium;
+}
+
+.ranges {
+  @apply flex flex-wrap gap-2;
+}
+
+// "· 7 days" inside a range chip.
+.rangeDays {
+  @apply text-xs opacity-70;
+}
+
+// The × of a range chip, on its tinted background.
+.rangeRemove {
+  @apply flex size-5 items-center justify-center rounded-full hover:bg-background/60 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none;
+}

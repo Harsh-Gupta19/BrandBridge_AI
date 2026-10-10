@@ -1,0 +1,62 @@
+// Add or edit a bundle: formats with quantities, the itemised total and one bundle price.
+
+.dialog {
+  @apply sm:max-w-lg;
+}
+
+.form {
+  @apply grid gap-5;
+}
+
+// ---- What's in it -----------------------------------------------------------------------
+
+// A scrolling list of the offered formats.
+.items {
+  @apply grid max-h-64 divide-y overflow-y-auto rounded-lg border;
+}
+
+.item {
+  @apply flex items-center gap-3 px-3 py-2.5;
+}
+
+// A format with at least one in the bundle.
+.itemChosen {
+  @apply bg-muted/40;
+}
+
+.itemName {
+  @apply text-sm font-medium;
+}
+
+// − 2 + buttons.
+.stepper {
+  @apply flex items-center gap-1;
+}
+
+.quantity {
+  @apply w-6 text-center text-sm font-semibold tabular-nums;
+}
+
+// ---- Price ------------------------------------------------------------------------------
+
+// Itemised total beside the bundle price.
+.totals {
+  @apply grid gap-4 sm:grid-cols-2;
+}
+
+.itemisedTotal {
+  @apply grid content-start gap-1;
+}
+
+.itemisedAmount {
+  @apply font-heading text-2xl font-bold tabular-nums;
+}
+
+// "Brands save 12%…" in green, or the hint to price below the total.
+.savingNote {
+  @apply text-xs text-muted-foreground;
+}
+
+.savingNoteGood {
+  @apply text-success;
+}

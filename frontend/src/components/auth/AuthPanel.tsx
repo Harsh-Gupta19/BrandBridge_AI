@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./AuthPanel.module.scss";
 
 const ROTATE_EVERY_MS = 8000;
 
@@ -16,42 +18,42 @@ interface ScoreBarProps {
 
 const ScoreBar = ({ label, value, tone }: ScoreBarProps) => {
   return (
-    <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-4 text-sm">
-      <span className="text-panel-muted-foreground">{label}</span>
-      <span className="h-1.5 overflow-hidden rounded-full bg-panel-foreground/15">
+    <div className={styles.scoreRow}>
+      <span className={styles.scoreLabel}>{label}</span>
+      <span className={styles.scoreTrack}>
         <span
-          className={cn(
-            "block h-full rounded-full",
-            tone === "brand" ? "bg-primary" : "bg-success",
+          className={mergeClassProp(
+            styles.scoreFill,
+            tone === "brand" ? styles.toneBrand : styles.toneCreator,
           )}
           style={{ width: `${value * 100}%` }}
         />
       </span>
-      <span className="font-semibold text-panel-foreground tabular-nums">{value.toFixed(2)}</span>
+      <span className={styles.scoreValue}>{value.toFixed(2)}</span>
     </div>
   );
 };
 
 const SampleMatchCard = () => {
   return (
-    <div className="rounded-2xl border border-panel-foreground/10 bg-panel-foreground/5 p-5 backdrop-blur-sm">
-      <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary font-bold text-primary-foreground">
+    <div className={styles.glassCard}>
+      <div className={styles.matchHeader}>
+        <span className={styles.matchAvatar}>
           {trans("auth.panel.sampleMatch.initials")}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-panel-foreground">
+        <div className={styles.matchText}>
+          <p className={styles.matchName}>
             {trans("auth.panel.sampleMatch.name")}
           </p>
-          <p className="text-sm text-panel-muted-foreground">
+          <p className={styles.matchMeta}>
             {trans("auth.panel.sampleMatch.meta")}
           </p>
         </div>
-        <span className="rounded-md bg-primary/20 px-2 py-0.5 text-sm font-bold text-primary tabular-nums">
+        <span className={styles.matchScore}>
           {sampleScores.overall.toFixed(2)}
         </span>
       </div>
-      <div className="mt-6 grid gap-3">
+      <div className={styles.scoreList}>
         <ScoreBar
           label={trans("auth.panel.sampleMatch.forBrand")}
           value={sampleScores.forBrand}
@@ -63,7 +65,7 @@ const SampleMatchCard = () => {
           tone="creator"
         />
       </div>
-      <p className="mt-5 border-t border-panel-foreground/10 pt-4 text-xs text-panel-muted-foreground">
+      <p className={styles.matchNote}>
         {trans("auth.panel.sampleMatch.note")}
       </p>
     </div>
@@ -79,17 +81,17 @@ interface DirectionCardProps {
 
 const DirectionCard = ({ eyebrow, flow, question, tone }: DirectionCardProps) => {
   return (
-    <div className="rounded-2xl border border-panel-foreground/10 bg-panel-foreground/5 p-5 backdrop-blur-sm">
+    <div className={styles.glassCard}>
       <p
-        className={cn(
-          "text-xs font-bold tracking-[0.2em] uppercase",
-          tone === "brand" ? "text-primary" : "text-success",
+        className={mergeClassProp(
+          styles.directionEyebrow,
+          tone === "brand" ? styles.toneBrandText : styles.toneCreatorText,
         )}
       >
         {eyebrow}
       </p>
-      <p className="mt-2 font-semibold text-panel-foreground">{flow}</p>
-      <p className="mt-1 text-sm text-panel-muted-foreground">{question}</p>
+      <p className={styles.directionFlow}>{flow}</p>
+      <p className={styles.directionQuestion}>{question}</p>
     </div>
   );
 };
@@ -108,7 +110,7 @@ const slides = [
     title: () => trans("auth.panel.twoDirections.title"),
     body: () => trans("auth.panel.twoDirections.body"),
     visual: () => (
-      <div className="grid gap-3">
+      <div className={styles.directionList}>
         <DirectionCard
           tone="brand"
           eyebrow={trans("auth.panel.twoDirections.brandEyebrow")}
@@ -165,26 +167,26 @@ export const AuthPanel = () => {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative hidden overflow-hidden bg-panel bg-[url(/images/auth/panel-bg.jpg)] bg-cover bg-center text-panel-foreground lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:px-16 xl:px-20"
+      className={styles.root}
     >
       <div
         key={slide.id}
         aria-roledescription="slide"
-        className="max-w-md animate-in duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none"
+        className={styles.slide}
       >
-        <p className="text-xs font-bold tracking-[0.2em] text-primary uppercase">
+        <p className={styles.slideEyebrow}>
           {slide.eyebrow()}
         </p>
-        <h2 className="mt-4 font-heading text-4xl leading-[1.1] font-extrabold tracking-tight text-balance">
+        <h2 className={styles.slideTitle}>
           {slide.title()}
         </h2>
-        <p className="mt-5 text-[15px] leading-relaxed text-panel-muted-foreground">
+        <p className={styles.slideBody}>
           {slide.body()}
         </p>
-        {visual ? <div className="mt-10">{visual}</div> : null}
+        {visual ? <div className={styles.slideVisual}>{visual}</div> : null}
       </div>
 
-      <div className="absolute bottom-10 flex gap-2">
+      <div className={styles.dots}>
         {slides.map((item, i) => (
           <button
             key={item.id}
@@ -192,12 +194,7 @@ export const AuthPanel = () => {
             aria-label={trans("auth.panel.goToSlide", { number: i + 1, total: slides.length })}
             aria-current={i === index}
             onClick={() => setIndex(i)}
-            className={cn(
-              "h-1.5 rounded-full transition-all focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              i === index
-                ? "w-8 bg-primary"
-                : "w-4 bg-panel-foreground/25 hover:bg-panel-foreground/40",
-            )}
+            className={mergeClassProp(styles.dot, i === index && styles.dotActive)}
           />
         ))}
       </div>

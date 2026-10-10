@@ -10,8 +10,11 @@ import {
   sectionStatus,
 } from "@/features/creators/setup/setupFlow";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { type CreatorProfile, CreatorSetupSection, SectionStatus } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import styles from "./SetupStepper.module.scss";
 
 type SetupStepperProps = {
   profile: CreatorProfile | null;
@@ -24,9 +27,9 @@ export function SetupStepper({ profile, currentSection }: SetupStepperProps) {
   return (
     <nav
       aria-label={trans("creatorSetup.stepperLabel")}
-      className="rounded-xl bg-card ring-1 ring-foreground/10"
+      className={styles.root}
     >
-      <ol className="flex items-center gap-2 px-4 py-3">
+      <ol className={styles.steps}>
         {SETUP_SECTIONS.map(({ section, number, titleKey, timeKey }, index) => {
           const isCurrent = section === currentSection;
           const isDone = !isCurrent && sectionStatus(profile, section) === SectionStatus.Done;
@@ -36,25 +39,23 @@ export function SetupStepper({ profile, currentSection }: SetupStepperProps) {
           const content = (
             <>
               <span
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                  isDone && "bg-success text-success-foreground",
-                  isCurrent && "bg-foreground text-background",
-                  !isDone && !isCurrent && "border border-input text-muted-foreground",
+                className={mergeClassProp(
+                  styles.number,
+                  isDone && styles.numberDone,
+                  isCurrent && styles.numberCurrent,
+                  !isDone && !isCurrent && styles.numberUpcoming,
                 )}
               >
-                {isDone ? <Check className="size-3.5" aria-hidden /> : number}
+                {isDone ? <Check className={common.iconSmall} aria-hidden /> : number}
               </span>
-              <span className={cn("grid leading-tight", !isCurrent && "max-sm:sr-only")}>
-                <span
-                  className={cn("text-sm", isCurrent ? "font-semibold" : "text-muted-foreground")}
-                >
+              <span className={mergeClassProp(styles.text, !isCurrent && styles.textCollapsible)}>
+                <span className={mergeClassProp(styles.title, isCurrent && styles.titleCurrent)}>
                   {trans(titleKey)}
                   {isDone ? (
-                    <span className="sr-only">, {trans("creatorSetup.completed")}</span>
+                    <span className={common.srOnly}>, {trans("creatorSetup.completed")}</span>
                   ) : null}
                 </span>
-                <span className="text-xs text-muted-foreground">{trans(timeKey)}</span>
+                <span className={common.hint}>{trans(timeKey)}</span>
               </span>
             </>
           );
@@ -64,25 +65,24 @@ export function SetupStepper({ profile, currentSection }: SetupStepperProps) {
               {index > 0 ? (
                 <li
                   aria-hidden
-                  className={cn(
-                    "h-px min-w-4 flex-1",
-                    sectionStatus(profile, SETUP_SECTIONS[index - 1].section) === SectionStatus.Done
-                      ? "bg-success"
-                      : "bg-border",
+                  className={mergeClassProp(
+                    styles.connector,
+                    sectionStatus(profile, SETUP_SECTIONS[index - 1].section) ===
+                      SectionStatus.Done && styles.connectorDone,
                   )}
                 />
               ) : null}
-              <li className="shrink-0">
+              <li className={styles.step}>
                 {reachable && !isCurrent ? (
                   <Link
                     to={pathForStep(firstStepOf(section))}
-                    className="flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className={mergeClassProp(styles.stepContent, styles.stepLink)}
                   >
                     {content}
                   </Link>
                 ) : (
                   <span
-                    className="flex items-center gap-2 p-1"
+                    className={styles.stepContent}
                     aria-current={isCurrent ? "step" : undefined}
                   >
                     {content}

@@ -1,0 +1,13 @@
+// Every setup screen: the screen's cards on the left, the completeness meter and help cards in
+// a 20rem rail on the right (stacked below on small screens; the rail sticks while scrolling).
+.root {
+  @apply grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.main {
+  @apply grid min-w-0 gap-6;
+}
+
+.rail {
+  @apply grid gap-4 lg:sticky lg:top-6;
+}

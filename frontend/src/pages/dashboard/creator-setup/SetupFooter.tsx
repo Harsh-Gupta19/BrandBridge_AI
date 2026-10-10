@@ -7,6 +7,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { trans } from "@/i18n";
 import type { AppError } from "@/services/apiError";
 
+import styles from "./SetupFooter.module.scss";
+
 type SetupFooterProps = {
   onBack?: () => void;
   backLabel?: string;
@@ -34,7 +36,7 @@ export function SetupFooter({
   extra,
 }: SetupFooterProps) {
   return (
-    <div className="grid gap-4 border-t pt-6">
+    <div className={styles.root}>
       {error ? (
         <Alert variant="destructive">
           <CircleAlert aria-hidden />
@@ -42,7 +44,7 @@ export function SetupFooter({
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className={styles.actions}>
         {onBack ? (
           <Button type="button" variant="outline" size="lg" onClick={onBack}>
             <ArrowLeft data-icon="inline-start" />
@@ -51,7 +53,7 @@ export function SetupFooter({
         ) : (
           <span />
         )}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className={styles.forwardActions}>
           {extra}
           <Button
             type={formId ? "submit" : "button"}

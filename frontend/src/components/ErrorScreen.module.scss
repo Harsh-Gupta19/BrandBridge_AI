@@ -1,0 +1,36 @@
+// A friendly error card: icon, title, message, an optional error code and the way out.
+.root {
+  @apply flex items-center justify-center p-4;
+}
+
+// Centred in the whole window (errors outside the dashboard).
+.fullPage {
+  @apply min-h-svh;
+}
+
+// Centred in the page area (errors inside the dashboard).
+.section {
+  @apply min-h-80;
+}
+
+.card {
+  @apply w-full max-w-md text-center;
+}
+
+.header {
+  @apply justify-items-center;
+}
+
+// The round, red-tinted circle around the error icon.
+.iconBadge {
+  @apply mb-2 flex size-12 items-center justify-center rounded-full bg-destructive/10 text-destructive;
+}
+
+.icon {
+  @apply size-6;
+}
+
+// Try again / Go home buttons.
+.actions {
+  @apply justify-center gap-2 border-t bg-muted/50 py-3;
+}

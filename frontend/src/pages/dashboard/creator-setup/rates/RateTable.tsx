@@ -29,11 +29,14 @@ import {
 } from "@/components/ui/table";
 import { rateFormatInfo, rateLabel, USAGE_OPTIONS } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/utils/formatCurrency";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import type { RatesFormValues } from "./ratesForm";
 import { parseAmount } from "./ratesForm";
+
+import styles from "./RateTable.module.scss";
 
 type RateTableProps = {
   control: Control<RatesFormValues>;
@@ -59,9 +62,9 @@ export function RateTable({
   const rates = useWatch({ control, name: "rates" });
 
   return (
-    <Card className="gap-0 pb-0 [--card-spacing:--spacing(5)]">
-      <CardHeader className="border-b">
-        <CardTitle className="flex items-center gap-3 text-base">
+    <Card className={mergeClassProp(common.cardCompact, styles.root)}>
+      <CardHeader className={styles.header}>
+        <CardTitle className={styles.title}>
           {icon}
           {title}
         </CardTitle>
@@ -70,12 +73,12 @@ export function RateTable({
       </CardHeader>
       <Table>
         <TableHeader>
-          <TableRow className="text-xs">
-            <TableHead className="w-14 pl-5">{trans("creatorSetup.rates.table.offer")}</TableHead>
+          <TableRow className={styles.headRow}>
+            <TableHead className={styles.offerColumn}>{trans("creatorSetup.rates.table.offer")}</TableHead>
             <TableHead>{trans("creatorSetup.rates.table.format")}</TableHead>
-            <TableHead className="w-40">{trans("creatorSetup.rates.table.rate")}</TableHead>
-            <TableHead className="w-24">{trans("creatorSetup.rates.table.negotiable")}</TableHead>
-            <TableHead className="w-36 pr-5">{trans("creatorSetup.rates.table.usage")}</TableHead>
+            <TableHead className={styles.rateColumn}>{trans("creatorSetup.rates.table.rate")}</TableHead>
+            <TableHead className={styles.negotiableColumn}>{trans("creatorSetup.rates.table.negotiable")}</TableHead>
+            <TableHead className={styles.usageColumn}>{trans("creatorSetup.rates.table.usage")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,9 +91,9 @@ export function RateTable({
             return (
               <TableRow
                 key={`${row.format}-${row.label ?? ""}`}
-                className={cn(!row.offered && "text-muted-foreground")}
+                className={mergeClassProp(!row.offered && styles.rowOff)}
               >
-                <TableCell className="pl-5 align-top">
+                <TableCell className={styles.offerCell}>
                   <Controller
                     control={control}
                     name={`rates.${index}.offered`}
@@ -99,25 +102,27 @@ export function RateTable({
                         checked={field.value}
                         onCheckedChange={(next) => field.onChange(next === true)}
                         aria-label={trans("creatorSetup.rates.offerFormat", { format: label })}
-                        className="mt-1"
+                        className={styles.offerCheckbox}
                       />
                     )}
                   />
                 </TableCell>
-                <TableCell className="align-top whitespace-normal">
-                  <p className={cn("font-medium", row.offered && "text-foreground")}>{label}</p>
+                <TableCell className={styles.wrapCell}>
+                  <p className={mergeClassProp(styles.formatName, row.offered && styles.formatNameOffered)}>
+                    {label}
+                  </p>
                   {info ? (
-                    <p className="text-xs text-muted-foreground">{trans(info.hintKey)}</p>
+                    <p className={common.hint}>{trans(info.hintKey)}</p>
                   ) : null}
                 </TableCell>
-                <TableCell className="align-top whitespace-normal">
+                <TableCell className={styles.wrapCell}>
                   <Controller
                     control={control}
                     name={`rates.${index}.rate_amount`}
                     render={({ field, fieldState }) => {
                       const id = `rate-${index}`;
                       return (
-                        <div className="grid gap-1">
+                        <div className={common.stackTight}>
                           <InputGroup>
                             <InputGroupAddon>
                               <InputGroupText>₹</InputGroupText>
@@ -139,8 +144,8 @@ export function RateTable({
                             />
                           </InputGroup>
                           {belowFloor && floor != null ? (
-                            <p className="flex items-center gap-1 text-xs text-warning">
-                              <TriangleAlert className="size-3.5" aria-hidden />
+                            <p className={styles.belowFloor}>
+                              <TriangleAlert className={common.iconSmall} aria-hidden />
                               {trans("creatorSetup.rates.belowFloor", {
                                 amount: formatCurrency(floor),
                               })}
@@ -149,14 +154,14 @@ export function RateTable({
                           <FormError
                             id={`${id}-error`}
                             message={fieldState.error?.message}
-                            className="text-xs"
+                            className={styles.rateError}
                           />
                         </div>
                       );
                     }}
                   />
                 </TableCell>
-                <TableCell className="align-top">
+                <TableCell className={styles.topCell}>
                   <Controller
                     control={control}
                     name={`rates.${index}.is_negotiable`}
@@ -166,12 +171,12 @@ export function RateTable({
                         onCheckedChange={field.onChange}
                         disabled={!row.offered}
                         aria-label={trans("creatorSetup.rates.negotiableFormat", { format: label })}
-                        className="mt-1.5 data-checked:bg-success"
+                        className={mergeClassProp(common.successSwitch, styles.negotiableSwitch)}
                       />
                     )}
                   />
                 </TableCell>
-                <TableCell className="pr-5 align-top">
+                <TableCell className={styles.usageCell}>
                   {row.offered ? (
                     <Controller
                       control={control}
@@ -182,7 +187,7 @@ export function RateTable({
                           onValueChange={(value) => field.onChange(Number(value))}
                         >
                           <SelectTrigger
-                            className="w-full"
+                            className={common.fullWidth}
                             aria-label={trans("creatorSetup.rates.usageFor", { format: label })}
                           >
                             <SelectValue />
@@ -198,7 +203,7 @@ export function RateTable({
                       )}
                     />
                   ) : (
-                    <span aria-hidden className="inline-block pt-1.5">
+                    <span aria-hidden className={styles.notOffered}>
                       —
                     </span>
                   )}

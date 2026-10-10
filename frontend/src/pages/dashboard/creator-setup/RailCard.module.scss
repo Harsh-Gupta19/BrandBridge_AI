@@ -1,0 +1,43 @@
+// Help cards in the setup rail: a title with an icon, and small text facts.
+
+.title {
+  @apply flex items-center gap-2 text-sm leading-5;
+}
+
+.subtitle {
+  @apply text-xs;
+}
+
+.body {
+  @apply grid gap-3 text-xs leading-relaxed;
+}
+
+// RailFact: an uppercase label column and the explanation.
+.fact {
+  @apply grid grid-cols-[5.5rem_1fr] gap-3;
+}
+
+.factLabel {
+  @apply font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+// RailVisibility: whether brands see a field — icon, field name, Shown / Hidden badge, hint.
+.visibility {
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-x-2 gap-y-0.5;
+}
+
+.visibilityIcon {
+  @apply mt-0.5 size-3.5 text-muted-foreground;
+}
+
+.visibilityIconShown {
+  @apply text-success;
+}
+
+.visibilityTitle {
+  @apply font-medium;
+}
+
+.visibilityHint {
+  @apply col-start-2 col-end-4 text-muted-foreground;
+}

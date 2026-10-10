@@ -1,0 +1,22 @@
+// Profile completeness bar with a tick at the publish threshold (60%).
+.root {
+  @apply relative py-1;
+}
+
+.bar {
+  @apply h-1.5;
+}
+
+// The bar turns green once the profile can be published.
+.barReached {
+  @apply *:data-[slot=progress-indicator]:bg-success;
+}
+
+// The tick that marks the publish threshold.
+.publishLine {
+  @apply absolute inset-y-0 left-3/5 w-0.5 rounded-full bg-foreground;
+}
+
+.hidden {
+  @apply hidden;
+}

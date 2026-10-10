@@ -13,6 +13,9 @@ import {
 } from "@/features/creators/setup/setupFlow";
 import { trans } from "@/i18n";
 import { type CreatorProfile, CreatorSetupSection, SectionStatus } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+
+import styles from "./CompletenessMeter.module.scss";
 
 /** One plain line per section: what's there, or what's missing. */
 function sectionSummary(
@@ -60,9 +63,9 @@ function sectionSummary(
 }
 
 const icons = {
-  [SectionStatus.Done]: <CircleCheck className="size-4 text-success" aria-hidden />,
-  [SectionStatus.InProgress]: <CircleDashed className="size-4 text-warning" aria-hidden />,
-  [SectionStatus.NotStarted]: <Circle className="size-4 text-muted-foreground" aria-hidden />,
+  [SectionStatus.Done]: <CircleCheck className={common.iconSuccess} aria-hidden />,
+  [SectionStatus.InProgress]: <CircleDashed className={common.iconWarning} aria-hidden />,
+  [SectionStatus.NotStarted]: <Circle className={common.iconMuted} aria-hidden />,
 };
 
 // Right rail: the profile's completeness by section (Done / In progress / +points).
@@ -73,21 +76,21 @@ export function CompletenessMeter({ profile }: { profile: CreatorProfile | null 
   const thresholdPercent = Math.round(threshold * 100);
 
   return (
-    <Card size="sm" className="[--card-spacing:--spacing(5)]">
-      <CardHeader className="grid-cols-[1fr_auto] items-baseline">
-        <CardTitle className="text-sm">{trans("creatorSetup.meter.title")}</CardTitle>
-        <p className="font-heading text-2xl font-bold" aria-live="polite">
+    <Card size="sm">
+      <CardHeader className={styles.header}>
+        <CardTitle className={styles.title}>{trans("creatorSetup.meter.title")}</CardTitle>
+        <p className={styles.percent} aria-live="polite">
           {percent}%
         </p>
       </CardHeader>
-      <CardContent className="grid gap-3">
-        <div className="grid gap-1">
+      <CardContent className={common.stack}>
+        <div className={common.stackTight}>
           <CompletenessBar
             score={score}
             threshold={threshold}
             label={trans("creatorSetup.meter.title")}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className={common.hint}>
             {score >= threshold
               ? trans("creatorSetup.meter.canPublish", { threshold: thresholdPercent })
               : trans("creatorSetup.meter.needs", {
@@ -96,28 +99,28 @@ export function CompletenessMeter({ profile }: { profile: CreatorProfile | null 
                 })}
           </p>
         </div>
-        <ul className="grid divide-y">
+        <ul className={styles.sections}>
           {SETUP_SECTIONS.map(({ section, titleKey, hintKey }) => {
             const status = sectionStatus(profile, section);
             return (
-              <li key={section} className="flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0">
-                <span className="mt-0.5">{icons[status]}</span>
-                <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="text-sm font-medium">{trans(titleKey)}</span>
-                  <span className="truncate text-xs text-muted-foreground">
+              <li key={section} className={styles.section}>
+                <span className={styles.sectionIcon}>{icons[status]}</span>
+                <span className={common.textColumn}>
+                  <span className={styles.sectionTitle}>{trans(titleKey)}</span>
+                  <span className={styles.sectionSummary}>
                     {sectionSummary(profile, section) ?? trans(hintKey)}
                   </span>
                 </span>
                 {status === SectionStatus.Done ? (
-                  <Badge className="bg-success/15 text-success">
+                  <Badge className={common.badgeSuccess}>
                     {trans("creatorSetup.meter.done")}
                   </Badge>
                 ) : status === SectionStatus.InProgress ? (
-                  <Badge className="bg-warning/15 text-warning">
+                  <Badge className={common.badgeWarning}>
                     {trans("creatorSetup.meter.inProgress")}
                   </Badge>
                 ) : (
-                  <span className="text-xs text-muted-foreground">
+                  <span className={common.hint}>
                     {trans("creatorSetup.meter.points", {
                       points: Math.round(sectionWeight(profile, section) * 100),
                     })}

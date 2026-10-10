@@ -1,0 +1,35 @@
+// Profile completeness in the setup rail: the percentage, the bar with the publish line, and
+// each section's status (Done / In progress / points it is worth).
+
+.header {
+  @apply grid-cols-[1fr_auto] items-baseline;
+}
+
+.title {
+  @apply text-sm leading-5;
+}
+
+.percent {
+  @apply font-heading text-2xl font-bold;
+}
+
+.sections {
+  @apply grid divide-y;
+}
+
+.section {
+  @apply flex items-start gap-2.5 py-2.5 first:pt-0 last:pb-0;
+}
+
+.sectionIcon {
+  @apply mt-0.5;
+}
+
+.sectionTitle {
+  @apply text-sm font-medium;
+}
+
+// What the section holds so far, or what it asks for.
+.sectionSummary {
+  @apply truncate text-xs text-muted-foreground;
+}

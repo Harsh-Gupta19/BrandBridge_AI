@@ -1,4 +1,64 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B08 · Values: categories the creator won't work with, what they stand for, and a live preview
+// of how it reads on their card.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// "Often ruled out:" quick-add buttons.
+.suggestion {
+  @apply rounded-full border-dashed;
+}
+
+// "Never shown to brands" lines with an eye-off icon.
+.privacyNote {
+  @apply flex items-center gap-2 text-xs text-muted-foreground;
+}
+
+// "(optional)" after a label.
+.optional {
+  @apply font-normal text-muted-foreground;
+}
+
+// Hint on the left, character counter on the right, under the statement box.
+.statementFooter {
+  @apply flex items-start justify-between gap-4;
+}
+
+.counter {
+  @apply shrink-0 text-xs text-muted-foreground tabular-nums;
+}
+
+.counterOver {
+  @apply text-destructive;
+}
+
+// ---- Card preview -----------------------------------------------------------------------
+
+.preview {
+  @apply grid gap-3 rounded-lg border p-4;
+}
+
+.previewIdentity {
+  @apply flex items-center gap-3;
+}
+
+.previewAvatar {
+  @apply bg-success font-semibold text-success-foreground;
+}
+
+.previewName {
+  @apply text-sm;
+}
+
+.previewDisplayName {
+  @apply font-semibold;
+}
+
+.previewHeadline {
+  @apply text-muted-foreground;
+}
+
+// The statement quote (common.valuesQuote) shows a muted placeholder while it is empty.
+.quoteEmpty {
+  @apply text-muted-foreground italic;
 }

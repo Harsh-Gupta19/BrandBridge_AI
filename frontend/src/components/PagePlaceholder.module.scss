@@ -1,0 +1,21 @@
+// "Coming soon" card for sections that aren't built yet.
+.root {
+  @apply p-2 sm:p-6;
+}
+
+.header {
+  @apply gap-3;
+}
+
+// The "Planned" badge above the title.
+.badge {
+  @apply w-fit;
+}
+
+.title {
+  @apply font-heading text-3xl leading-9 font-bold tracking-tight sm:text-5xl sm:leading-none;
+}
+
+.description {
+  @apply max-w-2xl text-base;
+}

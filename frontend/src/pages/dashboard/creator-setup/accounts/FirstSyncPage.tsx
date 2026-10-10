@@ -22,12 +22,13 @@ import {
 } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { cn } from "@/lib/utils";
 import {
   ContentAnalysisStatus,
   CreatorSetupStep,
   type SocialAccount,
 } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
@@ -39,10 +40,10 @@ import styles from "./FirstSyncPage.module.scss";
 
 function MetricTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
-    <div className="grid content-start gap-1 rounded-lg border p-3">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="font-heading text-2xl font-bold">{value}</span>
-      {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
+    <div className={styles.metric}>
+      <span className={common.hint}>{label}</span>
+      <span className={styles.metricValue}>{value}</span>
+      {detail ? <span className={common.hint}>{detail}</span> : null}
     </div>
   );
 }
@@ -51,18 +52,18 @@ function AccountNumbers({ account }: { account: SocialAccount }) {
   const metrics = account.metrics;
   const name = platformName(account.platform);
   return (
-    <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className={common.stack}>
+      <div className={styles.accountLine}>
         <PlatformIcon platform={account.platform} />
-        <span className="font-medium">
+        <span className={styles.accountName}>
           {name} · @{account.handle}
         </span>
         <AccountStatusBadge account={account} />
-        <span className="ml-auto text-xs text-muted-foreground">
+        <span className={styles.capturedAt}>
           {trans("creatorSetup.metrics.asOf", { date: formatDateTime(metrics?.captured_at) })}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className={styles.metrics}>
         <MetricTile
           label={trans(platformInfo(account.platform).audienceKey)}
           value={formatCompact(metrics?.followers)}
@@ -83,9 +84,9 @@ function AccountNumbers({ account }: { account: SocialAccount }) {
             value={formatPercent(metrics.engagement_rate)}
           />
         ) : (
-          <div className="grid content-start gap-1 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+          <div className={styles.metricPending}>
             <span>{trans("creatorSetup.metrics.engagement")}</span>
-            <span className="text-sm text-foreground">
+            <span className={styles.metricPendingTitle}>
               {trans("creatorSetup.metrics.engagementLater")}
             </span>
             <span>{trans("creatorSetup.metrics.engagementLaterHint", { platform: name })}</span>
@@ -154,7 +155,7 @@ export function FirstSyncPage() {
   ];
 
   return (
-    <div className={cn(styles.root)}>
+    <div className={styles.root}>
       <SetupColumns
         aside={
           <RailCard icon={CalendarClock} title={trans("creatorSetup.firstSync.rail.title")}>
@@ -170,9 +171,9 @@ export function FirstSyncPage() {
           </RailCard>
         }
       >
-        <Card className="[--card-spacing:--spacing(6)]">
+        <Card className={common.cardRoomy}>
           <CardHeader>
-            <CardTitle className="text-lg">
+            <CardTitle className={common.cardTitle}>
               {trans("creatorSetup.firstSync.readingTitle")}
             </CardTitle>
             <CardDescription>
@@ -181,31 +182,31 @@ export function FirstSyncPage() {
               })}
             </CardDescription>
             <CardAction>
-              <Badge className="bg-success/15 text-success">
+              <Badge className={common.badgeSuccess}>
                 <CircleCheck aria-hidden />
                 {trans("creatorSetup.firstSync.done")}
               </Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="grid gap-4">
+          <CardContent className={common.stackMedium}>
             <Progress
               value={100}
               aria-hidden
-              className="h-2 *:data-[slot=progress-indicator]:bg-success"
+              className={common.successBar}
             />
-            <ul className="grid divide-y">
+            <ul className={styles.checklist}>
               {checklist.map((row) => (
-                <li key={row.label} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                <li key={row.label} className={styles.checklistRow}>
                   {row.done ? (
-                    <CircleCheck className="mt-0.5 size-4 text-success" aria-hidden />
+                    <CircleCheck className={mergeClassProp(common.iconSuccess, styles.checklistIcon)} aria-hidden />
                   ) : (
-                    <Spinner className="mt-0.5 text-primary" />
+                    <Spinner className={mergeClassProp(styles.checklistIcon, styles.checklistSpinner)} />
                   )}
-                  <span className="grid flex-1 gap-0.5">
-                    <span className="text-sm font-medium">{row.label}</span>
-                    <span className="text-xs text-muted-foreground">{row.detail}</span>
+                  <span className={common.textColumn}>
+                    <span className={styles.checklistLabel}>{row.label}</span>
+                    <span className={common.hint}>{row.detail}</span>
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className={common.hint}>
                     {row.done ? formatDateTime(lastRead) : null}
                   </span>
                 </li>
@@ -214,14 +215,14 @@ export function FirstSyncPage() {
           </CardContent>
         </Card>
 
-        <Card className="[--card-spacing:--spacing(6)]">
+        <Card className={common.cardRoomy}>
           <CardHeader>
-            <CardTitle className="text-lg">
+            <CardTitle className={common.cardTitle}>
               {trans("creatorSetup.firstSync.cameBackTitle")}
             </CardTitle>
             <CardDescription>{trans("creatorSetup.firstSync.cameBackDescription")}</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-6">
+          <CardContent className={common.stackLarge}>
             {accounts.map((account) => (
               <AccountNumbers key={account.id} account={account} />
             ))}
@@ -231,7 +232,7 @@ export function FirstSyncPage() {
         <RecentPostsCard creatorId={profile.id} />
 
         {skewed?.metrics ? (
-          <Alert className="bg-muted/60">
+          <Alert className={common.calloutMuted}>
             <Scale aria-hidden />
             <AlertTitle>{trans("creatorSetup.firstSync.medianTitle")}</AlertTitle>
             <AlertDescription>
@@ -243,7 +244,7 @@ export function FirstSyncPage() {
             </AlertDescription>
           </Alert>
         ) : null}
-        <Alert className="bg-muted/60">
+        <Alert className={common.calloutMuted}>
           <History aria-hidden />
           <AlertTitle>{trans("creatorSetup.firstSync.keptTitle")}</AlertTitle>
           <AlertDescription>

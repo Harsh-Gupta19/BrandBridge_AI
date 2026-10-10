@@ -1,4 +1,48 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// B03 · Your basics: photo, name and headline, then where you are and the languages you use.
 .root {
-  color: var(--foreground);
+  @apply text-foreground;
+}
+
+// ---- Photo ------------------------------------------------------------------------------
+
+// The avatar, then the change / remove buttons and the hint beside it.
+.photo {
+  @apply flex flex-wrap items-center gap-4;
+}
+
+.avatar {
+  @apply size-16;
+}
+
+.avatarFallback {
+  @apply bg-success text-lg font-semibold text-success-foreground;
+}
+
+.photoControls {
+  @apply grid gap-1.5;
+}
+
+// The headline character counter once the text is too long.
+.overLimit {
+  @apply text-destructive;
+}
+
+// ---- Where you are ----------------------------------------------------------------------
+
+.whereContent {
+  @apply grid gap-5;
+}
+
+// Country, city and travel side by side on wide screens.
+.whereFields {
+  @apply grid gap-4 md:grid-cols-3;
+}
+
+.cityIcon {
+  @apply text-muted-foreground;
+}
+
+// The "+ Add language" picker after the chosen languages.
+.addLanguage {
+  @apply border-dashed;
 }
