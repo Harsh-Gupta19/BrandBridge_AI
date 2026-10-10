@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/input-group";
 import { trans } from "@/i18n";
 
-export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
+export const PasswordInput = (props: Omit<ComponentProps<"input">, "type">) => {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -33,4 +33,4 @@ export function PasswordInput(props: Omit<ComponentProps<"input">, "type">) {
       </InputGroupAddon>
     </InputGroup>
   );
-}
+};

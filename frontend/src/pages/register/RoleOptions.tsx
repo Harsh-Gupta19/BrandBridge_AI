@@ -4,23 +4,28 @@ import { FieldLabel } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { trans } from "@/i18n";
 import { cn } from "@/lib/utils";
-type UserRole = "creator" | "brand";
+type RegistrationRole = "creator" | "brand";
 
-const roles: { value: UserRole; icon: LucideIcon }[] = [
+interface RoleOption {
+  value: RegistrationRole;
+  icon: LucideIcon;
+}
+
+const roles: RoleOption[] = [
   { value: "creator", icon: Video },
   { value: "brand", icon: Megaphone },
 ];
 
-type RoleOptionsProps = {
-  value: UserRole[];
-  onChange: (roles: UserRole[]) => void;
+interface RoleOptionsProps {
+  value: RegistrationRole[];
+  onChange: (roles: RegistrationRole[]) => void;
   onBlur: () => void;
   invalid: boolean;
   describedBy?: string;
-};
+}
 
 // Each card independently toggles a profile.
-export function RoleOptions({ value, onChange, onBlur, invalid, describedBy }: RoleOptionsProps) {
+export const RoleOptions = ({ value, onChange, onBlur, invalid, describedBy }: RoleOptionsProps) => {
   return (
     <div role="group" onBlur={onBlur} aria-describedby={describedBy} className="grid gap-3">
       {roles.map(({ value: role, icon: Icon }) => (
@@ -63,4 +68,4 @@ export function RoleOptions({ value, onChange, onBlur, invalid, describedBy }: R
       ))}
     </div>
   );
-}
+};

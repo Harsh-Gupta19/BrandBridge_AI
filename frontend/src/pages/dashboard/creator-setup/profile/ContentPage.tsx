@@ -1,0 +1,631 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Check, Hourglass, Info, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { z as zod } from "zod";
+
+import { FormError } from "@/components/FormError";
+import { PlatformIcon } from "@/components/PlatformIcon";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
+import { Progress } from "@/components/ui/progress";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  CATEGORIES,
+  categoryLabel,
+  CONTENT_FORMATS,
+  CUSTOM_FORMAT_MAX,
+  languageLabel,
+  MAX_CATEGORIES,
+  MAX_TOPICS,
+  platformName,
+} from "@/features/creators/setup/catalog";
+import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
+import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
+import { trans } from "@/i18n";
+import { cn } from "@/lib/utils";
+import {
+  type ContentAnalysis,
+  ContentAnalysisStatus,
+  ContentFormat,
+  type CreatorProfile,
+  CreatorSetupStep,
+  SuggestionDecision,
+} from "@/services/Creators/types";
+import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
+
+import { ChipInput } from "../ChipInput";
+import { RailCard, RailFact } from "../RailCard";
+import { SetupColumns } from "../SetupColumns";
+import { SetupFooter } from "../SetupFooter";
+import { ShareBar } from "../ShareBar";
+
+import styles from "./ContentPage.module.scss";
+
+const POLL_MS = 2000;
+const SECONDS_PER_POST = 0.3;
+
+function createContentSchema() {
+  return zod
+    .object({
+      categories: zod
+        .array(zod.string())
+        .min(1, trans("creatorSetup.content.validation.categoriesRequired"))
+        .max(
+          MAX_CATEGORIES,
+          trans("creatorSetup.content.validation.tooManyCategories", { max: MAX_CATEGORIES }),
+        ),
+      content_topics: zod
+        .array(zod.string())
+        .max(
+          MAX_TOPICS,
+          trans("creatorSetup.content.validation.tooManyTopics", { max: MAX_TOPICS }),
+        ),
+      content_formats: zod.array(zod.nativeEnum(ContentFormat)),
+      custom_formats: zod.array(zod.string()),
+      suggestion_decision: zod.nativeEnum(SuggestionDecision).nullable(),
+    })
+    .refine((values) => values.content_formats.length + values.custom_formats.length > 0, {
+      path: ["content_formats"],
+      message: trans("creatorSetup.content.validation.formatsRequired"),
+    });
+}
+
+type ContentValues = zod.infer<ReturnType<typeof createContentSchema>>;
+
+const detectedFormats = (analysis: ContentAnalysis) =>
+  analysis.detected_formats.filter((entry) => entry.seen > 0).map((entry) => entry.format);
+
+function defaultsFrom(profile: CreatorProfile): ContentValues {
+  const analysis = profile.content_analysis;
+  return {
+    categories: profile.categories,
+    content_topics: profile.content_topics,
+    content_formats:
+      profile.content_formats.length || analysis.status !== ContentAnalysisStatus.Ready
+        ? profile.content_formats
+        : detectedFormats(analysis),
+    custom_formats: profile.custom_formats,
+    suggestion_decision: analysis.decision,
+  };
+}
+
+// B04 · Your profile, part 2: categories, topics and formats. While we are still reading the
+// posts (B05) the analysis card shows progress and the page fills in when it is ready.
+export function ContentPage() {
+  const { profile, goToStep, reload } = useCreatorSetup();
+  const save = useSaveStep();
+  const formRef = useRef<HTMLFormElement>(null);
+  const schema = useMemo(createContentSchema, []);
+  const form = useForm<ContentValues>({
+    resolver: zodResolver(schema),
+    defaultValues: profile ? defaultsFrom(profile) : undefined,
+  });
+  const { control, watch, setValue, getValues, formState } = form;
+
+  const analysis = profile?.content_analysis;
+  const status = analysis?.status ?? ContentAnalysisStatus.NotAvailable;
+  const running = status === ContentAnalysisStatus.Running;
+
+  // Keep reading the analysis while it runs; the layout swaps the profile in place.
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => void reload(), POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [running, reload]);
+
+  // When it finishes on this page, pre-tick what we saw unless the creator already chose.
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    if (
+      previousStatus.current === ContentAnalysisStatus.Running &&
+      status === ContentAnalysisStatus.Ready &&
+      analysis &&
+      !formState.dirtyFields.content_formats &&
+      getValues("content_formats").length === 0
+    ) {
+      setValue("content_formats", detectedFormats(analysis));
+    }
+    previousStatus.current = status;
+  }, [status, analysis, formState.dirtyFields.content_formats, getValues, setValue]);
+
+  if (!profile || !analysis) return null;
+
+  const categories = watch("categories");
+  const decision = watch("suggestion_decision");
+  const connected = new Set(profile.social_accounts.map((account) => account.platform));
+  const seenByFormat = new Map(
+    analysis.detected_formats.map((entry) => [entry.format, entry.seen]),
+  );
+  const showSuggestion =
+    status === ContentAnalysisStatus.Ready &&
+    decision === null &&
+    analysis.suggested_topics.length > 0;
+
+  const applySuggestions = () => {
+    const topics = getValues("content_topics");
+    const merged = [...topics];
+    for (const topic of analysis.suggested_topics) {
+      if (merged.length < MAX_TOPICS && !merged.some((entry) => entry.toLowerCase() === topic))
+        merged.push(topic);
+    }
+    const picked = getValues("categories");
+    const withCategories = [...picked];
+    for (const category of analysis.suggested_categories) {
+      if (withCategories.length < MAX_CATEGORIES && !withCategories.includes(category))
+        withCategories.push(category);
+    }
+    setValue("content_topics", merged, { shouldDirty: true });
+    setValue("categories", withCategories, {
+      shouldDirty: true,
+      shouldValidate: formState.isSubmitted,
+    });
+    setValue("suggestion_decision", SuggestionDecision.Used, { shouldDirty: true });
+  };
+
+  const submit = form.handleSubmit(
+    (values) =>
+      void save.execute({
+        setup_step: CreatorSetupStep.Content,
+        profile: values,
+      }),
+    () => focusFirstInvalid(formRef.current),
+  );
+
+  const remainingSeconds = Math.max(
+    5,
+    Math.round((analysis.posts_total - analysis.posts_read) * SECONDS_PER_POST),
+  );
+
+  return (
+    <div className={cn(styles.root)}>
+      <SetupColumns
+        aside={
+          running ? (
+            <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
+              <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
+              <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
+            </RailCard>
+          ) : (
+            <RailCard
+              icon={ShieldCheck}
+              title={trans("creatorSetup.content.rail.suggestTitle")}
+              subtitle={trans("creatorSetup.content.rail.suggestSubtitle")}
+            >
+              <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
+              <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
+                {trans("creatorSetup.content.rail.basedOn", { count: analysis.posts_total })}
+              </RailFact>
+              <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
+                {trans("creatorSetup.content.rail.choice")}
+              </RailFact>
+            </RailCard>
+          )
+        }
+      >
+        {status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
+          <Card className="[--card-spacing:--spacing(6)]" aria-busy={running || undefined}>
+            <CardHeader>
+              <CardTitle className="text-lg">{trans("creatorSetup.content.foundTitle")}</CardTitle>
+              <CardDescription>
+                {running
+                  ? trans("creatorSetup.content.runningDescription", {
+                      count: analysis.posts_total,
+                    })
+                  : trans("creatorSetup.content.foundDescription", {
+                      count: analysis.posts_total,
+                      date: formatDateTime(analysis.analysed_at),
+                    })}
+              </CardDescription>
+              <CardAction>
+                {running ? (
+                  <Badge className="bg-primary/10 text-primary">
+                    <Sparkles className="animate-pulse" aria-hidden />
+                    {trans("creatorSetup.content.reading")}
+                  </Badge>
+                ) : (
+                  <Badge className="bg-success/15 text-success">
+                    <Check aria-hidden />
+                    {trans("creatorSetup.content.ready")}
+                  </Badge>
+                )}
+              </CardAction>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              {running ? (
+                <div className="grid gap-1.5" aria-live="polite">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium">
+                      {trans("creatorSetup.content.readProgress", {
+                        read: analysis.posts_read,
+                        total: analysis.posts_total,
+                      })}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {trans("creatorSetup.content.timeLeft", { seconds: remainingSeconds })}
+                    </span>
+                  </div>
+                  <Progress
+                    value={(analysis.posts_read / Math.max(analysis.posts_total, 1)) * 100}
+                    aria-label={trans("creatorSetup.content.reading")}
+                    className="h-2"
+                  />
+                </div>
+              ) : null}
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="grid content-start gap-2.5">
+                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    {trans("creatorSetup.content.topicsHeading")}
+                  </p>
+                  {running
+                    ? [0, 1, 2].map((row) => <Skeleton key={row} className="h-3 w-full" />)
+                    : analysis.topics.map((topic) => (
+                        <ShareBar key={topic.label} label={topic.label} share={topic.share} />
+                      ))}
+                  {!running ? (
+                    <p className="text-xs text-muted-foreground">
+                      {trans("creatorSetup.content.topicsNote")}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="grid content-start gap-2.5">
+                  <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                    {trans("creatorSetup.content.languagesHeading")}
+                  </p>
+                  {running
+                    ? [0, 1, 2].map((row) => <Skeleton key={row} className="h-3 w-full" />)
+                    : analysis.languages.map((language) => (
+                        <ShareBar
+                          key={language.code}
+                          label={languageLabel(language.code)}
+                          share={language.share}
+                        />
+                      ))}
+                  {!running ? (
+                    <p className="text-xs text-muted-foreground">
+                      {trans("creatorSetup.content.languagesNote")}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {running ? (
+          <Alert className="bg-muted/60">
+            <Info aria-hidden />
+            <AlertTitle>{trans("creatorSetup.content.waitingTitle")}</AlertTitle>
+            <AlertDescription>{trans("creatorSetup.content.waitingBody")}</AlertDescription>
+          </Alert>
+        ) : null}
+        {status === ContentAnalysisStatus.Failed ? (
+          <Alert>
+            <TriangleAlert className="text-warning" aria-hidden />
+            <AlertTitle>{trans("creatorSetup.content.failedTitle")}</AlertTitle>
+            <AlertDescription>{trans("creatorSetup.content.failedBody")}</AlertDescription>
+          </Alert>
+        ) : null}
+        {status === ContentAnalysisStatus.NotAvailable ? (
+          <Alert className="bg-muted/60">
+            <Info aria-hidden />
+            <AlertTitle>{trans("creatorSetup.content.noAccountTitle")}</AlertTitle>
+            <AlertDescription>{trans("creatorSetup.content.noAccountBody")}</AlertDescription>
+          </Alert>
+        ) : null}
+        {showSuggestion ? (
+          <Alert className="border-primary/30 bg-accent">
+            <Sparkles className="text-primary" aria-hidden />
+            <AlertDescription className="pr-32 text-foreground">
+              {trans("creatorSetup.content.suggestion", {
+                topics: analysis.topics
+                  .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
+                  .join(", "),
+              })}
+            </AlertDescription>
+            <AlertAction className="flex gap-1">
+              <Button size="sm" onClick={applySuggestions}>
+                {trans("creatorSetup.content.useThese")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  setValue("suggestion_decision", SuggestionDecision.Ignored, { shouldDirty: true })
+                }
+              >
+                {trans("creatorSetup.content.ignore")}
+              </Button>
+            </AlertAction>
+          </Alert>
+        ) : null}
+        {decision === SuggestionDecision.Used && formState.dirtyFields.suggestion_decision ? (
+          <p role="status" className="flex items-center gap-2 text-sm text-success">
+            <Check className="size-4" aria-hidden />
+            {trans("creatorSetup.content.suggestionUsed")}
+          </p>
+        ) : null}
+
+        <form ref={formRef} id="content-form" onSubmit={submit} noValidate className="grid gap-6">
+          <Card className="[--card-spacing:--spacing(6)]">
+            <CardHeader>
+              <CardTitle className="text-lg">{trans("creatorSetup.content.createTitle")}</CardTitle>
+              <CardDescription>{trans("creatorSetup.content.createDescription")}</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              <Controller
+                control={control}
+                name="categories"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <FieldTitle id="categories-label">
+                        {trans("creatorSetup.content.categories", { max: MAX_CATEGORIES })}
+                      </FieldTitle>
+                      <Badge variant="secondary">
+                        {trans("creatorSetup.content.categoriesUsed", {
+                          count: field.value.length,
+                          max: MAX_CATEGORIES,
+                        })}
+                      </Badge>
+                      {analysis.suggested_categories.length &&
+                      status === ContentAnalysisStatus.Ready ? (
+                        <Badge variant="outline" className="border-primary/30 text-primary">
+                          <Sparkles aria-hidden />
+                          {trans("creatorSetup.content.suggested", {
+                            categories: analysis.suggested_categories.map(categoryLabel).join(", "),
+                          })}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <ToggleGroup
+                      type="multiple"
+                      variant="outline"
+                      size="sm"
+                      spacing={2}
+                      value={field.value}
+                      onValueChange={(value) => field.onChange(value.slice(0, MAX_CATEGORIES))}
+                      aria-labelledby="categories-label"
+                      aria-describedby="categories-hint categories-error"
+                      className="flex-wrap"
+                    >
+                      {CATEGORIES.map((category) => {
+                        const selected = categories.includes(category.value);
+                        return (
+                          <ToggleGroupItem
+                            key={category.value}
+                            value={category.value}
+                            disabled={!selected && categories.length >= MAX_CATEGORIES}
+                            className="rounded-full px-3 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background"
+                          >
+                            {selected ? <Check aria-hidden /> : null}
+                            {trans(category.labelKey)}
+                          </ToggleGroupItem>
+                        );
+                      })}
+                    </ToggleGroup>
+                    <FieldDescription id="categories-hint">
+                      {trans("creatorSetup.content.categoriesHint")}
+                    </FieldDescription>
+                    <FormError id="categories-error" message={fieldState.error?.message} />
+                  </Field>
+                )}
+              />
+
+              {status === ContentAnalysisStatus.Ready && analysis.low_content_categories.length ? (
+                <>
+                  <Separator />
+                  <div className="grid gap-2">
+                    <p className="text-sm font-medium">
+                      {trans("creatorSetup.content.littleTitle")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {analysis.low_content_categories.map((entry) => (
+                        <Badge
+                          key={entry.category}
+                          variant="outline"
+                          className="h-7 px-3 font-normal text-muted-foreground"
+                        >
+                          {categoryLabel(entry.category)}
+                          <span className="tabular-nums">{toWholePercent(entry.share)}%</span>
+                        </Badge>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {trans("creatorSetup.content.littleHint")}
+                    </p>
+                  </div>
+                </>
+              ) : running ? (
+                <>
+                  <Separator />
+                  <div className="grid gap-2">
+                    <p className="text-sm font-medium">
+                      {trans("creatorSetup.content.littleTitle")}
+                    </p>
+                    <div className="flex gap-2">
+                      {[0, 1, 2, 3].map((chip) => (
+                        <Skeleton key={chip} className="h-7 w-20 rounded-full" />
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : null}
+
+              <Separator />
+              <Controller
+                control={control}
+                name="content_topics"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid || undefined}>
+                    <FieldLabel htmlFor="topics">{trans("creatorSetup.content.topics")}</FieldLabel>
+                    <ChipInput
+                      id="topics"
+                      values={field.value}
+                      onChange={field.onChange}
+                      max={MAX_TOPICS}
+                      label={trans("creatorSetup.content.topics")}
+                      placeholder={trans("creatorSetup.content.topicPlaceholder")}
+                      describedBy="topics-hint"
+                    />
+                    <FieldDescription id="topics-hint">
+                      {trans("creatorSetup.content.topicsHint", { max: MAX_TOPICS })}
+                    </FieldDescription>
+                    <FormError id="topics-error" message={fieldState.error?.message} />
+                  </Field>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          <Card className="[--card-spacing:--spacing(6)]">
+            <CardHeader>
+              <CardTitle className="text-lg">
+                {trans("creatorSetup.content.formatsTitle")}
+              </CardTitle>
+              <CardDescription>
+                {running
+                  ? trans("creatorSetup.content.formatsDescriptionRunning")
+                  : trans("creatorSetup.content.formatsDescription")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-5">
+              <Controller
+                control={control}
+                name="content_formats"
+                render={({ field, fieldState }) => (
+                  <div className="grid gap-2">
+                    <div
+                      role="group"
+                      aria-label={trans("creatorSetup.content.formatsTitle")}
+                      className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                    >
+                      {CONTENT_FORMATS.map((info) => {
+                        const available = connected.has(info.platform);
+                        const seen = seenByFormat.get(info.format) ?? 0;
+                        const checked = field.value.includes(info.format);
+                        const id = `format-${info.format}`;
+                        return (
+                          <FieldLabel
+                            key={info.format}
+                            htmlFor={id}
+                            className={cn(!available && "opacity-60")}
+                          >
+                            <Field orientation="horizontal" data-disabled={!available || undefined}>
+                              <Checkbox
+                                id={id}
+                                checked={checked}
+                                disabled={!available}
+                                aria-invalid={fieldState.invalid || undefined}
+                                onCheckedChange={(next) =>
+                                  field.onChange(
+                                    next
+                                      ? [...field.value, info.format]
+                                      : field.value.filter((format) => format !== info.format),
+                                  )
+                                }
+                              />
+                              <FieldContent>
+                                <FieldTitle>
+                                  <PlatformIcon platform={info.platform} size="sm" />
+                                  {trans(info.labelKey)}
+                                </FieldTitle>
+                                <FieldDescription className="text-xs">
+                                  {trans(info.hintKey)}
+                                </FieldDescription>
+                                <span
+                                  className={cn(
+                                    "text-xs",
+                                    seen ? "text-success" : "text-muted-foreground",
+                                  )}
+                                >
+                                  {!available
+                                    ? trans("creatorSetup.content.connectFirst", {
+                                        platform: platformName(info.platform),
+                                      })
+                                    : running
+                                      ? null
+                                      : seen
+                                        ? trans("creatorSetup.content.seenIn", {
+                                            seen,
+                                            total: analysis.posts_total,
+                                          })
+                                        : trans("creatorSetup.content.notSeen")}
+                                </span>
+                                {running && available ? <Skeleton className="h-2 w-24" /> : null}
+                              </FieldContent>
+                            </Field>
+                          </FieldLabel>
+                        );
+                      })}
+                    </div>
+                    <FormError id="formats-error" message={fieldState.error?.message} />
+                  </div>
+                )}
+              />
+
+              <Separator />
+              <Controller
+                control={control}
+                name="custom_formats"
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="custom-formats">
+                      {trans("creatorSetup.content.ownFormats")}
+                    </FieldLabel>
+                    <FieldDescription id="custom-formats-hint">
+                      {trans("creatorSetup.content.ownFormatsHint")}
+                    </FieldDescription>
+                    <ChipInput
+                      id="custom-formats"
+                      values={field.value}
+                      onChange={field.onChange}
+                      maxLength={CUSTOM_FORMAT_MAX}
+                      max={6}
+                      label={trans("creatorSetup.content.ownFormats")}
+                      placeholder={trans("creatorSetup.content.ownFormatPlaceholder")}
+                      describedBy="custom-formats-hint"
+                    />
+                  </Field>
+                )}
+              />
+
+              <p className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Info className="size-3.5" aria-hidden />
+                {trans("creatorSetup.content.priceNote")}
+              </p>
+            </CardContent>
+          </Card>
+        </form>
+
+        <SetupFooter
+          onBack={() => goToStep(CreatorSetupStep.Basics)}
+          formId="content-form"
+          saving={save.isLoading}
+          error={save.error}
+        />
+      </SetupColumns>
+    </div>
+  );
+}
+
+export { ContentPage as Component };

@@ -122,7 +122,7 @@ Reusable React hooks.
 
 Use hooks to connect React pages/components to services or shared state.
 
-- `useApi(request, { immediate, onSuccess, onError })` - runs an axios request and returns `{ data, response, error, isLoading, execute, reset }`.
+- `useApi(request, { immediate, onSuccess, onError })` - runs an Axios request and returns `{ data, response, error, errorResponse, isLoading, execute, reset }`. `error` is the normalized UI error; `errorResponse` is the raw Axios response when the server sent one.
 - `useAppNavigate()` - returns `{ navigateTo(url, options), goBack() }`. Pass URLs from `paths`.
 
 ## `types/`

@@ -24,7 +24,7 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
-        <Route path="/dashboard/creator-portal" element={<p>Dashboard home</p>} />
+        <Route path="/dashboard/home" element={<p>Dashboard home</p>} />
       </Routes>
     </MemoryRouter>,
   );
