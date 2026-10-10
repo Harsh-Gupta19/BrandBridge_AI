@@ -805,15 +805,20 @@ def instagram_public_lookup(
 
 @router.get("/instagram/connect")
 def instagram_connect(
+    db: DbSession,
     handle: str = "creator",
+    creator_id: OptionalCreatorId = None,
 ):
+
+    if creator_id and db.get(CreatorProfile, creator_id) is None:
+        raise HTTPException(status_code=404, detail="Creator profile not found.")
 
     try:
 
         return {
             "provider": "instagram",
             "authorization_url":
-                instagram_authorization_url(handle),
+                instagram_authorization_url(handle, creator_id=creator_id),
         }
 
     except Exception as exc:
@@ -869,6 +874,10 @@ def instagram_callback(
         instagram_user_id = profile.get("id") or token_exchange.get("user_id")
         if not instagram_user_id:
             raise RuntimeError("Instagram profile response did not contain an account ID.")
+        if state_data.creator_id and submitted_handle and profile.get("username"):
+            selected = submitted_handle.strip().lstrip("@").casefold()
+            if selected != profile["username"].casefold():
+                raise ValueError("Authorized Instagram account does not match the selected handle.")
 
         job = create_job(
             "instagram",
@@ -876,6 +885,7 @@ def instagram_callback(
             {
                 "instagram_user_id": str(instagram_user_id),
                 "handle": submitted_handle,
+                "creator_id": str(state_data.creator_id) if state_data.creator_id else None,
                 "access_token_encrypted": encrypt_token(effective_token),
                 "short_token_encrypted": encrypt_token(short_token),
                 "token_exchange_metadata": {

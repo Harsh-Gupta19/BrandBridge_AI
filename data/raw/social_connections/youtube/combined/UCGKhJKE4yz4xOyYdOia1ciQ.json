@@ -5,16 +5,25 @@
     "handle": "mayankSanghi-e4e",
     "source": "BrandBridge AI social OAuth POC",
     "schema_version": "2.0",
-    "collected_at": "2026-10-09T10:19:24.572168+00:00"
+    "collected_at": "2026-10-10T07:22:45.806637+00:00"
   },
   "authorization": {
     "scopes": [
+      "https://www.googleapis.com/auth/youtube.force-ssl",
+      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly",
       "https://www.googleapis.com/auth/yt-analytics.readonly",
-      "https://www.googleapis.com/auth/youtube.readonly",
-      "https://www.googleapis.com/auth/yt-analytics-monetary.readonly"
+      "https://www.googleapis.com/auth/youtube.readonly"
     ],
-    "has_refresh_token": true,
-    "token_expires_at": "2026-10-09T11:19:19"
+    "access_token": "aes256gcm:XKK2ChyJ3jDO1a6P:rA0lNMTE_QEpcXgBPmBmt9i378IbMqeoAKIGQzA9HCyKa2B8D_sPFryoKFu4AvZlPHtWp5gksZgm-4e2PNQOFRSqEshs8fLBcp91zcpAHCLboN0uFR06oeA40hDMB0CPjg_yaZZGvclFy2L6JNYuZIQqRU3scTN_JZmMhLh1bsLMH4R8bCT4TRO9MUqUxRyCbfNw_A8eP3ag9maVOZVqtN8omDM0KmOwOjC1eTCV7vVWGSBfW9lnGEqJ-0OIIWLxMlURE0_d-AmGtFumOjNlbzwoKsb_ZwWaRNnXUIhQVnvEq4_gt1APvVIy_6dcB0ooAxZgzZtxdFZMr3EJQVdfB35CjfYnRgfTZfkEQwg=",
+    "refresh_token": "aes256gcm:se1fvx82x8sRbQS9:rNdWJ2IAC4byFCY_FgXuZaCMqwTll2FBJ-FlysGaytJYEAuTKKWVJC5HIPpZvwAuVitosYRExIOWFYdMTxN3yHC9tikO35vOMMBfbS74GxXr55mtFgYZVRsmOrOR1gLF5j1cGAjkiVlksS0G90OUID623u7Hdgs=",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "expiry": "2026-10-10T08:22:40",
+    "expires_in": 3594,
+    "original_expires_in": null,
+    "token_received_at": "2026-10-10T07:22:45.806635+00:00",
+    "token_received_at_source": "COLLECTION_TIME_FALLBACK",
+    "token_expires_at": "2026-10-10T08:22:40+00:00",
+    "has_refresh_token": true
   },
   "authorized_channel": {
     "channel_id": "UCGKhJKE4yz4xOyYdOia1ciQ",
@@ -52,6 +61,7 @@
       }
     },
     "topic_details": {},
+    "topic_categories": [],
     "localizations": {}
   },
   "youtube_data_api_v3": {
@@ -122,7 +132,8 @@
       "pages": 1,
       "truncated": false,
       "next_page_token": null,
-      "error": null
+      "error": null,
+      "latency_ms": 380.91
     },
     "videos": [],
     "video_collection": {
@@ -130,7 +141,8 @@
       "items": [],
       "batches": 0,
       "restricted_parts": [],
-      "errors": []
+      "errors": [],
+      "latency_ms": 0.02
     },
     "comments": {},
     "playlists": {
@@ -143,23 +155,28 @@
       "max_comment_threads_per_video": 0,
       "max_playlists": 20
     },
-    "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
+    "collection_timestamp": "2026-10-10T07:22:42.913525+00:00",
+    "channel_latency_ms": 670.78,
+    "playlist_items_latency_ms": 380.91,
+    "videos_latency_ms": 0.02,
+    "comments_latency_ms": 0.0,
+    "playlists_latency_ms": 301.84
   },
   "youtube_analytics_api": {
     "status": "success",
     "api_version": "v2",
     "reports": {
       "date_range": {
-        "start_date": "2026-09-08",
-        "end_date": "2026-10-07",
+        "start_date": "2026-09-09",
+        "end_date": "2026-10-08",
         "days": 30
       },
       "channel_summary": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-08",
-          "endDate": "2026-10-07",
+          "startDate": "2026-09-09",
+          "endDate": "2026-10-08",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
         },
         "report": {
@@ -245,14 +262,15 @@
             "subscribersLost": 0
           }
         ],
+        "latency_ms": 1224.89,
         "error": null
       },
       "daily": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-08",
-          "endDate": "2026-10-07",
+          "startDate": "2026-09-09",
+          "endDate": "2026-10-08",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
           "dimensions": "day",
           "sort": "day"
@@ -317,19 +335,6 @@
             }
           ],
           "rows": [
-            [
-              "2026-09-08",
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            ],
             [
               "2026-09-09",
               0,
@@ -693,23 +698,23 @@
               0,
               0,
               0
+            ],
+            [
+              "2026-10-07",
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
             ]
           ]
         },
         "rows": [
-          {
-            "day": "2026-09-08",
-            "engagedViews": 0,
-            "views": 0,
-            "comments": 0,
-            "likes": 0,
-            "shares": 0,
-            "estimatedMinutesWatched": 0,
-            "averageViewDuration": 0,
-            "averageViewPercentage": 0,
-            "subscribersGained": 0,
-            "subscribersLost": 0
-          },
           {
             "day": "2026-09-09",
             "engagedViews": 0,
@@ -1073,8 +1078,22 @@
             "averageViewPercentage": 0,
             "subscribersGained": 0,
             "subscribersLost": 0
+          },
+          {
+            "day": "2026-10-07",
+            "engagedViews": 0,
+            "views": 0,
+            "comments": 0,
+            "likes": 0,
+            "shares": 0,
+            "estimatedMinutesWatched": 0,
+            "averageViewDuration": 0,
+            "averageViewPercentage": 0,
+            "subscribersGained": 0,
+            "subscribersLost": 0
           }
         ],
+        "latency_ms": 217.78,
         "error": null
       },
       "per_video": {
@@ -1084,8 +1103,8 @@
             "status": "success",
             "request": {
               "ids": "channel==MINE",
-              "startDate": "2026-09-08",
-              "endDate": "2026-10-07",
+              "startDate": "2026-09-09",
+              "endDate": "2026-10-08",
               "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
               "dimensions": "video",
               "sort": "-views",
@@ -1153,6 +1172,7 @@
               "rows": []
             },
             "rows": [],
+            "latency_ms": 601.29,
             "error": null
           }
         ],
@@ -1163,8 +1183,8 @@
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-08",
-          "endDate": "2026-10-07",
+          "startDate": "2026-09-09",
+          "endDate": "2026-10-08",
           "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
           "dimensions": "country",
           "sort": "-views",
@@ -1232,14 +1252,15 @@
           "rows": []
         },
         "rows": [],
+        "latency_ms": 219.06,
         "error": null
       },
       "demographics": {
         "status": "success",
         "request": {
           "ids": "channel==MINE",
-          "startDate": "2026-09-08",
-          "endDate": "2026-10-07",
+          "startDate": "2026-09-09",
+          "endDate": "2026-10-08",
           "metrics": "viewerPercentage",
           "dimensions": "ageGroup,gender"
         },
@@ -1265,9 +1286,17 @@
           "rows": []
         },
         "rows": [],
+        "latency_ms": 598.8,
         "error": null
       }
     }
+  },
+  "youtube_transcripts": {
+    "status": "success",
+    "top_n": 0,
+    "selection_method": "view_count_desc",
+    "videos": [],
+    "latency_ms": 0.0
   },
   "normalized": {
     "schema": {
@@ -1312,6 +1341,7 @@
         }
       },
       "topic_details": {},
+      "topic_categories": [],
       "localizations": {}
     },
     "videos": [],
@@ -1319,8 +1349,8 @@
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-08",
-        "endDate": "2026-10-07",
+        "startDate": "2026-09-09",
+        "endDate": "2026-10-08",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost"
       },
       "report": {
@@ -1406,14 +1436,15 @@
           "subscribersLost": 0
         }
       ],
+      "latency_ms": 1224.89,
       "error": null
     },
     "daily_analytics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-08",
-        "endDate": "2026-10-07",
+        "startDate": "2026-09-09",
+        "endDate": "2026-10-08",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
         "dimensions": "day",
         "sort": "day"
@@ -1478,19 +1509,6 @@
           }
         ],
         "rows": [
-          [
-            "2026-09-08",
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
           [
             "2026-09-09",
             0,
@@ -1854,23 +1872,23 @@
             0,
             0,
             0
+          ],
+          [
+            "2026-10-07",
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
           ]
         ]
       },
       "rows": [
-        {
-          "day": "2026-09-08",
-          "engagedViews": 0,
-          "views": 0,
-          "comments": 0,
-          "likes": 0,
-          "shares": 0,
-          "estimatedMinutesWatched": 0,
-          "averageViewDuration": 0,
-          "averageViewPercentage": 0,
-          "subscribersGained": 0,
-          "subscribersLost": 0
-        },
         {
           "day": "2026-09-09",
           "engagedViews": 0,
@@ -2234,16 +2252,30 @@
           "averageViewPercentage": 0,
           "subscribersGained": 0,
           "subscribersLost": 0
+        },
+        {
+          "day": "2026-10-07",
+          "engagedViews": 0,
+          "views": 0,
+          "comments": 0,
+          "likes": 0,
+          "shares": 0,
+          "estimatedMinutesWatched": 0,
+          "averageViewDuration": 0,
+          "averageViewPercentage": 0,
+          "subscribersGained": 0,
+          "subscribersLost": 0
         }
       ],
+      "latency_ms": 217.78,
       "error": null
     },
     "country_analytics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-08",
-        "endDate": "2026-10-07",
+        "startDate": "2026-09-09",
+        "endDate": "2026-10-08",
         "metrics": "engagedViews,views,comments,likes,shares,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,subscribersGained,subscribersLost",
         "dimensions": "country",
         "sort": "-views",
@@ -2311,14 +2343,15 @@
         "rows": []
       },
       "rows": [],
+      "latency_ms": 219.06,
       "error": null
     },
     "demographics": {
       "status": "success",
       "request": {
         "ids": "channel==MINE",
-        "startDate": "2026-09-08",
-        "endDate": "2026-10-07",
+        "startDate": "2026-09-09",
+        "endDate": "2026-10-08",
         "metrics": "viewerPercentage",
         "dimensions": "ageGroup,gender"
       },
@@ -2344,8 +2377,10 @@
         "rows": []
       },
       "rows": [],
+      "latency_ms": 598.8,
       "error": null
     },
+    "audience_summary": {},
     "derived_creator_metrics": {
       "subscriber_count": 0,
       "video_count_collected": 0,
@@ -2392,9 +2427,24 @@
         "items": [],
         "batches": 0,
         "restricted_parts": [],
-        "errors": []
+        "errors": [],
+        "latency_ms": 0.02
       },
-      "collection_timestamp": "2026-10-09T10:19:21.598763+00:00"
+      "collection_timestamp": "2026-10-10T07:22:42.913525+00:00"
     }
+  },
+  "processing": {
+    "job_id": "ac212670-bdc6-4a32-8c52-a2ab3b605158",
+    "provider": "youtube",
+    "label": "mayankSanghi-e4e",
+    "status": "completed",
+    "progress": 100,
+    "current_step": "All data collected and saved",
+    "error": null,
+    "created_at": "2026-10-10T07:22:41.524658+00:00",
+    "updated_at": "2026-10-10T07:22:46.686316+00:00",
+    "started_at": "2026-10-10T07:22:41.530517+00:00",
+    "completed_at": "2026-10-10T07:22:46.686296+00:00",
+    "retry_count": 0
   }
 }

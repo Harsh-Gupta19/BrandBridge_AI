@@ -232,6 +232,8 @@
         </div>
         <label class="field-label" for="instagram">Instagram handle</label>
         <div class="input-wrap"><div class="prefix">@</div><input id="instagram" placeholder="e.g. harshit.gupta.33" /></div>
+        <label class="field-label" for="instagram-creator-id">Creator profile UUID</label>
+        <div class="input-wrap"><div class="prefix">#</div><input id="instagram-creator-id" placeholder="optional, required for DB import" /></div>
         <div class="actions">
           <button class="lookup" onclick="lookupProvider('instagram')">⌕&nbsp; Public lookup</button>
           <button class="connect" onclick="connectProvider('instagram')">∞&nbsp; Connect with Meta</button>
@@ -390,7 +392,10 @@ async function connectProvider(provider) {
       }
       url = `${API}/youtube/connect?${params}`;
     } else if (provider === "instagram") {
-      url = `${API}/instagram/connect?handle=${encodeURIComponent(value)}`;
+      const params = new URLSearchParams({ handle: value });
+      const creatorId = clean(document.getElementById("instagram-creator-id")?.value);
+      if (creatorId) params.set("creator_id", creatorId);
+      url = `${API}/instagram/connect?${params}`;
     } else {
       // A creator UUID requests a database import; otherwise this is public collection only.
       const creatorId = clean(document.getElementById("bluesky-creator-id")?.value);
@@ -443,7 +448,11 @@ function renderJob(provider, job) {
   document.getElementById(`${provider}-job-error`).textContent = job.error || "";
   document.getElementById(`${provider}-job-retry`).style.display = job.status === "failed" ? "inline-flex" : "none";
   if (job.status === "completed") {
-    document.getElementById(`${provider}-job-step`).textContent = "Completed successfully — all requested data has been saved.";
+    document.getElementById(`${provider}-job-step`).textContent = provider === "instagram"
+      ? job.database_import
+        ? `Saved to database successfully. ${job.database_import.content_items_upserted} content records saved.`
+        : job.current_step || "Combined JSON saved successfully."
+      : "Completed successfully — all requested data has been saved.";
   }
 }
 
