@@ -1,6 +1,7 @@
 
 
 
+
 from __future__ import annotations
 
 import json
@@ -1763,7 +1764,9 @@ def save_instagram_combined(
     IMPORTANT:
     Access tokens are intentionally NOT persisted.
     """
-    output_path = INSTAGRAM_RAW_DIR / f"{instagram_user_id}.json"
+    project_root = Path(__file__).resolve().parents[4]
+    output_dir = project_root / "data" / "raw" / "social_connections" / "instagram" / "combined"
+    output_path = output_dir / f"{instagram_user_id}.json"
 
     payload = {
         "metadata": {
@@ -1814,10 +1817,7 @@ def save_instagram_combined(
         "instagram_api": data,
     }
 
-    output_path.parent.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     output_path.write_text(
         json.dumps(

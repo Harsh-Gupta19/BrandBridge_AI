@@ -5,23 +5,23 @@
     "handle": "manjusha7241",
     "source": "BrandBridge AI social OAuth POC",
     "schema_version": "2.0",
-    "collected_at": "2026-10-09T21:36:58.532301+00:00"
+    "collected_at": "2026-10-10T03:52:49.416461+00:00"
   },
   "authorization": {
     "scopes": [
+      "https://www.googleapis.com/auth/yt-analytics.readonly",
       "https://www.googleapis.com/auth/youtube.force-ssl",
-      "https://www.googleapis.com/auth/youtube.readonly",
-      "https://www.googleapis.com/auth/yt-analytics.readonly"
+      "https://www.googleapis.com/auth/youtube.readonly"
     ],
-    "access_token": "aes256gcm:BcH4Ou-lhnAly6ib:hg1zJHLq48HEkrpN0oHFnofJ1OVhuRYsCVvENss_Tye9SzA3Ew15RTpSKAHERuR8msIId0YKNUt_NYyfPoen1tXLr0amYRAPY1shtRTOp-cu4z2JYqfQYiBPCwJGS2AXtiBd_WRsn3A-uUCF-aITB9m8fQreLNze7g4UCE3spNv-d4RDB54NuR5-ypcQL-e0VgfxLX2la11tv9WRIsVqp4MeNqUIV1tbZvYMx6y31j9K-S8VdQZnNTwJovH-6eFtoh4x1bzPs6md_vMqIUdPG6bKnDwYXbBaZezK2xKkGvNSxuN2PyYMLm7j0hOoqN8wu7H0BjIOv3ZpOsxW5akxDAucoGhte51MzpjsZcw=",
-    "refresh_token": "aes256gcm:J6_5EG4Wt84e2sUL:OiJfHddOqrvrhL4kCj6NnSeAbH6PP23W-0_jsYnU4Yz2T13X7jltx_QKpGvWIfK3ZOys0rSdk8LXZkgRIXaafm4uxidkKRYkC61IDdKJVYvxf6kjk33LqHA698m9ydvStZMR8rN9jMWgIqMx50sidmmtiPiMuBI=",
+    "access_token": "aes256gcm:gyLo3FhAwlwo4csx:S2xfNkzqBZu4XgvPWj-AD6eJX8EB2aMbdcUml70cChEl-y5WZMoMZv7q8VYZC6aChcGdo9zNcDBQpMnBqXFnc24FtxsFVFv-FYjfrisQi6g8doWGnZ1n9TnR-vYMg4BrkiCJyDlRQQzFuJA_C2oQAbkIO4fXj8Wa5QiExB3aIClB6CZ5lvQD4ASQHH1hdZR2zfB-QjOH0Y8-SlRgybJGWE_EfSghgfeAFMbTKLrmNCPRKBLX4vwk0Ty1ukT4pavn_JY89r6unZdkeYJqg2mxphBPYgG5pQfTTdQbVrxWbY0DVQGfK7ZO6hBfL6BMpO0vfTIVcF1j1npNCYM-TJZaNOMjwmlDiGL0W1xRO8g=",
+    "refresh_token": "aes256gcm:EiR9wa8aBf5UkiUR:1NbwuJkjbhRpLtBDd5qimNjpNP_TqCwZ7dyTDKA7oECzV7zWpF8iMc7ZnjvQYTHKr8vwlWlkjCxYmOb-_Z5n63KhCSYL0ylYzeMUX9xihfhAHNqOaJ2V96kq67UOpSPkeZAmZI_i4WN-qAWOTzQn0u5pY3CwlHw=",
     "token_uri": "https://oauth2.googleapis.com/token",
-    "expiry": "2026-10-09T22:36:52",
-    "expires_in": 3593,
+    "expiry": "2026-10-10T04:52:40",
+    "expires_in": 3590,
     "original_expires_in": null,
-    "token_received_at": "2026-10-09T21:36:58.532299+00:00",
+    "token_received_at": "2026-10-10T03:52:49.416458+00:00",
     "token_received_at_source": "COLLECTION_TIME_FALLBACK",
-    "token_expires_at": "2026-10-09T22:36:52+00:00",
+    "token_expires_at": "2026-10-10T04:52:40+00:00",
     "has_refresh_token": true
   },
   "authorized_channel": {
@@ -263,7 +263,7 @@
       "truncated": false,
       "next_page_token": null,
       "error": null,
-      "latency_ms": 207.75
+      "latency_ms": 182.25
     },
     "videos": [
       {
@@ -684,7 +684,7 @@
         "suggestions"
       ],
       "errors": [],
-      "latency_ms": 263.85
+      "latency_ms": 237.92
     },
     "comments": {},
     "playlists": {
@@ -740,12 +740,12 @@
       "max_comment_threads_per_video": 0,
       "max_playlists": 20
     },
-    "collection_timestamp": "2026-10-09T21:36:55.721293+00:00",
-    "channel_latency_ms": 1395.5,
-    "playlist_items_latency_ms": 207.75,
-    "videos_latency_ms": 263.85,
+    "collection_timestamp": "2026-10-10T03:52:44.929612+00:00",
+    "channel_latency_ms": 1882.28,
+    "playlist_items_latency_ms": 182.25,
+    "videos_latency_ms": 237.92,
     "comments_latency_ms": 0.0,
-    "playlists_latency_ms": 142.24
+    "playlists_latency_ms": 139.25
   },
   "youtube_analytics_api": {
     "status": "success",
@@ -847,7 +847,7 @@
             "subscribersLost": 0
           }
         ],
-        "latency_ms": 935.82,
+        "latency_ms": 1848.83,
         "error": null
       },
       "daily": {
@@ -1704,7 +1704,7 @@
             "subscribersLost": 0
           }
         ],
-        "latency_ms": 151.42,
+        "latency_ms": 174.75,
         "error": null
       },
       "per_video": {
@@ -1838,7 +1838,7 @@
                 "subscribersLost": 0
               }
             ],
-            "latency_ms": 183.98,
+            "latency_ms": 185.65,
             "error": null
           }
         ],
@@ -1918,7 +1918,7 @@
           "rows": []
         },
         "rows": [],
-        "latency_ms": 190.84,
+        "latency_ms": 150.16,
         "error": null
       },
       "demographics": {
@@ -1952,7 +1952,7 @@
           "rows": []
         },
         "rows": [],
-        "latency_ms": 125.57,
+        "latency_ms": 128.08,
         "error": null
       }
     }
@@ -1983,7 +1983,7 @@
         "transcript": null
       }
     ],
-    "latency_ms": 1049.37
+    "latency_ms": 1905.96
   },
   "normalized": {
     "schema": {
@@ -2270,7 +2270,7 @@
           "subscribersLost": 0
         }
       ],
-      "latency_ms": 935.82,
+      "latency_ms": 1848.83,
       "error": null
     },
     "daily_analytics": {
@@ -3127,7 +3127,7 @@
           "subscribersLost": 0
         }
       ],
-      "latency_ms": 151.42,
+      "latency_ms": 174.75,
       "error": null
     },
     "country_analytics": {
@@ -3203,7 +3203,7 @@
         "rows": []
       },
       "rows": [],
-      "latency_ms": 190.84,
+      "latency_ms": 150.16,
       "error": null
     },
     "demographics": {
@@ -3237,7 +3237,7 @@
         "rows": []
       },
       "rows": [],
-      "latency_ms": 125.57,
+      "latency_ms": 128.08,
       "error": null
     },
     "audience_summary": {},
@@ -3505,9 +3505,23 @@
           "suggestions"
         ],
         "errors": [],
-        "latency_ms": 263.85
+        "latency_ms": 237.92
       },
-      "collection_timestamp": "2026-10-09T21:36:55.721293+00:00"
+      "collection_timestamp": "2026-10-10T03:52:44.929612+00:00"
     }
+  },
+  "processing": {
+    "job_id": "4b50387f-9e94-4210-b4c2-f371423f4a81",
+    "provider": "youtube",
+    "label": "manjusha7241",
+    "status": "completed",
+    "progress": 100,
+    "current_step": "All data collected and saved",
+    "error": null,
+    "created_at": "2026-10-10T03:52:42.368070+00:00",
+    "updated_at": "2026-10-10T03:52:49.421643+00:00",
+    "started_at": "2026-10-10T03:52:42.382940+00:00",
+    "completed_at": "2026-10-10T03:52:49.421616+00:00",
+    "retry_count": 0
   }
 }

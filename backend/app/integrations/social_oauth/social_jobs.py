@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -14,42 +15,57 @@ from app.integrations.social_oauth.token_crypto import decrypt_token
 
 logger = logging.getLogger(__name__)
 
-# Project root: BrandBridge_AI/
+# Job state is held in memory while processing and embedded in the provider's
+# combined JSON once that file exists. No standalone jobs/*.json files are written.
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
-JOBS_DIR = PROJECT_ROOT / "data" / "raw" / "social_connections" / "jobs"
+JOBS: dict[str, dict[str, Any]] = {}
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _job_path(job_id: str) -> Path:
-    # Prevent path traversal through caller-supplied IDs.
-    if not job_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for ch in job_id):
-        raise ValueError("Invalid job ID")
-    return JOBS_DIR / f"{job_id}.json"
+def _combined_path(job: dict[str, Any]) -> Path | None:
+    provider = job.get("provider")
+    payload = job.get("payload") or {}
+    if provider == "instagram" and payload.get("instagram_user_id"):
+        return PROJECT_ROOT / "data" / "raw" / "social_connections" / "instagram" / "combined" / f"{payload['instagram_user_id']}.json"
+    if provider == "youtube" and payload.get("channel_id"):
+        return PROJECT_ROOT / "data" / "raw" / "social_connections" / "youtube" / "combined" / f"{payload['channel_id']}.json"
+    return None
+
+
+def _sync_job_into_combined(job: dict[str, Any]) -> None:
+    path = _combined_path(job)
+    if path is None or not path.exists():
+        return
+    try:
+        combined = json.loads(path.read_text(encoding="utf-8"))
+        combined["processing"] = {
+            key: job.get(key)
+            for key in (
+                "job_id", "provider", "label", "status", "progress",
+                "current_step", "error", "created_at", "updated_at",
+                "started_at", "completed_at", "retry_count",
+            )
+        }
+        temp_path = path.with_suffix(path.suffix + ".tmp")
+        temp_path.write_text(json.dumps(combined, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+        os.replace(temp_path, path)
+    except (OSError, ValueError, TypeError):
+        logger.exception("Could not embed processing status in combined JSON for job %s", job.get("job_id"))
 
 
 def _read(job_id: str) -> dict[str, Any]:
-    path = _job_path(job_id)
-    if not path.exists():
+    job = JOBS.get(job_id)
+    if job is None:
         raise FileNotFoundError(job_id)
-    return json.loads(path.read_text(encoding="utf-8"))
+    return job
 
 
 def _write(job: dict[str, Any]) -> None:
-    JOBS_DIR.mkdir(parents=True, exist_ok=True)
-    path = _job_path(job["job_id"])
-    fd, temp_name = tempfile.mkstemp(prefix=f".{job['job_id']}-", suffix=".tmp", dir=JOBS_DIR)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(job, handle, indent=2, ensure_ascii=False, default=str)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temp_name, path)
-    finally:
-        if os.path.exists(temp_name):
-            os.unlink(temp_name)
+    JOBS[job["job_id"]] = job
+    _sync_job_into_combined(job)
 
 
 def create_job(provider: str, label: str | None, payload: dict[str, Any]) -> dict[str, Any]:
@@ -68,7 +84,7 @@ def create_job(provider: str, label: str | None, payload: dict[str, Any]) -> dic
         "started_at": None,
         "completed_at": None,
         "retry_count": 0,
-        # Secrets must already be encrypted by the caller before this is persisted.
+        # Credentials remain encrypted in this in-memory payload; it is not persisted separately.
         "payload": payload,
     }
     _write(job)
@@ -94,7 +110,6 @@ def update_job(job_id: str, *, status: str | None = None, progress: int | None =
     if current_step is not None:
         job["current_step"] = current_step
     if error is not None:
-        # Avoid returning raw exception dumps or token-bearing URLs to the browser.
         job["error"] = str(error)[:1200]
     elif clear_error:
         job["error"] = None
@@ -209,7 +224,6 @@ def run_job(job_id: str) -> None:
             from app.integrations.social_oauth.instagram import (
                 collect_instagram_data,
                 save_instagram_combined,
-                transcribe_top_instagram_media,
             )
 
             access_token = decrypt_token(payload["access_token_encrypted"])
@@ -221,12 +235,7 @@ def run_job(job_id: str) -> None:
             update_job(job_id, progress=15, current_step="Collecting Instagram profile, media and insights")
             data = collect_instagram_data(access_token, submitted_handle=submitted_handle)
 
-            update_job(job_id, progress=55, current_step="Selecting and transcribing top Instagram videos/Reels")
-            media = data.get("media") or []
-            if isinstance(media, dict):
-                media = media.get("data") or []
-            transcripts = transcribe_top_instagram_media(access_token, media, limit=10)
-            data["transcripts"] = transcripts
+            update_job(job_id, progress=75, current_step="Preparing combined Instagram JSON")
 
             update_job(job_id, progress=88, current_step="Saving combined Instagram data and encrypted token")
             # Reconstitute token values in memory only; the integration's save function encrypts

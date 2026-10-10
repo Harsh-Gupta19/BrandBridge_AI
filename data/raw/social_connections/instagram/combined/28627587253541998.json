@@ -8,7 +8,7 @@
       "name": "brandbridge.instagram.normalized",
       "version": "2.0"
     },
-    "saved_at": "2026-10-09T21:42:34.856037+00:00"
+    "saved_at": "2026-10-10T03:54:15.014359+00:00"
   },
   "authorization": {
     "login_type": "instagram_login",
@@ -21,15 +21,15 @@
       "instagram_business_manage_insights",
       "instagram_business_manage_comments"
     ],
-    "token_received_at": "2026-10-09T21:42:34.856055+00:00",
-    "access_token": "aes256gcm:MoEQegeG_tqNOLFm:9w1Xn9NMuT47MmXlCdIroIhVwVhwvp3ubr0nZ2nZkhPhgyeYGOwASPGB6sgPiHVOn3AJGrHXHZTvsbasDwz-ENHNI5zo0TSDJwZ9WfEbo7mVzP6wWev3nryx5ksYE8-8ifD8sm1OF51ZyLmwK1gc3AVXj2P2YhyoWKCZyGs4EEKTqfn2QOuLKHtuT-5MKkTMKXUVHwdehPqQqTtIRDoQS4OH8gm4pcPj7YDBDWKKlPwrWQ==",
+    "token_received_at": "2026-10-10T03:54:15.014396+00:00",
+    "access_token": "aes256gcm:6lSSmpZ8EX_HEUf6:6K6zW6eA910k04MU24_sOgD2t_06fZWp8wQMxMjUBxMXsDlGegEaXTkNjICukzQSa4F9gngw9QK3jEwTSOSAxZlkDbOiT1-Wso122_z6qlWeBAbIVOhqpK5x3H6KUJJliyF2-wJkTLknQkShOuxEA28CMIF4Jpfwk-VVGSlKNKxLzEqgCYg1i987ZtWyGDkWAXG1DhfWpppfC7oMivxDQpyk-W8sqY-mkFWTdmhQBQ_j",
     "refresh_token": null,
     "refresh_method": "instagram long-lived token refresh endpoint",
     "token_type": "bearer",
-    "expires_in": 5174318,
+    "expires_in": 5152030,
     "long_lived_exchange": {
       "token_type": "bearer",
-      "expires_in": 5174318
+      "expires_in": 5152030
     }
   },
   "instagram_api": {
@@ -45,15 +45,15 @@
       "professional_account_required": true
     },
     "collection": {
-      "started_at": "2026-10-09T21:42:18.420151+00:00",
-      "finished_at": "2026-10-09T21:42:34.811942+00:00",
+      "started_at": "2026-10-10T03:53:45.973608+00:00",
+      "finished_at": "2026-10-10T03:54:14.974392+00:00",
       "latency_ms": {
-        "profile_latency_ms": 913.03,
-        "media_pagination_latency_ms": 896.01,
+        "profile_latency_ms": 1182.5,
+        "media_pagination_latency_ms": 1559.66,
         "media_normalization_latency_ms": 0.01,
-        "account_insights_latency_ms": 14582.61,
+        "account_insights_latency_ms": 26258.49,
         "media_by_id": {},
-        "total_collection_latency_ms": 16391.79
+        "total_collection_latency_ms": 29000.78
       },
       "insights_enabled": true,
       "media_pages_fetched": 1,
@@ -67,7 +67,7 @@
       "name": "La Pizziano",
       "account_type": "BUSINESS",
       "biography": "Crafted with patience, baked with fire🔥",
-      "profile_picture_url": "https://scontent-mia3-2.cdninstagram.com/v/t51.2885-19/474366246_581667027974864_5693768284745084181_n.jpg?stp=dst-jpg_s206x206_tt6&_nc_cat=103&ccb=7-5&_nc_sid=bf7eb4&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=N1thetLUtwAQ7kNvwGr7RR-&_nc_oc=AdpaJtBZgemrlGyZIDYLMM3iiT8GZlUnRw5IinBTYsZxDHk7pQCXpwRu953aWpuF7OIC6-H-uU15zR-LEQCe2JP7&_nc_zt=24&_nc_ht=scontent-mia3-2.cdninstagram.com&edm=AP4hL3IEAAAA&_nc_tpa=Q5bMBQL4FxhD6gT54jgupt3k0nALsIWRlBW7gkDbFv6jpoEKQL_Ca1dwqfOaYhdy4BfoD6ahWyX5Sij-mg&oh=00_AQME6Tml_tuj8ioUZXFX9wqhyg7D7JSX-IHdP2oW6ixe3g&oe=6ACF4E22",
+      "profile_picture_url": "https://scontent-mia3-2.cdninstagram.com/v/t51.2885-19/474366246_581667027974864_5693768284745084181_n.jpg?stp=dst-jpg_s206x206_tt6&_nc_cat=103&ccb=7-5&_nc_sid=bf7eb4&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=N1thetLUtwAQ7kNvwFwY08G&_nc_oc=AdpbB1ijwjcl_GQ92AOr4q-_HXMP7kWJeQYQXdxaYKDgT0ewnjOozRchtKAwOyt5AiZBjovjctKEYdxnStJBqytF&_nc_zt=24&_nc_ht=scontent-mia3-2.cdninstagram.com&edm=AP4hL3IEAAAA&_nc_tpa=Q5bMBQLlWFzbnBNnglwbI40_Izk7Qjz19UvdJ_JgImoTqPCv2CpQtw5Ypr6vNeKXrrLTvMSHvlBB8oFsPg&oh=00_AQO6PIEnSrVrDDnnWnnuVhKzca4oozqrVl6yZHQDe1meYA&oe=6ACF8662",
       "followers_count": 10,
       "following_count": 4,
       "media_count": 0
@@ -81,10 +81,10 @@
       "api_version": "26.0",
       "period": {
         "days": 30,
-        "since": 1788990140,
-        "until": 1791582140,
-        "since_iso": "2026-09-09T21:42:20.229323+00:00",
-        "until_iso": "2026-10-09T21:42:20.229323+00:00"
+        "since": 1789012428,
+        "until": 1791604428,
+        "since_iso": "2026-09-10T03:53:48.715886+00:00",
+        "until_iso": "2026-10-10T03:53:48.715886+00:00"
       },
       "metrics": {
         "views": 2,
@@ -217,23 +217,23 @@
         "breakdowns": []
       },
       "latency_ms": {
-        "total_account_insights_latency_ms": 14581.21,
+        "total_account_insights_latency_ms": 26257.54,
         "per_metric": {
-          "views": 986.65,
-          "reach": 970.61,
-          "accounts_engaged": 877.28,
-          "total_interactions": 1300.61,
-          "likes": 1484.22,
-          "comments": 1044.66,
-          "shares": 1118.78,
-          "saves": 1064.86,
-          "replies": 1085.12,
-          "reposts": 1040.64,
-          "follows_and_unfollows": 696.01,
-          "profile_links_taps": 833.21,
-          "follower_demographics": 703.47,
-          "engaged_audience_demographics": 668.59,
-          "reached_audience_demographics": 706.5
+          "views": 2685.77,
+          "reach": 1619.3,
+          "accounts_engaged": 1531.17,
+          "total_interactions": 1841.95,
+          "likes": 1686.35,
+          "comments": 1699.65,
+          "shares": 1837.55,
+          "saves": 1734.91,
+          "replies": 1861.31,
+          "reposts": 1722.73,
+          "follows_and_unfollows": 1481.96,
+          "profile_links_taps": 1695.4,
+          "follower_demographics": 1548.68,
+          "engaged_audience_demographics": 1505.01,
+          "reached_audience_demographics": 1805.8
         }
       },
       "available_metrics": [
@@ -306,12 +306,20 @@
       "hashtags": "DERIVED_FROM_AUTHORIZED_API_CAPTION",
       "derived_creator_metrics": "DERIVED_FROM_AUTHORIZED_API_DATA"
     },
-    "collection_note": "BrandBridge Instagram collection using Instagram Login / Business Login.",
-    "transcripts": {
-      "status": "disabled",
-      "reason": "Instagram media transcription is disabled in BrandBridge.",
-      "top_n": 0,
-      "media": []
-    }
+    "collection_note": "BrandBridge Instagram collection using Instagram Login / Business Login."
+  },
+  "processing": {
+    "job_id": "5c6009e1-7caf-4d1e-8f78-4c7418db8e98",
+    "provider": "instagram",
+    "label": "lapizziano",
+    "status": "completed",
+    "progress": 100,
+    "current_step": "All data collected and saved",
+    "error": null,
+    "created_at": "2026-10-10T03:53:45.902536+00:00",
+    "updated_at": "2026-10-10T03:54:15.016475+00:00",
+    "started_at": "2026-10-10T03:53:45.908567+00:00",
+    "completed_at": "2026-10-10T03:54:15.016435+00:00",
+    "retry_count": 0
   }
 }

@@ -1,6 +1,7 @@
 
 
 
+
 """
 BrandBridge AI - YouTube integration collector
 
@@ -1589,8 +1590,10 @@ def save_youtube_combined(
     credentials: Credentials,
 ) -> Path:
     """Save raw + normalized YouTube data in the existing POC location."""
-    YOUTUBE_RAW_DIR.mkdir(parents=True, exist_ok=True)
-    output_path = YOUTUBE_RAW_DIR / f"{channel_id}.json"
+    project_root = Path(__file__).resolve().parents[4]
+    output_dir = project_root / "data" / "raw" / "social_connections" / "youtube" / "combined"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / f"{channel_id}.json"
 
     channel = data_api.get("channel") or authorized_channel
     if isinstance(channel, list):

@@ -8623,5 +8623,19 @@
       "derived_creator_metrics": "DERIVED_FROM_AUTHORIZED_API_DATA"
     },
     "collection_note": "BrandBridge Instagram collection using Instagram Login / Business Login."
+  },
+  "processing": {
+    "job_id": "1de75ade-a717-434b-81fe-7e862fcda852",
+    "provider": "instagram",
+    "label": "harshit.gupta.33",
+    "status": "processing",
+    "progress": 15,
+    "current_step": "Collecting Instagram profile, media and insights",
+    "error": null,
+    "created_at": "2026-10-10T03:55:07.737818+00:00",
+    "updated_at": "2026-10-10T03:55:07.859838+00:00",
+    "started_at": "2026-10-10T03:55:07.812758+00:00",
+    "completed_at": null,
+    "retry_count": 0
   }
 }
