@@ -52,7 +52,8 @@ YOUTUBE_OAUTH_SCOPES = [
     for item in env(
         "YOUTUBE_OAUTH_SCOPES",
         "https://www.googleapis.com/auth/youtube.readonly,"
-        "https://www.googleapis.com/auth/yt-analytics.readonly",
+        "https://www.googleapis.com/auth/yt-analytics.readonly,"
+        "https://www.googleapis.com/auth/youtube.force-ssl",
     ).split(",")
     if item.strip()
 ]

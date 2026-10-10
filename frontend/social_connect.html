@@ -133,6 +133,16 @@
     .empty { display: grid; place-items: center; min-height: 105px; text-align: center; color: #8d99bb; font-size: 13px; line-height: 1.5; }
     .tiny-note { margin-top: 14px; color: #7f8baa; font-size: 11px; }
 
+    .job-panel { margin-top: 14px; padding: 14px; border: 1px solid rgba(139,160,220,.28); border-radius: 14px; background: rgba(5,10,30,.65); display: none; }
+    .job-panel.visible { display: block; }
+    .job-top { display:flex; justify-content:space-between; gap:12px; align-items:center; font-size:12px; font-weight:800; }
+    .job-step { color: var(--muted); font-size:12px; line-height:1.45; margin:9px 0; }
+    .job-track { height:8px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden; }
+    .job-fill { height:100%; width:0%; background:linear-gradient(90deg,#6e72ff,#c35dff); transition:width .35s ease; }
+    .job-error { color:#ff9aa8; font-size:12px; white-space:pre-wrap; margin-top:10px; }
+    .job-retry { margin-top:10px; padding:8px 12px; min-height:34px; background:rgba(255,255,255,.08); color:#fff; display:none; }
+
+
     footer { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 18px; border-top: 1px solid rgba(139, 160, 220, .18); color: #8995b8; font-size: 12px; }
     .status-pill { border: 1px solid rgba(55, 230, 160, .4); color: #8ff2c8; padding: 7px 11px; border-radius: 999px; }
 
@@ -196,6 +206,13 @@
           <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
           <div class="empty">Enter a YouTube handle<br>and click “Public lookup”</div>
         </div>
+        <div class="job-panel" id="youtube-job" aria-live="polite">
+          <div class="job-top"><span>YouTube Sync</span><span id="youtube-job-percent">0%</span></div>
+          <div class="job-step" id="youtube-job-step">Waiting for a connection job…</div>
+          <div class="job-track"><div class="job-fill" id="youtube-job-fill"></div></div>
+          <div class="job-error" id="youtube-job-error"></div>
+          <button class="job-retry" id="youtube-job-retry" onclick="retryJob('youtube')">Retry processing</button>
+        </div>
       </article>
 
       <!-- Instagram -->
@@ -223,6 +240,13 @@
         <div class="result" id="instagram-result">
           <div class="result-head"><span>Lookup Result</span><span class="ready"><i class="dot"></i> Ready</span></div>
           <div class="empty">Enter an Instagram handle<br>and click “Public lookup”</div>
+        </div>
+        <div class="job-panel" id="instagram-job" aria-live="polite">
+          <div class="job-top"><span>Instagram Sync</span><span id="instagram-job-percent">0%</span></div>
+          <div class="job-step" id="instagram-job-step">Waiting for a connection job…</div>
+          <div class="job-track"><div class="job-fill" id="instagram-job-fill"></div></div>
+          <div class="job-error" id="instagram-job-error"></div>
+          <button class="job-retry" id="instagram-job-retry" onclick="retryJob('instagram')">Retry processing</button>
         </div>
       </article>
 
@@ -393,8 +417,8 @@ async function connectProvider(provider) {
     const response = await fetch(url);
     const data = await response.json();
     if (data.authorization_url) {
-      window.open(data.authorization_url, "_blank", "noopener");
-      showResult(provider, { status: "Authorization page opened", provider, authorization_url: data.authorization_url });
+      showResult(provider, { status: "Opening authorization…", provider });
+      window.location.href = data.authorization_url;
     } else {
       showResult(provider, data);
     }
@@ -404,6 +428,82 @@ async function connectProvider(provider) {
     if (provider === "bluesky") setBlueskyBusy(false);
   }
 }
+
+const activeJobs = new Map();
+
+function renderJob(provider, job) {
+  const panel = document.getElementById(`${provider}-job`);
+  if (!panel) return;
+  panel.classList.add("visible");
+  const percent = Math.max(0, Math.min(100, Number(job.progress || 0)));
+  document.getElementById(`${provider}-job-percent`).textContent = `${percent}%`;
+  document.getElementById(`${provider}-job-fill`).style.width = `${percent}%`;
+  document.getElementById(`${provider}-job-step`).textContent =
+    `${job.status === "queued" ? "Queued" : job.status === "processing" ? "Processing" : job.status === "completed" ? "Completed" : "Failed"} — ${job.current_step || "Working…"}`;
+  document.getElementById(`${provider}-job-error`).textContent = job.error || "";
+  document.getElementById(`${provider}-job-retry`).style.display = job.status === "failed" ? "inline-flex" : "none";
+  if (job.status === "completed") {
+    document.getElementById(`${provider}-job-step`).textContent = "Completed successfully — all requested data has been saved.";
+  }
+}
+
+async function pollJob(provider, jobId) {
+  if (activeJobs.has(jobId)) return;
+  activeJobs.set(jobId, true);
+  const poll = async () => {
+    try {
+      const response = await fetch(`${API}/social/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+      const job = await response.json();
+      if (!response.ok) throw new Error(job.detail || `Status request failed (${response.status})`);
+      renderJob(provider, job);
+      if (job.status === "queued" || job.status === "processing") {
+        window.setTimeout(poll, 1500);
+      } else {
+        activeJobs.delete(jobId);
+      }
+    } catch (error) {
+      const panel = document.getElementById(`${provider}-job`);
+      if (panel) {
+        panel.classList.add("visible");
+        document.getElementById(`${provider}-job-error`).textContent = `Could not retrieve processing status: ${String(error)}`;
+      }
+      activeJobs.delete(jobId);
+    }
+  };
+  await poll();
+}
+
+async function retryJob(provider) {
+  const params = new URLSearchParams(window.location.search);
+  const jobId = params.get("job_id");
+  if (!jobId) return;
+  const button = document.getElementById(`${provider}-job-retry`);
+  button.disabled = true;
+  try {
+    const response = await fetch(`${API}/social/jobs/${encodeURIComponent(jobId)}/retry`, { method: "POST" });
+    const job = await response.json();
+    if (!response.ok) throw new Error(job.detail || `Retry request failed (${response.status})`);
+    renderJob(provider, job);
+    pollJob(provider, jobId);
+  } catch (error) {
+    document.getElementById(`${provider}-job-error`).textContent = String(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+(function resumeJobFromOAuthReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const jobId = params.get("job_id");
+  const provider = (params.get("provider") || "").toLowerCase();
+  const status = params.get("status");
+  if (jobId && ["youtube", "instagram"].includes(provider)) {
+    pollJob(provider, jobId);
+  } else if (status === "error" && ["youtube", "instagram"].includes(provider)) {
+    showResult(provider, { status: "OAuth failed", message: params.get("message") || "Authorization was not completed." });
+  }
+})();
+
 </script>
 </body>
 </html>
