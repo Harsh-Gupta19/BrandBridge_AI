@@ -58,8 +58,12 @@ Multiple datasets or split versions may share descriptive names.
 
 1. Click **Create dataset / reference using existing selection workspace**.
 2. Select an annotation task, database selection, or caption-source JSON. For a
-   collection spread over multiple annotation tasks, use **Database selection**;
-   reference lookup can match decisions across those tasks by post ID AND hash.
+   collection spread over multiple annotation tasks, use **Database selection**,
+   or load a caption collection task and choose **Find saved reviews in → All
+   matching annotation tasks**. Reference lookup matches by post ID AND hash.
+   **Select captions with eligible reviewed labels** optionally selects only
+   captions with usable labels of your chosen review type. Require both Topic and
+   Purpose if desired; otherwise at least one dimension is sufficient.
 3. Set preview limit high enough (maximum 10,000), inspect the displayed count,
    select the intended rows, name the dataset `Dataset_01`, and freeze it. Only
    displayed selected rows are included. Do not assume a particular row count.

@@ -12,13 +12,15 @@ from . import core
 
 
 def launch(output_root=None,tab='classification'):
- from .datasets import REVIEW_MODES
+ from .datasets import REVIEW_MODES, REVIEW_SCOPES
  repo=Path(__file__).resolve().parents[2]
  out=Path(output_root or repo/'backend/classification_outputs/workspace').resolve()
  root=tk.Tk();root.title('BrandBridge — Classification datasets & evaluation');root.geometry('1250x900')
  pool=concurrent.futures.ThreadPoolExecutor(max_workers=1);pending=[]
  state={'datasets':[],'tasks':[],'posts':[],'source':None,'source_info':{},'references':[],'runs':[],'selected_dataset':None,'busy':False}
  reference_mode=tk.StringVar(value='Independent human-reviewed')
+ review_scope=tk.StringVar(value='All matching annotation tasks')
+ require_both=tk.BooleanVar(value=False)
  top=ttk.Frame(root,padding=10);top.pack(fill='x')
  ttk.Label(top,text='Operator').pack(side='left');operator=tk.StringVar(value=os.getenv('USER',''));ttk.Entry(top,textvariable=operator,width=25).pack(side='left',padx=8)
  status=tk.StringVar(value='Connect with your configured DATABASE_URL. Migration 0014 is required.')
@@ -68,6 +70,10 @@ def launch(output_root=None,tab='classification'):
  ttk.Label(modebar,text='Reference review type').pack(side='left')
  ttk.Combobox(modebar,textvariable=reference_mode,values=list(REVIEW_MODES),state='readonly',width=38).pack(side='left',padx=8)
  ttk.Label(choose,text='This choice controls eligible reference judgments, not caption membership. It is retained with the dataset selection; freeze reference labels in the next tab.',wraplength=1150).pack(anchor='w')
+ scopebar=ttk.Frame(choose);scopebar.pack(fill='x',pady=5)
+ ttk.Label(scopebar,text='Find saved reviews in').pack(side='left')
+ ttk.Combobox(scopebar,textvariable=review_scope,values=list(REVIEW_SCOPES),state='readonly',width=38).pack(side='left',padx=8)
+ ttk.Checkbutton(scopebar,text='Require both Topic and Purpose for reviewed selection',variable=require_both).pack(side='left')
  source=tk.StringVar(value='Annotation task');sourcebar=ttk.Frame(choose);sourcebar.pack(fill='x')
  ttk.Label(sourcebar,text='Source').pack(side='left')
  ttk.Combobox(sourcebar,textvariable=source,values=['Annotation task','Database selection','Caption JSON'],state='readonly',width=25).pack(side='left',padx=8)
@@ -88,6 +94,7 @@ def launch(output_root=None,tab='classification'):
  def show_posts(document,kind,info,total=None):
   from .datasets import normalize_posts
   rows=normalize_posts(document);state.update(posts=rows,source=kind,source_info=info,source_document=document)
+  state['reviewed_selection']=None
   posts_tree.delete(*posts_tree.get_children())
   for i,p in enumerate(rows):posts_tree.insert('', 'end',iid=str(i),values=(p['post_id'],p.get('handle',''),p['caption'].replace('\n',' ')[:200]))
   say(f'Preview: {len(rows)} displayed'+(f' of {total} database matches' if total is not None else '')+'. Select rows before freezing.')
@@ -119,6 +126,17 @@ def launch(output_root=None,tab='classification'):
   ids=list(posts_tree.get_children());selected=random.Random(int(seed.get())).sample(ids,min(count,len(ids)))
   posts_tree.selection_set(selected);say(f'Selected {len(selected)} of {len(ids)} displayed rows; seed {seed.get()}.')
  ttk.Button(actions,text='Select random sample',command=safe(select_sample)).pack(side='left',padx=5)
+ def select_reviewed():
+  if not state['posts']:raise ValueError('Load / preview source first.')
+  document={'posts':state['posts']};kind=state['source'];info=dict(state['source_info'])
+  mode=REVIEW_MODES[reference_mode.get()];scope=REVIEW_SCOPES[review_scope.get()];both=require_both.get()
+  def ready(result):
+   ids=set(result['post_ids'])
+   posts_tree.selection_set([str(i) for i,post in enumerate(state['posts']) if post['post_id'] in ids])
+   state['reviewed_selection']={k:v for k,v in result.items() if k!='post_ids'}
+   say(f'Selected {len(ids)} reviewed captions from {len(state["posts"])} displayed. '+json.dumps(state['reviewed_selection']))
+  background(lambda d,e:d.reviewed_selection(document,kind,info,mode,review_scope=scope,require_both=both),ready)
+ ttk.Button(choose,text='Select captions with eligible reviewed labels',command=safe(select_reviewed)).pack(anchor='w',pady=4)
  name=tk.StringVar(value='Classification pilot');bottom=ttk.Frame(choose);bottom.pack(fill='x',pady=5)
  ttk.Label(bottom,text='Dataset name').pack(side='left');ttk.Entry(bottom,textvariable=name,width=40).pack(side='left',padx=5)
  def create_dataset():
@@ -126,6 +144,8 @@ def launch(output_root=None,tab='classification'):
   if not selected:raise ValueError('Select captions from the preview.')
   kind=state['source'];info=dict(state['source_info']);info['selection']={'selected_post_ids':[p['post_id'] for p in selected],'sample_seed':seed.get()}
   info['reference_review_mode']=REVIEW_MODES[reference_mode.get()]
+  info['reference_review_scope']=REVIEW_SCOPES[review_scope.get()]
+  if state.get('reviewed_selection'):info['reviewed_selection']=state['reviewed_selection']
   source_doc=state['source_document'];schema=source_doc.get('label_schema',{}) if isinstance(source_doc,dict) else {}
   dataset_name=name.get();who=op()
   if kind=='database': fn=lambda d,e:d.freeze_database_selection(dataset_name,who,info['filters'],selected,info)
@@ -148,6 +168,8 @@ def launch(output_root=None,tab='classification'):
    mode=selected.get('reference_review_mode') if selected else None
    if mode:
     reference_mode.set(next((label for label,key in REVIEW_MODES.items() if key==mode),'Independent human-reviewed'))
+   scope=selected.get('reference_review_scope') if selected else None
+   review_scope.set(next((label for label,key in REVIEW_SCOPES.items() if key==scope),'All matching annotation tasks'))
  dataset_tree.bind('<<TreeviewSelect>>',selected_review_mode)
  def datasets_ready(rows):
   state['datasets']=rows;dataset_tree.delete(*dataset_tree.get_children())
@@ -178,6 +200,10 @@ def launch(output_root=None,tab='classification'):
  ttk.Label(refcontrols,text='Reviewer (blank = agreement across reviewers)').pack(side='left');ttk.Entry(refcontrols,textvariable=reviewer,width=22).pack(side='left',padx=5)
  ttk.Label(refcontrols,text='Reference review type').pack(side='left',padx=5)
  ttk.Combobox(refcontrols,textvariable=reference_mode,values=list(REVIEW_MODES),state='readonly',width=38).pack(side='left')
+ scopecontrols=ttk.Frame(manage);scopecontrols.pack(fill='x',pady=4)
+ ttk.Label(scopecontrols,text='Find saved reviews in').pack(side='left')
+ ttk.Combobox(scopecontrols,textvariable=review_scope,values=list(REVIEW_SCOPES),state='readonly',width=38).pack(side='left',padx=8)
+ ttk.Label(scopecontrols,text='Across tasks: match post ID + exact caption hash; conflicts stay excluded.').pack(side='left')
  refpath=tk.StringVar();pathbar=ttk.Frame(manage);pathbar.pack(fill='x')
  ttk.Label(pathbar,text='Optional human annotation JSON (blank = current database decisions)').pack(side='left')
  ttk.Entry(pathbar,textvariable=refpath,width=45).pack(side='left',padx=5)
@@ -195,16 +221,16 @@ def launch(output_root=None,tab='classification'):
    reviews=[dict(r,source_label_schema=r.get('source_label_schema',document['label_schema'])) for r in reviews]
   return reviews,{'kind':'human annotation JSON','file_name':Path(refpath.get()).name,'document_sha256':core.digest(document)}
  def view_coverage():
-  did=dataset_id();reviews,_=reviews_input();who=reviewer.get();mode=REVIEW_MODES[reference_mode.get()]
+  did=dataset_id();reviews,_=reviews_input();who=reviewer.get();mode=REVIEW_MODES[reference_mode.get()];scope=REVIEW_SCOPES[review_scope.get()]
   def ready(result):coverage_text.delete('1.0','end');coverage_text.insert('end',json.dumps(result,ensure_ascii=False,indent=2))
-  background(lambda d,e:{'reference_review_type':mode,'selected_mode':d.coverage(did,reviews,who,origin_mode=mode),'all_saved_origins':d.coverage(did,reviews,who,False)},ready)
+  background(lambda d,e:{'reference_review_type':mode,'review_scope':scope,'selected_mode':d.coverage(did,reviews,who,origin_mode=mode,review_scope=scope),'all_saved_origins':d.coverage(did,reviews,who,False,review_scope=scope)},ready)
  refbar=ttk.Frame(manage);refbar.pack(fill='x')
  ttk.Button(refbar,text='Inspect current label coverage',command=safe(view_coverage)).pack(side='left')
  ttk.Label(refbar,text='Reference name').pack(side='left',padx=5);ttk.Entry(refbar,textvariable=refname,width=25).pack(side='left')
  def freeze_reference():
-  did=dataset_id();reviews,info=reviews_input();who=op();rv=reviewer.get();mode=REVIEW_MODES[reference_mode.get()];nm=refname.get()
+  did=dataset_id();reviews,info=reviews_input();who=op();rv=reviewer.get();mode=REVIEW_MODES[reference_mode.get()];nm=refname.get();scope=REVIEW_SCOPES[review_scope.get()]
   def ready(result):say('Frozen reference v'+str(result['version'])+': '+result['id']);refresh_evaluation()
-  background(lambda d,e:d.freeze_reference(did,nm,who,reviews,rv,source_info=info,origin_mode=mode),ready)
+  background(lambda d,e:d.freeze_reference(did,nm,who,reviews,rv,source_info=info,origin_mode=mode,review_scope=scope),ready)
  ttk.Button(refbar,text='Freeze NEW reference version',command=safe(freeze_reference)).pack(side='left',padx=5)
  ttk.Label(manage,text='Saved decisions are references, not verified truth. Conflicts, unresolved/unfinished dimensions and schema/hash mismatches are excluded. Each freeze creates a new immutable version.',wraplength=1150).pack(anchor='w',pady=5)
  # Fair comparisons use the exact same caption intersection for every selected run.

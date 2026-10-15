@@ -6,7 +6,7 @@ Checks performed during implementation on the local development machine:
 |---|---|
 | `python -m tools.dataset_preparation.tests` | 33 passed (21 preparation/split-inference tests plus inherited classifier contracts) |
 | Classifier portable/storage/workspace unittest suites | 42 passed, including explicit review-origin selection and retained dataset preference |
-| Annotation suite, using `backend/.venv-embeddings/bin/python` | 36 passed, including shared creator snapshot preservation |
+| Annotation suite, using `backend/.venv-embeddings/bin/python` | 37 passed, including cross-task reviewed selection and shared creator snapshot preservation |
 | Console unittest discovery | 18 passed, including saved-split runner registration |
 | Backend offline migration-contract pytest | 1 passed; linear head 0015 and generated split DDL verified |
 | Ruff with `backend/pyproject.toml` on new modules/migration and updated migration harness | Passed |

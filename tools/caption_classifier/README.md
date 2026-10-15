@@ -86,7 +86,9 @@ produced. Predictions never become human decisions automatically.
 Select a dataset in **Datasets & reference labels**. The default reference source
 is the current annotation decisions in PostgreSQL:
 
-- Annotation-task datasets look up decisions from that specific task.
+- Annotation-task datasets offer **Find saved reviews in**: the selected task only,
+  or all matching annotation tasks. The workspace defaults to all matching tasks;
+  direct legacy API calls retain selected-task behavior unless explicitly changed.
 - Database/JSON datasets look up decisions across tasks by source post ID/hash.
 - You may instead choose a human annotation export JSON with a reviews list.
 
@@ -245,3 +247,34 @@ must not be reported as an independent human benchmark.
 GUI and report actions run locally. Automated tests use synthetic scores, not model
 weights; native macOS window operation and real model execution still need a local
 trial. The earlier manually exported JSON workflow remains supported.
+
+## Build a dataset from reviewed annotation captions
+
+In **Select captions / classify**, choose **Annotation task** and load the source.
+Choose **AI-assisted, human-reviewed** (or independent), then set **Find saved
+reviews in → All matching annotation tasks**. This is useful when a caption
+collection task has no decisions itself but the same captions were reviewed in
+other rounds. Matching requires original post ID plus exact caption hash; this
+never matches by text alone or changes recorded annotation origin. Conflicting
+reviewer labels, unfinished decisions and unresolved dimensions remain excluded.
+
+Click **Select captions with eligible reviewed labels**. By default, a caption is
+selected if at least one of Topic/Purpose has eligible reference labels. Enable
+**Require both Topic and Purpose for reviewed selection** to require both. The log
+shows selected count, coverage and matching settings. Only displayed captions can
+be selected; no unseen rows are added. This action updates selection, not the
+source data or saved reviews. It runs in the worker thread.
+
+Freeze the selected dataset under a new name. The dataset retains review-type,
+lookup-scope and reviewed-selection provenance. Next freeze a reference in
+**Datasets & reference labels**, using the same review type and lookup scope.
+Dataset membership and reference answers remain separate. A partially labeled
+caption retains explicit unavailable dimensions. Later annotation edits do not
+change an existing dataset/reference/split.
+
+For an existing annotation-task dataset with `no_review` coverage, do not recreate
+its caption collection: select it, set **Find saved reviews in → All matching
+annotation tasks**, inspect coverage, and freeze a NEW reference version. Existing
+reference versions and splits are unchanged; prepare a new split against the new
+reference if needed. External review JSON uses its supplied records; the database
+lookup-scope control does not broaden an external file.

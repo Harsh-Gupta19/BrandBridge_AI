@@ -11,6 +11,10 @@ REVIEW_MODES = {
  'AI-assisted, human-reviewed': 'ai_assisted_human',
  'All saved origins (exploratory)': 'all_saved',
 }
+REVIEW_SCOPES = {
+ 'All matching annotation tasks': 'all_matching_tasks',
+ 'Selected annotation task only': 'selected_task',
+}
 
 
 def review_mode(value, independent=True):
@@ -95,7 +99,7 @@ class Datasets:
  def list(self):
   from .models import Dataset,DatasetItem
   with Session(self.engine) as s:
-   return [dict(id=str(d.id),name=d.name,source=d.source_kind,reference_review_mode=d.source_info.get('reference_review_mode'),content_hash=d.content_hash,created_at=str(d.created_at),posts=s.scalar(sa.select(sa.func.count()).select_from(DatasetItem).where(DatasetItem.dataset_id==d.id))) for d in s.scalars(sa.select(Dataset).order_by(Dataset.created_at.desc()))]
+   return [dict(id=str(d.id),name=d.name,source=d.source_kind,reference_review_mode=d.source_info.get('reference_review_mode'),reference_review_scope=d.source_info.get('reference_review_scope'),content_hash=d.content_hash,created_at=str(d.created_at),posts=s.scalar(sa.select(sa.func.count()).select_from(DatasetItem).where(DatasetItem.dataset_id==d.id))) for d in s.scalars(sa.select(Dataset).order_by(Dataset.created_at.desc()))]
  def export(self,dataset_id):
   from .models import Dataset,DatasetItem
   with Session(self.engine) as s:
@@ -140,15 +144,19 @@ class Datasets:
    s.add(d);s.flush()
    s.add_all([DatasetItem(dataset_id=d.id,post_id=p['post_id'],caption_hash=p['caption_sha256'],caption=p['caption'],ordinal=i,snapshot=p) for i,p in enumerate(posts)])
    return str(d.id)
- def current_reviews(self,dataset_id):
+ def current_reviews(self,dataset_id,review_scope=None):
+  return self.reviews_for_source(self.export(dataset_id),review_scope)
+ def reviews_for_source(self,data,review_scope=None):
+  """Read matching source IDs without creating tasks, datasets or references."""
   from tools.annotation_facility.models import Item,Decision,Task
-  data=self.export(dataset_id)
+  scope=review_scope or data.get('source_info',{}).get('reference_review_scope','selected_task')
+  if scope not in REVIEW_SCOPES.values():raise ValueError('Unknown annotation review scope.')
   ids=[]
   for p in data['posts']:
    try:ids.append(UUID(p['post_id']))
    except ValueError:pass
   if not ids:return []
-  task_id=data['source_info'].get('task_id') if data['source_kind']=='annotation_task' else None
+  task_id=data.get('source_info',{}).get('task_id') if data.get('source_kind')=='annotation_task' and scope=='selected_task' else None
   query=sa.select(Item,Decision,Task).join(Decision,Decision.item_id==Item.id).join(Task,Task.id==Item.task_id).where(Item.source_id.in_(ids))
   if task_id:query=query.where(Task.id==UUID(task_id))
   reviews=[]
@@ -159,14 +167,23 @@ class Datasets:
      annotation_origin=decision.origin,status=decision.status,task_id=str(task.id),
      source_label_schema=task.label_schema,updated_at=str(decision.updated_at)))
   return reviews
- def coverage(self,dataset_id,reviews=None,reviewer='',independent=True,origin_mode=None):
+ def reviewed_selection(self,document,source_kind,source_info,origin_mode,reviewer='',review_scope='all_matching_tasks',require_both=False):
+  data=dict(posts=normalize_posts(document),source_kind=source_kind,source_info=source_info)
+  labels,coverage=reference_candidates(data,self.reviews_for_source(data,review_scope),reviewer,origin_mode=origin_mode)
+  dimensions={}
+  for label in labels:dimensions.setdefault(label['post_id'],set()).add(label['dimension'])
+  selected=[p['post_id'] for p in data['posts'] if len(dimensions.get(p['post_id'],set())) >= (2 if require_both else 1)]
+  return {'post_ids':selected,'coverage':coverage,'review_scope':review_scope,'review_mode':origin_mode,'require_both':require_both}
+ def coverage(self,dataset_id,reviews=None,reviewer='',independent=True,origin_mode=None,review_scope=None):
   data=self.export(dataset_id)
-  reviews=self.current_reviews(dataset_id) if reviews is None else reviews
+  reviews=self.current_reviews(dataset_id,review_scope) if reviews is None else reviews
   return reference_candidates(data,reviews,reviewer,independent,origin_mode)[1]
- def freeze_reference(self,dataset_id,name,operator,reviews=None,reviewer='',independent=True,source_info=None,origin_mode=None):
+ def freeze_reference(self,dataset_id,name,operator,reviews=None,reviewer='',independent=True,source_info=None,origin_mode=None,review_scope=None):
   from .models import ReferenceSet,ReferenceLabel
   data=self.export(dataset_id)
-  reviews=self.current_reviews(dataset_id) if reviews is None else reviews
+  scope=review_scope or data['source_info'].get('reference_review_scope','selected_task')
+  from_database=reviews is None
+  reviews=self.current_reviews(dataset_id,scope) if from_database else reviews
   mode=review_mode(origin_mode,independent)
   labels,coverage=reference_candidates(data,reviews,reviewer,independent,mode)
   with Session(self.engine) as s,s.begin():
@@ -174,6 +191,7 @@ class Datasets:
    version=(s.scalar(sa.select(sa.func.max(ReferenceSet.version)).where(ReferenceSet.dataset_id==UUID(dataset_id))) or 0)+1
    options={'reviewer':reviewer,'independent_only':mode=='independent_human','source_info':source_info or {'kind':'current database annotation decisions'}}
    if origin_mode is not None:options['review_mode']=mode
+   options['review_scope']=scope if from_database else 'external_reviews'
    ref=ReferenceSet(dataset_id=UUID(dataset_id),version=version,name=title(name),options=options,coverage=coverage,source_reviews=copy.deepcopy(reviews),reference_hash=core.digest({'labels':labels,'options':options,'dataset_hash':data['dataset_hash']}),created_by=person(operator))
    s.add(ref);s.flush()
    s.add_all([ReferenceLabel(reference_id=ref.id,post_id=l['post_id'],caption_hash=l['caption_sha256'],dimension=l['dimension'],labels=l['labels'],provenance=l['provenance']) for l in labels])

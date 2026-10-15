@@ -222,6 +222,52 @@ class FacilityTests(unittest.TestCase):
         self.assertEqual(set(post["collaborative_creator_ids"]),
                          {str(self.creator), str(other_creator)})
 
+    def test_classification_annotation_source_can_find_reviews_across_tasks(self):
+        from tools.caption_classifier.datasets import Datasets
+        from tools.caption_classifier.models import Dataset, DatasetItem, ReferenceSet, ReferenceLabel
+
+        Base.metadata.create_all(self.engine,tables=[model.__table__ for model in
+            (Dataset,DatasetItem,ReferenceSet,ReferenceLabel)])
+        source_task=self.task([self.ids[0]])
+        reviewed_task=self.task([self.ids[0]])
+        pid=str(self.ids[0])
+        self.service.import_suggestions(reviewed_task,self.suggestions(reviewed_task),'Operator')
+        self.service.mark_exposed(reviewed_task,pid,'Alice')
+        payload=self.payload(self.ids[0])
+        payload['labels']['Topic']=['Beauty & personal care']
+        payload['labels']['Purpose']=['Information/explanation']
+        caption=self.service.task_export(reviewed_task)['posts'][0]['caption']
+        excerpt={'start':0,'end':len(caption),'excerpt':caption}
+        payload['evidence']={'Topic|Beauty & personal care':[excerpt],
+                             'Purpose|Information/explanation':[excerpt]}
+        self.service.save(reviewed_task,pid,'Alice',payload,0)
+        datasets=Datasets(self.engine)
+        document=datasets.task_source(source_task)
+        info={'task_id':source_task}
+        did=datasets.create('Task captions','Alice',document,'annotation_task',info)
+        scoped=datasets.coverage(did,origin_mode='ai_assisted_human',review_scope='selected_task')
+        self.assertEqual(scoped['Topic']['excluded_reasons'],{'no_review':1})
+        matching=datasets.coverage(did,origin_mode='ai_assisted_human',review_scope='all_matching_tasks')
+        self.assertEqual(matching['Topic']['included'],1)
+        selected=datasets.reviewed_selection(document,'annotation_task',info,'ai_assisted_human',
+            review_scope='all_matching_tasks',require_both=True)
+        self.assertEqual(selected['post_ids'],[pid])
+        self.assertEqual(datasets.reviewed_selection(document,'annotation_task',info,
+            'independent_human',review_scope='all_matching_tasks')['post_ids'],[])
+        datasets.freeze_reference(did,'Across tasks','Alice',origin_mode='ai_assisted_human',
+                                  review_scope='all_matching_tasks')
+        ref=datasets.references(did)[0]
+        self.assertEqual(ref['options']['review_scope'],'all_matching_tasks')
+        self.assertEqual(ref['coverage']['Purpose']['included'],1)
+        with self.assertRaises(ValueError):datasets.current_reviews(did,'invalid')
+        payload['labels']['Purpose']=[UNKNOWN]
+        payload['evidence'].pop('Purpose|Information/explanation')
+        self.service.save(reviewed_task,pid,'Alice',payload,1)
+        self.assertEqual(datasets.reviewed_selection(document,'annotation_task',info,
+            'ai_assisted_human',require_both=True)['post_ids'],[])
+        self.assertEqual(datasets.reviewed_selection(document,'annotation_task',info,
+            'ai_assisted_human',require_both=False)['post_ids'],[pid])
+
     def test_filtering_and_history_scoped_by_type(self):
         filters = dict(
             self.filters,
