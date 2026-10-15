@@ -124,7 +124,7 @@ def _mock_token_exchange(monkeypatch, granted):
     ).encode()
     request = Mock(return_value=response)
     monkeypatch.setattr(flow.oauth2session, "request", request)
-    monkeypatch.setattr(youtube, "build_google_flow", lambda state: flow)
+    monkeypatch.setattr(youtube, "build_google_flow", lambda state, redirect_uri=None: flow)
     monkeypatch.setattr(youtube, "PKCE_VERIFIERS", {"test-state": "test-verifier"})
     return flow, request
 

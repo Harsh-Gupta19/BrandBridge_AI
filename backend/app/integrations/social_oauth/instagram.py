@@ -537,20 +537,22 @@ def instagram_authorization_url(
     *,
     creator_id: UUID | None = None,
     state: str | None = None,
+    redirect_uri: str | None = None,
 ) -> str:
     """Build the Instagram Business Login authorization URL.
 
     ``state`` lets the caller own the OAuth state (the creator connect flow keeps it in
     social_connections); without it an in-memory state is created when there is a handle
-    or creator to remember.
+    or creator to remember. ``redirect_uri`` is the page Instagram sends the creator back
+    to; without it INSTAGRAM_OAUTH_REDIRECT_URI from .env is used. Pass the same one to
+    ``exchange_code_for_token``.
     """
     if not INSTAGRAM_APP_ID:
         raise RuntimeError("INSTAGRAM_APP_ID is not configured")
 
-    if not INSTAGRAM_OAUTH_REDIRECT_URI:
+    clean_redirect_uri = (redirect_uri or INSTAGRAM_OAUTH_REDIRECT_URI or "").strip()
+    if not clean_redirect_uri:
         raise RuntimeError("INSTAGRAM_OAUTH_REDIRECT_URI is not configured")
-
-    clean_redirect_uri = INSTAGRAM_OAUTH_REDIRECT_URI.strip()
 
     scopes = list(INSTAGRAM_OAUTH_SCOPES or [])
 
@@ -599,19 +601,21 @@ def instagram_authorization_url(
     return authorization_url
 
 
-def exchange_code_for_token(code: str) -> dict:
-    """Exchange Instagram authorization code for an access token."""
+def exchange_code_for_token(code: str, redirect_uri: str | None = None) -> dict:
+    """Exchange Instagram authorization code for an access token.
+
+    ``redirect_uri`` must be the one the authorization URL used (default: .env)."""
     if not INSTAGRAM_APP_ID:
         raise RuntimeError("INSTAGRAM_APP_ID is not configured")
 
     if not INSTAGRAM_APP_SECRET:
         raise RuntimeError("INSTAGRAM_APP_SECRET is not configured")
 
-    if not INSTAGRAM_OAUTH_REDIRECT_URI:
+    clean_redirect_uri = (redirect_uri or INSTAGRAM_OAUTH_REDIRECT_URI or "").strip()
+    if not clean_redirect_uri:
         raise RuntimeError("INSTAGRAM_OAUTH_REDIRECT_URI is not configured")
 
     clean_code = code.split("#_")[0].strip()
-    clean_redirect_uri = INSTAGRAM_OAUTH_REDIRECT_URI.strip()
 
     print("========== INSTAGRAM TOKEN EXCHANGE ==========")
     print("APP_ID:", repr(INSTAGRAM_APP_ID))

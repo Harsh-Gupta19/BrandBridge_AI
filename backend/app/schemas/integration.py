@@ -65,6 +65,10 @@ class StartConnectionRequest(BaseModel):
     mode: ConnectionMode
     # Accepted for compatibility; the server uses the signed-in creator's profile.
     creator_id: UUID | None = None
+    # OAuth only: the frontend's connect dialog on the site the creator is using, e.g.
+    # https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/youtube. Its origin
+    # must be in CORS_ORIGINS. Without it the platform's *_OAUTH_REDIRECT_URI from .env is used.
+    redirect_uri: str | None = Field(default=None, max_length=2048)
 
 
 class ConnectionPreview(BaseModel):

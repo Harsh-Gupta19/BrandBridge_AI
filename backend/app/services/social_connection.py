@@ -5,9 +5,11 @@ The flow, end to end:
 1. ``start``  POST /integrations/{platform}/connections creates a social_connections row.
    OAuth platforms get a provider consent URL (state + PKCE kept in the row); Bluesky is a
    public lookup and starts reading straight away.
-2. ``handle_*_callback``  The provider redirects to the OAuth callback (possibly through the
-   ngrok tunnel). The row is found by its state, the code is exchanged for tokens and the
-   worker is queued. The pop-up shows a short "connected" page and closes itself.
+2. ``handle_*_callback``  The provider redirects to the redirect URI: the frontend's connect
+   dialog on the site the creator started from (local or published), which posts the code to
+   /oauth/complete, or the API's callback from .env (possibly through the ngrok tunnel). The
+   row is found by its state, the code is exchanged for tokens (with the same redirect URI)
+   and the worker is queued. The sign-in tab shows a short "connected" page and closes.
 3. ``run_connection``  A background worker reads the account with the existing collectors in
    app/integrations/social_oauth, updating stage, progress and message as it goes, then
    leaves the collected data in ``payload`` (stage DONE).
@@ -31,11 +33,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import Platform
 from app.models.social_connection import SocialConnection
@@ -65,6 +69,11 @@ _PLATFORM_NAMES = {
     Platform.YOUTUBE: "YouTube",
     Platform.BLUESKY: "Bluesky",
 }
+
+# The frontend's connect dialog, the only page a requested redirect URI may point to.
+CONNECT_DIALOG_PATH = "/dashboard/setup/creator/accounts/connect/{platform}"
+# Where the redirect URI used for sign-in is kept until the code is exchanged.
+_REDIRECT_KEY = "oauth_redirect_uri"
 
 # Which ways in each platform supports. YouTube's public lookup only finds a channel id; the
 # full read needs the creator's consent, so it is OAuth only. Bluesky's data is public.
@@ -109,6 +118,41 @@ def _aware(value: datetime | None) -> datetime | None:
 
 def _clean_handle(handle: str) -> str:
     return handle.strip().removeprefix("@").strip()
+
+
+def _redirect_uri(platform: Platform, requested: str | None) -> str | None:
+    """The redirect URI the frontend asked for, if it is allowed.
+
+    It must be the connect dialog for this platform on a frontend origin listed in
+    CORS_ORIGINS (e.g. http://localhost:5173 locally, https://brandbridge-ai.com when
+    published), so a sign-in code is only ever sent back to our own site. None means "use
+    the platform's redirect URI from .env".
+    """
+    if not requested:
+        return None
+    parts = urlsplit(requested.strip())
+    origin = f"{parts.scheme}://{parts.netloc}".lower()
+    allowed = {item.strip().rstrip("/").lower() for item in settings.cors_origins}
+    expected_path = CONNECT_DIALOG_PATH.format(platform=platform.value.lower())
+    if (
+        parts.scheme not in {"http", "https"}
+        or parts.username
+        or parts.password
+        or parts.query
+        or parts.fragment
+        or origin not in allowed
+        or parts.path.rstrip("/") != expected_path
+    ):
+        logger.warning("Rejected OAuth redirect URI for %s: %s", platform.value, requested)
+        raise ConnectionRejectedError(
+            f"{_PLATFORM_NAMES[platform]} sign-in isn't allowed from this site. "
+            "Add its address to CORS_ORIGINS on the server."
+        )
+    return f"{origin}{expected_path}"
+
+
+def _stored_redirect_uri(connection: SocialConnection) -> str | None:
+    return (connection.payload or {}).get(_REDIRECT_KEY)
 
 
 def _int_or_none(value: Any) -> int | None:
@@ -250,17 +294,24 @@ class SocialConnectionService:
                 progress=5,
                 message=f"Looking up @{handle} on Bluesky",
             )
-        elif platform == Platform.YOUTUBE:
-            authorization_url = self._prepare_youtube(connection, handle)
         else:
-            authorization_url = self._prepare_instagram(connection, handle)
+            redirect_uri = _redirect_uri(platform, request.redirect_uri)
+            if platform == Platform.YOUTUBE:
+                authorization_url = self._prepare_youtube(connection, handle, redirect_uri)
+            else:
+                authorization_url = self._prepare_instagram(connection, handle, redirect_uri)
+            if redirect_uri:
+                # The token exchange must send the same redirect URI as the consent URL.
+                connection.payload = {_REDIRECT_KEY: redirect_uri}
 
         self._social.add_connection(connection)
         self._db.commit()
         self._db.refresh(connection)
         return connection, authorization_url
 
-    def _prepare_youtube(self, connection: SocialConnection, handle: str) -> str:
+    def _prepare_youtube(
+        self, connection: SocialConnection, handle: str, redirect_uri: str | None
+    ) -> str:
         from app.integrations.social_oauth.token_crypto import encrypt_token
         from app.integrations.social_oauth.youtube import (
             GoogleOAuthNotConfigured,
@@ -284,7 +335,7 @@ class SocialConnectionService:
             )
         state = secrets.token_urlsafe(32)
         try:
-            url, verifier = youtube_authorization_request(state)
+            url, verifier = youtube_authorization_request(state, redirect_uri)
         except GoogleOAuthNotConfigured as exc:
             logger.warning("YouTube OAuth is not configured: %s", exc)
             raise ConnectionRejectedError(f"YouTube sign-in isn't set up yet. {exc}") from exc
@@ -307,12 +358,16 @@ class SocialConnectionService:
         )
         return url
 
-    def _prepare_instagram(self, connection: SocialConnection, handle: str) -> str:
+    def _prepare_instagram(
+        self, connection: SocialConnection, handle: str, redirect_uri: str | None
+    ) -> str:
         from app.integrations.social_oauth.instagram import instagram_authorization_url
 
         state = secrets.token_urlsafe(32)
         try:
-            url = instagram_authorization_url(handle or None, state=state)
+            url = instagram_authorization_url(
+                handle or None, state=state, redirect_uri=redirect_uri
+            )
         except RuntimeError as exc:
             logger.warning("Instagram OAuth is not configured: %s", exc)
             raise ConnectionRejectedError(f"Instagram sign-in isn't set up yet. {exc}.") from exc
@@ -396,6 +451,7 @@ class SocialConnectionService:
                 code=code,
                 state=state,
                 code_verifier=decrypt_token(connection.pkce_verifier_ciphertext),
+                redirect_uri=_stored_redirect_uri(connection),
             )
             authorized = verify_authorized_channel(credentials)
         except Exception as exc:
@@ -464,8 +520,10 @@ class SocialConnectionService:
             return CallbackOutcome(connection, False, name, connection.error or "")
 
         connection.oauth_state = None  # single use
+        redirect_uri = _stored_redirect_uri(connection)
+        connection.payload = None  # filled by the worker
         try:
-            token_exchange = exchange_code_for_token(code.split("#_")[0].strip())
+            token_exchange = exchange_code_for_token(code.split("#_")[0].strip(), redirect_uri)
             short_token = token_exchange["access_token"]
             long_lived = exchange_for_long_lived_token(short_token)
             access_token = long_lived.get("access_token") or short_token

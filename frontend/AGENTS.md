@@ -233,14 +233,21 @@ if (campaigns.error)
   sends `{ social_accounts: [{ connection_id }] }` and the server writes the account, numbers and posts.
 - **Connect dialog = URL.** Opening it navigates to `paths.dashboard.creatorSetup.connect(platform)`
   (`/dashboard/setup/creator/accounts/connect/{platform}`). Instagram and YouTube sign in in a **new tab**
-  opened inside the click (`openTab()` before any `await`, or browsers block it). The platform sends the
-  tab back to the redirect URI from the backend `.env` — the API callback (ngrok) or this dialog URL —
-  which finishes sign-in and closes the tab; the original tab polls `GET /integrations/connections/{id}`
-  and shows the server's `progress` and `message`. Bluesky is a public lookup with no sign-in.
+  opened inside the click (`openTab()` before any `await`, or browsers block it). The start request
+  sends `redirect_uri: oauthRedirectUri(platform)` — this dialog's URL on the current origin, so a local
+  run comes back to localhost and the published app to its own domain; never hardcode a host. The
+  platform sends the tab back there; the dialog finishes sign-in and closes the tab; the original
+  tab polls `GET /integrations/connections/{id}` and shows the server's `progress` and `message`. Bluesky is a public lookup with no sign-in.
 - Progress shown in the dialog comes from the server (`progress`, `message`, `posts_read`,
   `posts_total`); don't fake timings in the UI.
 - Rates are shown and required only when the creator ticks **Paid**; "Take a break" switches the
   availability calendar off.
+
+## Hosting
+
+Deep links (e.g. the OAuth return to `/dashboard/setup/creator/accounts/connect/youtube`) must serve
+`index.html`. On Azure Static Web Apps that is `public/staticwebapp.config.json`
+(`navigationFallback`); keep it when changing the build or hosting.
 
 ## Before finishing
 

@@ -4,6 +4,7 @@ import {
   ConnectPhase,
   connectPercent,
   type ConnectState,
+  oauthRedirectUri,
 } from "@/features/creators/setup/useSocialConnect";
 import * as creatorMock from "@/mocks/creatorMock";
 import { CreatorSetupStep, Platform } from "@/services/Creators/types";
@@ -29,6 +30,17 @@ describe("connectPercent", () => {
     expect(connectPercent(state({ progress: 100 }))).toBe(90);
     expect(connectPercent(state({ phase: ConnectPhase.Saving, progress: 100 }))).toBe(95);
     expect(connectPercent(state({ phase: ConnectPhase.Done }))).toBe(100);
+  });
+});
+
+describe("oauthRedirectUri", () => {
+  it("comes back to the connect dialog on the site in use", () => {
+    expect(oauthRedirectUri(Platform.YouTube, "http://localhost:5173")).toBe(
+      "http://localhost:5173/dashboard/setup/creator/accounts/connect/youtube",
+    );
+    expect(oauthRedirectUri(Platform.Instagram, "https://brandbridge-ai.com")).toBe(
+      "https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/instagram",
+    );
   });
 });
 

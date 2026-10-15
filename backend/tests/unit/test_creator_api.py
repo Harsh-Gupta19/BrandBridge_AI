@@ -29,6 +29,7 @@ import app.models  # noqa: F401  (registers every mapper)
 from app.api.v1.endpoints import auth as auth_endpoints
 from app.api.v1.endpoints import creators as creator_endpoints
 from app.api.v1.endpoints import integrations as integration_endpoints
+from app.core.config import settings
 from app.database import session as session_module
 from app.database.base import Base
 from app.database.session import get_db
@@ -548,11 +549,13 @@ def fake_youtube(monkeypatch, tmp_path: Path):
         "youtube_public_lookup",
         lambda handle: {"selected": {"channel_id": CHANNEL, "title": "Priya Cooks"}},
     )
-    monkeypatch.setattr(
-        youtube_collector,
-        "youtube_authorization_request",
-        lambda state: (f"https://accounts.google.com/o/oauth2/auth?state={state}", "verifier"),
-    )
+    received = {}
+
+    def consent_url(state, redirect_uri=None):
+        received["consent_redirect_uri"] = redirect_uri
+        return f"https://accounts.google.com/o/oauth2/auth?state={state}", "verifier"
+
+    monkeypatch.setattr(youtube_collector, "youtube_authorization_request", consent_url)
     credentials = SimpleNamespace(
         expiry=datetime(2026, 12, 1),
         to_json=lambda: json.dumps(
@@ -565,10 +568,10 @@ def fake_youtube(monkeypatch, tmp_path: Path):
             }
         ),
     )
-    received = {}
 
-    def exchange(*, code, state, code_verifier=None):
+    def exchange(*, code, state, code_verifier=None, redirect_uri=None):
         received["verifier"] = code_verifier
+        received["exchange_redirect_uri"] = redirect_uri
         return credentials
 
     monkeypatch.setattr(youtube_collector, "youtube_credentials_from_callback", exchange)
@@ -849,3 +852,102 @@ def test_rates_section_without_paid_work_needs_no_prices(client: TestClient, fak
     rates = next(s for s in saved["completeness"]["sections"] if s["section"] == "RATES")
     assert rates["status"] == "DONE"
     assert saved["preferences"]["is_paused"] is True
+
+
+PUBLISHED = "https://brandbridge-ai.com"
+
+
+def test_oauth_redirect_follows_the_site_the_creator_is_on(
+    client: TestClient, session_factory, monkeypatch, fake_youtube
+) -> None:
+    monkeypatch.setattr(settings, "cors_origins", ["http://localhost:5173", PUBLISHED])
+    monkeypatch.setattr(
+        youtube_collector,
+        "verify_authorized_channel",
+        lambda creds: {"channel_id": CHANNEL, "title": "Priya Cooks", "statistics": {}},
+    )
+    headers = sign_up(client)
+    for origin in ("http://localhost:5173", PUBLISHED):
+        redirect = f"{origin}/dashboard/setup/creator/accounts/connect/youtube"
+        started = client.post(
+            "/api/v1/integrations/youtube/connections",
+            json={"handle": "@priyacooks", "mode": "OAUTH", "redirect_uri": redirect},
+            headers=headers,
+        )
+        assert started.status_code == 201, started.text
+        with session_factory() as db:
+            state = db.get(SocialConnection, UUID(started.json()["id"])).oauth_state
+        done = client.post(
+            "/api/v1/integrations/youtube/oauth/complete", json={"state": state, "code": "abc"}
+        )
+        assert done.json()["ok"] is True, done.text
+        # The consent URL and the token exchange use the same, site-specific redirect.
+        assert fake_youtube["consent_redirect_uri"] == redirect
+        assert fake_youtube["exchange_redirect_uri"] == redirect
+
+
+def test_oauth_redirect_without_one_uses_the_env_setting(
+    client: TestClient, session_factory, fake_youtube
+) -> None:
+    headers = sign_up(client)
+    start_youtube(client, headers, session_factory)
+    assert fake_youtube["consent_redirect_uri"] is None
+
+
+@pytest.mark.parametrize(
+    "redirect",
+    [
+        "https://evil.example/dashboard/setup/creator/accounts/connect/youtube",
+        f"{PUBLISHED}/somewhere/else",
+        f"{PUBLISHED}/dashboard/setup/creator/accounts/connect/instagram",
+        f"{PUBLISHED}/dashboard/setup/creator/accounts/connect/youtube?next=/x",
+        "javascript:alert(1)",
+    ],
+)
+def test_oauth_redirect_outside_our_sites_is_rejected(
+    client: TestClient, monkeypatch, fake_youtube, redirect: str
+) -> None:
+    monkeypatch.setattr(settings, "cors_origins", [PUBLISHED])
+    headers = sign_up(client)
+    response = client.post(
+        "/api/v1/integrations/youtube/connections",
+        json={"handle": "@priyacooks", "mode": "OAUTH", "redirect_uri": redirect},
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert "CORS_ORIGINS" in response.json()["detail"]
+    assert "consent_redirect_uri" not in fake_youtube
+
+
+def test_instagram_token_exchange_uses_the_sign_in_redirect(
+    client: TestClient, session_factory, monkeypatch
+) -> None:
+    from app.integrations.social_oauth import instagram
+
+    monkeypatch.setattr(settings, "cors_origins", [PUBLISHED])
+    redirect = f"{PUBLISHED}/dashboard/setup/creator/accounts/connect/instagram"
+    received = {}
+
+    def consent_url(handle=None, *, state=None, redirect_uri=None, **_):
+        received["consent"] = redirect_uri
+        return f"https://www.instagram.com/oauth/authorize?state={state}"
+
+    def exchange(code, redirect_uri=None):
+        received["exchange"] = redirect_uri
+        raise RuntimeError("stop here")
+
+    monkeypatch.setattr(instagram, "instagram_authorization_url", consent_url)
+    monkeypatch.setattr(instagram, "exchange_code_for_token", exchange)
+    headers = sign_up(client)
+    started = client.post(
+        "/api/v1/integrations/instagram/connections",
+        json={"handle": "priya", "mode": "OAUTH", "redirect_uri": redirect},
+        headers=headers,
+    )
+    assert started.status_code == 201, started.text
+    with session_factory() as db:
+        state = db.get(SocialConnection, UUID(started.json()["id"])).oauth_state
+    client.post(
+        "/api/v1/integrations/instagram/oauth/complete", json={"state": state, "code": "abc"}
+    )
+    assert received == {"consent": redirect, "exchange": redirect}

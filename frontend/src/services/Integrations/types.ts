@@ -11,7 +11,8 @@ import type { Platform } from "@/services/Creators/types";
 //   POST   /integrations/{platform}/oauth/complete -> OAuthCompleteResponse
 //
 // Instagram and YouTube: the tab goes to the platform's sign-in page, which sends the creator back
-// to the redirect URI in the backend .env: the connect dialog's own URL,
+// to the connect dialog's own URL on the site they are using (`redirect_uri`, e.g.
+// http://localhost:5173 locally or https://brandbridge-ai.com when published):
 // /dashboard/setup/creator/accounts/connect/{platform}?code=…&state=…. The dialog posts the code
 // and state to /oauth/complete and the API reads the account in the background. Saving the
 // profile with the connection id stores it.
@@ -39,6 +40,11 @@ export interface StartConnectionRequest {
   mode: ConnectionMode;
   /** Accepted for compatibility; the server uses the signed-in creator's profile. */
   creator_id: string | null;
+  /**
+   * OAuth only: where the platform sends the creator back after sign-in — this dialog's URL on
+   * the current site. The server accepts it only for origins in its CORS_ORIGINS.
+   */
+  redirect_uri?: string;
 }
 
 /** What the dialog shows once the account is found. */

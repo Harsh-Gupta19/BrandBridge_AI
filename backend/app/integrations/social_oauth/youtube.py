@@ -468,7 +468,7 @@ class GoogleOAuthNotConfigured(RuntimeError):
     """The Google OAuth client is missing; the message says what to add."""
 
 
-def _google_client_config() -> dict[str, Any] | None:
+def _google_client_config(redirect_uri: str) -> dict[str, Any] | None:
     """The OAuth web client from GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET, if both are set."""
     client_id = _raw_env("GOOGLE_CLIENT_ID")
     client_secret = _raw_env("GOOGLE_CLIENT_SECRET")
@@ -480,13 +480,17 @@ def _google_client_config() -> dict[str, Any] | None:
             "client_secret": client_secret.strip(),
             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
             "token_uri": "https://oauth2.googleapis.com/token",
-            "redirect_uris": [YOUTUBE_OAUTH_REDIRECT_URI] if YOUTUBE_OAUTH_REDIRECT_URI else [],
+            "redirect_uris": [redirect_uri],
         }
     }
 
 
-def build_google_flow(state: str) -> Flow:
-    if not YOUTUBE_OAUTH_REDIRECT_URI:
+def build_google_flow(state: str, redirect_uri: str | None = None) -> Flow:
+    """``redirect_uri`` is the page Google sends the creator back to; without it the
+    YOUTUBE_OAUTH_REDIRECT_URI from .env is used. Both the consent URL and the token exchange
+    must use the same one."""
+    redirect_uri = (redirect_uri or YOUTUBE_OAUTH_REDIRECT_URI or "").strip()
+    if not redirect_uri:
         raise GoogleOAuthNotConfigured("YOUTUBE_OAUTH_REDIRECT_URI is not set in .env.")
 
     if YOUTUBE_CLIENT_SECRET_FILE.exists():
@@ -495,7 +499,7 @@ def build_google_flow(state: str) -> Flow:
             scopes=YOUTUBE_OAUTH_SCOPES,
             state=state,
         )
-    elif (client_config := _google_client_config()) is not None:
+    elif (client_config := _google_client_config(redirect_uri)) is not None:
         flow = Flow.from_client_config(client_config, scopes=YOUTUBE_OAUTH_SCOPES, state=state)
     else:
         raise GoogleOAuthNotConfigured(
@@ -503,18 +507,20 @@ def build_google_flow(state: str) -> Flow:
             f"{YOUTUBE_CLIENT_SECRET_FILE}, or set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET "
             "in .env."
         )
-    flow.redirect_uri = YOUTUBE_OAUTH_REDIRECT_URI
+    flow.redirect_uri = redirect_uri
     return flow
 
 
-def youtube_authorization_request(state: str) -> tuple[str, str]:
+def youtube_authorization_request(
+    state: str, redirect_uri: str | None = None
+) -> tuple[str, str]:
     """Build the Google consent URL for a caller-owned state.
 
     Returns the URL and the PKCE code verifier. The caller keeps the verifier (the creator
-    connect flow stores it encrypted in social_connections) and passes it back to
-    ``youtube_credentials_from_callback``.
+    connect flow stores it encrypted in social_connections) and passes it, with the same
+    ``redirect_uri``, back to ``youtube_credentials_from_callback``.
     """
-    flow = build_google_flow(state)
+    flow = build_google_flow(state, redirect_uri)
     url, _ = flow.authorization_url(
         access_type="offline",
         include_granted_scopes="true",
@@ -546,7 +552,11 @@ def youtube_authorization_url(
 
 
 def youtube_credentials_from_callback(
-    *, code: str, state: str, code_verifier: str | None = None
+    *,
+    code: str,
+    state: str,
+    code_verifier: str | None = None,
+    redirect_uri: str | None = None,
 ) -> Credentials:
     """Exchange the callback code for credentials. Without ``code_verifier`` the verifier
     saved in process memory by ``youtube_authorization_url`` is used."""
@@ -557,7 +567,7 @@ def youtube_credentials_from_callback(
             "OAuth PKCE verifier not found. Please start a new Google OAuth connection."
         )
 
-    flow = build_google_flow(state)
+    flow = build_google_flow(state, redirect_uri)
     flow.code_verifier = code_verifier
 
     def validate_granted_scopes(response: requests.Response) -> requests.Response:

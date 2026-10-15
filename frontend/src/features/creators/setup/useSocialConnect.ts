@@ -1,6 +1,7 @@
 import { isCancel } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { paths } from "@/app/paths";
 import { trans } from "@/i18n";
 import { normalizeError } from "@/services/apiError";
 import { creatorService } from "@/services/Creators/creatorService";
@@ -102,6 +103,15 @@ function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
   return request;
 }
 
+/**
+ * Where the platform sends the creator back after sign-in: this dialog's URL on the site in use,
+ * so a local run comes back to localhost and the published app to its own domain. Register each
+ * one with Google / Meta exactly as built here.
+ */
+export function oauthRedirectUri(platform: Platform, origin = window.location.origin) {
+  return new URL(paths.dashboard.creatorSetup.connect(platform), origin).toString();
+}
+
 /** 0–100 for the progress bar. The last stretch is saving to the profile. */
 export function connectPercent(state: ConnectState) {
   if (state.phase === ConnectPhase.Done) return 100;
@@ -123,8 +133,8 @@ interface UseSocialConnectOptions {
  *   then save it to the profile.
  * - Instagram and YouTube (OAuth): start the connection and open the platform's sign-in page in
  *   a new tab. This tab keeps the dialog open and polls. The platform sends the sign-in tab back
- *   to the redirect URI: the API's callback page, or this dialog's URL
- *   (…/accounts/connect/{platform}?code=…&state=…), where `resume` hands the code to the API and
+ *   to this dialog's URL on the same site (`oauthRedirectUri`,
+ *   …/accounts/connect/{platform}?code=…&state=…), where `resume` hands the code to the API and
  *   the tab closes. If the browser blocks the new tab, this tab goes to the platform instead
  *   and `resume` carries on here when it comes back.
  *
@@ -279,6 +289,7 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
           handle: handle.trim().replace(/^@/, ""),
           mode,
           creator_id: profileRef.current?.id ?? null,
+          ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform) }),
         });
         const url = connection.authorization_url;
         if (url) {

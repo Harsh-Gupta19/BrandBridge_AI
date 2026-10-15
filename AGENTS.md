@@ -60,12 +60,17 @@ Rules for AI coding assistants:
 6. **Tokens.** OAuth tokens are encrypted with `SOCIAL_TOKEN_ENCRYPTION_KEY` (AES-256-GCM, see
    `app/integrations/social_oauth/token_crypto.py`), never returned by an API, never logged. Every
    backend that serves an OAuth callback must use the same key.
-7. **OAuth redirect URIs** come from `.env` (`YOUTUBE_OAUTH_REDIRECT_URI`,
-   `INSTAGRAM_OAUTH_REDIRECT_URI`) and must match exactly what is registered with Google / Meta
-   (no extra `/callback` unless registered that way). Two forms are supported: the API callback
-   (`/api/v1/integrations/{platform}/callback`, e.g. through ngrok; Meta needs HTTPS) or the
-   frontend connect dialog (`http://localhost:5173/dashboard/setup/creator/accounts/connect/{platform}`),
-   which posts to `/integrations/{platform}/oauth/complete`. Restart the backend after editing `.env`.
+7. **OAuth redirect URIs follow the site in use.** When starting a YouTube / Instagram
+   connection, the frontend sends `redirect_uri` = its own connect dialog,
+   `{origin}/dashboard/setup/creator/accounts/connect/{platform}` (local:
+   `http://localhost:5173/…`, published: `https://brandbridge-ai.com/…`). The API accepts it only
+   when `{origin}` is in `CORS_ORIGINS` and the path is exactly that dialog, keeps it on the
+   `social_connections` row (`payload.oauth_redirect_uri`) and sends the same one in the token
+   exchange; the dialog posts the code to `/integrations/{platform}/oauth/complete`. Without
+   `redirect_uri` the `.env` fallback (`YOUTUBE_OAUTH_REDIRECT_URI`, `INSTAGRAM_OAUTH_REDIRECT_URI`)
+   is used, e.g. the API callback through ngrok. Every site's URI must be registered exactly with
+   Google / Meta (no extra `/callback`; Meta needs HTTPS). A new frontend domain needs: its
+   origin in the backend's `CORS_ORIGINS` and its two redirect URIs registered.
 8. **Errors.** Services raise domain errors; routes map them to HTTP. Messages shown to users are
    plain language; details go to the log only.
 9. **Tests.** New behaviour gets tests in `backend/tests/unit` (in-memory SQLite with JSONB compiled
