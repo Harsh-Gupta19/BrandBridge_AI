@@ -25,6 +25,7 @@ backend/app/ml/artifacts/*
 
 # Processed data & heavy binary formats
 data/processed/
+data/uploads/
 *.parquet
 *.pkl
 *.joblib

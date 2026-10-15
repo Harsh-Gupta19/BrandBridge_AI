@@ -17,6 +17,10 @@ The flow, end to end:
    id), the platform adapter in app/adapters writes social_accounts, social_metric_snapshots
    and creator_content_items.
 
+Brands use the same flow with ``profile_kind = BRAND``: the worker reads the account's profile
+only (no posts), and ``import_brand_connection`` saves it through the brand adapter
+(app/adapters/brand), writing social_accounts, one follower snapshot and a sync log.
+
 The browser polls GET /integrations/connections/{id} for steps 2-3. Because every step
 reads and writes the row, the API, the callback host and the worker share no memory.
 
@@ -40,8 +44,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.models.brand_profile import BrandProfile
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import Platform
+from app.models.enums import DataProvenance, InitiatedBy, Platform
 from app.models.social_connection import SocialConnection
 from app.models.user import User
 from app.repositories.social_repo import DISCONNECTED, SocialRepository
@@ -257,8 +262,12 @@ class SocialConnectionService:
         platform: Platform,
         request: StartConnectionRequest,
         creator: CreatorProfile | None,
+        brand: BrandProfile | None = None,
     ) -> tuple[SocialConnection, str | None]:
-        """Create the connection row. Returns it with the consent URL for OAuth platforms."""
+        """Create the connection row. Returns it with the consent URL for OAuth platforms.
+
+        A BRAND connection belongs to ``brand`` (None until the first brand save creates it).
+        """
         mode = request.mode
         name = _PLATFORM_NAMES[platform]
         if mode not in SUPPORTED_MODES[platform]:
@@ -271,9 +280,12 @@ class SocialConnectionService:
                 )
             )
         handle = _clean_handle(request.handle)
+        is_brand = request.profile_kind == InitiatedBy.BRAND.value
         connection = SocialConnection(
             user_id=user.id,
-            creator_id=creator.id if creator else None,
+            creator_id=None if is_brand or creator is None else creator.id,
+            profile_kind=request.profile_kind,
+            brand_id=brand.id if is_brand and brand is not None else None,
             platform=platform,
             mode=mode.value,
             stage=ConnectionStage.AUTHORIZING.value,
@@ -646,12 +658,78 @@ class SocialConnectionService:
         self._db.flush()
         return result.social_account_id
 
+    def import_brand_connection(self, user: User, brand: BrandProfile, connection_id: UUID):
+        """Save a finished brand connection to the brand's accounts via the brand adapter.
+
+        Returns (account id, profile read) — the profile is None when the connection was
+        already saved. Idempotent like ``import_connection``; flushes, the caller commits.
+        """
+        from app.adapters.brand.brand_account_adapter import (
+            BrandAccountConflictError,
+            BrandAccountProfile,
+            persist_brand_account,
+        )
+
+        connection = self._social.get_connection(connection_id)
+        if connection is None or connection.user_id != user.id:
+            raise ConnectionNotFoundError(str(connection_id))
+        if connection.profile_kind != InitiatedBy.BRAND.value:
+            raise ConnectionRejectedError(
+                "That connection was started for a creator profile. Connect it again here."
+            )
+        if connection.social_account_id is not None:
+            return connection.social_account_id, None
+        profile = BrandAccountProfile.from_payload(connection.payload)
+        if connection.stage != ConnectionStage.DONE or profile is None:
+            raise ConnectionRejectedError(
+                "This account hasn't finished connecting yet. Wait for it, or connect again."
+            )
+        verified = connection.mode == ConnectionMode.OAUTH
+        try:
+            account_id = persist_brand_account(
+                self._db,
+                brand_id=brand.id,
+                profile=profile,
+                verified_by_oauth=verified,
+                data_provenance=(
+                    DataProvenance.AUTHORIZED_API if verified else DataProvenance.PUBLIC_OBSERVABLE
+                ),
+                token_expires_at=connection.token_expires_at,
+            )
+        except BrandAccountConflictError as exc:
+            raise ConnectionRejectedError(str(exc)) from exc
+        connection.brand_id = brand.id
+        connection.social_account_id = account_id
+        connection.imported_at = _now()
+        connection.payload = None
+        connection.credentials_ciphertext = None
+        self._db.flush()
+        return account_id, profile
+
     # ---- Disconnect ---------------------------------------------------------
 
-    def disconnect(self, user: User, creator: CreatorProfile | None, account_id: UUID) -> None:
+    def disconnect(
+        self,
+        user: User,
+        creator: CreatorProfile | None,
+        account_id: UUID,
+        brand: BrandProfile | None = None,
+    ) -> None:
         """Stop using an account. Its snapshots and posts stay, dated; tokens are dropped."""
         account = self._social.get_account(account_id)
-        if account is None or creator is None or account.creator_id != creator.id:
+        owned_by_creator = (
+            account is not None
+            and creator is not None
+            and account.profile_kind == InitiatedBy.CREATOR
+            and account.profile_id == creator.id
+        )
+        owned_by_brand = (
+            account is not None
+            and brand is not None
+            and account.profile_kind == InitiatedBy.BRAND
+            and account.profile_id == brand.id
+        )
+        if account is None or not (owned_by_creator or owned_by_brand):
             raise AccountNotFoundError(str(account_id))
         account.sync_status = DISCONNECTED
         account.token_ciphertext = None
@@ -699,7 +777,9 @@ def run_connection(
 
         try:
             platform = Platform(connection.platform)
-            if platform == Platform.BLUESKY:
+            if connection.profile_kind == InitiatedBy.BRAND.value:
+                _read_brand_profile(connection, report)
+            elif platform == Platform.BLUESKY:
                 _read_bluesky(connection, report)
             elif platform == Platform.YOUTUBE:
                 _read_youtube(connection, report)
@@ -745,6 +825,46 @@ def _friendly_error(platform: str, exc: Exception) -> str:
 
 
 Report = Callable[..., None]
+
+
+def _read_brand_profile(connection: SocialConnection, report: Report) -> None:
+    """A brand's account: its public profile and followers only — no posts are read."""
+    from app.adapters.brand.brand_account_adapter import (
+        from_bluesky_profile,
+        from_instagram_profile,
+        from_youtube_channel,
+    )
+
+    platform = Platform(connection.platform)
+    report(ConnectionStage.READING_PROFILE, 40, "Reading your profile")
+    if platform == Platform.BLUESKY:
+        from app.integrations.social_oauth.bluesky import get_profile
+
+        profile = from_bluesky_profile(get_profile(connection.handle or ""))
+    elif platform == Platform.YOUTUBE:
+        # Read at sign-in (verify_authorized_channel); no further calls to Google.
+        authorized = (connection.payload or {}).get("authorized_channel") or {}
+        profile = from_youtube_channel(authorized, connection.handle)
+    else:
+        from app.integrations.social_oauth.instagram import get_profile as instagram_profile
+        from app.integrations.social_oauth.token_crypto import decrypt_token
+
+        secrets_blob = json.loads(decrypt_token(connection.credentials_ciphertext) or "{}")
+        profile = from_instagram_profile(instagram_profile(secrets_blob["access_token"]))
+    if not profile.external_account_id:
+        raise ValueError(f"Could not find that {platform.value.title()} account (not found).")
+    connection.external_account_id = profile.external_account_id
+    connection.handle = profile.handle or connection.handle
+    connection.preview = {
+        "handle": profile.handle,
+        "display_name": profile.display_name,
+        "profile_image_url": profile.picture_url,
+        "followers": profile.followers,
+    }
+    connection.posts_read = 0
+    connection.posts_total = 0
+    connection.payload = profile.to_payload()
+    report(progress=95, message="Read your profile")
 
 
 def _read_bluesky(connection: SocialConnection, report: Report) -> None:

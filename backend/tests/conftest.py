@@ -2,11 +2,13 @@ import sqlite3
 from collections.abc import Generator
 
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import DefaultClause, event, text
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.sql.elements import TextClause
 
+from app.database.base import Base
 from app.main import app
 
 
@@ -35,3 +37,16 @@ def add_sqlite_functions(dbapi_connection, _record) -> None:
         dbapi_connection.create_function(
             "to_tsvector", 2, lambda _config, text: text, deterministic=True
         )
+
+
+@event.listens_for(Base.metadata, "before_create")
+def strip_postgres_casts(target, connection, **_kwargs) -> None:
+    """Server defaults such as '{}'::json are PostgreSQL syntax; SQLite needs just '{}'."""
+    if connection.dialect.name != "sqlite":
+        return
+    for table in target.sorted_tables:
+        for column in table.columns:
+            default = column.server_default
+            arg = getattr(default, "arg", None)
+            if isinstance(arg, TextClause) and "::" in arg.text:
+                column.server_default = DefaultClause(text(arg.text.split("::", 1)[0]))

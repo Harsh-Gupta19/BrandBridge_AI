@@ -1,4 +1,4 @@
-"""Social connection endpoints used by the creator setup screens (B01/B02).
+"""Social connection endpoints used by creator setup (B01/B02) and brand setup (D01).
 
 POST   /api/v1/integrations/{platform}/connections        start connecting a platform
 GET    /api/v1/integrations/connections/{connection_id}   poll its progress
@@ -35,6 +35,7 @@ from app.schemas.integration import (
     SocialConnectionOut,
     StartConnectionRequest,
 )
+from app.services.brand import BrandService
 from app.services.creator import CreatorService
 from app.services.social_connection import (
     AccountNotFoundError,
@@ -48,7 +49,8 @@ from app.services.social_connection import (
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
 
-Creator = Annotated[User, Depends(require_role(UserRole.CREATOR))]
+# Creators connect accounts to their creator profile, brands to their brand profile.
+Member = Annotated[User, Depends(require_role(UserRole.CREATOR, UserRole.BRAND))]
 
 
 def get_connection_service(db: DbSession) -> SocialConnectionService:
@@ -67,15 +69,21 @@ ConnectionServiceDep = Annotated[SocialConnectionService, Depends(get_connection
 def start_connection(
     platform: PlatformSlug,
     body: StartConnectionRequest,
-    user: Creator,
+    user: Member,
     db: DbSession,
     service: ConnectionServiceDep,
     background_tasks: BackgroundTasks,
 ) -> SocialConnectionOut:
-    creator = CreatorService(db).get_profile_for(user)
+    as_brand = body.profile_kind == "BRAND"
+    if not user.has_role(UserRole.BRAND if as_brand else UserRole.CREATOR):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Your account does not have access to this resource"
+        )
+    creator = None if as_brand else CreatorService(db).get_profile_for(user)
+    brand = BrandService(db).get_profile_for(user) if as_brand else None
     try:
         connection, authorization_url = service.start(
-            user, Platform(platform.platform.value), body, creator
+            user, Platform(platform.platform.value), body, creator, brand
         )
     except ConnectionRejectedError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from error
@@ -91,7 +99,7 @@ def start_connection(
     summary="Progress of a social connection",
 )
 def read_connection(
-    connection_id: UUID, user: Creator, service: ConnectionServiceDep
+    connection_id: UUID, user: Member, service: ConnectionServiceDep
 ) -> SocialConnectionOut:
     try:
         return present_connection(service.get(user, connection_id))
@@ -105,7 +113,7 @@ def read_connection(
     summary="Cancel a social connection",
 )
 def cancel_connection(
-    connection_id: UUID, user: Creator, service: ConnectionServiceDep
+    connection_id: UUID, user: Member, service: ConnectionServiceDep
 ) -> SocialConnectionOut:
     try:
         return present_connection(service.cancel(user, connection_id))
@@ -121,13 +129,14 @@ def cancel_connection(
 def disconnect_account(
     platform: PlatformSlug,
     account_id: UUID,
-    user: Creator,
+    user: Member,
     db: DbSession,
     service: ConnectionServiceDep,
 ) -> Response:
     creator = CreatorService(db).get_profile_for(user)
+    brand = BrandService(db).get_profile_for(user) if user.has_role(UserRole.BRAND) else None
     try:
-        service.disconnect(user, creator, account_id)
+        service.disconnect(user, creator, account_id, brand)
     except AccountNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found.") from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -15,6 +15,7 @@ Layer rule (Build Manual §3.1): must not import SQLAlchemy models.
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,6 +66,11 @@ class StartConnectionRequest(BaseModel):
     mode: ConnectionMode
     # Accepted for compatibility; the server uses the signed-in creator's profile.
     creator_id: UUID | None = None
+    # Whose account this is. BRAND connections read the account's profile only (no posts)
+    # and need the BRAND role; the server uses the signed-in user's own brand profile.
+    profile_kind: Literal["CREATOR", "BRAND"] = "CREATOR"
+    # The frontend's profile id, for information; ownership comes from the signed-in user.
+    profile_id: UUID | None = None
     # OAuth only: the frontend's connect dialog on the site the creator is using, e.g.
     # https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/youtube. Its origin
     # must be in CORS_ORIGINS. Without it the platform's *_OAUTH_REDIRECT_URI from .env is used.

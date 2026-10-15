@@ -683,6 +683,16 @@ def verify_authorized_channel(credentials: Credentials) -> dict:
         "title": item.get("snippet", {}).get("title"),
         "description": item.get("snippet", {}).get("description"),
         "custom_url": item.get("snippet", {}).get("customUrl"),
+        # The channel picture: a brand's logo when it connects (high, else medium, else default).
+        "thumbnail_url": next(
+            (
+                thumb["url"]
+                for size in ("high", "medium", "default")
+                if (thumb := (item.get("snippet", {}).get("thumbnails") or {}).get(size))
+                and thumb.get("url")
+            ),
+            None,
+        ),
         "published_at": item.get("snippet", {}).get("publishedAt"),
         "country": item.get("snippet", {}).get("country"),
         "default_language": item.get("snippet", {}).get("defaultLanguage"),
