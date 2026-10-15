@@ -11,6 +11,7 @@ from typing import Any, Iterator
 from uuid import uuid5, NAMESPACE_URL
 
 import sqlalchemy as sa
+from pgvector.sqlalchemy import Vector as _Vector  # noqa: F401 - registers PostgreSQL vector reflection
 from sqlalchemy.engine import Connection as SQLConnection
 
 from .common import digest,now,plain,text_hash

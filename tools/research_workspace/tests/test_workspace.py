@@ -29,6 +29,15 @@ def workspace(tmp_path):
     core.engine.dispose(); research.engine.dispose()
 
 
+def test_pgvector_type_is_registered_for_core_reflection():
+    """Reflecting mixed-width embedding rows must recognize pgvector without an SAWarning."""
+    from sqlalchemy.dialects.postgresql.base import ischema_names
+
+    reflected = ischema_names.get('vector')
+    assert reflected is not None
+    assert reflected.__module__.startswith('pgvector.sqlalchemy')
+
+
 def test_explicit_routing_and_no_fallback(workspace, tmp_path, monkeypatch):
     """Research-only operations must not even request a core binding."""
     core, store = workspace
