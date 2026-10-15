@@ -503,3 +503,20 @@ def test_only_brand_accounts_reach_the_brand_api_and_only_their_own_profile(clie
         headers=stranger,
     )
     assert forbidden.status_code == 403
+
+
+def test_brands_sign_in_through_the_brand_connect_dialog(monkeypatch):
+    """Creators and brands each come back to their own setup screen after Google / Meta."""
+    from app.models.enums import Platform
+    from app.services import social_connection
+
+    monkeypatch.setattr(settings, "cors_origins", ["http://localhost:5173"])
+    brand_dialog = "http://localhost:5173/dashboard/setup/brand/accounts/connect/youtube"
+    creator_dialog = "http://localhost:5173/dashboard/setup/creator/accounts/connect/youtube"
+
+    assert social_connection._redirect_uri(Platform.YOUTUBE, brand_dialog, "BRAND") == brand_dialog
+    assert social_connection._redirect_uri(Platform.YOUTUBE, creator_dialog) == creator_dialog
+    with pytest.raises(social_connection.ConnectionRejectedError):
+        social_connection._redirect_uri(Platform.YOUTUBE, creator_dialog, "BRAND")
+    with pytest.raises(social_connection.ConnectionRejectedError):
+        social_connection._redirect_uri(Platform.YOUTUBE, brand_dialog, "CREATOR")

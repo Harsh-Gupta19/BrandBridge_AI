@@ -43,6 +43,12 @@ describe("oauthRedirectUri", () => {
       "https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/instagram",
     );
   });
+
+  it("brings brands back to the brand connect dialog", () => {
+    expect(oauthRedirectUri(Platform.YouTube, "http://localhost:5173", ProfileKind.Brand)).toBe(
+      "http://localhost:5173/dashboard/setup/brand/accounts/connect/youtube",
+    );
+  });
 });
 
 describe("creator mock: connections are saved by id", () => {

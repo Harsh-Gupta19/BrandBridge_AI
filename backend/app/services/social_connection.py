@@ -75,8 +75,13 @@ _PLATFORM_NAMES = {
     Platform.BLUESKY: "Bluesky",
 }
 
-# The frontend's connect dialog, the only page a requested redirect URI may point to.
-CONNECT_DIALOG_PATH = "/dashboard/setup/creator/accounts/connect/{platform}"
+# The frontend's connect dialogs, the only pages a requested redirect URI may point to: creators
+# and brands each come back to their own setup screen.
+CONNECT_DIALOG_PATHS = {
+    InitiatedBy.CREATOR.value: "/dashboard/setup/creator/accounts/connect/{platform}",
+    InitiatedBy.BRAND.value: "/dashboard/setup/brand/accounts/connect/{platform}",
+}
+CONNECT_DIALOG_PATH = CONNECT_DIALOG_PATHS[InitiatedBy.CREATOR.value]
 # Where the redirect URI used for sign-in is kept until the code is exchanged.
 _REDIRECT_KEY = "oauth_redirect_uri"
 
@@ -125,10 +130,12 @@ def _clean_handle(handle: str) -> str:
     return handle.strip().removeprefix("@").strip()
 
 
-def _redirect_uri(platform: Platform, requested: str | None) -> str | None:
+def _redirect_uri(
+    platform: Platform, requested: str | None, profile_kind: str = InitiatedBy.CREATOR.value
+) -> str | None:
     """The redirect URI the frontend asked for, if it is allowed.
 
-    It must be the connect dialog for this platform on a frontend origin listed in
+    It must be the connect dialog for this platform and profile kind on a frontend origin listed in
     CORS_ORIGINS (e.g. http://localhost:5173 locally, https://brandbridge-ai.com when
     published), so a sign-in code is only ever sent back to our own site. None means "use
     the platform's redirect URI from .env".
@@ -138,7 +145,7 @@ def _redirect_uri(platform: Platform, requested: str | None) -> str | None:
     parts = urlsplit(requested.strip())
     origin = f"{parts.scheme}://{parts.netloc}".lower()
     allowed = {item.strip().rstrip("/").lower() for item in settings.cors_origins}
-    expected_path = CONNECT_DIALOG_PATH.format(platform=platform.value.lower())
+    expected_path = CONNECT_DIALOG_PATHS[profile_kind].format(platform=platform.value.lower())
     if (
         parts.scheme not in {"http", "https"}
         or parts.username
@@ -307,7 +314,7 @@ class SocialConnectionService:
                 message=f"Looking up @{handle} on Bluesky",
             )
         else:
-            redirect_uri = _redirect_uri(platform, request.redirect_uri)
+            redirect_uri = _redirect_uri(platform, request.redirect_uri, request.profile_kind)
             if platform == Platform.YOUTUBE:
                 authorization_url = self._prepare_youtube(connection, handle, redirect_uri)
             else:

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { paths } from "@/app/paths";
 import { trans } from "@/i18n";
 import { normalizeError } from "@/services/apiError";
-import type { Platform, ProfileKind } from "@/services/Social/types";
+import { type Platform, ProfileKind } from "@/services/Social/types";
 import { integrationService } from "@/services/Integrations/integrationService";
 import {
   ConnectionMode,
@@ -100,12 +100,18 @@ function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
 /**
  * Where the platform sends the user back after sign-in: the connect dialog's URL on the site in
  * use, so a local run comes back to localhost and the published app to its own domain. Register
- * each one with Google / Meta exactly as built here. Brands use the creator dialog path too for
- * now: the backend only accepts that path (CONNECT_DIALOG_PATH) until the brand phase adds
- * /dashboard/setup/brand/accounts/connect/{platform}.
+ * each one with Google / Meta exactly as built here. Creators come back to
+ * …/setup/creator/accounts/connect/{platform}, brands to …/setup/brand/accounts/connect/{platform};
+ * the backend only accepts the dialog that matches the profile kind (CONNECT_DIALOG_PATHS).
  */
-export function oauthRedirectUri(platform: Platform, origin = window.location.origin) {
-  return new URL(paths.dashboard.creatorSetup.connect(platform), origin).toString();
+export function oauthRedirectUri(
+  platform: Platform,
+  origin = window.location.origin,
+  profileKind: ProfileKind = ProfileKind.Creator,
+) {
+  const setup =
+    profileKind === ProfileKind.Brand ? paths.dashboard.brandSetup : paths.dashboard.creatorSetup;
+  return new URL(setup.connect(platform), origin).toString();
 }
 
 /** 0–100 for the progress bar. The last stretch is saving to the profile. */
@@ -293,7 +299,7 @@ export function useSocialConnect<TProfile>({
           mode,
           profile_kind: profileKind,
           profile_id: profileIdRef.current,
-          ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform) }),
+          ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform, window.location.origin, profileKind) }),
         });
         const url = connection.authorization_url;
         if (url) {
