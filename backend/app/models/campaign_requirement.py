@@ -49,6 +49,9 @@ class CampaignRequirement(Base):
         sa.Boolean(), nullable=False, server_default=sa.text("false")
     )
     attendance_city: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    # Exclusivity asked for in the brief: days, and against whom ("competing millet brands").
+    exclusivity_days: Mapped[int | None] = mapped_column(sa.SmallInteger(), nullable=True)
+    exclusivity_scope: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
     extraction_confidence: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
@@ -56,3 +59,10 @@ class CampaignRequirement(Base):
         PostgresUUID(as_uuid=True), sa.ForeignKey("users.id"), nullable=True
     )
     confirmed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        sa.CheckConstraint(
+            "exclusivity_days IS NULL OR exclusivity_days BETWEEN 0 AND 365",
+            name="ck_campaign_exclusivity_days",
+        ),
+    )

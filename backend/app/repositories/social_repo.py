@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.creator_content_item import CreatorContentItem
-from app.models.enums import Platform
+from app.models.enums import InitiatedBy, Platform
 from app.models.social_account import SocialAccount
 from app.models.social_connection import SocialConnection
 from app.models.social_metric_snapshot import SocialMetricSnapshot
@@ -32,7 +32,8 @@ class SocialRepository:
         stmt = (
             select(SocialAccount)
             .where(
-                SocialAccount.creator_id == creator_id,
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id == creator_id,
                 SocialAccount.sync_status != DISCONNECTED,
                 SocialAccount.platform != Platform.MANUAL,
             )

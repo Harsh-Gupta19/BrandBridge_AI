@@ -44,6 +44,8 @@ class Collaboration(Base):
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
     )
+    # When the brand marked the payout done; feeds the "pays within N days" trust number.
+    paid_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         sa.UniqueConstraint("accepted_proposal_id", name="uq_collaboration_accepted_proposal"),

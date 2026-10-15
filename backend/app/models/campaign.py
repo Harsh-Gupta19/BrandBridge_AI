@@ -26,6 +26,20 @@ class Campaign(TimestampMixin, Base):
     brand_profile_id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True), sa.ForeignKey("brand_profiles.id"), nullable=False
     )
+    # The product the campaign is about; NULL for "whole brand (no single product)".
+    product_id: Mapped[UUID | None] = mapped_column(
+        PostgresUUID(as_uuid=True),
+        sa.ForeignKey("brand_products.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # Creators can find the campaign on their own (D08 "Discoverable"); off = invite only.
+    is_discoverable: Mapped[bool] = mapped_column(
+        sa.Boolean(), nullable=False, server_default=sa.text("true"), default=True
+    )
+    # The new-campaign screen to resume at (DESCRIBE, CHECK_BRIEF, SHORTLIST).
+    setup_step: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, server_default=sa.text("'DESCRIBE'"), default="DESCRIBE"
+    )
     title: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     brief: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     budget_amount: Mapped[Decimal | None] = mapped_column(sa.Numeric(12, 2), nullable=True)
@@ -61,7 +75,10 @@ class Campaign(TimestampMixin, Base):
     confirmed_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (sa.Index("ix_campaign_status", "status", "published_at"),)
+    __table_args__ = (
+        sa.Index("ix_campaign_status", "status", "published_at"),
+        sa.Index("ix_campaign_brand", "brand_profile_id", "updated_at"),
+    )
 
     brand_profile: Mapped["BrandProfile"] = relationship(back_populates="campaigns")
     proposals: Mapped[list["Proposal"]] = relationship(back_populates="campaign")

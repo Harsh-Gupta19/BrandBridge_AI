@@ -17,8 +17,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0010_creator_setup"]
-    assert len(list(script.walk_revisions())) == 10
+    assert script.get_heads() == ["0011_brand_presence"]
+    assert len(list(script.walk_revisions())) == 11
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -30,8 +30,13 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE social_connections" in sql
     assert "CREATE TABLE rate_card_bundles" in sql
     assert "ADD COLUMN like_count BIGINT" in sql
+    # 0011_brand_presence: brands share social_accounts; triggers replace the foreign key.
+    assert "RENAME creator_id TO profile_id" in sql
+    assert "CREATE TRIGGER trg_social_profile_check" in sql
+    assert "CREATE UNIQUE INDEX uq_brand_name_ci ON brand_profiles (lower(brand_name))" in sql
+    assert "GENERATED ALWAYS AS (to_tsvector(" in sql
     output.truncate(0)
     output.seek(0)
-    command.downgrade(cfg, "0010_creator_setup:base", sql=True)
+    command.downgrade(cfg, "0011_brand_presence:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()
