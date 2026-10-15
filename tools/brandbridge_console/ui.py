@@ -16,15 +16,19 @@ from tkinter import filedialog, messagebox, ttk
 from .comparison import compare
 from .history import ACTIVE, History, discover_outputs, portable_signature, save_json
 from .inspection import local_overview, model_inventory
-from .registry import SECTIONS, build_command, facilities, prerequisites, validate
+from .registry import SECTIONS, SECTION_MAP, build_command, core_facilities, facilities, prerequisites, validate
 
 
 class Console:
-    def __init__(self, window, root):
+    def __init__(self, window, root, core_only=False):
+        """Build the preserved facility console, optionally limited to CORE-owned tools."""
         self.window = window
         self.root = root
         self.history = History(root)
-        self.registry = facilities()
+        self.registry = core_facilities() if core_only else facilities()
+        mapped = {SECTION_MAP.get(facility.section, facility.section) for facility in self.registry}
+        fixed = {'Overview', 'Models and code', 'Runs and artifacts'}
+        self.sections = tuple(section for section in SECTIONS if section in mapped or section in fixed)
         self.events = queue.Queue()
         self.probe = {'database_status': 'checking', 'configurations': []}
         self.local = {}
@@ -44,20 +48,20 @@ class Console:
             self.preferences = json.loads(self.preferences_path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
             self.preferences = {}
-        window.title('BrandBridge — Development Console')
+        window.title('BrandBridge — CORE Data & Facilities' if core_only else 'BrandBridge — Development Console')
         window.geometry('1200x850')
         window.minsize(960, 720)
         window.protocol('WM_DELETE_WINDOW', self.close)
         outer = ttk.Frame(window, padding=12)
         outer.pack(fill='both', expand=True)
-        ttk.Label(outer, text='BrandBridge development console', font=('', 19, 'bold')).pack(anchor='w')
-        ttk.Label(outer, text='Launch tools • inspect evidence • compare saved runs', foreground='#456450').pack(anchor='w', pady=(2, 8))
+        ttk.Label(outer, text='BrandBridge CORE data & facilities' if core_only else 'BrandBridge development console', font=('', 19, 'bold')).pack(anchor='w')
+        ttk.Label(outer, text='Existing application connection • each action shows its read/write behavior' if core_only else 'Launch tools • inspect evidence • compare saved runs', foreground='#456450').pack(anchor='w', pady=(2, 8))
         paned = ttk.Panedwindow(outer, orient='vertical')
         paned.pack(fill='both', expand=True)
         top = ttk.Frame(paned)
         paned.add(top, weight=4)
         self.sidebar = tk.Listbox(top, exportselection=False, width=24, height=10, font=('', 12), activestyle='none')
-        for section in SECTIONS:
+        for section in self.sections:
             self.sidebar.insert('end', section)
         self.sidebar.pack(side='left', fill='y', padx=(0, 12))
         self.sidebar.bind('<<ListboxSelect>>', self.select_section)
@@ -65,7 +69,7 @@ class Console:
         self.container = ttk.Frame(top)
         self.container.pack(side='left', fill='both', expand=True)
         self.overview_page()
-        for section in (s for s in SECTIONS if s not in ('Overview', 'Models and code', 'Run history')):
+        for section in (s for s in self.sections if s not in ('Overview', 'Models and code', 'Runs and artifacts')):
             self.facility_page(section)
         self.models_page()
         self.history_page()
@@ -125,10 +129,11 @@ class Console:
         self.pages[section].pack(fill='both', expand=True)
 
     def select_section(self, _event=None):
+        """Open the requested section while preserving run-history refresh behavior."""
         if self.sidebar.curselection():
             section = self.sidebar.get(self.sidebar.curselection()[0])
             self.show(section)
-            if section == 'Run history':
+            if section == 'Runs and artifacts':
                 self.refresh_history()
 
     def overview_page(self):
@@ -209,8 +214,9 @@ class Console:
         return self._facility_widgets
 
     def facility_page(self, section):
+        """Group legacy and research entry points under the workspace navigation."""
         page = self.page(section)
-        choices = [f for f in self.registry if f.section == section]
+        choices = [f for f in self.registry if SECTION_MAP.get(f.section, f.section) == section]
         selected = tk.StringVar(value=choices[0].name)
         combo = ttk.Combobox(page, values=[f.name for f in choices], textvariable=selected, state='readonly')
         combo.pack(fill='x', pady=(0, 6))
@@ -448,7 +454,8 @@ class Console:
                 messagebox.showinfo('Location unavailable', 'No existing location was discovered. Review the model details.', parent=self.window)
 
     def history_page(self):
-        page = self.page('Run history')
+        """Retain the existing supervisor and artifacts browser in the reorganized console."""
+        page = self.page('Runs and artifacts')
         filters = ttk.Frame(page)
         filters.pack(fill='x')
         self.facility_filter = tk.StringVar(value='All')
@@ -658,11 +665,12 @@ class Console:
         self.window.destroy()
 
 
-def launch(root):
+def launch(root, core_only=False):
+    """Launch the preserved console, optionally exposing only CORE-owned facilities."""
     try:
         window = tk.Tk()
     except tk.TclError as exc:
         raise SystemExit('A graphical desktop is required. Use --check for headless inspection. '
                          'On macOS run from your local VS Code terminal.') from exc
-    Console(window, root)
+    Console(window, root, core_only=core_only)
     window.mainloop()

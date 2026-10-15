@@ -9,6 +9,8 @@ from .labels import DIMENSIONS
 
 class EditorStore:
     def __init__(self, service, task_id, reviewer):
+        """Bind the shared editor visibly to the existing core annotation facility."""
+        self.workspace_label = "CORE · existing application connection · writes core annotation tables"
         self.service, self.task_id, self.reviewer = service, task_id, reviewer
         self.preferences, self.loaded_versions = {}, {}
         exported = service.task_export(task_id)

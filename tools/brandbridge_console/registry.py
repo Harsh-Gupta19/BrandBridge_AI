@@ -5,12 +5,19 @@ import importlib.util
 import re
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from uuid import UUID
 
-SECTIONS = ('Overview', 'Data ingestion', 'Embeddings', 'Search and comparison',
-            'Annotation', 'Classification', 'Datasets & evaluation', 'Portable inference', 'Models and code', 'Run history')
+SECTIONS = ('Overview', 'Connections and workspaces', 'Core data',
+            'Research extraction and collections', 'Completeness and enrichment',
+            'Annotation and policies', 'Datasets, references and splits',
+            'Models and inference', 'Evaluation and comparisons', 'Models and code',
+            'Runs and artifacts', 'Backup/export and recovery')
+SECTION_MAP = {'Data ingestion': 'Core data', 'Embeddings': 'Models and inference',
+               'Classification': 'Models and inference', 'Portable inference': 'Models and inference',
+               'Search and comparison': 'Evaluation and comparisons',
+               'Annotation': 'Annotation and policies', 'Datasets & evaluation': 'Datasets, references and splits'}
 DB_PACKAGES = ('sqlalchemy', 'psycopg', 'pgvector', 'pydantic_settings', 'dotenv')
 ML_PACKAGES = (*DB_PACKAGES, 'numpy', 'sentence_transformers', 'transformers', 'huggingface_hub')
 SOURCE_HELP = 'Completed identical jobs are reused. There is no force-regeneration flag. '
@@ -89,6 +96,7 @@ RESULTS = Input('results', 'Returned results folder', 'directory', '', '--result
 
 
 def facilities():
+    """Declare preserved legacy launch contracts and explicit research workspace launchers."""
     worker = 'app.ml.embedding_worker'
     review = 'app.ml.embedding_review'
     portable = 'app.ml.embedding_portable'
@@ -192,7 +200,33 @@ def facilities():
         'tools.caption_classifier', ('split-gui',), cwd='.', execution='desktop',
         docs=('tools/caption_classifier/README.md',), packages=(*DB_PACKAGES,'tkinter'),
         needs_database=True, writes_database=True, output_flag='--output-root'))
+    definitions = [replace(f, description=('CORE · existing application connection. Reads CORE; ' +
+        ('writes existing CORE facility tables. ' if f.writes_database else 'no database writes. ') + f.description))
+        if f.needs_database or f.writes_database else f for f in definitions]
+    definitions.append(Facility('research_workspace', 'Open CORE / RESEARCH workspace', 'Research extraction and collections',
+        'Explicit named connections; read-only CORE extraction; separate research snapshots, annotations, '
+        'enrichment, releases, inference and evaluation. No automatic schema setup or CORE fallback.',
+        'tools.research_workspace', ('gui',), cwd='.', execution='desktop',
+        docs=('tools/research_workspace/README.md',), packages=('sqlalchemy', 'numpy', 'tkinter'),
+        writes_database=True, output_flag='--output-root', cancellable=False))
+    for section, action in (
+        ('Connections and workspaces', 'connections'), ('Core data', 'core_preview'),
+        ('Completeness and enrichment', 'inspect'), ('Annotation and policies', 'reference'),
+        ('Datasets, references and splits', 'release_preview'), ('Models and inference', 'catalogue'),
+        ('Evaluation and comparisons', 'classification_evaluate'), ('Backup/export and recovery', 'release_export')):
+        definitions.append(Facility('research_' + action, 'Research: ' + section, section,
+            'Open the workspace at this workflow. Every operation declares its read/write targets; '
+            'research actions never fall back to CORE. Review JSON previews before saving.',
+            'tools.research_workspace', ('gui', '--initial', action), cwd='.', execution='desktop',
+            docs=('tools/research_workspace/README.md',), packages=('sqlalchemy', 'numpy', 'tkinter'),
+            writes_database=True, cancellable=False))
     return definitions
+
+
+def core_facilities():
+    """Return preserved application facilities while excluding isolated research operations."""
+    return [facility for facility in facilities()
+            if facility.id != 'research_workspace' and not facility.id.startswith('research_')]
 
 
 def prerequisites(facility, root):

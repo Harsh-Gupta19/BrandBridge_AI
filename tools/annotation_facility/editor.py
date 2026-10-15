@@ -28,6 +28,7 @@ class App:
     """Shared editor: blank manual entries or optional AI prefill; saving is explicit."""
 
     def __init__(self, root, store, auto_suggestions=False):
+        """Build the shared editor and display its adapter-selected workspace/write target."""
         self.root = root
         self.loading = True
         self.dirty = False
@@ -62,6 +63,8 @@ class App:
         ttk.Button(top, text="Export & backup", command=self.export).pack(side="right")
         ttk.Button(top, text="Labelling guide", command=self.guide).pack(side="right", padx=5)
         ttk.Label(top, text="Policy " + self.schema["version"]).pack(side="right", padx=8)
+        ttk.Label(root, text=getattr(store, "workspace_label", "Existing annotation facility · configured storage target"),
+                  foreground="#8a3200").pack(fill="x", padx=10)
         filters = ttk.Frame(root, padding=(10, 0, 10, 8))
         filters.pack(fill="x")
         self.creator = tk.StringVar(value="All creators")

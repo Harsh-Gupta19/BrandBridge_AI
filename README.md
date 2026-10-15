@@ -268,3 +268,21 @@ existing classification datasets and reference labels. It includes duplicate and
 collaborator grouping, coverage reports, preview validation and separate model
 inputs/answer-key exports. Apply additive migration `0015_dataset_splits` before
 use. See [the dataset preparation guide](tools/dataset_preparation/README.md).
+
+### Isolated research workspaces
+
+The development console now groups CORE and RESEARCH workflows while preserving
+existing launch commands. Explicit named connections keep research snapshots,
+annotations, enrichment, vectors, frozen releases and evaluations in a separate
+`research` schema in a separate database, without changing application tables or
+Alembic. Setup is explicit; no live migration runs on launch. Start with the
+[Mac setup and research walkthrough](tools/research_workspace/README.md), including
+the offline fixture demonstration and [verification limits](tools/research_workspace/VERIFICATION.md).
+
+The normal console now starts with **CORE — Data & Facilities** and **RESEARCH —
+Datasets & Experiments**. CORE opens the preserved application tools; RESEARCH has
+**Create Research Dataset**, **My Research Datasets**, and **Models & Results**.
+Annotation-task imports preserve frozen captions and review history. The focused
+CORE console is also `python -m tools.brandbridge_console --core`; all original tools
+remain available with `python -m tools.brandbridge_console --advanced`. See the
+[beginner walkthrough](tools/research_workspace/README.md).

@@ -1,3 +1,47 @@
+# Named research datasets: normal console
+
+Launch from the repository root in your existing environment:
+
+```bash
+source backend/.venv-embeddings/bin/activate
+python -m tools.brandbridge_console
+```
+
+The normal interface has two top-level entrances. **CORE — Data & Facilities** opens
+the preserved ingestion, CORE annotation, embedding/search, classification, dataset
+preparation, portable and run-history tools. **RESEARCH — Datasets & Experiments**
+contains **Create Research Dataset**, **My Research Datasets**, and **Models & Results**.
+Select an annotation task or preview/filter/select core records, name the dataset,
+and create it. No JSON editing or UUID copying is needed. Existing research
+collections appear in place through **Refresh my datasets**.
+
+Read the [beginner dataset walkthrough](../research_workspace/README.md) and
+[verification/changed-file report](../research_workspace/VERIFICATION.md).
+Connections, explicit schema setup, logs, raw operations and original tools are under
+**Settings / Advanced**. Neither launch command changes the application DATABASE_URL,
+sets up schemas automatically or migrates/removes old datasets.
+
+The original console remains available:
+
+```bash
+python -m tools.brandbridge_console --advanced
+```
+
+The focused CORE facility console is also available directly:
+
+```bash
+python -m tools.brandbridge_console --core
+```
+
+CORE facilities retain the original application `DATABASE_URL` behavior. Research
+copying instead uses the explicit named CORE/RESEARCH connections and never writes
+research changes back to CORE.
+
+The remainder of this file documents those preserved Advanced facilities; their
+older section labels describe the original tools, not the normal dataset screen.
+
+---
+
 # BrandBridge development console
 
 **Datasets & evaluation → Prepare dataset and splits → Run** opens the dataset

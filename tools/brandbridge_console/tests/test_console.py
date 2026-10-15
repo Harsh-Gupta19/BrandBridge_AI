@@ -11,7 +11,7 @@ from pathlib import Path
 from tools.brandbridge_console.comparison import compare
 from tools.brandbridge_console.history import History, Redactor, discover_outputs, now, portable_signature, save_json
 from tools.brandbridge_console.inspection import migration_heads, model_inventory
-from tools.brandbridge_console.registry import Facility, Input, build_command, facilities, prerequisites, validate
+from tools.brandbridge_console.registry import Facility, Input, build_command, core_facilities, facilities, prerequisites, validate
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -43,6 +43,13 @@ class RegistryTests(unittest.TestCase):
         rows = model_inventory(ROOT)
         self.assertEqual({r['key']: r['dimensions'] for r in rows if r.get('task') == 'embedding'}, {'bge': 384, 'e5': 384, 'qwen': 1024})
         self.assertIn('Qwen/Qwen3-Embedding-0.6B', [r['model_id'] for r in rows])
+
+    def test_core_workspace_contains_preserved_facilities_only(self):
+        """The CORE entrance must expose original tools without research write routes."""
+        identifiers = {facility.id for facility in core_facilities()}
+        self.assertTrue({'importer','annotation','embed','classification','dataset_preparation'} <= identifiers)
+        self.assertNotIn('research_workspace',identifiers)
+        self.assertFalse(any(identifier.startswith('research_') for identifier in identifiers))
 
     def test_cli_arguments_and_optional_limit(self):
         embed = self.facilities['embed']

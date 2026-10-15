@@ -1,0 +1,4 @@
+{
+  "core": {"name": "Team CORE", "url_env": "BRANDBRIDGE_CORE_DATABASE_URL"},
+  "research": {"name": "My RESEARCH", "url_env": "BRANDBRIDGE_RESEARCH_DATABASE_URL"}
+}
