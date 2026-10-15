@@ -30,8 +30,19 @@ from sqlalchemy.orm import Session, configure_mappers
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0012_annotation_facility"
+HEAD = "0015_dataset_splits"
 EXPECTED_TABLES = {
+    "classification_experiment_configs",
+    "classification_experiment_runs",
+    "classification_experiment_items",
+    "classification_experiment_scores",
+    "classification_datasets",
+    "classification_dataset_items",
+    "classification_reference_sets",
+    "classification_reference_labels",
+    "classification_comparisons",
+    "classification_splits",
+    "classification_split_memberships",
     "annotation_tasks",
     "annotation_task_items",
     "annotation_suggestions",

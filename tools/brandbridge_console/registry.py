@@ -182,6 +182,16 @@ def facilities():
                  output_flag='--output-root'),
     ]
     definitions.append(Facility('classification_datasets', 'Open datasets and evaluation', 'Datasets & evaluation', 'Inspect per-dimension label coverage, freeze reference versions and evaluate saved runs.', 'tools.caption_classifier', ('gui', '--tab', 'datasets'), cwd='.', execution='desktop', docs=('tools/caption_classifier/README.md',), packages=('tkinter',), writes_database=True, output_flag='--output-root'))
+    definitions.append(Facility('dataset_preparation', 'Prepare dataset and splits', 'Datasets & evaluation',
+        'Inspect frozen dataset/reference coverage, preview creator-separated splits, freeze and export versions.',
+        'tools.dataset_preparation', cwd='.', execution='desktop',
+        docs=('tools/dataset_preparation/README.md',), packages=(*DB_PACKAGES, 'tkinter'),
+        needs_database=True, writes_database=True, output_flag='--output-root'))
+    definitions.append(Facility('split_classification', 'Run model on saved split', 'Classification',
+        'Choose model, frozen dataset, saved split and partition; run inference and evaluate against its frozen reference.',
+        'tools.caption_classifier', ('split-gui',), cwd='.', execution='desktop',
+        docs=('tools/caption_classifier/README.md',), packages=(*DB_PACKAGES,'tkinter'),
+        needs_database=True, writes_database=True, output_flag='--output-root'))
     return definitions
 
 

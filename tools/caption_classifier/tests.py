@@ -76,12 +76,20 @@ class PortableTests(unittest.TestCase):
    self.assertEqual(runtime['bundle'],self.bundle)
   finally:os.chdir(old)
  def test_windows_keep_unicode_and_long_tail(self):
+  calls=[]
   class Tokenizer:
-   def __call__(self,text,**kwargs):return {'offset_mapping':[(i,i+1) for i in range(len(text))]}
-  text='हिन्दी🧴'+('x'*300)
+   def __call__(self,text,**kwargs):
+    calls.append(kwargs)
+    return {'offset_mapping':[(i,i+1) for i in range(len(text))]}
+  text='हिन्दी🧴'+('x'*674)
   windows=core.token_windows(text,Tokenizer(),100,20)
   self.assertEqual(windows[-1]['end'],len(text))
   self.assertTrue(all(w['text']==text[w['start']:w['end']] for w in windows))
+  self.assertFalse(calls[0]['truncation'])
+  self.assertFalse(calls[0]['verbose'])
+  self.assertTrue(all(len(w['text'])<=100 for w in windows))
+  covered={index for w in windows for index in range(w['start'],w['end'])}
+  self.assertEqual(covered,set(range(len(text))))
 
  def test_inference_plumbing_with_mock_nli_backend(self):
   # Exercise device routing, nonstandard NLI class indices, batching, blank handling,

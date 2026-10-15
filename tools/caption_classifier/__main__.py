@@ -8,6 +8,7 @@ def main():
  sub=p.add_subparsers(dest='command',required=True)
  gui=sub.add_parser('gui');gui.add_argument('--output-root',type=Path);gui.add_argument('--tab',choices=['classification','datasets'],default='classification')
  local=sub.add_parser('run-gui');local.add_argument('--output-root',type=Path);local.add_argument('--source',type=Path)
+ split=sub.add_parser('split-gui');split.add_argument('--output-root',type=Path)
  prep=sub.add_parser('prepare')
  prep.add_argument('--source',required=True,type=Path);prep.add_argument('--output',required=True,type=Path)
  prep.add_argument('--dimensions',nargs='+',choices=['Topic','Purpose'],default=['Topic','Purpose'])
@@ -28,6 +29,9 @@ def main():
   elif args.command=='gui':
    from .workspace import launch
    launch(args.output_root,args.tab)
+  elif args.command=='split-gui':
+   from .split_workspace import launch
+   launch(args.output_root)
   elif args.command=='run-gui':
    from .gui import launch
    launch(args.output_root,args.source)

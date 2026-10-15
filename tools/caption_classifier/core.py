@@ -121,13 +121,18 @@ def prepare(source, dimensions=('Topic','Purpose'), limit=None, seed=42, handles
  if isinstance(data,dict) and data.get('dataset_id'):
   bundle['source_dataset_id']=data['dataset_id']
   bundle['source_dataset_hash']=data.get('dataset_hash')
+ if isinstance(data,dict) and data.get('split_id'):
+  bundle['source_split']={k:data[k] for k in ('split_id','split_version','partition','source_fingerprint') if k in data}
  bundle['bundle_hash']=digest(bundle)
  return check_bundle(bundle)
 
 
 def token_windows(text, tokenizer, budget, overlap=64):
  if budget<=overlap: raise ValueError('Token budget is too small for window overlap.')
- encoded=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True)
+ # This full-caption scan only finds offsets; it is never passed to the model.
+ # Suppress its model-length warning while retaining every token for windowing.
+ # The actual caption/hypothesis pairs are checked against max_length in infer().
+ encoded=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True,truncation=False,verbose=False)
  offsets=encoded['offset_mapping']
  if not offsets: return []
  result=[]

@@ -17,6 +17,8 @@ def store(engine,bundle,result,operator):
  backend_path()
  from .models import Configuration,Run,Item,Score,Dataset,DatasetItem
  core.validate_results(bundle,result)
+ from .split_runs import validate_run_source
+ validate_run_source(engine,bundle)
  operator=operator.strip()
  if not operator or len(operator)>160:raise ValueError('Operator must contain 1 to 160 characters.')
  revision=result.get('revision_resolved') or ''
@@ -55,6 +57,7 @@ def store(engine,bundle,result,operator):
    if any(frozen.get(p['post_id'])!=p['caption_sha256'] for p in bundle['posts']):raise ValueError('Run captions differ from the frozen dataset.')
   metadata={k:v for k,v in result.items() if k!='predictions'}
   metadata['selection']=bundle['selection'];metadata['source_created_at']=bundle['created_at']
+  if bundle.get('source_split'):metadata['source_split']=bundle['source_split']
   run=Run(id=inference_id,configuration_id=config.id,dataset_id=dataset_id,source_export_id=bundle['run_id'],bundle_hash=bundle['bundle_hash'],dataset_hash=dataset_hash,payload_hash=payload_hash,post_count=len(bundle['posts']),status='completed',imported_by=operator,metadata_json=metadata)
   session.add(run);session.flush()
   posts={p['post_id']:p for p in bundle['posts']}

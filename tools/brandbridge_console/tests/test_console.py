@@ -39,7 +39,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_inventory(self):
         self.assertEqual(len(self.facilities), len(facilities()))
-        self.assertEqual(migration_heads(ROOT), ['0014_classification_datasets'])
+        self.assertEqual(migration_heads(ROOT), ['0015_dataset_splits'])
         rows = model_inventory(ROOT)
         self.assertEqual({r['key']: r['dimensions'] for r in rows if r.get('task') == 'embedding'}, {'bge': 384, 'e5': 384, 'qwen': 1024})
         self.assertIn('Qwen/Qwen3-Embedding-0.6B', [r['model_id'] for r in rows])
@@ -55,6 +55,14 @@ class RegistryTests(unittest.TestCase):
         self.assertNotIn('--limit', command)
         self.assertNotIn('--force', command)
         self.assertEqual(params['types'], ['caption', 'bio'])
+
+    def test_saved_split_runner_registration(self):
+        facility = self.facilities['split_classification']
+        command, cwd, _, _ = build_command(facility, {}, ROOT, Path('/tmp/split run'))
+        self.assertEqual(facility.section, 'Classification')
+        self.assertIn('split-gui', command)
+        self.assertIn('tools.caption_classifier', command)
+        self.assertEqual(cwd, ROOT)
 
     def test_input_errors(self):
         embed = self.facilities['embed']
@@ -76,7 +84,7 @@ class RegistryTests(unittest.TestCase):
             args, _, _, _ = build_command(self.facilities['portable_commit'], {
                 'bundle': str(bundle), 'results': str(folder), 'operator': 'Test'}, ROOT, Path(tmp) / 'run')
             self.assertIn('--commit', args)
-            self.assertIn(str(bundle), args)
+            self.assertIn(str(bundle.resolve()), args)
             self.assertEqual(self.facilities['portable_commit'].requires_validation, 'portable_validate')
         command, _, _, _ = build_command(self.facilities['search'], {
             'query': 'travel $(echo unsafe) `test`',

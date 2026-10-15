@@ -1,5 +1,11 @@
 # BrandBridge development console
 
+**Datasets & evaluation → Prepare dataset and splits → Run** opens the dataset
+preparation facility. It reuses frozen classification datasets/references and adds
+creator/duplicate-separated split previews, versioned storage, reports and safe
+model-input exports. Apply migration `0015_dataset_splits` first; see
+[the preparation guide](../dataset_preparation/README.md).
+
 Launch the existing importer, annotation, embedding and search workflows from one
 local Tkinter window. This console adds no database tables, ML algorithms or web
 services. The facility registry is in `registry.py`; backend logic stays in its
@@ -252,3 +258,12 @@ See [VERIFICATION.md](VERIFICATION.md) for what was checked in the build environ
 and what needs a trial on your Mac. `--check` lists file/package prerequisites; it
 does not open a GUI or connect to the database. Launching Overview adds asynchronous
 read-only service/configuration checks.
+
+### Run and evaluate a saved classification split
+
+Use **Classification → Run model on saved split → Run** to choose the implemented
+model, dataset, saved split and partition without manual exports. After the
+existing model runner finishes and saves predictions, refresh completed runs,
+select them and evaluate against that split's frozen reference. See the
+[classifier guide](../caption_classifier/README.md#run-a-model-directly-on-a-saved-split)
+for the workflow and metric interpretation.

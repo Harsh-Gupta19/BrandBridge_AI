@@ -259,3 +259,12 @@ dimension-flexible vector storage, resumable local generation and operator audit
 A separate review command exports HTML, JSON and CSV retrieval evidence for human
 comparison. See [docs/text-embeddings.md](docs/text-embeddings.md).
 Model weights, generated vectors and local reports are not included in Git commits.
+
+### Classification dataset preparation
+
+The development console's **Datasets & evaluation → Prepare dataset and splits**
+facility prepares frozen creator-separated Train/Development/Test versions from
+existing classification datasets and reference labels. It includes duplicate and
+collaborator grouping, coverage reports, preview validation and separate model
+inputs/answer-key exports. Apply additive migration `0015_dataset_splits` before
+use. See [the dataset preparation guide](tools/dataset_preparation/README.md).

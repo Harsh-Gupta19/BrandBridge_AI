@@ -14,6 +14,11 @@ Both open the same workspace at the appropriate tab. Existing top-k embedding
 search remains under **Search and comparison**, using previously saved embedding
 configurations for BGE, E5 and Qwen. Human annotation stays in its original section.
 
+**Datasets & evaluation → Prepare dataset and splits** adds creator-separated,
+duplicate-aware Train/Development/Test preparation with frozen split versions,
+coverage reports and separate inference/reference exports. See
+[dataset preparation](../dataset_preparation/README.md) for setup and workflow.
+
 ## Select captions and freeze a dataset
 
 The first tab offers three sources:
@@ -85,10 +90,16 @@ is the current annotation decisions in PostgreSQL:
 - Database/JSON datasets look up decisions across tasks by source post ID/hash.
 - You may instead choose a human annotation export JSON with a reviews list.
 
-Choose a reviewer, or leave blank to use agreement across eligible reviewers. Default
-**Independent human labels only** excludes AI-assisted and unknown-origin records.
-Uncheck it for an explicitly AI-assisted/mixed-origin exploratory evaluation; origin
-counts and this setting remain visible and stored.
+Choose a reviewer, or leave blank to use agreement across eligible reviewers.
+**Reference review type** is available while selecting captions and while freezing
+references. Its default, **Independent human-reviewed**, includes only Saved
+independent judgments. **AI-assisted, human-reviewed** includes only Saved
+AI-assisted human judgments. Both exclude unknown origins and explicitly
+unconfirmed reviews; legacy Saved reviews without a confirmation flag retain their
+existing completed-review meaning. **All saved origins (exploratory)** retains the
+previous mixed/unknown-origin option. No choice changes recorded annotation origin.
+The dataset remembers the chosen preference; each frozen reference records its own
+actual eligibility option. Caption membership is unchanged by this reference filter.
 
 Click **Inspect current label coverage**. Topic and Purpose are counted separately.
 Only Saved reviews with answered, supported dimension labels are eligible. Draft,
@@ -164,3 +175,73 @@ python -m tools.caption_classifier db-save --folder /path/new_run --operator "Mo
 Default files live under backend/classification_outputs, or within console-created
 run folders. Keep datasets/reviews/results out of Git. No database changes are made
 by the installer itself; migrations are applied separately.
+
+## Run a model directly on a saved split
+
+Restart the development console and select **Classification → Run model on saved
+split → Run**. No manual JSON export is needed:
+
+1. Click Refresh datasets; select a frozen dataset and one of its saved splits.
+2. Select the model adapter. Currently only the implemented mDeBERTa Topic/Purpose
+   adapter is offered; past experiment configurations are not new model adapters.
+3. Select Development (default), Train or Test. Test prompts for confirmation
+   because it is reserved for final evaluation after model/threshold decisions.
+4. Click Open model runner. This loads/validates saved membership in a background
+   worker and writes only whitelisted caption inputs to an ignored output folder.
+5. In the existing runner select dimensions, device, thresholds, batch size and
+   operator. Keep database saving enabled. Use a 5-caption limit for a smoke check,
+   then a blank limit for the full partition. Inference uses the existing child
+   process and Colab export/import paths. This does not fine-tune the model.
+6. After inference and database saving complete, return and click Refresh completed
+   runs. Only runs explicitly linked to this split/partition appear. If database
+   saving failed, use the existing runner's Save current results to database first.
+7. Select one or more completed runs, choose the dimensions actually scored, enter
+   an evaluation operator, and click Evaluate selected runs.
+8. Click Open evaluation report for a readable self-contained HTML report.
+   `comparison.json` is also written; comparison results and partition scope are
+   saved in the existing classification_comparisons table.
+
+The same screen can be launched directly:
+
+```bash
+python -m tools.caption_classifier split-gui
+```
+
+Run metadata preserves dataset, split, partition and source fingerprint. Before
+saving predictions, the storage service verifies split identity and ensures every
+selected post belongs to that partition. Inference files contain no labels,
+evidence, notes, biographies or reference answers. Existing saved split/reference
+records are reused; no additional migration beyond `0015_dataset_splits` is needed.
+
+### Which evaluation results to inspect
+
+Read Topic and Purpose separately. Start with **evaluated-caption count vs eligible
+reference count**, plus missing-prediction counts. A 5-caption smoke run is not a
+full Development evaluation. Missing or unresolved dimensions are excluded rather
+than treated as negative examples. Captions without labels are still inferred.
+
+- **Micro precision / recall / F1:** aggregate label decisions across captions.
+  Precision describes how many predicted labels match the reference; recall how
+  many reference positives are recovered. Micro F1 combines them and is dominated
+  by frequent labels.
+- **Macro F1 over supported labels:** gives each reference-supported label equal
+  weight. Inspect alongside per-label support so rare classes aren't hidden.
+  Zero-support labels are displayed but omitted from this macro average.
+- **Per-label precision / recall / F1, support, TP/FP/FN:** identify weak classes,
+  excess predictions and missed positives. Small support makes estimates unstable.
+- **Exact-set accuracy:** fraction of captions whose entire predicted label set
+  matches the reference. It is strict for multilabel classification; read it with F1.
+- **Missed/extra-label examples:** inspect errors rather than relying on one score.
+  The HTML includes the first 30 disagreements; JSON retains all examples.
+
+Scores range from 0 to 1; higher is better for these metrics. No universal passing
+threshold is assumed. Use Development for manual threshold/model selection and
+compare runs on the same reference version. Comparisons use the common available
+post-ID + exact-caption-hash + dimension intersection for every chosen run; check
+coverage if runs have different sample limits. Test should be evaluated only after
+settings are fixed. AI-assisted human references remain explicitly identified and
+must not be reported as an independent human benchmark.
+
+GUI and report actions run locally. Automated tests use synthetic scores, not model
+weights; native macOS window operation and real model execution still need a local
+trial. The earlier manually exported JSON workflow remains supported.

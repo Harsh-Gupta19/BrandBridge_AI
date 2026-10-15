@@ -76,4 +76,38 @@ class WorkspaceTests(storage_tests.StorageTests):
   self.assertEqual(m['micro']['tp'],1);self.assertEqual(m['micro']['fp'],1);self.assertEqual(m['micro']['fn'],1)
   self.assertEqual(m['micro']['f1'],.5)
 
+ def test_explicit_human_review_modes_filter_without_relabelling(self):
+  reviews=self.reviews()
+  reviews[0]['annotation_origin']='AI-assisted'
+  reviews[0]['human_confirmed']=True
+  independent=self.datasets.coverage(self.dataset_id,reviews,origin_mode='independent_human')
+  assisted=self.datasets.coverage(self.dataset_id,reviews,origin_mode='ai_assisted_human')
+  self.assertEqual(independent['Topic']['included'],1)
+  self.assertEqual(assisted['Topic']['included'],1)
+  self.assertEqual(assisted['Topic']['origins']['AI-assisted'],1)
+  frozen=self.datasets.freeze_reference(self.dataset_id,'Assisted reviewed','Tester',reviews,origin_mode='ai_assisted_human')
+  reference=self.datasets.references(self.dataset_id)[0]
+  self.assertEqual(reference['id'],frozen['id'])
+  self.assertEqual(reference['options']['review_mode'],'ai_assisted_human')
+  self.assertFalse(reference['options']['independent_only'])
+  self.assertEqual(reviews[0]['annotation_origin'],'AI-assisted')
+
+ def test_dataset_remembers_reference_review_preference(self):
+  did=self.datasets.create('Assisted collection','Tester',core.read_json(self.source),'json',
+                           {'reference_review_mode':'ai_assisted_human'})
+  self.assertEqual(self.datasets.export(did)['source_info']['reference_review_mode'],'ai_assisted_human')
+  row=next(row for row in self.datasets.list() if row['id']==did)
+  self.assertEqual(row['reference_review_mode'],'ai_assisted_human')
+
+ def test_review_modes_reject_unconfirmed_and_unknown_origins(self):
+  reviews=self.reviews()
+  reviews[0].update(annotation_origin='AI-assisted',human_confirmed=False)
+  reviews[1]['annotation_origin']='unknown'
+  for mode in ('ai_assisted_human','independent_human'):
+   self.assertEqual(self.datasets.coverage(self.dataset_id,reviews,origin_mode=mode)['Topic']['included'],0)
+  reviews[0]['human_confirmed']=True
+  reviews[0]['status']='Needs another look'
+  self.assertEqual(self.datasets.coverage(self.dataset_id,reviews,origin_mode='ai_assisted_human')['Topic']['included'],0)
+  with self.assertRaises(ValueError):self.datasets.coverage(self.dataset_id,reviews,origin_mode='invalid')
+
 if __name__=='__main__':__import__('unittest').main()

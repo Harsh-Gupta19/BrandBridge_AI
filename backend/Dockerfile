@@ -19,3 +19,4 @@ EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 COPY tools/caption_classifier ./tools/caption_classifier
+COPY tools/dataset_preparation ./tools/dataset_preparation

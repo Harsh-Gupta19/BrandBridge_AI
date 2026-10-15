@@ -197,6 +197,31 @@ class FacilityTests(unittest.TestCase):
         self.assertIn(pid, failed)
         self.assertEqual(self.service.review(task, pid, "Alice")["revision"], 0)
 
+    def test_classification_dataset_preserves_shared_creator_associations(self):
+        from tools.caption_classifier.datasets import Datasets
+        from tools.caption_classifier.models import Dataset, DatasetItem
+
+        Base.metadata.create_all(self.engine, tables=[Dataset.__table__, DatasetItem.__table__])
+        other_creator, other_account = uuid4(), uuid4()
+        with self.factory.begin() as session:
+            session.add(CreatorProfile(id=other_creator, display_name="Collaborator",
+                                      data_provenance="PUBLIC_OBSERVABLE"))
+            session.flush()
+            session.add(SocialAccount(id=other_account, creator_id=other_creator,
+                                      platform="INSTAGRAM", handle="collaborator",
+                                      data_provenance="PUBLIC_OBSERVABLE"))
+            session.flush()
+            session.add(CreatorContentItem(creator_id=other_creator, social_account_id=other_account,
+                external_content_id="fake0", caption="Different shared caption",
+                media_type="POST", data_provenance="PUBLIC_OBSERVABLE"))
+        datasets = Datasets(self.engine)
+        selected = [p for p in self.service.preview(self.filters)["posts"]
+                    if p["post_id"] == str(self.ids[0])]
+        did = datasets.freeze_database_selection("Shared", "Alice", self.filters, selected)
+        post = datasets.export(did)["posts"][0]
+        self.assertEqual(set(post["collaborative_creator_ids"]),
+                         {str(self.creator), str(other_creator)})
+
     def test_filtering_and_history_scoped_by_type(self):
         filters = dict(
             self.filters,
