@@ -158,6 +158,9 @@ class Manager:
         ttk.Button(tasks, text="Open selected task for annotation", command=self.open_task).pack(
             anchor="e"
         )
+        ttk.Button(tasks, text="Bulk review AI suggestions", command=self.open_bulk_review).pack(
+            anchor="e", pady=4
+        )
         ttk.Button(tasks, text="Create revised-policy copy", command=self.copy_policy_task).pack(
             anchor="e", pady=4
         )
@@ -362,6 +365,23 @@ class Manager:
             window = tk.Toplevel(self.root)
             try:
                 editor = App(window, store, auto_suggestions=self.assisted.get())
+            except Exception:
+                window.destroy()
+                raise
+            self.editors.append(editor)
+
+        self.error(run)
+
+    def open_bulk_review(self):
+        def run():
+            from .bulk_review import BulkReview
+            from .service import person
+
+            reviewer, _ = person(self.reviewer.get())
+            store = EditorStore(self.service, self.selected_task(), reviewer)
+            window = tk.Toplevel(self.root)
+            try:
+                editor = BulkReview(window, store)
             except Exception:
                 window.destroy()
                 raise

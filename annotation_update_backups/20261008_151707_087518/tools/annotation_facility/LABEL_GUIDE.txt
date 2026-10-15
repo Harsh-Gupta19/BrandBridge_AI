@@ -1,0 +1,68 @@
+BRANDBRIDGE CAPTION ANNOTATION — VERSION 1.0
+
+Scope: judge only the original collected caption. Do not use the creator's reputation, bio, thumbnail, comments or video to fill gaps. The Open original post button is for reference; if you inspect additional media, do not blend those judgments into this caption-only round.
+
+1. ASSESSABILITY
+Sufficient: meaningful text supports annotation.
+Limited: some dimensions are assessable, others are unresolved.
+Missing/unusable: no useful text (including emoji-only text). Leave labels empty. Empty retrieved captions do not prove the original post had no caption.
+Missing/unusable is also available for nonempty but unusable captions. If only one dimension is assessable, use Limited and mark others Unable to determine.
+
+2. TOPICS
+Select all supported topics. Personal life means relationships, family, milestones or daily experiences; first-person wording alone does not establish it. Entertainment & arts includes explicit scripted drama, music and creative performance. Other means an identifiable subject outside the listed topics; explain it in the note. Unable to determine means insufficient evidence, not a content category.
+Hashtags can support a topic when specific and relevant, but generic or unrelated hashtag lists are weak evidence. Avoid assigning every topic appearing in a long hashtag list.
+
+3. SUBJECTS
+Use short reusable tags, separated by semicolons: foundation; restaurant; heritage site.
+Prefer generic subjects to individual brand names. Include specific named destinations when useful, but do not infer creator residence from them. Keep naming consistent across posts. Select Unable to determine when no specific subject can be established.
+
+4. PURPOSES — multiple selections allowed
+Tutorial/how-to: instructions or an explicit stated tutorial. A request such as 'Do you want a tutorial?' does not itself establish this post as a tutorial.
+Review/evaluation: opinions about performance, quality, strengths or limitations. A review can be positive, negative or mixed.
+Recommendation: explicitly advises, endorses or encourages trying/choosing something. Mentioning use alone is insufficient.
+Comparison: compares alternatives on at least one stated feature. Two names alone are insufficient.
+Personal experience/story: an account of use, a visit, experience or event.
+Information/explanation: conveys substantive facts or explains a subject.
+Entertainment: explicit humour, scripted drama, performance or entertaining narrative supported by text. Do not assume all reels are entertainment.
+Showcase: presents an outfit, product, look or creative result. Requires caption support.
+Purpose labels describe written/stated activity, not verified video activity. 'Recipe' hashtags can identify a subject; they do not prove instructions are contained in the caption. 'Review' wording supports a stated review but does not validate the evaluation.
+
+5. DISCLOSURE
+Paid: explicit #ad, sponsored wording, or explicit paid-partnership text in the collected caption.
+Gifted: explicit 'gifted by', 'gifted product' or equivalent.
+Affiliate: explicit affiliate relationship wording.
+You can select paid + gifted + affiliate together if each is supported.
+No explicit disclosure observed: meaningful caption checked and no explicit disclosure found. It does NOT mean organic or unpaid content. Scope is collected caption; platform labels outside it are not assessed.
+Unclear: ambiguous commercial wording, e.g. #collaboration or PR unboxing without a clear explanation. A PR package does not prove a paid partnership. 'No explicit disclosure observed' and 'Unclear' must each be selected alone.
+A creator promoting their own guide/course is not automatically a paid brand partnership.
+
+6. LANGUAGE
+Select languages represented by meaningful caption text. English + Hindi = mixed Hindi–English. Hindi written in Roman letters remains Hindi. Proper brand names alone do not add English. English + Marathi can coexist. Explain Other in the note. Spoken language is not assessed.
+
+7. EVIDENCE
+Select a label, highlight exact caption words and click Attach selected caption text. One excerpt can be attached separately to several labels. Several excerpts can support one label.
+Saved and Needs another look reviews require an excerpt for every positive topic, subject, purpose and disclosed relationship. Language, unresolved labels and absence-of-disclosure judgments do not require an excerpt.
+Evidence proves what was written, not the truth of the creator's claim. Do not annotate brand suitability, honesty or audience quality here.
+
+8. NOTES / STATUS
+Use notes for Other, ambiguity or a decision that needs explanation.
+Saved = completed human judgment; not an independently verified truth.
+Needs another look = all fields filled but a decision needs reconsideration.
+Draft = unfinished; completeness checks waived. Draft labels are excluded from creator summary counts.
+Skipped = bypassed for now; return with the Skipped status filter. It is not a negative label.
+
+WORKFLOW
+Read -> assessability -> topics -> subjects -> purposes -> disclosure -> language -> attach evidence -> Save & next.
+For missing/unusable: choose that option, clear labels, save.
+THIS REVIEW EDITION
+Pending posts open with AI-generated suggestions and exact evidence. They are not
+human judgments until you review and confirm them. The original 38 human reviews
+are imported unchanged; AI suggestions are separately accessible for comparison.
+Confirm & next saves a human decision marked AI-assisted. Choose Needs another
+look or Draft and Save chosen status if you are not ready to confirm.
+Viewing a suggestion is recorded; later saves for that post are AI-assisted.
+Previously saved independent judgments remain intact until you save a revision.
+The original human-session documents are retained in the package and exports.
+Use a fresh independently annotated set for independent model evaluation.
+Read only collected caption text; a suggested label may be wrong. Unknown fields
+are intentional, and exact quoted evidence does not guarantee the label is right.

@@ -137,6 +137,66 @@ class FacilityTests(unittest.TestCase):
             ],
         )
 
+    def test_bulk_confirmation_requires_inspection_and_keeps_history(self):
+        from .adapter import EditorStore
+        from .bulk_review import BulkSession
+
+        task = self.task([self.ids[0]])
+        self.service.import_suggestions(task, self.suggestions(task), "Operator")
+        pid = str(self.ids[0])
+        bulk = BulkSession(EditorStore(self.service, task, "Alice"))
+        saved, failed = bulk.confirm([pid])
+        self.assertEqual(saved, [])
+        self.assertIn(pid, failed)
+        bulk.inspect(pid)
+        self.assertEqual(self.service.review(task, pid, "Alice")["revision"], 0)
+        saved, failed = bulk.confirm([pid])
+        self.assertEqual(saved, [pid])
+        self.assertEqual(failed, {})
+        review = self.service.review(task, pid, "Alice")
+        self.assertEqual(review["annotation_origin"], "AI-assisted")
+        self.assertTrue(review["human_confirmed"])
+        with self.assertRaises(ValueError):
+            bulk.inspect(pid)
+
+    def test_bulk_confirmation_rejects_concurrent_review(self):
+        from .adapter import EditorStore
+        from .bulk_review import BulkSession
+
+        task = self.task([self.ids[0]])
+        self.service.import_suggestions(task, self.suggestions(task), "Operator")
+        pid = str(self.ids[0])
+        bulk = BulkSession(EditorStore(self.service, task, "Alice"))
+        bulk.inspect(pid)
+        self.service.save(task, pid, "Alice", self.payload(self.ids[0]), 0)
+        saved, failed = bulk.confirm([pid])
+        self.assertEqual(saved, [])
+        self.assertIn("Another window", failed[pid])
+        self.assertEqual(self.service.review(task, pid, "Alice")["revision"], 1)
+
+    def test_bulk_confirmation_rejects_changed_and_incomplete_suggestions(self):
+        from .adapter import EditorStore
+        from .bulk_review import BulkSession
+
+        task = self.task([self.ids[0]])
+        document = self.suggestions(task)
+        self.service.import_suggestions(task, document, "Operator")
+        pid = str(self.ids[0])
+        bulk = BulkSession(EditorStore(self.service, task, "Alice"))
+        bulk.inspect(pid)
+        document["reviews"][0]["notes"] = "Revised suggestion"
+        self.service.import_suggestions(task, document, "Operator")
+        saved, failed = bulk.confirm([pid])
+        self.assertEqual(saved, [])
+        self.assertIn("changed", failed[pid])
+        document["reviews"][0]["labels"] = {d: [] for d in DIMENSIONS}
+        self.service.import_suggestions(task, document, "Operator")
+        bulk.inspect(pid)
+        saved, failed = bulk.confirm([pid])
+        self.assertEqual(saved, [])
+        self.assertIn(pid, failed)
+        self.assertEqual(self.service.review(task, pid, "Alice")["revision"], 0)
+
     def test_filtering_and_history_scoped_by_type(self):
         filters = dict(
             self.filters,

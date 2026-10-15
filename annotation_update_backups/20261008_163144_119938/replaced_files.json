@@ -1,0 +1,58 @@
+[
+  {
+    "path": "tools/annotation_facility/labels.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/service.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/editor.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/adapter.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/manager.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/tests.py",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/policy_tests.py",
+    "existed": false
+  },
+  {
+    "path": "tools/annotation_facility/subjects.py",
+    "existed": false
+  },
+  {
+    "path": "tools/annotation_facility/subject_catalog.json",
+    "existed": false
+  },
+  {
+    "path": "tools/annotation_facility/README.md",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/LABEL_GUIDE.txt",
+    "existed": true
+  },
+  {
+    "path": "tools/annotation_facility/LABEL_GUIDE_v1.txt",
+    "existed": false
+  },
+  {
+    "path": "tools/annotation_facility/DATABASE_POLICY_STORAGE.md",
+    "existed": false
+  },
+  {
+    "path": "tools/annotation_facility/ai_response_example.json",
+    "existed": true
+  }
+]

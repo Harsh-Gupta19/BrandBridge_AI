@@ -113,6 +113,23 @@ The example JSON is synthetic and cannot be imported directly into your actual t
 
 ## Human workflow and exports
 
+### Bulk review of AI suggestions
+
+In Existing tasks / annotate, enter your reviewer name, select a task and click
+**Bulk review AI suggestions**. The window lists only posts with suggestions and
+no existing decision by that reviewer. Select a row to inspect its full frozen
+caption, labels, brand records and exact evidence. Viewing records AI exposure;
+it does not save a decision. Use Cmd/Ctrl-click to select inspected rows and click
+**Confirm selected inspected rows**, then explicitly approve the confirmation.
+
+Each selected row is validated and saved independently through the normal service,
+with AI-assisted origin, human confirmation and revision history. Rows that were
+not inspected, have incomplete labels, changed suggestions or concurrent reviews
+are rejected and reported; successful rows remain saved. Existing decisions,
+including drafts, must be revised in the individual editor. Use that editor for
+corrections or Needs another look. Reopen the bulk window after imports or edits
+to refresh its pending list. No migration or new dependency is required.
+
 Read caption, choose assessability, topics, subjects, purposes, brand/disclosure and
 language, attach evidence, and Confirm & next. Confirm saves a completed judgment;
 it is not independently verified truth. Draft allows unfinished work. Needs another

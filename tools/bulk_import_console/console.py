@@ -269,8 +269,25 @@ class Console:
                     "Start Docker Desktop and run docker compose up -d in the repository first."
                 )
             if commit:
-                current = self.command(repo, ["exec", "-T", "backend", "alembic", "current"])
-                if "0010_bulk_ingestion" not in current:
+                # Check applied migration ancestry, allowing later revisions.
+                migration_check = (
+                    "from alembic.config import Config; "
+                    "from alembic.script import ScriptDirectory; "
+                    "from alembic.runtime.migration import MigrationContext; "
+                    "from app.database.session import engine; "
+                    "scripts = ScriptDirectory.from_config(Config('alembic.ini'))\n"
+                    "with engine.connect() as connection:\n"
+                    "    heads = MigrationContext.configure(connection).get_current_heads()\n"
+                    "applied = any("
+                    "revision.revision == '0010_bulk_ingestion' "
+                    "for head in heads "
+                    "for revision in scripts.iterate_revisions(head, 'base'))\n"
+                    "print('IMPORTER_MIGRATION_APPLIED' if applied else 'MIGRATION_REQUIRED')"
+                )
+                current = self.command(
+                    repo, ["exec", "-T", "backend", "python", "-c", migration_check]
+                )
+                if "IMPORTER_MIGRATION_APPLIED" not in current:
                     raise RuntimeError(
                         "Apply the importer migration first: "
                         "docker compose exec backend alembic upgrade head"
