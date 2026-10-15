@@ -9,10 +9,10 @@ import {
 import {
   CollaborationType,
   ContentType,
-  Platform,
   type RateCardItem,
   RateFormat,
 } from "@/services/Creators/types";
+import { Platform } from "@/services/Social/types";
 
 const reel = (overrides: Partial<RateCardItem> = {}): RateCardItem => ({
   format: RateFormat.InstagramReel,

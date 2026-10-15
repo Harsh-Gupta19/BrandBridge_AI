@@ -4,13 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { paths } from "@/app/paths";
 import { trans } from "@/i18n";
 import { normalizeError } from "@/services/apiError";
-import { creatorService } from "@/services/Creators/creatorService";
-import {
-  type CreatorProfile,
-  type CreatorProfileWrite,
-  CreatorSetupStep,
-  type Platform,
-} from "@/services/Creators/types";
+import type { Platform, ProfileKind } from "@/services/Social/types";
 import { integrationService } from "@/services/Integrations/integrationService";
 import {
   ConnectionMode,
@@ -30,7 +24,7 @@ export enum ConnectPhase {
   HandedBack = "HANDED_BACK",
   /** Waiting on the platform: approval, numbers, posts. */
   Connecting = "CONNECTING",
-  /** Platform done; saving the account, its numbers and posts to the creator profile. */
+  /** Platform done; saving the account (and, for creators, its posts) to the profile. */
   Saving = "SAVING",
   Done = "DONE",
   Failed = "FAILED",
@@ -104,9 +98,11 @@ function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
 }
 
 /**
- * Where the platform sends the creator back after sign-in: this dialog's URL on the site in use,
- * so a local run comes back to localhost and the published app to its own domain. Register each
- * one with Google / Meta exactly as built here.
+ * Where the platform sends the user back after sign-in: the connect dialog's URL on the site in
+ * use, so a local run comes back to localhost and the published app to its own domain. Register
+ * each one with Google / Meta exactly as built here. Brands use the creator dialog path too for
+ * now: the backend only accepts that path (CONNECT_DIALOG_PATH) until the brand phase adds
+ * /dashboard/setup/brand/accounts/connect/{platform}.
  */
 export function oauthRedirectUri(platform: Platform, origin = window.location.origin) {
   return new URL(paths.dashboard.creatorSetup.connect(platform), origin).toString();
@@ -119,15 +115,23 @@ export function connectPercent(state: ConnectState) {
   return Math.max(4, Math.round(state.progress * 0.9));
 }
 
-interface UseSocialConnectOptions {
+export interface UseSocialConnectOptions<TProfile> {
   platform: Platform;
-  profile: CreatorProfile | null;
+  /** Whose account this is: a creator's or a brand's. */
+  profileKind: ProfileKind;
+  /** The profile the account is for; `null` until the first save creates it. */
+  profileId: string | null;
+  /**
+   * Saves the finished connection to the profile and returns the saved profile, e.g.
+   * POST /creators the first time and PUT /creators/{id} after that.
+   */
+  save: (signal: AbortSignal, connectionId: string) => Promise<TProfile>;
   /** Called with the saved profile once the account is on it. */
-  onSaved: (profile: CreatorProfile) => void;
+  onSaved: (profile: TProfile) => void;
 }
 
 /**
- * Connects one platform end to end.
+ * Connects one platform end to end, for a creator or a brand.
  *
  * - Bluesky (public lookup): start the connection, poll while the server reads the account,
  *   then save it to the profile.
@@ -137,10 +141,14 @@ interface UseSocialConnectOptions {
  *   …/accounts/connect/{platform}?code=…&state=…), where `resume` hands the code to the API and
  *   the tab closes. If the browser blocks the new tab, this tab goes to the platform instead
  *   and `resume` carries on here when it comes back.
- *
- * Saving is POST /creators the first time, PUT /creators/{id} after that.
  */
-export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnectOptions) {
+export function useSocialConnect<TProfile>({
+  platform,
+  profileKind,
+  profileId,
+  save,
+  onSaved,
+}: UseSocialConnectOptions<TProfile>) {
   const [state, setState] = useState<ConnectState>(idle);
   const controllerRef = useRef<AbortController>();
   const connectionIdRef = useRef<string | null>(null);
@@ -148,8 +156,10 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
   const wakeRef = useRef<(() => void) | null>(null);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
-  const profileRef = useRef(profile);
-  profileRef.current = profile;
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const profileIdRef = useRef(profileId);
+  profileIdRef.current = profileId;
 
   const stop = useCallback(() => {
     controllerRef.current?.abort();
@@ -256,15 +266,8 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
       }
 
       setState((current) => ({ ...current, phase: ConnectPhase.Saving }));
-      // The server saves the account, its numbers and its posts from what it read itself.
-      const body: CreatorProfileWrite = {
-        setup_step: CreatorSetupStep.ConnectAccounts,
-        social_accounts: [{ connection_id: connection.id }],
-      };
-      const current = profileRef.current;
-      const { data: saved } = current
-        ? await creatorService.update(signal, current.id, body)
-        : await creatorService.create(signal, body);
+      // The server saves the account from what it read itself; only the id goes up.
+      const saved = await saveRef.current(signal, connection.id);
 
       setState((latest) => ({ ...latest, phase: ConnectPhase.Done }));
       onSavedRef.current(saved);
@@ -288,7 +291,8 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
         const { data: connection } = await integrationService.startConnection(signal, platform, {
           handle: handle.trim().replace(/^@/, ""),
           mode,
-          creator_id: profileRef.current?.id ?? null,
+          profile_kind: profileKind,
+          profile_id: profileIdRef.current,
           ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform) }),
         });
         const url = connection.authorization_url;
@@ -313,7 +317,7 @@ export function useSocialConnect({ platform, profile, onSaved }: UseSocialConnec
         fail(error, signal);
       }
     },
-    [begin, fail, follow, platform],
+    [begin, fail, follow, platform, profileKind],
   );
 
   /**

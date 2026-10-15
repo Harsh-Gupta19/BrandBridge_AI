@@ -1,4 +1,131 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// D05 · Brand home.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+// Date and brand name on the left; "Invite teammates" and "New campaign" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+.eyebrow {
+  @apply text-primary;
+}
+
+// "Finish your brand profile" banner while unpublished.
+.setup {
+  @apply ring-1 ring-primary/30;
+}
+
+.setupHeader {
+  @apply grid-cols-[1fr_auto] items-center;
+}
+
+// ---- Four numbers -----------------------------------------------------------------
+
+.stats {
+  @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.stat {
+  @apply grid gap-1;
+}
+
+.statLabel {
+  @apply flex items-center gap-2 text-sm text-muted-foreground;
+}
+
+.statValue {
+  @apply font-heading text-3xl font-bold tabular-nums;
+}
+
+// "Needs attention": a brief read but never confirmed.
+.attention {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.attentionBody {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// ---- Campaigns and waiting, with "This quarter" beside them ------------------------
+
+.columns {
+  @apply grid gap-6 lg:grid-cols-[1fr_20rem];
+}
+
+.main {
+  @apply grid content-start gap-6;
+}
+
+.cardHeader {
+  @apply grid-cols-[1fr_auto] items-center;
+}
+
+.number {
+  @apply text-right;
+}
+
+.nowrap {
+  @apply whitespace-nowrap;
+}
+
+.list {
+  @apply grid divide-y;
+}
+
+// One waiting decision: who, what, match, button.
+.item {
+  @apply flex items-center gap-3 py-3 first:pt-0 last:pb-0;
+}
+
+.avatar {
+  @apply bg-primary/10 text-xs font-semibold text-primary;
+}
+
+.itemTitle {
+  @apply text-sm font-medium hover:underline;
+}
+
+// "84% match".
+.match {
+  @apply hidden items-baseline gap-1 sm:flex;
+}
+
+.matchValue {
+  @apply rounded-md bg-primary/10 px-1.5 py-0.5 text-sm font-semibold text-primary tabular-nums;
+}
+
+.empty {
+  @apply border-none p-4;
+}
+
+// ---- This quarter -----------------------------------------------------------------
+
+.quarter {
+  @apply content-start;
+}
+
+.quarterBody {
+  @apply grid divide-y;
+}
+
+.quarterRow {
+  @apply grid gap-1 py-4 first:pt-0 last:pb-0;
+}
+
+.spentLine {
+  @apply flex items-center justify-between gap-2 text-sm;
+}
+
+.spentValue {
+  @apply font-semibold tabular-nums;
+}
+
+.spentBar {
+  @apply h-1.5;
+}
+
+.quarterValue {
+  @apply font-heading text-2xl font-bold tabular-nums;
 }

@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
+import { SetupColumns as Columns } from "@/components/setup/SetupColumns";
 import { useCreatorSetup } from "@/features/creators/setup/useCreatorSetup";
 
 import { CompletenessMeter } from "./CompletenessMeter";
-
-import styles from "./SetupColumns.module.scss";
 
 type SetupColumnsProps = {
   children: ReactNode;
@@ -12,16 +11,19 @@ type SetupColumnsProps = {
   aside?: ReactNode;
 };
 
-// Main form on the left, completeness meter and step notes on the right.
+// Creator setup screens: the form, and the profile's completeness above the step's help cards.
 export function SetupColumns({ children, aside }: SetupColumnsProps) {
   const { profile } = useCreatorSetup();
   return (
-    <div className={styles.root}>
-      <div className={styles.main}>{children}</div>
-      <aside className={styles.rail}>
-        <CompletenessMeter profile={profile} />
-        {aside}
-      </aside>
-    </div>
+    <Columns
+      rail={
+        <>
+          <CompletenessMeter profile={profile} />
+          {aside}
+        </>
+      }
+    >
+      {children}
+    </Columns>
   );
 }

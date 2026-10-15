@@ -5,11 +5,11 @@ import {
   ContentFormat,
   ContentType,
   type CreatorProfile,
-  Platform,
   RateFormat,
   type RateCardItem,
   TravelScope,
 } from "@/services/Creators/types";
+import { Platform } from "@/services/Social/types";
 
 // Option lists for creator setup. Labels are i18n keys; stored values are the stable codes.
 
@@ -18,73 +18,6 @@ export const MAX_TOPICS = 8;
 export const HEADLINE_MAX = 80;
 export const VALUES_STATEMENT_MAX = 280;
 export const CUSTOM_FORMAT_MAX = 40;
-
-export interface PlatformInfo {
-  platform: Platform;
-  nameKey: TranslationKey;
-  /** Instagram and YouTube unlock most of setup; Bluesky is optional. */
-  optional: boolean;
-  /** Public lookup by handle works without signing in. */
-  supportsPublicLookup: boolean;
-  /** Can sign in through the platform (OAuth). Bluesky data is public, so it has no sign-in. */
-  supportsOAuth: boolean;
-  /** What the followers number is called on this platform. */
-  audienceKey: TranslationKey;
-}
-
-export const PLATFORMS: PlatformInfo[] = [
-  {
-    platform: Platform.Instagram,
-    nameKey: "creatorSetup.platforms.instagram",
-    optional: false,
-    supportsPublicLookup: false,
-    supportsOAuth: true,
-    audienceKey: "creatorSetup.metrics.followers",
-  },
-  {
-    platform: Platform.YouTube,
-    nameKey: "creatorSetup.platforms.youtube",
-    optional: false,
-    // A channel's full numbers need the creator's consent; a lookup only finds the channel.
-    supportsPublicLookup: false,
-    supportsOAuth: true,
-    audienceKey: "creatorSetup.metrics.subscribers",
-  },
-  {
-    platform: Platform.Bluesky,
-    nameKey: "creatorSetup.platforms.bluesky",
-    optional: true,
-    supportsPublicLookup: true,
-    supportsOAuth: false,
-    audienceKey: "creatorSetup.metrics.followers",
-  },
-  {
-    platform: Platform.FACEBOOK,
-    nameKey: "creatorSetup.platforms.facebook",
-    optional: true,
-    supportsPublicLookup: true,
-    supportsOAuth: false,
-    audienceKey: "creatorSetup.metrics.followers",
-  },
-];
-
-export function platformInfo(platform: Platform): PlatformInfo {
-  return PLATFORMS.find((info) => info.platform === platform) ?? PLATFORMS[0];
-}
-
-export function platformName(platform: Platform) {
-  return trans(platformInfo(platform).nameKey);
-}
-
-/** "84,200 followers" / "46,200 subscribers". */
-export function audienceText(platform: Platform, followers: number | null) {
-  const count = followers == null ? "—" : new Intl.NumberFormat("en-IN").format(followers);
-  return `${count} ${trans(
-    platform === Platform.YouTube
-      ? "creatorSetup.metrics.subscribersLower"
-      : "creatorSetup.metrics.followersLower",
-  )}`;
-}
 
 export interface ContentFormatInfo {
   format: ContentFormat;

@@ -5,9 +5,10 @@ import {
   connectPercent,
   type ConnectState,
   oauthRedirectUri,
-} from "@/features/creators/setup/useSocialConnect";
+} from "@/features/social/useSocialConnect";
 import * as creatorMock from "@/mocks/creatorMock";
-import { CreatorSetupStep, Platform } from "@/services/Creators/types";
+import { CreatorSetupStep } from "@/services/Creators/types";
+import { Platform, ProfileKind } from "@/services/Social/types";
 import { ConnectionMode, ConnectionStage } from "@/services/Integrations/types";
 
 const state = (overrides: Partial<ConnectState>): ConnectState => ({
@@ -56,7 +57,8 @@ describe("creator mock: connections are saved by id", () => {
     const connection = creatorMock.startConnection(Platform.Bluesky, {
       handle: "@priya.bsky.social",
       mode: ConnectionMode.PublicLookup,
-      creator_id: null,
+      profile_kind: ProfileKind.Creator,
+      profile_id: null,
     });
     expect(connection.stage).toBe(ConnectionStage.ReadingProfile);
 
@@ -92,7 +94,8 @@ describe("creator mock: connections are saved by id", () => {
     const connection = creatorMock.startConnection(Platform.YouTube, {
       handle: "priyacooks",
       mode: ConnectionMode.OAuth,
-      creator_id: null,
+      profile_kind: ProfileKind.Creator,
+      profile_id: null,
     });
     expect(creatorMock.cancelConnection(connection.id)?.stage).toBe(ConnectionStage.Cancelled);
   });

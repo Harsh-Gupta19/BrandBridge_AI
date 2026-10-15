@@ -5,6 +5,8 @@
 //   PUT  /creators/{creatorId}         -> CreatorProfile (every later "Save and continue")
 //   GET  /creators/{creatorId}/content -> ContentItemPage (posts read from the platforms)
 
+import type { DataProvenance, Platform, SocialAccount } from "@/services/Social/types";
+
 /** Where a creator profile is in its life. */
 export enum CreatorProfileStatus {
   NotStarted = "NOT_STARTED",
@@ -35,31 +37,6 @@ export enum SectionStatus {
   NotStarted = "NOT_STARTED",
   InProgress = "IN_PROGRESS",
   Done = "DONE",
-}
-
-export enum Platform {
-  Instagram = "INSTAGRAM",
-  YouTube = "YOUTUBE",
-  Bluesky = "BLUESKY",
-  FACEBOOK = "FACEBOOK",
-}
-
-export enum SocialAccountStatus {
-  /** Signed in through the platform; numbers are verified. */
-  Verified = "VERIFIED",
-  /** Looked up by handle; public numbers only. */
-  Public = "PUBLIC",
-  Syncing = "SYNCING",
-  /** The platform connection ran out; the creator has to reconnect. */
-  Expired = "EXPIRED",
-  Failed = "FAILED",
-}
-
-export enum DataProvenance {
-  CreatorProvided = "CREATOR_PROVIDED",
-  AuthorizedApi = "AUTHORIZED_API",
-  PublicObservable = "PUBLIC_OBSERVABLE",
-  AiDerived = "AI_DERIVED",
 }
 
 /** What a creator makes (B04 "Formats you deliver"). Custom formats are free text beside these. */
@@ -153,39 +130,6 @@ export interface Completeness {
   /** A profile can be published at or above this score (0.6). */
   publish_threshold: number;
   sections: SectionCompleteness[];
-}
-
-export interface SocialMetrics {
-  followers: number | null;
-  median_views: number | null;
-  average_views: number | null;
-  average_likes: number | null;
-  average_comments: number | null;
-  /** 0–1. */
-  engagement_rate: number | null;
-  posts_last_30_days: number | null;
-  /** How many recent posts the numbers were read from. */
-  sample_size: number | null;
-  total_content: number | null;
-  captured_at: string;
-}
-
-export interface SocialAccount {
-  id: string;
-  platform: Platform;
-  handle: string;
-  display_name: string | null;
-  profile_url: string | null;
-  account_type: string | null;
-  status: SocialAccountStatus;
-  verified_by_oauth: boolean;
-  data_provenance: DataProvenance;
-  /** Plain-language permissions the creator granted, e.g. "Read posts and stats". */
-  permissions: string[];
-  token_expires_at: string | null;
-  last_synced_at: string | null;
-  metrics: SocialMetrics | null;
-  content_items_count: number;
 }
 
 export interface ContentShare {

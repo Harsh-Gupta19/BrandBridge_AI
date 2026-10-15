@@ -9,9 +9,19 @@ import "./styles.css";
 
 async function enableApiMocks() {
   if (!env.useApiMocks) return;
-  const { worker } = await import("./mocks/browser");
+  const [{ installApiMocks }, { api }] = await Promise.all([
+    import("./mocks/browser"),
+    import("./services/apiClient"),
+  ]);
   // Requests without a mock handler (e.g. /health) go to the real backend.
-  await worker.start({ onUnhandledRequest: "bypass" });
+  installApiMocks(api);
+  // A service worker left over from the old mock setup would intercept requests a second time.
+  const registrations = await navigator.serviceWorker?.getRegistrations?.();
+  await Promise.all(
+    (registrations ?? [])
+      .filter((registration) => registration.active?.scriptURL.endsWith("/mockServiceWorker.js"))
+      .map((registration) => registration.unregister()),
+  );
 }
 
 void enableApiMocks().then(() => {

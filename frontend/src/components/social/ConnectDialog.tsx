@@ -1,10 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Circle, CircleAlert, CircleCheck, CircleX, ShieldCheck } from "lucide-react";
+import { Circle, CircleAlert, CircleCheck, CircleX, FlaskConical, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
+import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -25,22 +26,23 @@ import {
 } from "@/components/ui/input-group";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
-import { audienceText, platformName } from "@/features/creators/setup/catalog";
+import { audienceText, platformName } from "@/features/social/platforms";
 import {
   ConnectPhase,
   connectPercent,
   type ConnectState,
   useSocialConnect,
-} from "@/features/creators/setup/useSocialConnect";
+} from "@/features/social/useSocialConnect";
+import { env } from "@/config/env";
 import { trans } from "@/i18n";
-import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
-import { type CreatorProfile, Platform } from "@/services/Creators/types";
 import {
   ConnectionMode,
   ConnectionStage,
   type OAuthCompleteRequest,
 } from "@/services/Integrations/types";
+import { Platform, type ProfileKind } from "@/services/Social/types";
 import common from "@/common.module.scss";
+import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./ConnectDialog.module.scss";
@@ -51,14 +53,12 @@ function createHandleSchema(platform: Platform, required: boolean) {
     .string()
     .trim()
     .refine((value) => !value || /^@?[A-Za-z0-9._-]{1,60}$/.test(value), {
-      message: trans("creatorSetup.connect.dialog.validation.handleInvalid"),
+      message: trans("social.dialog.validation.handleInvalid"),
     });
   return zod.object({
     handle: required
       ? handle.refine((value) => value.length > 0, {
-          message: trans("creatorSetup.connect.dialog.validation.handleRequired", {
-            platform: name,
-          }),
+          message: trans("social.dialog.validation.handleRequired", { platform: name }),
         })
       : handle,
   });
@@ -66,32 +66,47 @@ function createHandleSchema(platform: Platform, required: boolean) {
 
 type HandleValues = zod.infer<ReturnType<typeof createHandleSchema>>;
 
-type ConnectDialogProps = {
+export type ConnectDialogProps<TProfile> = {
   platform: Platform;
   mode: ConnectionMode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  profile: CreatorProfile | null;
+  profileKind: ProfileKind;
+  /** The profile the account goes on; `null` until the first save creates it. */
+  profileId: string | null;
+  /** Saves the finished connection to the profile (see useSocialConnect). */
+  save: (signal: AbortSignal, connectionId: string) => Promise<TProfile>;
+  onConnected: (profile: TProfile) => void;
   defaultHandle?: string;
-  /** Set when the platform has just sent the creator back here after signing in. */
+  /** Set when the platform has just sent the user back here after signing in. */
   oauthReturn?: OAuthCompleteRequest | null;
-  onConnected: (profile: CreatorProfile) => void;
+  /**
+   * Creators' accounts are read with their recent posts. A brand account is read for its
+   * profile and follower count only, so the progress skips the posts step.
+   */
+  readsPosts?: boolean;
+  /** "We read …" / "We never …" under the handle field. */
+  access: { read: string; never: string };
 };
 
 // Connect one platform: ask for the handle, then show each stage while we read the account.
-// The dialog has its own URL (/dashboard/setup/creator/accounts/connect/{platform}); Instagram
-// and YouTube send the creator back to it after sign-in, and the dialog picks up from there.
-// The page mounts a fresh dialog (keyed) for every connect, so it always starts at the handle.
-export function ConnectDialog({
+// The dialog has its own URL (…/accounts/connect/{platform}, for creators and brands);
+// Instagram and YouTube send the user back to it after sign-in, and the dialog picks up from
+// there. The page mounts a fresh dialog (keyed) for every connect, so it starts at the handle.
+export function ConnectDialog<TProfile>({
   platform,
   mode,
   open,
   onOpenChange,
-  profile,
+  profileKind,
+  profileId,
+  save,
+  onConnected,
   defaultHandle = "",
   oauthReturn = null,
-  onConnected,
-}: ConnectDialogProps) {
+  readsPosts = true,
+  access,
+}: ConnectDialogProps<TProfile>) {
   const name = platformName(platform);
   const isLookup = mode === ConnectionMode.PublicLookup;
   // Instagram confirms the handle at sign-in; YouTube and Bluesky need it to find the account.
@@ -100,7 +115,9 @@ export function ConnectDialog({
 
   const { state, start, resume, reset, openTab, reopenTab } = useSocialConnect({
     platform,
-    profile,
+    profileKind,
+    profileId,
+    save,
     onSaved: onConnected,
   });
   const schema = useMemo(
@@ -154,20 +171,31 @@ export function ConnectDialog({
           <div className={common.stackTight}>
             <DialogTitle>
               {busy
-                ? trans("creatorSetup.connect.dialog.progressTitle", { platform: name })
+                ? trans("social.dialog.progressTitle", { platform: name })
                 : isLookup
-                  ? trans("creatorSetup.connect.dialog.lookupTitle", { platform: name })
-                  : trans("creatorSetup.connect.dialog.title", { platform: name })}
+                  ? trans("social.dialog.lookupTitle", { platform: name })
+                  : trans("social.dialog.title", { platform: name })}
             </DialogTitle>
             <DialogDescription>
               {busy
-                ? trans("creatorSetup.connect.dialog.progressDescription")
+                ? readsPosts
+                  ? trans("social.dialog.progressDescription")
+                  : trans("social.dialog.progressDescriptionProfile")
                 : isLookup
-                  ? trans("creatorSetup.connect.dialog.lookupDescription", { platform: name })
-                  : trans("creatorSetup.connect.dialog.description", { platform: name })}
+                  ? trans("social.dialog.lookupDescription", { platform: name })
+                  : trans("social.dialog.description", { platform: name })}
             </DialogDescription>
           </div>
         </DialogHeader>
+
+        {/* With mocks on, nothing reaches the platform: say so instead of faking a sign-in. */}
+        {env.mockSocial && !busy ? (
+          <Alert className={styles.demo}>
+            <FlaskConical aria-hidden />
+            <AlertTitle>{trans("social.dialog.demoTitle")}</AlertTitle>
+            <AlertDescription>{trans("social.dialog.demoBody", { platform: name })}</AlertDescription>
+          </Alert>
+        ) : null}
 
         {state.phase === ConnectPhase.Idle ? (
           <form
@@ -183,9 +211,8 @@ export function ConnectDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid || undefined}>
                   <FieldLabel htmlFor={handleId}>
-                    {handleRequired
-                      ? trans("creatorSetup.connect.dialog.handle", { platform: name })
-                      : trans("creatorSetup.connect.dialog.handleOptional", { platform: name })}
+                    {trans("social.dialog.handle", { platform: name })}
+                    {handleRequired ? <RequiredMark /> : null}
                   </FieldLabel>
                   <InputGroup>
                     <InputGroupAddon>
@@ -199,14 +226,14 @@ export function ConnectDialog({
                       onBlur={field.onBlur}
                       autoComplete="off"
                       autoFocus
-                      placeholder={trans("creatorSetup.connect.dialog.handlePlaceholder")}
+                      placeholder={trans("social.dialog.handlePlaceholder")}
                       aria-invalid={fieldState.invalid || undefined}
                       aria-describedby={`${handleId}-hint ${handleId}-error`}
                     />
                   </InputGroup>
                   {!isLookup ? (
                     <FieldDescription id={`${handleId}-hint`}>
-                      {trans("creatorSetup.connect.dialog.handleHint")}
+                      {trans("social.dialog.handleHint")}
                     </FieldDescription>
                   ) : null}
                   <FormError id={`${handleId}-error`} message={handleError} />
@@ -215,21 +242,24 @@ export function ConnectDialog({
             />
             <div className={styles.access}>
               <p className={styles.accessLine}>
-                <ShieldCheck className={mergeClassProp(styles.accessIcon, styles.accessIconRead)} aria-hidden />
+                <ShieldCheck
+                  className={mergeClassProp(styles.accessIcon, styles.accessIconRead)}
+                  aria-hidden
+                />
                 <span>
                   <span className={styles.accessLabel}>
-                    {trans("creatorSetup.connect.rail.readLabel")}:{" "}
+                    {trans("social.access.readLabel")}:{" "}
                   </span>
-                  {trans("creatorSetup.connect.rail.read")}
+                  {access.read}
                 </span>
               </p>
               <p className={styles.accessLine}>
                 <CircleX className={styles.accessIcon} aria-hidden />
                 <span>
                   <span className={styles.accessLabel}>
-                    {trans("creatorSetup.connect.rail.neverLabel")}:{" "}
+                    {trans("social.access.neverLabel")}:{" "}
                   </span>
-                  {trans("creatorSetup.connect.rail.never")}
+                  {access.never}
                 </span>
               </p>
             </div>
@@ -237,18 +267,22 @@ export function ConnectDialog({
         ) : null}
 
         {busy ? (
-          <ConnectProgress state={state} platform={platform} mode={mode} onReopen={reopenTab} />
+          <ConnectProgress
+            state={state}
+            platform={platform}
+            mode={mode}
+            readsPosts={readsPosts}
+            onReopen={reopenTab}
+          />
         ) : null}
 
         {state.phase === ConnectPhase.HandedBack ? (
           <div className={styles.outcome} role="status">
             <CircleCheck className={styles.outcomeIcon} aria-hidden />
             <p className={styles.outcomeTitle}>
-              {trans("creatorSetup.connect.dialog.handedBackTitle", { platform: name })}
+              {trans("social.dialog.handedBackTitle", { platform: name })}
             </p>
-            <p className={common.mutedText}>
-              {trans("creatorSetup.connect.dialog.handedBackDescription")}
-            </p>
+            <p className={common.mutedText}>{trans("social.dialog.handedBackDescription")}</p>
           </div>
         ) : null}
 
@@ -256,14 +290,19 @@ export function ConnectDialog({
           <div className={styles.outcome}>
             <CircleCheck className={styles.outcomeIcon} aria-hidden />
             <p className={styles.outcomeTitle}>
-              {trans("creatorSetup.connect.dialog.doneTitle", { platform: name })}
+              {trans("social.dialog.doneTitle", { platform: name })}
             </p>
             <p className={common.mutedText}>
-              {trans("creatorSetup.connect.dialog.doneDescription", {
-                handle: state.preview?.handle ?? "",
-                audience: audienceText(platform, state.preview?.followers ?? null),
-                count: state.postsRead,
-              })}
+              {readsPosts
+                ? trans("social.dialog.doneDescription", {
+                    handle: state.preview?.handle ?? "",
+                    audience: audienceText(platform, state.preview?.followers ?? null),
+                    count: state.postsRead,
+                  })
+                : trans("social.dialog.doneDescriptionProfile", {
+                    handle: state.preview?.handle ?? "",
+                    audience: audienceText(platform, state.preview?.followers ?? null),
+                  })}
             </p>
           </div>
         ) : null}
@@ -273,14 +312,14 @@ export function ConnectDialog({
             <CircleAlert aria-hidden />
             <AlertTitle>
               {state.phase === ConnectPhase.Failed
-                ? trans("creatorSetup.connect.dialog.failedTitle", { platform: name })
-                : trans("creatorSetup.connect.dialog.cancelledTitle")}
+                ? trans("social.dialog.failedTitle", { platform: name })
+                : trans("social.dialog.cancelledTitle")}
             </AlertTitle>
             <AlertDescription>
               {state.phase === ConnectPhase.Failed
                 ? state.error
                 : (state.error ??
-                  trans("creatorSetup.connect.dialog.cancelledDescription", { platform: name }))}
+                  trans("social.dialog.cancelledDescription", { platform: name }))}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -289,37 +328,37 @@ export function ConnectDialog({
           {state.phase === ConnectPhase.Idle ? (
             <>
               <Button type="button" variant="outline" onClick={close}>
-                {trans("creatorSetup.connect.dialog.cancel")}
+                {trans("social.dialog.cancel")}
               </Button>
               <Button type="submit" form={`${handleId}-form`} onClick={onSubmitClick}>
                 {isLookup
-                  ? trans("creatorSetup.connect.dialog.continueLookup")
-                  : trans("creatorSetup.connect.dialog.continueOAuth", { platform: name })}
+                  ? trans("social.dialog.continueLookup")
+                  : trans("social.dialog.continueOAuth", { platform: name })}
               </Button>
             </>
           ) : null}
           {busy ? (
             <Button type="button" variant="outline" onClick={close}>
-              {trans("creatorSetup.connect.dialog.cancel")}
+              {trans("social.dialog.cancel")}
             </Button>
           ) : null}
           {state.phase === ConnectPhase.HandedBack ? (
             <Button type="button" onClick={() => window.close()}>
-              {trans("creatorSetup.connect.dialog.closeTab")}
+              {trans("social.dialog.closeTab")}
             </Button>
           ) : null}
           {state.phase === ConnectPhase.Done ? (
             <Button type="button" onClick={close}>
-              {trans("creatorSetup.connect.dialog.done")}
+              {trans("social.dialog.done")}
             </Button>
           ) : null}
           {state.phase === ConnectPhase.Failed || state.phase === ConnectPhase.Cancelled ? (
             <>
               <Button type="button" variant="outline" onClick={close}>
-                {trans("creatorSetup.connect.dialog.cancel")}
+                {trans("social.dialog.cancel")}
               </Button>
               <Button type="button" onClick={reset}>
-                {trans("creatorSetup.connect.dialog.tryAgain")}
+                {trans("social.dialog.tryAgain")}
               </Button>
             </>
           ) : null}
@@ -339,11 +378,13 @@ function ConnectProgress({
   state,
   platform,
   mode,
+  readsPosts,
   onReopen,
 }: {
   state: ConnectState;
   platform: Platform;
   mode: ConnectionMode;
+  readsPosts: boolean;
   onReopen: () => void;
 }) {
   const name = platformName(platform);
@@ -355,38 +396,50 @@ function ConnectProgress({
   const posts = { read: state.postsRead, total: state.postsTotal };
   const found = state.preview?.handle ? `@${state.preview.handle}` : name;
 
+  const profileDone =
+    mode === ConnectionMode.OAuth
+      ? readsPosts
+        ? trans("social.dialog.stages.profileDone")
+        : trans("social.dialog.stages.profileOnlyDone")
+      : trans("social.dialog.stages.foundAccount", { account: found });
+
   const rows = [
     ...(mode === ConnectionMode.OAuth
       ? [
           {
             index: 0,
-            active: trans("creatorSetup.connect.dialog.stages.authorizing", { platform: name }),
-            done: trans("creatorSetup.connect.dialog.stages.authorized"),
+            active: trans("social.dialog.stages.authorizing", { platform: name }),
+            done: trans("social.dialog.stages.authorized"),
           },
         ]
       : []),
     {
       index: 1,
-      active: trans("creatorSetup.connect.dialog.stages.profile"),
-      done:
-        mode === ConnectionMode.OAuth
-          ? trans("creatorSetup.connect.dialog.stages.profileDone")
-          : trans("creatorSetup.connect.dialog.stages.foundAccount", { account: found }),
+      active: readsPosts
+        ? trans("social.dialog.stages.profile")
+        : trans("social.dialog.stages.profileOnly"),
+      done: profileDone,
     },
-    {
-      index: 2,
-      active: posts.total
-        ? trans("creatorSetup.connect.dialog.stages.posts", posts)
-        : trans("creatorSetup.connect.dialog.stages.postsStarting"),
-      done: trans("creatorSetup.connect.dialog.stages.postsDone", {
-        read: posts.read,
-        total: posts.total,
-      }),
-    },
+    ...(readsPosts
+      ? [
+          {
+            index: 2,
+            active: posts.total
+              ? trans("social.dialog.stages.posts", posts)
+              : trans("social.dialog.stages.postsStarting"),
+            done: trans("social.dialog.stages.postsDone", {
+              read: posts.read,
+              total: posts.total,
+            }),
+          },
+        ]
+      : []),
     {
       index: 3,
-      active: trans("creatorSetup.connect.dialog.stages.saving"),
-      done: trans("creatorSetup.connect.dialog.stages.saved"),
+      active: readsPosts
+        ? trans("social.dialog.stages.saving")
+        : trans("social.dialog.stages.savingProfile"),
+      done: trans("social.dialog.stages.saved"),
     },
   ];
 
@@ -399,7 +452,7 @@ function ConnectProgress({
         </div>
         <Progress
           value={percent}
-          aria-label={trans("creatorSetup.connect.dialog.progressLabel")}
+          aria-label={trans("social.dialog.progressLabel")}
           className={common.successBar}
         />
         {state.message && state.phase === ConnectPhase.Connecting ? (
@@ -433,12 +486,12 @@ function ConnectProgress({
               status === "active" &&
               state.phase === ConnectPhase.Redirecting ? (
                 <p className={styles.stageNote}>
-                  {trans("creatorSetup.connect.dialog.redirectHint", { platform: name })}
+                  {trans("social.dialog.redirectHint", { platform: name })}
                 </p>
               ) : null}
               {row.index === 0 && status === "active" && state.signInUrl ? (
                 <p className={styles.stageNote}>
-                  {trans("creatorSetup.connect.dialog.tabHint", { platform: name })}{" "}
+                  {trans("social.dialog.tabHint", { platform: name })}{" "}
                   <Button
                     type="button"
                     variant="link"
@@ -446,7 +499,7 @@ function ConnectProgress({
                     className={styles.stageNoteLink}
                     onClick={onReopen}
                   >
-                    {trans("creatorSetup.connect.dialog.reopenTab")}
+                    {trans("social.dialog.reopenTab")}
                   </Button>
                 </p>
               ) : null}

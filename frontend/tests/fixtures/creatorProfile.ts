@@ -4,12 +4,14 @@ import {
   type CreatorProfile,
   CreatorProfileStatus,
   CreatorSetupStep,
+  TravelScope,
+} from "@/services/Creators/types";
+import {
   DataProvenance,
   Platform,
   type SocialAccount,
   SocialAccountStatus,
-  TravelScope,
-} from "@/services/Creators/types";
+} from "@/services/Social/types";
 
 export function profileFixture(overrides: Partial<CreatorProfile> = {}): CreatorProfile {
   return {

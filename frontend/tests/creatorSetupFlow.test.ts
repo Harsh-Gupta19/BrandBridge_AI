@@ -13,12 +13,14 @@ import {
   AvailabilityStatus,
   ContentFormat,
   CreatorSetupStep,
+  RateFormat,
+} from "@/services/Creators/types";
+import {
   DataProvenance,
   Platform,
-  RateFormat,
   type SocialAccount,
   SocialAccountStatus,
-} from "@/services/Creators/types";
+} from "@/services/Social/types";
 
 import { profileFixture } from "./fixtures/creatorProfile";
 

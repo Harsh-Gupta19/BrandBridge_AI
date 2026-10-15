@@ -1,5 +1,5 @@
-// One platform on B01: logo, name and status, the account line and actions; once connected, a
-// status line and the permissions granted.
+// One platform in a "Where you post" card (creator B01, brand D01): logo, name and status, the
+// account line and actions; once connected, what was read and the permissions granted.
 
 .root {
   @apply grid gap-3 border-t px-6 py-5 first:border-t-0;
@@ -23,7 +23,7 @@
   @apply grid gap-2 sm:pl-14;
 }
 
-// "Read 205 posts · connection valid until …" or the reconnect warning.
+// What was read ("Read 205 posts · …" / "Read your name, bio …") or the reconnect warning.
 .statusLine {
   @apply flex items-center gap-1.5 text-xs text-muted-foreground;
 }

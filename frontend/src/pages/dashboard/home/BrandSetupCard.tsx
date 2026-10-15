@@ -1,96 +1,181 @@
-import { ArrowRight, Building2, Circle, CircleDashed } from "lucide-react";
+import { ArrowRight, Building2, Circle, CircleCheck, CircleDashed, Timer } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { CompletenessBar } from "@/components/CompletenessBar";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { useAuthStore } from "@/features/auth/authStore";
-import { PUBLISH_THRESHOLD } from "@/features/creators/setup/setupFlow";
+import {
+  BRAND_PUBLISH_THRESHOLD,
+  BRAND_SECTIONS,
+  brandCompletenessScore,
+  brandSectionStatus,
+  firstBrandStepOf,
+  isBrandStepUnlocked,
+  nextOpenBrandSection,
+  pathForBrandStep,
+  resumeBrandStep,
+} from "@/features/brands/setup/brandSetupFlow";
+import { formatDateTime, initials } from "@/features/creators/setup/format";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans, type TranslationKey } from "@/i18n";
+import {
+  type BrandProfile,
+  BrandProfileStatus,
+  BrandSetupSection,
+  SectionStatus,
+} from "@/services/Brands/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./SetupCard.module.scss";
 
-const steps: { labelKey: TranslationKey; sectionKey: TranslationKey }[] = [
-  { labelKey: "home.brand.checklist.company", sectionKey: "home.brand.sections.company" },
-  { labelKey: "home.brand.checklist.products", sectionKey: "home.brand.sections.products" },
-  { labelKey: "home.brand.checklist.campaign", sectionKey: "home.brand.sections.campaign" },
-];
+const checklistKeys: Record<BrandSetupSection, TranslationKey> = {
+  [BrandSetupSection.Connect]: "home.brand.checklist.connect",
+  [BrandSetupSection.Company]: "home.brand.checklist.company",
+  [BrandSetupSection.Products]: "home.brand.checklist.products",
+};
 
-// Brand setup (D01–D02) is built after the creator flow; until then this card only routes there.
-export function BrandSetupCard() {
+const statusIcon = {
+  [SectionStatus.Done]: <CircleCheck className={common.iconSuccess} aria-hidden />,
+  [SectionStatus.InProgress]: <CircleDashed className={common.iconWarning} aria-hidden />,
+  [SectionStatus.NotStarted]: <Circle className={common.iconMuted} aria-hidden />,
+};
+
+// A03 brand card: the brand profile's three steps, how complete it is, and where to pick up.
+export function BrandSetupCard({ profile }: { profile: BrandProfile | null }) {
   const setActiveRole = useAuthStore((state) => state.setActiveRole);
   const { navigateTo } = useAppNavigate();
+
+  const status = profile?.status ?? BrandProfileStatus.NotStarted;
+  const published = status === BrandProfileStatus.Published;
+  const score = brandCompletenessScore(profile);
+  const threshold = profile?.completeness.publish_threshold ?? BRAND_PUBLISH_THRESHOLD;
+  const percent = Math.round(score * 100);
+  const next = nextOpenBrandSection(profile);
+  const doneCount = BRAND_SECTIONS.filter(
+    ({ section }) => brandSectionStatus(profile, section) === SectionStatus.Done,
+  ).length;
+
+  const go = (to: string) => {
+    setActiveRole("BRAND");
+    navigateTo(to);
+  };
+
+  const badge = {
+    [BrandProfileStatus.NotStarted]: <Badge variant="secondary">{trans("home.status.notStarted")}</Badge>,
+    [BrandProfileStatus.Draft]: <Badge className={common.badgeWarning}>{trans("home.status.inProgress")}</Badge>,
+    [BrandProfileStatus.Published]: <Badge className={common.badgeSuccess}>{trans("home.status.published")}</Badge>,
+  }[status];
 
   return (
     <Card className={styles.card}>
       <CardHeader className={styles.header}>
         <Avatar size="lg" className={mergeClassProp(styles.avatar, styles.brandAvatar)}>
+          {profile?.logo_uri ? <AvatarImage src={profile.logo_uri} alt="" /> : null}
           <AvatarFallback className={styles.brandAvatarFallback}>
-            <Building2 className={common.iconLarge} aria-hidden />
+            {profile?.brand_name ? initials(profile.brand_name) : <Building2 className={common.iconLarge} aria-hidden />}
           </AvatarFallback>
         </Avatar>
-        <h2 className={styles.title}>{trans("home.brand.title")}</h2>
-        <Badge variant="secondary" className={styles.statusBadge}>
-          {trans("home.status.notStarted")}
-        </Badge>
-        <p className={styles.subline}>{trans("home.brand.subline")}</p>
+        <h2 className={styles.title}>
+          {profile?.brand_name
+            ? trans("home.brand.titleNamed", { name: profile.brand_name })
+            : trans("home.brand.title")}
+        </h2>
+        <div className={styles.statusBadge}>{badge}</div>
+        <p className={styles.subline}>
+          {profile
+            ? `${trans("home.creator.stepsDone", { done: doneCount, total: BRAND_SECTIONS.length })} · ${trans("home.creator.lastEdited", { when: formatDateTime(profile.updated_at) })}`
+            : trans("home.brand.subline")}
+        </p>
       </CardHeader>
 
       <CardContent className={styles.body}>
         <div className={styles.progress}>
           <p className={styles.percentLine}>
-            <span className={styles.percent}>0%</span>
+            <span className={styles.percent}>{percent}%</span>
             <span className={styles.percentHint}>
-              {trans("home.percentComplete", { threshold: Math.round(PUBLISH_THRESHOLD * 100) })}
+              {trans("home.percentComplete", { threshold: Math.round(threshold * 100) })}
             </span>
           </p>
-          <CompletenessBar
-            score={0}
-            threshold={PUBLISH_THRESHOLD}
-            label={trans("creatorSetup.meter.title")}
-          />
+          <CompletenessBar score={score} threshold={threshold} label={trans("brandSetup.meter.title")} />
         </div>
         <ul className={styles.checklist} aria-label={trans("home.checklistLabel")}>
-          {steps.map(({ labelKey, sectionKey }, index) => (
-            <li
-              key={labelKey}
-              className={mergeClassProp(
-                styles.step,
-                index === 0 && [styles.stepNext, styles.stepNextText],
-              )}
-            >
-              {index === 0 ? (
-                <CircleDashed className={styles.nextIcon} aria-hidden />
-              ) : (
-                <Circle className={common.iconMuted} aria-hidden />
-              )}
-              <span className={styles.stepLabel}>{trans(labelKey)}</span>
-              {index === 0 ? <Badge>{trans("home.next")}</Badge> : null}
-              <span className={styles.stepSection}>
-                {trans(sectionKey)}
-              </span>
-            </li>
-          ))}
+          {BRAND_SECTIONS.map(({ section, titleKey }) => {
+            const state = brandSectionStatus(profile, section);
+            const isNext = section === next && !published;
+            const reachable = isBrandStepUnlocked(firstBrandStepOf(section), profile);
+            const row = (
+              <>
+                {isNext && state === SectionStatus.NotStarted ? (
+                  <CircleDashed className={styles.nextIcon} aria-hidden />
+                ) : (
+                  statusIcon[state]
+                )}
+                <span
+                  className={mergeClassProp(
+                    styles.stepLabel,
+                    state === SectionStatus.Done && styles.stepLabelDone,
+                    isNext && styles.stepNextText,
+                  )}
+                >
+                  {trans(checklistKeys[section])}
+                </span>
+                {isNext ? <Badge>{trans("home.next")}</Badge> : null}
+                <span className={styles.stepSection}>{trans(titleKey)}</span>
+              </>
+            );
+            return (
+              <li key={section}>
+                {reachable ? (
+                  <Link
+                    to={pathForBrandStep(firstBrandStepOf(section))}
+                    onClick={() => setActiveRole("BRAND")}
+                    className={mergeClassProp(styles.step, styles.stepLink, isNext && styles.stepNext)}
+                  >
+                    {row}
+                  </Link>
+                ) : (
+                  <div className={mergeClassProp(styles.step, isNext && styles.stepNext)}>{row}</div>
+                )}
+              </li>
+            );
+          })}
         </ul>
+        {!profile ? (
+          <p className={styles.timeHint}>
+            <Timer className={common.icon} aria-hidden />
+            {trans("home.brand.timeHint")}
+          </p>
+        ) : null}
       </CardContent>
 
       <CardFooter className={styles.footer}>
         <Button
           size="lg"
-          onClick={() => {
-            setActiveRole("BRAND");
-            navigateTo(paths.dashboard.brandPortal);
-          }}
+          onClick={() =>
+            go(published ? paths.dashboard.brandPortal : pathForBrandStep(resumeBrandStep(profile)))
+          }
         >
-          {trans("home.brand.start")}
+          {published
+            ? trans("home.brand.openHome")
+            : profile
+              ? trans("home.brand.continue")
+              : trans("home.brand.start")}
           <ArrowRight data-icon="inline-end" />
         </Button>
-        <span className={common.hint}>{trans("home.brand.startsWith")}</span>
+        <span className={common.hint}>
+          {published
+            ? trans("home.brand.live")
+            : !profile
+              ? trans("home.brand.startsWith")
+              : score >= threshold
+                ? trans("home.creator.canPublish")
+                : trans("home.creator.toPublish", { points: Math.round((threshold - score) * 100) })}
+        </span>
       </CardFooter>
     </Card>
   );

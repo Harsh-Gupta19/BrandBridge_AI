@@ -1,4 +1,94 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// D06 · Campaigns.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+// Title on the left, "Import brief" and "New campaign" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+// ---- Table card -------------------------------------------------------------------
+
+.tableCard {
+  @apply gap-0 py-0;
+}
+
+// Tabs on the left; search, product and sort on the right.
+.toolbar {
+  @apply flex flex-wrap items-center justify-between gap-3 border-b py-4;
+}
+
+// The count after each tab name.
+.tabCount {
+  @apply ml-1 text-xs text-muted-foreground tabular-nums;
+}
+
+.filters {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.search {
+  @apply w-full sm:w-56;
+}
+
+.filterSelect {
+  @apply w-full sm:w-44;
+}
+
+.title {
+  @apply font-medium hover:underline;
+}
+
+.number {
+  @apply text-right;
+}
+
+.nowrap {
+  @apply whitespace-nowrap;
+}
+
+// "Finding…" while discovery runs.
+.finding {
+  @apply inline-flex items-center gap-1.5 text-xs text-muted-foreground;
+}
+
+// "₹51,500 of ₹3,00,000" over a thin bar.
+.budget {
+  @apply grid min-w-40 gap-1.5;
+}
+
+.budgetText {
+  @apply text-xs tabular-nums;
+}
+
+.budgetBar {
+  @apply h-1.5;
+}
+
+.actionsCell {
+  @apply text-right;
+}
+
+.actions {
+  @apply inline-flex items-center justify-end gap-1;
+}
+
+.skeleton {
+  @apply h-8 w-full;
+}
+
+.emptyTab {
+  @apply py-6 text-center;
+}
+
+// "4 campaigns · Matched only counts …" and "Page 1 of 1".
+.tableFoot {
+  @apply flex flex-wrap justify-between gap-2 border-t px-4 py-3 text-xs text-muted-foreground;
+}
+
+// ---- What the columns mean --------------------------------------------------------
+
+.explainers {
+  @apply grid gap-4 md:grid-cols-3;
 }

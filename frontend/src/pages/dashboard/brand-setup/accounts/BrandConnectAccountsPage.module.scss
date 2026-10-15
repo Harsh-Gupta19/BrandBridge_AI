@@ -1,0 +1,33 @@
+// D01 · Connect accounts (brand).
+.root {
+  @apply text-foreground;
+}
+
+// "Where your brand posts": one row per platform, flush with the card's bottom edge.
+.platformsCard {
+  @apply gap-0 pb-0;
+}
+
+// CardHeader pads its bottom only for a literal `border-b` class, so the padding is set here.
+.platformsHeader {
+  @apply border-b pb-(--card-spacing);
+}
+
+// ---- "Can't sign in right now?" -------------------------------------------------------
+
+.fallbacks {
+  @apply grid gap-3 sm:grid-cols-2;
+}
+
+// One way forward without signing in: icon, title and hint, the whole box clickable.
+.fallback {
+  @apply flex items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-50;
+}
+
+.fallbackIcon {
+  @apply mt-0.5 size-4 shrink-0 text-muted-foreground;
+}
+
+.fallbackTitle {
+  @apply font-medium;
+}

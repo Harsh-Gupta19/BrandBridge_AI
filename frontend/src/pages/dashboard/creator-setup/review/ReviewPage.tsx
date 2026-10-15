@@ -34,7 +34,7 @@ import { formatCurrency } from "@/utils/formatCurrency";
 import common from "@/common.module.scss";
 
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "../SetupFooter";
+import { SetupFooter } from "@/components/setup/SetupFooter";
 import { CreatorCardPreview } from "./CreatorCardPreview";
 
 import styles from "./ReviewPage.module.scss";

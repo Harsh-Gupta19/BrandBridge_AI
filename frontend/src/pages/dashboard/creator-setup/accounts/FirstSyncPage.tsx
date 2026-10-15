@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
-import { platformInfo, platformName } from "@/features/creators/setup/catalog";
+import { platformInfo, platformName } from "@/features/social/platforms";
 import {
   formatCompact,
   formatDateTime,
@@ -22,18 +22,15 @@ import {
 } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import {
-  ContentAnalysisStatus,
-  CreatorSetupStep,
-  type SocialAccount,
-} from "@/services/Creators/types";
+import { ContentAnalysisStatus, CreatorSetupStep } from "@/services/Creators/types";
+import { type SocialAccount } from "@/services/Social/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
-import { RailCard, RailFact } from "../RailCard";
+import { RailCard, RailFact } from "@/components/setup/RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "../SetupFooter";
-import { AccountStatusBadge } from "./PlatformAccountRow";
+import { SetupFooter } from "@/components/setup/SetupFooter";
+import { AccountStatusBadge } from "@/components/social/PlatformAccountRow";
 import { RecentPostsCard } from "./RecentPostsCard";
 
 import styles from "./FirstSyncPage.module.scss";

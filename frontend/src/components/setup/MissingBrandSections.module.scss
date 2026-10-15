@@ -1,0 +1,29 @@
+// The required brand sections still open.
+.list {
+  @apply grid gap-2;
+}
+
+// One open section: icon, title and hint, arrow.
+.item {
+  @apply flex items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/50;
+}
+
+.icon {
+  @apply size-4 shrink-0 text-warning;
+}
+
+.text {
+  @apply grid min-w-0 flex-1 gap-0.5;
+}
+
+.title {
+  @apply text-sm font-medium;
+}
+
+.hint {
+  @apply text-xs text-muted-foreground;
+}
+
+.arrow {
+  @apply size-4 shrink-0 text-muted-foreground;
+}

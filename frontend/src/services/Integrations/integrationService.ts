@@ -1,5 +1,5 @@
 import { api } from "@/services/apiClient";
-import type { Platform } from "@/services/Creators/types";
+import type { Platform } from "@/services/Social/types";
 
 import type {
   OAuthCompleteRequest,

@@ -1,7 +1,8 @@
-import type { Platform } from "@/services/Creators/types";
+import type { Platform, ProfileKind } from "@/services/Social/types";
 
-// Social connection contract, mirrored by backend/app/schemas/integration.py. The frontend
-// never builds a provider URL or sees a token:
+// Social connection contract, mirrored by backend/app/schemas/integration.py. Creators and
+// brands use the same endpoints; `profile_kind` on the start request says whose account it is.
+// The frontend never builds a provider URL or sees a token:
 //
 //   POST   /integrations/{platform}/connections  -> SocialConnection (+ authorization_url for OAuth)
 //   GET    /integrations/connections/{id}         -> SocialConnection (poll until DONE / FAILED)
@@ -10,10 +11,11 @@ import type { Platform } from "@/services/Creators/types";
 //
 //   POST   /integrations/{platform}/oauth/complete -> OAuthCompleteResponse
 //
-// Instagram and YouTube: the tab goes to the platform's sign-in page, which sends the creator back
+// Instagram and YouTube: the tab goes to the platform's sign-in page, which sends the user back
 // to the connect dialog's own URL on the site they are using (`redirect_uri`, e.g.
 // http://localhost:5173 locally or https://brandbridge-ai.com when published):
-// /dashboard/setup/creator/accounts/connect/{platform}?code=…&state=…. The dialog posts the code
+// /dashboard/setup/creator/accounts/connect/{platform}?code=…&state=… (brands too, until the
+// backend accepts /dashboard/setup/brand/accounts/connect/{platform}). The dialog posts the code
 // and state to /oauth/complete and the API reads the account in the background. Saving the
 // profile with the connection id stores it.
 
@@ -38,11 +40,16 @@ export enum ConnectionStage {
 export interface StartConnectionRequest {
   handle: string;
   mode: ConnectionMode;
-  /** Accepted for compatibility; the server uses the signed-in creator's profile. */
-  creator_id: string | null;
+  /** Whose account this is; stored on social_accounts.profile_kind when the account is saved. */
+  profile_kind: ProfileKind;
   /**
-   * OAuth only: where the platform sends the creator back after sign-in — this dialog's URL on
-   * the current site. The server accepts it only for origins in its CORS_ORIGINS.
+   * The signed-in user's creator or brand profile, `null` until the first save creates it.
+   * The server checks it belongs to the user. (Replaces `creator_id`, which the server ignored.)
+   */
+  profile_id: string | null;
+  /**
+   * OAuth only: where the platform sends the user back after sign-in — the connect dialog's URL
+   * on the current site. The server accepts it only for origins in its CORS_ORIGINS.
    */
   redirect_uri?: string;
 }

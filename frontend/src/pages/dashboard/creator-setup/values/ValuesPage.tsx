@@ -24,9 +24,9 @@ import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
-import { RailCard, RailVisibility } from "../RailCard";
+import { RailCard, RailVisibility } from "@/components/setup/RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "../SetupFooter";
+import { SetupFooter } from "@/components/setup/SetupFooter";
 
 import styles from "./ValuesPage.module.scss";
 
@@ -181,9 +181,6 @@ export function ValuesPage() {
                   <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldLabel htmlFor="values_statement">
                       {trans("creatorSetup.values.standLabel")}
-                      <span className={styles.optional}>
-                        {trans("creatorSetup.values.optional")}
-                      </span>
                     </FieldLabel>
                     <Textarea
                       id="values_statement"

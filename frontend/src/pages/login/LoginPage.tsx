@@ -7,6 +7,7 @@ import { z as zod } from "zod";
 
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
+import { RequiredMark } from "@/components/RequiredMark";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import authForm from "@/components/auth/AuthForm.module.scss";
 import { EmailInput } from "@/components/auth/EmailInput";
@@ -105,6 +106,7 @@ export const LoginPage = () => {
                   <Field className={authForm.field}>
                     <FieldLabel htmlFor="login-email" className={authForm.label}>
                       {trans("auth.fields.email")}
+                      <RequiredMark />
                     </FieldLabel>
                     <EmailInput
                       id="login-email"
@@ -129,6 +131,7 @@ export const LoginPage = () => {
                   <Field className={authForm.field}>
                     <FieldLabel htmlFor="login-password" className={authForm.label}>
                       {trans("auth.fields.password")}
+                      <RequiredMark />
                     </FieldLabel>
                     <PasswordInput
                       id="login-password"

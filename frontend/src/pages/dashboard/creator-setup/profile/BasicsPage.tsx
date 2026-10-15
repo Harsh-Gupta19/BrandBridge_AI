@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
+import { RequiredMark } from "@/components/RequiredMark";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -42,10 +43,10 @@ import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
-import { RailCard, RailFact } from "../RailCard";
+import { RailCard, RailFact } from "@/components/setup/RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "../SetupFooter";
-import { SourceBadge } from "../SourceBadge";
+import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SourceBadge } from "@/components/setup/SourceBadge";
 
 import styles from "./BasicsPage.module.scss";
 
@@ -230,6 +231,7 @@ export function BasicsPage() {
                       <div className={common.rowBetween}>
                         <FieldLabel htmlFor="display_name">
                           {trans("creatorSetup.basics.displayName")}
+                          <RequiredMark />
                         </FieldLabel>
                         <SourceBadge
                           source={profile.field_sources.display_name}
@@ -315,6 +317,7 @@ export function BasicsPage() {
                     <Field data-invalid={fieldState.invalid || undefined}>
                       <FieldLabel htmlFor="country_code">
                         {trans("creatorSetup.basics.country")}
+                        <RequiredMark />
                       </FieldLabel>
                       <Select
                         value={field.value}
@@ -348,13 +351,16 @@ export function BasicsPage() {
                   render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid || undefined}>
                       <div className={common.rowBetween}>
-                        <FieldLabel htmlFor="city">{trans("creatorSetup.basics.city")}</FieldLabel>
+                        <FieldLabel htmlFor="city">
+                          {trans("creatorSetup.basics.city")}
+                          <RequiredMark />
+                        </FieldLabel>
                         <SourceBadge source={profile.field_sources.city} edited={dirty.city} />
                       </div>
                       <Select value={field.value} onValueChange={field.onChange}>
                         <SelectTrigger
                           id="city"
-                          className={common.fullWidth}
+                          className={mergeClassProp(common.fullWidth, styles.cityTrigger)}
                           aria-invalid={fieldState.invalid || undefined}
                           aria-describedby="city-error"
                         >
@@ -405,6 +411,7 @@ export function BasicsPage() {
                   <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldLabel htmlFor="add-language">
                       {trans("creatorSetup.basics.languages")}
+                      <RequiredMark />
                     </FieldLabel>
                     <div className={common.rowWrap}>
                       {field.value.map((code) => (

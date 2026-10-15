@@ -1,0 +1,9 @@
+// "This part is for brand accounts": centred in the page with a card border.
+.root {
+  @apply mx-auto mt-8 max-w-xl border bg-card text-foreground;
+}
+
+// How to get the missing role.
+.hint {
+  @apply text-xs text-muted-foreground;
+}

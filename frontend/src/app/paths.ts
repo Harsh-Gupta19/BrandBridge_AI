@@ -24,6 +24,29 @@ export const paths = {
     profile: "/dashboard/profile",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
+    /** New campaign (D07 → D09). `first` marks the brand's first campaign, inside setup. */
+    newCampaign: {
+      root: "/dashboard/campaigns/new",
+      describe: (id?: string) =>
+        id ? `/dashboard/campaigns/${id}/describe` : "/dashboard/campaigns/new",
+      review: (id: string) => `/dashboard/campaigns/${id}/review`,
+      discovery: (id: string) => `/dashboard/campaigns/${id}/discovery`,
+    },
+    brandSetup: {
+      root: "/dashboard/setup/brand",
+      accounts: "/dashboard/setup/brand/accounts",
+      /**
+       * The brand connect dialog. Also the OAuth redirect URI for brands, e.g.
+       * …/setup/brand/accounts/connect/youtube (creators use …/setup/creator/…).
+       */
+      connect: (platform: string) =>
+        `/dashboard/setup/brand/accounts/connect/${platform.toLowerCase()}`,
+      connectPattern: "/dashboard/setup/brand/accounts/connect/:platform",
+      found: "/dashboard/setup/brand/accounts/found",
+      company: "/dashboard/setup/brand/company",
+      products: "/dashboard/setup/brand/products",
+      complete: "/dashboard/setup/brand/complete",
+    },
     creators: "/dashboard/creators",
     creatorDetail: (id: string) => `/dashboard/creators/${id}`,
     recommendations: "/dashboard/recommendations",

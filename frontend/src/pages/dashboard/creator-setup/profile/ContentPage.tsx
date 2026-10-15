@@ -5,6 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
+import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -37,8 +38,8 @@ import {
   languageLabel,
   MAX_CATEGORIES,
   MAX_TOPICS,
-  platformName,
 } from "@/features/creators/setup/catalog";
+import { platformName } from "@/features/social/platforms";
 import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
@@ -55,9 +56,9 @@ import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
-import { RailCard, RailFact } from "../RailCard";
+import { RailCard, RailFact } from "@/components/setup/RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "../SetupFooter";
+import { SetupFooter } from "@/components/setup/SetupFooter";
 import { ShareBar } from "../ShareBar";
 
 import styles from "./ContentPage.module.scss";
@@ -381,6 +382,7 @@ export function ContentPage() {
                     <div className={common.rowWrap}>
                       <FieldTitle id="categories-label">
                         {trans("creatorSetup.content.categories", { max: MAX_CATEGORIES })}
+                        <RequiredMark />
                       </FieldTitle>
                       <Badge variant="secondary">
                         {trans("creatorSetup.content.categoriesUsed", {
@@ -502,6 +504,7 @@ export function ContentPage() {
             <CardHeader>
               <CardTitle className={common.cardTitle}>
                 {trans("creatorSetup.content.formatsTitle")}
+                <RequiredMark />
               </CardTitle>
               <CardDescription>
                 {running
