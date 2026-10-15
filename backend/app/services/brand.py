@@ -127,6 +127,10 @@ class BrandService:
     def get_profile_for(self, user: User) -> BrandProfile | None:
         return self._brands.get_by_user(user.id)
 
+    def completeness(self, profile: BrandProfile) -> brand_setup.BrandCompleteness:
+        """Worked out afresh; ``is_complete`` gates creating campaigns."""
+        return brand_setup.compute_completeness(self._facts(profile))
+
     def get_mine(self, user: User) -> BrandProfileOut | None:
         """The brand's profile; None (404) until brand setup has been started. A profile
         created at registration stays NOT_STARTED until its first setup save."""
@@ -336,7 +340,7 @@ class BrandService:
         if profile is None:
             raise BrandNotFoundError(str(user.id))
         campaigns = self._brands.list_campaigns(profile.id)
-        live =[c for c in campaigns if c.status == CampaignStatus.PUBLISHED]
+        live = [c for c in campaigns if c.status == CampaignStatus.PUBLISHED]
         pending = [
             PendingDecisionOut(
                 id=f"brief-{campaign.id}",
