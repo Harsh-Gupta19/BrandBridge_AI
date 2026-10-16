@@ -1,0 +1,82 @@
+// D03 · Company.
+
+// Logo, its buttons and hint.
+.logoRow {
+  @apply flex flex-wrap items-center gap-4;
+}
+
+.logo {
+  @apply size-16 rounded-xl;
+}
+
+.logoFallback {
+  @apply rounded-xl bg-primary/10 font-heading text-lg font-semibold text-primary;
+}
+
+// Two fields side by side on wider screens.
+.twoColumns {
+  @apply grid gap-4 sm:grid-cols-2;
+}
+
+// Icon inside the city select.
+.selectIcon {
+  @apply size-4 text-muted-foreground;
+}
+
+// "We couldn't reach this website yet" under the website field.
+.warning {
+  @apply flex items-center gap-1.5 text-xs text-warning;
+}
+
+// The counter turns red past the limit.
+.overLimit {
+  @apply text-destructive;
+}
+
+// GSTIN is read character by character.
+.gstin {
+  @apply font-mono tracking-wider uppercase;
+}
+
+// ---- Connected accounts card --------------------------------------------------------
+
+// Title and description on the left, "Manage" on the right.
+.accountsHeader {
+  @apply grid-cols-[1fr_auto] items-start;
+}
+
+.accounts {
+  @apply grid divide-y;
+}
+
+// One platform: logo, handle, followers and status (or a Connect link).
+.account {
+  @apply flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0;
+}
+
+.accountName {
+  @apply flex-1 text-sm font-medium;
+}
+
+// "Saved 10:42" beside "Save and continue".
+.autosave {
+  @apply inline-flex items-center gap-1.5 text-xs text-muted-foreground;
+}
+
+// The value sits next to the pin, not centred between it and the chevron.
+.cityTrigger {
+  @apply justify-start;
+
+  > [data-slot="select-value"] {
+    @apply flex-1 text-left;
+  }
+}
+
+// "You named this industry yourself · Change" under the industry list.
+.otherNote {
+  @apply flex flex-wrap items-center gap-1 text-xs text-muted-foreground;
+}
+
+.otherChange {
+  @apply h-auto px-0 text-xs;
+}

@@ -1,0 +1,27 @@
+// "Who counts as a competitor" on D08.
+
+// Title and description on the left, "Add competitor" on the right.
+.header {
+  @apply grid-cols-[1fr_auto] items-start;
+}
+
+.search {
+  @apply grid gap-2;
+}
+
+.suggestions {
+  @apply grid max-h-56 overflow-y-auto rounded-lg border;
+}
+
+// One registry entry to add: brand and parent company.
+.suggestion {
+  @apply flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none;
+}
+
+.name {
+  @apply font-medium;
+}
+
+.removeCell {
+  @apply text-right;
+}

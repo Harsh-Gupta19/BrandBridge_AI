@@ -39,6 +39,7 @@ from app.services.creator import CreatorService
 from app.services.social_connection import (
     AccountNotFoundError,
     CallbackOutcome,
+    ConnectionConfigurationError,
     ConnectionNotFoundError,
     ConnectionRejectedError,
     SocialConnectionService,
@@ -77,6 +78,8 @@ def start_connection(
         connection, authorization_url = service.start(
             user, Platform(platform.platform.value), body, creator
         )
+    except ConnectionConfigurationError as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from error
     except ConnectionRejectedError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error)) from error
     if connection.stage == ConnectionStage.READING_PROFILE:

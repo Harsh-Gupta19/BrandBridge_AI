@@ -17,6 +17,15 @@ import type { Platform } from "@/services/Creators/types";
 // and state to /oauth/complete and the API reads the account in the background. Saving the
 // profile with the connection id stores it.
 
+/**
+ * Whose profile a connection is for (social_accounts.profile_kind). Added for brand setup (D01),
+ * which reuses these endpoints; creator code doesn't send it and the server defaults to CREATOR.
+ */
+export enum ProfileKind {
+  Creator = "CREATOR",
+  Brand = "BRAND",
+}
+
 export enum ConnectionMode {
   /** Sign in on the platform; numbers are verified. Instagram and YouTube. */
   OAuth = "OAUTH",
@@ -45,6 +54,10 @@ export interface StartConnectionRequest {
    * the current site. The server accepts it only for origins in its CORS_ORIGINS.
    */
   redirect_uri?: string;
+  /** Brand setup only: connect for the brand profile instead of the creator profile. */
+  profile_kind?: ProfileKind;
+  /** Brand setup only: the brand profile id, `null` until its first save (checked server-side). */
+  profile_id?: string | null;
 }
 
 /** What the dialog shows once the account is found. */

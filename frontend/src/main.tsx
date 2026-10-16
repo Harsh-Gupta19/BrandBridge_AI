@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 
+import { readOAuthReturn } from "./features/creators/setup/readOAuthReturn";
+
 import { bootstrapSession } from "./features/auth/session";
 
 import { App } from "./App";
@@ -15,7 +17,7 @@ async function enableApiMocks() {
 }
 
 void enableApiMocks().then(() => {
-  void bootstrapSession();
+  if (!readOAuthReturn(window.location)) void bootstrapSession();
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <App />

@@ -1,0 +1,89 @@
+// D07 · Describe.
+
+// Name and product side by side on wider screens.
+.twoColumns {
+  @apply grid gap-4 sm:grid-cols-2;
+}
+
+// The brief is the main input: roomier and a little larger.
+.brief {
+  @apply min-h-44 text-base leading-relaxed;
+}
+
+// The word count turns green once the brief is long enough to read.
+.enoughWords {
+  @apply text-success;
+}
+
+.platforms {
+  @apply flex-wrap;
+}
+
+// Deliverable checkboxes in a grid, each with its platform's logo.
+.deliverables {
+  @apply grid gap-2 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.deliverable {
+  @apply flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted has-data-checked:border-primary has-data-checked:bg-primary/5;
+}
+
+// "Reading your brief…" card while extraction runs.
+.reading {
+  @apply ring-2 ring-primary/30;
+}
+
+.readingIcon {
+  @apply size-4 text-primary;
+}
+
+.readingBar {
+  @apply h-1.5;
+}
+
+// "Start from this example" under an empty brief.
+.useExample {
+  @apply h-auto w-fit justify-self-start self-start px-0;
+}
+
+// ---- Rail -------------------------------------------------------------------------
+
+// "What happens next": three numbered steps.
+.nextSteps {
+  @apply grid gap-4;
+}
+
+.nextStep {
+  @apply flex items-start gap-3;
+}
+
+// The step number; the first one (where you are) is filled.
+.nextNumber {
+  @apply flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium;
+}
+
+.nextNumberCurrent {
+  @apply border-primary bg-primary text-primary-foreground;
+}
+
+.nextStepTitle {
+  @apply text-sm font-medium;
+}
+
+// "A good brief says": a short checklist.
+.goodBrief {
+  @apply grid gap-2 text-sm;
+}
+
+.goodBriefItem {
+  @apply flex items-start gap-2;
+}
+
+.goodBriefIcon {
+  @apply mt-0.5 size-4 shrink-0 text-success;
+}
+
+// "Takes about 5 seconds" next to the buttons.
+.takes {
+  @apply hidden sm:inline;
+}

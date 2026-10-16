@@ -18,6 +18,8 @@ Important docs:
 - `ml/` explains the recommendation model roadmap.
 - `rag/` explains retrieval-augmented generation planning.
 - `integrations/` explains external integrations such as MCP and social APIs.
+- `creator-setup/` is the implementation guide for creator setup (A03 → B09).
+- `brand-setup/` is the implementation guide for brand setup and campaigns (D01 → D09), updated as each phase lands.
 - `observability/` explains future monitoring and tracing decisions.
 - `decisions/` contains Architecture Decision Records.
 - `demo-scenario.md` describes the future target demo flow.

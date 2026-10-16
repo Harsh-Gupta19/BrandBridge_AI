@@ -1,0 +1,151 @@
+// D04 · Products & guidelines.
+
+// Title and description on the left, "Add product" on the right.
+.productsHeader {
+  @apply grid-cols-[1fr_auto] items-start;
+}
+
+.productName {
+  @apply font-medium;
+}
+
+.priceHead {
+  @apply text-right;
+}
+
+.price {
+  @apply text-right;
+}
+
+.priceInput {
+  @apply min-w-28;
+}
+
+// A retired product, dimmed.
+.retiredRow {
+  @apply text-muted-foreground;
+}
+
+// The inline "new product" row, lifted slightly.
+.newRow {
+  @apply bg-muted/40 hover:bg-muted/40;
+
+  // Top-align every cell, so the inputs line up even when one has a line underneath.
+  > td {
+    @apply align-top;
+  }
+
+  // The badge and buttons are shorter than the inputs: centre them on the input height.
+  > td > [data-slot="badge"] {
+    @apply mt-2;
+  }
+
+  .rowActions {
+    @apply min-h-9 items-center;
+  }
+}
+
+.actionsCell {
+  @apply text-right;
+}
+
+.rowActions {
+  @apply flex justify-end gap-1;
+}
+
+.empty {
+  @apply py-4 text-center;
+}
+
+// ---- Guidelines dropzone ------------------------------------------------------------
+
+.dropzone {
+  @apply grid justify-items-center gap-1 rounded-xl border-2 border-dashed p-8 text-center transition-colors;
+}
+
+// A file is being dragged over it.
+.dropzoneActive {
+  @apply border-primary bg-primary/5;
+}
+
+.dropIcon {
+  @apply size-6 text-muted-foreground;
+}
+
+.dropText {
+  @apply text-sm;
+}
+
+.dropLink {
+  @apply h-auto p-0;
+}
+
+// One uploaded PDF: icon, name, progress or result, and status.
+.documents {
+  @apply grid divide-y rounded-lg border;
+}
+
+.document {
+  @apply flex items-center gap-3 px-4 py-3;
+}
+
+.documentIcon {
+  @apply size-5 shrink-0 text-muted-foreground;
+}
+
+.documentName {
+  @apply truncate text-sm font-medium;
+}
+
+.documentBar {
+  @apply mt-1.5 h-1;
+}
+
+.documentError {
+  @apply text-xs text-destructive;
+}
+
+// The publish card, highlighted once the brand can publish.
+.publishReady {
+  @apply ring-2 ring-primary/40;
+}
+
+// ---- Suggested categories ---------------------------------------------------------
+
+// "Suggested from your accounts" heading in the category list.
+.suggestedLabel {
+  @apply flex items-center gap-1.5;
+
+  svg {
+    @apply size-3.5 text-primary;
+  }
+}
+
+// The line under the category saying where the suggestion came from.
+.suggestedHint {
+  @apply flex items-start gap-1 text-xs leading-4;
+
+  svg {
+    @apply mt-0.5 size-3 shrink-0 text-primary;
+  }
+}
+
+// The new product's name box: wide enough for "Ragi chips, 90 g".
+.nameInput {
+  @apply min-w-40;
+}
+
+// The category select and the suggestion line under it.
+.categoryCell {
+  @apply min-w-44 whitespace-normal;
+}
+
+// Inside the list when nothing could be suggested yet.
+.noSuggestions {
+  @apply px-2 py-1.5 text-xs text-muted-foreground;
+}
+
+// "Change" after the category the brand named.
+.otherChange {
+  @apply h-auto px-1 text-xs;
+}

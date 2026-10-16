@@ -1,0 +1,43 @@
+// D02 · What we found.
+
+// A placeholder row while the read is loading.
+.skeletonRow {
+  @apply h-10 w-full;
+}
+
+// "Brand name", "Logo"… in the first column.
+.fieldName {
+  @apply font-medium whitespace-nowrap;
+}
+
+// The value found; long about-text wraps.
+.valueCell {
+  @apply whitespace-normal;
+}
+
+.value {
+  @apply line-clamp-3;
+}
+
+.logo {
+  @apply size-9 rounded-md;
+}
+
+// "From Instagram" with the platform's logo.
+.source {
+  @apply gap-1.5 font-normal;
+}
+
+// "Still to add" checklist.
+.remaining {
+  @apply grid gap-2 text-sm sm:grid-cols-2;
+}
+
+// Rail: one connected account and its followers.
+.follower {
+  @apply flex items-center gap-2;
+}
+
+.followerName {
+  @apply flex-1 font-medium;
+}

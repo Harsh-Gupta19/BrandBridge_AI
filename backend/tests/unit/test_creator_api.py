@@ -951,3 +951,24 @@ def test_instagram_token_exchange_uses_the_sign_in_redirect(
         "/api/v1/integrations/instagram/oauth/complete", json={"state": state, "code": "abc"}
     )
     assert received == {"consent": redirect, "exchange": redirect}
+
+
+@pytest.mark.parametrize("key", [None, "", "too-short", "☃"])
+def test_youtube_missing_or_invalid_encryption_key(
+    client: TestClient, session_factory, monkeypatch, fake_youtube, key
+) -> None:
+    headers = sign_up(client)
+    if key is None:
+        monkeypatch.delenv("SOCIAL_TOKEN_ENCRYPTION_KEY", raising=False)
+    else:
+        monkeypatch.setenv("SOCIAL_TOKEN_ENCRYPTION_KEY", key)
+    response = client.post(
+        "/api/v1/integrations/youtube/connections",
+        json={"handle": "@priyacooks", "mode": "OAUTH"},
+        headers=headers,
+    )
+    assert response.status_code == 503
+    assert "server setup is incomplete" in response.json()["detail"]
+    assert "verifier" not in response.text
+    with session_factory() as db:
+        assert db.scalar(select(SocialConnection)) is None

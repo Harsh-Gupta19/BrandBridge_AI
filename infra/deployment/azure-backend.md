@@ -93,3 +93,50 @@ cookie/CSRF review: the current `SameSite=strict` refresh cookie does not suppor
 cross-site refresh. CORS alone does not fix this. Use a same-site domain/proxy
 arrangement or implement cross-site cookie and CSRF handling before treating
 production authentication as complete.
+
+## YouTube connection returns HTTP 500 before Google sign-in
+
+A plain 500 on `POST /api/v1/integrations/youtube/connections` means the API
+raised an unhandled exception. Check App Service Log stream for the traceback;
+it is not enough to diagnose the exception from browser headers alone.
+
+One reproducible cause is a missing/invalid `SOCIAL_TOKEN_ENCRYPTION_KEY`.
+YouTube setup encrypts its PKCE verifier before saving the connection. The key
+must be URL-safe base64 encoding of exactly 32 random bytes, not an arbitrary
+password. The API now returns a safe JSON 503 for this configuration failure and
+logs the configuration reason without logging the key or verifier.
+
+In the backend App Service settings, configure `SOCIAL_TOKEN_ENCRYPTION_KEY`
+through a secret/Key Vault reference, then restart. If encrypted tokens already
+exist in this database, use the original key that encrypted them; do not replace
+it with a new key. A local `.env` is not automatically deployed to Azure.
+For a new installation with no existing encrypted credentials, generate a key
+locally and store its output securely (never commit it):
+
+```bash
+python3 -c 'import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())'
+```
+
+Also configure `YOUTUBE_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
+the appropriate OAuth redirect URI. The frontend's origin must be allowed in
+`CORS_ORIGINS`, and its exact connect-dialog redirect URI must be registered in
+Google Cloud. Missing Google credentials and lookup failures already take handled
+error paths; they do not explain this particular unhandled encryption exception.
+If the traceback instead reports a missing table/column, inspect the migration
+state against the target database before running the documented migration step.
+
+## Google sign-in returns to login in the callback tab
+
+The frontend handles recognized YouTube/Instagram connect-dialog returns containing
+OAuth state and a code/provider error before mounting authenticated dashboard routes.
+It skips session bootstrap in this callback tab and submits the single-use state to
+`/integrations/{platform}/oauth/complete`, whose backend state validation remains
+required. No dashboard route is made public. Completion is deduplicated under
+React StrictMode, and success closes the tab after notifying the opener; the original
+tab also polls. If the browser prevents closing, a manual close action is displayed.
+
+Deploy the frontend update to activate this fix. Verify that Google redirects to
+the exact frontend connect-dialog URL registered for the published site, not localhost.
+Deploy the latest backend if it still lacks per-connection redirect handling. This
+fix does not change refresh cookie policy: ordinary reload/login persistence across
+unrelated frontend and API domains still needs separate cookie/CSRF configuration.
