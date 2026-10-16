@@ -53,6 +53,11 @@ export enum SocialAccountStatus {
   /** The platform connection ran out; the creator has to reconnect. */
   Expired = "EXPIRED",
   Failed = "FAILED",
+  /**
+   * Brand setup only: a brand's Instagram saved by handle with nothing read (no sign-in), shown
+   * without a tick. Creators never get this status.
+   */
+  HandleOnly = "HANDLE_ONLY",
 }
 
 export enum DataProvenance {

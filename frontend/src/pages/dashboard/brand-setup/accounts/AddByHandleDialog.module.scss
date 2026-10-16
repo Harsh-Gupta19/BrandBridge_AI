@@ -1,0 +1,9 @@
+// D01 "Add by handle": platform picker and handle field.
+.dialog {
+  @apply sm:max-w-md;
+}
+
+// Instagram · YouTube · Bluesky as one segmented control.
+.platforms {
+  @apply w-full;
+}

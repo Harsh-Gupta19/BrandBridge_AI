@@ -1,0 +1,8 @@
+// The red "*" after a mandatory field's label.
+.mark {
+  @apply ml-0.5 text-destructive;
+}
+
+.srOnly {
+  @apply sr-only;
+}

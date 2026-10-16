@@ -1,9 +1,15 @@
 import { delay, http, HttpResponse } from "msw";
 
 import { env } from "@/config/env";
+import type { AddByHandleRequest, BrandProfileWrite } from "@/services/Brands/types";
+import type { CampaignWrite } from "@/services/Campaigns/types";
 import type { CreatorProfileWrite, Platform } from "@/services/Creators/types";
-import type { StartConnectionRequest } from "@/services/Integrations/types";
+import { ProfileKind, type StartConnectionRequest } from "@/services/Integrations/types";
 
+import * as brandMock from "./brandMock";
+import { seedBrandProfile } from "./brandSeeds";
+import * as campaignMock from "./campaignMock";
+import * as connectionMock from "./connectionMock";
 import * as creatorMock from "./creatorMock";
 
 // Auth always goes to the real API. With VITE_API_MOCKS=true the creator profile and social
@@ -25,7 +31,168 @@ const platformParam = (value: string | readonly string[] | undefined) =>
 
 const userOf = (request: Request) => creatorMock.userKey(request.headers.get("Authorization"));
 
-export const handlers = [
+// ---- Brand setup (D01–D05) and campaigns (D06–D09) -----------------------------------------
+
+/** The signed-in email from the access token, so the seeded review accounts are recognised. */
+const emailOf = (request: Request) => {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  try {
+    const payload = JSON.parse(atob(token?.split(".")[1] ?? "")) as { email?: string };
+    return payload.email?.toLowerCase() ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const brandHandlers = [
+  http.get(url("/brands/me"), async ({ request }) => {
+    await delay(300);
+    seedBrandProfile(userOf(request), emailOf(request));
+    const profile = brandMock.getProfile(userOf(request));
+    return profile ? HttpResponse.json(profile) : notFound("Brand profile not found.");
+  }),
+
+  http.get(url("/brands/me/setup/found"), async ({ request }) => {
+    await delay(400);
+    const found = brandMock.getFound(userOf(request));
+    return found ? HttpResponse.json(found) : notFound("Brand profile not found.");
+  }),
+
+  http.get(url("/brands/me/dashboard"), async ({ request }) => {
+    await delay(300);
+    seedBrandProfile(userOf(request), emailOf(request));
+    const dashboard = campaignMock.dashboardFor(userOf(request));
+    return dashboard ? HttpResponse.json(dashboard) : notFound("Brand profile not found.");
+  }),
+
+  http.post(url("/brands"), async ({ request }) => {
+    await delay(500);
+    const body = (await request.json()) as BrandProfileWrite;
+    try {
+      const { profile, created } = brandMock.createProfile(userOf(request), body);
+      return HttpResponse.json(profile, { status: created ? 201 : 200 });
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+
+  http.put(url("/brands/:brandId"), async ({ request, params }) => {
+    await delay(500);
+    const body = (await request.json()) as BrandProfileWrite;
+    try {
+      const profile = brandMock.updateProfile(userOf(request), String(params.brandId), body);
+      return profile ? HttpResponse.json(profile) : notFound("Brand profile not found.");
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+
+  http.post(url("/brands/:brandId/social-accounts"), async ({ request, params }) => {
+    await delay(1200);
+    const body = (await request.json()) as AddByHandleRequest;
+    const profile = brandMock.addByHandle(userOf(request), String(params.brandId), body);
+    return profile ? HttpResponse.json(profile, { status: 201 }) : notFound("Brand not found.");
+  }),
+
+  http.post(url("/brands/:brandId/documents"), async ({ request, params }) => {
+    await delay(800);
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) {
+      return HttpResponse.json({ detail: "Choose a PDF to upload." }, { status: 422 });
+    }
+    try {
+      const document = brandMock.addDocument(userOf(request), String(params.brandId), file);
+      return document
+        ? HttpResponse.json(document, { status: 201 })
+        : notFound("Brand profile not found.");
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+];
+
+// Brand connections. A handler that returns nothing hands the request on to the next one, so
+// creator connections still reach the creator handlers below, unchanged.
+const brandConnectionHandlers = [
+  http.post(url("/integrations/:platform/connections"), async ({ request, params }) => {
+    const body = (await request.clone().json()) as StartConnectionRequest;
+    if (body.profile_kind !== ProfileKind.Brand) return;
+    await delay(300);
+    return HttpResponse.json(connectionMock.startConnection(platformParam(params.platform), body), {
+      status: 201,
+    });
+  }),
+
+  http.get(url("/integrations/connections/:connectionId"), async ({ params }) => {
+    if (!connectionMock.isBrandConnection(String(params.connectionId))) return;
+    await delay(150);
+    return HttpResponse.json(connectionMock.getConnection(String(params.connectionId)));
+  }),
+
+  http.post(url("/integrations/connections/:connectionId/cancel"), async ({ params }) => {
+    if (!connectionMock.isBrandConnection(String(params.connectionId))) return;
+    await delay(150);
+    return HttpResponse.json(connectionMock.cancelConnection(String(params.connectionId)));
+  }),
+
+  http.delete(url("/integrations/:platform/:accountId"), async ({ request, params }) => {
+    if (!brandMock.disconnectAccount(userOf(request), String(params.accountId))) return;
+    await delay(400);
+    return new HttpResponse(null, { status: 204 });
+  }),
+];
+
+const campaignHandlers = [
+  http.get(url("/campaigns"), async ({ request }) => {
+    await delay(300);
+    seedBrandProfile(userOf(request), emailOf(request));
+    return HttpResponse.json(campaignMock.listCampaigns(userOf(request)));
+  }),
+
+  http.get(url("/competitors"), async ({ request }) => {
+    await delay(150);
+    const query = new URL(request.url).searchParams.get("q") ?? "";
+    return HttpResponse.json(campaignMock.searchCompetitors(query));
+  }),
+
+  http.get(url("/campaigns/:campaignId"), async ({ request, params }) => {
+    await delay(250);
+    const campaign = campaignMock.getCampaign(userOf(request), String(params.campaignId));
+    return campaign ? HttpResponse.json(campaign) : notFound("Campaign not found.");
+  }),
+
+  http.post(url("/campaigns"), async ({ request }) => {
+    const body = (await request.json()) as CampaignWrite;
+    // Reading the brief takes a few seconds on the server.
+    await delay(body.read_brief ? 2500 : 500);
+    try {
+      return HttpResponse.json(campaignMock.createCampaign(userOf(request), body), {
+        status: 201,
+      });
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+
+  http.put(url("/campaigns/:campaignId"), async ({ request, params }) => {
+    const body = (await request.json()) as CampaignWrite;
+    await delay(body.read_brief ? 2500 : 500);
+    try {
+      const campaign = campaignMock.updateCampaign(
+        userOf(request),
+        String(params.campaignId),
+        body,
+      );
+      return campaign ? HttpResponse.json(campaign) : notFound("Campaign not found.");
+    } catch (error) {
+      return conflict(error);
+    }
+  }),
+];
+
+
+const creatorHandlers = [
   http.get(url("/creators/me"), async ({ request }) => {
     await delay(300);
     const profile = creatorMock.getProfile(userOf(request));
@@ -90,4 +257,11 @@ export const handlers = [
     const removed = creatorMock.disconnectAccount(userOf(request), String(params.accountId));
     return removed ? new HttpResponse(null, { status: 204 }) : notFound("Account not found.");
   }),
+];
+
+export const handlers = [
+  ...brandHandlers,
+  ...brandConnectionHandlers,
+  ...campaignHandlers,
+  ...creatorHandlers,
 ];

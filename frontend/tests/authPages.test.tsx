@@ -42,7 +42,7 @@ describe("LoginPage", () => {
 
     expect(await screen.findByText("Enter your email address")).toBeInTheDocument();
     expect(screen.getByText("Enter your password")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByLabelText("Email")).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText(/^Email/)).toHaveFocus());
   });
 
   it("signs in and goes to the dashboard", async () => {
@@ -51,8 +51,8 @@ describe("LoginPage", () => {
       .mockResolvedValue({ data: session, status: 200 } as AxiosResponse<AuthResponse>);
     renderAt("/login");
 
-    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "secret123");
+    await userEvent.type(screen.getByLabelText(/^Email/), "priya@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "secret123");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
@@ -69,8 +69,8 @@ describe("LoginPage", () => {
 describe("RegisterPage", () => {
   it("shows every validation error from the mockup", async () => {
     renderAt("/register");
-    await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
-    await userEvent.type(screen.getByLabelText("Password"), "abc");
+    await userEvent.type(screen.getByLabelText(/^Email/), "not-an-email");
+    await userEvent.type(screen.getByLabelText(/^Password/), "abc");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(await screen.findByText("Choose how you will use BrandBridge")).toBeInTheDocument();
@@ -87,9 +87,9 @@ describe("RegisterPage", () => {
     renderAt("/register");
 
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
-    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
-    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
+    await userEvent.type(screen.getByLabelText(/^Creator display name/), "Priya");
+    await userEvent.type(screen.getByLabelText(/^Email/), "priya@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "Abcdefg1!");
     await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
 
@@ -116,16 +116,16 @@ describe("Multi-profile registration", () => {
     renderAt("/register");
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
-    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
+    await userEvent.type(screen.getByLabelText(/^Email/), "priya@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "Abcdefg1!");
     await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Enter your creator display name")).toBeInTheDocument();
     expect(screen.getByText("Enter your brand name")).toBeInTheDocument();
     expect(register).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByLabelText("Creator display name")).toHaveFocus());
-    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
-    await userEvent.type(screen.getByLabelText("Brand name"), "Priya Studio");
+    await waitFor(() => expect(screen.getByLabelText(/^Creator display name/)).toHaveFocus());
+    await userEvent.type(screen.getByLabelText(/^Creator display name/), "Priya");
+    await userEvent.type(screen.getByLabelText(/^Brand name/), "Priya Studio");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
     expect(register).toHaveBeenCalledWith(expect.any(AbortSignal), {
@@ -146,12 +146,12 @@ describe("Multi-profile registration", () => {
     renderAt("/register");
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a creator/ }));
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
-    await userEvent.type(screen.getByLabelText("Brand name"), "B".repeat(256));
+    await userEvent.type(screen.getByLabelText(/^Brand name/), "B".repeat(256));
     await userEvent.click(screen.getByRole("checkbox", { name: /I'm a brand/ }));
-    expect(screen.queryByLabelText("Brand name")).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Creator display name"), "Priya");
-    await userEvent.type(screen.getByLabelText("Email"), "priya@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "Abcdefg1!");
+    expect(screen.queryByLabelText(/^Brand name/)).not.toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText(/^Creator display name/), "Priya");
+    await userEvent.type(screen.getByLabelText(/^Email/), "priya@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "Abcdefg1!");
     await userEvent.click(screen.getByRole("checkbox", { name: /I accept/ }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await screen.findByText("Dashboard home");

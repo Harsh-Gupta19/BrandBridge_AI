@@ -1,0 +1,4 @@
+// The "Other" dialog: one field, so it stays narrow.
+.dialog {
+  @apply sm:max-w-md;
+}

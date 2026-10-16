@@ -1,0 +1,18 @@
+// "Profile complete".
+
+// The success message: tick, heading, one line.
+.done {
+  @apply grid justify-items-center gap-2 py-4 text-center;
+}
+
+.doneIcon {
+  @apply size-10 text-success;
+}
+
+.doneTitle {
+  @apply font-heading text-xl font-semibold;
+}
+
+.publishButton {
+  @apply w-full sm:w-auto sm:justify-self-start;
+}

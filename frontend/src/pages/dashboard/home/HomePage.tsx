@@ -7,6 +7,7 @@ import { useAuthStore } from "@/features/auth/authStore";
 import { PUBLISH_THRESHOLD } from "@/features/creators/setup/setupFlow";
 import { useApi } from "@/hooks/useApi";
 import { trans, type TranslationKey } from "@/i18n";
+import { brandService } from "@/services/Brands/brandService";
 import { creatorService } from "@/services/Creators/creatorService";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -35,6 +36,7 @@ export function HomePage() {
   const both = isCreator && isBrand;
 
   const creatorProfile = useApi(creatorService.getMine, { immediate: isCreator });
+  const brandProfile = useApi(brandService.getMine, { immediate: isBrand });
 
   const title = both
     ? trans("home.titleBoth")
@@ -76,7 +78,15 @@ export function HomePage() {
             <CreatorSetupCard profile={creatorProfile.data ?? null} email={user?.email ?? ""} />
           )
         ) : null}
-        {isBrand ? <BrandSetupCard /> : null}
+        {isBrand ? (
+          brandProfile.error ? (
+            <ErrorScreen error={brandProfile.error} onRetry={() => brandProfile.execute()} />
+          ) : brandProfile.isLoading || brandProfile.response === undefined ? (
+            <CreatorSetupCardSkeleton />
+          ) : (
+            <BrandSetupCard profile={brandProfile.data ?? null} />
+          )
+        ) : null}
       </div>
 
       <Card>

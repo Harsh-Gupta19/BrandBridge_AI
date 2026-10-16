@@ -1,0 +1,18 @@
+// New campaign shell: the screen's header, the stepper(s) and the screen.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// "New campaign · Step 1 of 3" in the brand colour.
+.eyebrow {
+  @apply text-primary;
+}
+
+.description {
+  @apply max-w-3xl;
+}
+
+// "Finish your brand profile first", shown instead of the form.
+.gate {
+  @apply max-w-2xl;
+}

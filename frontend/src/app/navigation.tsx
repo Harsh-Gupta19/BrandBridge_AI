@@ -3,12 +3,18 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 import { RouteErrorScreen, RouteErrorScreenFullPage } from "@/components/ErrorScreen";
 
 import { AnonymousOnly, RequireAuth } from "@/features/auth/RouteGuards";
+import type { BrandSetupRouteHandle } from "@/pages/dashboard/brand-setup/BrandSetupLayout";
+import type { CampaignRouteHandle } from "@/pages/dashboard/campaign-setup/CampaignFlowLayout";
 import type { SetupRouteHandle } from "@/pages/dashboard/creator-setup/CreatorSetupLayout";
+import { BrandSetupStep } from "@/services/Brands/types";
+import { CampaignStep } from "@/services/Campaigns/types";
 import { CreatorSetupStep } from "@/services/Creators/types";
 
 import { paths } from "./paths";
 
 const setupStep = (step: CreatorSetupStep): SetupRouteHandle => ({ setupStep: step });
+const brandStep = (step: BrandSetupStep): BrandSetupRouteHandle => ({ brandSetupStep: step });
+const campaignStep = (step: CampaignStep): CampaignRouteHandle => ({ campaignStep: step });
 
 // Every page file exports `Component`, so `lazy: () => import(...)` is all a route needs.
 // The page downloads only when the user first navigates to it.
@@ -138,8 +144,76 @@ export const router = createBrowserRouter([
                     element: <RequireAuth roles={["BRAND"]} />,
                     children: [
                       {
+                        // D05 · Brand home.
                         path: "brand-portal",
                         lazy: () => import("@/pages/dashboard/brand-portal/BrandPortalPage"),
+                      },
+                      {
+                        // Brand setup (D01–D04). The layout loads the brand profile once.
+                        path: "setup/brand",
+                        lazy: () => import("@/pages/dashboard/brand-setup/BrandSetupLayout"),
+                        children: [
+                          {
+                            index: true,
+                            element: <Navigate to={paths.dashboard.brandSetup.accounts} replace />,
+                          },
+                          {
+                            path: "accounts",
+                            handle: brandStep(BrandSetupStep.ConnectAccounts),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/accounts/BrandConnectAccountsPage"),
+                            // The connect dialog and the brand OAuth redirect URI
+                            // (…/setup/brand/accounts/connect/{platform}).
+                            children: [{ path: "connect/:platform" }],
+                          },
+                          {
+                            path: "accounts/found",
+                            handle: brandStep(BrandSetupStep.WhatWeFound),
+                            lazy: () => import("@/pages/dashboard/brand-setup/accounts/WhatWeFoundPage"),
+                          },
+                          {
+                            path: "company",
+                            handle: brandStep(BrandSetupStep.Company),
+                            lazy: () => import("@/pages/dashboard/brand-setup/company/CompanyPage"),
+                          },
+                          {
+                            path: "products",
+                            handle: brandStep(BrandSetupStep.Products),
+                            lazy: () => import("@/pages/dashboard/brand-setup/products/ProductsPage"),
+                          },
+                          {
+                            path: "complete",
+                            handle: brandStep(BrandSetupStep.Complete),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/complete/ProfileCompletePage"),
+                          },
+                        ],
+                      },
+                      {
+                        // New campaign (D07–D09).
+                        lazy: () => import("@/pages/dashboard/campaign-setup/CampaignFlowLayout"),
+                        children: [
+                          {
+                            path: "campaigns/new",
+                            handle: campaignStep(CampaignStep.Describe),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/DescribePage"),
+                          },
+                          {
+                            path: "campaigns/:id/describe",
+                            handle: campaignStep(CampaignStep.Describe),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/DescribePage"),
+                          },
+                          {
+                            path: "campaigns/:id/review",
+                            handle: campaignStep(CampaignStep.CheckBrief),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/CheckBriefPage"),
+                          },
+                          {
+                            path: "campaigns/:id/discovery",
+                            handle: campaignStep(CampaignStep.Shortlist),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/ShortlistPage"),
+                          },
+                        ],
                       },
                     ],
                   },

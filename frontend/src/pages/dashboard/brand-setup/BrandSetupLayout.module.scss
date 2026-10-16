@@ -1,0 +1,13 @@
+// Brand setup shell: the screen's header, the four-step stepper and the screen itself.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// "Set up your brand profile · Step 1 of 4" in the brand colour.
+.eyebrow {
+  @apply text-primary;
+}
+
+.description {
+  @apply max-w-3xl;
+}

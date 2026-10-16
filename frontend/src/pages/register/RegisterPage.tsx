@@ -7,6 +7,7 @@ import { z as zod } from "zod";
 
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
+import { RequiredMark } from "@/components/RequiredMark";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import authForm from "@/components/auth/AuthForm.module.scss";
 import { EmailInput } from "@/components/auth/EmailInput";
@@ -203,6 +204,7 @@ export const RegisterPage = () => {
                   <FieldSet className={styles.roleSet}>
                     <FieldLegend variant="label" className={styles.roleLegend}>
                       {trans("auth.register.roleLegend")}
+                      <RequiredMark />
                     </FieldLegend>
                     <RoleOptions
                       value={field.value}
@@ -234,6 +236,7 @@ export const RegisterPage = () => {
                         <Field className={authForm.field}>
                           <FieldLabel htmlFor={`register-${name}`}>
                             {trans(`auth.register.${name}`)}
+                            {name === "creatorName" ? <RequiredMark /> : null}
                           </FieldLabel>
                           <Input
                             id={`register-${name}`}
@@ -269,6 +272,7 @@ export const RegisterPage = () => {
                         <Field className={authForm.field}>
                           <FieldLabel htmlFor={`register-${name}`}>
                             {trans(`auth.register.${name}`)}
+                            {name === "brandName" ? <RequiredMark /> : null}
                           </FieldLabel>
                           <Input
                             id={`register-${name}`}
@@ -299,6 +303,7 @@ export const RegisterPage = () => {
                   <Field className={authForm.field}>
                     <FieldLabel htmlFor="register-email" className={authForm.label}>
                       {trans("auth.fields.workEmail")}
+                      <RequiredMark />
                     </FieldLabel>
                     <EmailInput
                       id="register-email"
@@ -323,6 +328,7 @@ export const RegisterPage = () => {
                   <Field className={authForm.field}>
                     <FieldLabel htmlFor="register-password" className={authForm.label}>
                       {trans("auth.fields.password")}
+                      <RequiredMark />
                     </FieldLabel>
                     <PasswordInput
                       id="register-password"

@@ -1,0 +1,45 @@
+// D09 · Shape the shortlist.
+
+// ---- Presets ----------------------------------------------------------------------
+
+.presets {
+  @apply grid gap-3 sm:grid-cols-2;
+}
+
+// One preset as a selectable card.
+.preset {
+  @apply flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors hover:bg-muted;
+}
+
+.presetActive {
+  @apply border-primary bg-primary/5 hover:bg-primary/5;
+}
+
+.presetTitle {
+  @apply text-sm font-medium;
+}
+
+// ---- Fairness ---------------------------------------------------------------------
+
+.fairness {
+  @apply flex items-start justify-between gap-6;
+}
+
+.fairnessTitle {
+  @apply font-heading text-base font-semibold;
+}
+
+// The before/after line that matches the switch.
+.previewActive {
+  @apply font-medium text-foreground;
+}
+
+// ---- After publishing ---------------------------------------------------------------
+
+.discovery {
+  @apply max-w-2xl;
+}
+
+.discoveryBar {
+  @apply h-2;
+}

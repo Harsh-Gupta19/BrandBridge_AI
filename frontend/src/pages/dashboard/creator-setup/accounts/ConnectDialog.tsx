@@ -27,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { audienceText, platformName } from "@/features/creators/setup/catalog";
 import {
+  type BrandConnect,
   ConnectPhase,
   connectPercent,
   type ConnectState,
@@ -76,6 +77,12 @@ type ConnectDialogProps = {
   /** Set when the platform has just sent the creator back here after signing in. */
   oauthReturn?: OAuthCompleteRequest | null;
   onConnected: (profile: CreatorProfile) => void;
+  /**
+   * Brand setup (D01) reuses this dialog. A brand account is read for its profile and follower
+   * count only, so the posts step is left out, and `access` replaces the creator's "We read /
+   * We never" lines. Creators leave it out.
+   */
+  brand?: BrandConnect & { access: { read: string; never: string } };
 };
 
 // Connect one platform: ask for the handle, then show each stage while we read the account.
@@ -91,6 +98,7 @@ export function ConnectDialog({
   defaultHandle = "",
   oauthReturn = null,
   onConnected,
+  brand,
 }: ConnectDialogProps) {
   const name = platformName(platform);
   const isLookup = mode === ConnectionMode.PublicLookup;
@@ -102,6 +110,7 @@ export function ConnectDialog({
     platform,
     profile,
     onSaved: onConnected,
+    brand,
   });
   const schema = useMemo(
     () => createHandleSchema(platform, handleRequired),
@@ -220,7 +229,7 @@ export function ConnectDialog({
                   <span className={styles.accessLabel}>
                     {trans("creatorSetup.connect.rail.readLabel")}:{" "}
                   </span>
-                  {trans("creatorSetup.connect.rail.read")}
+                  {brand ? brand.access.read : trans("creatorSetup.connect.rail.read")}
                 </span>
               </p>
               <p className={styles.accessLine}>
@@ -229,7 +238,7 @@ export function ConnectDialog({
                   <span className={styles.accessLabel}>
                     {trans("creatorSetup.connect.rail.neverLabel")}:{" "}
                   </span>
-                  {trans("creatorSetup.connect.rail.never")}
+                  {brand ? brand.access.never : trans("creatorSetup.connect.rail.never")}
                 </span>
               </p>
             </div>
@@ -237,7 +246,13 @@ export function ConnectDialog({
         ) : null}
 
         {busy ? (
-          <ConnectProgress state={state} platform={platform} mode={mode} onReopen={reopenTab} />
+          <ConnectProgress
+            state={state}
+            platform={platform}
+            mode={mode}
+            onReopen={reopenTab}
+            profileOnly={Boolean(brand)}
+          />
         ) : null}
 
         {state.phase === ConnectPhase.HandedBack ? (
@@ -259,11 +274,16 @@ export function ConnectDialog({
               {trans("creatorSetup.connect.dialog.doneTitle", { platform: name })}
             </p>
             <p className={common.mutedText}>
-              {trans("creatorSetup.connect.dialog.doneDescription", {
-                handle: state.preview?.handle ?? "",
-                audience: audienceText(platform, state.preview?.followers ?? null),
-                count: state.postsRead,
-              })}
+              {brand
+                ? trans("brandSetup.connect.dialog.doneDescription", {
+                    handle: state.preview?.handle ?? "",
+                    audience: audienceText(platform, state.preview?.followers ?? null),
+                  })
+                : trans("creatorSetup.connect.dialog.doneDescription", {
+                    handle: state.preview?.handle ?? "",
+                    audience: audienceText(platform, state.preview?.followers ?? null),
+                    count: state.postsRead,
+                  })}
             </p>
           </div>
         ) : null}
@@ -340,11 +360,14 @@ function ConnectProgress({
   platform,
   mode,
   onReopen,
+  profileOnly = false,
 }: {
   state: ConnectState;
   platform: Platform;
   mode: ConnectionMode;
   onReopen: () => void;
+  /** Brand accounts: profile and followers only, no posts step. */
+  profileOnly?: boolean;
 }) {
   const name = platformName(platform);
   const percent = connectPercent(state);
@@ -390,6 +413,26 @@ function ConnectProgress({
     },
   ];
 
+  // Brand accounts: no posts to read, and the brand wording for the profile and saving steps.
+  const shown = profileOnly
+    ? rows
+        .filter((row) => row.index !== 2)
+        .map((row) =>
+          row.index === 1
+            ? {
+                ...row,
+                active: trans("brandSetup.connect.dialog.profile"),
+                done:
+                  mode === ConnectionMode.OAuth
+                    ? trans("brandSetup.connect.dialog.profileDone")
+                    : row.done,
+              }
+            : row.index === 3
+              ? { ...row, active: trans("brandSetup.connect.dialog.saving") }
+              : row,
+        )
+    : rows;
+
   return (
     <div className={common.stackMedium} aria-live="polite">
       <div className={styles.progress}>
@@ -407,7 +450,7 @@ function ConnectProgress({
         ) : null}
       </div>
       <ol className={common.stack}>
-        {rows.map((row) => {
+        {shown.map((row) => {
           const status =
             row.index < current ? "done" : row.index === current ? "active" : "pending";
           return (

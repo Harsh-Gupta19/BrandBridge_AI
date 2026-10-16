@@ -1,0 +1,153 @@
+// D08 · Check the brief.
+
+// ---- Status and sections ----------------------------------------------------------------
+
+// "Not confirmed · nothing is matching yet" and how many things need a look.
+.statusLine {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.titleField {
+  @apply max-w-xl;
+}
+
+// Section title on the left, "7 fields" on the right.
+.sectionHeader {
+  @apply grid-cols-[1fr_auto] items-start;
+}
+
+.rows {
+  @apply grid divide-y rounded-lg border;
+}
+
+// One line: label | value and the words it came from | Sure / Please check.
+.row {
+  @apply grid gap-2 px-4 py-3 sm:grid-cols-[10rem_1fr_auto] sm:items-start sm:gap-x-6;
+}
+
+// A line we're unsure of carries a warning stripe.
+.rowCheck {
+  @apply border-l-2 border-l-warning;
+}
+
+.rowLabel {
+  @apply pt-1.5 text-muted-foreground;
+}
+
+.rowValue {
+  @apply grid min-w-0 gap-1.5;
+}
+
+.rowBadge {
+  @apply pt-1 sm:justify-self-end;
+}
+
+// "From “₹2–3 lakh”" under the value.
+.sourceSpan {
+  @apply flex items-start gap-1 text-xs text-muted-foreground;
+}
+
+.select {
+  @apply w-full sm:w-64;
+}
+
+// Two inputs side by side: from/to, start/end.
+.pair {
+  @apply grid gap-2 sm:grid-cols-2;
+}
+
+.single {
+  @apply sm:max-w-56;
+}
+
+// Days and "against whom".
+.exclusivity {
+  @apply grid gap-2 sm:grid-cols-[10rem_1fr];
+}
+
+.chips {
+  @apply flex-wrap justify-start;
+
+  // A picked chip reads as picked, not just a shade darker.
+  > [data-state="on"] {
+    @apply border-primary bg-primary/10 text-primary;
+  }
+}
+
+// "“Preferred” is ambiguous" with "Add English".
+.ambiguous {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.ambiguousBody {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// Rules creators follow.
+.ruleList {
+  @apply grid gap-1;
+}
+
+.rule {
+  @apply flex items-center justify-between gap-2 rounded-md bg-muted/50 py-0.5 pr-0.5 pl-3 text-sm;
+}
+
+.ruleText {
+  @apply font-medium;
+}
+
+.addRule {
+  @apply flex gap-2;
+}
+
+// "Add a budget to confirm."
+.summaryCheck {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.stamp {
+  @apply hidden lg:inline;
+}
+
+// ---- Rail -------------------------------------------------------------------------
+
+// "Nothing has happened yet", tinted like a paused state.
+.nothingYet {
+  @apply border-warning/40;
+}
+
+.nothingYetIcon {
+  @apply size-4 text-warning;
+}
+
+// "— No creator filtered out" lines.
+.dashList {
+  @apply grid gap-1.5 text-sm;
+
+  li::before {
+    content: "— ";
+    @apply text-muted-foreground;
+  }
+}
+
+.howList {
+  @apply grid list-disc gap-2 pl-4 text-sm;
+}
+
+// "Sure 85% or more · Please check below 85%".
+.legend {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The brief as the brand wrote it, with the words we read marked.
+.brief {
+  @apply max-h-96 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap;
+}
+
+.markSure {
+  @apply rounded-sm bg-success/15 px-0.5 text-foreground;
+}
+
+.markCheck {
+  @apply rounded-sm bg-warning/25 px-0.5 text-foreground;
+}
