@@ -760,6 +760,9 @@ product-category fallback.
 
 ## 16. Backend phase (15 October 2026)
 
+Full detail of every backend change (tables, columns, services, routes, tests, decisions):
+[BACKEND_IMPLEMENTATION.md](BACKEND_IMPLEMENTATION.md).
+
 Branch `feature/brand-campaign-backend` (from `feature/brand-campaign-setup`), seven commits:
 
 | # | Commit | What |
