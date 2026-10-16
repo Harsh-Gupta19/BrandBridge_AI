@@ -4,7 +4,7 @@ import { RouteErrorScreen, RouteErrorScreenFullPage } from "@/components/ErrorSc
 
 import { AnonymousOnly, RequireAuth } from "@/features/auth/RouteGuards";
 import type { BrandSetupRouteHandle } from "@/pages/dashboard/brand-setup/BrandSetupLayout";
-import type { CampaignRouteHandle } from "@/pages/dashboard/campaigns/new/CampaignFlowLayout";
+import type { CampaignRouteHandle } from "@/pages/dashboard/campaign-setup/CampaignFlowLayout";
 import type { SetupRouteHandle } from "@/pages/dashboard/creator-setup/CreatorSetupLayout";
 import { BrandSetupStep } from "@/services/Brands/types";
 import { CampaignStep } from "@/services/Campaigns/types";
@@ -191,27 +191,27 @@ export const router = createBrowserRouter([
                       },
                       {
                         // New campaign (D07–D09).
-                        lazy: () => import("@/pages/dashboard/campaigns/new/CampaignFlowLayout"),
+                        lazy: () => import("@/pages/dashboard/campaign-setup/CampaignFlowLayout"),
                         children: [
                           {
                             path: "campaigns/new",
                             handle: campaignStep(CampaignStep.Describe),
-                            lazy: () => import("@/pages/dashboard/campaigns/new/DescribePage"),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/DescribePage"),
                           },
                           {
                             path: "campaigns/:id/describe",
                             handle: campaignStep(CampaignStep.Describe),
-                            lazy: () => import("@/pages/dashboard/campaigns/new/DescribePage"),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/DescribePage"),
                           },
                           {
                             path: "campaigns/:id/review",
                             handle: campaignStep(CampaignStep.CheckBrief),
-                            lazy: () => import("@/pages/dashboard/campaigns/new/CheckBriefPage"),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/CheckBriefPage"),
                           },
                           {
                             path: "campaigns/:id/discovery",
                             handle: campaignStep(CampaignStep.Shortlist),
-                            lazy: () => import("@/pages/dashboard/campaigns/new/ShortlistPage"),
+                            lazy: () => import("@/pages/dashboard/campaign-setup/ShortlistPage"),
                           },
                         ],
                       },

@@ -46,12 +46,3 @@
 .addLanguage {
   @apply border-dashed;
 }
-
-// The value sits next to the pin, not centred between it and the chevron.
-.cityTrigger {
-  @apply justify-start;
-
-  > [data-slot="select-value"] {
-    @apply flex-1 text-left;
-  }
-}

@@ -298,151 +298,17 @@ export const en = {
     },
   },
 
-  // A page for a role the signed-in account doesn't have.
-  roleRequired: {
-    brandTitle: "This part is for brand accounts",
-    brandBody:
-      "You're signed in as $email, which is a creator account. Brand setup, campaigns and the brand portal need an account with the Brand role.",
-    creatorTitle: "This part is for creator accounts",
-    creatorBody:
-      "You're signed in as $email, which is a brand account. Creator setup and the creator portal need an account with the Creator role.",
-    home: "Go to home",
-    howTo:
-      "Adding a role to an existing account is coming soon. For now, sign out and register a new account with the role you need — or tick both.",
-  },
-
-  // Connected social accounts, shared by creator and brand setup.
-  social: {
-    fromPlatform: "From $platform",
-    platforms: {
-      instagram: "Instagram",
-      youtube: "YouTube",
-      bluesky: "Bluesky",
-      facebook: "Facebook",
-    },
-    audience: { followers: "followers", subscribers: "subscribers" },
-    audienceLabel: { followers: "Followers", subscribers: "Subscribers" },
-    status: {
-      verified: "Verified",
-      public: "Public data",
-      handleOnly: "Added by handle",
-      syncing: "Syncing",
-      reading: "Reading",
-      expired: "Reconnect needed",
-      failed: "Sync failed",
-      notConnected: "Not connected",
-    },
-    permissions: "Permissions",
-    permission: {
-      read_posts_and_stats: "Read posts and stats",
-      read_profile_and_followers: "Read profile and follower count",
-      read_only: "Read-only",
-      public_data: "Public data only",
-    },
+  // Brand setup (D01–D04) and the brand home (D05).
+  brandSetup: {
+    otherDialog: { save: "Save", cancel: "Cancel", change: "Change" },
+    // Brand-only footer text; the rest of the setup chrome reuses creatorSetup.* strings.
     actions: {
-      connect: "Connect $platform",
-      lookUp: "Look up $platform",
-      reconnect: "Reconnect",
-      syncNow: "Sync now",
-      syncing: "Syncing…",
-      disconnect: "Disconnect",
-    },
-    access: {
-      readLabel: "We read",
-      neverLabel: "We never",
-      keepLabel: "We keep",
-    },
-    dialog: {
-      title: "Connect $platform",
-      lookupTitle: "Look up $platform",
-      description:
-        "You'll sign in on $platform and approve read-only access. We come straight back here.",
-      lookupDescription:
-        "We read the public numbers on your $platform profile. No sign-in needed.",
-      handle: "Your $platform handle",
-      handlePlaceholder: "yourhandle",
-      handleHint: "We check it matches the account you sign in with.",
-      continueOAuth: "Continue to $platform",
-      continueLookup: "Look me up",
-      cancel: "Cancel",
-      progressTitle: "Connecting $platform",
-      progressDescription:
-        "Keep this page open while we read your account. It usually takes a minute or two.",
-      progressDescriptionProfile:
-        "Keep this page open while we read your profile. It takes a few seconds.",
-      progressLabel: "Connection progress",
-      stages: {
-        authorizing: "Waiting for you to approve in the $platform window",
-        authorized: "Account verified",
-        foundAccount: "Found $account",
-        profile: "Reading your numbers",
-        profileDone: "Your numbers read",
-        profileOnly: "Reading name, bio, picture and follower count",
-        profileOnlyDone: "Profile and follower count read",
-        posts: "Reading recent posts $read / $total",
-        postsStarting: "Reading recent posts",
-        postsDone: "Recent posts read $read / $total",
-        saving: "Saving your account, numbers and posts",
-        savingProfile: "Saving your account and follower count",
-        saved: "Saved to your profile",
-      },
-      redirectHint: "Taking you to $platform to sign in. You'll come straight back here.",
-      tabHint: "Finish signing in to $platform in the new tab. This page carries on by itself.",
-      reopenTab: "Open the sign-in tab again",
-      handedBackTitle: "Signed in to $platform",
-      handedBackDescription:
-        "BrandBridge is reading your account in your other tab. This tab closes on its own.",
-      closeTab: "Close this tab",
-      doneTitle: "$platform connected",
-      doneDescription: "@$handle · $audience · $count posts read",
-      doneDescriptionProfile: "@$handle · $audience · saved with today's date",
-      done: "Done",
-      failedTitle: "We couldn't connect $platform",
-      cancelledTitle: "Connection cancelled",
-      cancelledDescription:
-        "The $platform window was closed before you approved access. Nothing was saved.",
-      tryAgain: "Try again",
-      demoTitle: "Demo mode — no real sign-in",
-      demoBody:
-        "The app is running with sample data (VITE_API_MOCKS=true). Nothing is sent to $platform: approval is simulated and the numbers are samples, not your account's.",
-      validation: {
-        handleRequired: "Enter your $platform handle",
-        handleInvalid: "Use letters, numbers, dots, dashes and underscores only",
-      },
-    },
-  },
-
-  // The setup shell shared by creator setup, brand setup and the new-campaign flow.
-  setup: {
-    stepperLabel: "Setup progress",
-    completed: "completed",
-    meter: {
-      needs: "Publishing needs $threshold%. You are $away% away.",
-      canPublish: "Publishing needs $threshold%. You can publish now.",
-      done: "Done",
-      inProgress: "In progress",
-      points: "+$points%",
-    },
-    actions: {
-      back: "Back",
-      saveContinue: "Save and continue",
-      saving: "Saving…",
       saveDraft: "Save draft",
       savingDraft: "Saving draft…",
-      draftSaved: "Draft saved",
       savedAutomatically: "Saved automatically as you type",
       savedAt: "Saved $when",
       cancel: "Cancel",
     },
-    rail: {
-      hidden: "Hidden",
-      shown: "Shown",
-    },
-  },
-
-  // Brand setup (D01–D04) and the brand home (D05).
-  brandSetup: {
-    otherDialog: { save: "Save", cancel: "Cancel", change: "Change" },
     eyebrow: "Set up your brand profile · Step $number of $total",
     eyebrowDone: "Set up your brand profile · Done",
     steps: {
@@ -531,6 +397,17 @@ export const en = {
       disconnected: "$platform disconnected",
       added: "$platform added by handle",
       continueWithout: "Continue without connecting",
+      // The creator connect dialog and account row are reused; these are the brand-only lines
+      // (a brand account is read for its profile and followers only, never its posts).
+      dialog: {
+        progressDescription: "Keep this page open while we read your profile. It takes a few seconds.",
+        profile: "Reading name, bio, picture and follower count",
+        profileDone: "Profile and follower count read",
+        saving: "Saving your account and follower count",
+        doneDescription: "@$handle · $audience · saved with today's date",
+      },
+      permission: { read_profile_and_followers: "Read profile and follower count" },
+      handleOnly: "Handle only",
       whyTitle: "Why connect first",
       whyBody:
         "We fill in your brand name, logo, about text, website and country from your accounts — Instagram first, then YouTube, then Bluesky. A verified account also earns a tick creators trust.",
@@ -1168,9 +1045,11 @@ export const en = {
 
   creatorSetup: {
     eyebrow: "Set up your creator profile · Step $number of $total",
+    stepperLabel: "Setup progress",
     thisStep: "This step",
     partsLabel: "Parts of this step",
     stepNumber: "Step $number",
+    completed: "completed",
     current: "current step",
     steps: {
       connectAccounts: {
@@ -1227,6 +1106,11 @@ export const en = {
     },
     meter: {
       title: "Profile completeness",
+      needs: "Publishing needs $threshold%. You are $away% away.",
+      canPublish: "Publishing needs $threshold%. You can publish now.",
+      done: "Done",
+      inProgress: "In progress",
+      points: "+$points%",
       summary: {
         connected: "$platforms connected",
         manual: "Entered by hand · connect any time",
@@ -1238,11 +1122,22 @@ export const en = {
       },
     },
     actions: {
+      back: "Back",
+      saveContinue: "Save and continue",
+      saving: "Saving…",
       continueWithout: "Continue without connecting",
+    },
+    platforms: {
+      instagram: "Instagram",
+      youtube: "YouTube",
+      bluesky: "Bluesky",
+      facebook: "Facebook",
     },
     metrics: {
       followers: "Followers",
+      followersLower: "followers",
       subscribers: "Subscribers",
+      subscribersLower: "subscribers",
       medianViews: "Median views",
       engagement: "Engagement",
       posts30: "Posts / 30 days",
@@ -1258,13 +1153,34 @@ export const en = {
       whereTitle: "Where you post",
       whereDescription:
         "Connect at least one account. We read your public numbers and your recent posts. We never post, message or see your followers.",
+      status: {
+        verified: "Verified",
+        public: "Public data",
+        syncing: "Syncing",
+        expired: "Reconnect needed",
+        failed: "Sync failed",
+        notConnected: "Not connected",
+      },
       accountMeta: "@$handle · $audience · last synced $when",
       readLine: "Read $count posts · next automatic sync tonight",
       validUntil: "connection valid until $date",
       publicLine: "Public numbers only — your card shows a “public” badge",
       expiredLine: "The connection ran out. Reconnect to keep your numbers current.",
+      permissions: "Permissions",
+      permission: {
+        read_posts_and_stats: "Read posts and stats",
+        read_only: "Read-only",
+        public_data: "Public data only",
+      },
       optional: "Optional · adds your open-network audience",
       required: "Read your numbers and recent posts",
+      connect: "Connect $platform",
+      lookUp: "Look up $platform",
+      reconnect: "Reconnect",
+      syncNow: "Sync now",
+      syncing: "Syncing…",
+      syncStarted: "$platform numbers refreshed",
+      disconnect: "Disconnect",
       disconnected: "$platform disconnected",
       whyFirstTitle: "Why this is the first step",
       whyFirstBody:
@@ -1273,8 +1189,11 @@ export const en = {
         "Connect at least one account to continue. Your profile, rates and availability open up once one is connected.",
       rail: {
         title: "What we read, exactly",
+        readLabel: "We read",
         read: "Followers, views, and captions of your recent posts",
+        neverLabel: "We never",
         never: "Read your DMs, see your follower list, or post as you",
+        keepLabel: "We keep",
         keep: "Your handle and a secure connection you can remove at any time",
       },
       disconnectDialog: {
@@ -1283,6 +1202,57 @@ export const en = {
           "We stop reading new posts. Numbers we already read stay on your profile with the date they were read, so past matches still make sense.",
         confirm: "Disconnect",
         cancel: "Keep connected",
+      },
+      dialog: {
+        title: "Connect $platform",
+        lookupTitle: "Look up $platform",
+        description:
+          "You'll sign in on $platform and approve read-only access. We come straight back here.",
+        lookupDescription:
+          "We read the public numbers on your $platform profile. No sign-in needed.",
+        handle: "Your $platform handle",
+        handleOptional: "Your $platform handle (optional)",
+        handlePlaceholder: "yourhandle",
+        handleHint: "We check it matches the account you sign in with.",
+        continueOAuth: "Continue to $platform",
+        continueLookup: "Look me up",
+        cancel: "Cancel",
+        progressTitle: "Connecting $platform",
+        progressDescription:
+          "Keep this page open while we read your account. It usually takes a minute or two.",
+        progressLabel: "Connection progress",
+        stages: {
+          authorizing: "Waiting for you to approve in the $platform window",
+          authorized: "Account verified",
+          found: "Account found",
+          foundAccount: "Found $account",
+          profile: "Reading your numbers",
+          profileDone: "Your numbers read",
+          posts: "Reading recent posts $read / $total",
+          postsStarting: "Reading recent posts",
+          postsDone: "Recent posts read $read / $total",
+          saving: "Saving your account, numbers and posts",
+          saved: "Saved to your profile",
+        },
+        redirectHint: "Taking you to $platform to sign in. You'll come straight back here.",
+        tabHint: "Finish signing in to $platform in the new tab. This page carries on by itself.",
+        reopenTab: "Open the sign-in tab again",
+        handedBackTitle: "Signed in to $platform",
+        handedBackDescription:
+          "BrandBridge is reading your account in your other tab. This tab closes on its own.",
+        closeTab: "Close this tab",
+        doneTitle: "$platform connected",
+        doneDescription: "@$handle · $audience · $count posts read",
+        done: "Done",
+        failedTitle: "We couldn't connect $platform",
+        cancelledTitle: "Connection cancelled",
+        cancelledDescription:
+          "The $platform window was closed before you approved access. Nothing was saved.",
+        tryAgain: "Try again",
+        validation: {
+          handleRequired: "Enter your $platform handle",
+          handleInvalid: "Use letters, numbers, dots, dashes and underscores only",
+        },
       },
     },
     firstSync: {
@@ -1347,6 +1317,7 @@ export const en = {
         "Pre-filled from @$handle. Change anything — your edits win over the next sync.",
       basicsDescriptionManual:
         "Tell brands who you are. You can connect an account later to verify your numbers.",
+      fromPlatform: "From $platform",
       photo: "Profile photo",
       changePhoto: "Change photo",
       removePhoto: "Remove",
@@ -1512,7 +1483,7 @@ export const en = {
       belowFloor: "Below your minimum of $amount",
       bundlesTitle: "Bundles",
       bundlesDescription:
-        "A fixed price for a set of formats — brands see it next to the itemised total.",
+        "Optional. A fixed price for a set of formats — brands see it next to the itemised total.",
       addBundle: "Add a bundle",
       editBundle: "Edit $name",
       removeBundle: "Remove $name",
@@ -1534,6 +1505,8 @@ export const en = {
       },
       rail: {
         title: "What brands see from this step",
+        hidden: "Hidden",
+        shown: "Shown",
         minimum: "Minimum budget",
         minimumHint: "Never shown. A brand only sees whether its budget clears it.",
         capacity: "Campaigns a month",
@@ -1566,7 +1539,7 @@ export const en = {
       description: "Pick the formats and how many of each, then set one price for the set.",
       name: "Bundle name",
       namePlaceholder: "e.g. Launch week pack",
-      nameHint: "We'll call it “$auto” if you leave it empty.",
+      nameHint: "Optional. We'll call it “$auto” if you leave it empty.",
       items: "What's in it",
       quantity: "$quantity",
       decrease: "One fewer $format",
@@ -1624,6 +1597,7 @@ export const en = {
       addSuggestion: "Add $item",
       standTitle: "What you stand for",
       standLabel: "In your own words",
+      optional: "(optional)",
       standPlaceholder: "e.g. I only promote food I would cook at home.",
       standHint:
         "Shown word for word to brands. We use it to understand you better, but never replace your words.",

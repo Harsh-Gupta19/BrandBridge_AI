@@ -12,7 +12,7 @@
 // Social accounts are the shared social_accounts rows with profile_kind = BRAND; connecting goes
 // through /integrations exactly like creators (see services/Integrations).
 
-import type { Platform, SocialAccount } from "@/services/Social/types";
+import type { Platform, SocialAccount } from "@/services/Creators/types";
 
 export enum BrandProfileStatus {
   NotStarted = "NOT_STARTED",

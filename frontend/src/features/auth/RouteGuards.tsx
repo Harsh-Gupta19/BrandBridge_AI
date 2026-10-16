@@ -2,7 +2,6 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { PageLoader } from "@/components/PageLoader";
-import { RoleRequired } from "@/components/RoleRequired";
 import type { UserRole } from "@/services/Auth/types";
 
 import { useAuthStore } from "./authStore";
@@ -27,9 +26,8 @@ export const RequireAuth = ({ roles }: RequireAuthProps) => {
     return <Navigate to={paths.login} replace state={{ from: location }} />;
   }
 
-  // Signed in, but the account lacks the role: explain rather than bounce to home.
   if (roles && !roles.some((role) => user.roles.includes(role))) {
-    return <RoleRequired role={roles[0]} email={user.email} />;
+    return <Navigate to={paths.dashboard.home} replace />;
   }
 
   return <Outlet />;

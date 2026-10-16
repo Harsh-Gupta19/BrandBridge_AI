@@ -26,10 +26,10 @@ type SetupFooterProps = {
 // Bottom of every setup screen: Back, then "Save and continue" (saves through the API first).
 export function SetupFooter({
   onBack,
-  backLabel = trans("setup.actions.back"),
+  backLabel = trans("creatorSetup.actions.back"),
   formId,
   onContinue,
-  continueLabel = trans("setup.actions.saveContinue"),
+  continueLabel = trans("creatorSetup.actions.saveContinue"),
   saving,
   error,
   disabled,
@@ -65,7 +65,7 @@ export function SetupFooter({
             {saving ? (
               <>
                 <Spinner />
-                {trans("setup.actions.saving")}
+                {trans("creatorSetup.actions.saving")}
               </>
             ) : (
               <>

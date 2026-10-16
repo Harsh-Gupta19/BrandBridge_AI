@@ -89,7 +89,7 @@ export function BrandSetupLayout() {
         </p>
       </header>
 
-      <Stepper label={trans("setup.stepperLabel")} items={brandStepperItems(profile, done ? null : section)} />
+      <Stepper label={trans("creatorSetup.stepperLabel")} items={brandStepperItems(profile, done ? null : section)} />
 
       <Outlet context={context} />
     </section>

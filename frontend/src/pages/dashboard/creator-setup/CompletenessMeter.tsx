@@ -1,8 +1,9 @@
-import {
-  CompletenessCard,
-  type CompletenessSectionState,
-} from "@/components/setup/CompletenessCard";
-import { categoryLabel } from "@/features/creators/setup/catalog";
+import { Circle, CircleCheck, CircleDashed } from "lucide-react";
+
+import { CompletenessBar } from "@/components/CompletenessBar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { categoryLabel, platformName } from "@/features/creators/setup/catalog";
 import {
   completenessScore,
   PUBLISH_THRESHOLD,
@@ -10,9 +11,11 @@ import {
   sectionStatus,
   sectionWeight,
 } from "@/features/creators/setup/setupFlow";
-import { platformName } from "@/features/social/platforms";
 import { trans } from "@/i18n";
 import { type CreatorProfile, CreatorSetupSection, SectionStatus } from "@/services/Creators/types";
+import common from "@/common.module.scss";
+
+import styles from "./CompletenessMeter.module.scss";
 
 /** One plain line per section: what's there, or what's missing. */
 function sectionSummary(
@@ -59,26 +62,75 @@ function sectionSummary(
   }
 }
 
-const states: Record<SectionStatus, CompletenessSectionState> = {
-  [SectionStatus.Done]: "done",
-  [SectionStatus.InProgress]: "inProgress",
-  [SectionStatus.NotStarted]: "notStarted",
+const icons = {
+  [SectionStatus.Done]: <CircleCheck className={common.iconSuccess} aria-hidden />,
+  [SectionStatus.InProgress]: <CircleDashed className={common.iconWarning} aria-hidden />,
+  [SectionStatus.NotStarted]: <Circle className={common.iconMuted} aria-hidden />,
 };
 
-// Right rail: the creator profile's completeness by section.
+// Right rail: the profile's completeness by section (Done / In progress / +points).
 export function CompletenessMeter({ profile }: { profile: CreatorProfile | null }) {
+  const score = completenessScore(profile);
+  const threshold = profile?.completeness.publish_threshold ?? PUBLISH_THRESHOLD;
+  const percent = Math.round(score * 100);
+  const thresholdPercent = Math.round(threshold * 100);
+
   return (
-    <CompletenessCard
-      title={trans("creatorSetup.meter.title")}
-      score={completenessScore(profile)}
-      threshold={profile?.completeness.publish_threshold ?? PUBLISH_THRESHOLD}
-      sections={SETUP_SECTIONS.map(({ section, titleKey, hintKey }) => ({
-        key: section,
-        title: trans(titleKey),
-        summary: sectionSummary(profile, section) ?? trans(hintKey),
-        state: states[sectionStatus(profile, section)],
-        weight: sectionWeight(profile, section),
-      }))}
-    />
+    <Card size="sm">
+      <CardHeader className={styles.header}>
+        <CardTitle className={styles.title}>{trans("creatorSetup.meter.title")}</CardTitle>
+        <p className={styles.percent} aria-live="polite">
+          {percent}%
+        </p>
+      </CardHeader>
+      <CardContent className={common.stack}>
+        <div className={common.stackTight}>
+          <CompletenessBar
+            score={score}
+            threshold={threshold}
+            label={trans("creatorSetup.meter.title")}
+          />
+          <p className={common.hint}>
+            {score >= threshold
+              ? trans("creatorSetup.meter.canPublish", { threshold: thresholdPercent })
+              : trans("creatorSetup.meter.needs", {
+                  threshold: thresholdPercent,
+                  away: thresholdPercent - percent,
+                })}
+          </p>
+        </div>
+        <ul className={styles.sections}>
+          {SETUP_SECTIONS.map(({ section, titleKey, hintKey }) => {
+            const status = sectionStatus(profile, section);
+            return (
+              <li key={section} className={styles.section}>
+                <span className={styles.sectionIcon}>{icons[status]}</span>
+                <span className={common.textColumn}>
+                  <span className={styles.sectionTitle}>{trans(titleKey)}</span>
+                  <span className={styles.sectionSummary}>
+                    {sectionSummary(profile, section) ?? trans(hintKey)}
+                  </span>
+                </span>
+                {status === SectionStatus.Done ? (
+                  <Badge className={common.badgeSuccess}>
+                    {trans("creatorSetup.meter.done")}
+                  </Badge>
+                ) : status === SectionStatus.InProgress ? (
+                  <Badge className={common.badgeWarning}>
+                    {trans("creatorSetup.meter.inProgress")}
+                  </Badge>
+                ) : (
+                  <span className={common.hint}>
+                    {trans("creatorSetup.meter.points", {
+                      points: Math.round(sectionWeight(profile, section) * 100),
+                    })}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }

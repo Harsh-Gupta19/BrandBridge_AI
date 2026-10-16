@@ -66,12 +66,12 @@ export function RailVisibility({
       <span className={styles.visibilityTitle}>{title}</span>
       {shown ? (
         <Badge className={common.badgeSuccess}>
-          {trans("setup.rail.shown")}
+          {trans("creatorSetup.rates.rail.shown")}
         </Badge>
       ) : (
         <Badge variant="secondary">
           <Lock aria-hidden />
-          {trans("setup.rail.hidden")}
+          {trans("creatorSetup.rates.rail.hidden")}
         </Badge>
       )}
       <span className={styles.visibilityHint}>{hint}</span>

@@ -1,6 +1,6 @@
 import { CircleAlert, ShieldCheck, Sparkles } from "lucide-react";
-import { useState } from "react";
-import { useMatch } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useMatch, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -16,38 +16,23 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/FormError";
-import { ConnectDialog } from "@/components/social/ConnectDialog";
-import { PlatformAccountRow } from "@/components/social/PlatformAccountRow";
-import { formatDate, formatDateTime } from "@/features/creators/setup/format";
-import {
-  audienceText,
-  PLATFORMS,
-  type PlatformInfo,
-  platformInfo,
-  platformName,
-} from "@/features/social/platforms";
+import { PLATFORMS, platformInfo, platformName } from "@/features/creators/setup/catalog";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { paths } from "@/app/paths";
-import { useOAuthReturn } from "@/features/social/useOAuthReturn";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
-import { creatorService } from "@/services/Creators/creatorService";
-import { CreatorSetupStep } from "@/services/Creators/types";
-import {
-  Platform,
-  ProfileKind,
-  type SocialAccount,
-  SocialAccountStatus,
-} from "@/services/Social/types";
+import { CreatorSetupStep, Platform, type SocialAccount } from "@/services/Creators/types";
 import { integrationService } from "@/services/Integrations/integrationService";
-import { ConnectionMode } from "@/services/Integrations/types";
+import { ConnectionMode, type OAuthCompleteRequest } from "@/services/Integrations/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
-import { RailCard, RailFact } from "@/components/setup/RailCard";
+import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SetupFooter } from "../SetupFooter";
+import { ConnectDialog } from "./ConnectDialog";
+import { PlatformAccountRow } from "./PlatformAccountRow";
 
 import styles from "./ConnectAccountsPage.module.scss";
 
@@ -61,14 +46,28 @@ export function ConnectAccountsPage() {
   const dialogPlatform = Object.values(Platform).find(
     (value) => value.toLowerCase() === connectMatch?.params.platform,
   );
-  // The sign-in result that came back to this URL, for its own platform's dialog only.
-  const oauth = useOAuthReturn(dialogPlatform);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // What Instagram or YouTube sent back after sign-in, read once; the URL is then cleaned so a
+  // reload doesn't replay the single-use code.
+  const [oauthReturn] = useState<OAuthCompleteRequest | null>(() => {
+    const state = searchParams.get("state");
+    return state
+      ? {
+          state,
+          code: searchParams.get("code"),
+          error:
+            searchParams.get("error_reason") ??
+            searchParams.get("error") ??
+            searchParams.get("error_description"),
+        }
+      : null;
+  });
+  useEffect(() => {
+    if (oauthReturn) setSearchParams({}, { replace: true });
+  }, [oauthReturn, setSearchParams]);
   const openDialog = (platform: Platform) =>
     navigateTo(paths.dashboard.creatorSetup.connect(platform));
-  const closeDialog = () => {
-    oauth.consume();
-    navigateTo(paths.dashboard.creatorSetup.accounts, { replace: true });
-  };
+  const closeDialog = () => navigateTo(paths.dashboard.creatorSetup.accounts, { replace: true });
   const [toDisconnect, setToDisconnect] = useState<SocialAccount | null>(null);
   const [needOne, setNeedOne] = useState(false);
 
@@ -109,56 +108,18 @@ export function ConnectAccountsPage() {
   const modeFor = (platform: Platform) =>
     platformInfo(platform).supportsOAuth ? ConnectionMode.OAuth : ConnectionMode.PublicLookup;
 
-  // POST /creators the first time, PUT /creators/{id} after; the server stores the account.
-  const saveConnection = async (signal: AbortSignal, connectionId: string) => {
-    const body = {
-      setup_step: CreatorSetupStep.ConnectAccounts,
-      social_accounts: [{ connection_id: connectionId }],
-    };
-    const { data } = profile
-      ? await creatorService.update(signal, profile.id, body)
-      : await creatorService.create(signal, body);
-    return data;
-  };
-
-  const accountMeta = (info: PlatformInfo, account?: SocialAccount) =>
-    account
-      ? trans("creatorSetup.connect.accountMeta", {
-          handle: account.handle,
-          audience: audienceText(info.platform, account.metrics?.followers ?? null),
-          when: formatDateTime(account.last_synced_at),
-        })
-      : info.optional
-        ? trans("creatorSetup.connect.optional")
-        : trans("creatorSetup.connect.required");
-
-  const accountDetails = (account: SocialAccount) =>
-    account.status === SocialAccountStatus.Expired ? (
-      trans("creatorSetup.connect.expiredLine")
-    ) : (
-      <>
-        {trans("creatorSetup.connect.readLine", { count: account.content_items_count })}
-        {" · "}
-        {account.verified_by_oauth
-          ? trans("creatorSetup.connect.validUntil", {
-              date: formatDate(account.token_expires_at),
-            })
-          : trans("creatorSetup.connect.publicLine")}
-      </>
-    );
-
   return (
     <div className={styles.root}>
       <SetupColumns
         aside={
           <RailCard icon={ShieldCheck} title={trans("creatorSetup.connect.rail.title")}>
-            <RailFact label={trans("social.access.readLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.readLabel")}>
               {trans("creatorSetup.connect.rail.read")}
             </RailFact>
-            <RailFact label={trans("social.access.neverLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.neverLabel")}>
               {trans("creatorSetup.connect.rail.never")}
             </RailFact>
-            <RailFact label={trans("social.access.keepLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.keepLabel")}>
               {trans("creatorSetup.connect.rail.keep")}
             </RailFact>
           </RailCard>
@@ -178,12 +139,14 @@ export function ConnectAccountsPage() {
                   key={info.platform}
                   info={info}
                   account={account}
-                  meta={accountMeta(info, account)}
-                  details={account ? accountDetails(account) : null}
                   connectLabel={
                     mode === ConnectionMode.PublicLookup
-                      ? trans("social.actions.lookUp", { platform: platformName(info.platform) })
-                      : trans("social.actions.connect", { platform: platformName(info.platform) })
+                      ? trans("creatorSetup.connect.lookUp", {
+                          platform: platformName(info.platform),
+                        })
+                      : trans("creatorSetup.connect.connect", {
+                          platform: platformName(info.platform),
+                        })
                   }
                   onConnect={() => {
                     setNeedOne(false);
@@ -220,16 +183,10 @@ export function ConnectAccountsPage() {
           mode={modeFor(dialogPlatform)}
           open
           onOpenChange={(open) => !open && closeDialog()}
-          profileKind={ProfileKind.Creator}
-          profileId={profile?.id ?? null}
-          save={saveConnection}
+          profile={profile}
           defaultHandle={accountFor(dialogPlatform)?.handle}
-          oauthReturn={oauth.forPlatform(dialogPlatform)}
+          oauthReturn={oauthReturn}
           onConnected={(saved) => setProfile(saved)}
-          access={{
-            read: trans("creatorSetup.connect.rail.read"),
-            never: trans("creatorSetup.connect.rail.never"),
-          }}
         />
       ) : null}
 

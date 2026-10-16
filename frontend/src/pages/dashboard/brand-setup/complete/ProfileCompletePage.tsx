@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, Megaphone, Rocket } from "lucide-
 import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { MissingBrandSections } from "@/components/setup/MissingBrandSections";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

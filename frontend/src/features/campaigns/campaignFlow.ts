@@ -11,7 +11,7 @@ import {
   DiscoveryMode,
   type ExtractedField,
 } from "@/services/Campaigns/types";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 
 // The new-campaign flow (D07 → D09): its three screens, where each leads, and the option lists.
 

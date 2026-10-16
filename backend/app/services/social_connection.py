@@ -315,32 +315,24 @@ class SocialConnectionService:
         from app.integrations.social_oauth.token_crypto import encrypt_token
         from app.integrations.social_oauth.youtube import (
             GoogleOAuthNotConfigured,
-            YouTubeLookupNotConfigured,
             youtube_authorization_request,
             youtube_public_lookup,
         )
 
         if not handle:
             raise ConnectionRejectedError("Enter your YouTube handle, e.g. @yourchannel.")
-        # The lookup only pre-checks the handle. Without an API key, sign-in alone decides the
-        # channel: the callback reads it from the Google account that approved.
-        channel: dict | None = None
         try:
             lookup = youtube_public_lookup(handle)
-        except YouTubeLookupNotConfigured:
-            logger.info("YOUTUBE_API_KEY not set; the channel comes from sign-in")
-            lookup = None
         except Exception as exc:
             logger.warning("YouTube lookup failed for %s: %s", handle, exc)
             raise ConnectionRejectedError(
                 "We couldn't reach YouTube to find your channel. Try again in a minute."
             ) from exc
-        if lookup is not None:
-            channel = lookup.get("selected")
-            if not channel:
-                raise ConnectionRejectedError(
-                    f"We couldn't find a YouTube channel @{handle}. Check the handle and try again."
-                )
+        channel = lookup.get("selected")
+        if not channel:
+            raise ConnectionRejectedError(
+                f"We couldn't find a YouTube channel @{handle}. Check the handle and try again."
+            )
         state = secrets.token_urlsafe(32)
         try:
             url, verifier = youtube_authorization_request(state, redirect_uri)
@@ -350,13 +342,13 @@ class SocialConnectionService:
         except Exception as exc:
             logger.exception("YouTube OAuth could not start")
             raise ConnectionRejectedError("YouTube sign-in couldn't start. Try again.") from exc
-        connection.external_account_id = channel["channel_id"] if channel else None
+        connection.external_account_id = channel["channel_id"]
         connection.oauth_state = state
         connection.pkce_verifier_ciphertext = encrypt_token(verifier)
         connection.preview = {
             "handle": handle,
-            "display_name": channel.get("title") if channel else None,
-            "profile_image_url": channel.get("thumbnail_url") if channel else None,
+            "display_name": channel.get("title"),
+            "profile_image_url": channel.get("thumbnail_url"),
         }
         _set_progress(
             connection,

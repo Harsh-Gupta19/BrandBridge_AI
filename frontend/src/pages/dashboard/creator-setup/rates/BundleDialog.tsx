@@ -5,7 +5,6 @@ import { Controller, useForm } from "react-hook-form";
 import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
-import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -161,10 +160,7 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
             name="items"
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid || undefined}>
-                <FieldTitle>
-                  {trans("creatorSetup.bundle.items")}
-                  <RequiredMark />
-                </FieldTitle>
+                <FieldTitle>{trans("creatorSetup.bundle.items")}</FieldTitle>
                 <ul className={styles.items}>
                   {rows.map((row, index) => {
                     const quantity = field.value[index]?.quantity ?? 0;
@@ -249,7 +245,6 @@ export function BundleDialog({ open, onOpenChange, bundle, rows, onSave }: Bundl
                 <Field data-invalid={fieldState.invalid || undefined}>
                   <FieldLabel htmlFor="bundle-price">
                     {trans("creatorSetup.bundle.price")}
-                    <RequiredMark />
                   </FieldLabel>
                   <InputGroup>
                     <InputGroupAddon>

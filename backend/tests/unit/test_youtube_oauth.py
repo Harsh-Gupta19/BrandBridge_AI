@@ -95,33 +95,6 @@ def test_callback_rejects_missing_required_scope(monkeypatch):
         youtube.youtube_credentials_from_callback(code="code", state="test-state")
 
 
-def test_callback_accepts_sign_in_without_the_optional_captions_scope(monkeypatch):
-    # People can untick youtube.force-ssl on Google's consent screen; the channel still connects.
-    granted = [s for s in youtube.YOUTUBE_OAUTH_SCOPES if s != youtube.YOUTUBE_CAPTIONS_SCOPE]
-    _mock_token_exchange(monkeypatch, granted)
-    credentials = youtube.youtube_credentials_from_callback(code="code", state="test-state")
-    assert youtube.YOUTUBE_CAPTIONS_SCOPE not in credentials.granted_scopes
-
-
-def test_callback_still_requires_read_access(monkeypatch):
-    granted = [s for s in youtube.YOUTUBE_OAUTH_SCOPES if not s.endswith("/youtube.readonly")]
-    _mock_token_exchange(monkeypatch, granted)
-    with pytest.raises(RuntimeError, match="youtube.readonly"):
-        youtube.youtube_credentials_from_callback(code="code", state="test-state")
-
-
-def test_transcripts_are_skipped_without_caption_access(monkeypatch):
-    built = Mock()
-    monkeypatch.setattr(youtube, "build", built)
-    credentials = SimpleNamespace(
-        granted_scopes=["https://www.googleapis.com/auth/youtube.readonly"]
-    )
-    result = youtube.collect_youtube_transcripts(credentials, [{"id": "vid1"}], limit=10)
-    assert result["status"] == "skipped"
-    assert result["videos"] == []
-    built.assert_not_called()
-
-
 def _mock_token_exchange(monkeypatch, granted):
     flow = Flow.from_client_config(
         {

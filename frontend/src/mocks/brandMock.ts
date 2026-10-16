@@ -19,21 +19,11 @@ import {
   DocumentIngestStatus,
   SectionStatus,
 } from "@/services/Brands/types";
-import {
-  ConnectionMode,
-  ConnectionStage,
-  type SocialConnection,
-} from "@/services/Integrations/types";
-import {
-  DataProvenance,
-  Platform,
-  ProfileKind,
-  SocialAccountStatus,
-} from "@/services/Social/types";
+import { ConnectionMode, ProfileKind } from "@/services/Integrations/types";
+import { DataProvenance, Platform, SocialAccountStatus } from "@/services/Creators/types";
 
 import {
   accountFromConnection,
-  externalConnection,
   finishedConnection,
   MockConflict,
   nameFromHandle,
@@ -282,11 +272,6 @@ export function addDocument(
 
 function applyWrite(profile: StoredProfile, body: BrandProfileWrite) {
   for (const { connection_id } of body.social_accounts ?? []) {
-    const real = externalConnection(connection_id);
-    if (real) {
-      saveRealConnection(profile, real);
-      continue;
-    }
     const connection = finishedConnection(connection_id);
     if (connection.profileKind !== ProfileKind.Brand) {
       throw new MockConflict("That connection was started for a creator profile.");
@@ -371,71 +356,6 @@ function applyWrite(profile: StoredProfile, body: BrandProfileWrite) {
     profile.published_at = profile.published_at ?? now();
   }
   profile.updated_at = now();
-}
-
-/** A connection the real backend read (signed in for real): save it from its preview. */
-function saveRealConnection(profile: StoredProfile, connection: SocialConnection) {
-  if (connection.stage !== ConnectionStage.Done) {
-    throw new MockConflict(
-      "This account hasn't finished connecting yet. Wait for it, or connect again.",
-    );
-  }
-  const preview = connection.preview ?? {};
-  const verified = connection.mode === ConnectionMode.OAuth;
-  const handle = (preview.handle ?? "").replace(/^@/, "");
-  const profileUrl = {
-    [Platform.Instagram]: `https://instagram.com/${handle}`,
-    [Platform.YouTube]: `https://youtube.com/@${handle}`,
-    [Platform.Bluesky]: `https://bsky.app/profile/${handle}`,
-    [Platform.FACEBOOK]: `https://facebook.com/${handle}`,
-  }[connection.platform];
-  const accountId =
-    profile.social_accounts.find((entry) => entry.platform === connection.platform)?.id ?? newId();
-  profile.social_accounts = [
-    ...profile.social_accounts.filter((entry) => entry.platform !== connection.platform),
-    {
-      id: accountId,
-      platform: connection.platform,
-      handle,
-      display_name: preview.display_name ?? null,
-      profile_url: profileUrl,
-      account_type: null,
-      status: verified ? SocialAccountStatus.Verified : SocialAccountStatus.Public,
-      verified_by_oauth: verified,
-      data_provenance: verified ? DataProvenance.AuthorizedApi : DataProvenance.PublicObservable,
-      permissions: verified ? ["read_profile_and_followers", "read_only"] : ["public_data"],
-      token_expires_at: null,
-      last_synced_at: now(),
-      metrics: {
-        followers: preview.followers ?? null,
-        median_views: null,
-        average_views: null,
-        average_likes: null,
-        average_comments: null,
-        engagement_rate: null,
-        posts_last_30_days: null,
-        sample_size: null,
-        total_content: null,
-        captured_at: now(),
-      },
-      content_items_count: 0,
-    },
-  ];
-  const values: Partial<Record<BrandPrefillField, string | null>> = {
-    brand_name: preview.display_name ?? null,
-    logo_uri: preview.profile_image_url ?? null,
-  };
-  for (const [field, value] of Object.entries(values) as [BrandPrefillField, string | null][]) {
-    const source = profile.field_sources[field];
-    if (!value || source === "BRAND") continue;
-    const outranked =
-      source &&
-      PREFILL_ORDER.indexOf(source as Platform) > PREFILL_ORDER.indexOf(connection.platform);
-    if (!profile[field] || outranked) {
-      Object.assign(profile, { [field]: value });
-      profile.field_sources[field] = connection.platform;
-    }
-  }
 }
 
 /** What the adapters do for a brand: fill only empty fields, Instagram first. */

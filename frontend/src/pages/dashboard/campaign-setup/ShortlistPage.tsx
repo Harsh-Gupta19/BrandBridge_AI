@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { paths } from "@/app/paths";
-import { RailCard } from "@/components/setup/RailCard";
-import { SetupColumns } from "@/components/setup/SetupColumns";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { RailCard } from "@/pages/dashboard/creator-setup/RailCard";
+import { SetupRailColumns } from "@/components/setup/SetupRailColumns";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -104,7 +104,7 @@ export function ShortlistPage() {
   }
 
   return (
-    <SetupColumns
+    <SetupRailColumns
       rail={
         <RailCard icon={Scale} title={trans("campaign.shortlist.fairnessTitle")}>
             <p className={mergeClassProp(common.hint, !fairness && styles.previewActive)}>
@@ -181,11 +181,11 @@ export function ShortlistPage() {
             onClick={() => void saveDraft.execute(body(false))}
           >
             {saveDraft.isLoading ? <Spinner /> : null}
-            {saveDraft.isLoading ? trans("setup.actions.savingDraft") : trans("setup.actions.saveDraft")}
+            {saveDraft.isLoading ? trans("brandSetup.actions.savingDraft") : trans("brandSetup.actions.saveDraft")}
           </Button>
         }
       />
-    </SetupColumns>
+    </SetupRailColumns>
   );
 }
 

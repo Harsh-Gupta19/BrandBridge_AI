@@ -6,7 +6,8 @@ import { trans } from "@/i18n";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
-import styles from "./Stepper.module.scss";
+// Same look as the creator setup stepper: its styles are reused as they are.
+import styles from "@/pages/dashboard/creator-setup/SetupStepper.module.scss";
 
 export type StepperItem = {
   key: string;
@@ -49,7 +50,7 @@ export function Stepper({ items, label }: { items: StepperItem[]; label: string 
                 >
                   {item.title}
                   {showDone ? (
-                    <span className={common.srOnly}>, {trans("setup.completed")}</span>
+                    <span className={common.srOnly}>, {trans("creatorSetup.completed")}</span>
                   ) : null}
                 </span>
                 {item.time ? <span className={common.hint}>{item.time}</span> : null}

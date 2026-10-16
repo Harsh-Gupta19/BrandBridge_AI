@@ -58,19 +58,6 @@ YOUTUBE_OAUTH_SCOPES = [
     if item.strip()
 ]
 
-# Requested but not required. Google lets people untick scopes on its consent screen, and
-# youtube.force-ssl ("edit and delete your videos") is only needed to download captions, so
-# signing in without it still connects the channel; transcripts are skipped.
-YOUTUBE_OAUTH_OPTIONAL_SCOPES = [
-    item.strip()
-    for item in env(
-        "YOUTUBE_OAUTH_OPTIONAL_SCOPES",
-        "https://www.googleapis.com/auth/youtube.force-ssl",
-    ).split(",")
-    if item.strip()
-]
-YOUTUBE_CAPTIONS_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
-
 INSTAGRAM_APP_ID = env("INSTAGRAM_APP_ID")
 INSTAGRAM_APP_SECRET = env("INSTAGRAM_APP_SECRET")
 INSTAGRAM_OAUTH_REDIRECT_URI = env("INSTAGRAM_OAUTH_REDIRECT_URI")

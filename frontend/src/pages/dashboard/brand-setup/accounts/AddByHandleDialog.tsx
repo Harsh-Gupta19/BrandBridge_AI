@@ -26,13 +26,14 @@ import {
 } from "@/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Spinner } from "@/components/ui/spinner";
-import { BRAND_PLATFORMS, platformName } from "@/features/social/platforms";
+import { platformName } from "@/features/creators/setup/catalog";
+import { BRAND_PLATFORMS } from "@/features/brands/setup/catalog";
 import { saveBrand } from "@/features/brands/setup/useBrandSetup";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { brandService } from "@/services/Brands/brandService";
 import { type BrandProfile, BrandSetupStep } from "@/services/Brands/types";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 
@@ -45,7 +46,7 @@ function createSchema() {
       .string()
       .trim()
       .min(1, trans("brandSetup.connect.handleDialog.handleRequired"))
-      .regex(/^@?[A-Za-z0-9._-]{1,60}$/, trans("social.dialog.validation.handleInvalid")),
+      .regex(/^@?[A-Za-z0-9._-]{1,60}$/, trans("creatorSetup.connect.dialog.validation.handleInvalid")),
   });
 }
 
@@ -151,7 +152,7 @@ export function AddByHandleDialog({ open, onOpenChange, profile, onAdded }: AddB
                     onChange={field.onChange}
                     onBlur={field.onBlur}
                     autoComplete="off"
-                    placeholder={trans("social.dialog.handlePlaceholder")}
+                    placeholder={trans("creatorSetup.connect.dialog.handlePlaceholder")}
                     aria-invalid={fieldState.invalid || undefined}
                     aria-describedby="brand-handle-error"
                   />
@@ -175,7 +176,7 @@ export function AddByHandleDialog({ open, onOpenChange, profile, onAdded }: AddB
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {trans("social.dialog.cancel")}
+            {trans("creatorSetup.connect.dialog.cancel")}
           </Button>
           <Button type="submit" form="add-by-handle" disabled={add.isLoading}>
             {add.isLoading ? (

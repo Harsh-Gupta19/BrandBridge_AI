@@ -21,8 +21,9 @@ import {
   Deliverable,
   DiscoveryMode,
 } from "@/services/Campaigns/types";
-import { ConnectionMode, ConnectionStage } from "@/services/Integrations/types";
-import { Platform, ProfileKind, SocialAccountStatus } from "@/services/Social/types";
+import { brandOAuthRedirectUri, oauthRedirectUri } from "@/features/creators/setup/useSocialConnect";
+import { Platform, SocialAccountStatus } from "@/services/Creators/types";
+import { ConnectionMode, ConnectionStage, ProfileKind } from "@/services/Integrations/types";
 
 import { brandFixture } from "./fixtures/brandProfile";
 
@@ -55,6 +56,7 @@ function finishedBrandConnection(platform: Platform, handle: string) {
   const connection = connectionMock.startConnection(platform, {
     handle,
     mode: platform === Platform.Bluesky ? ConnectionMode.PublicLookup : ConnectionMode.OAuth,
+    creator_id: null,
     profile_kind: ProfileKind.Brand,
     profile_id: null,
   });
@@ -76,6 +78,18 @@ describe("brand setup flow", () => {
     expect(resumeBrandStep(null)).toBe(BrandSetupStep.ConnectAccounts);
     expect(resumeBrandStep(brandFixture({ setup_step: BrandSetupStep.Products }))).toBe(
       BrandSetupStep.Products,
+    );
+  });
+});
+
+describe("brand sign-in return", () => {
+  it("brings brands back to the brand connect dialog, creators to theirs", () => {
+    expect(brandOAuthRedirectUri(Platform.YouTube, "http://localhost:5173")).toBe(
+      "http://localhost:5173/dashboard/setup/brand/accounts/connect/youtube",
+    );
+    // The creator's return URL is unchanged.
+    expect(oauthRedirectUri(Platform.YouTube, "http://localhost:5173")).toBe(
+      "http://localhost:5173/dashboard/setup/creator/accounts/connect/youtube",
     );
   });
 });
@@ -131,6 +145,7 @@ describe("brand mock: connect, prefill and progressive saves", () => {
     const connection = connectionMock.startConnection(Platform.Bluesky, {
       handle: "priya.bsky.social",
       mode: ConnectionMode.PublicLookup,
+      creator_id: null,
       profile_kind: ProfileKind.Creator,
       profile_id: null,
     });

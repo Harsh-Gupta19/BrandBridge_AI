@@ -9,10 +9,10 @@ import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
-import { RailCard, RailFact } from "@/components/setup/RailCard";
-import { SetupFooter } from "@/components/setup/SetupFooter";
-import { SourceBadge } from "@/components/setup/SourceBadge";
-import { AccountStatusBadge } from "@/components/social/PlatformAccountRow";
+import { RailCard, RailFact } from "@/pages/dashboard/creator-setup/RailCard";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
+import { SourceBadge } from "@/pages/dashboard/creator-setup/SourceBadge";
+import { BrandAccountStatusBadge } from "../accounts/BrandAccountRow";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -37,18 +37,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { GSTIN_PATTERN } from "@/features/brands/setup/brandSetupFlow";
 import {
   BRAND_DESCRIPTION_MAX,
+  BRAND_PLATFORMS,
   INDUSTRIES,
   LOGO_MIN_PX,
   MAX_LOGO_BYTES,
   PAYMENT_TERMS,
 } from "@/features/brands/setup/catalog";
 import { saveBrand, useBrandSetup, useSaveBrandStep } from "@/features/brands/setup/useBrandSetup";
-import { CITIES, COUNTRIES } from "@/features/creators/setup/catalog";
+import {
+  audienceText,
+  CITIES,
+  COUNTRIES,
+  platformName,
+} from "@/features/creators/setup/catalog";
 import { initials } from "@/features/creators/setup/format";
-import { audienceText, BRAND_PLATFORMS, platformName } from "@/features/social/platforms";
 import { useAutosave } from "@/hooks/useAutosave";
 import { trans } from "@/i18n";
-import { type BrandProfile, type BrandProfileFields, BrandSetupStep } from "@/services/Brands/types";
+import {
+  type BrandFieldSource,
+  type BrandProfile,
+  type BrandProfileFields,
+  BrandSetupStep,
+} from "@/services/Brands/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -61,6 +71,9 @@ import styles from "./CompanyPage.module.scss";
 const WEBSITE = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i;
 
 const OTHER_INDUSTRY = "other";
+
+/** The creator's SourceBadge says "From Instagram"; a field the brand typed ("BRAND") gets none. */
+const fromAccount = (source?: BrandFieldSource) => (source === "BRAND" ? undefined : source);
 
 function createCompanySchema() {
   return zod
@@ -272,7 +285,7 @@ export function CompanyPage() {
       </FieldLabel>
       {field ? (
         <SourceBadge
-          source={profile.field_sources[field]}
+          source={fromAccount(profile.field_sources[field])}
           edited={Boolean(dirty[field as keyof CompanyValues])}
         />
       ) : null}
@@ -329,7 +342,7 @@ export function CompanyPage() {
                       <span className={mergeClassProp(common.hint, common.numeric)}>
                         {audienceText(info.platform, account.metrics?.followers ?? null)}
                       </span>
-                      <AccountStatusBadge account={account} />
+                      <BrandAccountStatusBadge account={account} />
                     </>
                   ) : (
                     <Link
@@ -384,7 +397,10 @@ export function CompanyPage() {
                             {trans("brandSetup.company.removeLogo")}
                           </Button>
                         ) : null}
-                        <SourceBadge source={profile.field_sources.logo_uri} edited={dirty.logo_uri} />
+                        <SourceBadge
+                          source={fromAccount(profile.field_sources.logo_uri)}
+                          edited={dirty.logo_uri}
+                        />
                       </div>
                       <p className={common.hint}>{trans("brandSetup.company.logoHint")}</p>
                       <FormError id="logo-error" message={logoError} />
@@ -757,17 +773,17 @@ export function CompanyPage() {
             {autosave.saving ? (
               <>
                 <Spinner />
-                {trans("setup.actions.saving")}
+                {trans("creatorSetup.actions.saving")}
               </>
             ) : autosave.savedAt ? (
-              trans("setup.actions.savedAt", {
+              trans("brandSetup.actions.savedAt", {
                 when: autosave.savedAt.toLocaleTimeString("en-GB", {
                   hour: "2-digit",
                   minute: "2-digit",
                 }),
               })
             ) : (
-              trans("setup.actions.savedAutomatically")
+              trans("brandSetup.actions.savedAutomatically")
             )}
           </span>
         }

@@ -47,3 +47,6 @@ token*.json
 
 # Raw social-connection dumps hold OAuth tokens and personal data (see data/raw/README.md).
 data/raw/social_connections/**/*.json
+
+# Local review screenshots (docs/brand-setup/screens): not committed.
+docs/**/screens/

@@ -13,28 +13,25 @@ import {
   type CreatorProfileWrite,
   CreatorSetupSection,
   CreatorSetupStep,
+  DataProvenance,
   type ProfileField,
+  Platform,
   SectionStatus,
+  type SocialAccount,
+  SocialAccountStatus,
   TravelScope,
 } from "@/services/Creators/types";
-import { Platform } from "@/services/Social/types";
-
 import {
-  accountFromConnection,
-  finishedConnection,
-  type MockConnection,
-  nameFromHandle,
-  newId as id,
-  now,
-  platformData,
-  POSTS_PER_CONNECTION,
-} from "./connectionMock";
+  ConnectionMode,
+  ConnectionStage,
+  type SocialConnection,
+  type StartConnectionRequest,
+} from "@/services/Integrations/types";
 
-export { cancelConnection, getConnection, MockConflict, startConnection } from "./connectionMock";
-
-// An in-browser stand-in for the creator API, used by MSW when VITE_API_MOCKS=true and by tests.
-// It mirrors the backend: saving the profile with a finished connection id stores the account,
-// its numbers and posts, and completeness is recomputed on every write.
+// An in-browser stand-in for the creator and integration APIs, used by MSW when
+// VITE_API_MOCKS=true and by tests. It mirrors the backend: a connection reads the account,
+// saving the profile with the connection id stores the account, its numbers and posts, and
+// completeness is recomputed on every write.
 
 const STORAGE_KEY = "brandbridge.mock.creatorProfiles";
 const POSTS_READ_MS = 300;
@@ -60,23 +57,127 @@ function saveAll(profiles: Record<string, StoredProfile>) {
   }
 }
 
-function tokenPayload(authorization: string | null): { sub?: string; email?: string } {
+/** The JWT `sub`, so each signed-in user gets their own mock profile. */
+export function userKey(authorization: string | null) {
   const token = authorization?.replace(/^Bearer\s+/i, "");
   try {
-    return JSON.parse(atob(token?.split(".")[1] ?? "")) as { sub?: string; email?: string };
+    const payload = JSON.parse(atob(token?.split(".")[1] ?? "")) as { sub?: string };
+    return payload.sub ?? "anonymous";
   } catch {
-    return {};
+    return "anonymous";
   }
 }
 
-/** The JWT `sub`, so each signed-in user gets their own mock profile. */
-export function userKey(authorization: string | null) {
-  return tokenPayload(authorization).sub ?? "anonymous";
+const now = () => new Date().toISOString();
+const id = () => crypto.randomUUID();
+
+function nameFromHandle(handle: string) {
+  return handle
+    .replace(/^@/, "")
+    .split(/[._-]+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join(" ");
 }
 
-/** The signed-in email (the access token carries it); recognises seeded test accounts. */
-export function userEmail(authorization: string | null) {
-  return tokenPayload(authorization).email?.toLowerCase() ?? null;
+// ---- Connections ------------------------------------------------------------
+
+interface MockConnection {
+  id: string;
+  platform: Platform;
+  mode: ConnectionMode;
+  handle: string;
+  startedAt: number;
+  cancelled: boolean;
+}
+
+const connections = new Map<string, MockConnection>();
+
+const STAGE_TIMES = { authorize: 1500, profile: 1200, posts: 4500 };
+const POSTS_PER_CONNECTION = 30;
+
+export function startConnection(
+  platform: Platform,
+  body: StartConnectionRequest,
+): SocialConnection {
+  const connection: MockConnection = {
+    id: id(),
+    platform,
+    mode: body.mode,
+    handle: body.handle.replace(/^@/, "") || "priya.nair",
+    startedAt: Date.now(),
+    cancelled: false,
+  };
+  connections.set(connection.id, connection);
+  return describeConnection(connection);
+}
+
+export function getConnection(connectionId: string): SocialConnection | null {
+  const connection = connections.get(connectionId);
+  return connection ? describeConnection(connection) : null;
+}
+
+export function cancelConnection(connectionId: string): SocialConnection | null {
+  const connection = connections.get(connectionId);
+  if (!connection) return null;
+  connection.cancelled = true;
+  return describeConnection(connection);
+}
+
+function describeConnection(connection: MockConnection): SocialConnection {
+  const authorize = connection.mode === ConnectionMode.OAuth ? STAGE_TIMES.authorize : 0;
+  const elapsed = Date.now() - connection.startedAt;
+  const postsStart = authorize + STAGE_TIMES.profile;
+  const doneAt = postsStart + STAGE_TIMES.posts;
+
+  const stage = connection.cancelled
+    ? ConnectionStage.Cancelled
+    : elapsed < authorize
+      ? ConnectionStage.Authorizing
+      : elapsed < postsStart
+        ? ConnectionStage.ReadingProfile
+        : elapsed < doneAt
+          ? ConnectionStage.ReadingPosts
+          : ConnectionStage.Done;
+
+  const postsRead =
+    stage === ConnectionStage.Done
+      ? POSTS_PER_CONNECTION
+      : stage === ConnectionStage.ReadingPosts
+        ? Math.floor(((elapsed - postsStart) / STAGE_TIMES.posts) * POSTS_PER_CONNECTION)
+        : 0;
+  const progress = {
+    [ConnectionStage.Authorizing]: 5,
+    [ConnectionStage.ReadingProfile]: 20,
+    [ConnectionStage.ReadingPosts]: 30 + Math.round((65 * postsRead) / POSTS_PER_CONNECTION),
+    [ConnectionStage.Done]: 100,
+    [ConnectionStage.Failed]: 0,
+    [ConnectionStage.Cancelled]: 0,
+  }[stage];
+  const data = platformData(connection);
+
+  return {
+    id: connection.id,
+    platform: connection.platform,
+    mode: connection.mode,
+    stage,
+    // A real OAuth start returns the provider URL; the mock approves on its own.
+    authorization_url: null,
+    progress,
+    message: stage === ConnectionStage.ReadingPosts ? "Reading your recent posts" : null,
+    posts_read: postsRead,
+    posts_total: POSTS_PER_CONNECTION,
+    error: connection.cancelled ? "Connection cancelled." : null,
+    preview:
+      stage === ConnectionStage.Authorizing
+        ? { handle: connection.handle }
+        : {
+            handle: connection.handle,
+            display_name: data.display_name,
+            followers: data.metrics.followers,
+          },
+    social_account_id: null,
+  };
 }
 
 const SAMPLE_CAPTIONS = [
@@ -87,22 +188,111 @@ const SAMPLE_CAPTIONS = [
   "High-protein millet khichdi",
 ];
 
+function platformData(connection: MockConnection) {
+  const capturedAt = now();
+  const handle = connection.handle;
+  return {
+    [Platform.Instagram]: {
+      display_name: nameFromHandle(handle),
+      account_type: "BUSINESS",
+      profile_url: `https://instagram.com/${handle}`,
+      metrics: {
+        followers: 84200,
+        median_views: 28400,
+        average_views: 41830,
+        average_likes: 2210,
+        average_comments: 96,
+        engagement_rate: 0.047,
+        posts_last_30_days: 14,
+        sample_size: 30,
+        total_content: 412,
+        captured_at: capturedAt,
+      },
+      mediaTypes: [ContentType.Reel, ContentType.Story, ContentType.Carousel, ContentType.Post],
+    },
+    [Platform.YouTube]: {
+      display_name: `${nameFromHandle(handle)} Kitchen`,
+      account_type: null,
+      profile_url: `https://youtube.com/@${handle}`,
+      metrics: {
+        followers: 46200,
+        median_views: 18400,
+        average_views: 22100,
+        average_likes: 940,
+        average_comments: 61,
+        engagement_rate: null,
+        posts_last_30_days: 9,
+        sample_size: 30,
+        total_content: 214,
+        captured_at: capturedAt,
+      },
+      mediaTypes: [ContentType.Video, ContentType.Short],
+    },
+    [Platform.Bluesky]: {
+      display_name: nameFromHandle(handle.split(".")[0]),
+      account_type: null,
+      profile_url: `https://bsky.app/profile/${handle}`,
+      metrics: {
+        followers: 3200,
+        median_views: null,
+        average_views: null,
+        average_likes: 41,
+        average_comments: 6,
+        engagement_rate: 0.021,
+        posts_last_30_days: 22,
+        sample_size: 30,
+        total_content: 640,
+        captured_at: capturedAt,
+      },
+      mediaTypes: [ContentType.Post],
+    },
+    [Platform.FACEBOOK]: {
+      display_name: nameFromHandle(handle),
+      account_type: "PAGE",
+      profile_url: `https://facebook.com/${handle}`,
+      metrics: {
+        followers: 12400,
+        median_views: null,
+        average_views: null,
+        average_likes: 180,
+        average_comments: 12,
+        engagement_rate: 0.016,
+        posts_last_30_days: 10,
+        sample_size: 30,
+        total_content: 380,
+        captured_at: capturedAt,
+      },
+      mediaTypes: [ContentType.Post, ContentType.Video],
+    },
+  }[connection.platform];
+}
+
 /** What saving a finished connection writes: the account and its posts. */
 function connectionAccount(connection: MockConnection, accountId: string) {
+  const verified = connection.mode === ConnectionMode.OAuth;
   const data = platformData(connection);
   const day = 24 * 60 * 60 * 1000;
-  const account = accountFromConnection(connection, accountId, POSTS_PER_CONNECTION);
-  const mediaTypes = {
-    [Platform.Instagram]: [ContentType.Reel, ContentType.Story, ContentType.Carousel, ContentType.Post],
-    [Platform.YouTube]: [ContentType.Video, ContentType.Short],
-    [Platform.Bluesky]: [ContentType.Post],
-    [Platform.FACEBOOK]: [ContentType.Post, ContentType.Video],
-  }[connection.platform];
+  const account: SocialAccount = {
+    id: accountId,
+    platform: connection.platform,
+    handle: connection.handle,
+    display_name: data.display_name,
+    profile_url: data.profile_url,
+    account_type: data.account_type,
+    status: verified ? SocialAccountStatus.Verified : SocialAccountStatus.Public,
+    verified_by_oauth: verified,
+    data_provenance: verified ? DataProvenance.AuthorizedApi : DataProvenance.PublicObservable,
+    permissions: verified ? ["read_posts_and_stats", "read_only"] : ["public_data"],
+    token_expires_at: verified ? new Date(Date.now() + 60 * day).toISOString() : null,
+    last_synced_at: now(),
+    metrics: data.metrics,
+    content_items_count: POSTS_PER_CONNECTION,
+  };
   const items: ContentItem[] = Array.from({ length: POSTS_PER_CONNECTION }, (_, index) => ({
     id: id(),
     platform: connection.platform,
     external_content_id: `${connection.platform}-${connection.handle}-${index}`,
-    media_type: mediaTypes[index % mediaTypes.length],
+    media_type: data.mediaTypes[index % data.mediaTypes.length],
     caption: SAMPLE_CAPTIONS[index % SAMPLE_CAPTIONS.length],
     published_at: new Date(Date.now() - index * 2 * day).toISOString(),
     url: data.profile_url,
@@ -134,6 +324,8 @@ export function getProfile(user: string): CreatorProfile | null {
   return present(profile);
 }
 
+/** Thrown for a write the real API answers with 409 (e.g. an unfinished connection). */
+export class MockConflict extends Error {}
 
 /** POST /creators: creates the profile, or updates it when it already exists. */
 export function createProfile(
@@ -300,7 +492,12 @@ function applyWrite(profile: StoredProfile, body: CreatorProfileWrite) {
 
 /** What the server's adapters do: store the account and posts, pre-fill empty fields. */
 function saveConnection(profile: StoredProfile, connectionId: string) {
-  const connection = finishedConnection(connectionId);
+  const connection = connections.get(connectionId);
+  if (!connection || describeConnection(connection).stage !== ConnectionStage.Done) {
+    throw new MockConflict(
+      "This account hasn't finished connecting yet. Wait for it, or connect again.",
+    );
+  }
   const accountId =
     profile.social_accounts.find((entry) => entry.platform === connection.platform)?.id ?? id();
   const { account, items, prefill } = connectionAccount(connection, accountId);

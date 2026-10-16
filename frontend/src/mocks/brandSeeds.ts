@@ -11,7 +11,8 @@ import {
   DiscoveryMode,
 } from "@/services/Campaigns/types";
 import { ConnectionMode } from "@/services/Integrations/types";
-import { Platform, ProfileKind } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
+import { ProfileKind } from "@/services/Integrations/types";
 
 /**
  * Test accounts for reviewing the brand side (mock modes only; delete with the mocks).
@@ -36,7 +37,13 @@ function connectSeeded(user: string, handle: string) {
     (platform) =>
       connectionMock.startConnection(
         platform,
-        { handle, mode: ConnectionMode.OAuth, profile_kind: ProfileKind.Brand, profile_id: null },
+        {
+          handle,
+          mode: ConnectionMode.OAuth,
+          creator_id: null,
+          profile_kind: ProfileKind.Brand,
+          profile_id: null,
+        },
         { finished: true },
       ).id,
   );

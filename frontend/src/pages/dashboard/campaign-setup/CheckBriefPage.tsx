@@ -16,8 +16,8 @@ import { z as zod } from "zod";
 import { FormError } from "@/components/FormError";
 import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
-import { SetupColumns } from "@/components/setup/SetupColumns";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SetupRailColumns } from "@/components/setup/SetupRailColumns";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ import {
 import { rulesFrom, toPolicyWrites } from "@/features/campaigns/competitorRules";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
 import { CATEGORIES, categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
-import { platformName } from "@/features/social/platforms";
+import { platformName } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
 import {
   type Campaign,
@@ -59,7 +59,7 @@ import {
   Deliverable,
   type ExtractedField,
 } from "@/services/Campaigns/types";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -375,7 +375,7 @@ export function CheckBriefPage() {
   };
 
   return (
-    <SetupColumns
+    <SetupRailColumns
       rail={
         <>
           <Card size="sm" className={styles.nothingYet}>
@@ -818,7 +818,7 @@ export function CheckBriefPage() {
         error={save.error}
         extra={<span className={mergeClassProp(common.hint, styles.stamp)}>{trans("campaign.check.stamp")}</span>}
       />
-    </SetupColumns>
+    </SetupRailColumns>
   );
 }
 

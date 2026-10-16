@@ -7,21 +7,24 @@ import {
 import {
   DataProvenance,
   Platform,
-  ProfileKind,
   type SocialAccount,
-  type SocialMetrics,
   SocialAccountStatus,
-} from "@/services/Social/types";
+  type SocialMetrics,
+} from "@/services/Creators/types";
+import { ProfileKind } from "@/services/Integrations/types";
 
-// In-browser stand-in for /integrations/*, shared by the creator and brand mocks. A connection
-// moves through its stages on a timer, like the backend worker: a creator's account is read with
-// its recent posts; a brand's only for its profile and follower count (no content sync).
+import { MockConflict } from "./creatorMock";
+
+// In-browser stand-in for /integrations/* for BRAND connections (D01). Creator connections stay
+// in creatorMock.ts, unchanged; handlers.ts sends each request to the right one. A connection
+// moves through its stages on a timer, like the backend worker, and a brand account is read for
+// its profile and follower count only (no content sync).
 
 export const now = () => new Date().toISOString();
 export const newId = () => crypto.randomUUID();
 
-/** Thrown for a write the real API answers with 409 (e.g. an unfinished connection). */
-export class MockConflict extends Error {}
+/** Thrown for a write the real API answers with 409; the creator mock's class, reused. */
+export { MockConflict };
 
 export function nameFromHandle(handle: string) {
   return handle
@@ -80,20 +83,9 @@ export function cancelConnection(connectionId: string): SocialConnection | null 
   return describeConnection(connection);
 }
 
-// Real connections read by the backend (VITE_API_MOCKS=brands): the brand mock saves them from
-// the server's preview — real handle, name, picture and followers.
-const external = new Map<string, SocialConnection>();
-
-export function registerExternalConnection(connection: SocialConnection) {
-  external.set(connection.id, connection);
-}
-
-export function externalConnection(connectionId: string): SocialConnection | undefined {
-  return external.get(connectionId);
-}
-
-export function isKnownConnection(connectionId: string) {
-  return connections.has(connectionId) || external.has(connectionId);
+/** A connection this mock started (a brand's); anything else is the creator mock's. */
+export function isBrandConnection(connectionId: string) {
+  return connections.has(connectionId);
 }
 
 /** A connection that finished reading, ready to save; 409 otherwise. */
