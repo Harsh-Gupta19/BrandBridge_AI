@@ -1,858 +1,611 @@
+
+"""BrandBridge AI - unauthenticated YouTube Data API v3 all-field collector.
+
+Collects public Data API v3 data for ~700 unique creators in English/Hindi across
+nine BrandBridge categories. Does NOT call YouTube Analytics API or use OAuth.
+
+Requirements: pip install requests
+Set YOUTUBE_API_KEY as an environment variable, or enter it when prompted.
+Optional environment settings:
+  YOUTUBE_TARGET_CREATORS=10
+  YOUTUBE_MAX_VIDEOS=100
+  YOUTUBE_MAX_COMMENT_THREADS=0   # 0 disables comment collection (same default as youtube.py)
+  YOUTUBE_MAX_PLAYLISTS=20
+  YOUTUBE_SEARCH_RESULTS_PER_QUERY=50
+
+Output: one JSON per creator in the requested Google Drive-mounted local folder.
 """
-BrandBridge AI - YouTube Data API v3 ALL-FIELD EXPLORER
-
-Reads YOUTUBE_API_KEY directly from the project .env, so it does not depend
-on VS Code terminal environment-file injection.
-
-Run from the BrandBridge_AI project root:
-    python backend/app/integrations/youtube/youtube_data_api_all_fields.py
-
-Recommended first test in .env:
-    YOUTUBE_CHANNEL_ID=YOUR_CHANNEL_ID
-    YOUTUBE_MAX_VIDEOS=5
-    YOUTUBE_MAX_PLAYLISTS=5
-    YOUTUBE_MAX_COMMENT_THREADS=5
-    YOUTUBE_MAX_ACTIVITIES=10
-    YOUTUBE_MAX_CHANNEL_SECTIONS=10
-
-Output:
-    data/raw/youtube/youtube_data_api_all_fields.json
-    data/raw/youtube/youtube_v3_discovery.json
-
-This is an exploratory field collector. Public fields are collected with an
-API key. Owner-only/restricted fields are attempted separately and recorded
-as null + an error when the current credentials cannot access them.
-"""
-
 from __future__ import annotations
 
-import csv
 import json
 import os
+import random
+import re
+import statistics
+import sys
 import time
+from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlparse, unquote
 
-# ============================================================
-# PROJECT / CONFIG
-# ============================================================
+import requests
 
-YOUTUBE_API_BASE_URL = "https://www.googleapis.com/youtube/v3"
-DISCOVERY_URL = "https://www.googleapis.com/discovery/v1/apis/youtube/v3/rest"
+API_BASE = "https://www.googleapis.com/youtube/v3"
+OUTPUT_DIR = Path(r"G:\.shortcut-targets-by-id\11WtdcilMR1r3n466JtpJ_nzYoqntWPAp\AI ML in Practise\Brand-creater AI Capstone Project\Data\YouTubeLiveData")
+TARGET_CREATORS = int(os.getenv("YOUTUBE_TARGET_CREATORS", "700"))
+MAX_VIDEOS = max(0, int(os.getenv("YOUTUBE_MAX_VIDEOS", "100")))
+MAX_COMMENT_THREADS = max(0, int(os.getenv("YOUTUBE_MAX_COMMENT_THREADS", "0")))
+MAX_PLAYLISTS = max(0, int(os.getenv("YOUTUBE_MAX_PLAYLISTS", "20")))
+SEARCH_RESULTS_PER_QUERY = min(50, max(1, int(os.getenv("YOUTUBE_SEARCH_RESULTS_PER_QUERY", "50"))))
+REQUEST_TIMEOUT = 30
+REQUEST_DELAY = float(os.getenv("YOUTUBE_REQUEST_DELAY_SECONDS", "0.1"))
+RNG = random.SystemRandom()
 
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
-OUTPUT_DIR = PROJECT_ROOT / "data" / "raw" / "youtube"
-OUTPUT_FILE = OUTPUT_DIR / "youtube_data_api_all_fields.json"
-DISCOVERY_FILE = OUTPUT_DIR / "youtube_v3_discovery.json"
-CREATOR_CSV = OUTPUT_DIR / "youtube_creators.csv"
+# All nine categories requested by the user. English and Hindi discovery queries
+# are used for each category; there is deliberately no subscriber/view/engagement filter.
+CATEGORY_QUERIES: dict[str, dict[str, list[str]]] = {
+    "beauty_personal_care": {
+        "English": ["beauty skincare makeup", "personal care beauty routine"],
+        "Hindi": ["ब्यूटी स्किनकेयर मेकअप", "हिंदी पर्सनल केयर ब्यूटी"],
+    },
+    "fashion_accessories": {
+        "English": ["fashion accessories styling", "fashion lookbook clothing"],
+        "Hindi": ["हिंदी फैशन एक्सेसरीज", "फैशन स्टाइलिंग कपड़े हिंदी"],
+    },
+    "food_beverages": {
+        "English": ["food recipes cooking drinks", "food vlogger restaurant beverages"],
+        "Hindi": ["हिंदी खाना रेसिपी कुकिंग", "भारतीय फूड व्लॉग ड्रिंक्स"],
+    },
+    "travel_hospitality": {
+        "English": ["travel vlogger hotel tourism", "travel guide hospitality"],
+        "Hindi": ["हिंदी ट्रैवल व्लॉग पर्यटन", "भारत यात्रा होटल हिंदी"],
+    },
+    "fitness_wellness": {
+        "English": ["fitness workout wellness", "yoga health fitness creator"],
+        "Hindi": ["हिंदी फिटनेस वर्कआउट", "योग स्वास्थ्य वेलनेस हिंदी"],
+    },
+    "gadgets_technology": {
+        "English": ["gadgets technology reviews", "tech tutorials smartphones"],
+        "Hindi": ["हिंदी टेक गैजेट्स रिव्यू", "मोबाइल टेक्नोलॉजी हिंदी"],
+    },
+    "children_products": {
+        "English": ["kids toys children products family", "children learning toys review"],
+        "Hindi": ["हिंदी बच्चों के खिलौने", "बच्चों के प्रोडक्ट्स हिंदी"],
+    },
+    "personal_life": {
+        "English": ["daily life lifestyle vlog", "personal life family daily vlog"],
+        "Hindi": ["हिंदी डेली लाइफ व्लॉग", "पर्सनल लाइफ फैमिली व्लॉग हिंदी"],
+    },
+    "entertainment_arts": {
+        "English": ["entertainment arts comedy music", "artist dance theatre entertainment"],
+        "Hindi": ["हिंदी मनोरंजन कला कॉमेडी", "हिंदी म्यूजिक डांस कलाकार"],
+    },
+}
 
-DEFAULT_TIMEOUT = 30
-DEFAULT_DELAY = 0.1
+CHANNEL_PARTS = "id,snippet,contentDetails,statistics,topicDetails,status,brandingSettings,localizations"
+VIDEO_PARTS = "id,snippet,contentDetails,statistics,status,topicDetails,recordingDetails,liveStreamingDetails,localizations,player,paidProductPlacementDetails"
+PLAYLIST_PARTS = "id,snippet,contentDetails,status,player,localizations"
+PLAYLIST_ITEM_PARTS = "id,snippet,contentDetails,status"
+COMMENT_THREAD_PARTS = "id,snippet,replies"
+
+SESSION = requests.Session()
+API_KEY = os.getenv("YOUTUBE_API_KEY", "").strip()
 
 
-# ============================================================
-# ENVIRONMENT LOADER
-# Same approach as your working collector.
-# ============================================================
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat()
 
 
-def load_dotenv_values() -> dict[str, str]:
-    values: dict[str, str] = {}
-
-    for env_path in (
-        PROJECT_ROOT / ".env",
-    ):
-        if not env_path.exists():
-            continue
-
-        for line in env_path.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
-
-            if not stripped or stripped.startswith("#") or "=" not in stripped:
-                continue
-
-            key, raw_value = stripped.split("=", 1)
-            values[key.strip()] = raw_value.strip().strip('"').strip("'")
-
-    return values
-
-
-DOTENV_VALUES = load_dotenv_values()
-
-
-def get_env(name: str, default: str | None = None) -> str | None:
-    return os.environ.get(name) or DOTENV_VALUES.get(name) or default
-
-
-def get_int_env(name: str, default: int) -> int:
-    value = get_env(name)
-    if value is None:
-        return default
+def safe_int(value: Any, default: int = 0) -> int:
     try:
-        return int(value)
-    except ValueError:
+        return default if value is None or value == "" else int(value)
+    except (TypeError, ValueError):
         return default
 
 
-def get_float_env(name: str, default: float) -> float:
-    value = get_env(name)
-    if value is None:
-        return default
+def safe_ratio(numerator: float, denominator: float) -> float:
+    return numerator / denominator if denominator else 0.0
+
+
+def mean(values: list[float]) -> float:
+    return float(statistics.mean(values)) if values else 0.0
+
+
+def median(values: list[float]) -> float:
+    return float(statistics.median(values)) if values else 0.0
+
+
+def parse_duration_seconds(value: str | None) -> int:
+    if not value:
+        return 0
+    match = re.fullmatch(r"P(?:(?P<days>\d+)D)?T(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+)S)?", value)
+    if not match:
+        return 0
+    return (safe_int(match.group("days")) * 86400 + safe_int(match.group("hours")) * 3600
+            + safe_int(match.group("minutes")) * 60 + safe_int(match.group("seconds")))
+
+
+def extract_hashtags(text: str | None) -> list[str]:
+    tags = re.findall(r"(?<!\w)#([\w]+)", text or "", flags=re.UNICODE)
+    return list(dict.fromkeys(tag.lower() for tag in tags))
+
+
+def map_topic_url(topic_url: str) -> dict[str, str]:
+    page = unquote(urlparse(topic_url or "").path.rsplit("/", 1)[-1]).replace("_", " ").strip()
+    key = re.sub(r"[^a-z0-9]+", " ", page.lower()).strip()
+    aliases = {
+        "food": "food_beverages", "cooking": "food_beverages", "drink": "food_beverages",
+        "beverage": "food_beverages", "fashion": "fashion_accessories", "beauty": "beauty_personal_care",
+        "travel": "travel_hospitality", "tourism": "travel_hospitality", "health": "fitness_wellness",
+        "physical fitness": "fitness_wellness", "fitness": "fitness_wellness", "technology": "gadgets_technology",
+        "computer": "gadgets_technology", "software": "gadgets_technology", "lifestyle": "personal_life",
+        "society": "personal_life", "film": "entertainment_arts", "animation": "entertainment_arts",
+        "entertainment": "entertainment_arts", "performing arts": "entertainment_arts", "comedy": "entertainment_arts",
+        "music": "entertainment_arts", "hobby": "entertainment_arts", "hobbies": "entertainment_arts",
+    }
+    return {"source_url": topic_url, "wikipedia_topic": page or None,
+            "category_id": aliases.get(key, re.sub(r"[^a-z0-9]+", "_", key).strip("_") or "unknown"),
+            "mapping_source": "BRANDBRIDGE_TOPIC_MAP" if key in aliases else "NORMALIZED_WIKIPEDIA_TITLE"}
+
+
+def api_get(resource: str, params: dict[str, Any]) -> dict[str, Any]:
+    query = dict(params)
+    query["key"] = API_KEY
+    started = time.perf_counter()
     try:
-        return float(value)
-    except ValueError:
-        return default
-
-
-def get_bool_env(name: str, default: bool) -> bool:
-    value = get_env(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "y", "on"}
-
-
-def get_api_key() -> str:
-    key = get_env("YOUTUBE_API_KEY")
-    if not key:
-        raise RuntimeError(
-            "YOUTUBE_API_KEY is not configured.\n"
-            "Checked:\n"
-            f"  {PROJECT_ROOT / '.env'}"
-        )
-    return key
-
-
-# ============================================================
-# DOCUMENTED PARTS
-# ============================================================
-
-CHANNEL_PARTS = [
-    "snippet",
-    "contentDetails",
-    "statistics",
-    "topicDetails",
-    "status",
-    "brandingSettings",
-    "auditDetails",
-    "contentOwnerDetails",
-    "localizations",
-]
-CHANNEL_PUBLIC_PARTS = [
-    "snippet",
-    "contentDetails",
-    "statistics",
-    "topicDetails",
-    "status",
-    "brandingSettings",
-    "localizations",
-]
-CHANNEL_RESTRICTED_PARTS = ["auditDetails", "contentOwnerDetails"]
-
-VIDEO_PARTS = [
-    "brandPartner",
-    "contentDetails",
-    "fileDetails",
-    "id",
-    "liveStreamingDetails",
-    "localizations",
-    "paidProductPlacementDetails",
-    "player",
-    "processingDetails",
-    "recordingDetails",
-    "snippet",
-    "statistics",
-    "status",
-    "suggestions",
-    "topicDetails",
-]
-VIDEO_PUBLIC_PARTS = [
-    "brandPartner",
-    "contentDetails",
-    "id",
-    "liveStreamingDetails",
-    "localizations",
-    "paidProductPlacementDetails",
-    "player",
-    "recordingDetails",
-    "snippet",
-    "statistics",
-    "status",
-    "topicDetails",
-]
-VIDEO_RESTRICTED_PARTS = ["fileDetails", "processingDetails", "suggestions"]
-
-PLAYLIST_PARTS = ["snippet", "contentDetails", "status", "player", "localizations"]
-PLAYLIST_ITEM_PARTS = ["snippet", "contentDetails", "status"]
-COMMENT_THREAD_PARTS = ["snippet", "replies"]
-ACTIVITY_PARTS = ["snippet", "contentDetails"]
-CHANNEL_SECTION_PARTS = ["snippet", "contentDetails"]
-
-
-# ============================================================
-# GENERIC HELPERS
-# ============================================================
-
-
-def write_json(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-
-
-def chunked(values: list[str], size: int) -> list[list[str]]:
-    return [values[i : i + size] for i in range(0, len(values), size)]
-
-
-def youtube_get(resource: str, params: dict[str, Any]) -> dict[str, Any]:
-    request_params = {k: v for k, v in params.items() if v is not None and v != ""}
-    request_params["key"] = get_api_key()
-
-    url = f"{YOUTUBE_API_BASE_URL}/{resource}?{urlencode(request_params)}"
-    request = Request(url, headers={"Accept": "application/json"})
-
-    try:
-        with urlopen(
-            request, timeout=get_int_env("YOUTUBE_TIMEOUT_SECONDS", DEFAULT_TIMEOUT)
-        ) as response:
-            payload = response.read().decode("utf-8")
-    except HTTPError as error:
-        body = error.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"YouTube API HTTP {error.code}: {body}") from error
-    except URLError as error:
-        raise RuntimeError(f"YouTube API request failed: {error}") from error
-
-    delay = get_float_env("YOUTUBE_REQUEST_DELAY_SECONDS", DEFAULT_DELAY)
-    if delay > 0:
-        time.sleep(delay)
-
-    return json.loads(payload)
-
-
-def safe_get(resource: str, params: dict[str, Any]) -> dict[str, Any]:
-    try:
-        return {"available": True, "value": youtube_get(resource, params), "error": None}
-    except Exception as error:
-        return {"available": False, "value": None, "error": str(error)}
-
-
-# ============================================================
-# DISCOVERY SCHEMA
-# ============================================================
-
-
-def get_discovery() -> dict[str, Any]:
-    if DISCOVERY_FILE.exists():
+        response = SESSION.get(f"{API_BASE}/{resource}", params=query, timeout=REQUEST_TIMEOUT)
+        latency = round((time.perf_counter() - started) * 1000, 2)
         try:
-            return json.loads(DISCOVERY_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            pass
-
-    request = Request(DISCOVERY_URL, headers={"Accept": "application/json"})
-    with urlopen(request, timeout=DEFAULT_TIMEOUT) as response:
-        discovery = json.loads(response.read().decode("utf-8"))
-
-    write_json(DISCOVERY_FILE, discovery)
-    return discovery
-
-
-def resolve_schema(discovery: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
-    if "$ref" in schema:
-        return discovery.get("schemas", {}).get(schema["$ref"], schema)
-    return schema
+            payload = response.json()
+        except ValueError:
+            payload = {"raw_text": response.text[:2000]}
+        if not response.ok:
+            return {"available": False, "value": None, "error": payload.get("error", payload),
+                    "http_status": response.status_code, "latency_ms": latency}
+        return {"available": True, "value": payload, "error": None,
+                "http_status": response.status_code, "latency_ms": latency}
+    except Exception as exc:
+        return {"available": False, "value": None, "error": str(exc),
+                "http_status": None, "latency_ms": round((time.perf_counter() - started) * 1000, 2)}
+    finally:
+        time.sleep(REQUEST_DELAY)
 
 
-def null_structure(discovery: dict[str, Any], schema: dict[str, Any]) -> Any:
-    schema = resolve_schema(discovery, schema)
-    schema_type = schema.get("type")
-
-    if schema_type == "object":
-        return {
-            name: null_structure(discovery, child)
-            for name, child in schema.get("properties", {}).items()
-        }
-
-    if schema_type == "array":
-        return []
-
-    return None
-
-
-def merge_schema(
-    discovery: dict[str, Any],
-    schema: dict[str, Any],
-    actual: Any,
-) -> Any:
-    schema = resolve_schema(discovery, schema)
-
-    if actual is None:
-        return null_structure(discovery, schema)
-
-    schema_type = schema.get("type")
-
-    if schema_type == "object" and isinstance(actual, dict):
-        properties = schema.get("properties", {})
-        result: dict[str, Any] = {}
-
-        for name, child in properties.items():
-            if name in actual:
-                result[name] = merge_schema(discovery, child, actual[name])
-            else:
-                result[name] = null_structure(discovery, child)
-
-        # Preserve dynamic-map keys such as thumbnail sizes/localization maps.
-        for name, value in actual.items():
-            if name not in result:
-                result[name] = value
-
-        return result
-
-    if schema_type == "array" and isinstance(actual, list):
-        child = schema.get("items", {})
-        return [merge_schema(discovery, child, item) for item in actual]
-
-    return actual
-
-
-def normalize(
-    discovery: dict[str, Any],
-    schema_name: str,
-    resource: dict[str, Any] | None,
-    error: str | None = None,
-) -> dict[str, Any]:
-    schema = discovery.get("schemas", {}).get(schema_name, {})
-
-    value = (
-        merge_schema(discovery, schema, resource)
-        if resource is not None
-        else null_structure(discovery, schema)
-    )
-
-    if not isinstance(value, dict):
-        value = {"value": value}
-
-    value["_availability"] = {
-        "available": resource is not None and error is None,
-        "error": error,
-    }
-    return value
-
-
-# ============================================================
-# CHANNELS
-# ============================================================
-
-
-def get_channel(channel_id: str, discovery: dict[str, Any]) -> dict[str, Any]:
-    public = safe_get(
-        "channels",
-        {"part": ",".join(CHANNEL_PUBLIC_PARTS), "id": channel_id},
-    )
-
-    public_items = (public["value"] or {}).get("items", []) if public["available"] else []
-    resource = public_items[0] if public_items else None
-
-    result: dict[str, Any] = {
-        "channel_id": channel_id,
-        "resource": normalize(
-            discovery,
-            "Channel",
-            resource,
-            None if resource else public["error"] or "Channel not found.",
-        ),
-        "restricted_parts": {},
-    }
-
-    for part in CHANNEL_RESTRICTED_PARTS:
-        response = safe_get(
-            "channels",
-            {"part": part, "id": channel_id},
-        )
-        items = (response["value"] or {}).get("items", []) if response["available"] else []
-        restricted = items[0] if items else None
-        result["restricted_parts"][part] = {
-            "available": restricted is not None,
-            "value": restricted,
-            "error": None
-            if restricted is not None
-            else (response["error"] or "No resource returned."),
-        }
-        if restricted:
-            result["resource"] = merge_schema(
-                discovery,
-                discovery.get("schemas", {}).get("Channel", {}),
-                {**(result.get("resource") or {}), **restricted},
-            )
-
-    return result
-
-
-# ============================================================
-# PLAYLIST ITEMS / VIDEOS / PLAYLISTS
-# ============================================================
-
-
-def get_playlist_items(playlist_id: str, max_items: int) -> dict[str, Any]:
+def list_all_pages(resource: str, params: dict[str, Any], max_items: int) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
-    page_token: str | None = None
-
-    try:
-        while len(items) < max_items:
-            response = youtube_get(
-                "playlistItems",
-                {
-                    "part": ",".join(PLAYLIST_ITEM_PARTS),
-                    "playlistId": playlist_id,
-                    "maxResults": min(50, max_items - len(items)),
-                    "pageToken": page_token,
-                },
-            )
-            page_items = response.get("items", [])
-            items.extend(page_items)
-            page_token = response.get("nextPageToken")
-            if not page_token or not page_items:
-                break
-
-        return {"available": True, "items": items[:max_items], "error": None}
-    except Exception as error:
-        return {"available": False, "items": items, "error": str(error)}
-
-
-def get_playlists(channel_id: str, max_items: int) -> dict[str, Any]:
-    try:
-        response = youtube_get(
-            "playlists",
-            {
-                "part": ",".join(PLAYLIST_PARTS),
-                "channelId": channel_id,
-                "maxResults": min(50, max_items),
-            },
-        )
-        return {
-            "available": True,
-            "items": response.get("items", [])[:max_items],
-            "error": None,
-        }
-    except Exception as error:
-        return {"available": False, "items": [], "error": str(error)}
+    page_token = None
+    pages = 0
+    errors: list[Any] = []
+    truncated = False
+    while len(items) < max_items:
+        request_params = dict(params)
+        request_params["maxResults"] = min(50, max_items - len(items))
+        if page_token:
+            request_params["pageToken"] = page_token
+        result = api_get(resource, request_params)
+        if not result["available"]:
+            errors.append(result)
+            break
+        payload = result["value"]
+        pages += 1
+        items.extend(payload.get("items", []))
+        page_token = payload.get("nextPageToken")
+        if not page_token:
+            break
+    if page_token and len(items) >= max_items:
+        truncated = True
+    return {"available": not errors, "items": items[:max_items], "pages": pages,
+            "truncated": truncated, "next_page_token": page_token,
+            "errors": errors, "error": errors[0] if errors else None}
 
 
-def get_videos(video_ids: list[str], discovery: dict[str, Any]) -> list[dict[str, Any]]:
-    results: dict[str, dict[str, Any]] = {}
-
-    for batch in chunked(video_ids, 50):
-        if not batch:
+def search_candidates() -> list[dict[str, Any]]:
+    candidates: dict[str, dict[str, Any]] = {}
+    queries = [(cat, language, query) for cat, langs in CATEGORY_QUERIES.items()
+               for language, query_list in langs.items() for query in query_list]
+    RNG.shuffle(queries)
+    print(f"Searching {len(queries)} category/language query variants...")
+    for index, (category, language, query) in enumerate(queries, 1):
+        print(f"[{index}/{len(queries)}] {category} | {language} | {query}")
+        result = api_get("search", {"part": "snippet", "type": "channel", "q": query,
+                                     "maxResults": SEARCH_RESULTS_PER_QUERY, "safeSearch": "none"})
+        if not result["available"]:
+            print(f"  Search error: {result['error']}")
             continue
-
-        public = safe_get(
-            "videos",
-            {"part": ",".join(VIDEO_PUBLIC_PARTS), "id": ",".join(batch)},
-        )
-        public_items = (public["value"] or {}).get("items", []) if public["available"] else []
-        by_id = {item.get("id"): item for item in public_items if item.get("id")}
-
-        for video_id in batch:
-            resource = by_id.get(video_id)
-            results[video_id] = {
-                "resource": normalize(
-                    discovery,
-                    "Video",
-                    resource,
-                    None if resource else public["error"] or "Video not returned.",
-                ),
-                "restricted_parts": {},
-            }
-
-        # Owner-only parts are requested one part at a time so a forbidden
-        # part does not prevent the public fields from being collected.
-        for part in VIDEO_RESTRICTED_PARTS:
-            response = safe_get(
-                "videos",
-                {"part": part, "id": ",".join(batch)},
-            )
-            restricted_items = (
-                (response["value"] or {}).get("items", []) if response["available"] else []
-            )
-            restricted_by_id = {item.get("id"): item for item in restricted_items if item.get("id")}
-
-            for video_id in batch:
-                restricted = restricted_by_id.get(video_id)
-                results[video_id]["restricted_parts"][part] = {
-                    "available": restricted is not None,
-                    "value": restricted,
-                    "error": None
-                    if restricted is not None
-                    else (response["error"] or "No resource returned."),
+        for item in result["value"].get("items", []):
+            channel_id = (item.get("id") or {}).get("channelId")
+            if not channel_id:
+                continue
+            if channel_id not in candidates:
+                snip = item.get("snippet", {})
+                candidates[channel_id] = {
+                    "channel_id": channel_id,
+                    "discovery_category": category,
+                    "discovery_language": language,
+                    "discovery_query": query,
+                    "search_snippet": snip,
+                    "discovery_queries": [{"category": category, "language": language, "query": query}],
                 }
-
-    return list(results.values())
-
-
-# ============================================================
-# OTHER CREATOR-RELATED RESOURCES
-# ============================================================
-
-
-def get_comment_threads(video_id: str, max_items: int, discovery: dict[str, Any]) -> dict[str, Any]:
-    try:
-        response = youtube_get(
-            "commentThreads",
-            {
-                "part": ",".join(COMMENT_THREAD_PARTS),
-                "videoId": video_id,
-                "maxResults": min(100, max_items),
-                "textFormat": "plainText",
-            },
-        )
-        return {
-            "available": True,
-            "items": [
-                normalize(discovery, "CommentThread", x)
-                for x in response.get("items", [])[:max_items]
-            ],
-            "error": None,
-        }
-    except Exception as error:
-        return {"available": False, "items": [], "error": str(error)}
+            else:
+                candidates[channel_id]["discovery_queries"].append(
+                    {"category": category, "language": language, "query": query})
+        print(f"  Unique candidates so far: {len(candidates)}")
+    pool = list(candidates.values())
+    RNG.shuffle(pool)  # Randomize order; no popularity/subscriber/engagement filters.
+    return pool
 
 
-def get_activities(channel_id: str, max_items: int, discovery: dict[str, Any]) -> dict[str, Any]:
-    try:
-        response = youtube_get(
-            "activities",
-            {
-                "part": ",".join(ACTIVITY_PARTS),
-                "channelId": channel_id,
-                "maxResults": min(50, max_items),
-            },
-        )
-        return {
-            "available": True,
-            "items": [
-                normalize(discovery, "Activity", x) for x in response.get("items", [])[:max_items]
-            ],
-            "error": None,
-        }
-    except Exception as error:
-        return {"available": False, "items": [], "error": str(error)}
+
+def select_candidates_balanced(candidates: list[dict[str, Any]], target: int) -> list[dict[str, Any]]:
+    """Randomly select creators with approximate category/language balance, no popularity filters."""
+    by_category: dict[str, list[tuple[dict[str, Any], dict[str, str]]]] = {c: [] for c in CATEGORY_QUERIES}
+    for candidate in candidates:
+        for evidence in candidate.get("discovery_queries", []):
+            cat = evidence.get("category")
+            if cat in by_category:
+                by_category[cat].append((candidate, evidence))
+    for pool in by_category.values():
+        RNG.shuffle(pool)
+
+    categories = list(CATEGORY_QUERIES)
+    # Distribute the remainder across the first categories; difference is at most one.
+    base, remainder = divmod(target, len(categories))
+    quotas = {cat: base + (1 if i < remainder else 0) for i, cat in enumerate(categories)}
+    selected: list[dict[str, Any]] = []
+    selected_ids: set[str] = set()
+    counts = {cat: 0 for cat in categories}
+
+    # First, fill category quotas using randomly shuffled candidates discovered by that category.
+    for cat in categories:
+        for candidate, evidence in by_category[cat]:
+            cid = candidate["channel_id"]
+            if counts[cat] >= quotas[cat]:
+                break
+            if cid in selected_ids:
+                continue
+            item = dict(candidate)
+            item["discovery_category"] = cat
+            item["discovery_language"] = evidence.get("language", candidate.get("discovery_language", "Unknown"))
+            item["discovery_query"] = evidence.get("query", candidate.get("discovery_query"))
+            selected.append(item)
+            selected_ids.add(cid)
+            counts[cat] += 1
+
+    # If duplicates/overlap left any category short, fill remaining slots randomly from the rest.
+    if len(selected) < min(target, len(candidates)):
+        leftovers = [c for c in candidates if c["channel_id"] not in selected_ids]
+        RNG.shuffle(leftovers)
+        for candidate in leftovers:
+            if len(selected) >= target:
+                break
+            item = dict(candidate)
+            cat = min(categories, key=lambda name: counts[name] / max(quotas[name], 1))
+            matching = next((q for q in item.get("discovery_queries", []) if q.get("category") == cat), None)
+            if matching:
+                item["discovery_language"] = matching.get("language", item.get("discovery_language", "Unknown"))
+                item["discovery_query"] = matching.get("query", item.get("discovery_query"))
+            item["discovery_category"] = cat
+            selected.append(item)
+            selected_ids.add(item["channel_id"])
+            counts[cat] += 1
+    RNG.shuffle(selected)
+    print("\nApproximate category allocation:")
+    for cat in categories:
+        print(f"  {cat}: {counts[cat]}")
+    print(f"Language discovery evidence: {sum(1 for x in selected if x.get('discovery_language') == 'English')} English, "
+          f"{sum(1 for x in selected if x.get('discovery_language') == 'Hindi')} Hindi")
+    return selected[:target]
 
 
-def get_channel_sections(
-    channel_id: str, max_items: int, discovery: dict[str, Any]
-) -> dict[str, Any]:
-    try:
-        response = youtube_get(
-            "channelSections",
-            {
-                "part": ",".join(CHANNEL_SECTION_PARTS),
-                "channelId": channel_id,
-                "maxResults": min(50, max_items),
-            },
-        )
-        return {
-            "available": True,
-            "items": [
-                normalize(discovery, "ChannelSection", x)
-                for x in response.get("items", [])[:max_items]
-            ],
-            "error": None,
-        }
-    except Exception as error:
-        return {"available": False, "items": [], "error": str(error)}
+def fetch_channel(channel_id: str) -> dict[str, Any] | None:
+    result = api_get("channels", {"part": CHANNEL_PARTS, "id": channel_id})
+    if not result["available"]:
+        return {"available": False, "error": result["error"], "latency_ms": result["latency_ms"]}
+    items = result["value"].get("items", [])
+    if not items:
+        return None
+    channel = items[0]
+    channel["_brandbridge_restricted_fields"] = {
+        "available": False,
+        "error": "Not requested: auditDetails/contentOwnerDetails require authorization/owner access.",
+        "fields": ["auditDetails", "contentOwnerDetails"],
+    }
+    return {"available": True, "value": channel, "latency_ms": result["latency_ms"], "error": None}
 
 
-def get_reference_resources() -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    region = get_env("YOUTUBE_REGION_CODE", "IN") or "IN"
+def fetch_playlist_items(playlist_id: str, max_items: int) -> dict[str, Any]:
+    if max_items <= 0:
+        return {"available": True, "items": [], "pages": 0, "truncated": False, "errors": [], "error": None}
+    return list_all_pages("playlistItems", {"part": PLAYLIST_ITEM_PARTS, "playlistId": playlist_id}, max_items)
 
-    calls = {
-        "video_categories": (
-            "videoCategories",
-            {"part": "snippet", "regionCode": region, "maxResults": 50},
-        ),
-        "guide_categories": (
-            "guideCategories",
-            {"part": "snippet", "regionCode": region, "maxResults": 50},
-        ),
-        "i18n_languages": ("i18nLanguages", {"part": "snippet"}),
-        "i18n_regions": ("i18nRegions", {"part": "snippet"}),
-        "video_abuse_report_reasons": ("videoAbuseReportReasons", {"part": "snippet"}),
+
+def fetch_videos(video_ids: list[str]) -> dict[str, Any]:
+    videos: list[dict[str, Any]] = []
+    errors: list[Any] = []
+    batches = 0
+    unique_ids = list(dict.fromkeys(v for v in video_ids if v))
+    for start in range(0, len(unique_ids), 50):
+        batch = unique_ids[start:start + 50]
+        result = api_get("videos", {"part": VIDEO_PARTS, "id": ",".join(batch)})
+        batches += 1
+        if result["available"]:
+            videos.extend(result["value"].get("items", []))
+        else:
+            errors.append(result)
+    return {"available": not errors, "items": videos, "batches": batches,
+            "restricted_parts": {"available": False, "fields": ["fileDetails", "processingDetails", "suggestions"],
+                                 "reason": "These restricted video parts require owner authorization and are not collected by the public collector."},
+            "errors": errors}
+
+
+def fetch_comments(video_id: str, max_threads: int) -> dict[str, Any]:
+    if max_threads <= 0:
+        return {"enabled": False, "available": None, "items": [], "error": None}
+    result = list_all_pages("commentThreads", {"part": COMMENT_THREAD_PARTS, "videoId": video_id,
+                                               "textFormat": "plainText"}, max_threads)
+    return {"enabled": True, "available": result["available"], "items": result["items"],
+            "error": result["error"], "pages": result["pages"], "truncated": result["truncated"]}
+
+
+def fetch_playlists(channel_id: str) -> dict[str, Any]:
+    if MAX_PLAYLISTS <= 0:
+        return {"available": True, "items": [], "error": None, "latency_ms": 0}
+    result = list_all_pages("playlists", {"part": PLAYLIST_PARTS, "channelId": channel_id}, MAX_PLAYLISTS)
+    return {"available": result["available"], "items": result["items"], "error": result["error"],
+            "latency_ms": None, "pages": result["pages"], "truncated": result["truncated"]}
+
+
+def derive_video(video: dict[str, Any]) -> dict[str, Any]:
+    snippet = video.get("snippet") or {}
+    content = video.get("contentDetails") or {}
+    stats = video.get("statistics") or {}
+    views, likes, comments = safe_int(stats.get("viewCount")), safe_int(stats.get("likeCount")), safe_int(stats.get("commentCount"))
+    duration = parse_duration_seconds(content.get("duration"))
+    tags = snippet.get("tags") or []
+    hashtags = extract_hashtags((snippet.get("title") or "") + " " + (snippet.get("description") or ""))
+    topics = (video.get("topicDetails") or {}).get("topicCategories", [])
+    return {
+        "id": video.get("id"), "title": snippet.get("title"), "description": snippet.get("description"),
+        "published_at": snippet.get("publishedAt"), "channel_id": snippet.get("channelId"),
+        "channel_title": snippet.get("channelTitle"), "category_id": snippet.get("categoryId"),
+        "tags": tags, "hashtags": hashtags, "topic_categories": [map_topic_url(x) for x in topics],
+        "default_language": snippet.get("defaultLanguage"), "default_audio_language": snippet.get("defaultAudioLanguage"),
+        "duration_iso8601": content.get("duration"), "duration_seconds": duration,
+        "definition": content.get("definition"), "caption_available": content.get("caption"),
+        "has_paid_product_placement": (video.get("paidProductPlacementDetails") or {}).get("hasPaidProductPlacement"),
+        "licensed_content": content.get("licensedContent"), "projection": content.get("projection"),
+        "statistics": stats, "status": video.get("status", {}),
+        "recording_details": video.get("recordingDetails", {}),
+        "live_streaming_details": video.get("liveStreamingDetails", {}),
+        "localizations": video.get("localizations", {}), "player": video.get("player", {}),
+        "raw": video,
+        "derived": {
+            "short_form_heuristic": 0 < duration <= 180,
+            "long_form_heuristic": duration > 180,
+            "engagement_rate_by_views": safe_ratio(likes + comments, views),
+            "views_to_likes_ratio": safe_ratio(views, likes),
+            "views_to_comments_ratio": safe_ratio(views, comments),
+        },
     }
 
-    for name, (resource, params) in calls.items():
-        response = safe_get(resource, params)
-        result[name] = {
-            "available": response["available"],
-            "items": (response["value"] or {}).get("items", []) if response["available"] else [],
-            "error": response["error"],
-        }
 
-    return result
-
-
-# ============================================================
-# CHANNEL ID SOURCE
-# ============================================================
-
-
-def read_csv_channel_ids() -> list[str]:
-    if not CREATOR_CSV.exists():
-        return []
-
-    ids: list[str] = []
-    with CREATOR_CSV.open("r", encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            channel_id = row.get("channel_id") or row.get("channelId")
-            if channel_id and channel_id not in ids:
-                ids.append(channel_id.strip())
-    return ids
-
-
-def discover_channels() -> tuple[list[str], dict[str, Any]]:
-    configured = get_env("YOUTUBE_CHANNEL_ID")
-    max_creators = get_int_env("YOUTUBE_MAX_CREATORS", 100)
-
-    if configured:
-        ids = [x.strip() for x in configured.split(",") if x.strip()]
-        return ids[:max_creators], {"used": False, "queries": [], "pages": []}
-
-    csv_ids = read_csv_channel_ids()
-    if csv_ids:
-        return csv_ids[:max_creators], {
-            "used": False,
-            "queries": [],
-            "pages": [],
-            "source": str(CREATOR_CSV),
-        }
-
-    queries_raw = get_env("YOUTUBE_SEARCH_QUERIES")
-    if queries_raw:
-        queries = [x.strip() for x in queries_raw.split(",") if x.strip()]
-    else:
-        queries = [
-            "fitness India",
-            "nutrition India",
-            "gym India",
-            "beauty India",
-            "skincare India",
-            "makeup India",
-            "technology India",
-            "smartphone India",
-            "gaming India",
-            "food India",
-            "cooking India",
-            "travel India",
-            "fashion India",
-            "finance India",
-            "education India",
-        ]
-
-    region = get_env("YOUTUBE_REGION_CODE", "IN") or "IN"
-    language = get_env("YOUTUBE_LANGUAGE_CODE", "en") or "en"
-    pages_per_query = get_int_env("YOUTUBE_SEARCH_PAGES_PER_QUERY", 1)
-
-    ids: list[str] = []
-    pages: list[dict[str, Any]] = []
-
-    for query in queries:
-        token: str | None = None
-        for page_number in range(pages_per_query):
-            response = youtube_get(
-                "search",
-                {
-                    "part": "snippet",
-                    "q": query,
-                    "type": "channel",
-                    "maxResults": 50,
-                    "regionCode": region,
-                    "relevanceLanguage": language,
-                    "pageToken": token,
-                },
-            )
-            pages.append({"query": query, "page": page_number + 1, "response": response})
-            for item in response.get("items", []):
-                channel_id = item.get("id", {}).get("channelId")
-                if channel_id and channel_id not in ids:
-                    ids.append(channel_id)
-                    if len(ids) >= max_creators:
-                        break
-            if len(ids) >= max_creators:
-                break
-            token = response.get("nextPageToken")
-            if not token:
-                break
-        if len(ids) >= max_creators:
-            break
-
-    return ids, {"used": True, "queries": queries, "pages": pages}
+def derive_creator_metrics(channel: dict[str, Any], videos: list[dict[str, Any]]) -> dict[str, Any]:
+    stats = channel.get("statistics") or {}
+    views = [safe_int(v.get("statistics", {}).get("viewCount")) for v in videos]
+    likes = [safe_int(v.get("statistics", {}).get("likeCount")) for v in videos]
+    comments = [safe_int(v.get("statistics", {}).get("commentCount")) for v in videos]
+    durations = [parse_duration_seconds((v.get("contentDetails") or {}).get("duration")) for v in videos]
+    now = datetime.now(UTC)
+    last_30 = last_90 = 0
+    hashtag_counter: Counter[str] = Counter()
+    tag_counter: Counter[str] = Counter()
+    topic_counter: Counter[str] = Counter()
+    normalized = [derive_video(v) for v in videos]
+    for raw, norm in zip(videos, normalized):
+        published = raw.get("snippet", {}).get("publishedAt")
+        try:
+            dt = datetime.fromisoformat(published.replace("Z", "+00:00")) if published else None
+        except ValueError:
+            dt = None
+        if dt:
+            age = (now - dt.astimezone(UTC)).total_seconds() / 86400
+            last_30 += age <= 30
+            last_90 += age <= 90
+        hashtag_counter.update(norm["hashtags"])
+        tag_counter.update(t.lower() for t in norm["tags"] if isinstance(t, str))
+        topic_counter.update((raw.get("topicDetails") or {}).get("topicCategories", []))
+    short_count = sum(x["derived"]["short_form_heuristic"] for x in normalized)
+    long_count = sum(x["derived"]["long_form_heuristic"] for x in normalized)
+    avg_views, avg_likes, avg_comments = mean(views), mean(likes), mean(comments)
+    return {
+        "subscriber_count": safe_int(stats.get("subscriberCount")), "video_count_collected": len(videos),
+        "average_views": avg_views, "median_views": median(views), "average_likes": avg_likes,
+        "median_likes": median(likes), "average_comments": avg_comments, "median_comments": median(comments),
+        "average_duration_seconds": mean(durations), "median_duration_seconds": median(durations),
+        "engagement_rate_by_views": safe_ratio(avg_likes + avg_comments, avg_views),
+        "views_to_subscriber_ratio": safe_ratio(avg_views, safe_int(stats.get("subscriberCount"))),
+        "videos_last_30_days": last_30, "videos_last_90_days": last_90,
+        "upload_frequency_per_30_days": last_30, "upload_frequency_per_90_days": last_90,
+        "short_form_heuristic_ratio": safe_ratio(short_count, len(videos)),
+        "long_form_heuristic_ratio": safe_ratio(long_count, len(videos)),
+        "top_hashtags": [{"hashtag": x, "count": n} for x, n in hashtag_counter.most_common(20)],
+        "top_tags": [{"tag": x, "count": n} for x, n in tag_counter.most_common(20)],
+        "top_topic_categories": [{"topic": x, "count": n} for x, n in topic_counter.most_common(20)],
+    }
 
 
-# ============================================================
-# ONE CREATOR
-# ============================================================
-
-
-def collect_creator(channel_id: str, discovery: dict[str, Any]) -> dict[str, Any]:
-    max_videos = get_int_env("YOUTUBE_MAX_VIDEOS", 20)
-    max_playlists = get_int_env("YOUTUBE_MAX_PLAYLISTS", 20)
-    max_comments = get_int_env("YOUTUBE_MAX_COMMENT_THREADS", 20)
-    max_activities = get_int_env("YOUTUBE_MAX_ACTIVITIES", 20)
-    max_sections = get_int_env("YOUTUBE_MAX_CHANNEL_SECTIONS", 20)
-
-    print(f"\nCollecting channel: {channel_id}")
-
-    channel = get_channel(channel_id, discovery)
-    channel_resource = channel["resource"]
-
-    if not channel_resource.get("id"):
-        return {
-            "channel_id": channel_id,
-            "channel": channel,
-            "uploads_playlist_id": None,
-            "playlist_items": {"available": False, "items": [], "error": "Channel unavailable."},
-            "videos": [],
-            "playlists": {"available": False, "items": [], "error": "Channel unavailable."},
-            "comments": {},
-            "activities": {"available": False, "items": [], "error": "Channel unavailable."},
-            "channel_sections": {"available": False, "items": [], "error": "Channel unavailable."},
-        }
-
-    content = channel_resource.get("contentDetails", {})
-    related = content.get("relatedPlaylists", {}) if isinstance(content, dict) else {}
-    uploads_id = related.get("uploads")
-
-    print("  Channel: OK")
-
-    playlist_items = (
-        get_playlist_items(uploads_id, max_videos)
-        if uploads_id
-        else {"available": False, "items": [], "error": "Uploads playlist ID unavailable."}
-    )
-    print(f"  Upload playlist items: {len(playlist_items['items'])}")
-
-    video_ids = [item.get("contentDetails", {}).get("videoId") for item in playlist_items["items"]]
-    video_ids = [x for x in video_ids if x]
-
-    videos = get_videos(video_ids, discovery)
-    print(f"  Videos: {len(videos)}")
-
-    playlists = get_playlists(channel_id, max_playlists)
-    print(f"  Playlists: {len(playlists['items'])}")
+def collect_creator(candidate: dict[str, Any], index: int) -> dict[str, Any] | None:
+    channel_id = candidate["channel_id"]
+    channel_result = fetch_channel(channel_id)
+    if not channel_result or not channel_result.get("available"):
+        print(f"  Skipping {channel_id}: channel fetch failed/not found")
+        return None
+    channel = channel_result["value"]
+    content = channel.get("contentDetails") or {}
+    uploads_playlist_id = (content.get("relatedPlaylists") or {}).get("uploads")
+    max_videos = MAX_VIDEOS
+    started = time.perf_counter()
+    playlist_items = fetch_playlist_items(uploads_playlist_id, max_videos) if uploads_playlist_id else {
+        "available": False, "items": [], "pages": 0, "truncated": False, "error": "Uploads playlist ID unavailable.", "errors": []}
+    playlist_items["latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    video_ids = [x.get("contentDetails", {}).get("videoId") for x in playlist_items.get("items", []) if x.get("contentDetails", {}).get("videoId")]
+    started = time.perf_counter()
+    video_collection = fetch_videos(video_ids)
+    video_collection["latency_ms"] = round((time.perf_counter() - started) * 1000, 2)
+    raw_videos = video_collection.get("items", [])
+    normalized_videos = [derive_video(v) for v in raw_videos]
 
     comments: dict[str, Any] = {}
-    for video_id in video_ids:
-        comments[video_id] = get_comment_threads(video_id, max_comments, discovery)
+    if MAX_COMMENT_THREADS > 0:
+        for vid in video_ids:
+            comments[vid] = fetch_comments(vid, MAX_COMMENT_THREADS)
 
-    activities = get_activities(channel_id, max_activities, discovery)
-    sections = get_channel_sections(channel_id, max_sections, discovery)
+    playlists = fetch_playlists(channel_id)
+    channel_snippet = channel.get("snippet") or {}
+    topic_urls = (channel.get("topicDetails") or {}).get("topicCategories", [])
+    category = candidate["discovery_category"]
+    language = candidate["discovery_language"]
+    derived = derive_creator_metrics(channel, raw_videos)
+    timestamp = utc_now()
 
+    # Public API only: no OAuth, no Analytics, no transcript downloads.
+    # Caption availability is recorded, but transcript text is not generally downloadable
+    # through the public Data API without suitable authorization.
     return {
-        "channel_id": channel_id,
-        "channel": channel,
-        "uploads_playlist_id": uploads_id,
-        "playlist_items": {
-            "available": playlist_items["available"],
-            "items": [normalize(discovery, "PlaylistItem", x) for x in playlist_items["items"]],
-            "error": playlist_items["error"],
-        },
-        "videos": videos,
-        "playlists": {
-            "available": playlists["available"],
-            "items": [normalize(discovery, "Playlist", x) for x in playlists["items"]],
-            "error": playlists["error"],
-        },
-        "comments": comments,
-        "activities": activities,
-        "channel_sections": sections,
-    }
-
-
-# ============================================================
-# MAIN
-# ============================================================
-
-
-def main() -> None:
-    print("=" * 80)
-    print("BRANDBRIDGE AI")
-    print("YOUTUBE DATA API v3")
-    print("ALL-FIELD EXPLORER")
-    print("=" * 80)
-
-    print(f"Project root: {PROJECT_ROOT}")
-    print(f"Root .env exists: {(PROJECT_ROOT / '.env').exists()}")
-    print(f"YOUTUBE_API_KEY loaded: {bool(get_api_key())}")
-
-    discovery = get_discovery()
-    write_json(DISCOVERY_FILE, discovery)
-    print(f"Discovery: {DISCOVERY_FILE}")
-
-    channel_ids, search_metadata = discover_channels()
-    print(f"Channels to collect: {len(channel_ids)}")
-
-    reference_resources = get_reference_resources()
-
-    creators: list[dict[str, Any]] = []
-    for index, channel_id in enumerate(channel_ids, start=1):
-        print(f"\n[{index}/{len(channel_ids)}]")
-        creators.append(collect_creator(channel_id, discovery))
-
-    dataset = {
         "metadata": {
-            "project": "BrandBridge AI",
-            "source": "YouTube Data API v3",
-            "collector": "youtube_data_api_all_fields.py",
-            "api_base_url": YOUTUBE_API_BASE_URL,
-            "discovery_url": DISCOVERY_URL,
-            "notes": [
-                "API key is loaded directly from .env or process environment.",
-                (
-                    "Documented fields missing from a response are represented"
-                    "null/empty arrays using Discovery schema."
-                ),
-                (
-                    "Restricted owner-only fields are attempted independently"
-                    "retain an error when inaccessible."
-                ),
-                (
-                    "Audience demographics are not public YouTube Data API fields; "
-                    "use YouTube Analytics OAuth for those."
-                ),
-                "Channel country is channel metadata and does not represent audience geography.",
-                (
-                    "This explorer focuses on creator-related read/list resources; "
-                    "it does not execute mutating endpoints."
-                ),
-            ],
+            "provider": "youtube", "channel_id": channel_id,
+            "handle": channel_snippet.get("customUrl"), "source": "BrandBridge AI public YouTube Data API v3 collector",
+            "schema_version": "2.1-public", "collected_at": timestamp,
+            "creator_index": index, "target_creators": TARGET_CREATORS,
+            "brandbridge_category": category, "discovery_language": language,
+            "discovery_query": candidate.get("discovery_query"),
+            "discovery_queries": candidate.get("discovery_queries", []),
         },
-        "collection_config": {
-            "max_creators": get_int_env("YOUTUBE_MAX_CREATORS", 100),
-            "max_videos": get_int_env("YOUTUBE_MAX_VIDEOS", 20),
-            "max_playlists": get_int_env("YOUTUBE_MAX_PLAYLISTS", 20),
-            "max_comment_threads": get_int_env("YOUTUBE_MAX_COMMENT_THREADS", 20),
-            "max_activities": get_int_env("YOUTUBE_MAX_ACTIVITIES", 20),
-            "max_channel_sections": get_int_env("YOUTUBE_MAX_CHANNEL_SECTIONS", 20),
-            "region_code": get_env("YOUTUBE_REGION_CODE", "IN"),
-            "language_code": get_env("YOUTUBE_LANGUAGE_CODE", "en"),
+        "authorization": {"login_type": "api_key_public_data_only", "oauth_used": False,
+                          "analytics_enabled": False, "transcripts_enabled": False},
+        "discovery": candidate,
+        "authorized_channel": {"channel_id": channel_id, "title": channel_snippet.get("title"),
+                                "description": channel_snippet.get("description"),
+                                "custom_url": channel_snippet.get("customUrl"),
+                                "published_at": channel_snippet.get("publishedAt"),
+                                "country": channel_snippet.get("country"),
+                                "default_language": channel_snippet.get("defaultLanguage"),
+                                "localized": channel_snippet.get("localized"),
+                                "statistics": channel.get("statistics", {}),
+                                "content_details": channel.get("contentDetails", {}),
+                                "status": channel.get("status", {}),
+                                "branding": channel.get("brandingSettings", {}),
+                                "topic_details": channel.get("topicDetails", {}),
+                                "topic_categories": [map_topic_url(x) for x in topic_urls],
+                                "localizations": channel.get("localizations", {})},
+        "youtube_data_api_v3": {
+            "status": "success", "channel": channel,
+            "uploads_playlist_id": uploads_playlist_id,
+            "playlist_items": playlist_items,
+            "videos": raw_videos,
+            "video_collection": video_collection,
+            "comments": comments,
+            "playlists": playlists,
+            "collection_config": {"max_videos": MAX_VIDEOS,
+                                   "max_comment_threads_per_video": MAX_COMMENT_THREADS,
+                                   "max_playlists": MAX_PLAYLISTS},
+            "collection_timestamp": timestamp,
+            "channel_latency_ms": channel_result.get("latency_ms"),
+            "playlist_items_latency_ms": playlist_items.get("latency_ms"),
+            "videos_latency_ms": video_collection.get("latency_ms"),
         },
-        "search": search_metadata,
-        "reference_resources": reference_resources,
-        "creators": creators,
+        "youtube_analytics_api": {"status": "not_requested", "reason": "YouTube Analytics API requires OAuth authorization by the channel owner."},
+        "youtube_transcripts": {"status": "not_requested", "reason": "Transcript text is not available through the public Data API v3 collector.", "videos": []},
+        "normalized": {
+            "schema": {"name": "brandbridge.youtube.normalized", "version": "2.1-public"},
+            "provider": "youtube", "api_version": "v3",
+            "authentication": {"login_type": "api_key_public_data_only", "analytics_enabled": False},
+            "channel": {"id": channel_id, "title": channel_snippet.get("title"),
+                        "description": channel_snippet.get("description"), "custom_url": channel_snippet.get("customUrl"),
+                        "published_at": channel_snippet.get("publishedAt"), "country": channel_snippet.get("country"),
+                        "default_language": channel_snippet.get("defaultLanguage"),
+                        "statistics": channel.get("statistics", {}), "content_details": channel.get("contentDetails", {}),
+                        "status": channel.get("status", {}), "branding": channel.get("brandingSettings", {}),
+                        "topic_details": channel.get("topicDetails", {}), "topic_categories": [map_topic_url(x) for x in topic_urls],
+                        "localizations": channel.get("localizations", {})},
+            "videos": normalized_videos,
+            "channel_analytics": None, "daily_analytics": None, "country_analytics": None,
+            "demographics": None, "audience_summary": None,
+            "derived_creator_metrics": derived,
+            "provenance": {"channel_metadata": "PUBLIC_DATA_API_V3", "video_metadata": "PUBLIC_DATA_API_V3",
+                           "video_statistics": "PUBLIC_DATA_API_V3", "analytics": "NOT_AVAILABLE_WITHOUT_OAUTH",
+                           "derived_metrics": "AI_DERIVED", "hashtags": "AI_DERIVED"},
+            "diagnostics": {"restricted_channel_fields": channel.get("_brandbridge_restricted_fields"),
+                            "video_collection": video_collection, "collection_timestamp": timestamp},
+        },
     }
 
-    write_json(OUTPUT_FILE, dataset)
 
-    print("\n" + "=" * 80)
-    print("COLLECTION COMPLETE")
-    print("=" * 80)
-    print(f"Creators: {len(creators)}")
-    print(f"Output:   {OUTPUT_FILE}")
-    print(f"Schema:   {DISCOVERY_FILE}")
-    print("=" * 80)
+def main() -> int:
+    global API_KEY
+    if not API_KEY:
+        API_KEY = input("Enter YouTube Data API v3 API key (not OAuth token): ").strip()
+    if not API_KEY:
+        print("ERROR: YOUTUBE_API_KEY is required.")
+        return 2
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    print("\nBrandBridge AI — YouTube public all-fields collector")
+    print(f"Output directory: {OUTPUT_DIR}")
+    print(f"Target creators: {TARGET_CREATORS}; max videos/creator: {MAX_VIDEOS}; comments/video: {MAX_COMMENT_THREADS}")
+    print("OAuth: OFF | YouTube Analytics: OFF | Subscriber/popularity filters: NONE")
+
+    candidates = search_candidates()
+    if len(candidates) < TARGET_CREATORS:
+        print(f"WARNING: only {len(candidates)} unique candidates discovered. The script will collect all available candidates; broaden queries or rerun to approach {TARGET_CREATORS}.")
+    selected = select_candidates_balanced(candidates, TARGET_CREATORS)
+    saved = 0
+    failures: list[dict[str, str]] = []
+    for index, candidate in enumerate(selected, 1):
+        channel_id = candidate["channel_id"]
+        path = OUTPUT_DIR / f"{channel_id}.json"
+        if path.exists():
+            print(f"[{index}/{len(selected)}] Existing JSON; skipping {channel_id}")
+            saved += 1
+            continue
+        print(f"[{index}/{len(selected)}] Collecting {channel_id} | {candidate['discovery_category']} | {candidate['discovery_language']}")
+        try:
+            payload = collect_creator(candidate, index)
+            if payload is None:
+                failures.append({"channel_id": channel_id, "reason": "channel fetch failed or channel unavailable"})
+                continue
+            temp_path = path.with_suffix(".json.tmp")
+            temp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+            temp_path.replace(path)
+            saved += 1
+        except KeyboardInterrupt:
+            print("Interrupted. Saved files remain on disk; rerun to resume.")
+            break
+        except Exception as exc:
+            failures.append({"channel_id": channel_id, "reason": str(exc)})
+            print(f"  ERROR: {exc}")
+
+    manifest = {
+        "collector": "BrandBridge AI YouTube Data API v3 public collector",
+        "collected_at": utc_now(), "target_creators": TARGET_CREATORS,
+        "candidate_count": len(candidates), "selected_count": len(selected),
+        "saved_or_existing_count": saved, "failure_count": len(failures),
+        "categories": list(CATEGORY_QUERIES.keys()), "languages": ["English", "Hindi"],
+        "selection_policy": "randomized candidate order; no popularity/subscriber/view/engagement selection criteria",
+        "output_directory": str(OUTPUT_DIR), "failures": failures,
+        "limitations": ["Analytics API fields require OAuth and are not available for arbitrary creators.",
+                        "Restricted owner-only Data API parts and transcript text are not collected.",
+                        "YouTube search results are ranked; candidates are shuffled after discovery.",
+                        "API quota may prevent completing all creators in one run."],
+    }
+    (OUTPUT_DIR / "_collection_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("\nCollection run complete.")
+    print(f"Creator JSONs saved/existing: {saved}")
+    print(f"Failures: {len(failures)}")
+    print(f"Manifest: {OUTPUT_DIR / '_collection_manifest.json'}")
+    return 0 if not failures else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
