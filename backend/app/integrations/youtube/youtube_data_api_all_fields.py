@@ -22,13 +22,12 @@ import os
 import random
 import re
 import statistics
-import sys
 import time
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse, unquote
+from urllib.parse import unquote, urlparse
 
 import requests
 
@@ -403,7 +402,7 @@ def derive_creator_metrics(channel: dict[str, Any], videos: list[dict[str, Any]]
     tag_counter: Counter[str] = Counter()
     topic_counter: Counter[str] = Counter()
     normalized = [derive_video(v) for v in videos]
-    for raw, norm in zip(videos, normalized):
+    for raw, norm in zip(videos, normalized, strict=True):
         published = raw.get("snippet", {}).get("publishedAt")
         try:
             dt = datetime.fromisoformat(published.replace("Z", "+00:00")) if published else None

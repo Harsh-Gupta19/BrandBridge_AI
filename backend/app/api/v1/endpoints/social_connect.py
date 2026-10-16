@@ -6,8 +6,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated
-from uuid import UUID
 from urllib.parse import quote
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -19,24 +19,16 @@ from app.api.deps import DbSession
 from app.api.v1.endpoints.integrations import handle_connection_callback
 from app.integrations.social_oauth.bluesky import lookup_bluesky
 from app.integrations.social_oauth.config import STATE_TTL_SECONDS, YOUTUBE_RAW_DIR
-
 from app.integrations.social_oauth.instagram import (
-    get_profile,
     exchange_code_for_token,
     exchange_for_long_lived_token,
+    get_profile,
     instagram_authorization_url,
-    save_instagram_combined,
 )
-
+from app.integrations.social_oauth.social_jobs import create_job, get_job, retry_job, run_job
 from app.integrations.social_oauth.state import consume_state, is_pending_state
 from app.integrations.social_oauth.token_crypto import encrypt_token
-from app.integrations.social_oauth.social_jobs import create_job, get_job, retry_job, run_job
-
 from app.integrations.social_oauth.youtube import (
-    collect_youtube_analytics_for_videos,
-    collect_youtube_data,
-    collect_youtube_transcripts,
-    save_youtube_combined,
     verify_authorized_channel,
     youtube_authorization_url,
     youtube_credentials_from_callback,
@@ -45,7 +37,6 @@ from app.integrations.social_oauth.youtube import (
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import Platform
 from app.schemas.bluesky_import import BlueskyConnectRequest, BlueskyConnectResponse
-
 
 router = APIRouter()
 OptionalCreatorId = Annotated[UUID | None, Query()]

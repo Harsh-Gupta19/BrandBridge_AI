@@ -54,26 +54,24 @@ from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from uuid import UUID
 from typing import Any
+from uuid import UUID
 
 import requests
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
-from googleapiclient.http import MediaIoBaseDownload
 from googleapiclient.errors import HttpError
-
-from .token_crypto import encrypt_token
+from googleapiclient.http import MediaIoBaseDownload
 
 from .config import (
     YOUTUBE_API_KEY,
     YOUTUBE_CLIENT_SECRET_FILE,
     YOUTUBE_OAUTH_REDIRECT_URI,
     YOUTUBE_OAUTH_SCOPES,
-    YOUTUBE_RAW_DIR,
 )
 from .state import create_state
+from .token_crypto import encrypt_token
 
 # ---------------------------------------------------------------------------
 # Constants
