@@ -18,8 +18,8 @@ The flow, end to end:
    and creator_content_items.
 
 Brands use the same flow with ``profile_kind = BRAND``: the worker reads the account's profile
-only (no posts), and ``import_brand_connection`` saves it through the brand adapter
-(app/adapters/brand), writing social_accounts, one follower snapshot and a sync log.
+only (no posts), and ``import_brand_connection`` saves it through the platform adapter's
+``persist_brand_<platform>``, writing social_accounts, one follower snapshot and a sync log.
 
 The browser polls GET /integrations/connections/{id} for steps 2-3. Because every step
 reads and writes the row, the API, the callback host and the worker share no memory.
@@ -671,12 +671,16 @@ class SocialConnectionService:
         Returns (account id, profile read) — the profile is None when the connection was
         already saved. Idempotent like ``import_connection``; flushes, the caller commits.
         """
-        from app.adapters.brand.brand_account_adapter import (
-            BrandAccountConflictError,
-            BrandAccountProfile,
-            persist_brand_account,
-        )
+        from app.adapters.bluesky.social_data_adapter import persist_brand_bluesky
+        from app.adapters.common import BrandAccountConflictError, BrandAccountProfile
+        from app.adapters.instagram.social_data_adapter import persist_brand_instagram
+        from app.adapters.youtube.social_data_adapter import persist_brand_youtube
 
+        persist_brand = {
+            Platform.YOUTUBE: persist_brand_youtube,
+            Platform.INSTAGRAM: persist_brand_instagram,
+            Platform.BLUESKY: persist_brand_bluesky,
+        }
         connection = self._social.get_connection(connection_id)
         if connection is None or connection.user_id != user.id:
             raise ConnectionNotFoundError(str(connection_id))
@@ -693,7 +697,7 @@ class SocialConnectionService:
             )
         verified = connection.mode == ConnectionMode.OAUTH
         try:
-            account_id = persist_brand_account(
+            account_id = persist_brand[Platform(connection.platform)](
                 self._db,
                 brand_id=brand.id,
                 profile=profile,
@@ -836,28 +840,26 @@ Report = Callable[..., None]
 
 def _read_brand_profile(connection: SocialConnection, report: Report) -> None:
     """A brand's account: its public profile and followers only — no posts are read."""
-    from app.adapters.brand.brand_account_adapter import (
-        from_bluesky_profile,
-        from_instagram_profile,
-        from_youtube_channel,
-    )
+    from app.adapters.bluesky.social_data_adapter import brand_profile_from_bluesky
+    from app.adapters.instagram.social_data_adapter import brand_profile_from_instagram
+    from app.adapters.youtube.social_data_adapter import brand_profile_from_youtube
 
     platform = Platform(connection.platform)
     report(ConnectionStage.READING_PROFILE, 40, "Reading your profile")
     if platform == Platform.BLUESKY:
         from app.integrations.social_oauth.bluesky import get_profile
 
-        profile = from_bluesky_profile(get_profile(connection.handle or ""))
+        profile = brand_profile_from_bluesky(get_profile(connection.handle or ""))
     elif platform == Platform.YOUTUBE:
         # Read at sign-in (verify_authorized_channel); no further calls to Google.
         authorized = (connection.payload or {}).get("authorized_channel") or {}
-        profile = from_youtube_channel(authorized, connection.handle)
+        profile = brand_profile_from_youtube(authorized, connection.handle)
     else:
         from app.integrations.social_oauth.instagram import get_profile as instagram_profile
         from app.integrations.social_oauth.token_crypto import decrypt_token
 
         secrets_blob = json.loads(decrypt_token(connection.credentials_ciphertext) or "{}")
-        profile = from_instagram_profile(instagram_profile(secrets_blob["access_token"]))
+        profile = brand_profile_from_instagram(instagram_profile(secrets_blob["access_token"]))
     if not profile.external_account_id:
         raise ValueError(f"Could not find that {platform.value.title()} account (not found).")
     connection.external_account_id = profile.external_account_id

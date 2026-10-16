@@ -21,12 +21,18 @@ from uuid import UUID, uuid4
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.adapters.brand.brand_account_adapter import (
-    BrandAccountConflictError,
-    BrandAccountProfile,
-    from_bluesky_profile,
-    from_youtube_channel,
-    persist_brand_account,
+from app.adapters.bluesky.social_data_adapter import (
+    brand_profile_from_bluesky,
+    persist_brand_bluesky,
+)
+from app.adapters.common import BrandAccountConflictError, BrandAccountProfile
+from app.adapters.instagram.social_data_adapter import (
+    brand_profile_from_instagram_handle,
+    persist_brand_instagram,
+)
+from app.adapters.youtube.social_data_adapter import (
+    brand_profile_from_youtube,
+    persist_brand_youtube,
 )
 from app.core.config import settings
 from app.models.brand_product import BrandProduct
@@ -219,13 +225,14 @@ class BrandService:
             from app.integrations.social_oauth.bluesky import get_profile
 
             try:
-                read = from_bluesky_profile(get_profile(handle))
+                read = brand_profile_from_bluesky(get_profile(handle))
             except Exception as exc:
                 logger.info("Bluesky lookup failed for %s: %s", handle, exc)
                 raise HandleLookupError(
                     "We couldn't find that Bluesky account. Check the handle."
                 ) from exc
             provenance = DataProvenance.PUBLIC_OBSERVABLE
+            persist = persist_brand_bluesky
         elif platform == Platform.YOUTUBE:
             from app.integrations.social_oauth.youtube import (
                 YouTubeLookupNotConfigured,
@@ -244,19 +251,16 @@ class BrandService:
                 selected = None
             if not selected:
                 raise HandleLookupError("We couldn't find that YouTube channel. Check the handle.")
-            read = from_youtube_channel(selected, handle)
+            read = brand_profile_from_youtube(selected, handle)
             provenance = DataProvenance.PUBLIC_OBSERVABLE
+            persist = persist_brand_youtube
         else:
             # Instagram has no public lookup: keep the handle, read nothing, show no tick.
-            read = BrandAccountProfile(
-                platform=platform.value,
-                external_account_id=None,
-                handle=handle,
-                profile_url=f"https://www.instagram.com/{handle}",
-            )
+            read = brand_profile_from_instagram_handle(handle)
             provenance = DataProvenance.CREATOR_PROVIDED
+            persist = persist_brand_instagram
         try:
-            persist_brand_account(
+            persist(
                 self._db,
                 brand_id=profile.id,
                 profile=read,

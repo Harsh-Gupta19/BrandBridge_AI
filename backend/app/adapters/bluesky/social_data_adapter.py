@@ -10,6 +10,12 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.adapters.common import (
+    BrandAccountProfile,
+    clean_handle,
+    int_or_none,
+    save_brand_account,
+)
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import ContentType, DataProvenance, Platform
@@ -388,3 +394,45 @@ def _count(value: Any) -> int | None:
 def _mean(values: list[int | None]) -> Decimal | None:
     known = [value for value in values if value is not None]
     return (Decimal(sum(known)) / Decimal(len(known))).quantize(Decimal("0.01")) if known else None
+
+
+# ---- Brand accounts (profile only, no posts) -----------------------------------------
+
+
+def brand_profile_from_bluesky(profile: dict[str, Any]) -> BrandAccountProfile:
+    """From app.bsky.actor.getProfile (public, no sign-in)."""
+    did = profile.get("did")
+    handle = clean_handle(profile.get("handle"))
+    return BrandAccountProfile(
+        platform=Platform.BLUESKY.value,
+        external_account_id=did,
+        handle=handle,
+        display_name=profile.get("displayName") or handle,
+        description=(profile.get("description") or "").strip() or None,
+        picture_url=profile.get("avatar"),
+        followers=int_or_none(profile.get("followersCount")),
+        total_content=int_or_none(profile.get("postsCount")),
+        profile_url=f"https://bsky.app/profile/{handle or did}",
+    )
+
+
+def persist_brand_bluesky(
+    db: Session,
+    *,
+    brand_id: UUID,
+    profile: BrandAccountProfile,
+    verified_by_oauth: bool,
+    data_provenance: DataProvenance,
+    token_expires_at: datetime | None = None,
+) -> UUID:
+    """Save a brand's Bluesky account (profile and followers only). Flushes; the caller
+    commits. Raises BrandAccountConflictError if another profile already has it."""
+    return save_brand_account(
+        db,
+        brand_id=brand_id,
+        profile=profile,
+        request_class="BLUESKY_BRAND_PROFILE",
+        verified_by_oauth=verified_by_oauth,
+        data_provenance=data_provenance,
+        token_expires_at=token_expires_at,
+    )

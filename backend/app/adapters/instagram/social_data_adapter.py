@@ -11,6 +11,12 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.adapters.common import (
+    BrandAccountProfile,
+    clean_handle,
+    int_or_none,
+    save_brand_account,
+)
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import ContentType, DataProvenance, Platform
@@ -383,3 +389,56 @@ def _count(value):
 def _mean(values):
     known = [v for v in values if v is not None]
     return (Decimal(sum(known)) / Decimal(len(known))).quantize(Decimal("0.01")) if known else None
+
+
+# ---- Brand accounts (profile only, no posts) -----------------------------------------
+
+
+def brand_profile_from_instagram(profile: dict[str, Any]) -> BrandAccountProfile:
+    """From the Graph API /me profile read at sign-in."""
+    username = clean_handle(profile.get("username"))
+    return BrandAccountProfile(
+        platform=Platform.INSTAGRAM.value,
+        external_account_id=str(profile["id"]) if profile.get("id") else None,
+        handle=username,
+        display_name=profile.get("name") or username,
+        description=(profile.get("biography") or "").strip() or None,
+        website_url=profile.get("website") or None,
+        picture_url=profile.get("profile_picture_url"),
+        followers=int_or_none(profile.get("followers_count")),
+        total_content=int_or_none(profile.get("media_count")),
+        profile_url=f"https://www.instagram.com/{username}" if username else None,
+        account_type=profile.get("account_type"),
+    )
+
+
+def brand_profile_from_instagram_handle(handle: str) -> BrandAccountProfile:
+    """Instagram has no public lookup: "add by handle" keeps the handle and reads nothing."""
+    return BrandAccountProfile(
+        platform=Platform.INSTAGRAM.value,
+        external_account_id=None,
+        handle=handle,
+        profile_url=f"https://www.instagram.com/{handle}",
+    )
+
+
+def persist_brand_instagram(
+    db: Session,
+    *,
+    brand_id: UUID,
+    profile: BrandAccountProfile,
+    verified_by_oauth: bool,
+    data_provenance: DataProvenance,
+    token_expires_at: datetime | None = None,
+) -> UUID:
+    """Save a brand's Instagram account (profile and followers only). Flushes; the caller
+    commits. Raises BrandAccountConflictError if another profile already has it."""
+    return save_brand_account(
+        db,
+        brand_id=brand_id,
+        profile=profile,
+        request_class="INSTAGRAM_BRAND_PROFILE",
+        verified_by_oauth=verified_by_oauth,
+        data_provenance=data_provenance,
+        token_expires_at=token_expires_at,
+    )

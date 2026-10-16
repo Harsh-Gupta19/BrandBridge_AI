@@ -14,6 +14,12 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from app.adapters.common import (
+    BrandAccountProfile,
+    clean_handle,
+    int_or_none,
+    save_brand_account,
+)
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import ContentType, DataProvenance, Platform
@@ -918,3 +924,48 @@ def _enrich_creator(
         changed = True
     if changed:
         creator.profile_version = (creator.profile_version or 1) + 1
+
+
+# ---- Brand accounts (profile only, no posts) -----------------------------------------
+
+
+def brand_profile_from_youtube(channel: dict[str, Any], handle: str | None) -> BrandAccountProfile:
+    """From verify_authorized_channel() (signed in) or a public channels.list item."""
+    statistics = channel.get("statistics") or {}
+    custom_url = channel.get("custom_url") or ""
+    channel_id = channel.get("channel_id")
+    return BrandAccountProfile(
+        platform=Platform.YOUTUBE.value,
+        external_account_id=channel_id,
+        handle=clean_handle(custom_url) or clean_handle(handle),
+        display_name=channel.get("title"),
+        description=(channel.get("description") or "").strip() or None,
+        picture_url=channel.get("thumbnail_url"),
+        country_code=(channel.get("country") or None),
+        followers=int_or_none(statistics.get("subscriberCount")),
+        total_content=int_or_none(statistics.get("videoCount")),
+        profile_url=f"https://www.youtube.com/channel/{channel_id}" if channel_id else None,
+        account_type="CHANNEL",
+    )
+
+
+def persist_brand_youtube(
+    db: Session,
+    *,
+    brand_id: UUID,
+    profile: BrandAccountProfile,
+    verified_by_oauth: bool,
+    data_provenance: DataProvenance,
+    token_expires_at: datetime | None = None,
+) -> UUID:
+    """Save a brand's YouTube account (profile and followers only). Flushes; the caller
+    commits. Raises BrandAccountConflictError if another profile already has it."""
+    return save_brand_account(
+        db,
+        brand_id=brand_id,
+        profile=profile,
+        request_class="YOUTUBE_BRAND_PROFILE",
+        verified_by_oauth=verified_by_oauth,
+        data_provenance=data_provenance,
+        token_expires_at=token_expires_at,
+    )

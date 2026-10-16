@@ -1,9 +1,11 @@
-"""Brand social accounts: writes social_accounts (profile_kind = BRAND), a follower snapshot and
-a sync log for a brand's Instagram, YouTube or Bluesky account.
+"""Shared by the platform adapters (app/adapters/<platform>/social_data_adapter.py).
 
-Brand accounts are read for their profile only (name, about, picture, website, country,
-followers): no posts, no content items, no matching (V6 "Brand presence"). Like the creator
-adapters, this is the only code that writes those tables for brands (AGENTS backend rule 5).
+Brand accounts: each platform adapter reads its own platform's profile into a
+``BrandAccountProfile`` (``brand_profile_from_<platform>``) and saves it with
+``persist_brand_<platform>``, which calls ``save_brand_account`` here. Brand accounts are read
+for their profile only (name, about, picture, website, country, followers): no posts, no content
+items, no matching (V6 "Brand presence"). The adapters stay the only code that writes the social
+tables (AGENTS backend rule 5).
 """
 
 from __future__ import annotations
@@ -22,7 +24,11 @@ from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
 
-REQUEST_CLASS = "BRAND_PROFILE"
+_ACCOUNT_NAMES = {
+    Platform.YOUTUBE: "YouTube channel",
+    Platform.INSTAGRAM: "Instagram account",
+    Platform.BLUESKY: "Bluesky account",
+}
 
 
 @dataclass(frozen=True)
@@ -62,81 +68,20 @@ class BrandAccountProfile:
         }
 
 
-def _int(value: Any) -> int | None:
+class BrandAccountConflictError(ValueError):
+    """The account already belongs to another creator or brand."""
+
+
+def int_or_none(value: Any) -> int | None:
     try:
         return None if value is None or isinstance(value, bool) else int(value)
     except (TypeError, ValueError):
         return None
 
 
-def _clean_handle(handle: str | None) -> str | None:
+def clean_handle(handle: str | None) -> str | None:
     value = (handle or "").strip().removeprefix("@").strip()
     return value or None
-
-
-# ---- Normalising each platform's profile ---------------------------------------------
-
-
-def from_youtube_channel(channel: dict[str, Any], handle: str | None) -> BrandAccountProfile:
-    """From verify_authorized_channel() (signed in) or a public channels.list item."""
-    statistics = channel.get("statistics") or {}
-    custom_url = channel.get("custom_url") or ""
-    channel_id = channel.get("channel_id")
-    return BrandAccountProfile(
-        platform=Platform.YOUTUBE.value,
-        external_account_id=channel_id,
-        handle=_clean_handle(custom_url) or _clean_handle(handle),
-        display_name=channel.get("title"),
-        description=(channel.get("description") or "").strip() or None,
-        picture_url=channel.get("thumbnail_url"),
-        country_code=(channel.get("country") or None),
-        followers=_int(statistics.get("subscriberCount")),
-        total_content=_int(statistics.get("videoCount")),
-        profile_url=f"https://www.youtube.com/channel/{channel_id}" if channel_id else None,
-        account_type="CHANNEL",
-    )
-
-
-def from_instagram_profile(profile: dict[str, Any]) -> BrandAccountProfile:
-    """From the Graph API /me profile read at sign-in."""
-    username = _clean_handle(profile.get("username"))
-    return BrandAccountProfile(
-        platform=Platform.INSTAGRAM.value,
-        external_account_id=str(profile["id"]) if profile.get("id") else None,
-        handle=username,
-        display_name=profile.get("name") or username,
-        description=(profile.get("biography") or "").strip() or None,
-        website_url=profile.get("website") or None,
-        picture_url=profile.get("profile_picture_url"),
-        followers=_int(profile.get("followers_count")),
-        total_content=_int(profile.get("media_count")),
-        profile_url=f"https://www.instagram.com/{username}" if username else None,
-        account_type=profile.get("account_type"),
-    )
-
-
-def from_bluesky_profile(profile: dict[str, Any]) -> BrandAccountProfile:
-    """From app.bsky.actor.getProfile (public, no sign-in)."""
-    did = profile.get("did")
-    handle = _clean_handle(profile.get("handle"))
-    return BrandAccountProfile(
-        platform=Platform.BLUESKY.value,
-        external_account_id=did,
-        handle=handle,
-        display_name=profile.get("displayName") or handle,
-        description=(profile.get("description") or "").strip() or None,
-        picture_url=profile.get("avatar"),
-        followers=_int(profile.get("followersCount")),
-        total_content=_int(profile.get("postsCount")),
-        profile_url=f"https://bsky.app/profile/{handle or did}",
-    )
-
-
-# ---- Writing --------------------------------------------------------------------------
-
-
-class BrandAccountConflictError(ValueError):
-    """The account already belongs to another creator or brand."""
 
 
 def _find_account(db: Session, platform: Platform, external_id: str | None, handle: str | None):
@@ -159,11 +104,12 @@ def _find_account(db: Session, platform: Platform, external_id: str | None, hand
     return None
 
 
-def persist_brand_account(
+def save_brand_account(
     db: Session,
     *,
     brand_id: UUID,
     profile: BrandAccountProfile,
+    request_class: str,
     verified_by_oauth: bool,
     data_provenance: DataProvenance,
     token_expires_at: datetime | None = None,
@@ -176,11 +122,9 @@ def persist_brand_account(
     if account is not None and (
         account.profile_kind != InitiatedBy.BRAND or account.profile_id != brand_id
     ):
-        name = {"YOUTUBE": "YouTube channel", "BLUESKY": "Bluesky account"}.get(
-            platform.value, "Instagram account"
-        )
         raise BrandAccountConflictError(
-            f"This {name} is already connected to another profile on BrandBridge."
+            f"This {_ACCOUNT_NAMES[platform]} is already connected to another profile on "
+            "BrandBridge."
         )
 
     now = datetime.now(UTC)
@@ -228,7 +172,7 @@ def persist_brand_account(
         IntegrationSyncLog(
             social_account_id=account.id,
             platform=platform,
-            request_class=REQUEST_CLASS,
+            request_class=request_class,
             status="SUCCESS" if read_something else "SKIPPED",
             latency_ms=int((time.perf_counter() - started) * 1000),
         )

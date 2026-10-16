@@ -32,7 +32,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every mapper)
-from app.adapters.brand.brand_account_adapter import BrandAccountProfile
+from app.adapters.common import BrandAccountProfile
 from app.core.config import settings
 from app.database.session import SessionLocal
 from app.models.campaign import Campaign
