@@ -758,7 +758,8 @@ product-category fallback.
 Full detail of every backend change (tables, columns, services, routes, tests, decisions):
 [BACKEND_IMPLEMENTATION.md](BACKEND_IMPLEMENTATION.md).
 
-Branch `feature/brand-campaign-backend` (from `feature/brand-campaign-setup`), seven commits:
+Branch `feature/brand-campaign-backend`, up to date with `main` (frontend PR #29 merged); it
+changes no frontend files. Main commits (full log in the implementation guide, §14):
 
 | # | Commit | What |
 |---|---|---|
@@ -767,6 +768,7 @@ Branch `feature/brand-campaign-backend` (from `feature/brand-campaign-setup`), s
 | 3 | Campaign API | `schemas/campaign.py`, `services/campaign.py`, `services/brief_reader.py`, `repositories/campaign_repo.py`, `endpoints/campaigns.py` |
 | 4 | Brand sign-in return | Brands come back to `/dashboard/setup/brand/accounts/connect/{platform}`; the API accepts the dialog matching `profile_kind` (`CONNECT_DIALOG_PATHS`) |
 | 5–7 | Review data and docs | `backend/scripts/seed_review_data.py`; this section; *As built* notes in the Build Manual (API catalogue 6.2, 6.3) |
+| — | YouTube sign-in fixes | Moved here from the frontend PR in review: sign-in works without `YOUTUBE_API_KEY`, and `youtube.force-ssl` (captions) is optional |
 
 How it differs from the original Build Manual design:
 

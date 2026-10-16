@@ -1,9 +1,11 @@
 # Brand Setup and Campaigns: Backend Implementation
 
 **Covers:** brand setup (D01–D05) and campaigns (D06–D09), backend phase
-**Branch:** `feature/brand-campaign-backend` (from `feature/brand-campaign-setup`)
+**Branch:** `feature/brand-campaign-backend`, up to date with `main` (which has the frontend,
+PR #29). Compared with `main` it changes only `backend/`, the docs, `AGENTS.md` and
+`.gitignore`: no frontend files.
 **Status (16 Oct 2026):** built and tested on a local PostgreSQL database; not yet applied to
-Supabase; no PR yet
+Supabase; no PR yet (raised separately after the local review)
 **Companion guide:** [README.md](README.md) (screens, frontend, business rules)
 
 This document explains every backend change made for brand setup and campaigns: what was added
@@ -385,6 +387,7 @@ Errors: `CampaignNotFoundError`, `CampaignForbiddenError`, `BrandSetupNeededErro
 | `_read_brand_profile` worker step | Brands: read profile and followers only, through the platform adapter's `brand_profile_from_<platform>`; no posts |
 | `import_brand_connection(user, brand, connection_id)` | Saves a finished brand connection through `persist_brand_<platform>`; refuses a connection started for a creator |
 | `disconnect(..., brand=None)` | Brands can disconnect their own accounts |
+| `_prepare_youtube`: no `YOUTUBE_API_KEY` → no pre-sign-in lookup | The channel comes from the Google account that signs in (`YouTubeLookupNotConfigured`). Kept next to `main`'s `ConnectionConfigurationError` (503 when `SOCIAL_TOKEN_ENCRYPTION_KEY` is missing) |
 | `CONNECT_DIALOG_PATHS` and `_redirect_uri(platform, requested, profile_kind)` | After Google / Meta sign-in, creators return to `/dashboard/setup/creator/accounts/connect/{platform}` and brands to `/dashboard/setup/brand/accounts/connect/{platform}`. The API accepts only the dialog matching the profile kind. Brands used to be sent to the creator dialog, which only creators can open |
 
 ### 6.6 Other service-adjacent changes
@@ -392,6 +395,7 @@ Errors: `CampaignNotFoundError`, `CampaignForbiddenError`, `BrandSetupNeededErro
 | File | Change | Why |
 |---|---|---|
 | `integrations/social_oauth/youtube.py` | `verify_authorized_channel` also returns `thumbnail_url` | The channel picture pre-fills the brand logo |
+| `integrations/social_oauth/{config,youtube}.py` | `YOUTUBE_OAUTH_OPTIONAL_SCOPES` / `YOUTUBE_CAPTIONS_SCOPE`: `youtube.force-ssl` is requested but optional, and transcripts are skipped without it; `YouTubeLookupNotConfigured` | People can untick captions on Google's consent screen; sign-in works without a `YOUTUBE_API_KEY`. Moved here from the frontend PR in review |
 | `core/config.py` | `uploads_dir` (default `data/uploads`, git-ignored) | Where guideline PDFs are stored |
 | `requirements.txt` | `python-multipart`, `pypdf` | File upload parsing; reading PDF text |
 
@@ -491,16 +495,18 @@ All new behaviour is covered in `backend/tests/unit` (in-memory SQLite, JSONB co
 | `test_brand_setup_rules.py` | 5 | Step order and skipping; never moving backwards; completeness weights and required sections; Company needs every required field; pre-fill priority and "typed wins" |
 | `test_campaign_api.py` | 4 | Full flow describe → read → check → shortlist → publish, including competitor rules, discovery weights and who confirmed; incomplete brand refused; short briefs, bad ranges, unknown products and competitors refused with nothing saved; a brand only sees its own campaigns, creators get 403 |
 | `test_brief_reader.py` | 4 | Every field with its source words; vague briefs fall back to defaults and ask to check; date ranges, ticked deliverables, hedged budgets; ages need an age word |
+| `test_youtube_oauth.py` | +3 | Sign-in without the optional captions scope works; `youtube.readonly` is still required; transcripts skipped without caption access |
+| `test_creator_api.py` | +1 | YouTube sign-in works without `YOUTUBE_API_KEY` (channel from the Google account) |
 | `test_migration_contract.py` | updated | Head is `0011_brand_presence`, 11 revisions |
 
 `tests/conftest.py` gained SQLite stand-ins for PostgreSQL features: `TSVECTOR` compiles to
 TEXT, a deterministic `to_tsvector` function is registered, and `::json` casts are stripped from
 server defaults.
 
-**Result (16 Oct 2026):** `pytest tests/unit`: **208 passed**, 33 failed. The 33 failures are
-existing YouTube/Instagram adapter tests that also fail on `main`; 30 of them read raw JSON files
-under `data/raw/social_connections/` that are no longer in the repository. `ruff check` is clean
-on every changed file. Frontend `npm test`: 76/76.
+**Result (16 Oct 2026, after merging `main`):** `pytest tests/unit`: **212 passed**, 33 failed.
+The 33 failures are existing YouTube/Instagram adapter tests that fail the same way on `main`;
+30 of them read raw JSON files under `data/raw/social_connections/` that are no longer in the
+repository. `ruff check` is clean on every changed file.
 
 ---
 
@@ -633,6 +639,7 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 - **Brief reader** is rule-based: unusual phrasing gets low confidence and must be checked on D08.
   Keep it in step with the frontend mock's `readBrief`.
 - **Instagram** sign-in needs Meta app keys; until then brands can add Instagram by handle.
+- **Sign-in return tab:** `main`'s app-level handler (`frontend/src/features/creators/setup/readOAuthReturn.ts`) recognises the creator connect URL only. A brand sign-in returns to the brand connect dialog, which finishes it the existing way; covering the brand URL there is a small change for a later frontend PR.
 
 ---
 
@@ -647,6 +654,9 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 | `ffde38d` | 5–6/7 Review seed for the local database |
 | `246049d` | 7/7 Docs for the backend phase |
 | `4e13725` | Brand accounts moved into the platform adapters |
+| `b58cd15` | This implementation guide |
+| `15314ce` | Merge `main` (frontend PR #29, redirect fix `2f7c1c0`); YouTube sign-in fixes re-applied here |
+| `8f94504` | Design files kept out of git (`.gitignore`) |
 
 **New files:** `alembic/versions/0011_brand_presence.py`, `app/adapters/common.py`,
 `app/services/brand_setup.py`, `app/services/brief_reader.py`, `scripts/seed_review_data.py`,
@@ -661,10 +671,16 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 `app/api/v1/endpoints/integrations.py`, `app/core/config.py`,
 `app/integrations/social_oauth/youtube.py`, `app/models/{brand_product,brand_profile,campaign,campaign_requirement,collaboration,enums,social_account,social_connection}.py`,
 `app/repositories/social_repo.py`, `app/schemas/{creator,integration}.py`,
-`app/services/social_connection.py`, `requirements.txt`, `tests/conftest.py`,
-`tests/unit/test_migration_contract.py`; outside the backend: `AGENTS.md` (rule 7). No
-frontend files: the brand sign-in return (`brandOAuthRedirectUri`) shipped with the frontend PR
-(#29).
+`app/integrations/social_oauth/config.py`, `app/services/social_connection.py`,
+`requirements.txt`, `tests/conftest.py`, `tests/unit/{test_creator_api,test_migration_contract,test_youtube_oauth}.py`.
+
+**Outside `backend/`:** `AGENTS.md` (rule 7: brands return to their own connect dialog, four
+redirect URIs per site); `.gitignore` (`data/uploads/` for guideline PDFs, and the local design
+files); docs: this guide, `docs/brand-setup/README.md` §16, *As built* notes in
+`BrandBridge_Build_Manual.html`. No frontend files: the brand sign-in return
+(`brandOAuthRedirectUri`) shipped with the frontend PR (#29).
+
+In total, compared with `main`: 46 files (41 under `backend/`).
 
 **YouTube sign-in fixes (moved here from the frontend PR in review):**
 `app/integrations/social_oauth/{config,youtube}.py` and `app/services/social_connection.py`. Without
