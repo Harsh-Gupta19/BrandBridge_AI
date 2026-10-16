@@ -1,0 +1,9 @@
+// Standalone OAuth completion page, independent of the authenticated dashboard.
+.root {
+  @apply min-h-screen grid place-items-center bg-background text-foreground p-6;
+}
+
+// Status and manual close action when the browser cannot close the callback tab.
+.card {
+  @apply grid gap-4 max-w-md rounded-xl border bg-card text-card-foreground p-6;
+}

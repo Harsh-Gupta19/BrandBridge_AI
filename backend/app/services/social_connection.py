@@ -99,6 +99,10 @@ class ConnectionRejectedError(SocialConnectionError):
     """The request can't be served; the message is safe to show the creator."""
 
 
+class ConnectionConfigurationError(SocialConnectionError):
+    """A server configuration problem prevents connection setup."""
+
+
 class AccountNotFoundError(SocialConnectionError):
     pass
 
@@ -312,7 +316,10 @@ class SocialConnectionService:
     def _prepare_youtube(
         self, connection: SocialConnection, handle: str, redirect_uri: str | None
     ) -> str:
-        from app.integrations.social_oauth.token_crypto import encrypt_token
+        from app.integrations.social_oauth.token_crypto import (
+            TokenEncryptionConfigurationError,
+            encrypt_token,
+        )
         from app.integrations.social_oauth.youtube import (
             GoogleOAuthNotConfigured,
             youtube_authorization_request,
@@ -344,7 +351,14 @@ class SocialConnectionService:
             raise ConnectionRejectedError("YouTube sign-in couldn't start. Try again.") from exc
         connection.external_account_id = channel["channel_id"]
         connection.oauth_state = state
-        connection.pkce_verifier_ciphertext = encrypt_token(verifier)
+        try:
+            connection.pkce_verifier_ciphertext = encrypt_token(verifier)
+        except TokenEncryptionConfigurationError as exc:
+            logger.error("YouTube connection encryption is not configured: %s", exc)
+            raise ConnectionConfigurationError(
+                "YouTube sign-in is temporarily unavailable because server setup is incomplete. "
+                "Please contact the administrator."
+            ) from exc
         connection.preview = {
             "handle": handle,
             "display_name": channel.get("title"),

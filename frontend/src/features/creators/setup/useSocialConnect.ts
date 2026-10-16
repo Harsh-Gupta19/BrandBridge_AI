@@ -92,7 +92,7 @@ const finished = (stage: ConnectionStage) =>
 // completion request is remembered per state and both runs share it.
 const completions = new Map<string, Promise<OAuthCompleteResponse>>();
 
-function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
+export function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
   let request = completions.get(body.state);
   if (!request) {
     request = integrationService
