@@ -1,7 +1,7 @@
 import { SiBluesky, SiFacebook, SiInstagram, SiYoutube } from "@icons-pack/react-simple-icons";
 
 import { trans, type TranslationKey } from "@/i18n";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./PlatformIcon.module.scss";
@@ -13,25 +13,25 @@ const marks = {
     Icon: SiInstagram,
     mark: styles.instagram,
     tile: styles.instagramTile,
-    nameKey: "social.platforms.instagram",
+    nameKey: "creatorSetup.platforms.instagram",
   },
   [Platform.YouTube]: {
     Icon: SiYoutube,
     mark: styles.youtube,
     tile: styles.youtubeTile,
-    nameKey: "social.platforms.youtube",
+    nameKey: "creatorSetup.platforms.youtube",
   },
   [Platform.Bluesky]: {
     Icon: SiBluesky,
     mark: styles.bluesky,
     tile: styles.blueskyTile,
-    nameKey: "social.platforms.bluesky",
+    nameKey: "creatorSetup.platforms.bluesky",
   },
   [Platform.FACEBOOK]: {
     Icon: SiFacebook,
     mark: styles.facebook,
     tile: styles.facebookTile,
-    nameKey: "social.platforms.facebook",
+    nameKey: "creatorSetup.platforms.facebook",
   },
 } satisfies Record<
   Platform,

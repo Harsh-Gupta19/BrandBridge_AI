@@ -8,10 +8,11 @@ import { Separator } from "@/components/ui/separator";
 import {
   categoryLabel,
   collaborationLabel,
+  platformInfo,
+  platformName,
   rateKey,
   rateLabel,
 } from "@/features/creators/setup/catalog";
-import { platformInfo, platformName } from "@/features/social/platforms";
 import {
   formatCompact,
   formatPercent,

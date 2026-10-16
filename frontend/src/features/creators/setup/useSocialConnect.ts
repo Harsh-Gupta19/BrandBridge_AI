@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { paths } from "@/app/paths";
 import { trans } from "@/i18n";
 import { normalizeError } from "@/services/apiError";
-import { type Platform, ProfileKind } from "@/services/Social/types";
+import { creatorService } from "@/services/Creators/creatorService";
+import {
+  type CreatorProfile,
+  type CreatorProfileWrite,
+  CreatorSetupStep,
+  type Platform,
+} from "@/services/Creators/types";
 import { integrationService } from "@/services/Integrations/integrationService";
 import {
   ConnectionMode,
@@ -12,6 +18,7 @@ import {
   ConnectionStage,
   type OAuthCompleteRequest,
   type OAuthCompleteResponse,
+  ProfileKind,
   type SocialConnection,
 } from "@/services/Integrations/types";
 
@@ -24,7 +31,7 @@ export enum ConnectPhase {
   HandedBack = "HANDED_BACK",
   /** Waiting on the platform: approval, numbers, posts. */
   Connecting = "CONNECTING",
-  /** Platform done; saving the account (and, for creators, its posts) to the profile. */
+  /** Platform done; saving the account, its numbers and posts to the creator profile. */
   Saving = "SAVING",
   Done = "DONE",
   Failed = "FAILED",
@@ -86,7 +93,7 @@ const finished = (stage: ConnectionStage) =>
 // completion request is remembered per state and both runs share it.
 const completions = new Map<string, Promise<OAuthCompleteResponse>>();
 
-function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
+export function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
   let request = completions.get(body.state);
   if (!request) {
     request = integrationService
@@ -98,20 +105,17 @@ function completeOnce(platform: Platform, body: OAuthCompleteRequest) {
 }
 
 /**
- * Where the platform sends the user back after sign-in: the connect dialog's URL on the site in
- * use, so a local run comes back to localhost and the published app to its own domain. Register
- * each one with Google / Meta exactly as built here. Creators come back to
- * …/setup/creator/accounts/connect/{platform}, brands to …/setup/brand/accounts/connect/{platform};
- * the backend only accepts the dialog that matches the profile kind (CONNECT_DIALOG_PATHS).
+ * Where the platform sends the creator back after sign-in: this dialog's URL on the site in use,
+ * so a local run comes back to localhost and the published app to its own domain. Register each
+ * one with Google / Meta exactly as built here.
  */
-export function oauthRedirectUri(
-  platform: Platform,
-  origin = window.location.origin,
-  profileKind: ProfileKind = ProfileKind.Creator,
-) {
-  const setup =
-    profileKind === ProfileKind.Brand ? paths.dashboard.brandSetup : paths.dashboard.creatorSetup;
-  return new URL(setup.connect(platform), origin).toString();
+export function oauthRedirectUri(platform: Platform, origin = window.location.origin) {
+  return new URL(paths.dashboard.creatorSetup.connect(platform), origin).toString();
+}
+
+/** Brand setup (D01): brands come back to their own connect dialog, …/setup/brand/accounts/connect/… */
+export function brandOAuthRedirectUri(platform: Platform, origin = window.location.origin) {
+  return new URL(paths.dashboard.brandSetup.connect(platform), origin).toString();
 }
 
 /** 0–100 for the progress bar. The last stretch is saving to the profile. */
@@ -121,23 +125,29 @@ export function connectPercent(state: ConnectState) {
   return Math.max(4, Math.round(state.progress * 0.9));
 }
 
-export interface UseSocialConnectOptions<TProfile> {
+interface UseSocialConnectOptions {
   platform: Platform;
-  /** Whose account this is: a creator's or a brand's. */
-  profileKind: ProfileKind;
-  /** The profile the account is for; `null` until the first save creates it. */
-  profileId: string | null;
-  /**
-   * Saves the finished connection to the profile and returns the saved profile, e.g.
-   * POST /creators the first time and PUT /creators/{id} after that.
-   */
-  save: (signal: AbortSignal, connectionId: string) => Promise<TProfile>;
+  profile: CreatorProfile | null;
   /** Called with the saved profile once the account is on it. */
-  onSaved: (profile: TProfile) => void;
+  onSaved: (profile: CreatorProfile) => void;
+  /** Brand setup (D01) reuses this hook; creators leave it out. See `BrandConnect`. */
+  brand?: BrandConnect;
 }
 
 /**
- * Connects one platform end to end, for a creator or a brand.
+ * Connecting an account for a brand profile instead of the creator profile: the connection is
+ * started with `profile_kind: BRAND`, sign-in returns to the brand connect dialog, and `save`
+ * stores the finished connection on the brand profile (`profile` / `onSaved` are then unused).
+ */
+export interface BrandConnect {
+  /** The brand profile, `null` until its first save creates it. */
+  profileId: string | null;
+  save: (signal: AbortSignal, connectionId: string) => Promise<unknown>;
+  onSaved: (profile: unknown) => void;
+}
+
+/**
+ * Connects one platform end to end.
  *
  * - Bluesky (public lookup): start the connection, poll while the server reads the account,
  *   then save it to the profile.
@@ -147,14 +157,10 @@ export interface UseSocialConnectOptions<TProfile> {
  *   …/accounts/connect/{platform}?code=…&state=…), where `resume` hands the code to the API and
  *   the tab closes. If the browser blocks the new tab, this tab goes to the platform instead
  *   and `resume` carries on here when it comes back.
+ *
+ * Saving is POST /creators the first time, PUT /creators/{id} after that.
  */
-export function useSocialConnect<TProfile>({
-  platform,
-  profileKind,
-  profileId,
-  save,
-  onSaved,
-}: UseSocialConnectOptions<TProfile>) {
+export function useSocialConnect({ platform, profile, onSaved, brand }: UseSocialConnectOptions) {
   const [state, setState] = useState<ConnectState>(idle);
   const controllerRef = useRef<AbortController>();
   const connectionIdRef = useRef<string | null>(null);
@@ -162,10 +168,10 @@ export function useSocialConnect<TProfile>({
   const wakeRef = useRef<(() => void) | null>(null);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
-  const saveRef = useRef(save);
-  saveRef.current = save;
-  const profileIdRef = useRef(profileId);
-  profileIdRef.current = profileId;
+  const profileRef = useRef(profile);
+  profileRef.current = profile;
+  const brandRef = useRef(brand);
+  brandRef.current = brand;
 
   const stop = useCallback(() => {
     controllerRef.current?.abort();
@@ -272,8 +278,23 @@ export function useSocialConnect<TProfile>({
       }
 
       setState((current) => ({ ...current, phase: ConnectPhase.Saving }));
-      // The server saves the account from what it read itself; only the id goes up.
-      const saved = await saveRef.current(signal, connection.id);
+      // Brand setup: the brand profile stores the account (its profile and followers only).
+      const forBrand = brandRef.current;
+      if (forBrand) {
+        const savedBrand = await forBrand.save(signal, connection.id);
+        setState((latest) => ({ ...latest, phase: ConnectPhase.Done }));
+        forBrand.onSaved(savedBrand);
+        return;
+      }
+      // The server saves the account, its numbers and its posts from what it read itself.
+      const body: CreatorProfileWrite = {
+        setup_step: CreatorSetupStep.ConnectAccounts,
+        social_accounts: [{ connection_id: connection.id }],
+      };
+      const current = profileRef.current;
+      const { data: saved } = current
+        ? await creatorService.update(signal, current.id, body)
+        : await creatorService.create(signal, body);
 
       setState((latest) => ({ ...latest, phase: ConnectPhase.Done }));
       onSavedRef.current(saved);
@@ -297,9 +318,14 @@ export function useSocialConnect<TProfile>({
         const { data: connection } = await integrationService.startConnection(signal, platform, {
           handle: handle.trim().replace(/^@/, ""),
           mode,
-          profile_kind: profileKind,
-          profile_id: profileIdRef.current,
-          ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform, window.location.origin, profileKind) }),
+          creator_id: profileRef.current?.id ?? null,
+          ...(mode === ConnectionMode.OAuth && { redirect_uri: oauthRedirectUri(platform) }),
+          // Brand setup: connect for the brand profile and come back to the brand dialog.
+          ...(brandRef.current && {
+            profile_kind: ProfileKind.Brand,
+            profile_id: brandRef.current.profileId,
+            ...(mode === ConnectionMode.OAuth && { redirect_uri: brandOAuthRedirectUri(platform) }),
+          }),
         });
         const url = connection.authorization_url;
         if (url) {
@@ -323,7 +349,7 @@ export function useSocialConnect<TProfile>({
         fail(error, signal);
       }
     },
-    [begin, fail, follow, platform, profileKind],
+    [begin, fail, follow, platform],
   );
 
   /**

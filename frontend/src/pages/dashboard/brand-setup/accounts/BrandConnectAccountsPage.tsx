@@ -4,10 +4,9 @@ import { useMatch } from "react-router-dom";
 import { toast } from "sonner";
 
 import { paths } from "@/app/paths";
-import { RailCard, RailFact } from "@/components/setup/RailCard";
-import { SetupFooter } from "@/components/setup/SetupFooter";
-import { ConnectDialog } from "@/components/social/ConnectDialog";
-import { PlatformAccountRow } from "@/components/social/PlatformAccountRow";
+import { RailCard, RailFact } from "@/pages/dashboard/creator-setup/RailCard";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
+import { ConnectDialog } from "@/pages/dashboard/creator-setup/accounts/ConnectDialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,31 +21,22 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime } from "@/features/creators/setup/format";
-import { BrandSetupStep } from "@/services/Brands/types";
-import {
-  audienceText,
-  BRAND_PLATFORMS,
-  type PlatformInfo,
-  platformInfo,
-  platformName,
-} from "@/features/social/platforms";
+import { type BrandProfile, BrandSetupStep } from "@/services/Brands/types";
+import { audienceText, type PlatformInfo, platformInfo, platformName } from "@/features/creators/setup/catalog";
+import { BRAND_PLATFORMS } from "@/features/brands/setup/catalog";
 import { saveBrand, useBrandSetup, useSaveBrandStep } from "@/features/brands/setup/useBrandSetup";
-import { useOAuthReturn } from "@/features/social/useOAuthReturn";
+import { useOAuthReturn } from "@/features/brands/setup/useOAuthReturn";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { integrationService } from "@/services/Integrations/integrationService";
 import { ConnectionMode } from "@/services/Integrations/types";
-import {
-  Platform,
-  ProfileKind,
-  type SocialAccount,
-  SocialAccountStatus,
-} from "@/services/Social/types";
+import { Platform, type SocialAccount, SocialAccountStatus } from "@/services/Creators/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { BrandSetupColumns } from "../BrandSetupColumns";
+import { BrandAccountRow } from "./BrandAccountRow";
 import { AddByHandleDialog } from "./AddByHandleDialog";
 
 import styles from "./BrandConnectAccountsPage.module.scss";
@@ -141,13 +131,13 @@ export function BrandConnectAccountsPage() {
       <BrandSetupColumns
         aside={
           <RailCard icon={ShieldCheck} title={trans("brandSetup.connect.rail.title")}>
-            <RailFact label={trans("social.access.readLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.readLabel")}>
               {trans("brandSetup.connect.rail.read")}
             </RailFact>
-            <RailFact label={trans("social.access.neverLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.neverLabel")}>
               {trans("brandSetup.connect.rail.never")}
             </RailFact>
-            <RailFact label={trans("social.access.keepLabel")}>
+            <RailFact label={trans("creatorSetup.connect.rail.keepLabel")}>
               {trans("brandSetup.connect.rail.keep")}
             </RailFact>
           </RailCard>
@@ -165,7 +155,7 @@ export function BrandConnectAccountsPage() {
               const account = accountFor(info.platform);
               const name = platformName(info.platform);
               return (
-                <PlatformAccountRow
+                <BrandAccountRow
                   key={info.platform}
                   info={info}
                   account={account}
@@ -173,8 +163,8 @@ export function BrandConnectAccountsPage() {
                   details={account ? details(account) : null}
                   connectLabel={
                     modeFor(info.platform) === ConnectionMode.PublicLookup
-                      ? trans("social.actions.lookUp", { platform: name })
-                      : trans("social.actions.connect", { platform: name })
+                      ? trans("creatorSetup.connect.lookUp", { platform: name })
+                      : trans("creatorSetup.connect.connect", { platform: name })
                   }
                   onConnect={() => navigateTo(routes.connect(info.platform))}
                   onDisconnect={() => account && setToDisconnect(account)}
@@ -265,16 +255,20 @@ export function BrandConnectAccountsPage() {
             oauth.consume();
             navigateTo(routes.accounts, { replace: true });
           }}
-          profileKind={ProfileKind.Brand}
-          profileId={profile?.id ?? null}
-          save={saveConnection}
-          onConnected={setProfile}
           defaultHandle={accountFor(dialogPlatform)?.handle}
           oauthReturn={oauth.forPlatform(dialogPlatform)}
-          readsPosts={false}
-          access={{
-            read: trans("brandSetup.connect.rail.read"),
-            never: trans("brandSetup.connect.rail.never"),
+          // The creator dialog, reused for a brand: `brand` saves to the brand profile, reads the
+          // profile and followers only, and says so. The creator-profile props aren't used.
+          profile={null}
+          onConnected={() => undefined}
+          brand={{
+            profileId: profile?.id ?? null,
+            save: saveConnection,
+            onSaved: (saved) => setProfile(saved as BrandProfile),
+            access: {
+              read: trans("brandSetup.connect.rail.read"),
+              never: trans("brandSetup.connect.rail.never"),
+            },
           }}
         />
       ) : null}

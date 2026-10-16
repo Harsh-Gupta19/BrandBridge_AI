@@ -10,7 +10,7 @@
 // Like brand setup, each step sends only its own part with the step it saves. Nothing reaches a
 // creator until a person confirms the brief (D08) and publishes (D09).
 
-import type { Platform } from "@/services/Social/types";
+import type { Platform } from "@/services/Creators/types";
 
 /** campaigns.status. */
 export enum CampaignStatus {

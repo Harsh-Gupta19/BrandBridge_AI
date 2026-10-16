@@ -16,7 +16,6 @@ import { useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import { FormError } from "@/components/FormError";
-import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -46,23 +45,28 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
+  audienceText,
   COLLABORATION_TYPES,
   collaborationLabel,
+  platformName,
   REPLY_OPTIONS,
 } from "@/features/creators/setup/catalog";
-import { audienceText, platformName } from "@/features/social/platforms";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { CreatorSetupStep, type RateBundle } from "@/services/Creators/types";
-import { Platform, SocialAccountStatus } from "@/services/Social/types";
+import {
+  CreatorSetupStep,
+  Platform,
+  type RateBundle,
+  SocialAccountStatus,
+} from "@/services/Creators/types";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
-import { RailCard, RailVisibility } from "@/components/setup/RailCard";
+import { RailCard, RailVisibility } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SetupFooter } from "../SetupFooter";
 import { AvailabilityPanel } from "./AvailabilityPanel";
 import { BundleDialog } from "./BundleDialog";
 import { RateTable } from "./RateTable";
@@ -242,7 +246,6 @@ export function RatesAvailabilityPage() {
                       <div className={common.rowBetween}>
                         <FieldLabel htmlFor="min_rate_inr">
                           {trans("creatorSetup.rates.minimum")}
-                          <RequiredMark />
                         </FieldLabel>
                         <Badge variant="secondary">
                           <Lock aria-hidden />
@@ -278,7 +281,6 @@ export function RatesAvailabilityPage() {
                     <Field data-invalid={fieldState.invalid || undefined}>
                       <FieldLabel htmlFor="max_campaigns_month">
                         {trans("creatorSetup.rates.maxCampaigns")}
-                        <RequiredMark />
                       </FieldLabel>
                       <Input
                         id="max_campaigns_month"
@@ -311,7 +313,6 @@ export function RatesAvailabilityPage() {
                     <Field data-invalid={fieldState.invalid || undefined}>
                       <FieldLabel htmlFor="responds_within_hours">
                         {trans("creatorSetup.rates.replyWithin")}
-                        <RequiredMark />
                       </FieldLabel>
                       <Select
                         value={field.value != null ? String(field.value) : ""}
@@ -353,7 +354,6 @@ export function RatesAvailabilityPage() {
                   <Field data-invalid={fieldState.invalid || undefined}>
                     <FieldTitle id="collab-label">
                       {trans("creatorSetup.rates.collabTitle")}
-                      <RequiredMark />
                     </FieldTitle>
                     <div
                       role="group"
@@ -401,7 +401,6 @@ export function RatesAvailabilityPage() {
             <div className={common.stackTight}>
               <h2 id="rates-title" className={common.sectionHeading}>
                 {trans("creatorSetup.rates.ratesTitle")}
-                <RequiredMark />
               </h2>
               <p className={common.mutedText}>
                 {trans("creatorSetup.rates.ratesDescription")}
@@ -470,7 +469,7 @@ export function RatesAvailabilityPage() {
                         account.status === SocialAccountStatus.Verified ? (
                           <Badge className={common.badgeSuccess}>
                             <BadgeCheck aria-hidden />
-                            {trans("social.status.verified")}
+                            {trans("creatorSetup.connect.status.verified")}
                           </Badge>
                         ) : null
                       }

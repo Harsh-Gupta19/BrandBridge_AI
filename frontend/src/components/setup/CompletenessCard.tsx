@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trans } from "@/i18n";
 import common from "@/common.module.scss";
 
-import styles from "./CompletenessCard.module.scss";
+// Same look as the creator completeness meter: its styles are reused as they are.
+import styles from "@/pages/dashboard/creator-setup/CompletenessMeter.module.scss";
 
 export type CompletenessSectionState = "done" | "inProgress" | "notStarted";
 
@@ -54,8 +55,8 @@ export function CompletenessCard({ title, score, threshold, sections }: Complete
           <CompletenessBar score={score} threshold={threshold} label={title} />
           <p className={common.hint}>
             {score >= threshold
-              ? trans("setup.meter.canPublish", { threshold: thresholdPercent })
-              : trans("setup.meter.needs", {
+              ? trans("creatorSetup.meter.canPublish", { threshold: thresholdPercent })
+              : trans("creatorSetup.meter.needs", {
                   threshold: thresholdPercent,
                   away: thresholdPercent - percent,
                 })}
@@ -70,12 +71,12 @@ export function CompletenessCard({ title, score, threshold, sections }: Complete
                 <span className={styles.sectionSummary}>{section.summary}</span>
               </span>
               {section.state === "done" ? (
-                <Badge className={common.badgeSuccess}>{trans("setup.meter.done")}</Badge>
+                <Badge className={common.badgeSuccess}>{trans("creatorSetup.meter.done")}</Badge>
               ) : section.state === "inProgress" ? (
-                <Badge className={common.badgeWarning}>{trans("setup.meter.inProgress")}</Badge>
+                <Badge className={common.badgeWarning}>{trans("creatorSetup.meter.inProgress")}</Badge>
               ) : (
                 <span className={common.hint}>
-                  {trans("setup.meter.points", { points: Math.round(section.weight * 100) })}
+                  {trans("creatorSetup.meter.points", { points: Math.round(section.weight * 100) })}
                 </span>
               )}
             </li>

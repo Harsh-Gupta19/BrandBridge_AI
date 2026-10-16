@@ -122,14 +122,15 @@ already exist and are shared with creators.
 | `frontend/src/pages/dashboard/brand-setup/` | D01–D04 and the brand setup shell |
 | `frontend/src/pages/dashboard/brand-portal/BrandPortalPage.tsx` | D05 Brand home |
 | `frontend/src/pages/dashboard/campaigns/CampaignsPage.tsx` | D06 Campaigns (brand view) |
-| `frontend/src/pages/dashboard/campaigns/new/` | D07–D09 and the new-campaign shell |
-| `frontend/src/components/social/` | Shared: `ConnectDialog`, `PlatformAccountRow` |
-| `frontend/src/components/setup/` | Shared: `Stepper`, `CompletenessCard`, `SetupColumns`, `SetupFooter`, `RailCard`, `SourceBadge` |
-| `frontend/src/features/brands/setup/` | Brand flow rules, catalogue, context hook |
+| `frontend/src/pages/dashboard/campaign-setup/` | D07–D09 and the new-campaign shell (same convention as `creator-setup/` and `brand-setup/`) |
+| `frontend/src/components/setup/` | Shared by brand setup and the campaign flow: `Stepper`, `CompletenessCard`, `SetupRailColumns`, `MissingBrandSections` (styles reused from `creator-setup/`) |
+| `frontend/src/features/brands/setup/` | Brand flow rules, catalogue, context hook, `useOAuthReturn` |
 | `frontend/src/features/campaigns/` | Campaign flow rules, option lists, context hook |
-| `frontend/src/features/social/` | Shared: `platforms`, `useSocialConnect`, `useOAuthReturn` |
-| `frontend/src/services/{Brands,Campaigns,Social}/` | Typed contracts and API clients |
-| `frontend/src/mocks/` | `brandMock`, `campaignMock`, `connectionMock`, `handlers` |
+| `frontend/src/services/{Brands,Campaigns}/` | Typed contracts and API clients |
+| `frontend/src/mocks/` | `brandMock`, `brandSeeds`, `campaignMock`, `connectionMock` (brand connections), `handlers` |
+
+Creator setup (`pages/dashboard/creator-setup/`, `features/creators/`, `services/Creators/`) is
+reused, not moved: brand pages import its components; see §7.1.
 
 ---
 
@@ -151,19 +152,11 @@ All routes are under `/dashboard` and need the **BRAND** role (see §8.6).
 | **D08** Check the brief | `/campaigns/{id}/review` | `GET /competitors?q=`, `PUT` step `CHECK_BRIEF` with `check` (incl. `is_discoverable`) and `competitors` | `campaigns` (→ READY, `confirmed_at`, `is_discoverable`), `campaign_requirements`, `campaign_competitor_policies` |
 | **D09** Shape the shortlist | `/campaigns/{id}/discovery` | `PUT` step `SHORTLIST` (+ `publish`) | `campaign_discovery_policy`, `campaigns` (→ PUBLISHED) |
 
-### Screenshots (frontend phase, mock data)
+### Screenshots
 
-| | |
-|---|---|
-| ![D01 Connect accounts](screens/d01-connect-accounts.png) D01 · Connect accounts, with "Can't sign in right now?" | ![D01 progress](screens/d01-connect-progress.png) D01 · Connect dialog: live stages and progress |
-| ![D01 add by handle](screens/d01-add-by-handle.png) D01 · Add an account by handle (no sign-in) | ![D01 connected](screens/d01-accounts-connected.png) D01 · Verified vs public accounts, meter at 28 % |
-| ![D02](screens/d02-what-we-found.png) D02 · Each value with the account it came from | ![D03 errors](screens/d03-company-validation.png) D03 · Inline validation (email, GSTIN) |
-| ![D03 dark](screens/d03-company-dark.png) D03 · Company, dark theme, "From Instagram/YouTube" badges | ![D04](screens/d04-products.png) D04 · Products (active / retired), guidelines PDF read |
-| ![D04 categories](screens/d04-category-suggestions.png) D04 · Suggested categories, all categories, "Other: type your own" | ![Profile complete](screens/d04b-profile-complete.png) Profile complete · publish, then create a campaign |
-| ![Campaign gate](screens/d07-profile-gate.png) D07 · "Finish your brand profile first" when it isn't complete | |
-| ![D07](screens/d07-describe.png) D07 · Brief in plain words, deliverables | ![D08](screens/d08-check-brief.png) D08 · Sure / Please check, competitor rules, "Creators can find this campaign" |
-| ![D09](screens/d09-shortlist.png) D09 · Presets and fairness | ![D06](screens/d06-campaigns.png) D06 · Campaigns with funnel counts |
-| ![D05](screens/d05-brand-home.png) D05 · Brand home | |
+Not committed (review comment, 16 Oct): screenshots taken while testing stay local in
+`docs/brand-setup/screens/` (git-ignored). The reference for each screen is the V8 mockup
+(*BrandBridge_PostLogin_Screens_v8.pdf*, pages 35–40 for D05–D09).
 
 ---
 
@@ -320,22 +313,29 @@ is taken by `0010_creator_setup`, so it becomes the next revision (e.g. `0011_br
 
 ## 7. Frontend code walkthrough
 
-### 7.1 Shared components (refactor of creator setup)
+### 7.1 Reusing creator setup (creator flow unchanged)
 
-| From (creator only) | To (shared) | How it is reused |
+Creator setup is used as it is on `main`: its files are not moved or renamed and creator
+behaviour does not change. Brand and campaign pages import its components; where a brand needs
+something extra, the creator component gets an **optional** addition that creators never pass
+(review comments, 16 Oct).
+
+| Creator code (on `main`) | How brand / campaign reuse it | Change to the creator file |
 |---|---|---|
-| `services/Creators/types.ts` (`Platform`, `SocialAccount`, …) | `services/Social/types.ts` | + `ProfileKind`, `SocialAccountStatus.HandleOnly` |
-| `features/creators/setup/catalog.ts` (platform part) | `features/social/platforms.ts` | `PLATFORMS`, `BRAND_PLATFORMS` (no Facebook), `platformName`, `audienceText` |
-| `features/creators/setup/useSocialConnect.ts` | `features/social/useSocialConnect.ts` | Generic over the profile: takes `profileKind`, `profileId` and a `save(signal, connectionId)` callback |
-| `creator-setup/accounts/ConnectDialog.tsx` | `components/social/ConnectDialog.tsx` | Props: `profileKind`, `profileId`, `save`, `readsPosts` (brands: profile + followers only), `access` copy |
-| `creator-setup/accounts/PlatformAccountRow.tsx` | `components/social/PlatformAccountRow.tsx` | Props: `meta`, `details`; `onSync` optional |
-| `SetupStepper`, `CompletenessMeter`, `SetupColumns`, `SetupFooter`, `RailCard`, `SourceBadge` | `components/setup/Stepper`, `CompletenessCard`, `SetupColumns`, `SetupFooter`, `RailCard`, `SourceBadge` | Creator and brand wrappers feed them their own sections |
-| — | `features/social/useOAuthReturn.ts` | The sign-in result that came back to a dialog URL, for that platform only, used once |
-| — | `hooks/useAutosave.ts` | Save a value a moment after it stops changing |
-| — | `components/RoleRequired.tsx` | Explains a page needs a role the account lacks (was a silent redirect) |
+| `creator-setup/RailCard`, `SetupFooter`, `SourceBadge` | Imported as they are | none |
+| `features/creators/setup/catalog.ts` (`PLATFORMS`, `platformName`, `audienceText`) | Imported; `BRAND_PLATFORMS` (no Facebook) lives in `features/brands/setup/catalog.ts` | none |
+| `services/Creators/types.ts` (`Platform`, `SocialAccount`, …) | Imported | + `SocialAccountStatus.HandleOnly` (brand Instagram added by handle) |
+| `services/Integrations/types.ts` | Imported | + `ProfileKind`; optional `profile_kind`, `profile_id` on the start request |
+| `features/creators/setup/useSocialConnect.ts` | Optional `brand` option: start for the brand profile, return to the brand dialog, save to the brand | + `brand` option, `brandOAuthRedirectUri`; one changed line (the parameter list) |
+| `creator-setup/accounts/ConnectDialog.tsx` | Optional `brand` prop: profile-only progress (no posts step), brand "we read / we never" text | + `brand` prop; four lines now choose brand or creator text |
+| `creator-setup/accounts/PlatformAccountRow.tsx` | Not changed. Brand has `brand-setup/accounts/BrandAccountRow` (no "Sync now"), reusing the creator's `AccountStatusBadge` and row styles | none |
+| `creator-setup/SetupStepper`, `CompletenessMeter`, `SetupColumns` | Tied to creator sections, so brand and campaign use `components/setup/{Stepper,CompletenessCard,SetupRailColumns}`, **with the creator's SCSS modules**, not copies | none |
 
-i18n: shared strings moved to `social.*` and `setup.*`; brand copy in `brandSetup.*`, campaign
-copy in `campaign.*`, role message in `roleRequired.*` (`src/i18n/en.ts`).
+Brand-only additions: `features/brands/setup/useOAuthReturn.ts` (the sign-in result that came
+back to a dialog URL, for that platform only, used once) and `hooks/useAutosave.ts`.
+
+i18n: brand copy in `brandSetup.*`, campaign copy in `campaign.*`; shared screens use the
+existing `creatorSetup.*` strings (no copies).
 
 ### 7.2 Brand setup (D01–D04)
 
@@ -344,8 +344,8 @@ copy in `campaign.*`, role message in `roleRequired.*` (`src/i18n/en.ts`).
   and passes `{profile, setProfile, reload, goToStep}` to the screen (`useBrandSetup`).
 - **`useSaveBrandStep`** = `POST /brands` (no profile yet) or `PUT /brands/{id}`, then go to
   `nextBrandStep()`.
-- **D01 `BrandConnectAccountsPage`** — `PlatformAccountRow` per brand platform; `ConnectDialog`
-  with `profileKind = BRAND`, `readsPosts = false`; `AddByHandleDialog` (creates an empty brand
+- **D01 `BrandConnectAccountsPage`** — `BrandAccountRow` per brand platform; the creator
+  `ConnectDialog` with its `brand` option (profile and followers only); `AddByHandleDialog` (creates an empty brand
   first if needed); fallback card ("Add an account by handle", "Skip and type our details");
   footer reads **"Continue without connecting"** when no account is connected.
 - **D02 `WhatWeFoundPage`** — table of the five pre-fillable fields with value, source badge or
@@ -390,20 +390,20 @@ copy in `campaign.*`, role message in `roleRequired.*` (`src/i18n/en.ts`).
 
 ### 7.4 Mocks (offline, review, tests)
 
-| Mode (`frontend/.env.development.local`) | Brand & campaign calls | Creator & social-connection calls |
-|---|---|---|
-| `VITE_API_MOCKS=true` | mocked | mocked (sign-in simulated; dialog shows **"Demo mode — no real sign-in"**) |
-| `VITE_API_MOCKS=brands` (current) | mocked | **real backend** (real YouTube sign-in) |
-| unset / `false` | real backend (404 until phase 2) | real backend |
+| `frontend/.env.development.local` | Calls |
+|---|---|
+| `VITE_API_MOCKS=true` | Creator, brand, campaign and social-connection calls answered by the in-browser MSW mocks (sign-in simulated) |
+| unset / `false` | Real backend (brand and campaign routes: branch `feature/brand-campaign-backend`) |
 
-- `connectionMock.ts` — simulated connections for both profile kinds (brand: profile only, no
-  posts) and a registry of *real* connections fetched from the backend in `brands` mode.
+- `connectionMock.ts` — simulated **brand** connections (profile only, no posts). Creator
+  connections stay in `creatorMock.ts`, unchanged.
 - `brandMock.ts` — brand profiles in `localStorage`; pre-fill order, `field_sources`,
   completeness, drafts, publish threshold, unique names, add by handle, document reading.
 - `campaignMock.ts` — campaigns in `localStorage`; the deterministic **brief reader**
   (`readBrief`), competitor registry, status transitions, discovery timer.
-- `handlers.ts` — MSW routes; in `brands` mode, brand saves first fetch real connections with
-  `bypass()` so real handle, name, picture and followers are stored.
+- `handlers.ts` — `main`'s creator handlers unchanged, with brand and campaign handlers in
+  front. A brand connection handler answers only brand connections; anything else falls through
+  to the creator handlers.
 
 Mock data lives only in the browser; clearing site data resets it.
 
@@ -504,19 +504,15 @@ existing account needs `POST /users/me/roles` (A01), not built yet — register 
    and closes.
 4. The original tab polls the connection (authorizing → reading → done) and shows progress.
 5. On DONE it saves `{setup_step: CONNECT_ACCOUNTS, social_accounts: [{connection_id}]}` to the
-   brand profile. In `brands` mode the mock fetches the real connection and stores its preview
-   (handle, name, picture, followers).
+   brand profile.
 
 ### 9.2 Changes made while getting real sign-in to work
 
 | Problem found | Fix |
 |---|---|
 | A stopped Vite task left a mocks-on server on :5173; the restart moved to :5174 silently, so the browser kept showing demo data | Killed the stray processes; start with `npm run dev -- --strictPort` |
-| Mock connects looked real | "Demo mode — no real sign-in" notice when social calls are mocked |
-| Mocks were all-or-nothing | New `VITE_API_MOCKS=brands` mode (§7.4) |
-| `YOUTUBE_API_KEY` empty → "couldn't reach YouTube" before sign-in | Backend: the pre-sign-in handle lookup is skipped when no key is set; the callback takes the channel from the Google account (`YouTubeLookupNotConfigured`, `social_connection._prepare_youtube`) |
-| Sign-in refused when `youtube.force-ssl` was unticked | Backend: `force-ssl` (captions only) is requested but optional (`YOUTUBE_OAUTH_OPTIONAL_SCOPES`); transcripts are skipped without it. `youtube.readonly` is still required |
-| An Instagram dialog showed a YouTube error | The returned sign-in result was handed to every dialog opened later in that tab; now it goes only to its own platform's dialog, once (`useOAuthReturn`) — creator and brand pages |
+| Real sign-in needed backend fixes | Moved out of this frontend PR (review comment 5): `YouTubeLookupNotConfigured` (no `YOUTUBE_API_KEY` → channel from sign-in) and optional `youtube.force-ssl` now ship with the backend branch |
+| An Instagram dialog showed a YouTube error | The sign-in result now goes only to its own platform's dialog, once (`useOAuthReturn`) on brand pages. The creator page is unchanged; the same fix can be a separate creator PR |
 | Root `.env` lacked the OAuth settings added in `.env.example` | Appended them (values the team must supply left empty); generated a local `SOCIAL_TOKEN_ENCRYPTION_KEY` |
 
 ### 9.3 Configuration (root `.env`, git-ignored)
@@ -567,7 +563,7 @@ npm run dev -- --strictPort                         # http://localhost:5173
 ```ini
 VITE_API_BASE_URL=http://localhost:8001
 VITE_API_PREFIX=/api/v1
-VITE_API_MOCKS=false       # true = all mocked · brands = brand/campaign mocked · false = none
+VITE_API_MOCKS=false       # false = real backend (brand routes on this branch) · true = mocked
 ```
 
 Review accounts (password `BrandTest2026`), from `backend/scripts/seed_review_data.py`:
@@ -604,7 +600,6 @@ process — otherwise a restart may silently serve an old build.
 | Full brand flow, mocks: register → D01 connect Instagram + YouTube (progress, done), Bluesky by handle → D02 → D03 (validation errors, autosave) → D04 (product, retire, PDF read) → D07 (validation, read) → D08 → D09 (preset, competitor) → publish → discovery done → D06 → D05 → publish brand → A03; dark theme | All screens and dialogs pass; screenshots in `screens/` |
 | No social account: D01 "Continue without connecting" → D03 → D04 → D07 → D08 → D09 → publish | Passes |
 | Creator regression after the refactor: B01 Bluesky lookup → B02 | Passes |
-| `brands` mode: brand D01 Connect YouTube | No demo notice; opens the real `accounts.google.com` sign-in |
 | Creator-only account opening Brand Portal | Shows "This part is for brand accounts" |
 | 14 Oct review changes: D03 order, required contact, Industry "Other" → D04 suggested category and "Other: type your own" → campaign gate before the profile is complete → Profile complete → D07 → D08 competitor rules + Discoverable → D09; dark theme | Passes; screenshots updated in `screens/` |
 
@@ -798,32 +793,30 @@ Before Supabase (gate 2):
 ## A. File inventory
 
 Uncommitted on `feature/brand-campaign-setup`: 49 tracked files changed (+2 360 / −1 008 lines),
-14 moved into shared folders, 45 new files, plus this guide.
+Creator setup is unchanged (§7.1); the brand and campaign code is new.
 
 **New — brand and campaign**
 
 | Area | Files |
 |---|---|
-| Contracts & clients | `services/Brands/{types,brandService}.ts`, `services/Campaigns/{types,campaignService}.ts`, `services/Social/types.ts` |
-| Flow rules | `features/brands/setup/{brandSetupFlow,catalog,categorySuggestions,useBrandSetup}.ts`, `features/campaigns/{campaignFlow,campaignDisplay,competitorRules,useCampaignFlow}.ts` |
-| Brand pages | `pages/dashboard/brand-setup/{BrandSetupLayout,BrandSetupColumns,BrandCompletenessMeter}.tsx`, `accounts/{BrandConnectAccountsPage,AddByHandleDialog,WhatWeFoundPage}.tsx`, `company/CompanyPage.tsx`, `products/ProductsPage.tsx`, `complete/ProfileCompletePage.tsx` (+ `.module.scss`) |
-| Campaign pages | `pages/dashboard/campaigns/new/{CampaignFlowLayout,DescribePage,CheckBriefPage,CompetitorRulesCard,ShortlistPage}.tsx` (+ `.module.scss`); rewritten `campaigns/CampaignsPage.tsx`, `brand-portal/BrandPortalPage.tsx`, `home/BrandSetupCard.tsx` |
-| Shared | `components/setup/{Stepper,CompletenessCard,SetupColumns,MissingBrandSections}.tsx`, `components/RoleRequired.tsx`, `features/social/{platforms,useOAuthReturn}.ts`, `hooks/useAutosave.ts` |
-| Mocks | `mocks/{brandMock,brandSeeds,campaignMock,connectionMock}.ts`; `mocks/handlers.ts` rewritten |
-| Tests | `tests/brandSetupFlow.test.ts`, `tests/categorySuggestions.test.ts`, `tests/fixtures/brandProfile.ts`; `tests/home.test.tsx` updated |
+| Contracts & clients | `services/Brands/{types,brandService}.ts`, `services/Campaigns/{types,campaignService}.ts` |
+| Flow rules | `features/brands/setup/{brandSetupFlow,catalog,categorySuggestions,useBrandSetup,useOAuthReturn}.ts`, `features/campaigns/{campaignFlow,campaignDisplay,competitorRules,useCampaignFlow}.ts` |
+| Brand pages | `pages/dashboard/brand-setup/{BrandSetupLayout,BrandSetupColumns,BrandCompletenessMeter,OtherValueDialog}.tsx`, `accounts/{BrandConnectAccountsPage,BrandAccountRow,AddByHandleDialog,WhatWeFoundPage}.tsx`, `company/CompanyPage.tsx`, `products/ProductsPage.tsx`, `complete/ProfileCompletePage.tsx` (+ `.module.scss`) |
+| Campaign pages | `pages/dashboard/campaign-setup/{CampaignFlowLayout,DescribePage,CheckBriefPage,CompetitorRulesCard,ShortlistPage}.tsx` (+ `.module.scss`); placeholders replaced in `campaigns/CampaignsPage.tsx` (D06), `brand-portal/BrandPortalPage.tsx` (D05), `home/BrandSetupCard.tsx` |
+| Shared by brand and campaign | `components/setup/{Stepper,CompletenessCard,SetupRailColumns,MissingBrandSections}.tsx`, `components/RequiredMark.tsx`, `hooks/useAutosave.ts` |
+| Mocks | `mocks/{brandMock,brandSeeds,campaignMock,connectionMock}.ts`; brand and campaign handlers added to `mocks/handlers.ts` |
+| Tests | `tests/{brandSetupFlow,briefReader,categorySuggestions}.test.ts`, `tests/fixtures/brandProfile.ts`; `tests/home.test.tsx` (brand card) |
 
-**Moved to shared** (`git mv`): `ConnectDialog`, `PlatformAccountRow` → `components/social/`;
-`SetupFooter`, `RailCard`, `SourceBadge` and the stepper / meter / columns styles →
-`components/setup/`; `useSocialConnect` → `features/social/`.
+**Changed outside the brand and campaign folders** (each one needed by the flow):
 
-**Changed — creator setup** (to use the shared pieces): `ConnectAccountsPage`, `FirstSyncPage`,
-`CompletenessMeter`, `SetupStepper`, `SetupColumns`, `BasicsPage` (+ city select alignment fix),
-`ContentPage`, `RatesAvailabilityPage`, `ReviewPage`, `ValuesPage`, `CreatorCardPreview`,
-`catalog.ts`, `creatorMock.ts`; routes in `app/{navigation,paths}.ts`; `RouteGuards.tsx`;
-`config/env.ts`; `i18n/en.ts`.
-
-**Changed — backend**: `app/integrations/social_oauth/{config,youtube}.py`,
-`app/services/social_connection.py`; tests `test_creator_api.py`, `test_youtube_oauth.py`.
+| File | Why |
+|---|---|
+| `app/{navigation,paths}.ts` | Brand setup and new-campaign routes (additions only) |
+| `i18n/en.ts` | `brandSetup.*`, `campaign.*`, `common.required`; brand home card copy; "(optional)" removed from sign-up labels now that required fields are marked |
+| `pages/{login,register}/*Page.tsx` | Red `*` on required fields (`RequiredMark`), as requested; additions only |
+| `pages/dashboard/home/HomePage.tsx` | Loads the brand profile for the brand card |
+| `services/Creators/types.ts`, `services/Integrations/types.ts`, `features/creators/setup/useSocialConnect.ts`, `creator-setup/accounts/ConnectDialog.tsx` | Optional brand additions only (§7.1) |
+| `.gitignore`, `docs/README.md` | Keep token dumps and local screenshots out of git; link this guide |
 
 **Local only (git-ignored)**: root `.env` (OAuth settings appended), `frontend/.env.development.local`.
 
@@ -833,6 +826,7 @@ Uncommitted on `feature/brand-campaign-setup`: 49 tracked files changed (+2 360 
 
 | Date | Version | Change |
 |---|---|---|
+| 16 Oct 2026 | 0.1.5 | PR review: creator setup restored exactly as on `main` and reused instead of moved (§7.1); new-campaign pages in `pages/dashboard/campaign-setup/`; shared types and enums left in `services/Creators/types.ts`; backend sign-in fixes, the mock runner, route-guard and `VITE_API_MOCKS=brands` changes taken out of this PR; screenshots no longer committed. |
 | 13 Oct 2026 | 0.1 | Phase 1 (frontend) complete; real YouTube sign-in reachable; backend plan. |
 | 15 Oct 2026 | 0.1.4 | Mandatory fields marked with a red * (`components/RequiredMark`) across sign-in, sign-up, brand and creator setup and the campaign pages; "(optional)" removed from labels; Industry and Product category "Other" now open a dialog (`brand-setup/OtherValueDialog`) instead of an inline text box. |
 | 14 Oct 2026 | 0.1.3 | D09 reverted to the earlier page (no test creator pool, no discovery preview); Discoverable moved into D08's "Preferences and terms". |

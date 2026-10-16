@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { OAuthCompleteRequest } from "@/services/Integrations/types";
-import type { Platform } from "@/services/Social/types";
+import type { Platform } from "@/services/Creators/types";
 
 /**
  * What Instagram or YouTube sent back to a connect dialog's URL after sign-in

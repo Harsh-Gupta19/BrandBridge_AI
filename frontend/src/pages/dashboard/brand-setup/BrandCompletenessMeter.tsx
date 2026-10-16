@@ -9,7 +9,7 @@ import {
   brandSectionStatus,
 } from "@/features/brands/setup/brandSetupFlow";
 import { industryLabel } from "@/features/brands/setup/catalog";
-import { platformName } from "@/features/social/platforms";
+import { platformName } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
 import {
   type BrandProfile,

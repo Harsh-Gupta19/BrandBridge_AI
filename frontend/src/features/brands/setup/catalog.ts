@@ -1,6 +1,11 @@
+import { PLATFORMS } from "@/features/creators/setup/catalog";
 import { trans, type TranslationKey } from "@/i18n";
+import { Platform } from "@/services/Creators/types";
 
 // Option lists for brand setup. Labels are i18n keys; stored values are stable codes.
+
+/** Brand setup (D01) offers Instagram, YouTube and Bluesky; brands don't connect Facebook. */
+export const BRAND_PLATFORMS = PLATFORMS.filter((info) => info.platform !== Platform.FACEBOOK);
 
 export const BRAND_DESCRIPTION_MAX = 280;
 export const LOGO_MIN_PX = 200;

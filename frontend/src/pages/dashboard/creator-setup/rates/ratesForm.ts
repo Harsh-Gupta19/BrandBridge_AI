@@ -7,11 +7,11 @@ import {
   CollaborationType,
   ContentType,
   type CreatorProfile,
+  Platform,
   type RateBundle,
   type RateCardItem,
   RateFormat,
 } from "@/services/Creators/types";
-import { Platform } from "@/services/Social/types";
 
 // Form model and rules for the Rates & availability step.
 

@@ -19,7 +19,7 @@ import {
   type BrandQuarter,
   type PendingDecision,
 } from "@/services/Brands/types";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 
 import { isBrandProfileComplete } from "@/features/brands/setup/brandSetupFlow";
 

@@ -2,8 +2,8 @@ import { CircleDashed, Info, ListTodo, Users } from "lucide-react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PlatformIcon } from "@/components/PlatformIcon";
-import { RailCard } from "@/components/setup/RailCard";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { RailCard } from "@/pages/dashboard/creator-setup/RailCard";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/table";
 import { COUNTRIES } from "@/features/creators/setup/catalog";
 import { initials } from "@/features/creators/setup/format";
-import { audienceText, platformName } from "@/features/social/platforms";
+import { audienceText, platformName } from "@/features/creators/setup/catalog";
 import { useBrandSetup, useSaveBrandStep } from "@/features/brands/setup/useBrandSetup";
 import { useApi } from "@/hooks/useApi";
 import { trans, type TranslationKey } from "@/i18n";

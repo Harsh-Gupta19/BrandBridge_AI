@@ -1,4 +1,4 @@
-// Connect one platform (creator or brand): the handle form, live progress while the account is read, and the
+// Connect one platform: the handle form, live progress while the account is read, and the
 // result (connected, signed in in another tab, failed or cancelled).
 
 .dialog {
@@ -94,9 +94,4 @@
 
 .outcomeTitle {
   @apply font-heading text-base font-semibold;
-}
-
-// "Demo mode — no real sign-in" while the app runs on sample data.
-.demo {
-  @apply border-warning/40 bg-warning/10;
 }

@@ -10,8 +10,8 @@ import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { RequiredMark } from "@/components/RequiredMark";
 import { PlatformIcon } from "@/components/PlatformIcon";
-import { SetupColumns } from "@/components/setup/SetupColumns";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { SetupRailColumns } from "@/components/setup/SetupRailColumns";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,12 +39,12 @@ import {
 } from "@/features/campaigns/campaignFlow";
 import { peekImportedBrief, takeImportedBrief } from "@/features/campaigns/campaignDisplay";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
-import { platformName } from "@/features/social/platforms";
+import { platformName } from "@/features/creators/setup/catalog";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { BrandProductStatus } from "@/services/Brands/types";
 import { CampaignStep, type CampaignDescribe, Deliverable } from "@/services/Campaigns/types";
-import { Platform } from "@/services/Social/types";
+import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -168,7 +168,7 @@ export function DescribePage() {
   const cancelTo = isFirst ? paths.dashboard.brandSetup.complete : paths.dashboard.campaigns;
 
   return (
-    <SetupColumns
+    <SetupRailColumns
       rail={
         <>
           <Card size="sm">
@@ -431,7 +431,7 @@ export function DescribePage() {
 
       <SetupFooter
         onBack={() => navigateTo(cancelTo)}
-        backLabel={trans("setup.actions.cancel")}
+        backLabel={trans("brandSetup.actions.cancel")}
         formId="describe-form"
         continueLabel={trans("campaign.describe.readBrief")}
         saving={read.isLoading}
@@ -442,12 +442,12 @@ export function DescribePage() {
             <span className={mergeClassProp(common.hint, styles.takes)}>{trans("campaign.describe.takes")}</span>
             <Button type="button" variant="outline" size="lg" onClick={saveDraft} disabled={busy}>
               {draft.isLoading ? <Spinner /> : null}
-              {draft.isLoading ? trans("setup.actions.savingDraft") : trans("setup.actions.saveDraft")}
+              {draft.isLoading ? trans("brandSetup.actions.savingDraft") : trans("brandSetup.actions.saveDraft")}
             </Button>
           </>
         }
       />
-    </SetupColumns>
+    </SetupRailColumns>
   );
 }
 

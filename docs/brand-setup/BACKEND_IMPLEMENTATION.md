@@ -662,7 +662,13 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 `app/integrations/social_oauth/youtube.py`, `app/models/{brand_product,brand_profile,campaign,campaign_requirement,collaboration,enums,social_account,social_connection}.py`,
 `app/repositories/social_repo.py`, `app/schemas/{creator,integration}.py`,
 `app/services/social_connection.py`, `requirements.txt`, `tests/conftest.py`,
-`tests/unit/test_migration_contract.py`; outside the backend: `AGENTS.md` (rule 7),
-`frontend/src/features/social/useSocialConnect.ts` and its test.
+`tests/unit/test_migration_contract.py`; outside the backend: `AGENTS.md` (rule 7). No
+frontend files: the brand sign-in return (`brandOAuthRedirectUri`) shipped with the frontend PR
+(#29).
 
-In total: 41 files, about 5,400 lines added.
+**YouTube sign-in fixes (moved here from the frontend PR in review):**
+`app/integrations/social_oauth/{config,youtube}.py` and `app/services/social_connection.py`. Without
+`YOUTUBE_API_KEY` the pre-sign-in handle lookup is skipped and the channel comes from the Google
+account that signed in (`YouTubeLookupNotConfigured`); `youtube.force-ssl` (captions) is requested
+but optional (`YOUTUBE_OAUTH_OPTIONAL_SCOPES`), so transcripts are skipped without it. Tests:
+`test_youtube_oauth.py` (3), `test_creator_api.py::test_youtube_oauth_works_without_an_api_key`.

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { SetupColumns } from "@/components/setup/SetupColumns";
+import { SetupRailColumns } from "@/components/setup/SetupRailColumns";
 import { useBrandSetup } from "@/features/brands/setup/useBrandSetup";
 
 import { BrandCompletenessMeter } from "./BrandCompletenessMeter";
@@ -9,7 +9,7 @@ import { BrandCompletenessMeter } from "./BrandCompletenessMeter";
 export function BrandSetupColumns({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   const { profile } = useBrandSetup();
   return (
-    <SetupColumns
+    <SetupRailColumns
       rail={
         <>
           <BrandCompletenessMeter profile={profile} />
@@ -18,6 +18,6 @@ export function BrandSetupColumns({ children, aside }: { children: ReactNode; as
       }
     >
       {children}
-    </SetupColumns>
+    </SetupRailColumns>
   );
 }

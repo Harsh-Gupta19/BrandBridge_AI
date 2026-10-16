@@ -17,8 +17,8 @@ import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
 import { RequiredMark } from "@/components/RequiredMark";
-import { RailCard, RailFact } from "@/components/setup/RailCard";
-import { SetupFooter } from "@/components/setup/SetupFooter";
+import { RailCard, RailFact } from "@/pages/dashboard/creator-setup/RailCard";
+import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
