@@ -164,21 +164,20 @@ Notebook code is experimental. Before using it in the app, convert it into revie
 
 Currently implemented:
 
-- FastAPI app foundation
-- Health endpoints
-- Placeholder API routers
-- SQLAlchemy model placeholders
-- Alembic setup
+- FastAPI app foundation and health endpoints
+- Authentication (JWT access token, refresh cookie, CREATOR / BRAND roles)
+- Creator setup, brand setup and campaigns (describe → confirm → publish) APIs
+- Social connections for YouTube, Instagram and Bluesky (creator and brand accounts)
+- SQLAlchemy 2 models and Alembic migrations `0001`–`0011`
+- API map: [docs/api](api/README.md)
 - React routing foundation
 - Docker Compose foundation
 - AI/ML/RAG/agent folder boundaries
 
 Not implemented yet:
 
-- Real authentication
-- Creator and brand CRUD
-- Campaign and proposal workflows
-- Real recommendations
+- Proposal and collaboration workflows
+- Real recommendations (matching)
 - Real LangGraph execution
 - Real RAG retrieval
 - MCP server or MCP client tools

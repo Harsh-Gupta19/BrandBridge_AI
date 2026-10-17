@@ -22,16 +22,20 @@ Implemented now:
 - Health endpoints:
   - `GET /health`
   - `GET /api/v1/health`
-- Placeholder routers for auth, creators, brands, campaigns, proposals, and recommendations
-- SQLAlchemy model placeholders
-- Alembic setup with an initial migration
-- pytest health endpoint tests
+- Auth (`/auth`), creator setup (`/creators`), brand setup (`/brands`), campaigns
+  (`/campaigns`, `/competitors`) and social connections (`/integrations`) — see
+  [docs/api](../docs/api/README.md)
+- Platform adapters for YouTube, Instagram and Bluesky (creator and brand accounts)
+- SQLAlchemy 2 models and Alembic migrations `0001`–`0011` — see
+  [database migrations](../docs/architecture/database-migrations.md)
+- Unit tests in `tests/unit` (in-memory SQLite)
+- `scripts/seed_review_data.py`: brand review accounts for a **local** database
+- Placeholder routers for proposals and recommendations
 
 Not implemented yet:
 
-- Real authentication
-- Real CRUD endpoints
-- Recommendation models
+- Matching and recommendation models
+- Proposals and collaborations
 - LangGraph execution
 - RAG retrieval
 - External social API calls
@@ -153,8 +157,9 @@ Do not hardcode secrets. Use `.env` locally and `.env.example` as the template.
 Versioned REST API layer.
 
 - `router.py` combines all v1 endpoint modules.
-- `endpoints/health.py` has the API health endpoint.
-- Other endpoint files are placeholders for future modules.
+- `endpoints/health.py` has the API health endpoint; `auth`, `creators`, `brands`,
+  `campaigns` and `integrations` are implemented ([docs/api](../docs/api/README.md)).
+- `proposals` and `recommendations` are placeholders for future modules.
 
 Route functions should stay thin. They should call services instead of holding business logic directly.
 
