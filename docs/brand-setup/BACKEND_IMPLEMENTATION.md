@@ -664,6 +664,8 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 | `b58cd15` | This implementation guide |
 | `15314ce` | Merge `main` (frontend PR #29, redirect fix `2f7c1c0`); YouTube sign-in fixes re-applied here |
 | `8f94504` | Design files kept out of git (`.gitignore`) |
+| `bee562c` | Each platform adapter owns its brand pipeline; `adapters/common.py` removed |
+| `3f632e1` | Architecture, API and integration docs updated |
 
 **New files:** `alembic/versions/0011_brand_presence.py`,
 `app/services/brand_setup.py`, `app/services/brief_reader.py`, `scripts/seed_review_data.py`,
@@ -683,11 +685,16 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 
 **Outside `backend/`:** `AGENTS.md` (rule 7: brands return to their own connect dialog, four
 redirect URIs per site); `.gitignore` (`data/uploads/` for guideline PDFs, and the local design
-files); docs: this guide, `docs/brand-setup/README.md` §16, *As built* notes in
-`BrandBridge_Build_Manual.html`. No frontend files: the brand sign-in return
-(`brandOAuthRedirectUri`) shipped with the frontend PR (#29).
+files). Docs: this guide, `docs/brand-setup/README.md` §16, *As built* notes in
+`BrandBridge_Build_Manual.html`, the API map `docs/api/README.md`,
+`docs/architecture/{database-migrations,data-model-roadmap,technical-implementation-guide}.md`,
+`docs/project-structure.md`, `docs/integrations/{README,youtube-adapter-import,
+instagram-adapter-import,bluesky-adapter-import}.md`, `backend/README.md` and
+`backend/app/README.md`. No frontend files: the brand sign-in return (`brandOAuthRedirectUri`)
+shipped with the frontend PR (#29).
 
-In total, compared with `main`: 46 files (41 under `backend/`).
+In total, compared with `main`: 57 files (41 code and test files under `backend/`, 2 backend
+READMEs, 12 docs, `AGENTS.md`, `.gitignore`).
 
 **YouTube sign-in fixes (moved here from the frontend PR in review):**
 `app/integrations/social_oauth/{config,youtube}.py` and `app/services/social_connection.py`. Without
