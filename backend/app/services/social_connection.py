@@ -53,6 +53,7 @@ from app.repositories.social_repo import DISCONNECTED, SocialRepository
 from app.schemas.creator import ApiPlatform
 from app.schemas.integration import (
     FINISHED_STAGES,
+    BrandAccountRead,
     ConnectionMode,
     ConnectionPreview,
     ConnectionStage,
@@ -686,7 +687,6 @@ class SocialConnectionService:
         already saved. Idempotent like ``import_connection``; flushes, the caller commits.
         """
         from app.adapters.bluesky.social_data_adapter import persist_brand_bluesky
-        from app.adapters.common import BrandAccountConflictError, BrandAccountProfile
         from app.adapters.instagram.social_data_adapter import persist_brand_instagram
         from app.adapters.youtube.social_data_adapter import persist_brand_youtube
 
@@ -704,7 +704,7 @@ class SocialConnectionService:
             )
         if connection.social_account_id is not None:
             return connection.social_account_id, None
-        profile = BrandAccountProfile.from_payload(connection.payload)
+        profile = BrandAccountRead.from_payload(connection.payload)
         if connection.stage != ConnectionStage.DONE or profile is None:
             raise ConnectionRejectedError(
                 "This account hasn't finished connecting yet. Wait for it, or connect again."
@@ -721,7 +721,8 @@ class SocialConnectionService:
                 ),
                 token_expires_at=connection.token_expires_at,
             )
-        except BrandAccountConflictError as exc:
+        except ValueError as exc:
+            # The adapter's message: the account is already on another profile.
             raise ConnectionRejectedError(str(exc)) from exc
         connection.brand_id = brand.id
         connection.social_account_id = account_id

@@ -32,7 +32,6 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every mapper)
-from app.adapters.common import BrandAccountProfile
 from app.core.config import settings
 from app.database.session import SessionLocal
 from app.models.campaign import Campaign
@@ -43,6 +42,7 @@ from app.models.user import User
 from app.schemas.auth import BrandRegistrationProfile
 from app.schemas.brand import BrandProfileWrite
 from app.schemas.campaign import CampaignCheck, CampaignStep, CampaignWrite, RequirementsFields
+from app.schemas.integration import BrandAccountRead
 from app.services.auth_service import AuthService
 from app.services.brand import BrandService
 from app.services.campaign import CampaignService
@@ -147,7 +147,7 @@ def _register(db: Session, email: str, brand_name: str) -> User | None:
 
 
 def _finished_connection(
-    db: Session, user: User, platform: Platform, account: BrandAccountProfile
+    db: Session, user: User, platform: Platform, account: BrandAccountRead
 ) -> UUID:
     """A brand connection the worker has finished reading (stage DONE), ready to be saved."""
     connection = SocialConnection(
@@ -180,7 +180,7 @@ def _connect(db: Session, user: User, handle: str, name: str, followers: tuple[i
     accounts = [
         (
             Platform.INSTAGRAM,
-            BrandAccountProfile(
+            BrandAccountRead(
                 platform=Platform.INSTAGRAM.value,
                 external_account_id=f"review-ig-{slug}",
                 handle=handle,
@@ -195,7 +195,7 @@ def _connect(db: Session, user: User, handle: str, name: str, followers: tuple[i
         ),
         (
             Platform.YOUTUBE,
-            BrandAccountProfile(
+            BrandAccountRead(
                 platform=Platform.YOUTUBE.value,
                 external_account_id=f"review-yt-{slug}",
                 handle=handle,

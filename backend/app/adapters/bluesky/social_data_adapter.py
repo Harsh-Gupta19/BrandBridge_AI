@@ -1,5 +1,6 @@
 """Map saved Bluesky public observations into marketplace social tables."""
 
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -10,18 +11,13 @@ from uuid import UUID
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from app.adapters.common import (
-    BrandAccountProfile,
-    clean_handle,
-    int_or_none,
-    save_brand_account,
-)
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import ContentType, DataProvenance, Platform
+from app.models.enums import ContentType, DataProvenance, InitiatedBy, Platform
 from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
+from app.schemas.integration import BrandAccountRead
 
 
 @dataclass(frozen=True)
@@ -397,22 +393,35 @@ def _mean(values: list[int | None]) -> Decimal | None:
 
 
 # ---- Brand accounts (profile only, no posts) -----------------------------------------
+# A brand account is read once at connect for its public profile and numbers. Each
+# platform keeps its own read and save here, next to its creator pipeline.
 
 
-def brand_profile_from_bluesky(profile: dict[str, Any]) -> BrandAccountProfile:
-    """From app.bsky.actor.getProfile (public, no sign-in)."""
+def brand_profile_from_bluesky(profile: dict[str, Any]) -> BrandAccountRead:
+    """A brand's Bluesky account, from the public ``app.bsky.actor.getProfile`` (no sign-in)."""
     did = profile.get("did")
-    handle = clean_handle(profile.get("handle"))
-    return BrandAccountProfile(
+    if did and (not did.startswith("did:") or len(did) > 128):
+        raise ValueError("Bluesky returned an invalid account id.")
+    handle = (profile.get("handle") or "").strip().removeprefix("@") or None
+    return BrandAccountRead(
         platform=Platform.BLUESKY.value,
         external_account_id=did,
         handle=handle,
         display_name=profile.get("displayName") or handle,
         description=(profile.get("description") or "").strip() or None,
         picture_url=profile.get("avatar"),
-        followers=int_or_none(profile.get("followersCount")),
-        total_content=int_or_none(profile.get("postsCount")),
-        profile_url=f"https://bsky.app/profile/{handle or did}",
+        followers=_count(profile.get("followersCount")),
+        total_content=_count(profile.get("postsCount")),
+        profile_url=f"https://bsky.app/profile/{did or handle}",
+        platform_specific={
+            "provider": "bluesky",
+            "did": did,
+            "follows_count": _count(profile.get("followsCount")),
+            "account_created_at": profile.get("createdAt"),
+            "labels": [
+                label.get("val") for label in profile.get("labels") or [] if label.get("val")
+            ],
+        },
     )
 
 
@@ -420,19 +429,101 @@ def persist_brand_bluesky(
     db: Session,
     *,
     brand_id: UUID,
-    profile: BrandAccountProfile,
+    profile: BrandAccountRead,
     verified_by_oauth: bool,
     data_provenance: DataProvenance,
     token_expires_at: datetime | None = None,
 ) -> UUID:
-    """Save a brand's Bluesky account (profile and followers only). Flushes; the caller
-    commits. Raises BrandAccountConflictError if another profile already has it."""
-    return save_brand_account(
-        db,
-        brand_id=brand_id,
-        profile=profile,
-        request_class="BLUESKY_BRAND_PROFILE",
-        verified_by_oauth=verified_by_oauth,
-        data_provenance=data_provenance,
-        token_expires_at=token_expires_at,
+    """Save a brand's Bluesky account. Writes social_accounts (profile_kind BRAND),
+    a social_metric_snapshots row (its followers, follows and post count)
+    and an integration_sync_logs row. No posts are read. Flushes; the caller commits.
+    Returns the account id.
+
+    Raises ValueError (message safe to show) when the account belongs to another creator or brand.
+    """
+    started = time.perf_counter()
+    now = datetime.now(UTC)
+    account = _find_brand_bluesky_account(db, profile)
+    if account is not None and (
+        account.profile_kind != InitiatedBy.BRAND or account.profile_id != brand_id
+    ):
+        raise ValueError(
+            "This Bluesky account is already connected to another profile on BrandBridge."
+        )
+    if account is None:
+        account = SocialAccount(
+            profile_id=brand_id,
+            profile_kind=InitiatedBy.BRAND,
+            platform=Platform.BLUESKY,
+            granted_scopes=[],
+            data_provenance=data_provenance,
+        )
+        db.add(account)
+    account.external_account_id = profile.external_account_id or account.external_account_id
+    account.handle = profile.handle or account.handle
+    account.profile_url = profile.profile_url or account.profile_url
+    account.account_type = profile.account_type or account.account_type
+    account.verified_by_oauth = bool(account.verified_by_oauth or verified_by_oauth)
+    account.data_provenance = data_provenance
+    # Brand accounts keep no tokens: the profile is read once, at connect.
+    account.token_ciphertext = None
+    account.token_expires_at = (
+        _aware(token_expires_at) if verified_by_oauth and token_expires_at else None
+    )
+    account.sync_status = "SUCCESS"
+    account.last_synced_at = now
+    db.flush()
+
+    read = profile.external_account_id is not None
+    if read:
+        db.add(
+            SocialMetricSnapshot(
+                social_account_id=account.id,
+                captured_at=now,
+                followers=profile.followers,
+                total_content=profile.total_content,
+                total_views=profile.total_views,
+                platform_specific={
+                    # What D02 "What we found" shows; the same keys on every platform.
+                    "display_name": profile.display_name,
+                    "description": profile.description,
+                    "picture_url": profile.picture_url,
+                    "website_url": profile.website_url,
+                    "country_code": profile.country_code,
+                    **profile.platform_specific,
+                },
+                data_provenance=data_provenance,
+            )
+        )
+    db.add(
+        IntegrationSyncLog(
+            social_account_id=account.id,
+            platform=Platform.BLUESKY,
+            request_class="BLUESKY_BRAND_PROFILE",
+            status="SUCCESS" if read else "SKIPPED",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+    )
+    db.flush()
+    return account.id
+
+
+def _find_brand_bluesky_account(db: Session, profile: BrandAccountRead) -> SocialAccount | None:
+    """By DID, else by handle (a handle can move between DIDs; the DID is the identity)."""
+    if profile.external_account_id:
+        found = db.scalar(
+            sa.select(SocialAccount).where(
+                SocialAccount.platform == Platform.BLUESKY,
+                SocialAccount.external_account_id == profile.external_account_id,
+            )
+        )
+        if found is not None:
+            return found
+    if not profile.handle:
+        return None
+    return db.scalar(
+        sa.select(SocialAccount).where(
+            SocialAccount.platform == Platform.BLUESKY,
+            sa.func.lower(SocialAccount.handle) == profile.handle.lower(),
+        )
     )

@@ -25,7 +25,6 @@ from app.adapters.bluesky.social_data_adapter import (
     brand_profile_from_bluesky,
     persist_brand_bluesky,
 )
-from app.adapters.common import BrandAccountConflictError, BrandAccountProfile
 from app.adapters.instagram.social_data_adapter import (
     brand_profile_from_instagram_handle,
     persist_brand_instagram,
@@ -64,6 +63,7 @@ from app.schemas.brand import (
     PendingDecisionOut,
 )
 from app.schemas.creator import ApiPlatform, SocialAccountOut, SocialAccountStatus, SocialMetricsOut
+from app.schemas.integration import BrandAccountRead
 from app.services import brand_setup
 from app.services.social_connection import ConnectionRejectedError, SocialConnectionService
 
@@ -156,7 +156,7 @@ class BrandService:
         offered: dict[str, str] = {}
         for account in accounts:
             data = snapshots.get(account.id).platform_specific if account.id in snapshots else {}
-            read = BrandAccountProfile(
+            read = BrandAccountRead(
                 platform=account.platform.value,
                 external_account_id=account.external_account_id,
                 handle=account.handle,
@@ -267,7 +267,8 @@ class BrandService:
                 verified_by_oauth=False,
                 data_provenance=provenance,
             )
-        except BrandAccountConflictError as exc:
+        except ValueError as exc:
+            # The adapter's message: the account is already on another profile.
             self._db.rollback()
             raise ConnectionRejectedError(str(exc)) from exc
         self._prefill(profile, read)
@@ -480,7 +481,7 @@ class BrandService:
             product.retired_at = (product.retired_at or _now()) if retiring else None
         self._db.flush()
 
-    def _prefill(self, profile: BrandProfile, read: BrandAccountProfile) -> None:
+    def _prefill(self, profile: BrandProfile, read: BrandAccountRead) -> None:
         current = {name: getattr(profile, name) for name in brand_setup.PREFILL_FIELDS}
         updates, sources = brand_setup.prefill(
             current, dict(profile.field_sources or {}), read.platform, read.prefill_values()

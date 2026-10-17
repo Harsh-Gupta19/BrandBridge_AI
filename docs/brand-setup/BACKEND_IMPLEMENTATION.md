@@ -61,7 +61,7 @@ HTTP request
        business rules, owns the transaction (commit / rollback)
   └─ Repository       app/repositories/{brand_repo,campaign_repo}.py
        all SQL; never commits
-  └─ Adapter          app/adapters/{youtube,instagram,bluesky}/social_data_adapter.py (+ common.py)
+  └─ Adapter          app/adapters/{youtube,instagram,bluesky}/social_data_adapter.py
        the only code that writes social_accounts / social_metric_snapshots / integration_sync_logs
   └─ Model            app/models/*.py  (SQLAlchemy 2, identical to the migration)
 ```
@@ -406,40 +406,46 @@ Errors: `CampaignNotFoundError`, `CampaignForbiddenError`, `BrandSetupNeededErro
 AGENTS.md backend rule 5: only adapters write `social_accounts`, `social_metric_snapshots` and
 `integration_sync_logs`.
 
-Brand account code lives **inside the existing platform adapters**, in a "Brand accounts"
-section at the end of each file. The creator code in those files was not changed.
+Each platform adapter has its **own complete brand pipeline**, in a "Brand accounts" section at
+the end of the file, next to its creator pipeline (whose code is unchanged). There is no shared
+adapter module: what a platform returns, how its accounts are identified and what its snapshot
+keeps differ, so each adapter reads and saves its own platform.
 
-| File | Added | Reads from |
-|---|---|---|
-| `adapters/youtube/social_data_adapter.py` | `brand_profile_from_youtube(channel, handle)`, `persist_brand_youtube(...)` | `verify_authorized_channel()` (signed in) or a public channel lookup |
-| `adapters/instagram/social_data_adapter.py` | `brand_profile_from_instagram(profile)`, `brand_profile_from_instagram_handle(handle)`, `persist_brand_instagram(...)` | Graph API `/me` at sign-in; or the handle alone |
-| `adapters/bluesky/social_data_adapter.py` | `brand_profile_from_bluesky(profile)`, `persist_brand_bluesky(...)` | Public `getProfile` |
-| `adapters/common.py` | `BrandAccountProfile`, `BrandAccountConflictError`, `save_brand_account(...)`, `int_or_none`, `clean_handle` | Shared by all three |
+| Adapter | Read (`brand_profile_from_<platform>`) | Identity | Snapshot keeps (`social_metric_snapshots`) |
+|---|---|---|---|
+| `adapters/youtube/social_data_adapter.py` | `verify_authorized_channel()` at sign-in, or a public lookup (add by handle) | channel id; else handle | subscribers (NULL when the channel hides them), videos, **total views**; channel id, custom URL, channel start date, default language, topic categories |
+| `adapters/instagram/social_data_adapter.py` | Graph API `/me` at sign-in; `brand_profile_from_instagram_handle` for add by handle (no public API) | Instagram user id; else handle (by-handle accounts have no id) | followers, media count; Instagram user id, account type, **follows count** |
+| `adapters/bluesky/social_data_adapter.py` | public `getProfile` (no sign-in) | DID (checked to be a valid `did:`); else handle | followers, post count; DID, **follows count**, account created date, labels |
 
-**`BrandAccountProfile`** is one shape for every platform: `platform`, `external_account_id`,
-`handle`, `display_name`, `description`, `website_url`, `picture_url`, `country_code`,
-`followers`, `total_content`, `profile_url`, `account_type`. Its `to_payload()` and
-`from_payload()` keep it on `social_connections.payload` between reading and saving, and
-`prefill_values()` gives the brand fields it can fill.
+Every snapshot also keeps the same five display keys (`display_name`, `description`,
+`picture_url`, `website_url`, `country_code`), which D02 "What we found" reads.
 
-**`save_brand_account(...)`** (called by each `persist_brand_<platform>`):
+**`persist_brand_<platform>(db, *, brand_id, profile, verified_by_oauth, data_provenance,
+token_expires_at=None)`** in each adapter:
 
-1. Finds an existing account by external id, else by handle (case-insensitive).
-2. Refuses it if it belongs to another creator or brand (`BrandAccountConflictError` → 409
-   "already connected to another profile").
+1. Finds the account by the platform's id, else by handle (case-insensitive; `uq_social_handle`
+   is per platform).
+2. Refuses it with a `ValueError` (plain-language message, e.g. "This YouTube channel is already
+   connected to another profile on BrandBridge") if another creator or brand has it, the same
+   convention as the creator pipelines. The services catch it around the save only and return
+   409.
 3. Writes or refreshes the `social_accounts` row (`profile_kind = BRAND`). Brand accounts keep
-   **no tokens**, because the profile is read once at connect.
-4. Adds a `social_metric_snapshots` row (followers, content count, name, about, picture,
-   website, country) when anything was read.
-5. Adds an `integration_sync_logs` row with request class `YOUTUBE_BRAND_PROFILE`,
-   `INSTAGRAM_BRAND_PROFILE` or `BLUESKY_BRAND_PROFILE`: SUCCESS, or SKIPPED for a handle with
-   nothing read.
+   **no tokens**: the profile is read once, at connect.
+4. Adds a `social_metric_snapshots` row when anything was read (an Instagram added by handle
+   gets none).
+5. Adds an `integration_sync_logs` row: `YOUTUBE_BRAND_PROFILE`, `INSTAGRAM_BRAND_PROFILE` or
+   `BLUESKY_BRAND_PROFILE`, status SUCCESS, or SKIPPED when nothing was read.
 
-**Why a shared `common.py`:** the save logic is identical for all three platforms; only reading
-the profile differs. Keeping the platform-specific part in each platform adapter and the
-shared write in one place avoids three copies of the same code. (The first version had a
-separate `adapters/brand/brand_account_adapter.py`; it was folded into the platform adapters on
-16 Oct at the team's request.)
+**`BrandAccountRead`** (`app/schemas/integration.py`, Pydantic) is what a read returns and a save
+takes: `platform`, `external_account_id`, `handle`, `display_name`, `description`, `website_url`,
+`picture_url`, `country_code`, `followers`, `total_content`, `total_views`, `profile_url`,
+`account_type` and `platform_specific` (the platform's extras). Between reading and saving it
+waits on `social_connections.payload` (`to_payload` / `from_payload`); `prefill_values()` gives
+the brand fields it can fill.
+
+History: the first version had a separate `adapters/brand/brand_account_adapter.py`, then a
+shared `adapters/common.py`; both were folded into the platform adapters on 16 Oct at the
+team's request.
 
 ---
 
@@ -497,13 +503,14 @@ All new behaviour is covered in `backend/tests/unit` (in-memory SQLite, JSONB co
 | `test_brief_reader.py` | 4 | Every field with its source words; vague briefs fall back to defaults and ask to check; date ranges, ticked deliverables, hedged budgets; ages need an age word |
 | `test_youtube_oauth.py` | +3 | Sign-in without the optional captions scope works; `youtube.readonly` is still required; transcripts skipped without caption access |
 | `test_creator_api.py` | +1 | YouTube sign-in works without `YOUTUBE_API_KEY` (channel from the Google account) |
+| `test_brand_adapters.py` | 8 | Each platform's read keeps its own numbers and details (YouTube views and hidden subscribers, Instagram follows, Bluesky DID and labels; a bad DID is refused); each save writes a BRAND account, a snapshot and its sync log, and refreshes rather than duplicates; Instagram by handle logs SKIPPED; an account on another profile is refused |
 | `test_migration_contract.py` | updated | Head is `0011_brand_presence`, 11 revisions |
 
 `tests/conftest.py` gained SQLite stand-ins for PostgreSQL features: `TSVECTOR` compiles to
 TEXT, a deterministic `to_tsvector` function is registered, and `::json` casts are stripped from
 server defaults.
 
-**Result (16 Oct 2026, after merging `main`):** `pytest tests/unit`: **212 passed**, 33 failed.
+**Result (16 Oct 2026, after merging `main`):** `pytest tests/unit`: **220 passed**, 33 failed.
 The 33 failures are existing YouTube/Instagram adapter tests that fail the same way on `main`;
 30 of them read raw JSON files under `data/raw/social_connections/` that are no longer in the
 repository. `ruff check` is clean on every changed file.
@@ -658,10 +665,10 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 | `15314ce` | Merge `main` (frontend PR #29, redirect fix `2f7c1c0`); YouTube sign-in fixes re-applied here |
 | `8f94504` | Design files kept out of git (`.gitignore`) |
 
-**New files:** `alembic/versions/0011_brand_presence.py`, `app/adapters/common.py`,
+**New files:** `alembic/versions/0011_brand_presence.py`,
 `app/services/brand_setup.py`, `app/services/brief_reader.py`, `scripts/seed_review_data.py`,
-`tests/unit/test_brand_api.py`, `test_brand_setup_rules.py`, `test_campaign_api.py`,
-`test_brief_reader.py`.
+`tests/unit/test_brand_api.py`, `test_brand_adapters.py`, `test_brand_setup_rules.py`,
+`test_campaign_api.py`, `test_brief_reader.py`.
 
 **Placeholders replaced with real code:** `app/api/v1/endpoints/brands.py`, `campaigns.py`;
 `app/services/brand.py`, `campaign.py`; `app/repositories/brand_repo.py`, `campaign_repo.py`;
@@ -670,7 +677,7 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 **Existing files changed:** `app/adapters/{youtube,instagram,bluesky}/social_data_adapter.py`,
 `app/api/v1/endpoints/integrations.py`, `app/core/config.py`,
 `app/integrations/social_oauth/youtube.py`, `app/models/{brand_product,brand_profile,campaign,campaign_requirement,collaboration,enums,social_account,social_connection}.py`,
-`app/repositories/social_repo.py`, `app/schemas/{creator,integration}.py`,
+`app/repositories/social_repo.py`, `app/schemas/{creator,integration}.py` (`integration.py`: `BrandAccountRead`),
 `app/integrations/social_oauth/config.py`, `app/services/social_connection.py`,
 `requirements.txt`, `tests/conftest.py`, `tests/unit/{test_creator_api,test_migration_contract,test_youtube_oauth}.py`.
 

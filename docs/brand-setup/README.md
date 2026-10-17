@@ -764,7 +764,7 @@ changes no frontend files. Main commits (full log in the implementation guide, �
 | # | Commit | What |
 |---|---|---|
 | 1 | Migration and models | `0011_brand_presence` (§13 item 1); `social_accounts.creator_id` → `profile_id` + `profile_kind`, kept as a `creator_id` synonym so creator code is unchanged |
-| 2 | Brand profile API | `app/schemas/brand.py`, `services/brand.py`, `services/brand_setup.py`, `repositories/brand_repo.py`, brand sections in `adapters/{youtube,instagram,bluesky}/social_data_adapter.py` (+ shared `adapters/common.py`), `endpoints/brands.py` |
+| 2 | Brand profile API | `app/schemas/brand.py`, `services/brand.py`, `services/brand_setup.py`, `repositories/brand_repo.py`, a brand pipeline in each of `adapters/{youtube,instagram,bluesky}/social_data_adapter.py`, `endpoints/brands.py` |
 | 3 | Campaign API | `schemas/campaign.py`, `services/campaign.py`, `services/brief_reader.py`, `repositories/campaign_repo.py`, `endpoints/campaigns.py` |
 | 4 | Brand sign-in return | Brands come back to `/dashboard/setup/brand/accounts/connect/{platform}`; the API accepts the dialog matching `profile_kind` (`CONNECT_DIALOG_PATHS`) |
 | 5–7 | Review data and docs | `backend/scripts/seed_review_data.py`; this section; *As built* notes in the Build Manual (API catalogue 6.2, 6.3) |
