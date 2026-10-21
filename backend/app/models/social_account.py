@@ -65,7 +65,17 @@ class SocialAccount(Base):
     __table_args__ = (
         sa.UniqueConstraint("platform", "external_account_id", name="uq_social_platform_account"),
         sa.Index("ix_social_profile", "profile_kind", "profile_id"),
-        sa.Index("uq_social_handle", "platform", sa.text("lower(handle)"), unique=True),
+        # Handles can repeat for accounts with a platform id (renames, per-app ids); the handle is
+        # the identity, and unique, only for an account saved without an id (migration 0011).
+        sa.Index("ix_social_handle", "platform", sa.text("lower(handle)")),
+        sa.Index(
+            "uq_social_handle_only",
+            "platform",
+            sa.text("lower(handle)"),
+            unique=True,
+            postgresql_where=sa.text("external_account_id IS NULL"),
+            sqlite_where=sa.text("external_account_id IS NULL"),
+        ),
         sa.CheckConstraint(
             "external_account_id IS NOT NULL OR profile_kind = 'BRAND'",
             name="ck_social_external_id",

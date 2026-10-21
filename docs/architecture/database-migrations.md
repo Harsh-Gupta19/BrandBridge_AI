@@ -107,12 +107,14 @@ Full table-by-table detail and the reasons: [brand-setup/BACKEND_IMPLEMENTATION.
   exists and delete a profile's accounts with it. The ORM keeps `SocialAccount.creator_id` as a
   synonym of `profile_id`, so creator code is unchanged.
 - `external_account_id` may be NULL only for a BRAND row (`ck_social_external_id`: a brand's
-  Instagram added by handle). `uq_social_handle` makes a handle unique per platform, ignoring case.
+  Instagram added by handle). Handles may repeat for accounts with a platform id (renames;
+  per-app ids, as on Supabase today); `uq_social_handle_only` keeps a handle unique among
+  accounts saved **without** an id, and `ix_social_handle` serves handle lookups.
 - New unique index `uq_brand_name_ci` on `lower(brand_name)`. Before applying to a database with
-  data, check for duplicate brand names and handles (both were checked read-only on Supabase:
-  none).
-- **Every backend on a database at `0011` must run code that knows `profile_id`.** Agree the
-  time with the team before upgrading a shared database.
+  data, check for duplicate brand names (checked read-only on Supabase, 22 Oct: none).
+- **Every backend on a database at `0011` must run code that knows `profile_id`.** On the
+  shared Supabase, the upgrade, the merge and the backend redeploy happen together in one
+  agreed window: see [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §12.
 
 ## Downgrade behavior
 

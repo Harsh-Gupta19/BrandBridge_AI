@@ -149,7 +149,7 @@ Constraint `ck_brand_product_price`: `price_inr IS NULL OR price_inr >= 0`.
 | `external_account_id` now nullable | A brand's Instagram added by handle has no account id (no sign-in, no public API) |
 | `ck_social_external_id` | `external_account_id` may be NULL only for BRAND rows, so creator rows keep the old rule |
 | `ix_social_creator` dropped → `ix_social_profile` (`profile_kind`, `profile_id`) | Index for the new owner lookup |
-| `uq_social_handle` unique (`platform`, `lower(handle)`) | One profile per account handle per platform, across creators and brands |
+| `ix_social_handle` (`platform`, `lower(handle)`) and partial unique `uq_social_handle_only` (same, `WHERE external_account_id IS NULL`) | An account's identity is its platform id (`uq_social_platform_account`, from `0004`); handles can repeat because people rename accounts and a platform can give one account different ids per app (Supabase has one such Instagram account). The handle is the identity, and unique, only for an account saved without an id (a brand's Instagram added by handle) |
 
 **Why reuse the table instead of a new `brand_social_accounts` table:** brands use the same
 sign-in, token handling, follower snapshots and sync logs. One table keeps one connection flow,
@@ -181,8 +181,10 @@ they can't go back into a creator-only table. The foreign key is then restored w
 - On local PostgreSQL 16.15 with pgvector: upgrade → downgrade → upgrade runs cleanly, and
   `alembic check` reports no difference between models and migrations.
 - Triggers and constraints were exercised inside a transaction that was rolled back.
-- Supabase was checked **read-only** for data that would break the new unique indexes: no
-  duplicate brand names (case-insensitive) and no duplicate handles.
+- Supabase was checked **read-only** (22 Oct) for data that would break the new unique
+  indexes: no duplicate brand names (case-insensitive). It has one Instagram handle on two
+  creator accounts with different account ids, which is why the handle rule is partial.
+  A scratch database seeded with that same duplicate upgrades cleanly.
 - `tests/unit/test_migration_contract.py` now expects head `0011_brand_presence` and 11
   revisions.
 
@@ -428,8 +430,7 @@ frontend's brand account row knows.
 **`persist_brand_<platform>(db, *, brand_id, profile, verified_by_oauth, data_provenance,
 token_expires_at=None)`** in each adapter:
 
-1. Finds the account by the platform's id, else by handle (case-insensitive; `uq_social_handle`
-   is per platform).
+1. Finds the account by the platform's id, else by handle (case-insensitive, per platform).
 2. Refuses it with a `ValueError` (plain-language message, e.g. "This YouTube channel is already
    connected to another profile on BrandBridge") if another creator or brand has it, the same
    convention as the creator pipelines. The services catch it around the save only and return
@@ -508,14 +509,14 @@ All new behaviour is covered in `backend/tests/unit` (in-memory SQLite, JSONB co
 | `test_brief_reader.py` | 6 | Every field with its source words; vague briefs fall back to defaults and ask to check; date ranges, ticked deliverables, hedged budgets; ages need an age word; "Rs" / "INR" only as words; dates upcoming and across the new year |
 | `test_youtube_oauth.py` | +3 | Sign-in without the optional captions scope works; `youtube.readonly` is still required; transcripts skipped without caption access |
 | `test_creator_api.py` | +1 | YouTube sign-in works without `YOUTUBE_API_KEY` (channel from the Google account) |
-| `test_brand_adapters.py` | 9 | Each platform's read keeps its own numbers and details (YouTube views and hidden subscribers, Instagram follows, Bluesky DID and labels; a bad DID is refused); each save writes a BRAND account, a snapshot and its sync log, and refreshes rather than duplicates; Instagram by handle logs SKIPPED; an account on another profile is refused; the raw profile is kept; permission labels |
+| `test_brand_adapters.py` | 10 | Each platform's read keeps its own numbers and details (YouTube views and hidden subscribers, Instagram follows, Bluesky DID and labels; a bad DID is refused); each save writes a BRAND account, a snapshot and its sync log, and refreshes rather than duplicates; Instagram by handle logs SKIPPED; an account on another profile is refused; the raw profile is kept; permission labels; a handle may repeat across account ids but is unique for handle-only accounts |
 | `test_migration_contract.py` | updated | Head is `0011_brand_presence`, 11 revisions |
 
 `tests/conftest.py` gained SQLite stand-ins for PostgreSQL features: `TSVECTOR` compiles to
 TEXT, a deterministic `to_tsvector` function is registered, and `::json` casts are stripped from
 server defaults.
 
-**Result (21 Oct 2026):** `pytest tests/unit`: **224 passed**, 33 failed.
+**Result (22 Oct 2026):** `pytest tests/unit`: **225 passed**, 33 failed.
 The 33 failures are existing YouTube/Instagram adapter tests that fail the same way on `main`;
 30 of them read raw JSON files under `data/raw/social_connections/` that are no longer in the
 repository. `ruff check` is clean on every changed file.
@@ -625,17 +626,37 @@ Or with pytest: `pytest tests/unit/test_campaign_api.py -v`.
 
 ## 12. Rolling out to Supabase
 
-**Do not run this until the local review is approved** (review gates: local → Supabase → PR).
+Supabase is shared: the live Azure backend and every teammate's backend use it, and they run
+`main`'s code, which reads `social_accounts.creator_id`. `0011` renames that column, so the
+migration, the merge and the redeploy happen **together, in one agreed window**, after the PR
+is approved. Migrating Supabase before the merge would break creator setup for everyone until
+the merge lands.
 
-1. **Register the brand redirect URIs** with Google and Meta, for every site in use:
-   `{origin}/dashboard/setup/brand/accounts/connect/youtube` and `…/instagram`.
-   Each site now needs four URIs (creator and brand × YouTube and Instagram).
-2. **Agree a time with the team.** `0011` renames `social_accounts.creator_id`; every backend
-   connected to Supabase must run this branch's code from then on.
-3. Back up, then `alembic upgrade head` on Supabase (`downgrade` is available).
-4. **Fill `competitor_registry`** with a list the team has reviewed. The seed script refuses
-   Supabase on purpose.
-5. Check creator setup still works end to end, then raise the PR.
+**Before the window**
+
+1. The local review is done and the backend PR is approved (squash merge, so the design files
+   in one merge commit don't reach `main`).
+2. **Register the brand redirect URIs** with Google and Meta, for every site in use:
+   `{origin}/dashboard/setup/brand/accounts/connect/youtube` and `…/instagram` (each site now
+   needs four: creator and brand × YouTube and Instagram).
+3. Agree the time with the team; nobody runs a backend against Supabase during the window.
+4. Re-run the read-only Supabase checks (no duplicate brand names, ignoring case; no duplicate
+   handles among accounts **without** a platform id).
+
+**The window (about 15 minutes)**
+
+1. Back up Supabase (dashboard backup, or `pg_dump`).
+2. From `backend/`, with `DATABASE_URL` = Supabase: `alembic upgrade head`; `alembic current`
+   shows `0011_brand_presence`.
+3. Squash and merge the PR.
+4. Redeploy the Azure backend from `main` (build and push the image, restart App Service).
+5. Smoke test on the live site: a creator connects Bluesky; a brand starts setup.
+6. Teammates pull `main` and restart their backends.
+7. Fill `competitor_registry` with the team's reviewed list (the seed script refuses Supabase).
+
+**If something goes wrong:** before the merge, `alembic downgrade 0010_creator_setup` (it deletes
+only brand rows in `social_accounts`); after the merge, restore the backup and redeploy the
+previous image.
 
 ---
 

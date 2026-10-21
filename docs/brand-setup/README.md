@@ -304,7 +304,8 @@ is taken by `0010_creator_setup`, so it becomes the next revision (e.g. `0011_br
 - `external_account_id` nullable, with `ck_social_external_id` (only BRAND rows may be NULL — a
   brand Instagram added by handle).
 - `ix_social_profile (profile_kind, profile_id)` replaces `ix_social_creator`;
-  `uq_social_handle (platform, lower(handle))`.
+  `ix_social_handle (platform, lower(handle))` and the partial unique `uq_social_handle_only`
+  (handles unique only for accounts saved without a platform id).
 - Triggers replace the FK: `trg_social_profile_check` (owner must exist) and cleanup triggers on
   `creator_profiles` / `brand_profiles` delete.
 - Creator code changes only by the rename: `WHERE profile_kind = 'CREATOR' AND profile_id = :id`.
@@ -781,14 +782,11 @@ How it differs from the original Build Manual design:
   not built, so it stays on for now.
 - D06 funnel numbers come from `match_scores`, `proposals` and `collaborations`.
 
-Before Supabase (gate 2):
-
-1. Register the brand redirect URIs with Google and Meta, for every site in use:
-   `{origin}/dashboard/setup/brand/accounts/connect/youtube` and `…/instagram`.
-2. Agree a time with the team: `0011` renames `social_accounts.creator_id`, so every backend
-   on Supabase must run this branch's code from then on.
-3. Run `alembic upgrade head` on Supabase, then fill `competitor_registry` (the seed script
-   refuses Supabase on purpose; the registry needs its own reviewed list).
+Rollout: the backend PR is reviewed first; then, in one agreed window, back up Supabase,
+`alembic upgrade head`, squash-merge, redeploy the Azure backend and fill
+`competitor_registry`. Migrating Supabase before the merge would break creator setup for
+everyone, because `0011` renames `social_accounts.creator_id`. Full runbook:
+[BACKEND_IMPLEMENTATION.md](BACKEND_IMPLEMENTATION.md) §12.
 
 ---
 

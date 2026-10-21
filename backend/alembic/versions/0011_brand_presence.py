@@ -178,11 +178,18 @@ def upgrade() -> None:
         "external_account_id IS NOT NULL OR profile_kind = 'BRAND'",
     )
     op.create_index("ix_social_profile", "social_accounts", ["profile_kind", "profile_id"])
+    # Handle lookups: the adapters find an account by handle when it has no platform id yet.
+    op.create_index("ix_social_handle", "social_accounts", ["platform", sa.text("lower(handle)")])
+    # An account's identity is its platform id (uq_social_platform_account); handles can repeat,
+    # because people rename accounts and a platform can give one account different ids per app.
+    # Only an account saved without an id (a brand's Instagram added by handle) is identified
+    # by its handle, so the handle is unique there.
     op.create_index(
-        "uq_social_handle",
+        "uq_social_handle_only",
         "social_accounts",
         ["platform", sa.text("lower(handle)")],
         unique=True,
+        postgresql_where=sa.text("external_account_id IS NULL"),
     )
     op.execute(PROFILE_CHECK)
 
@@ -260,7 +267,8 @@ def downgrade() -> None:
     # Brand accounts can't go back into a creator-only table.
     op.execute(DROP_PROFILE_CHECK)
     op.execute("DELETE FROM social_accounts WHERE profile_kind <> 'CREATOR'")
-    op.drop_index("uq_social_handle", table_name="social_accounts")
+    op.drop_index("uq_social_handle_only", table_name="social_accounts")
+    op.drop_index("ix_social_handle", table_name="social_accounts")
     op.drop_index("ix_social_profile", table_name="social_accounts")
     op.drop_constraint("ck_social_external_id", "social_accounts", type_="check")
     op.alter_column(

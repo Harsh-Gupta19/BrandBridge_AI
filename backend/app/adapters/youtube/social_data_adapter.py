@@ -1055,7 +1055,7 @@ def persist_brand_youtube(
 
 
 def _find_brand_youtube_account(db: Session, profile: BrandAccountRead) -> SocialAccount | None:
-    """By channel id, else by handle (uq_social_handle is per platform, ignoring case)."""
+    """By channel id, else by handle (case-insensitive; a channel can rename its handle)."""
     if profile.external_account_id:
         found = db.scalar(
             sa.select(SocialAccount).where(

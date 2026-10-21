@@ -254,3 +254,30 @@ def test_brand_account_permissions_use_the_labels_the_frontend_knows():
     ]
     signed_in.verified_by_oauth = False
     assert _present_account(signed_in, None).permissions == ["public_data"]
+
+
+def test_a_handle_repeats_across_ids_but_is_unique_for_handle_only_accounts(db):
+    from sqlalchemy.exc import IntegrityError
+
+    def account(external_id, profile_kind=InitiatedBy.CREATOR):
+        return SocialAccount(
+            profile_id=uuid4(),
+            profile_kind=profile_kind,
+            platform="INSTAGRAM",
+            external_account_id=external_id,
+            handle="Harshit.Gupta.33",
+            verified_by_oauth=external_id is not None,
+            granted_scopes=[],
+            data_provenance=DataProvenance.AUTHORIZED_API,
+        )
+
+    # One Instagram account connected through two apps gets two ids: both rows are allowed.
+    db.add_all([account("29143801905237251"), account("28343405315268585")])
+    db.flush()
+
+    # Saved by handle alone (no id), the handle is the identity: only one such row.
+    db.add(account(None, InitiatedBy.BRAND))
+    db.flush()
+    db.add(account(None, InitiatedBy.BRAND))
+    with pytest.raises(IntegrityError):
+        db.flush()
