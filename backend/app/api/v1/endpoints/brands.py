@@ -43,7 +43,21 @@ from app.services.brand import (
 )
 from app.services.social_connection import ConnectionNotFoundError, ConnectionRejectedError
 
-router = APIRouter(prefix="/brands", tags=["brands"])
+# Documented error responses (Swagger), each with the {"detail": "..."} body.
+_FORBIDDEN = {403: {"description": "Not a brand account, or not this brand's profile"}}
+_NOT_FOUND = {404: {"description": "Brand profile (or connection / product) not found"}}
+_CONFLICT = {
+    409: {
+        "description": "Refused: name or product name taken, connection or account refused, "
+        "document refused, or handle not found. `detail` says why in plain words."
+    }
+}
+
+router = APIRouter(
+    prefix="/brands",
+    tags=["brands"],
+    responses={403: {"description": "Not a brand account"}},
+)
 
 Brand = Annotated[User, Depends(require_role(UserRole.BRAND))]
 
@@ -82,7 +96,12 @@ def _translate(error: Exception) -> HTTPException:
     raise error
 
 
-@router.get("/me", response_model=BrandProfileOut, summary="The signed-in brand's profile")
+@router.get(
+    "/me",
+    response_model=BrandProfileOut,
+    summary="The signed-in brand's profile",
+    responses=_NOT_FOUND,
+)
 def read_my_profile(user: Brand, service: BrandServiceDep) -> BrandProfileOut:
     profile = service.get_mine(user)
     if profile is None:
@@ -94,6 +113,7 @@ def read_my_profile(user: Brand, service: BrandServiceDep) -> BrandProfileOut:
     "/me/setup/found",
     response_model=BrandFoundOut,
     summary="What the connected accounts filled in (D02)",
+    responses=_NOT_FOUND,
 )
 def read_found(user: Brand, service: BrandServiceDep) -> BrandFoundOut:
     try:
@@ -102,7 +122,12 @@ def read_found(user: Brand, service: BrandServiceDep) -> BrandFoundOut:
         raise _translate(error) from error
 
 
-@router.get("/me/dashboard", response_model=BrandDashboardOut, summary="Brand home numbers (D05)")
+@router.get(
+    "/me/dashboard",
+    response_model=BrandDashboardOut,
+    summary="Brand home numbers (D05)",
+    responses=_NOT_FOUND,
+)
 def read_dashboard(user: Brand, service: BrandServiceDep) -> BrandDashboardOut:
     try:
         return service.dashboard(user)
@@ -115,6 +140,7 @@ def read_dashboard(user: Brand, service: BrandServiceDep) -> BrandDashboardOut:
     response_model=BrandProfileOut,
     status_code=status.HTTP_201_CREATED,
     summary="First save of the brand profile",
+    responses=_CONFLICT,
 )
 def create_profile(
     body: BrandProfileWrite, user: Brand, service: BrandServiceDep, response: Response
@@ -132,6 +158,7 @@ def create_profile(
     "/{brand_id}",
     response_model=BrandProfileOut,
     summary="Save one setup step of the brand profile",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 def update_profile(
     brand_id: UUID, body: BrandProfileWrite, user: Brand, service: BrandServiceDep
@@ -146,6 +173,7 @@ def update_profile(
     "/{brand_id}/social-accounts",
     response_model=BrandProfileOut,
     summary="Add a social account by handle, without signing in (D01)",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 def add_by_handle(
     brand_id: UUID, body: AddByHandleRequest, user: Brand, service: BrandServiceDep
@@ -161,6 +189,7 @@ def add_by_handle(
     response_model=BrandDocumentOut,
     status_code=status.HTTP_201_CREATED,
     summary="Upload the creator-guidelines PDF (D04)",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 async def upload_document(
     brand_id: UUID, file: UploadFile, user: Brand, service: BrandServiceDep

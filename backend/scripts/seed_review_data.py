@@ -41,7 +41,7 @@ from app.models.social_connection import SocialConnection
 from app.models.user import User
 from app.schemas.auth import BrandRegistrationProfile
 from app.schemas.brand import BrandProfileWrite
-from app.schemas.campaign import CampaignCheck, CampaignStep, CampaignWrite, RequirementsFields
+from app.schemas.campaign import CampaignCheck, CampaignStep, CampaignWrite, RequirementsCheck
 from app.schemas.integration import BrandAccountRead
 from app.services.auth_service import AuthService
 from app.services.brand import BrandService
@@ -293,7 +293,7 @@ def seed_live(db: Session) -> None:
                 budget_max=seed["budget_max"],
                 starts_on=starts_on,
                 ends_on=ends_on,
-                requirements=RequirementsFields.model_validate(
+                requirements=RequirementsCheck.model_validate(
                     campaign.requirements.model_dump(exclude={"confirmed_at"}, mode="json")
                 ),
                 is_discoverable=True,

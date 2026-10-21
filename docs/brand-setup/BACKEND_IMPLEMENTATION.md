@@ -42,7 +42,7 @@ how to run it and how to roll it out.
 |---|---|
 | **Brand setup API** | Saves each brand setup screen (connect accounts, what we found, company, products), pre-fills fields from connected accounts, works out completeness and publishes the brand profile |
 | **Brand social accounts** | Brands connect Instagram, YouTube and Bluesky through the same connection flow as creators, but only the profile and follower count are read (no posts) |
-| **Guidelines upload** | A brand uploads one creator-guidelines PDF (5 MB max) |
+| **Guidelines upload** | A brand uploads creator-guidelines PDFs (5 MB each; the same file twice is refused) |
 | **Brand home (D05)** | Live campaigns, budget and briefs waiting to be checked |
 | **Campaign API** | Create a campaign, read its brief, let the brand confirm the reading, set the shortlist preset and publish |
 | **Brief reader** | Reads a free-text brief into structured requirements with a confidence and the source words for each field. Deterministic rules, no LLM |
@@ -313,7 +313,7 @@ Mirrors the frontend's `features/brands/setup/brandSetupFlow.ts`; the two must s
 | `create(user, body)` | First save. The registration profile already exists, so this returns it updated (200), or creates one (201) |
 | `update(user, brand_id, body)` | Every later save; 403 if it isn't the user's profile |
 | `add_by_handle(...)` | D01 "Add by handle": Bluesky and YouTube are looked up publicly; Instagram is saved by handle only (no public API) |
-| `upload_document(...)` | D04 guidelines: PDF only, ≤ 5 MB, must open with `pypdf`; SHA-256 duplicate check; scans with no text are stored as FAILED with a clear message; file saved under `settings.uploads_dir/brands/{brand_id}/` |
+| `upload_document(...)` | D04 guidelines: PDF only, ≤ 5 MB, must open with `pypdf`; SHA-256 duplicate check; scans with no text are stored as FAILED with a clear message; file saved under `settings.uploads_dir/brands/{brand_id}/`, and removed again if the database save fails |
 | `dashboard(user)` | D05: live campaigns, total budget, briefs waiting (PARSED). Applications, drafts and quarter results stay empty until proposals and collaborations exist |
 | `_save(...)` | The core of each save, in order: (1) import connected accounts and pre-fill, (2) apply the step's sections, (3) progress and completeness, (4) publish if asked and ≥ 60 %. One transaction; rolled back on any error |
 
@@ -336,8 +336,8 @@ field).
 | Field | Rule | Confidence |
 |---|---|---|
 | objective | launch / sales / awareness / content keywords | 0.9 found, 0.4 not |
-| budget | "₹2–3 lakh" range, or a single amount ("budget around 3 lakh"); lakh / k / crore | 0.93 range, 0.8 single, 0.7 hedged ("around"), 0.3 none |
-| dates | "12–26 Oct", "28 Oct to 3 Nov", Diwali (20 Oct–10 Nov), a month name | 0.92 / 0.7 / 0.75 / 0.3 |
+| budget | "₹2–3 lakh" range, or a single amount ("budget around 3 lakh", "Budget: INR 75,000"); lakh / k / crore. "Rs" / "INR" count only as words of their own, so "creators 50" or "offers 20" is not a budget | 0.93 range, 0.8 single, 0.7 hedged ("around"), 0.3 none |
+| dates | "12–26 Oct", "28 Oct to 3 Nov", Diwali (20 Oct–10 Nov), a month name. Dates are upcoming: already past this year → next year; "28 Dec to 5 Jan" crosses the new year | 0.92 / 0.7 / 0.75 / 0.3 |
 | deliverables | Reels, Stories, posts, Shorts, videos, Bluesky + ticked on D07 | 0.88 words, 0.95 ticked only, 0.35 none |
 | platforms | named, ticked, or implied by a deliverable (Reel → Instagram) | 0.95 / 0.88 / 0.3 |
 | geographies | 11 cities, 8 states, "tier 2"; default India | 0.86 / 0.4 |
@@ -367,11 +367,12 @@ What each part of a save does:
 | Part | Effect | Rules |
 |---|---|---|
 | `describe` | Title, product, raw brief, ticked platforms and deliverables | Product must be the brand's and ACTIVE |
-| `describe` + `read_brief` | Runs the reader → DRAFT/PARSED becomes **PARSED**, step CHECK_BRIEF; requirements saved **unconfirmed**; named competitors start as "flag paid partnerships, 180 days" | Brief ≥ 15 words; refused once the campaign is live (creators may have seen it) |
-| `check` | The brand's confirmed values become the campaign's requirements: `confirmed_at` and `confirmed_by_user_id` are set; PARSED → **READY**; step SHORTLIST; discovery defaults to ADJACENT with fairness on | Brief must be read first; min ≤ max for budget and age; start ≤ end |
+| `describe` + `read_brief` | Runs the reader → DRAFT/PARSED becomes **PARSED**, step CHECK_BRIEF; requirements saved **unconfirmed**; named competitors start as "flag paid partnerships, 180 days" | Brief ≥ 15 words |
+| `check` | The brand's confirmed values become the campaign's requirements: `confirmed_at` and `confirmed_by_user_id` are set; PARSED → **READY**; step SHORTLIST; discovery defaults to ADJACENT with fairness on | Brief must be read first; min ≤ max for budget and age; start ≤ end. The page echoes `requirements.confirmed_at`; it is ignored (`RequirementsCheck`): only the server sets it |
 | `competitors` | Replaces the competitor rules as a set | Every competitor must exist in the registry |
 | `discovery` | Saves the preset and its weights (`DISCOVERY_WEIGHTS`) | Brief must be confirmed |
-| `publish` | → **PUBLISHED**, `published_at` | Brief must be confirmed (human approval, AGENTS.md rule 17) |
+| `publish` | READY → **PUBLISHED**, `published_at`; again on a published campaign: no change | Brief must be confirmed (human approval, AGENTS.md rule 17). A paused, closed or archived campaign can't be published again |
+| *Live campaign* (published, paused, closed, archived) | `describe`, `check` and `competitors` are refused (409): creators may have seen it. Only `discovery` (the shortlist preset) can still change | — |
 
 `DISCOVERY_WEIGHTS` (novelty, diversity): CONVENTIONAL 0.05/0.10, ADJACENT 0.20/0.25,
 FRESH_TO_VERTICAL 0.40/0.30, NO_PREFERENCE 0.15/0.20. These are the same values the frontend mock uses.
@@ -418,7 +419,11 @@ keeps differ, so each adapter reads and saves its own platform.
 | `adapters/bluesky/social_data_adapter.py` | public `getProfile` (no sign-in) | DID (checked to be a valid `did:`); else handle | followers, post count; DID, **follows count**, account created date, labels |
 
 Every snapshot also keeps the same five display keys (`display_name`, `description`,
-`picture_url`, `website_url`, `country_code`), which D02 "What we found" reads.
+`picture_url`, `website_url`, `country_code`), which D02 "What we found" reads, and the
+platform's raw profile response under `platform_specific.raw` (AGENTS.md backend rule 5;
+profile reads carry no tokens). Brand accounts list their permissions as
+`read_profile_and_followers` + `read_only` (signed in) or `public_data`, the labels the
+frontend's brand account row knows.
 
 **`persist_brand_<platform>(db, *, brand_id, profile, verified_by_oauth, data_provenance,
 token_expires_at=None)`** in each adapter:
@@ -478,7 +483,7 @@ Replaces the earlier placeholder route.
 | `GET /campaigns?brand=me&status=` | D06 list | 200 | — |
 | `POST /campaigns` | First save of D07 (DRAFT) | 201 | 409 profile incomplete / no describe; 422 |
 | `GET /campaigns/{campaign_id}` | One campaign | 200 | 403, 404 |
-| `PUT /campaigns/{campaign_id}` | Save one step (D07–D09) | 200 | 403, 404, 409 rule broken (message shown to the brand), 422 |
+| `PUT /campaigns/{campaign_id}` | Save one step (D07–D09) | 200 | 403, 404, 409 rule broken (message shown to the brand; includes a live or ended campaign), 422 |
 | `GET /competitors?q=` | Search the competitor registry | 200 | — |
 
 ### 8.3 Integrations: `app/api/v1/endpoints/integrations.py`
@@ -497,20 +502,20 @@ All new behaviour is covered in `backend/tests/unit` (in-memory SQLite, JSONB co
 
 | File | Tests | What they prove |
 |---|---|---|
-| `test_brand_api.py` | 11 | Profile hidden until setup starts; drafts vs saves and required fields; bad GSTIN and taken name refused; products, retire and the 60 % publish rule; Bluesky brand connection reads profile only and pre-fills; brand accounts stored as BRAND rows; a creator connection can't be saved to a brand; Instagram by handle; guideline upload checks; only brands, and only their own profile; brand sign-in returns to the brand dialog |
+| `test_brand_api.py` | 12 | Profile hidden until setup starts; drafts vs saves and required fields; bad GSTIN and taken name refused; products, retire and the 60 % publish rule; Bluesky brand connection reads profile only and pre-fills; brand accounts stored as BRAND rows; a creator connection can't be saved to a brand; Instagram by handle; guideline upload checks; a failed upload save leaves no file behind; only brands, and only their own profile; brand sign-in returns to the brand dialog |
 | `test_brand_setup_rules.py` | 5 | Step order and skipping; never moving backwards; completeness weights and required sections; Company needs every required field; pre-fill priority and "typed wins" |
-| `test_campaign_api.py` | 4 | Full flow describe → read → check → shortlist → publish, including competitor rules, discovery weights and who confirmed; incomplete brand refused; short briefs, bad ranges, unknown products and competitors refused with nothing saved; a brand only sees its own campaigns, creators get 403 |
-| `test_brief_reader.py` | 4 | Every field with its source words; vague briefs fall back to defaults and ask to check; date ranges, ticked deliverables, hedged budgets; ages need an age word |
+| `test_campaign_api.py` | 4 | Full flow describe → read → check (echoing `confirmed_at`, as the page does) → shortlist → publish, including competitor rules, discovery weights and who confirmed; a live campaign refuses brief and requirement edits but takes a new preset; a closed campaign can't be published again; incomplete brand refused; short briefs, bad ranges, unknown products and competitors refused with nothing saved; a brand only sees its own campaigns, creators get 403 |
+| `test_brief_reader.py` | 6 | Every field with its source words; vague briefs fall back to defaults and ask to check; date ranges, ticked deliverables, hedged budgets; ages need an age word; "Rs" / "INR" only as words; dates upcoming and across the new year |
 | `test_youtube_oauth.py` | +3 | Sign-in without the optional captions scope works; `youtube.readonly` is still required; transcripts skipped without caption access |
 | `test_creator_api.py` | +1 | YouTube sign-in works without `YOUTUBE_API_KEY` (channel from the Google account) |
-| `test_brand_adapters.py` | 8 | Each platform's read keeps its own numbers and details (YouTube views and hidden subscribers, Instagram follows, Bluesky DID and labels; a bad DID is refused); each save writes a BRAND account, a snapshot and its sync log, and refreshes rather than duplicates; Instagram by handle logs SKIPPED; an account on another profile is refused |
+| `test_brand_adapters.py` | 9 | Each platform's read keeps its own numbers and details (YouTube views and hidden subscribers, Instagram follows, Bluesky DID and labels; a bad DID is refused); each save writes a BRAND account, a snapshot and its sync log, and refreshes rather than duplicates; Instagram by handle logs SKIPPED; an account on another profile is refused; the raw profile is kept; permission labels |
 | `test_migration_contract.py` | updated | Head is `0011_brand_presence`, 11 revisions |
 
 `tests/conftest.py` gained SQLite stand-ins for PostgreSQL features: `TSVECTOR` compiles to
 TEXT, a deterministic `to_tsvector` function is registered, and `::json` casts are stripped from
 server defaults.
 
-**Result (16 Oct 2026, after merging `main`):** `pytest tests/unit`: **220 passed**, 33 failed.
+**Result (21 Oct 2026):** `pytest tests/unit`: **224 passed**, 33 failed.
 The 33 failures are existing YouTube/Instagram adapter tests that fail the same way on `main`;
 30 of them read raw JSON files under `data/raw/social_connections/` that are no longer in the
 repository. `ruff check` is clean on every changed file.

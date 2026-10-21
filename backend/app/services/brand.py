@@ -316,25 +316,31 @@ class BrandService:
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{document_id}.pdf"
         path.write_bytes(data)
-        document = self._brands.add_document(
-            Document(
-                id=document_id,
-                owner_type=BRAND_OWNER,
-                owner_id=profile.id,
-                document_type=GUIDELINES_TYPE,
-                filename=Path(filename).name[:255] or "guidelines.pdf",
-                storage_uri=path.as_uri(),
-                mime_type="application/pdf",
-                checksum=checksum,
-                page_count=page_count,
-                ingest_status=(
-                    DocumentIngestStatus.READY if has_text else DocumentIngestStatus.FAILED
-                ).value,
-                uploaded_by=user.id,
+        try:
+            document = self._brands.add_document(
+                Document(
+                    id=document_id,
+                    owner_type=BRAND_OWNER,
+                    owner_id=profile.id,
+                    document_type=GUIDELINES_TYPE,
+                    filename=Path(filename).name[:255] or "guidelines.pdf",
+                    storage_uri=path.as_uri(),
+                    mime_type="application/pdf",
+                    checksum=checksum,
+                    page_count=page_count,
+                    ingest_status=(
+                        DocumentIngestStatus.READY if has_text else DocumentIngestStatus.FAILED
+                    ).value,
+                    uploaded_by=user.id,
+                )
             )
-        )
-        self._refresh(profile)
-        self._db.commit()
+            self._refresh(profile)
+            self._db.commit()
+        except Exception:
+            # Nothing was saved, so don't leave the file behind.
+            self._db.rollback()
+            path.unlink(missing_ok=True)
+            raise
         self._db.refresh(document)
         return _present_document(document, sections=None)
 
@@ -621,7 +627,12 @@ def _present_account(
         status=status,
         verified_by_oauth=account.verified_by_oauth,
         data_provenance=account.data_provenance,
-        permissions=["read_profile"] if account.verified_by_oauth else ["public_data"],
+        # The labels the brand account row knows (frontend BrandAccountRow permissionKeys).
+        permissions=(
+            ["read_profile_and_followers", "read_only"]
+            if account.verified_by_oauth
+            else ["public_data"]
+        ),
         token_expires_at=None,
         last_synced_at=account.last_synced_at,
         metrics=(

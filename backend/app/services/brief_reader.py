@@ -89,15 +89,17 @@ LANGUAGE_WORDS: dict[str, str] = {
 _MONTH_WORD = "|".join(f"{name[:3]}(?:{name[3:]}|t)?" for name in MONTHS)
 _LANGUAGE = "english|hindi|marathi|tamil|telugu|bengali|kannada"
 
+# "₹", or "Rs" / "INR" as a word of its own: not the "rs" inside "creators" or "offers".
+_CURRENCY = r"(?:₹|(?<![a-z])(?:rs\.?|inr)(?![a-z]))"
 _RANGE = re.compile(
-    r"(?:₹|rs\.?|inr)\s?([\d,.]+)\s*(lakh|l|k|cr)?\s*(?:-|–|to)\s*(?:₹|rs\.?|inr)?\s?([\d,.]+)"
+    rf"{_CURRENCY}\s?([\d,.]+)\s*(lakh|l|k|cr)?\s*(?:-|–|to)\s*{_CURRENCY}?\s?([\d,.]+)"
     r"\s*(lakh|l|k|cr)?",
     re.I,
 )
 # A single amount that isn't a per-creator fee ("max 18k per creator" is read separately).
 _SINGLE = re.compile(
-    r"(?:₹|rs\.?|inr|budget(?:\s+(?:of|is|around|about|roughly|approx\.?))?)\s?(?:₹\s?)?([\d,.]+)"
-    r"\s*(lakh|l|k|cr)?\b(?!\s*(?:per|a|each)\s+creator)",
+    rf"(?:{_CURRENCY}|\bbudget(?:\s+(?:of|is|around|about|roughly|approx\.?))?:?)"
+    r"\s?(?:₹\s?)?([\d,.]+)\s*(lakh|l|k|cr)?\b(?!\s*(?:per|a|each)\s+creator)",
     re.I,
 )
 _DAY_RANGE = re.compile(
@@ -119,7 +121,8 @@ _LANGUAGE_SPAN = re.compile(
 )
 _FOLLOWERS = re.compile(r"([\d,.]+)\s*(k|lakh|l)?\+?\s*(?:followers|subscribers)", re.I)
 _MAX_RATE = re.compile(
-    r"(?:max(?:imum)?|up to|at most|capped at|cap of)?\s*(?:₹|rs\.?|inr)?\s?([\d,.]+)\s*(lakh|l|k)?"
+    r"(?:max(?:imum)?|up to|at most|capped at|cap of)?\s*"
+    rf"{_CURRENCY}?\s?([\d,.]+)\s*(lakh|l|k)?"
     r"\s*(?:per|a|each)\s+creator",
     re.I,
 )
@@ -218,7 +221,8 @@ def read_brief(
     """Read a brief. ``platforms`` and ``deliverables`` are what the brand ticked on D07."""
     text = brief
     lower = brief.lower()
-    year = (today or date.today()).year
+    today = today or date.today()
+    year = today.year
     ticked_platforms = list(platforms)
     ticked_deliverables = list(deliverables)
     reading = BriefReading()
@@ -251,23 +255,33 @@ def read_brief(
     else:
         add("budget", 0.3, None)
 
-    # Dates: "1 to 20 November", "12–26 Oct", "in November", "Diwali".
+    # Dates: "1 to 20 November", "12–26 Oct", "in November", "Diwali". A brief describes an
+    # upcoming campaign: dates already past this year are next year's, and a range that ends in
+    # an earlier month than it starts crosses the new year ("28 Dec to 5 Jan").
     day_range = _DAY_RANGE.search(lower)
     month_only = _MONTH_ONLY.search(lower)
     if day_range:
         end_month = _month_index(day_range[4])
         start_month = _month_index(day_range[2]) if day_range[2] else end_month
-        reading.starts_on = _date(year, start_month, int(day_range[1]))
-        reading.ends_on = _date(year, end_month, int(day_range[3]))
+        start_day, end_day = int(day_range[1]), int(day_range[3])
+        start_year = year
+        end_year = year + 1 if end_month < start_month else year
+        end = _date(end_year, end_month, end_day)
+        if end is not None and end < today:
+            start_year, end_year = start_year + 1, end_year + 1
+        reading.starts_on = _date(start_year, start_month, start_day)
+        reading.ends_on = _date(end_year, end_month, end_day)
         add("dates", 0.92, _span(text, day_range))
     elif "diwali" in lower:
-        reading.starts_on = date(year, 10, 20)
-        reading.ends_on = date(year, 11, 10)
+        diwali_year = year if date(year, 11, 10) >= today else year + 1
+        reading.starts_on = date(diwali_year, 10, 20)
+        reading.ends_on = date(diwali_year, 11, 10)
         add("dates", 0.7, _span(text, re.search("diwali", text, re.I)))
     elif month_only:
         month = _month_index(month_only[1])
-        reading.starts_on = date(year, month + 1, 1)
-        reading.ends_on = date(year, month + 1, calendar.monthrange(year, month + 1)[1])
+        month_year = year if month + 1 >= today.month else year + 1
+        reading.starts_on = date(month_year, month + 1, 1)
+        reading.ends_on = date(month_year, month + 1, calendar.monthrange(month_year, month + 1)[1])
         word = re.search(rf"\b{month_only[1]}\b", text, re.I)
         add("dates", 0.75, _span(text, word))
     else:

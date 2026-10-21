@@ -959,6 +959,8 @@ def brand_profile_from_youtube(channel: dict[str, Any], handle: str | None) -> B
         account_type="CHANNEL",
         platform_specific={
             "provider": "youtube",
+            # The channel as read, as the platform returned it (AGENTS.md backend rule 5).
+            "raw": channel,
             "channel_id": channel_id,
             "custom_url": channel.get("custom_url"),
             "channel_published_at": channel.get("published_at"),

@@ -410,6 +410,8 @@ def brand_profile_from_instagram(profile: dict[str, Any]) -> BrandAccountRead:
         account_type=profile.get("account_type"),
         platform_specific={
             "provider": "instagram",
+            # The profile as read, as the platform returned it (AGENTS.md backend rule 5).
+            "raw": profile,
             "instagram_user_id": str(profile["id"]) if profile.get("id") else None,
             "account_type": profile.get("account_type"),
             "follows_count": _count(profile.get("follows_count")),

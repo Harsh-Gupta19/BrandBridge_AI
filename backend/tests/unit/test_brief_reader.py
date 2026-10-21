@@ -77,3 +77,28 @@ def test_an_age_range_needs_an_age_word():
     reading = read_brief("Run it 20 to 30 November in Delhi.", today=TODAY)
     assert reading.requirements["target_age_min"] is None
     assert (reading.starts_on, reading.ends_on) == (date(2026, 11, 20), date(2026, 11, 30))
+
+
+def test_rs_and_inr_count_only_as_words_of_their_own():
+    # "creators 50" and "offers 20" are not ₹50 and ₹20.
+    assert (
+        read_brief("We want 5 creators 50 seconds Reels in Pune.", today=TODAY).budget_max is None
+    )
+    assert read_brief("Our offers 20 percent off.", today=TODAY).budget_max is None
+    reading = read_brief("Budget Rs. 50k, max Rs 5,000 per creator.", today=TODAY)
+    assert (reading.budget_max, reading.requirements["max_rate_inr"]) == (50_000, 5_000)
+    assert read_brief("Budget: INR 75,000. Reels only.", today=TODAY).budget_max == 75_000
+
+
+def test_dates_are_upcoming_and_a_range_can_cross_the_new_year():
+    crossing = read_brief("New year push 28 Dec to 5 Jan in Mumbai.", today=TODAY)
+    assert (crossing.starts_on, crossing.ends_on) == (date(2026, 12, 28), date(2027, 1, 5))
+    # Already past this year: next year's.
+    past = read_brief("Sale from 1 to 10 August.", today=TODAY)
+    assert (past.starts_on, past.ends_on) == (date(2027, 8, 1), date(2027, 8, 10))
+    march = read_brief("Summer drive in March.", today=TODAY)
+    assert (march.starts_on, march.ends_on) == (date(2027, 3, 1), date(2027, 3, 31))
+    # The current month and Diwali still ahead stay this year.
+    assert read_brief("Run it in October.", today=TODAY).starts_on == date(2026, 10, 1)
+    assert read_brief("Diwali push.", today=TODAY).starts_on == date(2026, 10, 20)
+    assert read_brief("Diwali push.", today=date(2026, 12, 1)).starts_on == date(2027, 10, 20)

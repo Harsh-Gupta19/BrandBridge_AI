@@ -77,7 +77,8 @@ _ASSOCIATION_FROM_DB = {value: key for key, value in _ASSOCIATION_TO_DB.items()}
 # What a competitor named in the brief starts as on D08.
 DEFAULT_LOOKBACK_DAYS = 180
 
-# Creators may already have seen these: the brief can no longer be re-read.
+# Creators may already have seen these: the brief, the requirements the brand confirmed and the
+# competitor rules are fixed. Only the shortlist preset can still change.
 _LIVE = {
     CampaignStatus.PUBLISHED,
     CampaignStatus.PAUSED,
@@ -216,6 +217,13 @@ class CampaignService:
         try:
             if new:
                 self._campaigns.add(campaign)
+            if campaign.status in _LIVE and (
+                body.describe is not None or body.check is not None or body.competitors is not None
+            ):
+                raise CampaignRejectedError(
+                    "This campaign is already live, so its brief and requirements can't be "
+                    "changed. Create a new campaign instead."
+                )
             if body.describe is not None:
                 self._apply_describe(profile, campaign, body.describe, read=body.read_brief)
             if body.check is not None:
@@ -229,6 +237,12 @@ class CampaignService:
             if body.publish:
                 if campaign.confirmed_at is None:
                     raise CampaignRejectedError("Confirm the brief before publishing.")
+                # READY -> PUBLISHED; publishing again is a no-op. A paused, closed or archived
+                # campaign is not brought back by publishing.
+                if campaign.status not in {CampaignStatus.READY, CampaignStatus.PUBLISHED}:
+                    raise CampaignRejectedError(
+                        "This campaign has ended, so it can't be published again."
+                    )
                 campaign.status = CampaignStatus.PUBLISHED
                 campaign.published_at = campaign.published_at or _now()
             # Saving only a policy doesn't touch the campaigns row; D06 still sorts it first.
@@ -254,7 +268,7 @@ class CampaignService:
                 None,
             )
             if product is None:
-                raise CampaignRejectedError("That product isn't on your brand profile any more.")
+                raise CampaignRejectedError("That product isn't one of your active products.")
         campaign.title = describe.title.strip()
         campaign.product_id = describe.product_id
         campaign.raw_brief = describe.raw_brief
@@ -263,11 +277,6 @@ class CampaignService:
         if not read:
             return
 
-        if campaign.status in _LIVE:
-            raise CampaignRejectedError(
-                "This campaign is already live, so its brief can't be read again. "
-                "Change it on the review screen instead."
-            )
         if len(describe.raw_brief.split()) < MIN_BRIEF_WORDS:
             raise CampaignRejectedError(
                 f"Write at least {MIN_BRIEF_WORDS} words so we can read the brief."

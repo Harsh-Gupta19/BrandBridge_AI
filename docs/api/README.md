@@ -56,7 +56,7 @@ Rules: `AGENTS.md` backend rule 3.
 | GET | `/brands/me/setup/found` | D02 "What we found": fields filled from connected accounts |
 | GET | `/brands/me/dashboard` | D05 brand home numbers |
 | POST | `/brands/{brand_id}/social-accounts` | Add an account by handle, without signing in |
-| POST | `/brands/{brand_id}/documents` | Upload the creator-guidelines PDF (multipart, ≤ 5 MB) |
+| POST | `/brands/{brand_id}/documents` | Upload a creator-guidelines PDF (multipart, ≤ 5 MB; the same file twice is refused) |
 
 ### Campaigns (D06 → D09) — `endpoints/campaigns.py`, BRAND role
 
@@ -65,7 +65,7 @@ Rules: `AGENTS.md` backend rule 3.
 | GET | `/campaigns?brand=me&status=` | D06: the brand's campaigns with funnel counts |
 | POST | `/campaigns` | D07 first save: a DRAFT (409 until the brand profile is complete) |
 | GET | `/campaigns/{campaign_id}` | One campaign |
-| PUT | `/campaigns/{campaign_id}` | Save one step: describe / `read_brief` → PARSED, `check` (the brand confirms) → READY, `discovery`, `competitors`, `publish` → PUBLISHED |
+| PUT | `/campaigns/{campaign_id}` | Save one step: describe / `read_brief` → PARSED, `check` (the brand confirms) → READY, `discovery`, `competitors`, `publish` (READY only) → PUBLISHED. A live campaign only takes a new `discovery` preset |
 | GET | `/competitors?q=` | Search the shared competitor registry |
 
 Design, status codes and rules for brands and campaigns:

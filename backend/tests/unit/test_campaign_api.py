@@ -27,9 +27,11 @@ from app.api.v1.endpoints import brands as brand_endpoints
 from app.api.v1.endpoints import campaigns as campaign_endpoints
 from app.database.base import Base
 from app.database.session import get_db
+from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.competitor_registry import CompetitorRegistry
+from app.models.enums import CampaignStatus
 
 BRIEF = (
     "Launching our ragi chips in Mumbai and Pune for Diwali. Budget ₹2–3 lakh, max 18k per "
@@ -163,8 +165,9 @@ def describe(product_id: str | None = None, brief: str = BRIEF) -> dict:
 
 
 def check_from(campaign: dict, **changes) -> dict:
-    """What D08 sends back: the reading, as the brand confirms it."""
-    requirements = {k: v for k, v in campaign["requirements"].items() if k != "confirmed_at"}
+    """What D08 sends back: the reading as the brand confirms it. Like the real page, it
+    echoes the requirements it was shown, `confirmed_at` included."""
+    requirements = dict(campaign["requirements"])
     return {
         "title": campaign["title"],
         "objective": campaign["objective"],
@@ -226,6 +229,8 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
     assert [entry["brand"] for entry in lays] == ["Lay's"]
     check = check_from(parsed, budget_min=150_000, is_discoverable=False)
     check["requirements"]["exclusivity_days"] = 30
+    # The page echoes confirmed_at; a value sent by the client is ignored.
+    check["requirements"]["confirmed_at"] = "2020-01-01T00:00:00Z"
     ready = client.put(
         f"/api/v1/campaigns/{draft['id']}",
         json={
@@ -244,6 +249,7 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
     ).json()
     assert (ready["status"], ready["step"]) == ("READY", "SHORTLIST")
     assert ready["confirmed_at"] and ready["requirements"]["confirmed_at"]
+    assert not ready["requirements"]["confirmed_at"].startswith("2020")
     assert ready["budget_min"] == 150_000 and ready["is_discoverable"] is False
     assert ready["requirements"]["exclusivity_days"] == 30
     assert [p["competitor"]["brand"] for p in ready["competitor_policies"]] == ["Lay's"]
@@ -277,12 +283,39 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
         headers=headers,
     )
     assert reread.status_code == 409
+    # Nor can its brief text or confirmed requirements change; the shortlist preset can.
+    for body in (
+        {"step": "DESCRIBE", "describe": describe(product_id)},
+        {"step": "CHECK_BRIEF", "check": check_from(published)},
+    ):
+        edited = client.put(f"/api/v1/campaigns/{draft['id']}", json=body, headers=headers)
+        assert edited.status_code == 409 and "already live" in edited.json()["detail"]
+    preset = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={
+            "step": "SHORTLIST",
+            "discovery": {"mode": "CONVENTIONAL", "enable_fairness_rerank": True},
+        },
+        headers=headers,
+    )
+    assert preset.status_code == 200 and preset.json()["discovery_policy"]["mode"] == "CONVENTIONAL"
+
 
     [row] = client.get("/api/v1/campaigns", params={"brand": "me"}, headers=headers).json()
     assert row["product_name"] == "Ragi chips" and row["status"] == "PUBLISHED"
     assert (row["matched"], row["invited"], row["signed"]) == (0, 0, 0)
     assert client.get("/api/v1/campaigns", params={"status": "DRAFT"}, headers=headers).json() == []
 
+    # A closed campaign isn't brought back by publishing.
+    with session_factory() as db:
+        db.get(Campaign, UUID(draft["id"])).status = CampaignStatus.CLOSED
+        db.commit()
+    reopened = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={"step": "SHORTLIST", "publish": True},
+        headers=headers,
+    )
+    assert reopened.status_code == 409 and "ended" in reopened.json()["detail"]
 
 # ---- Rules ----------------------------------------------------------------------------
 
@@ -335,6 +368,7 @@ def test_short_briefs_bad_ranges_and_unknown_products_are_refused(client):
         headers=headers,
     )
     assert stranger.status_code == 409
+    assert stranger.json()["detail"] == "That product isn't one of your active products."
 
     unknown = client.put(
         url,

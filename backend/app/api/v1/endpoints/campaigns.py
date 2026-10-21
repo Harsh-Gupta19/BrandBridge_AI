@@ -34,7 +34,18 @@ from app.services.campaign import (
     CampaignService,
 )
 
-router = APIRouter(tags=["campaigns"])
+# Documented error responses (Swagger), each with the {"detail": "..."} body.
+_FORBIDDEN = {403: {"description": "Not a brand account, or not this brand's campaign"}}
+_NOT_FOUND = {404: {"description": "Campaign not found"}}
+_CONFLICT = {
+    409: {
+        "description": "Refused by a campaign rule (profile incomplete, brief too short, brief "
+        "not read or not confirmed, campaign live or ended, unknown product or competitor). "
+        "`detail` says why in plain words."
+    }
+}
+
+router = APIRouter(tags=["campaigns"], responses={403: {"description": "Not a brand account"}})
 
 Brand = Annotated[User, Depends(require_role(UserRole.BRAND))]
 
@@ -54,8 +65,7 @@ def _translate(error: Exception) -> HTTPException:
     if isinstance(error, BrandSetupNeededError):
         return HTTPException(
             status.HTTP_409_CONFLICT,
-            "Finish your brand profile (company details and a product) before creating a "
-            "campaign.",
+            "Finish your brand profile (company details and a product) before creating a campaign.",
         )
     if isinstance(error, CampaignRejectedError):
         return HTTPException(status.HTTP_409_CONFLICT, str(error))
@@ -81,6 +91,7 @@ def list_campaigns(
     response_model=CampaignOut,
     status_code=status.HTTP_201_CREATED,
     summary="First save of a new campaign (D07)",
+    responses=_CONFLICT,
 )
 def create_campaign(body: CampaignWrite, user: Brand, service: CampaignServiceDep) -> CampaignOut:
     try:
@@ -89,7 +100,12 @@ def create_campaign(body: CampaignWrite, user: Brand, service: CampaignServiceDe
         raise _translate(error) from error
 
 
-@router.get("/campaigns/{campaign_id}", response_model=CampaignOut, summary="One campaign")
+@router.get(
+    "/campaigns/{campaign_id}",
+    response_model=CampaignOut,
+    summary="One campaign",
+    responses=_FORBIDDEN | _NOT_FOUND,
+)
 def read_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -> CampaignOut:
     try:
         return service.get(user, campaign_id)
@@ -101,6 +117,7 @@ def read_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -
     "/campaigns/{campaign_id}",
     response_model=CampaignOut,
     summary="Save one step of a campaign (D07 -> D09)",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 def update_campaign(
     campaign_id: UUID, body: CampaignWrite, user: Brand, service: CampaignServiceDep

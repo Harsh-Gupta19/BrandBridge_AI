@@ -123,6 +123,20 @@ class RequirementsFields(BaseModel):
     attendance_city: str | None = Field(default=None, max_length=120)
 
 
+class RequirementsCheck(RequirementsFields):
+    """The requirements D08 sends back when the brand confirms.
+
+    The page echoes the requirements it was shown, `confirmed_at` included. That value is
+    accepted and dropped: only the server sets `confirmed_at`, when the brand confirms.
+    """
+
+    confirmed_at: datetime | None = Field(
+        default=None,
+        exclude=True,
+        description="Ignored; the server records when the brand confirms.",
+    )
+
+
 class RequirementsOut(RequirementsFields):
     model_config = ConfigDict(extra="ignore")
 
@@ -230,7 +244,7 @@ class CampaignCheck(BaseModel):
     budget_max: float | None = Field(default=None, ge=0)
     starts_on: date | None = None
     ends_on: date | None = None
-    requirements: RequirementsFields
+    requirements: RequirementsCheck
     is_discoverable: bool = True
 
 

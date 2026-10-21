@@ -54,28 +54,26 @@ from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
-from uuid import UUID
 from typing import Any
+from uuid import UUID
 
 import requests
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
 from googleapiclient.discovery import build
-from googleapiclient.http import MediaIoBaseDownload
 from googleapiclient.errors import HttpError
-
-from .token_crypto import encrypt_token
+from googleapiclient.http import MediaIoBaseDownload
 
 from .config import (
     YOUTUBE_API_KEY,
     YOUTUBE_CAPTIONS_SCOPE,
     YOUTUBE_CLIENT_SECRET_FILE,
-    YOUTUBE_OAUTH_REDIRECT_URI,
     YOUTUBE_OAUTH_OPTIONAL_SCOPES,
+    YOUTUBE_OAUTH_REDIRECT_URI,
     YOUTUBE_OAUTH_SCOPES,
-    YOUTUBE_RAW_DIR,
 )
 from .state import create_state
+from .token_crypto import encrypt_token
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -338,7 +336,9 @@ def _map_topic_url_to_app_category(topic_url: str) -> dict[str, str]:
         "source_url": topic_url,
         "wikipedia_topic": page_title or None,
         "category_id": category_id,
-        "mapping_source": "BRANDBRIDGE_TOPIC_MAP" if title_key in aliases else "NORMALIZED_WIKIPEDIA_TITLE",
+        "mapping_source": (
+            "BRANDBRIDGE_TOPIC_MAP" if title_key in aliases else "NORMALIZED_WIKIPEDIA_TITLE"
+        ),
     }
 
 
@@ -1694,7 +1694,9 @@ def save_youtube_combined(
     )
 
     token_received_at_raw = getattr(credentials, "_brandbridge_token_received_at", None)
-    token_received_at_dt = _parse_iso_datetime(token_received_at_raw) if token_received_at_raw else None
+    token_received_at_dt = (
+        _parse_iso_datetime(token_received_at_raw) if token_received_at_raw else None
+    )
     expires_in_raw = getattr(credentials, "_brandbridge_expires_in", None)
     expiry_dt = credentials.expiry
     if expiry_dt is not None:

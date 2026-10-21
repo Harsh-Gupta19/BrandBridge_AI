@@ -477,6 +477,24 @@ def test_guidelines_upload_checks_type_size_and_duplicates(client):
     assert again.status_code == 409
 
 
+def test_a_failed_save_leaves_no_uploaded_file_behind(client, monkeypatch, tmp_path):
+    headers = sign_up_brand(client, "aarav@aurumfoods.in", "Aurum Foods")
+    brand_id = start(client, headers)["id"]
+
+    def broken_commit(self):
+        raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(Session, "commit", broken_commit)
+    with pytest.raises(RuntimeError):
+        client.post(
+            f"/api/v1/brands/{brand_id}/documents",
+            files={"file": ("guide.pdf", _pdf_bytes(), "application/pdf")},
+            headers=headers,
+        )
+    uploads = tmp_path / "uploads"
+    assert not uploads.exists() or not any(p.is_file() for p in uploads.rglob("*"))
+
+
 # ---- Access ---------------------------------------------------------------------------
 
 

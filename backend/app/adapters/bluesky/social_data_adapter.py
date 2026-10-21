@@ -415,6 +415,8 @@ def brand_profile_from_bluesky(profile: dict[str, Any]) -> BrandAccountRead:
         profile_url=f"https://bsky.app/profile/{did or handle}",
         platform_specific={
             "provider": "bluesky",
+            # The profile as read, as the platform returned it (AGENTS.md backend rule 5).
+            "raw": profile,
             "did": did,
             "follows_count": _count(profile.get("followsCount")),
             "account_created_at": profile.get("createdAt"),

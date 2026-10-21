@@ -183,6 +183,8 @@ def test_save_writes_a_brand_account_snapshot_and_log(db, persist, read, request
     assert snapshot.total_views == read.total_views
     assert snapshot.platform_specific["display_name"] == "Aurum Foods"
     assert snapshot.platform_specific["provider"] == read.platform_specific["provider"]
+    # The raw provider profile is kept with the snapshot (AGENTS.md backend rule 5).
+    assert snapshot.platform_specific["raw"] == read.platform_specific["raw"]
     log = db.execute(select(IntegrationSyncLog)).scalar_one()
     assert (log.request_class, log.status) == (request_class, "SUCCESS")
 
@@ -231,3 +233,24 @@ def test_an_account_on_another_profile_is_refused(db):
             verified_by_oauth=False,
             data_provenance=DataProvenance.PUBLIC_OBSERVABLE,
         )
+
+
+def test_brand_account_permissions_use_the_labels_the_frontend_knows():
+    from app.services.brand import _present_account
+
+    signed_in = SocialAccount(
+        id=uuid4(),
+        profile_id=uuid4(),
+        profile_kind=InitiatedBy.BRAND,
+        platform="YOUTUBE",
+        external_account_id="UC_aurum",
+        handle="aurumfoods",
+        verified_by_oauth=True,
+        data_provenance=DataProvenance.AUTHORIZED_API,
+    )
+    assert _present_account(signed_in, None).permissions == [
+        "read_profile_and_followers",
+        "read_only",
+    ]
+    signed_in.verified_by_oauth = False
+    assert _present_account(signed_in, None).permissions == ["public_data"]
