@@ -16,6 +16,8 @@ implementation tasks.
 | `0007_matching_and_labels` | Reciprocal scores, evidence, exclusions, model versions, pair labels, experiments |
 | `0008_collaboration_knowledge` | Two-way proposals and versions, collaborations, agreements, messages, outcomes, documents/chunks, AI logs |
 | `0009_wall` | Community posts, comments, reactions, follows |
+| `0010_creator_setup` | Creator setup progress, publish state and field sources; `is_paused`; rate formats and bundles; typed content counts; `social_connections` (OAuth state and progress in the database) |
+| `0011_brand_presence` | Brand setup and brand social accounts: `brand_profiles` company/contact/billing, completeness, publishing and setup progress, search and unique name; product price and status; `social_accounts.creator_id` → `profile_id` + `profile_kind`; brand connections; `campaigns.product_id` / `is_discoverable` / `setup_step`; exclusivity; `collaborations.paid_at` |
 
 The enumerated tables total **38**, including the five foundation tables. The manual's
 “37 tables” headline does not match its complete list. Both `brand_products` and
@@ -63,13 +65,13 @@ alembic upgrade head
 alembic current
 ```
 
-The current revision should be `0009_wall`.
+The current revision should be `0011_brand_presence`.
 
 To inspect SQL without connecting:
 
 ```bash
 alembic upgrade head --sql
-alembic downgrade 0009_wall:base --sql
+alembic downgrade 0011_brand_presence:base --sql
 ```
 
 ## Existing data and compatibility
@@ -93,6 +95,27 @@ alembic downgrade 0009_wall:base --sql
 - `DocumentChunk.chunk_metadata` maps to the database column `metadata`, since
   `metadata` is reserved by SQLAlchemy's declarative base.
 
+## `0011_brand_presence` (brand setup and campaigns)
+
+Full table-by-table detail and the reasons: [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §2.
+
+- **`social_accounts` holds creator and brand accounts.** `creator_id` is renamed to
+  `profile_id`, and `profile_kind` (`CREATOR` | `BRAND`, default `CREATOR`) says which profile
+  table it points to. Existing rows become `CREATOR` rows unchanged. The foreign key to
+  `creator_profiles` is replaced by triggers (`trg_social_profile_check`,
+  `trg_creator_profile_social_cleanup`, `trg_brand_profile_social_cleanup`) that check the owner
+  exists and delete a profile's accounts with it. The ORM keeps `SocialAccount.creator_id` as a
+  synonym of `profile_id`, so creator code is unchanged.
+- `external_account_id` may be NULL only for a BRAND row (`ck_social_external_id`: a brand's
+  Instagram added by handle). Handles may repeat for accounts with a platform id (renames;
+  per-app ids, as on Supabase today); `uq_social_handle_only` keeps a handle unique among
+  accounts saved **without** an id, and `ix_social_handle` serves handle lookups.
+- New unique index `uq_brand_name_ci` on `lower(brand_name)`. Before applying to a database with
+  data, check for duplicate brand names (checked read-only on Supabase, 22 Oct: none).
+- **Every backend on a database at `0011` must run code that knows `profile_id`.** On the
+  shared Supabase, the upgrade, the merge and the backend redeploy happen together in one
+  agreed window: see [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §12.
+
 ## Downgrade behavior
 
 Downgrades remove the tables/columns introduced by each revision, in dependency
@@ -104,6 +127,9 @@ Two explicit guards prevent silently changing account/commercial meaning:
 
 - `0002 → 0001` refuses if any user has zero or multiple roles. Select the intended
   legacy role deliberately before attempting that downgrade.
+- `0011 → 0010` deletes BRAND rows from `social_accounts` (they can't fit a creator-only
+  table), then renames `profile_id` back to `creator_id` and restores the foreign key with
+  `ON DELETE CASCADE`.
 - `0008 → 0007` refuses while proposals use a status unavailable in the old schema.
   For representable statuses, the current proposal version's amount and message
   are copied back into the legacy fields before version history is removed.
@@ -184,7 +210,13 @@ mkdir -p -m 700 /tmp/brandbridge-local-pgsocket
 
 This local instance and Compose's `postgres_data` volume are separate databases.
 The connection settings did not change. Future schema changes should be new Alembic
-revisions; the applied `0001`–`0009` chain must now remain immutable.
+revisions; applied revisions must remain immutable.
+
+**Update (16 Oct 2026):** a local PostgreSQL 16 install (Windows service, port 5432, database
+`brandbridge`, pgvector built from source) is at `0011_brand_presence`. `0011` was tested
+upgrade → downgrade → upgrade with `alembic check` clean, and the brand review accounts are
+seeded with `backend/scripts/seed_review_data.py` (local hosts only). Supabase is still at
+`0010_creator_setup` until the team agrees the upgrade.
 
 Validation: 25 migration/contract/unit tests passed against a separate test
 database, which was removed afterwards. Project database contents were not used as

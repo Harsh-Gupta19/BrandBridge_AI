@@ -693,6 +693,40 @@ def test_youtube_oauth_connects_through_the_callback(
     assert item["media_type"] == "VIDEO"
 
 
+def test_youtube_oauth_works_without_an_api_key(
+    client: TestClient, session_factory, monkeypatch, fake_youtube
+) -> None:
+    # No YOUTUBE_API_KEY: no handle pre-check; the channel comes from the Google sign-in.
+    def not_configured(handle):
+        raise youtube_collector.YouTubeLookupNotConfigured("YOUTUBE_API_KEY is not configured")
+
+    monkeypatch.setattr(youtube_collector, "youtube_public_lookup", not_configured)
+    headers = sign_up(client)
+    started, state = start_youtube(client, headers, session_factory)
+    assert started["stage"] == "AUTHORIZING"
+    assert started["preview"]["display_name"] is None
+    with session_factory() as db:
+        assert db.get(SocialConnection, UUID(started["id"])).external_account_id is None
+
+    monkeypatch.setattr(
+        youtube_collector,
+        "verify_authorized_channel",
+        lambda creds: {
+            "channel_id": CHANNEL,
+            "title": "Priya Cooks",
+            "statistics": {"subscriberCount": "46200"},
+        },
+    )
+    page = client.get(
+        "/api/v1/integrations/youtube/callback", params={"state": state, "code": "abc"}
+    )
+    assert "YouTube connected" in page.text
+    polled = client.get(f"/api/v1/integrations/connections/{started['id']}", headers=headers)
+    assert polled.json()["stage"] == "DONE"
+    with session_factory() as db:
+        assert db.get(SocialConnection, UUID(started["id"])).external_account_id == CHANNEL
+
+
 def test_youtube_callback_with_the_wrong_channel_fails(
     client: TestClient, session_factory, monkeypatch, fake_youtube
 ) -> None:

@@ -45,6 +45,9 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:5173"]
     )
 
+    # Files people upload (brand guideline PDFs). Local disk for now; git-ignored.
+    uploads_dir: Path = Path(__file__).resolve().parents[3] / "data" / "uploads"
+
     llm_provider: str | None = None
     llm_api_key: str | None = None
 

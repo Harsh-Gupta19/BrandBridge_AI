@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -16,10 +17,11 @@ from sqlalchemy.orm import Session
 
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import ContentType, DataProvenance, Platform
+from app.models.enums import ContentType, DataProvenance, InitiatedBy, Platform
 from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
+from app.schemas.integration import BrandAccountRead
 
 
 @dataclass(frozen=True)
@@ -918,3 +920,156 @@ def _enrich_creator(
         changed = True
     if changed:
         creator.profile_version = (creator.profile_version or 1) + 1
+
+
+# ---- Brand accounts (profile only, no posts) -----------------------------------------
+# A brand account is read once at connect for its public profile and numbers. Each
+# platform keeps its own read and save here, next to its creator pipeline.
+
+
+def brand_profile_from_youtube(channel: dict[str, Any], handle: str | None) -> BrandAccountRead:
+    """A brand's channel, from verify_authorized_channel() (signed in) or a public lookup.
+
+    A public lookup (add by handle) has no statistics, so its numbers stay NULL.
+    """
+    statistics = channel.get("statistics") or {}
+    channel_id = channel.get("channel_id")
+    custom_url = (channel.get("custom_url") or "").strip().removeprefix("@") or None
+    typed = (handle or "").strip().removeprefix("@") or None
+    hidden = bool(statistics.get("hiddenSubscriberCount"))
+    return BrandAccountRead(
+        platform=Platform.YOUTUBE.value,
+        external_account_id=channel_id,
+        handle=custom_url or typed,
+        display_name=channel.get("title"),
+        description=(channel.get("description") or "").strip() or None,
+        picture_url=channel.get("thumbnail_url"),
+        country_code=channel.get("country") or None,
+        # A channel can hide its subscriber count; then there is no number to show.
+        followers=None if hidden else _int(statistics.get("subscriberCount")),
+        total_content=_int(statistics.get("videoCount")),
+        total_views=_int(statistics.get("viewCount")),
+        profile_url=(
+            f"https://www.youtube.com/@{custom_url}"
+            if custom_url
+            else f"https://www.youtube.com/channel/{channel_id}"
+            if channel_id
+            else None
+        ),
+        account_type="CHANNEL",
+        platform_specific={
+            "provider": "youtube",
+            # The channel as read, as the platform returned it (AGENTS.md backend rule 5).
+            "raw": channel,
+            "channel_id": channel_id,
+            "custom_url": channel.get("custom_url"),
+            "channel_published_at": channel.get("published_at"),
+            "default_language": channel.get("default_language"),
+            "topic_categories": channel.get("topic_categories") or [],
+            "hidden_subscriber_count": hidden,
+        },
+    )
+
+
+def persist_brand_youtube(
+    db: Session,
+    *,
+    brand_id: UUID,
+    profile: BrandAccountRead,
+    verified_by_oauth: bool,
+    data_provenance: DataProvenance,
+    token_expires_at: datetime | None = None,
+) -> UUID:
+    """Save a brand's YouTube account. Writes social_accounts (profile_kind BRAND),
+    a social_metric_snapshots row (the channel's subscribers, videos and total views)
+    and an integration_sync_logs row. No videos are read. Flushes; the caller commits.
+    Returns the account id.
+
+    Raises ValueError (message safe to show) when the account belongs to another creator or brand.
+    """
+    started = time.perf_counter()
+    now = datetime.now(UTC)
+    account = _find_brand_youtube_account(db, profile)
+    if account is not None and (
+        account.profile_kind != InitiatedBy.BRAND or account.profile_id != brand_id
+    ):
+        raise ValueError(
+            "This YouTube channel is already connected to another profile on BrandBridge."
+        )
+    if account is None:
+        account = SocialAccount(
+            profile_id=brand_id,
+            profile_kind=InitiatedBy.BRAND,
+            platform=Platform.YOUTUBE,
+            granted_scopes=[],
+            data_provenance=data_provenance,
+        )
+        db.add(account)
+    account.external_account_id = profile.external_account_id or account.external_account_id
+    account.handle = profile.handle or account.handle
+    account.profile_url = profile.profile_url or account.profile_url
+    account.account_type = profile.account_type or account.account_type
+    account.verified_by_oauth = bool(account.verified_by_oauth or verified_by_oauth)
+    account.data_provenance = data_provenance
+    # Brand accounts keep no tokens: the profile is read once, at connect.
+    account.token_ciphertext = None
+    account.token_expires_at = (
+        _aware(token_expires_at) if verified_by_oauth and token_expires_at else None
+    )
+    account.sync_status = "SUCCESS"
+    account.last_synced_at = now
+    db.flush()
+
+    read = profile.external_account_id is not None
+    if read:
+        db.add(
+            SocialMetricSnapshot(
+                social_account_id=account.id,
+                captured_at=now,
+                followers=profile.followers,
+                total_content=profile.total_content,
+                total_views=profile.total_views,
+                platform_specific={
+                    # What D02 "What we found" shows; the same keys on every platform.
+                    "display_name": profile.display_name,
+                    "description": profile.description,
+                    "picture_url": profile.picture_url,
+                    "website_url": profile.website_url,
+                    "country_code": profile.country_code,
+                    **profile.platform_specific,
+                },
+                data_provenance=data_provenance,
+            )
+        )
+    db.add(
+        IntegrationSyncLog(
+            social_account_id=account.id,
+            platform=Platform.YOUTUBE,
+            request_class="YOUTUBE_BRAND_PROFILE",
+            status="SUCCESS" if read else "SKIPPED",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+    )
+    db.flush()
+    return account.id
+
+
+def _find_brand_youtube_account(db: Session, profile: BrandAccountRead) -> SocialAccount | None:
+    """By channel id, else by handle (case-insensitive; a channel can rename its handle)."""
+    if profile.external_account_id:
+        found = db.scalar(
+            sa.select(SocialAccount).where(
+                SocialAccount.platform == Platform.YOUTUBE,
+                SocialAccount.external_account_id == profile.external_account_id,
+            )
+        )
+        if found is not None:
+            return found
+    if not profile.handle:
+        return None
+    return db.scalar(
+        sa.select(SocialAccount).where(
+            SocialAccount.platform == Platform.YOUTUBE,
+            sa.func.lower(SocialAccount.handle) == profile.handle.lower(),
+        )
+    )

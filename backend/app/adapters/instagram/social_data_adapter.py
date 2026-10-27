@@ -1,6 +1,7 @@
 """Persist Instagram observations without inventing unavailable marketplace data."""
 
 import re
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -13,10 +14,11 @@ from sqlalchemy.orm import Session
 
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import ContentType, DataProvenance, Platform
+from app.models.enums import ContentType, DataProvenance, InitiatedBy, Platform
 from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
+from app.schemas.integration import BrandAccountRead
 
 
 @dataclass(frozen=True)
@@ -383,3 +385,151 @@ def _count(value):
 def _mean(values):
     known = [v for v in values if v is not None]
     return (Decimal(sum(known)) / Decimal(len(known))).quantize(Decimal("0.01")) if known else None
+
+
+# ---- Brand accounts (profile only, no posts) -----------------------------------------
+# A brand account is read once at connect for its public profile and numbers. Each
+# platform keeps its own read and save here, next to its creator pipeline.
+
+
+def brand_profile_from_instagram(profile: dict[str, Any]) -> BrandAccountRead:
+    """A brand's Instagram professional account, from the Graph API ``/me`` read at sign-in."""
+    username = (profile.get("username") or "").strip().removeprefix("@") or None
+    return BrandAccountRead(
+        platform=Platform.INSTAGRAM.value,
+        external_account_id=str(profile["id"]) if profile.get("id") else None,
+        handle=username,
+        display_name=profile.get("name") or username,
+        description=(profile.get("biography") or "").strip() or None,
+        # Only present if the Graph API request asks for `website` (see instagram.get_profile).
+        website_url=profile.get("website") or None,
+        picture_url=profile.get("profile_picture_url"),
+        followers=_count(profile.get("followers_count")),
+        total_content=_count(profile.get("media_count")),
+        profile_url=f"https://www.instagram.com/{username}/" if username else None,
+        account_type=profile.get("account_type"),
+        platform_specific={
+            "provider": "instagram",
+            # The profile as read, as the platform returned it (AGENTS.md backend rule 5).
+            "raw": profile,
+            "instagram_user_id": str(profile["id"]) if profile.get("id") else None,
+            "account_type": profile.get("account_type"),
+            "follows_count": _count(profile.get("follows_count")),
+        },
+    )
+
+
+def brand_profile_from_instagram_handle(handle: str) -> BrandAccountRead:
+    """D01 "Add by handle": Instagram has no public lookup, so only the handle is kept."""
+    username = handle.strip().removeprefix("@")
+    return BrandAccountRead(
+        platform=Platform.INSTAGRAM.value,
+        external_account_id=None,
+        handle=username,
+        profile_url=f"https://www.instagram.com/{username}/",
+        platform_specific={"provider": "instagram", "added_by_handle": True},
+    )
+
+
+def persist_brand_instagram(
+    db: Session,
+    *,
+    brand_id: UUID,
+    profile: BrandAccountRead,
+    verified_by_oauth: bool,
+    data_provenance: DataProvenance,
+    token_expires_at: datetime | None = None,
+) -> UUID:
+    """Save a brand's Instagram account. Writes social_accounts (profile_kind BRAND),
+    a social_metric_snapshots row (its followers and media count)
+    and an integration_sync_logs row. No posts are read. Flushes; the caller commits.
+    Returns the account id.
+
+    Raises ValueError (message safe to show) when the account belongs to another creator or brand.
+    """
+    started = time.perf_counter()
+    now = datetime.now(UTC)
+    account = _find_brand_instagram_account(db, profile)
+    if account is not None and (
+        account.profile_kind != InitiatedBy.BRAND or account.profile_id != brand_id
+    ):
+        raise ValueError(
+            "This Instagram account is already connected to another profile on BrandBridge."
+        )
+    if account is None:
+        account = SocialAccount(
+            profile_id=brand_id,
+            profile_kind=InitiatedBy.BRAND,
+            platform=Platform.INSTAGRAM,
+            granted_scopes=[],
+            data_provenance=data_provenance,
+        )
+        db.add(account)
+    account.external_account_id = profile.external_account_id or account.external_account_id
+    account.handle = profile.handle or account.handle
+    account.profile_url = profile.profile_url or account.profile_url
+    account.account_type = profile.account_type or account.account_type
+    account.verified_by_oauth = bool(account.verified_by_oauth or verified_by_oauth)
+    account.data_provenance = data_provenance
+    # Brand accounts keep no tokens: the profile is read once, at connect.
+    account.token_ciphertext = None
+    account.token_expires_at = (
+        _aware(token_expires_at) if verified_by_oauth and token_expires_at else None
+    )
+    account.sync_status = "SUCCESS"
+    account.last_synced_at = now
+    db.flush()
+
+    read = profile.external_account_id is not None
+    if read:
+        db.add(
+            SocialMetricSnapshot(
+                social_account_id=account.id,
+                captured_at=now,
+                followers=profile.followers,
+                total_content=profile.total_content,
+                total_views=profile.total_views,
+                platform_specific={
+                    # What D02 "What we found" shows; the same keys on every platform.
+                    "display_name": profile.display_name,
+                    "description": profile.description,
+                    "picture_url": profile.picture_url,
+                    "website_url": profile.website_url,
+                    "country_code": profile.country_code,
+                    **profile.platform_specific,
+                },
+                data_provenance=data_provenance,
+            )
+        )
+    db.add(
+        IntegrationSyncLog(
+            social_account_id=account.id,
+            platform=Platform.INSTAGRAM,
+            request_class="INSTAGRAM_BRAND_PROFILE",
+            status="SUCCESS" if read else "SKIPPED",
+            latency_ms=int((time.perf_counter() - started) * 1000),
+        )
+    )
+    db.flush()
+    return account.id
+
+
+def _find_brand_instagram_account(db: Session, profile: BrandAccountRead) -> SocialAccount | None:
+    """By Instagram user id, else by handle (an account added by handle has no id)."""
+    if profile.external_account_id:
+        found = db.scalar(
+            sa.select(SocialAccount).where(
+                SocialAccount.platform == Platform.INSTAGRAM,
+                SocialAccount.external_account_id == profile.external_account_id,
+            )
+        )
+        if found is not None:
+            return found
+    if not profile.handle:
+        return None
+    return db.scalar(
+        sa.select(SocialAccount).where(
+            SocialAccount.platform == Platform.INSTAGRAM,
+            sa.func.lower(SocialAccount.handle) == profile.handle.lower(),
+        )
+    )

@@ -15,6 +15,7 @@ Layer rule (Build Manual §3.1): must not import SQLAlchemy models.
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,6 +66,11 @@ class StartConnectionRequest(BaseModel):
     mode: ConnectionMode
     # Accepted for compatibility; the server uses the signed-in creator's profile.
     creator_id: UUID | None = None
+    # Whose account this is. BRAND connections read the account's profile only (no posts)
+    # and need the BRAND role; the server uses the signed-in user's own brand profile.
+    profile_kind: Literal["CREATOR", "BRAND"] = "CREATOR"
+    # The frontend's profile id, for information; ownership comes from the signed-in user.
+    profile_id: UUID | None = None
     # OAuth only: the frontend's connect dialog on the site the creator is using, e.g.
     # https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/youtube. Its origin
     # must be in CORS_ORIGINS. Without it the platform's *_OAUTH_REDIRECT_URI from .env is used.
@@ -110,3 +116,48 @@ class OAuthCompleteResponse(BaseModel):
     connection_id: UUID
     ok: bool
     message: str
+
+
+class BrandAccountRead(BaseModel):
+    """What a platform adapter read from a brand's account: its public profile and numbers.
+
+    Each adapter (app/adapters/<platform>/social_data_adapter.py) builds it with
+    ``brand_profile_from_<platform>`` and saves it with ``persist_brand_<platform>``. Between
+    reading and saving it waits on ``social_connections.payload`` (``to_payload``).
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    platform: str
+    external_account_id: str | None
+    handle: str | None
+    display_name: str | None = None
+    description: str | None = None
+    website_url: str | None = None
+    picture_url: str | None = None
+    country_code: str | None = None
+    followers: int | None = None
+    total_content: int | None = None
+    total_views: int | None = None
+    profile_url: str | None = None
+    account_type: str | None = None
+    # The platform's own extras, kept on the snapshot (social_metric_snapshots.platform_specific).
+    platform_specific: dict[str, Any] = Field(default_factory=dict)
+
+    def to_payload(self) -> dict[str, Any]:
+        return {"brand_profile": self.model_dump(mode="json")}
+
+    @classmethod
+    def from_payload(cls, payload: dict[str, Any] | None) -> BrandAccountRead | None:
+        data = (payload or {}).get("brand_profile")
+        return cls.model_validate(data) if isinstance(data, dict) else None
+
+    def prefill_values(self) -> dict[str, str | None]:
+        """The brand_profiles fields this account can fill in (D02)."""
+        return {
+            "brand_name": self.display_name,
+            "logo_uri": self.picture_url,
+            "description": self.description,
+            "website_url": self.website_url,
+            "country_code": self.country_code,
+        }

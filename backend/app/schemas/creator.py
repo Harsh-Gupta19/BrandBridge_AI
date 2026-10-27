@@ -64,6 +64,8 @@ class ApiPlatform(StrEnum):
 class SocialAccountStatus(StrEnum):
     VERIFIED = "VERIFIED"
     PUBLIC = "PUBLIC"
+    # A brand's Instagram saved by handle, with nothing read (no sign-in): shown without a tick.
+    HANDLE_ONLY = "HANDLE_ONLY"
     SYNCING = "SYNCING"
     EXPIRED = "EXPIRED"
     FAILED = "FAILED"

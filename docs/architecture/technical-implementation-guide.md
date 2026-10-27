@@ -148,6 +148,11 @@ gantt
 ### Phase 2: Core Platform & Entity Workflows (Weeks 1–3)
 *Goal: Working CRUD marketplace with authentication.*
 
+> **Status (16 Oct 2026):** auth, creator setup, brand setup and campaigns (describe → read the
+> brief → the brand confirms → publish) are built, with migrations up to `0011_brand_presence`;
+> proposals are next. Endpoints: [API](../api/README.md). Brand and campaign design:
+> [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md).
+
 1. **Authentication & Authorization (`backend/app/core/`):**
    - Implement password hashing with bcrypt and JWT token generation (`security.py`).
    - Create auth routes: `POST /api/v1/auth/register` and `POST /api/v1/auth/login`.

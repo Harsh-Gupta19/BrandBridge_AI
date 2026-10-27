@@ -1636,6 +1636,12 @@ CREATE INDEX ix_follow_profile ON wall_follows (followed_profile_id);</pre>
     </tbody>
   </table></div>
 
+  <div class="note okBox">
+    <span class="t">As built (October 2026, brand setup D01&ndash;D05)</span>
+    <p>Brand setup follows the creator pattern: each screen sends only its own sections with the step it saves. <code>GET /brands/me</code> (404 until setup starts) &middot; <code>POST /brands</code> &middot; <code>PUT /brands/{id}</code> (company fields, products as a set, connected accounts by <code>connection_id</code>, <code>draft</code>, <code>publish</code>) &middot; <code>GET /brands/me/setup/found</code> (D02) &middot; <code>GET /brands/me/dashboard</code> (D05) &middot; <code>POST /brands/{id}/social-accounts</code> (add by handle) &middot; <code>POST /brands/{id}/documents</code> (guidelines PDF, 5&nbsp;MB). Products are saved through <code>PUT /brands/{id}</code>, not a separate route. Completeness is computed on the server (<code>app/services/brand_setup.py</code>: Connect 15&nbsp;%, Company 50&nbsp;%, Products 35&nbsp;%; publish at 60&nbsp;%).</p>
+    <p style="margin-top:.6em">Brand social accounts reuse <code>social_accounts</code>: migration <code>0011_brand_presence</code> renames <code>creator_id</code> to <code>profile_id</code> and adds <code>profile_kind</code> (CREATOR | BRAND). Brand connections read the profile and followers only &mdash; no posts, no matching. Brands return from Google / Meta sign-in to <code>/dashboard/setup/brand/accounts/connect/{platform}</code>. Full detail: <code>docs/brand-setup/README.md</code>.</p>
+  </div>
+
   <h3>6.3 Campaigns and brief extraction</h3>
   <div class="tw"><table>
     <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Does</th><th>Writes</th><th>Wk</th></tr></thead>
@@ -1650,6 +1656,12 @@ CREATE INDEX ix_follow_profile ON wall_follows (followed_profile_id);</pre>
       <tr><td>POST</td><td><code>/campaigns/{id}/publish</code></td><td>Brand</td><td>Validate then publish; makes it creator-discoverable</td><td><code>campaigns.status</code></td><td>2</td></tr>
     </tbody>
   </table></div>
+
+  <div class="note okBox">
+    <span class="t">As built (October 2026, campaigns D06&ndash;D09)</span>
+    <p>The rows above are folded into one save per screen: <code>POST /campaigns</code> and <code>PUT /campaigns/{id}</code> take <code>{step, describe, read_brief, check, competitors, discovery, publish}</code>; <code>GET /campaigns?brand=me&amp;status=</code> lists the brand's campaigns with funnel counts; <code>GET /competitors?q=</code> searches <code>competitor_registry</code>. Statuses: DRAFT &rarr; PARSED (brief read) &rarr; READY (the brand confirms on D08: <code>campaign_requirements.confirmed_by_user_id</code> / <code>confirmed_at</code>) &rarr; PUBLISHED (needs a confirmed brief). A brand needs a complete profile (company and a product) to create campaigns.</p>
+    <p style="margin-top:.6em">Brief reading is deterministic for now (<code>app/services/brief_reader.py</code>, parser version <code>brief-rules-0.1</code>): keyword and pattern rules with per-field confidence and source words, stored in <code>campaign_requirements.extraction_confidence</code>. The LLM parser of Part 5 can replace it behind the same <code>read_brief</code> flag; the rule that only confirmed requirements count stays unchanged.</p>
+  </div>
 
   <h3>6.4 Discovery &mdash; both directions</h3>
   <div class="tw"><table>

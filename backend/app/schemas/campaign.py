@@ -1,10 +1,285 @@
-"""Pydantic v2 request/response models for campaigns.
+"""Pydantic v2 request/response models for campaigns (D06 -> D09).
 
-Planned contents:
-- Campaign create/update/out
-- Parse-brief draft with per-field confidence
-- Confirmed requirements
-- Discovery and competitor policies
+Mirrors the frontend contract in frontend/src/services/Campaigns/types.ts. Like brand setup, each
+new-campaign screen sends only its own part together with the step it saves.
 
 Layer rule (Build Manual §3.1): must not import SQLAlchemy models.
 """
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.creator import ApiPlatform
+
+TITLE_MAX = 120
+BRIEF_MAX = 4000
+# A brief needs this many words before it can be read (frontend MIN_BRIEF_WORDS).
+MIN_BRIEF_WORDS = 15
+
+
+class CampaignStatusApi(StrEnum):
+    DRAFT = "DRAFT"
+    PARSED = "PARSED"  # the brief was read; waiting for the brand to check it (D08)
+    READY = "READY"  # confirmed by a person; the shortlist can be shaped (D09)
+    PUBLISHED = "PUBLISHED"
+    PAUSED = "PAUSED"
+    CLOSED = "CLOSED"
+    ARCHIVED = "ARCHIVED"
+
+
+class CampaignStep(StrEnum):
+    DESCRIBE = "DESCRIBE"
+    CHECK_BRIEF = "CHECK_BRIEF"
+    SHORTLIST = "SHORTLIST"
+
+
+class Deliverable(StrEnum):
+    INSTAGRAM_REEL = "INSTAGRAM_REEL"
+    INSTAGRAM_STORY = "INSTAGRAM_STORY"
+    INSTAGRAM_POST = "INSTAGRAM_POST"
+    YOUTUBE_VIDEO = "YOUTUBE_VIDEO"
+    YOUTUBE_SHORT = "YOUTUBE_SHORT"
+    BLUESKY_POST = "BLUESKY_POST"
+
+
+class CampaignObjective(StrEnum):
+    AWARENESS = "AWARENESS"
+    LAUNCH = "LAUNCH"
+    SALES = "SALES"
+    CONTENT = "CONTENT"
+
+
+class DiscoveryModeApi(StrEnum):
+    CONVENTIONAL = "CONVENTIONAL"
+    ADJACENT = "ADJACENT"
+    FRESH_TO_VERTICAL = "FRESH_TO_VERTICAL"
+    NO_PREFERENCE = "NO_PREFERENCE"
+
+
+class CompetitorAssociation(StrEnum):
+    """Stored as campaign_competitor_policies.association_type PAID_ONLY / ANY_MENTION."""
+
+    PAID_PARTNERSHIP = "PAID_PARTNERSHIP"
+    ANY_MENTION = "ANY_MENTION"
+
+
+class CompetitorAction(StrEnum):
+    EXCLUDE = "EXCLUDE"
+    FLAG = "FLAG"
+
+
+ExtractedField = Literal[
+    "objective",
+    "budget",
+    "dates",
+    "deliverables",
+    "platforms",
+    "geographies",
+    "audience_age",
+    "languages",
+    "min_followers",
+    "max_rate",
+    "categories",
+    "rules",
+    "exclusivity",
+    "competitors",
+]
+
+
+# ---- Read models ----------------------------------------------------------------------
+
+
+class ExtractionOut(BaseModel):
+    field: ExtractedField
+    confidence: float
+    source_span: str | None
+
+
+class RequirementsFields(BaseModel):
+    """campaign_requirements: the typed reading of the brief, as the brand confirms it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category: str | None = Field(default=None, max_length=64)
+    target_age_min: int | None = Field(default=None, ge=13, le=99)
+    target_age_max: int | None = Field(default=None, ge=13, le=99)
+    geographies: list[str] = Field(default_factory=list, max_length=40)
+    languages: list[str] = Field(default_factory=list, max_length=20)
+    platforms: list[ApiPlatform] = Field(default_factory=list)
+    content_types: list[Deliverable] = Field(default_factory=list)
+    min_followers: int | None = Field(default=None, ge=0)
+    max_rate_inr: float | None = Field(default=None, ge=0)
+    preferred_categories: list[str] = Field(default_factory=list, max_length=20)
+    mandatory_constraints: list[str] = Field(default_factory=list, max_length=20)
+    exclusivity_days: int | None = Field(default=None, ge=0, le=365)
+    exclusivity_scope: str | None = Field(default=None, max_length=120)
+    physical_attendance: bool = False
+    attendance_city: str | None = Field(default=None, max_length=120)
+
+
+class RequirementsCheck(RequirementsFields):
+    """The requirements D08 sends back when the brand confirms.
+
+    The page echoes the requirements it was shown, `confirmed_at` included. That value is
+    accepted and dropped: only the server sets `confirmed_at`, when the brand confirms.
+    """
+
+    confirmed_at: datetime | None = Field(
+        default=None,
+        exclude=True,
+        description="Ignored; the server records when the brand confirms.",
+    )
+
+
+class RequirementsOut(RequirementsFields):
+    model_config = ConfigDict(extra="ignore")
+
+    confirmed_at: datetime | None = None
+
+
+class DiscoveryPolicyOut(BaseModel):
+    mode: DiscoveryModeApi
+    enable_fairness_rerank: bool
+    # Derived from the mode on the server.
+    novelty_weight: float
+    diversity_lambda: float
+
+
+class CompetitorEntryOut(BaseModel):
+    id: UUID
+    parent_entity: str
+    brand: str
+    product_line: str | None
+    aliases: list[str]
+
+
+class CompetitorPolicyOut(BaseModel):
+    competitor: CompetitorEntryOut
+    association_type: CompetitorAssociation
+    lookback_days: int
+    action: CompetitorAction
+
+
+class CampaignOut(BaseModel):
+    id: UUID
+    brand_profile_id: UUID
+    status: CampaignStatusApi
+    step: CampaignStep
+
+    title: str
+    product_id: UUID | None
+    raw_brief: str
+    objective: CampaignObjective | None
+    budget_min: float | None
+    budget_max: float | None
+    currency: str
+    starts_on: date | None
+    ends_on: date | None
+    preferred_platforms: list[ApiPlatform]
+    content_formats: list[Deliverable]
+
+    requirements: RequirementsOut
+    extraction: list[ExtractionOut]
+    parser_version: str | None
+    parsed_at: datetime | None
+    confirmed_at: datetime | None
+
+    is_discoverable: bool
+    discovery_policy: DiscoveryPolicyOut | None
+    competitor_policies: list[CompetitorPolicyOut]
+    discovery_running: bool
+    published_at: datetime | None
+    updated_at: datetime
+
+
+class CampaignSummaryOut(BaseModel):
+    """One row of D06."""
+
+    id: UUID
+    title: str
+    product_name: str | None
+    product_id: UUID | None
+    status: CampaignStatusApi
+    step: CampaignStep
+    starts_on: date | None
+    ends_on: date | None
+    budget_max: float | None
+    matched: int
+    invited: int
+    signed: int
+    committed_spend_inr: float
+    discovery_running: bool
+    updated_at: datetime
+
+
+# ---- Writes ---------------------------------------------------------------------------
+
+
+class CampaignDescribe(BaseModel):
+    """D07."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=TITLE_MAX)
+    product_id: UUID | None = None
+    raw_brief: str = Field(max_length=BRIEF_MAX)
+    preferred_platforms: list[ApiPlatform] = Field(default_factory=list)
+    content_formats: list[Deliverable] = Field(default_factory=list)
+
+
+class CampaignCheck(BaseModel):
+    """D08: the brief as the brand confirms it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=TITLE_MAX)
+    objective: CampaignObjective | None = None
+    budget_min: float | None = Field(default=None, ge=0)
+    budget_max: float | None = Field(default=None, ge=0)
+    starts_on: date | None = None
+    ends_on: date | None = None
+    requirements: RequirementsCheck
+    is_discoverable: bool = True
+
+
+class DiscoveryWrite(BaseModel):
+    """D09 preset."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: DiscoveryModeApi
+    enable_fairness_rerank: bool
+
+
+class CompetitorPolicyWrite(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    competitor_id: UUID
+    association_type: CompetitorAssociation = CompetitorAssociation.PAID_PARTNERSHIP
+    lookback_days: int = Field(default=180, ge=0, le=730)
+    action: CompetitorAction = CompetitorAction.FLAG
+
+
+class CampaignWrite(BaseModel):
+    """Body of POST /campaigns and PUT /campaigns/{id}.
+
+    - DESCRIBE: ``describe``; ``read_brief: true`` reads the brief (DRAFT -> PARSED).
+    - CHECK_BRIEF: ``check`` and ``competitors``; the person confirms (PARSED -> READY).
+    - SHORTLIST: ``discovery``; ``publish: true`` publishes (-> PUBLISHED).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    step: CampaignStep
+    describe: CampaignDescribe | None = None
+    read_brief: bool = False
+    check: CampaignCheck | None = None
+    discovery: DiscoveryWrite | None = None
+    competitors: list[CompetitorPolicyWrite] | None = Field(default=None, max_length=30)
+    publish: bool = False

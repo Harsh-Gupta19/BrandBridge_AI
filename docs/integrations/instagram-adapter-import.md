@@ -34,6 +34,10 @@ reloads during OAuth/collection and use one backend worker.
 | `creator_content_items` | Media ID, caption, publication date, REEL/STORY/POST/VIDEO/CAROUSEL type, likes/comments/Insights/hashtags; supplied transcript only |
 | `integration_sync_logs` | Successful import plus profile/media/Insights provider status and measured latency when supplied |
 
+`social_accounts` rows belong to a creator or a brand: `profile_id` + `profile_kind`
+(migration `0011`; the ORM keeps `creator_id` as a synonym, so this creator import is
+unchanged and writes `profile_kind = CREATOR`).
+
 Unavailable numbers remain NULL; known zero values are retained. Account Insights
 views are reporting-period metrics and are not written as lifetime `total_views`.
 Per-media `views` are used for sampled averages; reach is not treated as views.
@@ -62,3 +66,28 @@ backend/.venv/bin/python backend/tests/import_instagram_data.py \
 
 This commits an import. Use `creator_profiles.id`, not a user ID. Both saved
 `instagram_api` payloads and direct normalized collections are supported.
+
+## Brand accounts (D01)
+
+A brand's professional account is read **once, for its profile and numbers**: no media,
+Insights or content items. Same file, "Brand accounts" section:
+`brand_profile_from_instagram(profile)`, `brand_profile_from_instagram_handle(handle)` and
+`persist_brand_instagram(...)`.
+
+| Table | Data saved |
+| --- | --- |
+| `social_accounts` | `profile_kind = BRAND`, `profile_id` = brand; Instagram user ID, username, URL, account type, OAuth verification; no tokens. Added by handle: handle and URL only, `external_account_id` NULL |
+| `social_metric_snapshots` | Followers, media count; `platform_specific`: name, biography, picture, Instagram user ID, account type, **follows count**. None for an account added by handle |
+| `integration_sync_logs` | `INSTAGRAM_BRAND_PROFILE`, SUCCESS; SKIPPED for an account added by handle |
+
+Read from the Graph API `/me` at sign-in (`integrations/social_oauth/instagram.get_profile`).
+That request does not ask for `website`, so the brand's website is not pre-filled from
+Instagram; adding the field needs checking against Instagram Login first, because creator
+sign-in uses the same request.
+
+`persist_brand_instagram(db, *, brand_id, profile, verified_by_oauth, data_provenance,
+token_expires_at=None)` finds the account by Instagram user ID, else by handle, refuses it with a
+`ValueError` if another creator or brand has it, and flushes (the service commits). Brand
+accounts keep no tokens and get no content items or matching. The profile read is a
+`BrandAccountRead` (`app/schemas/integration.py`). Tests: `backend/tests/unit/test_brand_adapters.py`.
+Full design: [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §7.

@@ -40,6 +40,16 @@ class SocialConnection(TimestampMixin, Base):
         sa.ForeignKey("creator_profiles.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # Who is connecting: CREATOR (creator_id) or BRAND (brand_id). A brand connection reads the
+    # account's profile and followers only, never its posts.
+    profile_kind: Mapped[str] = mapped_column(
+        sa.String(8), nullable=False, server_default=sa.text("'CREATOR'"), default="CREATOR"
+    )
+    brand_id: Mapped[UUID | None] = mapped_column(
+        PostgresUUID(as_uuid=True),
+        sa.ForeignKey("brand_profiles.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     platform: Mapped[Platform] = mapped_column(
         sa.Enum(Platform, native_enum=False, length=16, validate_strings=True), nullable=False
     )

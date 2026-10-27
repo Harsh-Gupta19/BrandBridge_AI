@@ -1,10 +1,14 @@
 # Data Model Roadmap
 
-The database schema now implements Build Manual §5.2 through `0009_wall`, with
-SQLAlchemy 2 models for all 38 named tables. See
+The database schema implements Build Manual §5.2 through `0009_wall`, then creator
+setup (`0010_creator_setup`, adds `social_connections`) and brand setup and campaigns
+(`0011_brand_presence`), with SQLAlchemy 2 models for all tables. See
 [database migrations](database-migrations.md) for the complete revision map,
-compatibility decisions and validation commands. Services and APIs using these
-tables remain future work.
+compatibility decisions and validation commands.
+
+Services and APIs exist for auth, creator setup, brand setup, campaigns (describe →
+confirm → publish) and social connections ([API](../api/README.md)). Matching,
+proposals, collaborations, RAG and the Wall are future work.
 
 The five original models are retained and extended:
 
@@ -24,8 +28,11 @@ Additional implemented entity groups:
 
 - Dual-role membership (`UserRoleRow`)
 - Creator preferences, rate-card history and availability
-- Social accounts, metric snapshots, content and sync logs
-- Campaign requirements, discovery/competitor policies and brand products
+- Social accounts (creator **or** brand: `profile_id` + `profile_kind`), metric
+  snapshots, content and sync logs; social connections in progress
+- Brand setup (company, contact and billing, completeness, publishing), brand products
+  with price and status
+- Campaign requirements (confirmed by a person), discovery/competitor policies
 - Creator representations and content clusters
 - Match scores/evidence, exclusions, model versions, pair labels and experiment runs
 - Proposal versions, collaborations, agreements, messages and outcomes

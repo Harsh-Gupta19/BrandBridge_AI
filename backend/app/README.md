@@ -154,9 +154,9 @@ Phase 1 has placeholders only.
 
 External API modules.
 
-Current placeholders:
-
-- YouTube
-- Instagram
+Implemented: `social_oauth/` (YouTube and Instagram sign-in, Bluesky public lookup) used by
+`services/social_connection.py`. Data from them is saved by the platform adapters in
+`app/adapters/<platform>/social_data_adapter.py` (creator and brand accounts); see
+[docs/integrations](../../docs/integrations/README.md).
 
 External API failures should not stop the base app from working.

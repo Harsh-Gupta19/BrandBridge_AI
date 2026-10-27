@@ -12,6 +12,10 @@ For the YouTube social-page database import, see
 For the Bluesky social-page and saved-JSON database imports, see
 [Bluesky Adapter Import](bluesky-adapter-import.md).
 
+Brand accounts (brand setup D01) are saved by the same three adapters, profile and
+numbers only: see the "Brand accounts" section of each adapter doc above, and
+[brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §7.
+
 Current status:
 
 - YouTube integration folder exists as a placeholder.

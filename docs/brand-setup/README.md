@@ -36,6 +36,7 @@ new-campaign flow.
 13. [Backend phase plan](#13-backend-phase-plan)
 14. [Review changes (14 October 2026)](#14-review-changes-14-october-2026)
 15. [Matching the V8 mockups for D05–D09](#15-matching-the-v8-mockups-for-d05d09)
+16. [Backend phase (15 October 2026)](#16-backend-phase-15-october-2026)
 - [A. File inventory](#a-file-inventory)
 - [B. Revision history](#b-revision-history)
 
@@ -88,8 +89,8 @@ new-campaign flow.
 |---|---|---|
 | **1 · Frontend** | Screens D01–D09, shared components, API contract, mocks, frontend tests, browser walkthrough | **Done** (awaiting review) |
 | 1a · Real sign-in | YouTube OAuth reachable from the dialogs; scope and lookup fixes in the backend | **Done** for YouTube · Instagram needs Meta keys |
-| **2 · Backend** | Migration, `/brands` and `/campaigns` routes, services, repositories, adapters for `profile_kind`, brand OAuth return URLs, backend tests | **Not started** (starts after review) |
-| 3 · Verification & docs | End-to-end against Supabase with real accounts; update this guide and *BrandBridge_Build_Manual.pdf* | Not started |
+| **2 · Backend** | Migration, `/brands` and `/campaigns` routes, services, repositories, adapters for `profile_kind`, brand OAuth return URLs, backend tests | **Done on a local database** (branch `feature/brand-campaign-backend`, awaiting local review) |
+| 3 · Verification & docs | End-to-end against Supabase with real accounts; update this guide and the Build Manual | Docs updated; Supabase after the local review (§16) |
 
 ---
 
@@ -303,7 +304,8 @@ is taken by `0010_creator_setup`, so it becomes the next revision (e.g. `0011_br
 - `external_account_id` nullable, with `ck_social_external_id` (only BRAND rows may be NULL — a
   brand Instagram added by handle).
 - `ix_social_profile (profile_kind, profile_id)` replaces `ix_social_creator`;
-  `uq_social_handle (platform, lower(handle))`.
+  `ix_social_handle (platform, lower(handle))` and the partial unique `uq_social_handle_only`
+  (handles unique only for accounts saved without a platform id).
 - Triggers replace the FK: `trg_social_profile_check` (owner must exist) and cleanup triggers on
   `creator_profiles` / `brand_profiles` delete.
 - Creator code changes only by the rename: `WHERE profile_kind = 'CREATOR' AND profile_id = :id`.
@@ -543,8 +545,13 @@ not used by the app.
 ## 10. Running it locally
 
 ```bash
-# Backend (reads the root .env; DATABASE_URL = Supabase). Port 8001 on this machine.
+# Backend. Port 8001 on this machine. The root .env points DATABASE_URL at Supabase; until
+# migration 0011 is on Supabase, run against the local Postgres instead (an environment
+# variable wins over .env):
 cd backend && source .venv/Scripts/activate      # Windows Git Bash
+export DATABASE_URL=postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge
+alembic upgrade head                              # local database only
+python -m scripts.seed_review_data                # review accounts (refuses non-local hosts)
 uvicorn app.main:app --port 8001
 
 # Frontend — VITE_API_* come from frontend/.env.development.local
@@ -557,8 +564,15 @@ npm run dev -- --strictPort                         # http://localhost:5173
 ```ini
 VITE_API_BASE_URL=http://localhost:8001
 VITE_API_PREFIX=/api/v1
-VITE_API_MOCKS=true        # true = mocked (offline / review) · false = real backend
+VITE_API_MOCKS=false       # false = real backend (brand routes on this branch) · true = mocked
 ```
+
+Review accounts (password `BrandTest2026`), from `backend/scripts/seed_review_data.py`:
+`brand.noaccount@example.com` (setup not started), `brand.connected@example.com` (Instagram and
+YouTube @greenleaf.snacks connected, resumes at D02) and `brand.live@example.com` (Aurum Foods,
+published, three products, four campaigns). With the real backend, D06 shows 0 matched / invited
+/ signed and D05 has no creator decisions: those need matching, proposals and collaborations,
+which come in later phases. The mock modes still show the sample numbers.
 
 Demo account (both roles): `demo.brand@example.com` / `BrandDemo2026`.
 
@@ -589,6 +603,12 @@ process — otherwise a restart may silently serve an old build.
 | Creator regression after the refactor: B01 Bluesky lookup → B02 | Passes |
 | Creator-only account opening Brand Portal | Shows "This part is for brand accounts" |
 | 14 Oct review changes: D03 order, required contact, Industry "Other" → D04 suggested category and "Other: type your own" → campaign gate before the profile is complete → Profile complete → D07 → D08 competitor rules + Discoverable → D09; dark theme | Passes; screenshots updated in `screens/` |
+
+Backend (15 Oct 2026, local): `pytest tests/unit` 208 passed. New: `test_brand_api.py` (11),
+`test_brand_setup_rules.py` (5), `test_campaign_api.py` (4), `test_brief_reader.py` (4); the
+migration contract expects head `0011_brand_presence`. The 33 failures are the YouTube /
+Instagram adapter tests that fail the same way on `main`. Migration 0011 run up → down → up on
+local Postgres 16 with `alembic check` clean. Frontend `npm test` 76 / 76.
 
 ### 11.3 Still to verify (phase 2/3)
 
@@ -734,6 +754,42 @@ product-category fallback.
 
 ---
 
+## 16. Backend phase (15 October 2026)
+
+Full detail of every backend change (tables, columns, services, routes, tests, decisions):
+[BACKEND_IMPLEMENTATION.md](BACKEND_IMPLEMENTATION.md).
+
+Branch `feature/brand-campaign-backend`, up to date with `main` (frontend PR #29 merged); it
+changes no frontend files. Main commits (full log in the implementation guide, §14):
+
+| # | Commit | What |
+|---|---|---|
+| 1 | Migration and models | `0011_brand_presence` (§13 item 1); `social_accounts.creator_id` → `profile_id` + `profile_kind`, kept as a `creator_id` synonym so creator code is unchanged |
+| 2 | Brand profile API | `app/schemas/brand.py`, `services/brand.py`, `services/brand_setup.py`, `repositories/brand_repo.py`, a brand pipeline in each of `adapters/{youtube,instagram,bluesky}/social_data_adapter.py`, `endpoints/brands.py` |
+| 3 | Campaign API | `schemas/campaign.py`, `services/campaign.py`, `services/brief_reader.py`, `repositories/campaign_repo.py`, `endpoints/campaigns.py` |
+| 4 | Brand sign-in return | Brands come back to `/dashboard/setup/brand/accounts/connect/{platform}`; the API accepts the dialog matching `profile_kind` (`CONNECT_DIALOG_PATHS`) |
+| 5–7 | Review data and docs | `backend/scripts/seed_review_data.py`; this section; *As built* notes in the Build Manual (API catalogue 6.2, 6.3) |
+| — | YouTube sign-in fixes | Moved here from the frontend PR in review: sign-in works without `YOUTUBE_API_KEY`, and `youtube.force-ssl` (captions) is optional |
+
+How it differs from the original Build Manual design:
+
+- One save per screen (`PUT /campaigns/{id}` with `step`) instead of separate `parse-brief`,
+  `confirm-requirements`, `discovery-policy`, `competitor-policy` and `publish` routes, the same
+  pattern as creator setup.
+- The brief is read by deterministic rules (`brief-rules-0.1`, a port of the mock's
+  `readBrief`; keep both in step). An LLM parser can replace it later behind `read_brief`.
+- `discovery_running` is true while a published campaign has no `match_scores` yet. Matching is
+  not built, so it stays on for now.
+- D06 funnel numbers come from `match_scores`, `proposals` and `collaborations`.
+
+Rollout: the backend PR is reviewed first; then, in one agreed window, back up Supabase,
+`alembic upgrade head`, squash-merge, redeploy the Azure backend and fill
+`competitor_registry`. Migrating Supabase before the merge would break creator setup for
+everyone, because `0011` renames `social_accounts.creator_id`. Full runbook:
+[BACKEND_IMPLEMENTATION.md](BACKEND_IMPLEMENTATION.md) §12.
+
+---
+
 ## A. File inventory
 
 Uncommitted on `feature/brand-campaign-setup`: 49 tracked files changed (+2 360 / −1 008 lines),
@@ -776,4 +832,4 @@ Creator setup is unchanged (§7.1); the brand and campaign code is new.
 | 14 Oct 2026 | 0.1.3 | D09 reverted to the earlier page (no test creator pool, no discovery preview); Discoverable moved into D08's "Preferences and terms". |
 | 14 Oct 2026 | 0.1.2 | §15: D05–D09 brought in line with the V8 mockups; brief reader additions; test creator pool and discovery preview; `brand.live` review account. |
 | 14 Oct 2026 | 0.1.1 | Review changes (§14): D03 order and required contact, Industry "Other", suggested product categories, profile completion independent of campaigns ("Profile complete" + gate), D08 competitor rules and Discoverable. |
-| — | 0.2 | *To add after the backend phase:* migration, routes, Supabase verification. |
+| 15 Oct 2026 | 0.2 | Backend phase on a local database: migration `0011_brand_presence`, `/brands` and `/campaigns` routes, `brief_reader.py`, brands return from sign-in to their own connect dialog, review seed script (§16). Supabase pending the local review. |

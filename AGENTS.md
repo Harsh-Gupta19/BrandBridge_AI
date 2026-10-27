@@ -62,15 +62,18 @@ Rules for AI coding assistants:
    backend that serves an OAuth callback must use the same key.
 7. **OAuth redirect URIs follow the site in use.** When starting a YouTube / Instagram
    connection, the frontend sends `redirect_uri` = its own connect dialog,
-   `{origin}/dashboard/setup/creator/accounts/connect/{platform}` (local:
+   `{origin}/dashboard/setup/creator/accounts/connect/{platform}` for creators and
+   `{origin}/dashboard/setup/brand/accounts/connect/{platform}` for brands (local:
    `http://localhost:5173/…`, published: `https://brandbridge-ai.com/…`). The API accepts it only
-   when `{origin}` is in `CORS_ORIGINS` and the path is exactly that dialog, keeps it on the
+   when `{origin}` is in `CORS_ORIGINS` and the path is exactly the dialog for that profile kind
+   (`CONNECT_DIALOG_PATHS`), keeps it on the
    `social_connections` row (`payload.oauth_redirect_uri`) and sends the same one in the token
    exchange; the dialog posts the code to `/integrations/{platform}/oauth/complete`. Without
    `redirect_uri` the `.env` fallback (`YOUTUBE_OAUTH_REDIRECT_URI`, `INSTAGRAM_OAUTH_REDIRECT_URI`)
    is used, e.g. the API callback through ngrok. Every site's URI must be registered exactly with
    Google / Meta (no extra `/callback`; Meta needs HTTPS). A new frontend domain needs: its
-   origin in the backend's `CORS_ORIGINS` and its two redirect URIs registered.
+   origin in the backend's `CORS_ORIGINS` and its four redirect URIs registered (creator and
+   brand, YouTube and Instagram).
 8. **Errors.** Services raise domain errors; routes map them to HTTP. Messages shown to users are
    plain language; details go to the log only.
 9. **Tests.** New behaviour gets tests in `backend/tests/unit` (in-memory SQLite with JSONB compiled

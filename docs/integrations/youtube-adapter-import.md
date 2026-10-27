@@ -30,6 +30,10 @@ It collects per-video Analytics using the IDs of the sampled videos.
 | `integration_sync_logs` | One successful DB import log plus provider/report-level status and sanitized errors; latency only when supplied by the collector |
 
 The adapter validates provider/channel identity and video ownership before writing.
+
+`social_accounts` rows belong to a creator or a brand: `profile_id` + `profile_kind`
+(migration `0011`; the ORM keeps `creator_id` as a synonym, so this creator import is
+unchanged and writes `profile_kind = CREATOR`).
 Known zero metrics are retained. Missing counts and undefined engagement stay NULL.
 Channel lifetime metrics and date-window Analytics remain separate.
 
@@ -76,3 +80,25 @@ These fields remain outside this import:
 No schema migration is needed for these mappings. The original
 [mapping audit](youtube-adapter-mapping-audit.md) remains the historical analysis;
 this document describes the implemented behavior.
+
+## Brand accounts (D01)
+
+A brand's channel is read **once, for its profile and numbers**: no videos, Analytics,
+transcripts or content items. Same file, "Brand accounts" section:
+`brand_profile_from_youtube(channel, handle)` and `persist_brand_youtube(...)`.
+
+| Table | Data saved |
+| --- | --- |
+| `social_accounts` | `profile_kind = BRAND`, `profile_id` = brand; channel ID, handle (custom URL), `@handle` URL, `account_type = CHANNEL`, OAuth verification; no tokens |
+| `social_metric_snapshots` | Subscribers (NULL when the channel hides them), videos, **total views**; `platform_specific`: name, about, picture, country, channel ID, custom URL, channel start date, default language, topic categories |
+| `integration_sync_logs` | `YOUTUBE_BRAND_PROFILE`, SUCCESS (SKIPPED when nothing was read) |
+
+Read from `verify_authorized_channel()` at sign-in, or from the public lookup when a brand adds
+a channel by handle. The public lookup has no statistics, so those numbers stay NULL.
+
+`persist_brand_youtube(db, *, brand_id, profile, verified_by_oauth, data_provenance,
+token_expires_at=None)` finds the account by channel ID, else by handle, refuses it with a
+`ValueError` if another creator or brand has it, and flushes (the service commits). Brand
+accounts keep no tokens and get no content items or matching. The profile read is a
+`BrandAccountRead` (`app/schemas/integration.py`). Tests: `backend/tests/unit/test_brand_adapters.py`.
+Full design: [brand-setup/BACKEND_IMPLEMENTATION.md](../brand-setup/BACKEND_IMPLEMENTATION.md) §7.

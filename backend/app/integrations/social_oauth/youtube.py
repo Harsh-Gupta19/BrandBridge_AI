@@ -66,7 +66,9 @@ from googleapiclient.http import MediaIoBaseDownload
 
 from .config import (
     YOUTUBE_API_KEY,
+    YOUTUBE_CAPTIONS_SCOPE,
     YOUTUBE_CLIENT_SECRET_FILE,
+    YOUTUBE_OAUTH_OPTIONAL_SCOPES,
     YOUTUBE_OAUTH_REDIRECT_URI,
     YOUTUBE_OAUTH_SCOPES,
 )
@@ -334,7 +336,9 @@ def _map_topic_url_to_app_category(topic_url: str) -> dict[str, str]:
         "source_url": topic_url,
         "wikipedia_topic": page_title or None,
         "category_id": category_id,
-        "mapping_source": "BRANDBRIDGE_TOPIC_MAP" if title_key in aliases else "NORMALIZED_WIKIPEDIA_TITLE",
+        "mapping_source": (
+            "BRANDBRIDGE_TOPIC_MAP" if title_key in aliases else "NORMALIZED_WIKIPEDIA_TITLE"
+        ),
     }
 
 
@@ -410,9 +414,13 @@ def _rows_to_records(report: dict[str, Any] | None) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 
+class YouTubeLookupNotConfigured(RuntimeError):
+    """No YOUTUBE_API_KEY: public lookups are off, but OAuth sign-in still works."""
+
+
 def youtube_public_lookup(query: str) -> dict:
     if not YOUTUBE_API_KEY:
-        raise RuntimeError("YOUTUBE_API_KEY is not configured")
+        raise YouTubeLookupNotConfigured("YOUTUBE_API_KEY is not configured")
 
     q = normalize_handle(query)
     if not q:
@@ -572,7 +580,9 @@ def youtube_credentials_from_callback(
         token = response.json()
         if response.ok and "scope" in token:
             granted = token["scope"].split()
-            missing = set(YOUTUBE_OAUTH_SCOPES) - set(granted)
+            missing = (
+                set(YOUTUBE_OAUTH_SCOPES) - set(YOUTUBE_OAUTH_OPTIONAL_SCOPES) - set(granted)
+            )
             if missing:
                 raise RuntimeError(
                     "Google did not grant required YouTube permissions: "
@@ -673,6 +683,16 @@ def verify_authorized_channel(credentials: Credentials) -> dict:
         "title": item.get("snippet", {}).get("title"),
         "description": item.get("snippet", {}).get("description"),
         "custom_url": item.get("snippet", {}).get("customUrl"),
+        # The channel picture: a brand's logo when it connects (high, else medium, else default).
+        "thumbnail_url": next(
+            (
+                thumb["url"]
+                for size in ("high", "medium", "default")
+                if (thumb := (item.get("snippet", {}).get("thumbnails") or {}).get(size))
+                and thumb.get("url")
+            ),
+            None,
+        ),
         "published_at": item.get("snippet", {}).get("publishedAt"),
         "country": item.get("snippet", {}).get("country"),
         "default_language": item.get("snippet", {}).get("defaultLanguage"),
@@ -1391,6 +1411,19 @@ def collect_youtube_transcripts(
     a partner scope). Videos without an available caption track are recorded as
     no_caption_track rather than failing the complete social collection.
     """
+    granted = getattr(credentials, "granted_scopes", None) or getattr(credentials, "scopes", None)
+    # Only a real list of scopes can say caption access is missing; anything else means unknown.
+    if isinstance(granted, (list, tuple, set, frozenset)) and YOUTUBE_CAPTIONS_SCOPE not in granted:
+        # The creator didn't grant caption access (an optional scope): skip, don't fail.
+        return {
+            "status": "skipped",
+            "reason": "youtube.force-ssl not granted",
+            "top_n": 0,
+            "selection_method": "view_count_desc",
+            "videos": [],
+            "latency_ms": 0.0,
+        }
+
     youtube = build("youtube", "v3", credentials=credentials)
 
     ranked_videos = sorted(
@@ -1661,7 +1694,9 @@ def save_youtube_combined(
     )
 
     token_received_at_raw = getattr(credentials, "_brandbridge_token_received_at", None)
-    token_received_at_dt = _parse_iso_datetime(token_received_at_raw) if token_received_at_raw else None
+    token_received_at_dt = (
+        _parse_iso_datetime(token_received_at_raw) if token_received_at_raw else None
+    )
     expires_in_raw = getattr(credentials, "_brandbridge_expires_in", None)
     expiry_dt = credentials.expiry
     if expiry_dt is not None:

@@ -25,6 +25,7 @@ backend/app/ml/artifacts/*
 
 # Processed data & heavy binary formats
 data/processed/
+data/uploads/
 *.parquet
 *.pkl
 *.joblib
@@ -50,3 +51,7 @@ data/raw/social_connections/**/*.json
 
 # Local review screenshots (docs/brand-setup/screens): not committed.
 docs/**/screens/
+
+# Local design references (V8 screens PDF, V6 data-map workbook): shared outside git.
+docs/architecture/TechArchitecture_UIWireframe/BrandBridge_PostLogin_Screens_v8.pdf
+docs/architecture/TechArchitecture_UIWireframe/BrandBridge_Database_Tables_and_Columns_API_Mapping_V6.xlsx

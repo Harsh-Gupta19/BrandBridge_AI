@@ -65,6 +65,11 @@ class DataProvenance(StrEnum):
     SYNTHETIC = "SYNTHETIC"
 
 
+class BrandProductStatus(StrEnum):
+    ACTIVE = "ACTIVE"
+    RETIRED = "RETIRED"
+
+
 class DiscoveryMode(StrEnum):
     CONVENTIONAL = "CONVENTIONAL"
     ADJACENT = "ADJACENT"
