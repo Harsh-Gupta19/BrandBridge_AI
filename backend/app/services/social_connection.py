@@ -85,6 +85,9 @@ CONNECT_DIALOG_PATHS = {
 CONNECT_DIALOG_PATH = CONNECT_DIALOG_PATHS[InitiatedBy.CREATOR.value]
 # Where the redirect URI used for sign-in is kept until the code is exchanged.
 _REDIRECT_KEY = "oauth_redirect_uri"
+# The connect dialog on the site the creator started from. When the platform sends them back to
+# another site (OAUTH_REDIRECT_FROM_ENV), that site forwards the code here (see ``return_to``).
+_RETURN_KEY = "oauth_return_to"
 
 # Which ways in each platform supports. YouTube's public lookup only finds a channel id; the
 # full read needs the creator's consent, so it is OAuth only. Bluesky's data is public.
@@ -319,14 +322,24 @@ class SocialConnectionService:
                 message=f"Looking up @{handle} on Bluesky",
             )
         else:
-            redirect_uri = _redirect_uri(platform, request.redirect_uri, request.profile_kind)
+            from app.integrations.social_oauth.config import OAUTH_REDIRECT_FROM_ENV
+
+            # The profile's own site, and where the platform sends them back: the same, unless
+            # the platform is pinned to the .env redirect (e.g. local Instagram returning to the
+            # published site, which then forwards the code to this site).
+            site_uri = _redirect_uri(platform, request.redirect_uri, request.profile_kind)
+            redirect_uri = None if platform.value in OAUTH_REDIRECT_FROM_ENV else site_uri
             if platform == Platform.YOUTUBE:
                 authorization_url = self._prepare_youtube(connection, handle, redirect_uri)
             else:
                 authorization_url = self._prepare_instagram(connection, handle, redirect_uri)
+            oauth: dict[str, str] = {}
             if redirect_uri:
                 # The token exchange must send the same redirect URI as the consent URL.
-                connection.payload = {_REDIRECT_KEY: redirect_uri}
+                oauth[_REDIRECT_KEY] = redirect_uri
+            if site_uri:
+                oauth[_RETURN_KEY] = site_uri
+            connection.payload = oauth or None
 
         self._social.add_connection(connection)
         self._db.commit()
@@ -458,6 +471,19 @@ class SocialConnectionService:
         if not state:
             return None
         return self._social.get_connection_by_state(state.split("#_")[0].strip())
+
+    def return_to(self, platform: Platform, state: str | None) -> str | None:
+        """The connect dialog where this sign-in must be finished: the site the creator started
+        from. The page the platform sent them back to forwards the code there when it is another
+        site (e.g. the published app forwarding to http://localhost:5173). Nothing is used up."""
+        connection = self.find_by_state(state)
+        if (
+            connection is None
+            or Platform(connection.platform) != platform
+            or connection.stage != ConnectionStage.AUTHORIZING
+        ):
+            return None
+        return (connection.payload or {}).get(_RETURN_KEY)
 
     def handle_youtube_callback(
         self,

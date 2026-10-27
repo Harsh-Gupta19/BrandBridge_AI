@@ -7,6 +7,7 @@
 export const en = {
   oauthReturn: {
     waiting: "Finishing account connection…",
+    forwarding: "Taking you back to where you started connecting…",
     success: "Sign-in completed",
     failed: "We couldn't finish this sign-in. Return to the original tab and try connecting again.",
     returnToOriginal: "You can return to your original BrandBridge tab to follow the connection.",

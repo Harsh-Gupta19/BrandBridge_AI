@@ -21,7 +21,7 @@ import json
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from fastapi.responses import HTMLResponse
 
 from app.api.deps import DbSession, require_role
@@ -31,6 +31,7 @@ from app.schemas.integration import (
     ConnectionStage,
     OAuthCompleteRequest,
     OAuthCompleteResponse,
+    OAuthReturnToResponse,
     PlatformSlug,
     SocialConnectionOut,
     StartConnectionRequest,
@@ -143,6 +144,23 @@ def disconnect_account(
     except AccountNotFoundError as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Account not found.") from error
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{platform}/oauth/return-to",
+    response_model=OAuthReturnToResponse,
+    summary="Where a platform sign-in must be finished",
+)
+def oauth_return_to(
+    platform: PlatformSlug,
+    db: DbSession,
+    state: Annotated[str, Query(min_length=1, max_length=256)],
+) -> OAuthReturnToResponse:
+    """No bearer token needed (the creator may not be signed in on the page the platform sent
+    them to). Only says where to go; the state stays usable for /oauth/complete there."""
+    return OAuthReturnToResponse(
+        return_to=SocialConnectionService(db).return_to(Platform(platform.platform.value), state)
+    )
 
 
 @router.post(

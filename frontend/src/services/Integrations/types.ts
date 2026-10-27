@@ -94,6 +94,11 @@ export interface OAuthCompleteRequest {
   error: string | null;
 }
 
+/** Where a sign-in must be finished: the connect dialog on the site it was started from. */
+export interface OAuthReturnToResponse {
+  return_to: string | null;
+}
+
 export interface OAuthCompleteResponse {
   connection_id: string;
   ok: boolean;

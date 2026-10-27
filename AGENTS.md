@@ -70,10 +70,18 @@ Rules for AI coding assistants:
    `social_connections` row (`payload.oauth_redirect_uri`) and sends the same one in the token
    exchange; the dialog posts the code to `/integrations/{platform}/oauth/complete`. Without
    `redirect_uri` the `.env` fallback (`YOUTUBE_OAUTH_REDIRECT_URI`, `INSTAGRAM_OAUTH_REDIRECT_URI`)
-   is used, e.g. the API callback through ngrok. Every site's URI must be registered exactly with
-   Google / Meta (no extra `/callback`; Meta needs HTTPS). A new frontend domain needs: its
-   origin in the backend's `CORS_ORIGINS` and its four redirect URIs registered (creator and
-   brand, YouTube and Instagram).
+   is used, e.g. the API callback through ngrok. Platforms listed in `OAUTH_REDIRECT_FROM_ENV`
+   (local only, e.g. `INSTAGRAM`, since Meta rejects `http://localhost`) always sign in with the
+   `.env` redirect, normally the published creator connect page. The row keeps the profile's own
+   dialog (`payload.oauth_return_to`); the page the platform returns to asks
+   `GET /integrations/{platform}/oauth/return-to?state=` and, when that is another site, forwards
+   the code to that creator or brand dialog
+   (`frontend/src/features/creators/setup/OAuthReturn.tsx`), so the backend that started the
+   sign-in finishes it, saves the account and writes the raw JSON. Both backends must share the
+   database. Every site's URI must be registered exactly with Google / Meta (no extra
+   `/callback`; Meta needs HTTPS). A new frontend domain needs its origin in the backend's
+   `CORS_ORIGINS` and its four redirect URIs registered (creator and brand, YouTube and
+   Instagram).
 8. **Errors.** Services raise domain errors; routes map them to HTTP. Messages shown to users are
    plain language; details go to the log only.
 9. **Tests.** New behaviour gets tests in `backend/tests/unit` (in-memory SQLite with JSONB compiled

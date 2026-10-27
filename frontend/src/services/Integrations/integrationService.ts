@@ -4,6 +4,7 @@ import type { Platform } from "@/services/Creators/types";
 import type {
   OAuthCompleteRequest,
   OAuthCompleteResponse,
+  OAuthReturnToResponse,
   SocialConnection,
   StartConnectionRequest,
 } from "./types";
@@ -24,6 +25,11 @@ export const integrationService = {
    * Finish a sign-in when the platform sends the creator back to the connect dialog. Needs no access token: the
    * single-use state from the platform proves the request.
    */
+  oauthReturnTo: (signal: AbortSignal, platform: Platform, state: string) =>
+    api.get<OAuthReturnToResponse>(`/integrations/${segment(platform)}/oauth/return-to`, {
+      params: { state },
+      signal,
+    }),
   completeOAuth: (signal: AbortSignal, platform: Platform, body: OAuthCompleteRequest) =>
     api.post<OAuthCompleteResponse>(`/integrations/${segment(platform)}/oauth/complete`, body, {
       signal,

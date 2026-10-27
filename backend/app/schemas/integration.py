@@ -112,6 +112,13 @@ class OAuthCompleteRequest(BaseModel):
     error: str | None = Field(default=None, max_length=500)
 
 
+class OAuthReturnToResponse(BaseModel):
+    """Where the sign-in must be finished: the connect dialog on the site the creator started
+    from, or None when unknown (finish it on the page that received it)."""
+
+    return_to: str | None = None
+
+
 class OAuthCompleteResponse(BaseModel):
     connection_id: UUID
     ok: bool

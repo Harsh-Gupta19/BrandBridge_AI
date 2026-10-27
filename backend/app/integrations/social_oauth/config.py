@@ -84,6 +84,17 @@ INSTAGRAM_OAUTH_SCOPES = [
     if item.strip()
 ]
 
+# Platforms whose sign-in always returns to their *_OAUTH_REDIRECT_URI above, ignoring the
+# frontend's own address. For local development where the platform rejects
+# http://localhost (Meta does): e.g. OAUTH_REDIRECT_FROM_ENV=INSTAGRAM with
+# INSTAGRAM_OAUTH_REDIRECT_URI=https://<your-tunnel>/api/v1/integrations/instagram/callback.
+# Leave it empty on the published app.
+OAUTH_REDIRECT_FROM_ENV = frozenset(
+    item.strip().upper()
+    for item in (env("OAUTH_REDIRECT_FROM_ENV", "") or "").split(",")
+    if item.strip()
+)
+
 INSTAGRAM_AUTHORIZE_URL = "https://www.instagram.com/oauth/authorize"
 INSTAGRAM_TOKEN_URL = "https://api.instagram.com/oauth/access_token"
 INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com"
