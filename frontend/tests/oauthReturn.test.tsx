@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { OAuthReturn } from "@/features/creators/setup/OAuthReturn";
-import { readOAuthReturn } from "@/features/creators/setup/readOAuthReturn";
+import { forwardUrl, readOAuthReturn } from "@/features/creators/setup/readOAuthReturn";
 import { integrationService } from "@/services/Integrations/integrationService";
 import { useAuthStore } from "@/features/auth/authStore";
 
@@ -35,6 +35,10 @@ it.each([true, false])(
   "completes once without a login session in StrictMode (ok=%s)",
   async (ok) => {
     useAuthStore.getState().clearSession();
+    // Started on this site: finish here.
+    const lookup = vi.spyOn(integrationService, "oauthReturnTo").mockResolvedValue({
+      data: { return_to: null },
+    } as Awaited<ReturnType<typeof integrationService.oauthReturnTo>>);
     const complete = vi.spyOn(integrationService, "completeOAuth").mockResolvedValue({
       data: { ok, connection_id: "connection", message: "Done" },
     } as Awaited<ReturnType<typeof integrationService.completeOAuth>>);
@@ -48,12 +52,54 @@ it.each([true, false])(
       </StrictMode>,
     );
     await act(async () => {
-      await Promise.resolve();
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
     });
     expect(screen.getByText(ok ? "Sign-in completed" : /We couldn't finish/)).toBeInTheDocument();
+    expect(lookup).toHaveBeenCalledTimes(1);
     expect(complete).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState().status).toBe("anonymous");
     act(() => vi.advanceTimersByTime(1500));
     expect(close).toHaveBeenCalledTimes(ok ? 1 : 0);
   },
 );
+
+it("forwards a sign-in started on another site to that site's connect dialog", () => {
+  const instagram = readOAuthReturn({
+    pathname: "/dashboard/setup/creator/accounts/connect/instagram",
+    search: "?state=s1&code=meta-code#_",
+  })!;
+  const published = "https://brandbridge-ai.com";
+  const local = "http://localhost:5173/dashboard/setup/creator/accounts/connect/instagram";
+
+  expect(forwardUrl(instagram, local, published)).toBe(`${local}?state=s1&code=meta-code%23_`);
+  // Started here, unknown, or not our connect dialog for this platform: finish here.
+  expect(
+    forwardUrl(
+      instagram,
+      `${published}/dashboard/setup/creator/accounts/connect/instagram`,
+      published,
+    ),
+  ).toBeNull();
+  expect(forwardUrl(instagram, null, published)).toBeNull();
+  expect(forwardUrl(instagram, "http://localhost:5173/somewhere", published)).toBeNull();
+  expect(
+    forwardUrl(
+      instagram,
+      "http://localhost:5173/dashboard/setup/creator/accounts/connect/youtube",
+      published,
+    ),
+  ).toBeNull();
+  // A brand sign-in started locally comes back through the same published page.
+  const localBrand = "http://localhost:5173/dashboard/setup/brand/accounts/connect/instagram";
+  expect(forwardUrl(instagram, localBrand, published)).toBe(
+    `${localBrand}?state=s1&code=meta-code%23_`,
+  );
+  expect(forwardUrl(instagram, "javascript:alert(1)", published)).toBeNull();
+  expect(forwardUrl(instagram, "not a url", published)).toBeNull();
+
+  const denied = readOAuthReturn({
+    pathname: "/dashboard/setup/creator/accounts/connect/instagram",
+    search: "?state=s2&error=access_denied",
+  })!;
+  expect(forwardUrl(denied, local, published)).toBe(`${local}?state=s2&error=access_denied`);
+});

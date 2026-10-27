@@ -237,7 +237,10 @@ if (campaigns.error)
   sends `redirect_uri: oauthRedirectUri(platform)` — this dialog's URL on the current origin, so a local
   run comes back to localhost and the published app to its own domain; never hardcode a host. The
   platform sends the tab back there; the dialog finishes sign-in and closes the tab; the original
-  tab polls `GET /integrations/connections/{id}` and shows the server's `progress` and `message`. Bluesky is a public lookup with no sign-in.
+  tab polls `GET /integrations/connections/{id}` and shows the server's `progress` and `message`.
+  The page the platform returns to is `OAuthReturn` (outside the login guard). When the sign-in
+  was started on another site (local Instagram returns through the published app), it forwards
+  the code there first (`forwardUrl`), so that site's backend finishes and saves it. Bluesky is a public lookup with no sign-in.
 - Progress shown in the dialog comes from the server (`progress`, `message`, `posts_read`,
   `posts_total`); don't fake timings in the UI.
 - Rates are shown and required only when the creator ticks **Paid**; "Take a break" switches the

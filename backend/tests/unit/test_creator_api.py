@@ -49,6 +49,14 @@ def compile_jsonb_sqlite(_type, _compiler, **_kwargs):
     return "JSON"
 
 
+@pytest.fixture(autouse=True)
+def no_pinned_oauth_redirects(monkeypatch) -> None:
+    """A developer's .env may pin platforms to its redirect (OAUTH_REDIRECT_FROM_ENV)."""
+    from app.integrations.social_oauth import config
+
+    monkeypatch.setattr(config, "OAUTH_REDIRECT_FROM_ENV", frozenset())
+
+
 @pytest.fixture()
 def session_factory(monkeypatch) -> Iterator[sessionmaker[Session]]:
     monkeypatch.setenv("SOCIAL_TOKEN_ENCRYPTION_KEY", base64.urlsafe_b64encode(b"k" * 32).decode())
@@ -1006,3 +1014,50 @@ def test_youtube_missing_or_invalid_encryption_key(
     assert "verifier" not in response.text
     with session_factory() as db:
         assert db.scalar(select(SocialConnection)) is None
+
+
+def test_local_sign_in_through_the_published_redirect_is_forwarded_back(
+    client: TestClient, session_factory, monkeypatch, fake_youtube
+) -> None:
+    """Pinned to the .env redirect (the published site), a sign-in started locally is sent back
+    to the published page, which asks where to finish it and forwards the code to localhost."""
+    from app.integrations.social_oauth import config
+
+    local = "http://localhost:5173/dashboard/setup/creator/accounts/connect/youtube"
+    monkeypatch.setattr(config, "OAUTH_REDIRECT_FROM_ENV", frozenset({"YOUTUBE"}))
+    monkeypatch.setattr(settings, "cors_origins", ["http://localhost:5173"])
+    monkeypatch.setattr(
+        youtube_collector,
+        "verify_authorized_channel",
+        lambda creds: {"channel_id": CHANNEL, "title": "Priya Cooks", "statistics": {}},
+    )
+    headers = sign_up(client)
+    started = client.post(
+        "/api/v1/integrations/youtube/connections",
+        json={"handle": "@priyacooks", "mode": "OAUTH", "redirect_uri": local},
+        headers=headers,
+    )
+    assert started.status_code == 201, started.text
+    assert fake_youtube["consent_redirect_uri"] is None  # the .env (published) redirect
+    with session_factory() as db:
+        state = db.get(SocialConnection, UUID(started.json()["id"])).oauth_state
+
+    # The published page, not signed in, asks where to go; asking doesn't use the state up.
+    for _ in range(2):
+        where = client.get(f"/api/v1/integrations/youtube/oauth/return-to?state={state}")
+        assert where.json() == {"return_to": local}
+    assert client.get(f"/api/v1/integrations/instagram/oauth/return-to?state={state}").json() == {
+        "return_to": None
+    }
+    assert client.get("/api/v1/integrations/youtube/oauth/return-to?state=nope").json() == {
+        "return_to": None
+    }
+
+    # Forwarded to localhost, the local backend finishes it with the published redirect.
+    done = client.post(
+        "/api/v1/integrations/youtube/oauth/complete", json={"state": state, "code": "abc"}
+    )
+    assert done.json()["ok"] is True, done.text
+    assert fake_youtube["exchange_redirect_uri"] is None  # the same .env redirect
+    gone = client.get(f"/api/v1/integrations/youtube/oauth/return-to?state={state}")
+    assert gone.json() == {"return_to": None}
