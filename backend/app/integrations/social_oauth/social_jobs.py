@@ -4,10 +4,8 @@ from __future__ import annotations
 import json
 import logging
 import os
-import tempfile
-import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +20,7 @@ JOBS: dict[str, dict[str, Any]] = {}
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _combined_path(job: dict[str, Any]) -> Path | None:
@@ -268,7 +266,7 @@ def run_job(job_id: str) -> None:
                 token_received = (saved_payload.get("authorization") or {}).get("token_received_at")
                 received_at = (
                     datetime.fromisoformat(token_received)
-                    if token_received else datetime.now(timezone.utc)
+                    if token_received else datetime.now(UTC)
                 )
                 expiry = received_at + timedelta(seconds=int(expires_in)) if expires_in else None
                 with SessionLocal() as db:

@@ -24,7 +24,7 @@ def main() -> None:
     url = make_url(settings.database_url)
     print("Current DATABASE_URL:", url.render_as_string(hide_password=True))
 
-    print("Decoded password:", decode_password("brandBridge_%21%40%23321"));
+    print("Decoded password:", decode_password("brandBridge_%21%40%23321"))
 
 if __name__ == "__main__":
     main()

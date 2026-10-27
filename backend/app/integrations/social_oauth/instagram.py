@@ -23,7 +23,6 @@ from .config import (
     INSTAGRAM_GRAPH_BASE,
     INSTAGRAM_OAUTH_REDIRECT_URI,
     INSTAGRAM_OAUTH_SCOPES,
-    INSTAGRAM_RAW_DIR,
 )
 from .state import create_state
 from .token_crypto import encrypt_token
@@ -473,9 +472,6 @@ def calculate_media_derived_metrics(
             return sorted_values[middle]
 
         return (sorted_values[middle - 1] + sorted_values[middle]) / 2.0
-
-    total_likes = sum(likes_values) if likes_values else 0.0
-    total_comments = sum(comments_values) if comments_values else 0.0
 
     # Average per-media engagement rate, expressed as a fraction. Summing
     # engagement across multiple posts and dividing by followers can produce
