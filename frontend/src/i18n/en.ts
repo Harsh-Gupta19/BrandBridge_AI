@@ -1335,6 +1335,9 @@ export const en = {
       headline: "Headline",
       headlinePlaceholder: "e.g. Clean-eating recipes for people who lift",
       headlineHint: "One line under your name everywhere brands see you.",
+      gender: "Gender (optional)",
+      genderHint: "Only if you want brands to see it. We never guess it from your profile.",
+      selectGender: "Choose one",
       counter: "$count / $max",
       whereTitle: "Where you are",
       whereDescription:
@@ -1710,6 +1713,12 @@ export const en = {
       SG: "Singapore",
       GB: "United Kingdom",
       US: "United States",
+    },
+    gender: {
+      female: "Female",
+      male: "Male",
+      nonBinary: "Non-binary",
+      preferNotToSay: "Prefer not to say",
     },
     travel: {
       none: "No, I work from home",

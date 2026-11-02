@@ -46,6 +46,7 @@ from app.schemas.creator import (
     ContentFormat,
     ContentItemOut,
     ContentItemPage,
+    CreatorGender,
     CreatorPreferencesOut,
     CreatorPreferencesWrite,
     CreatorProfileFields,
@@ -508,6 +509,7 @@ class CreatorService:
             ),
             display_name=profile.display_name,
             headline=profile.headline,
+            gender=_gender(profile.gender),
             bio=profile.bio,
             profile_image_url=profile.profile_image_url,
             country_code=profile.country_code,
@@ -569,6 +571,11 @@ class CreatorService:
             published_at=profile.published_at,
             updated_at=profile.updated_at,
         )
+
+
+def _gender(value: str | None) -> CreatorGender | None:
+    """A stored value this version knows, else None (the UI shows it as not set)."""
+    return CreatorGender(value) if value in CreatorGender.__members__.values() else None
 
 
 def _fallback_name(accounts: list[SocialAccount], user: User) -> str:

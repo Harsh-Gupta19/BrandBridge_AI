@@ -348,6 +348,7 @@ def test_full_setup_flow_with_bluesky(client: TestClient, session_factory, fake_
             "profile": {
                 "display_name": "Priya Nair",
                 "headline": "High-protein Indian food",
+                "gender": "FEMALE",
                 "country_code": "in",
                 "city": "Pune, Maharashtra",
                 "languages": ["en", "hi", "EN"],
@@ -355,6 +356,10 @@ def test_full_setup_flow_with_bluesky(client: TestClient, session_factory, fake_
             },
         }
     ).json()
+    assert profile["gender"] == "FEMALE"
+    assert "gender" not in profile["field_sources"]  # self-declared, never from a platform
+    rejected = put({"setup_step": "BASICS", "profile": {"gender": "OTHER"}})
+    assert rejected.status_code == 422, rejected.text
     assert profile["field_sources"]["display_name"] == "CREATOR"
     assert profile["field_sources"]["bio"] == "BLUESKY"
     assert profile["country_code"] == "IN"
@@ -493,6 +498,7 @@ def test_full_setup_flow_with_bluesky(client: TestClient, session_factory, fake_
     mine = client.get("/api/v1/creators/me", headers=headers).json()
     assert mine["status"] == "PUBLISHED"
     assert mine["headline"] == "High-protein Indian food"
+    assert mine["gender"] == "FEMALE"
 
     # Disconnect hides the account; its posts stay.
     disconnected = client.delete(f"/api/v1/integrations/bluesky/{account['id']}", headers=headers)

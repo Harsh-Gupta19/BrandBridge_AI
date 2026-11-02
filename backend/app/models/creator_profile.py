@@ -52,6 +52,8 @@ class CreatorProfile(TimestampMixin, Base):
     )
     profile_image_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     headline: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
+    # Self-declared on the Basics step; never pre-filled from a platform (CreatorGender).
+    gender: Mapped[str | None] = mapped_column(sa.String(24), nullable=True)
     # A profile stays hidden from brands until the creator publishes it.
     is_discoverable: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False

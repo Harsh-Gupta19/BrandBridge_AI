@@ -117,6 +117,14 @@ export enum AvailabilityStatus {
   Unavailable = "UNAVAILABLE",
 }
 
+/** Optional self-description on the Basics step. Never inferred; blank until chosen. */
+export enum CreatorGender {
+  Male = "MALE",
+  Female = "FEMALE",
+  NonBinary = "NON_BINARY",
+  PreferNotToSay = "PREFER_NOT_TO_SAY",
+}
+
 export enum TravelScope {
   None = "NONE",
   State = "STATE",
@@ -285,6 +293,7 @@ export interface CreatorProfile {
 
   display_name: string;
   headline: string | null;
+  gender: CreatorGender | null;
   bio: string | null;
   profile_image_url: string | null;
   country_code: string | null;
@@ -316,6 +325,7 @@ export interface CreatorProfile {
 export interface CreatorProfileFields {
   display_name?: string;
   headline?: string | null;
+  gender?: CreatorGender | null;
   bio?: string | null;
   profile_image_url?: string | null;
   country_code?: string | null;
