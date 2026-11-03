@@ -350,6 +350,7 @@ export function createProfile(
     completeness: { score: 0, publish_threshold: 0.6, sections: [] },
     display_name: body.profile?.display_name ?? "",
     headline: null,
+    gender: null,
     bio: null,
     profile_image_url: null,
     country_code: null,

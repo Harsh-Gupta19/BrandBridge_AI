@@ -28,6 +28,7 @@ import {
 import {
   CITIES,
   COUNTRIES,
+  GENDERS,
   HEADLINE_MAX,
   LANGUAGES,
   languageLabel,
@@ -37,7 +38,12 @@ import { initials } from "@/features/creators/setup/format";
 import { previousStep } from "@/features/creators/setup/setupFlow";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
-import { type CreatorProfile, CreatorSetupStep, TravelScope } from "@/services/Creators/types";
+import {
+  CreatorGender,
+  type CreatorProfile,
+  CreatorSetupStep,
+  TravelScope,
+} from "@/services/Creators/types";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -67,6 +73,7 @@ function createBasicsSchema() {
         HEADLINE_MAX,
         trans("creatorSetup.basics.validation.headlineTooLong", { max: HEADLINE_MAX }),
       ),
+    gender: zod.nativeEnum(CreatorGender).nullable(),
     country_code: zod.string().min(1, trans("creatorSetup.basics.validation.countryRequired")),
     city: zod.string().min(1, trans("creatorSetup.basics.validation.cityRequired")),
     travel_scope: zod.nativeEnum(TravelScope),
@@ -84,6 +91,7 @@ function defaultsFrom(profile: CreatorProfile): BasicsValues {
     profile_image_url: profile.profile_image_url,
     display_name: profile.display_name,
     headline: profile.headline ?? "",
+    gender: profile.gender,
     country_code: country,
     // Only a city from our list can be matched; anything else is asked again.
     city: profile.city && CITIES[country]?.includes(profile.city) ? profile.city : "",
@@ -294,6 +302,35 @@ export function BasicsPage() {
                         {trans("creatorSetup.basics.headlineHint")}
                       </FieldDescription>
                       <FormError id="headline-error" message={fieldState.error?.message} />
+                    </Field>
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="gender"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="gender">{trans("creatorSetup.basics.gender")}</FieldLabel>
+                      <Select value={field.value ?? undefined} onValueChange={field.onChange}>
+                        <SelectTrigger
+                          id="gender"
+                          className={common.fullWidth}
+                          aria-describedby="gender-hint"
+                        >
+                          <SelectValue placeholder={trans("creatorSetup.basics.selectGender")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GENDERS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {trans(option.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription id="gender-hint">
+                        {trans("creatorSetup.basics.genderHint")}
+                      </FieldDescription>
                     </Field>
                   )}
                 />

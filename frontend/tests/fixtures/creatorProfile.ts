@@ -21,6 +21,7 @@ export function profileFixture(overrides: Partial<CreatorProfile> = {}): Creator
     completeness: { score: 0.2, publish_threshold: 0.6, sections: [] },
     display_name: "Priya Nair",
     headline: null,
+    gender: null,
     bio: null,
     profile_image_url: null,
     country_code: "IN",

@@ -105,6 +105,15 @@ class AvailabilityStatus(StrEnum):
     UNAVAILABLE = "UNAVAILABLE"
 
 
+class CreatorGender(StrEnum):
+    """Optional self-description. Never inferred; the creator picks it or leaves it blank."""
+
+    MALE = "MALE"
+    FEMALE = "FEMALE"
+    NON_BINARY = "NON_BINARY"
+    PREFER_NOT_TO_SAY = "PREFER_NOT_TO_SAY"
+
+
 class TravelScope(StrEnum):
     NONE = "NONE"
     STATE = "STATE"
@@ -274,6 +283,7 @@ class CreatorProfileOut(BaseModel):
 
     display_name: str
     headline: str | None
+    gender: CreatorGender | None
     bio: str | None
     profile_image_url: str | None
     country_code: str | None
@@ -349,6 +359,7 @@ class CreatorProfileFields(BaseModel):
 
     display_name: str | None = Field(default=None, min_length=1, max_length=255)
     headline: str | None = Field(default=None, max_length=160)
+    gender: CreatorGender | None = None
     bio: str | None = Field(default=None, max_length=5000)
     profile_image_url: str | None = Field(default=None, max_length=500)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)

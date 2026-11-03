@@ -4,6 +4,7 @@ import {
   CollaborationType,
   ContentFormat,
   ContentType,
+  CreatorGender,
   type CreatorProfile,
   Platform,
   RateFormat,
@@ -349,6 +350,13 @@ export const CITIES: Record<string, string[]> = {
   GB: ["London", "Manchester", "Birmingham"],
   US: ["New York, NY", "San Francisco, CA", "Austin, TX"],
 };
+
+export const GENDERS: { value: CreatorGender; labelKey: TranslationKey }[] = [
+  { value: CreatorGender.Female, labelKey: "creatorSetup.gender.female" },
+  { value: CreatorGender.Male, labelKey: "creatorSetup.gender.male" },
+  { value: CreatorGender.NonBinary, labelKey: "creatorSetup.gender.nonBinary" },
+  { value: CreatorGender.PreferNotToSay, labelKey: "creatorSetup.gender.preferNotToSay" },
+];
 
 export const TRAVEL_SCOPES: { value: TravelScope; labelKey: TranslationKey }[] = [
   { value: TravelScope.None, labelKey: "creatorSetup.travel.none" },
