@@ -17,8 +17,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0012_creator_gender"]
-    assert len(list(script.walk_revisions())) == 12
+    assert script.get_heads() == ["0013_brand_vertical"]
+    assert len(list(script.walk_revisions())) == 13
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -37,8 +37,12 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "GENERATED ALWAYS AS (to_tsvector(" in sql
     # 0012_creator_gender: optional self-declared gender.
     assert "ADD COLUMN gender VARCHAR(24)" in sql
+    # 0013_brand_vertical: one vertical per brand, checked and indexed.
+    assert "ADD COLUMN vertical VARCHAR(32)" in sql
+    assert "ck_brand_vertical" in sql
+    assert "CREATE INDEX ix_brand_vertical ON brand_profiles (vertical)" in sql
     output.truncate(0)
     output.seek(0)
-    command.downgrade(cfg, "0012_creator_gender:base", sql=True)
+    command.downgrade(cfg, "0013_brand_vertical:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()

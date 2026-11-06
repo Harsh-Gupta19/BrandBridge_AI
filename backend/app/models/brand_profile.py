@@ -16,6 +16,21 @@ if TYPE_CHECKING:
     from app.models.campaign import Campaign
     from app.models.user import User
 
+# brand_profiles.vertical values (migration 0013_brand_vertical).
+BRAND_VERTICALS = (
+    "beauty",
+    "fashion",
+    "food",
+    "tech",
+    "travel",
+    "fitness",
+    "kids",
+    "lifestyle",
+    "entertainment",
+    "education",
+    "finance",
+    "auto",
+)
 
 class BrandProfile(TimestampMixin, Base):
     __tablename__ = "brand_profiles"
@@ -28,6 +43,8 @@ class BrandProfile(TimestampMixin, Base):
     )
     brand_name: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     industry: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    # One market vertical per brand (see BRAND_VERTICALS); industry stays free text.
+    vertical: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
     website_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     description: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
 
@@ -97,6 +114,13 @@ class BrandProfile(TimestampMixin, Base):
         sa.CheckConstraint(
             "default_payment_terms_days BETWEEN 0 AND 120", name="ck_brand_payment_terms"
         ),
+        sa.CheckConstraint(
+            "vertical IS NULL OR vertical IN ("
+            + ", ".join(f"'{v}'" for v in BRAND_VERTICALS)
+            + ")",
+            name="ck_brand_vertical",
+        ),
+        sa.Index("ix_brand_vertical", "vertical"),
         sa.Index("uq_brand_name_ci", sa.text("lower(brand_name)"), unique=True),
         sa.Index("ix_brand_search", "search_tsv", postgresql_using="gin"),
         sa.Index(
