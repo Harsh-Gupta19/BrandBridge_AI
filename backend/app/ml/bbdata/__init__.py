@@ -1,0 +1,41 @@
+"""BrandBridge freeze v1 training data (Parquet). See data.py; never imported by the API."""
+
+from app.ml.bbdata.data import (
+    CREATOR_ROLES,
+    IMAGE_TAG,
+    SPLITS,
+    DataLeakError,
+    TestSplitAccessError,
+    brands,
+    campaign_requirements,
+    campaigns,
+    check_no_leak,
+    columns,
+    creators,
+    data_dir,
+    data_fingerprint,
+    load_table,
+    pair_labels,
+    schema,
+    tables,
+)
+
+__all__ = [
+    "CREATOR_ROLES",
+    "IMAGE_TAG",
+    "SPLITS",
+    "DataLeakError",
+    "TestSplitAccessError",
+    "brands",
+    "campaign_requirements",
+    "campaigns",
+    "check_no_leak",
+    "columns",
+    "creators",
+    "data_dir",
+    "data_fingerprint",
+    "load_table",
+    "pair_labels",
+    "schema",
+    "tables",
+]

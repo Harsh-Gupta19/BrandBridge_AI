@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env*.example
 
 # Python
 __pycache__/
@@ -29,6 +30,15 @@ data/uploads/
 *.parquet
 *.pkl
 *.joblib
+
+# Model development (BrandBridge freeze v1): data copies, images, models, run artifacts
+brandbridge_data/
+*.dump
+*.tar
+*.tar.gz
+*.pt
+experiments/**/artifacts/
+mlruns/
 
 # Local tooling
 .DS_Store
