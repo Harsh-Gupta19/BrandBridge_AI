@@ -56,5 +56,7 @@ class CreatorRepresentation(Base):
             "creator_id",
             unique=True,
             postgresql_where=sa.text("is_current = true"),
+            # The unit tests run on SQLite; same partial index there.
+            sqlite_where=sa.text("is_current = true"),
         ),
     )

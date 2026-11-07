@@ -6,6 +6,7 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -51,6 +52,52 @@ class CreatorRepository:
             self._db.add(preferences)
             self._db.flush()
         return preferences
+
+    def list_discoverable(self) -> list[CreatorProfile]:
+        """Every creator a campaign may be matched with (eligibility stage 1 search space)."""
+        stmt = (
+            select(CreatorProfile)
+            .where(CreatorProfile.is_discoverable.is_(True))
+            .order_by(CreatorProfile.created_at)
+        )
+        return list(self._db.execute(stmt).scalars())
+
+    def list_profiles(self, creator_ids: Sequence[UUID] | None) -> list[CreatorProfile]:
+        """The given creators, or every creator when ``creator_ids`` is None."""
+        stmt = select(CreatorProfile).order_by(CreatorProfile.created_at)
+        if creator_ids is not None:
+            if not creator_ids:
+                return []
+            stmt = stmt.where(CreatorProfile.id.in_(creator_ids))
+        return list(self._db.execute(stmt).scalars())
+
+    def preferences_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, CreatorPreference]:
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorPreference).where(CreatorPreference.creator_id.in_(creator_ids))
+        return {row.creator_id: row for row in self._db.execute(stmt).scalars()}
+
+    def active_rates_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, list[RateCardItem]]:
+        rates: dict[UUID, list[RateCardItem]] = {}
+        if not creator_ids:
+            return rates
+        stmt = select(RateCardItem).where(
+            RateCardItem.creator_id.in_(creator_ids), RateCardItem.active.is_(True)
+        )
+        for row in self._db.execute(stmt).scalars():
+            rates.setdefault(row.creator_id, []).append(row)
+        return rates
+
+    def availability_for(
+        self, creator_ids: Sequence[UUID]
+    ) -> dict[UUID, list[CreatorAvailability]]:
+        ranges: dict[UUID, list[CreatorAvailability]] = {}
+        if not creator_ids:
+            return ranges
+        stmt = select(CreatorAvailability).where(CreatorAvailability.creator_id.in_(creator_ids))
+        for row in self._db.execute(stmt).scalars():
+            ranges.setdefault(row.creator_id, []).append(row)
+        return ranges
 
     # ---- rate_card_items ----------------------------------------------------
 

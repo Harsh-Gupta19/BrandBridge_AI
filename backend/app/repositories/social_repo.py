@@ -7,6 +7,7 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -65,7 +66,74 @@ class SocialRepository:
         )
         return {row.social_account_id: row for row in self._db.execute(stmt).scalars()}
 
+    def latest_followers_by_platform(
+        self, creator_ids: Sequence[UUID]
+    ) -> dict[UUID, dict[str, int]]:
+        """Newest follower count per (creator, platform) over the creators' accounts.
+
+        Disconnected accounts still count: their numbers stay, dated.
+        """
+        if not creator_ids:
+            return {}
+        newest = (
+            select(
+                SocialMetricSnapshot.social_account_id,
+                func.max(SocialMetricSnapshot.captured_at).label("captured_at"),
+            )
+            .join(SocialAccount, SocialAccount.id == SocialMetricSnapshot.social_account_id)
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+            )
+            .group_by(SocialMetricSnapshot.social_account_id)
+            .subquery()
+        )
+        stmt = (
+            select(SocialAccount.profile_id, SocialAccount.platform, SocialMetricSnapshot.followers)
+            .join(newest, newest.c.social_account_id == SocialMetricSnapshot.social_account_id)
+            .join(SocialAccount, SocialAccount.id == SocialMetricSnapshot.social_account_id)
+            .where(SocialMetricSnapshot.captured_at == newest.c.captured_at)
+        )
+        followers: dict[UUID, dict[str, int]] = {}
+        for creator_id, platform, count in self._db.execute(stmt):
+            if count is None:
+                continue
+            per_platform = followers.setdefault(creator_id, {})
+            key = Platform(platform).value
+            per_platform[key] = max(per_platform.get(key, 0), int(count))
+        return followers
+
     # ---- creator_content_items ----------------------------------------------
+
+    def brand_mentions(
+        self, creator_ids: Sequence[UUID], since: datetime
+    ) -> dict[UUID, list[CreatorContentItem]]:
+        """Posts with a resolved brand_entity published on or after ``since`` (rule R8)."""
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorContentItem).where(
+            CreatorContentItem.creator_id.in_(creator_ids),
+            CreatorContentItem.brand_entity.is_not(None),
+            CreatorContentItem.published_at >= since,
+        )
+        mentions: dict[UUID, list[CreatorContentItem]] = {}
+        for item in self._db.execute(stmt).scalars():
+            mentions.setdefault(item.creator_id, []).append(item)
+        return mentions
+
+    def recent_captions(self, creator_id: UUID, limit: int) -> list[str]:
+        """Newest captions first, for the creator representation's source text."""
+        stmt = (
+            select(CreatorContentItem.caption)
+            .where(
+                CreatorContentItem.creator_id == creator_id,
+                CreatorContentItem.caption.is_not(None),
+                CreatorContentItem.caption != "",
+            )
+            .order_by(CreatorContentItem.published_at.desc().nulls_last())
+            .limit(limit)
+        )
+        return [caption for caption in self._db.execute(stmt).scalars()]
 
     def content_counts(self, account_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not account_ids:

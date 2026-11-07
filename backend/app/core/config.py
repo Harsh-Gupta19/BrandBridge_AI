@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     # Files people upload (brand guideline PDFs). Local disk for now; git-ignored.
     uploads_dir: Path = Path(__file__).resolve().parents[3] / "data" / "uploads"
 
+    # Sentence-transformers model behind creator_representations (384 dimensions, see
+    # app/ai/embeddings/encoder.py). Changing it changes representation_version.
+    embedding_model_name: str = "BAAI/bge-small-en-v1.5"
+    embedding_batch_size: int = 64
+
     llm_provider: str | None = None
     llm_api_key: str | None = None
 
