@@ -1,0 +1,39 @@
+# Copy to experiments/<YYYY-MM-DD>_<short-name>/config.yaml and fill in before the run.
+run:
+  name: "YYYY-MM-DD_short-name"
+  author: ""
+  date: ""                      # YYYY-MM-DD
+  purpose: ""                   # one line: what this run tests
+
+data:                           # paste app.ml.bbdata.data_fingerprint() + the image ID
+  image_tag: "brandbridge-freeze:v1"
+  image_id: ""                  # docker image inspect brandbridge-freeze:v1 --format "{{.Id}}"
+  splits_sha256: ""
+  t0: ""
+  split_seed: ""
+  split_rules_version: null
+  freeze_dump_sha256: ""
+  train_split: "train"
+  eval_split: "validation"      # "test" only in the single final run
+  label_creators: "pool"        # never test_only
+
+code:
+  git_commit: ""                # git rev-parse HEAD
+  git_dirty: false              # true if git status --porcelain was not empty
+
+features: []                    # e.g. [category_similarity, audience_match, budget_match]
+
+model:
+  type: ""                      # e.g. logistic_regression | random_forest | xgboost
+  random_seed: 42
+  parameters: {}
+
+evaluation:
+  k: [5, 10]
+  metrics: ["ndcg@10", "precision@k", "recall@k"]
+  per_vertical: true
+  low_data_verticals: ["kids", "lifestyle"]
+
+results:
+  metrics_file: "metrics.json"
+  notes: ""
