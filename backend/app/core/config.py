@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, ValidationInfo, field_validator
+from pydantic import AliasChoices, Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.database_url import normalize_database_url
@@ -27,10 +27,24 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
 
-    jwt_secret: str = "change-me-in-development"
+    # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
+    # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
+    # Neither is Supabase; both are optional and only used locally.
+    bb_data: Path = Path.home() / "brandbridge_data"
+    freeze_database_url: SecretStr | None = None
+    work_database_url: SecretStr | None = None
+
+    jwt_secret: SecretStr = SecretStr("change-me-in-development")
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
-    refresh_token_expire_days: int = 14
+    # Build Manual names (JWT_*_TTL_*) first; the older names still work.
+    access_token_expire_minutes: int = Field(
+        default=30,
+        validation_alias=AliasChoices("JWT_ACCESS_TTL_MINUTES", "ACCESS_TOKEN_EXPIRE_MINUTES"),
+    )
+    refresh_token_expire_days: int = Field(
+        default=7,
+        validation_alias=AliasChoices("JWT_REFRESH_TTL_DAYS", "REFRESH_TOKEN_EXPIRE_DAYS"),
+    )
 
     # The refresh token travels only in an httpOnly cookie scoped to the auth routes,
     # so page scripts cannot read it. SameSite=strict holds while the frontend and API
@@ -48,8 +62,23 @@ class Settings(BaseSettings):
     # Files people upload (brand guideline PDFs). Local disk for now; git-ignored.
     uploads_dir: Path = Path(__file__).resolve().parents[3] / "data" / "uploads"
 
-    llm_provider: str | None = None
-    llm_api_key: str | None = None
+    # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
+    document_storage_path: Path = Path("./storage/documents")
+
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_dim: int = 384
+
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-sonnet-5-5"
+    llm_api_key: SecretStr | None = None
+    llm_timeout_seconds: float = 30
+    llm_max_retries: int = 1
+
+    # Recommendation pipeline: retrieve TOP_N candidates, return TOP_K after reranking.
+    recommendation_top_n: int = 75
+    recommendation_top_k: int = 10
+    creator_side_gate: float = 0.5
+    min_transferable_fit: float = 0.62
 
     google_client_id: str | None = None
     google_client_secret: str | None = None
@@ -85,10 +114,11 @@ class Settings(BaseSettings):
 
     @field_validator("jwt_secret")
     @classmethod
-    def secret_is_not_the_default(cls, value: str, info: ValidationInfo) -> str:
+    def secret_is_not_the_default(cls, value: SecretStr, info: ValidationInfo) -> SecretStr:
         """Stop a deployment going out on the placeholder secret."""
         if info.data.get("app_env", "local") != "local":
-            if value == "change-me-in-development" or len(value) < 32:
+            secret = value.get_secret_value()
+            if secret == "change-me-in-development" or len(secret) < 32:
                 raise ValueError(
                     "JWT_SECRET must be set to a value of at least 32 characters "
                     "outside local development"
@@ -109,6 +139,31 @@ class Settings(BaseSettings):
     @classmethod
     def parse_database_url(cls, value: str) -> str:
         return normalize_database_url(value)
+
+    @field_validator("llm_provider", "llm_model", mode="before")
+    @classmethod
+    def blank_llm_setting_uses_default(cls, value: object, info: ValidationInfo) -> object:
+        """An empty ``LLM_PROVIDER=`` line in .env keeps the default instead of blanking it."""
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[info.field_name].default
+        return value
+
+    @field_validator("llm_api_key", mode="before")
+    @classmethod
+    def blank_llm_key_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
+    @field_validator("freeze_database_url", "work_database_url", mode="before")
+    @classmethod
+    def parse_optional_database_url(cls, value: object) -> object:
+        if isinstance(value, SecretStr):
+            value = value.get_secret_value()
+        if isinstance(value, str):
+            value = value.strip()
+            return normalize_database_url(value) if value else None
+        return value
 
     @field_validator("cors_origins", mode="before")
     @classmethod

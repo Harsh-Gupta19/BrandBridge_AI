@@ -17,8 +17,13 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0013_brand_vertical"]
-    assert len(list(script.walk_revisions())) == 13
+    # The head comes from the script directory, so a new migration does not break this test;
+    # the chain must stay linear and cover every file in versions/.
+    heads = script.get_heads()
+    assert len(heads) == 1, f"migration graph has several heads: {heads}"
+    head = heads[0]
+    version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
+    assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -43,6 +48,6 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE INDEX ix_brand_vertical ON brand_profiles (vertical)" in sql
     output.truncate(0)
     output.seek(0)
-    command.downgrade(cfg, "0013_brand_vertical:base", sql=True)
+    command.downgrade(cfg, f"{head}:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()

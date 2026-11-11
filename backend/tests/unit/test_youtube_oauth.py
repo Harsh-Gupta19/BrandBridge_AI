@@ -52,6 +52,10 @@ def test_name_search_does_not_automatically_select_a_channel(monkeypatch):
     assert result["selected"] is None
 
 
+def _callback_request():
+    return SimpleNamespace(base_url="http://testserver/")
+
+
 def test_mismatched_authorized_channel_is_not_collected_or_imported(monkeypatch):
     state = create_state("youtube", channel_id="selected-channel", creator_id=uuid4())
     monkeypatch.setattr(social_connect, "youtube_credentials_from_callback", Mock())
@@ -60,17 +64,17 @@ def test_mismatched_authorized_channel_is_not_collected_or_imported(monkeypatch)
         "verify_authorized_channel",
         Mock(return_value={"channel_id": "authorized-channel", "title": "Other channel"}),
     )
-    collector = Mock()
-    importer = Mock()
-    monkeypatch.setattr(social_connect, "collect_youtube_data", collector)
-    monkeypatch.setattr(social_connect, "persist_youtube_combined", importer)
+    queue = Mock()
+    monkeypatch.setattr(social_connect, "create_job", queue)
+    background = Mock()
     with pytest.raises(HTTPException) as error:
-        social_connect.youtube_callback(db=object(), code="code", state=state)
+        social_connect.youtube_callback(
+            _callback_request(), background, db=object(), code="code", state=state
+        )
     assert error.value.status_code == 400
-    assert "selected-channel" in error.value.detail
-    assert "authorized-channel" in error.value.detail
-    collector.assert_not_called()
-    importer.assert_not_called()
+    assert "does not match the selected channel" in error.value.detail
+    queue.assert_not_called()
+    background.add_task.assert_not_called()
 
 
 @pytest.mark.parametrize("extra_scope", [None, "yt-analytics-monetary.readonly"])
@@ -157,13 +161,12 @@ def _mock_token_exchange(monkeypatch, granted):
 
 
 @pytest.mark.parametrize("with_creator", [True, False])
-def test_oauth_callback_imports_only_when_creator_is_provided(tmp_path, monkeypatch, with_creator):
+def test_oauth_callback_queues_collection_with_the_creator(monkeypatch, with_creator):
+    # The callback no longer collects inline: it queues a job that the background worker runs,
+    # carrying the encrypted credentials and the creator (if any) for database persistence.
     creator_id = uuid4() if with_creator else None
     state = create_state("youtube", channel_id="test-channel", creator_id=creator_id)
-    credentials = SimpleNamespace(expiry=None)
-    payload = {"metadata": {"channel_id": "test-channel"}}
-    saved = tmp_path / "combined.json"
-    saved.write_text(json.dumps(payload), encoding="utf-8")
+    credentials = SimpleNamespace(expiry=None, to_json=lambda: '{"token": "t"}')
     monkeypatch.setattr(
         social_connect, "youtube_credentials_from_callback", Mock(return_value=credentials)
     )
@@ -172,33 +175,21 @@ def test_oauth_callback_imports_only_when_creator_is_provided(tmp_path, monkeypa
         "verify_authorized_channel",
         Mock(return_value={"channel_id": "test-channel", "title": "Test"}),
     )
-    monkeypatch.setattr(social_connect, "collect_youtube_data", Mock(return_value={}))
-    analytics = Mock(return_value={})
-    monkeypatch.setattr(social_connect, "collect_youtube_analytics_for_videos", analytics)
-    monkeypatch.setattr(social_connect, "save_youtube_combined", Mock(return_value=saved))
-    importer = Mock(
-        return_value=SimpleNamespace(
-            social_account_id=uuid4(), snapshot_id=uuid4(), content_items_upserted=2
-        )
-    )
-    monkeypatch.setattr(social_connect, "persist_youtube_combined", importer)
-    db = object()
+    monkeypatch.setattr(social_connect, "encrypt_token", lambda value: "encrypted")
+    queue = Mock(return_value={"job_id": "job-1"})
+    monkeypatch.setattr(social_connect, "create_job", queue)
+    background = Mock()
 
-    response = social_connect.youtube_callback(db=db, code="code", state=state)
+    response = social_connect.youtube_callback(
+        _callback_request(), background, db=object(), code="code", state=state
+    )
 
     assert response.status_code == 200
-    if with_creator:
-        importer.assert_called_once_with(
-            db,
-            creator_id=creator_id,
-            payload=payload,
-            verified_by_oauth=True,
-            token_expires_at=None,
-        )
-        assert b"Saved to database successfully." in response.body
-        assert b"2 video records saved." in response.body
-        assert b'role="status"' in response.body
-    else:
-        importer.assert_not_called()
-        assert b"Saved to database successfully." not in response.body
-    analytics.assert_called_once_with(credentials, [])
+    provider, _label, payload = queue.call_args.args
+    assert provider == "youtube"
+    assert payload["channel_id"] == "test-channel"
+    assert payload["credentials_encrypted"] == "encrypted"
+    assert payload["creator_id"] == (str(creator_id) if with_creator else None)
+    assert payload["token_expires_at"] is None
+    background.add_task.assert_called_once_with(social_connect.run_job, "job-1")
+    assert b"job-1" in response.body

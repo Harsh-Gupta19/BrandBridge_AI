@@ -91,7 +91,8 @@ def _create_token(
     }
     if extra_claims:
         payload.update(extra_claims)
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    secret = settings.jwt_secret.get_secret_value()
+    return jwt.encode(payload, secret, algorithm=settings.jwt_algorithm)
 
 
 def create_access_token(subject: str, *, email: str, roles: Iterable[str]) -> str:
@@ -124,7 +125,8 @@ def decode_token(token: str, *, expected_type: TokenType) -> dict[str, Any]:
     Raises ``InvalidTokenError`` when the signature is bad, the token has
     expired, or the ``typ`` claim does not match ``expected_type``.
     """
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    secret = settings.jwt_secret.get_secret_value()
+    payload = jwt.decode(token, secret, algorithms=[settings.jwt_algorithm])
     if payload.get("typ") != expected_type:
         raise InvalidTokenError(f"expected a {expected_type} token")
     if not payload.get("sub"):
