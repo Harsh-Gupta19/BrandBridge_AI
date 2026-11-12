@@ -232,7 +232,7 @@ def test_slightly_over_budget_is_stored_as_review_not_excluded(db: Session) -> N
     assert result.review_required == {negotiable.id}
     [stored] = exclusions(db, row.id)[negotiable.id]
     assert stored.rule_code == "BUDGET"
-    assert stored.confidence == Decimal("0.250")  # 1 - budget_fit(1.10)
+    assert stored.confidence == Decimal("0.200")  # 1 - budget_fit(1.10)
     assert stored.detail.endswith("(10% over, negotiable)")
 
 

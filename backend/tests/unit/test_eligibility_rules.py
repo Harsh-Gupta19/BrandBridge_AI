@@ -222,7 +222,7 @@ def test_unknown_languages_are_review() -> None:
     assert decisions[0].status == EligibilityStatus.REVIEW_REQUIRED
 
 
-# ---- R5 budget: pass / REVIEW up to 20% over / FAIL ----------------------------------------
+# ---- R5 budget: pass / REVIEW up to 25% over / FAIL ----------------------------------------
 
 
 def only_reel(amount: str) -> CreatorFacts:
@@ -235,7 +235,9 @@ def reel_campaign(cap: str = "10000") -> CampaignFacts:
 
 @pytest.mark.parametrize(
     ("ratio", "fit"),
-    [("0.5", 1.0), ("1", 1.0), ("1.05", 0.875), ("1.1", 0.75), ("1.15", 0.625), ("1.2", 0.5)],
+    [
+        ("0.5", 1.0), ("1", 1.0), ("1.05", 0.9), ("1.1", 0.8), ("1.2", 0.6), ("1.25", 0.5),
+    ],
 )
 def test_budget_fit_is_a_straight_line_from_one_to_a_half(ratio: str, fit: float) -> None:
     assert budget_fit(Decimal(ratio)) == pytest.approx(fit)
@@ -246,26 +248,30 @@ def test_rate_on_or_under_the_cap_passes() -> None:
     assert evaluate(only_reel("9000"), reel_campaign()) == []
 
 
-def test_rate_up_to_20_percent_over_is_review_with_confidence_one_minus_fit() -> None:
+def test_rate_up_to_25_percent_over_is_review_with_confidence_one_minus_fit() -> None:
     decisions = evaluate(only_reel("11000"), reel_campaign())
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].rule == Rule.BUDGET
     assert decisions[0].detail == (
         "Asks ₹11,000 per post; campaign pays up to ₹10,000 (10% over, negotiable)"
     )
-    assert decisions[0].confidence == pytest.approx(0.25)  # fit 0.75
+    assert decisions[0].confidence == pytest.approx(0.2)  # fit 0.8
+    # 20% over was the old edge; it is now well inside the zone.
+    assert evaluate(only_reel("12000"), reel_campaign())[0].confidence == pytest.approx(0.4)
 
 
-def test_exactly_20_percent_over_is_still_review() -> None:
-    decisions = evaluate(only_reel("12000"), reel_campaign())
+def test_exactly_25_percent_over_is_still_review() -> None:
+    decisions = evaluate(only_reel("12500"), reel_campaign())
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].confidence == pytest.approx(0.5)  # fit 0.5
 
 
-def test_more_than_20_percent_over_fails() -> None:
-    decisions = evaluate(only_reel("12100"), reel_campaign())
+def test_more_than_25_percent_over_fails() -> None:
+    decisions = evaluate(only_reel("12501"), reel_campaign())
     assert failing_rule(decisions) == Rule.BUDGET
-    assert decisions[0].detail == "Asks ₹12,100 per post; campaign pays up to ₹10,000 (21% over)"
+    decisions = evaluate(only_reel("12600"), reel_campaign())
+    assert failing_rule(decisions) == Rule.BUDGET
+    assert decisions[0].detail == "Asks ₹12,600 per post; campaign pays up to ₹10,000 (26% over)"
 
 
 def test_a_rupee_over_is_a_flag_never_confidence_one() -> None:
@@ -295,7 +301,7 @@ def test_cheapest_matching_rate_is_the_one_compared() -> None:
                                         max_rate_inr=Decimal("8000"))) == []
 
 
-def test_creator_floor_above_the_cap_fails_even_within_20_percent() -> None:
+def test_creator_floor_above_the_cap_fails_even_within_25_percent() -> None:
     # The creator's own minimum is their decision: no negotiation zone.
     decisions = evaluate(creator(min_rate_inr=Decimal("19000")), campaign())
     assert failing_rule(decisions) == Rule.BUDGET

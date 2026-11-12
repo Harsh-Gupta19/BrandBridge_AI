@@ -57,7 +57,7 @@ logger = logging.getLogger(__name__)
 RULE_VERSION = "eligibility-v2"
 
 # R5: a rate up to this fraction above the campaign's cap is a REVIEW (negotiable), not a FAIL.
-BUDGET_TOLERANCE = Decimal("0.20")
+BUDGET_TOLERANCE = Decimal("0.25")
 # budget_fit at the edge of the tolerance; it is 1.0 on the cap and falls in a straight line.
 BUDGET_FIT_AT_EDGE = 0.5
 # Smallest confidence stored for a REVIEW flag, so a rate ₹1 over the cap is still a flag.
@@ -338,7 +338,7 @@ def budget_fit(ratio: Decimal) -> float:
     """How well a rate fits the cap, from r = rate / cap.
 
     1.0 on or under the cap, falling in a straight line to BUDGET_FIT_AT_EDGE at
-    r = 1 + BUDGET_TOLERANCE: with a 20% tolerance, fit = 1 - 2.5 x (r - 1).
+    r = 1 + BUDGET_TOLERANCE: with a 25% tolerance, fit = 1 - 2 x (r - 1).
     Ranking will read it; eligibility stores 1 - fit as the REVIEW flag's confidence.
     """
     if ratio <= 1:

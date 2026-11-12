@@ -3,7 +3,10 @@
 -- For another campaign, find-and-replace that id.
 -- Run each query on its own (Ctrl+Enter in DBeaver with the cursor inside it).
 -- Every query whose name starts with "CHECK" must return 0 rows / 0 violations.
--- The budget checks use the same 20% tolerance as BUDGET_TOLERANCE in eligibility.py.
+-- The budget checks use the same 25% tolerance as BUDGET_TOLERANCE in eligibility.py.
+-- A rate "matches" the brief as in eligibility._matching_rates: a deliverable
+-- ('INSTAGRAM_REEL' = platform INSTAGRAM + type REEL), or a plain type ('REEL') on any wanted
+-- platform, or, when the brief lists no types, any rate on a wanted platform.
 
 
 -- ============================================================================================
@@ -24,7 +27,7 @@ SELECT geographies        AS r1_location,
        content_types      AS r3_content_types,
        languages          AS r4_languages,
        max_rate_inr       AS r5_max_rate,
-       round(max_rate_inr * 1.20) AS r5_review_up_to,
+       round(max_rate_inr * 1.25) AS r5_review_up_to,
        category           AS r6_category,
        physical_attendance AS r7_in_person, attendance_city AS r7_city,
        min_followers      AS not_a_rule_min_followers,
@@ -163,7 +166,7 @@ WHERE p.is_discoverable
                   WHERE e.campaign_id = req.campaign_id AND e.creator_id = p.id);
 
 -- CHECK 3j (R2 + R3). Eligible creators with no active rate for a wanted deliverable. Expect 0.
---      'INSTAGRAM_REEL' in the brief = platform INSTAGRAM + content type REEL on the rate card.
+--      Matching rates as described at the top of this file.
 WITH req AS (SELECT * FROM campaign_requirements
              WHERE campaign_id = '13c7ef0c-9da3-53e7-8840-a21fdc66be6e')
 SELECT p.display_name
@@ -172,7 +175,11 @@ WHERE p.is_discoverable
   AND jsonb_array_length(coalesce(req.content_types, '[]')) > 0
   AND NOT EXISTS (SELECT 1 FROM rate_card_items i
                   WHERE i.creator_id = p.id AND i.active
-                    AND req.content_types ? (i.platform::text || '_' || i.content_type::text))
+                    AND (req.content_types ? (i.platform::text || '_' || i.content_type::text)
+                     OR ((req.content_types ? i.content_type::text
+                          OR jsonb_array_length(coalesce(req.content_types, '[]')) = 0)
+                         AND (jsonb_array_length(coalesce(req.platforms, '[]')) = 0
+                              OR req.platforms ? i.platform::text))))
   AND NOT EXISTS (SELECT 1 FROM eligibility_exclusions e
                   WHERE e.campaign_id = req.campaign_id AND e.creator_id = p.id);
 
@@ -206,16 +213,20 @@ WITH req AS (SELECT * FROM campaign_requirements
 r AS (SELECT p.id, min(i.rate_amount) / req.max_rate_inr AS r
       FROM creator_profiles p CROSS JOIN req
       JOIN rate_card_items i ON i.creator_id = p.id AND i.active
-       AND req.content_types ? (i.platform::text || '_' || i.content_type::text)
+       AND (req.content_types ? (i.platform::text || '_' || i.content_type::text)
+        OR ((req.content_types ? i.content_type::text
+             OR jsonb_array_length(coalesce(req.content_types, '[]')) = 0)
+            AND (jsonb_array_length(coalesce(req.platforms, '[]')) = 0
+                 OR req.platforms ? i.platform::text)))
       WHERE p.is_discoverable AND req.max_rate_inr > 0
       GROUP BY p.id, req.max_rate_inr)
 SELECT CASE WHEN r <= 1 THEN 'a) within the cap: pass'
-            WHEN r <= 1.20 THEN 'b) up to 20% over: REVIEW'
-            ELSE 'c) more than 20% over: FAIL' END AS zone,
+            WHEN r <= 1.25 THEN 'b) up to 25% over: REVIEW'
+            ELSE 'c) more than 25% over: FAIL' END AS zone,
        count(*) AS creators
 FROM r GROUP BY 1 ORDER BY 1;
 
--- CHECK 3n (R5). Eligible creators over 20% above the cap, or whose own floor is above it.
+-- CHECK 3n (R5). Eligible creators over 25% above the cap, or whose own floor is above it.
 --      Expect 0 rows.
 WITH req AS (SELECT * FROM campaign_requirements
              WHERE campaign_id = '13c7ef0c-9da3-53e7-8840-a21fdc66be6e')
@@ -226,20 +237,28 @@ WHERE p.is_discoverable AND req.max_rate_inr IS NOT NULL
   AND (pr.min_rate_inr > req.max_rate_inr
        OR (SELECT min(i.rate_amount) FROM rate_card_items i
            WHERE i.creator_id = p.id AND i.active
-             AND req.content_types ? (i.platform::text || '_' || i.content_type::text))
-          > req.max_rate_inr * 1.20)
+             AND (req.content_types ? (i.platform::text || '_' || i.content_type::text)
+              OR ((req.content_types ? i.content_type::text
+                   OR jsonb_array_length(coalesce(req.content_types, '[]')) = 0)
+                  AND (jsonb_array_length(coalesce(req.platforms, '[]')) = 0
+                       OR req.platforms ? i.platform::text))))
+          > req.max_rate_inr * 1.25)
   AND NOT EXISTS (SELECT 1 FROM eligibility_exclusions e
                   WHERE e.campaign_id = req.campaign_id AND e.creator_id = p.id
                     AND e.confidence = 1);
 
 -- CHECK 3o (R5). BUDGET rows in the wrong zone, or a REVIEW whose confidence isn't
---      max(0.05, 2.5 x (r - 1)) (= 1 - budget_fit). Expect 0 rows.
+--      max(0.05, 2 x (r - 1)) (= 1 - budget_fit). Expect 0 rows.
 WITH req AS (SELECT * FROM campaign_requirements
              WHERE campaign_id = '13c7ef0c-9da3-53e7-8840-a21fdc66be6e'),
 b AS (SELECT e.creator_id, e.confidence, e.detail, pr.min_rate_inr,
              (SELECT min(i.rate_amount) FROM rate_card_items i
               WHERE i.creator_id = e.creator_id AND i.active
-                AND req.content_types ? (i.platform::text || '_' || i.content_type::text))
+                AND (req.content_types ? (i.platform::text || '_' || i.content_type::text)
+                 OR ((req.content_types ? i.content_type::text
+                      OR jsonb_array_length(coalesce(req.content_types, '[]')) = 0)
+                     AND (jsonb_array_length(coalesce(req.platforms, '[]')) = 0
+                          OR req.platforms ? i.platform::text))))
              / req.max_rate_inr AS r,
              req.max_rate_inr AS cap
       FROM eligibility_exclusions e CROSS JOIN req
@@ -247,9 +266,9 @@ b AS (SELECT e.creator_id, e.confidence, e.detail, pr.min_rate_inr,
       WHERE e.campaign_id = req.campaign_id AND e.rule_code::text = 'BUDGET')
 SELECT creator_id, r, confidence, detail
 FROM b
-WHERE (confidence = 1 AND r <= 1.20 AND coalesce(min_rate_inr, 0) <= cap)
-   OR (confidence < 1 AND (r <= 1 OR r > 1.20))
-   OR (confidence < 1 AND abs(confidence - greatest(0.05, 2.5 * (r - 1))) > 0.001);
+WHERE (confidence = 1 AND r <= 1.25 AND coalesce(min_rate_inr, 0) <= cap)
+   OR (confidence < 1 AND (r IS NULL OR r <= 1 OR r > 1.25))
+   OR (confidence < 1 AND abs(confidence - greatest(0.05, 2 * (r - 1))) > 0.001);
 
 -- CHECK 3p (R6). Eligible creators who are paused. Expect 0 rows.
 SELECT p.display_name

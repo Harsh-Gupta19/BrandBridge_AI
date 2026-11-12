@@ -89,7 +89,7 @@ its rule**: missing is never guessed.
 | **R2 PLATFORM** | An active rate card on a wanted platform | None | |
 | **R3 CONTENT_TYPE** | An active rate for a wanted deliverable. `INSTAGRAM_REEL` = platform INSTAGRAM + type REEL | None | |
 | **R4 LANGUAGE** | Creator's languages ∩ `languages` | No overlap | No languages on the profile |
-| **R5 BUDGET** | Cheapest matching rate vs `max_rate_inr` (§5) | More than 20% over, or the creator's own minimum is above the cap | Up to 20% over (negotiable) |
+| **R5 BUDGET** | Cheapest matching rate vs `max_rate_inr` (§5) | More than 25% over, or the creator's own minimum is above the cap | Up to 25% over (negotiable) |
 | **R6 CREATOR_BLOCK** | Creator paused, blocked this brand, or excludes the campaign category | Any of these | |
 | **R7 AVAILABILITY** | In-person city (or willing to travel); busy/away blocks vs campaign dates | Wrong city and won't travel, or busy for the **whole** campaign window | |
 | **R9 COMPETITOR** | Paid posts for a listed competitor within the lookback | Verified paid post and policy action `EXCLUDE` | Paid post with action `FLAG`, or unpaid / unverified mentions |
@@ -150,23 +150,26 @@ if no matching rate:                         skip   (R2 / R3 decide)
 r = cheapest matching rate / cap
 
 r ≤ 1.00          PASS
-1.00 < r ≤ 1.20   REVIEW   budget_fit = 1 − 2.5 × (r − 1)     (1.0 → 0.5)
-r > 1.20          FAIL
+1.00 < r ≤ 1.25   REVIEW   budget_fit = 1 − 2 × (r − 1)       (1.0 → 0.5)
+r > 1.25          FAIL
 ```
 
 | Cap ₹10,000, creator asks | r | Result | budget_fit | Stored confidence |
 |---|---|---|---|---|
 | ₹10,000 | 1.00 | PASS | 1.00 | (no row) |
 | ₹10,001 | 1.0001 | REVIEW | ≈1.00 | 0.05 (the minimum) |
-| ₹11,000 | 1.10 | REVIEW: "… (10% over, negotiable)" | 0.75 | 0.25 |
-| ₹12,000 | 1.20 | REVIEW | 0.50 | 0.50 |
-| ₹12,100 | 1.21 | **FAIL**: "… (21% over)" | | 1 |
+| ₹11,000 | 1.10 | REVIEW: "… (10% over, negotiable)" | 0.80 | 0.20 |
+| ₹12,000 | 1.20 | REVIEW | 0.60 | 0.40 |
+| ₹12,500 | 1.25 | REVIEW | 0.50 | 0.50 |
+| ₹12,600 | 1.26 | **FAIL**: "… (26% over)" | | 1 |
 
 - **Why a review zone.** Brands negotiate; ₹1,000 over a ₹10,000 cap is a conversation, not a
-  deal-breaker. Most budget failures are far over the cap, so a hard limit is kept beyond 20%.
-- **Why 20%.** Typical negotiation margins are 10–20%, and on this data a 20% zone adds about
-  26 creators per campaign to review before the other rules, far fewer after them. Tune with
-  `BUDGET_TOLERANCE` once brands' decisions on REVIEW creators are recorded.
+  deal-breaker. Most budget failures are far over the cap, so a hard limit is kept beyond 25%.
+- **Why 25%.** First quotes are commonly negotiated down by 10–25%. On this data a 25% zone
+  adds about 33 creators per campaign to review before the other rules (26 at 20%, 62 at 50%),
+  far fewer after them. The slope follows the tolerance (`0.5 / BUDGET_TOLERANCE`), so
+  changing `BUDGET_TOLERANCE` keeps budget_fit at 0.5 on the edge. Tune it once brands'
+  decisions on REVIEW creators are recorded.
 - **Stored confidence is `1 − budget_fit`**, at least `MIN_REVIEW_CONFIDENCE` (0.05): how
   strongly the flag counts against the creator, in line with the other REVIEW values (0.4–0.9).
   Storing the fit itself would round a ₹1-over rate to 1.000, which reads as excluded.
@@ -239,8 +242,10 @@ campaign.
 | 3. Output | 3a–3e, 3m, 3q | Summary, reasons, stored rows, eligible creators, budget zones, locations |
 | 3. Cross-checks | **CHECK 3f–3l, 3n–3p** | Re-derive each rule from the raw tables; **each must return 0 rows** |
 
-The budget checks (3n, 3o) also verify that no creator within 20% is excluded, none beyond it
-is a REVIEW, and each REVIEW's confidence equals `max(0.05, 2.5 × (r − 1))`.
+Rates are matched to the brief exactly as the rules do (see the note at the top of the SQL
+file: `INSTAGRAM_REEL`, or a plain `REEL` on a wanted platform). The budget checks (3n, 3o)
+also verify that no creator within 25% is excluded, none beyond it
+is a REVIEW, and each REVIEW's confidence equals `max(0.05, 2 × (r − 1))`.
 
 Tests and lint, from `backend/`:
 
@@ -258,7 +263,7 @@ Local copy of Supabase on 12 November 2026: 1,659 creators (1,380 discoverable),
 Punjabi, Instagram Reel / Story or YouTube video, up to ₹1,12,000, in person in Chandigarh):
 **62 eligible, 62 review, 1,256 excluded**: geography 1,097, availability 133, budget 13,
 content type 13. The REVIEW rows are 61 creators with no location and 1 creator asking
-₹1,16,000 (4% over). Every eligible creator is in Chandigarh. All CHECK queries return 0 rows.
+₹1,16,000 (4% over, confidence 0.071). Every eligible creator is in Chandigarh. All CHECK queries return 0 rows.
 
 **All 217 published campaigns:**
 
@@ -273,16 +278,17 @@ Median 135 fully eligible creators per campaign. Rows by rule:
 
 | Rule | FAIL | REVIEW |
 |---|---|---|
-| Geography | 148,347 | 28,285 |
-| Budget | 31,127 | 1,714 |
+| Geography | 148,347 | 28,362 |
+| Budget | 30,789 | 2,038 |
 | Content type | 15,822 | |
 | Platform | 10,030 | |
-| Availability | 4,227 | |
+| Availability | 4,241 | |
 
 Compared with the first version of the rules (hard follower and budget limits): no campaign
 is left with zero eligible creators any more (7 before), the median rose from 50, the 52,147
-follower exclusions are gone, and 1,714 near-budget creators are now reviews instead of
-exclusions. Geography REVIEW rows rose because creators with no location used to be excluded
+follower exclusions are gone, and 2,038 near-budget creators are now reviews instead of
+exclusions. Across all 32,827 budget rows, none is excluded inside the 25% zone, none is a
+REVIEW outside it, and every REVIEW's confidence equals `max(0.05, 2 × (r − 1))`. Geography REVIEW rows rose because creators with no location used to be excluded
 by a later rule (mostly followers) before their flag could be stored.
 
 ## 10. Known gaps and follow-ups
