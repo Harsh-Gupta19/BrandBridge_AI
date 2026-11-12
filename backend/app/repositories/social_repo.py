@@ -7,6 +7,7 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -66,6 +67,22 @@ class SocialRepository:
         return {row.social_account_id: row for row in self._db.execute(stmt).scalars()}
 
     # ---- creator_content_items ----------------------------------------------
+
+    def brand_mentions(
+        self, creator_ids: Sequence[UUID], since: datetime
+    ) -> dict[UUID, list[CreatorContentItem]]:
+        """Posts with a resolved brand_entity published on or after ``since`` (rule R9)."""
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorContentItem).where(
+            CreatorContentItem.creator_id.in_(creator_ids),
+            CreatorContentItem.brand_entity.is_not(None),
+            CreatorContentItem.published_at >= since,
+        )
+        mentions: dict[UUID, list[CreatorContentItem]] = {}
+        for item in self._db.execute(stmt).scalars():
+            mentions.setdefault(item.creator_id, []).append(item)
+        return mentions
 
     def content_counts(self, account_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not account_ids:
