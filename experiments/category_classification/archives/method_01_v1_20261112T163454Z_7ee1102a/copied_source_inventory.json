@@ -1,0 +1,1610 @@
+[
+  {
+    "archive_path": "payload/shared/dataset/data_audit.json",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/data_audit.json",
+    "sha256": "9e7b521e24658a6669a269f9f06e155f925a7cfb61754319088d98a5359eb38f",
+    "bytes": 3786
+  },
+  {
+    "archive_path": "payload/shared/dataset/dataset.parquet",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/dataset.parquet",
+    "sha256": "fcdc35ed4935cf7d85b981d19d0352af9c29b84547974ed5589b58d8d2fabb05",
+    "bytes": 147103619
+  },
+  {
+    "archive_path": "payload/shared/dataset/dataset_manifest.json",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/dataset_manifest.json",
+    "sha256": "e202342ec924a4632c78f0e037d95232b32eee65d0e447a8a87e8202aabe5ff3",
+    "bytes": 4381
+  },
+  {
+    "archive_path": "payload/shared/dataset/dataset_summary.md",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/dataset_summary.md",
+    "sha256": "3638346b6425ebec4da8c612a77face59fe00fcd39d6c021bdb3efdcc2f4b45f",
+    "bytes": 3887
+  },
+  {
+    "archive_path": "payload/shared/dataset/excluded_records.parquet",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/excluded_records.parquet",
+    "sha256": "107c6851dd1bc38f5605b36c3b1a6305b81820fb53c1dc6d89b8a2db625cba4b",
+    "bytes": 129698003
+  },
+  {
+    "archive_path": "payload/shared/dataset/preparation_config.json",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/preparation_config.json",
+    "sha256": "4ef687061cb0763f9a86291c5b49083f2a480aa77fa6aea2ba78e5e4ce793f5c",
+    "bytes": 1059
+  },
+  {
+    "archive_path": "payload/shared/dataset/preparation_status.json",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/preparation_status.json",
+    "sha256": "c53e9111a25e1bc7a3e3d99467432279ee5267848114b84deb069d59b0f8429d",
+    "bytes": 27
+  },
+  {
+    "archive_path": "payload/shared/dataset/split_manifest.csv",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/split_manifest.csv",
+    "sha256": "89925d2ab839bdf719e88d905644952072a8f0d65f6bddd896bc4f2dc125bcbf",
+    "bytes": 32699838
+  },
+  {
+    "archive_path": "payload/shared/dataset/split_manifest.parquet",
+    "source_repository_path": "experiments/category_classification/datasets/freeze_v1_caption_v1/split_manifest.parquet",
+    "sha256": "c84c037f29d634e037c9a69f131137a0032cb3ef3ef821c245da84e10abf93f4",
+    "bytes": 14565022
+  },
+  {
+    "archive_path": "payload/analyses/.DS_Store",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/.DS_Store",
+    "sha256": "fd353007af243fd730c64faa3c4abe2f8195488fd77ed848270eb736c97872b8",
+    "bytes": 8196
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/analysis_artifacts.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/analysis_artifacts.json",
+    "sha256": "2f3cb9ea09b1d01de4043060fa37016a7ab9f9eb1d64c9baa99f1163d2982ecc",
+    "bytes": 1640
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/development_correctness_by_provenance.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/development_correctness_by_provenance.csv",
+    "sha256": "87d57d4c5e8d9518fcb00b676a82e6c95b9d6332a38f6d4893fb0b49e9e2c435",
+    "bytes": 109
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/label_provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/label_provenance_breakdown.csv",
+    "sha256": "f93d77e5f2c30de5279f198566bddb9b6df46b8e544cb1036f3f50c3a4a2a3bc",
+    "bytes": 1323
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/label_review_model_predictions.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/label_review_model_predictions.csv",
+    "sha256": "f8461c98b0378cfaea137693f658edee455c85e3113765b598436c2a250c34b2",
+    "bytes": 43159
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/label_review_sample.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/label_review_sample.csv",
+    "sha256": "8de7d1b86dc9059ba8a06acbc5b81799302c880f4ebba2b7a1ed30e3915b24e3",
+    "bytes": 43363
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_coefficients.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_coefficients.csv",
+    "sha256": "3bdfd379693cdaf8fbfbb9c60521c93df782a4d3d279b9abac5fc15fd7d520c5",
+    "bytes": 2193
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_diagnostics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_diagnostics.csv",
+    "sha256": "27bd53456578118b14e2b88e87b3691e05edba3531fd84e04d9a31b85e0a5022",
+    "bytes": 233958
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_error_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_error_breakdown.csv",
+    "sha256": "250913b896a7d0793ef4658a9d7a6f7b129dc4bb8e1354afed11d9c41e94443f",
+    "bytes": 123
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/nutrition_provenance_breakdown.csv",
+    "sha256": "acb8df76b74aac3897b62116094746429f9eb6d33fcb4f756c063f2590d19b8b",
+    "bytes": 173
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/original_artifact_inventory.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/original_artifact_inventory.json",
+    "sha256": "ee06332f1051e8c7b93f6d2a6134aa2030edfb5e923254318f4f922a08cbdd83",
+    "bytes": 3897
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/per_category_split_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/per_category_split_counts.csv",
+    "sha256": "8a339766f337da6a12ff71588116b0d0b74684578c88a672ec4a4f912e01a060",
+    "bytes": 1221
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/provenance_breakdown.csv",
+    "sha256": "7141b8e917649aec6317a8258e493fea8b77212ae1650c5ba24bab565c568c97",
+    "bytes": 4309
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/supplementary_audit.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/supplementary_audit.json",
+    "sha256": "e5f7b7e2e61c4fbe121569219a87d0974ec4c8c59b05d49cc61067c2ee32edd1",
+    "bytes": 45277
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/supplementary_audit.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/supplementary_audit.md",
+    "sha256": "cdbf64462f960ad3263d1065ac1965ca7eb99cc64b762d5bde31b81f8a4cb3ee",
+    "bytes": 12351
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/taxonomy_rescore.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/taxonomy_rescore.json",
+    "sha256": "712bcb8bbefe344fc1586e9f690a2dad052d77906c6d3e60c2ab9e980b3e1a44",
+    "bytes": 3325
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/taxonomy_rescore_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/taxonomy_rescore_predictions.parquet",
+    "sha256": "6c0546007facd15da0911e3f1f3eac7ac83e00459441a32baee415ecf765b612",
+    "bytes": 295368
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144730_step01_audit_14b4f124/zero_feature_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144730_step01_audit_14b4f124/zero_feature_counts.csv",
+    "sha256": "06744f3739873977c3500f10dd8afe738be347be971816b3225e8a04260b70ba",
+    "bytes": 1217
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/analysis_artifacts.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/analysis_artifacts.json",
+    "sha256": "e03cba8fb9a192a0ac4409a97b3afa39a9bb609d166454032f72542bd9a2b7cb",
+    "bytes": 1725
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/config.json",
+    "sha256": "8b5b1764ce08d284a5911c4f67b60a45472f121a5dff6ef9b59f6a5d77c606f2",
+    "bytes": 950
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/development_correctness_by_provenance.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/development_correctness_by_provenance.csv",
+    "sha256": "87d57d4c5e8d9518fcb00b676a82e6c95b9d6332a38f6d4893fb0b49e9e2c435",
+    "bytes": 109
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/label_provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/label_provenance_breakdown.csv",
+    "sha256": "f93d77e5f2c30de5279f198566bddb9b6df46b8e544cb1036f3f50c3a4a2a3bc",
+    "bytes": 1323
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/label_review_model_predictions.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/label_review_model_predictions.csv",
+    "sha256": "f8461c98b0378cfaea137693f658edee455c85e3113765b598436c2a250c34b2",
+    "bytes": 43159
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/label_review_sample.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/label_review_sample.csv",
+    "sha256": "8de7d1b86dc9059ba8a06acbc5b81799302c880f4ebba2b7a1ed30e3915b24e3",
+    "bytes": 43363
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_coefficients.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_coefficients.csv",
+    "sha256": "3bdfd379693cdaf8fbfbb9c60521c93df782a4d3d279b9abac5fc15fd7d520c5",
+    "bytes": 2193
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_diagnostics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_diagnostics.csv",
+    "sha256": "2948837638aad2b949cd767b9a214dc1919ca034db02a3de6bd9ddef69cb4bd9",
+    "bytes": 319487
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_error_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_error_breakdown.csv",
+    "sha256": "250913b896a7d0793ef4658a9d7a6f7b129dc4bb8e1354afed11d9c41e94443f",
+    "bytes": 123
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/nutrition_provenance_breakdown.csv",
+    "sha256": "acb8df76b74aac3897b62116094746429f9eb6d33fcb4f756c063f2590d19b8b",
+    "bytes": 173
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/original_artifact_inventory.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/original_artifact_inventory.json",
+    "sha256": "ee06332f1051e8c7b93f6d2a6134aa2030edfb5e923254318f4f922a08cbdd83",
+    "bytes": 3897
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/per_category_split_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/per_category_split_counts.csv",
+    "sha256": "a64bf4e1e65a9cc3204f8cff4825a5b399073bcf37de92033521aa412b502511",
+    "bytes": 1371
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/provenance_breakdown.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/provenance_breakdown.csv",
+    "sha256": "7141b8e917649aec6317a8258e493fea8b77212ae1650c5ba24bab565c568c97",
+    "bytes": 4309
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/supplementary_audit.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/supplementary_audit.json",
+    "sha256": "ccb0d4ff464146052e7c435da634de5dfbfb5c4bf123b9f677337ce143b6c8b5",
+    "bytes": 47272
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/supplementary_audit.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/supplementary_audit.md",
+    "sha256": "6f53a9c6e431ad92c18305347b5832682bafe2750a1ede46ace879afabb9ce27",
+    "bytes": 13358
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/taxonomy_rescore.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/taxonomy_rescore.json",
+    "sha256": "712bcb8bbefe344fc1586e9f690a2dad052d77906c6d3e60c2ab9e980b3e1a44",
+    "bytes": 3325
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/taxonomy_rescore_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/taxonomy_rescore_predictions.parquet",
+    "sha256": "6c0546007facd15da0911e3f1f3eac7ac83e00459441a32baee415ecf765b612",
+    "bytes": 295368
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_144933_step01_audit_64dbec00/zero_feature_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_144933_step01_audit_64dbec00/zero_feature_counts.csv",
+    "sha256": "06744f3739873977c3500f10dd8afe738be347be971816b3225e8a04260b70ba",
+    "bytes": 1217
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/category_comparison.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/category_comparison.csv",
+    "sha256": "887f9f58d2adfd70fa034398af7c0e99a3f4a445dadfe5e9476dd9b3ebaed03a",
+    "bytes": 1933
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.html",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.html",
+    "sha256": "cc3d7b7eca6608c1ae7c0d53289f22d94ab6164d3d01b6b7a3f6a3b0ea286761",
+    "bytes": 11234
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.json",
+    "sha256": "991053fd9cf2397daa34d46e210f845446bbdcf926a712635b2779ae6fcb22b9",
+    "bytes": 2401
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/comparison.md",
+    "sha256": "22af2ce1568b401bb9ff3c8afbf8a0b84a2dd4657eb33acb5857e109a5cc93ac",
+    "bytes": 6131
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/overall_and_nutrition.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/overall_and_nutrition.csv",
+    "sha256": "aff57759a00b3325d93b45b7d27f6b40d8a2a34b87f31386bc7dce0b9c65c1db",
+    "bytes": 441
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/provenance_accuracy.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/provenance_accuracy.csv",
+    "sha256": "b1bd8de8069868d01a9a72accea63823d5f1995f6ac7d4ec1f4e19ce18760b30",
+    "bytes": 236
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_150616_step02_class_weight_comparison/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_150616_step02_class_weight_comparison/tuning_results.csv",
+    "sha256": "3e5d2fe979a104ee7a502bddf9281370a53b4e292cf599ac73bd56d88e7492f4",
+    "bytes": 846
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/category_comparison.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/category_comparison.csv",
+    "sha256": "a6136b50bc7508f8044776a51652cad36d2a19750a56b296b847b4f461611ab6",
+    "bytes": 2044
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/comparison.html",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/comparison.html",
+    "sha256": "d96e26bb4ab66174cbb3f9452dc09f6db34d9b2dc7edd7976433e2c6279828b1",
+    "bytes": 12223
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/comparison.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/comparison.json",
+    "sha256": "f1ba887f2302d12222c0063c503bbd4f30941f5aa13e6a3aa83a9a4ebd05dc3f",
+    "bytes": 3669
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/comparison.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/comparison.md",
+    "sha256": "752d2f5847ed31b48c5485d81a585fb17886f1d8eaa12b4a79c2441bf89bb351",
+    "bytes": 6475
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/comparison_generation.py",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/comparison_generation.py",
+    "sha256": "2256863a7001310b301775931583ad910fd1657cc928608f8bc6fe5619a8ee41",
+    "bytes": 9255
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/original_artifact_inventory.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/original_artifact_inventory.json",
+    "sha256": "525d577de5aeefdc854d30538b492bb242a38b6594bba45299f4569e865af8a0",
+    "bytes": 10395
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/overall_features_and_runtime.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/overall_features_and_runtime.csv",
+    "sha256": "e5e955abacaaaae5faf09a446304dd67df4c2fd629475aa8587f607d939c7595",
+    "bytes": 861
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/provenance_accuracy.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/provenance_accuracy.csv",
+    "sha256": "129b62c163ff7d749124dc8ff0e377a4098e8e4c876c520c5248ab8d3ddc2abf",
+    "bytes": 243
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_155612_step03_feature_comparison/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_155612_step03_feature_comparison/tuning_results.csv",
+    "sha256": "66ce019633ea76878fb8df2d60ebb41810bdf9defa1c40076459b1dd39234f0b",
+    "bytes": 868
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/comparison.html",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/comparison.html",
+    "sha256": "21bdfbe4efa1c69183c2c2aa10fcbf72cad95a57e34e104b3d158f8da1ad2bbe",
+    "bytes": 12451
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/comparison.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/comparison.json",
+    "sha256": "b886f195ebd65d092946eca32ea1a1423db7cba677ca25b71c702a1e165570c5",
+    "bytes": 7503
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/comparison.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/comparison.md",
+    "sha256": "6f74f53e4532ae275ca102b1d15c5fc345189e447777304ddb61d6b003a858a5",
+    "bytes": 6702
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/comparison_generation.py",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/comparison_generation.py",
+    "sha256": "b3ab120b56ed8d4940e811d91b44c469c2f3ac7e52abf169b0623041ceef4b76",
+    "bytes": 7980
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/leaderboard.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/leaderboard.csv",
+    "sha256": "6d6d444db37dfa8236c8a56df32a762990d26dddb06dd75aff0df4e63303059b",
+    "bytes": 2227
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/original_artifact_inventory.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/original_artifact_inventory.json",
+    "sha256": "f03dc9d028bd252e4d0a9632ac1156a7cdb2f2e66c3bcb26fa254017261f6099",
+    "bytes": 15071
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161221_step04_bounded_search/selected_category_changes.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161221_step04_bounded_search/selected_category_changes.csv",
+    "sha256": "7ace0f10bdfd277a142e46fc8a8c538f76a7ad2f1942a59cfbd24a8b4eae08f4",
+    "bytes": 1076
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/category_comparison.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/category_comparison.csv",
+    "sha256": "073fc0b94ee3557b5dcf66c0ffacc81b8b15f1c42b399ba4561de8b9e9c98034",
+    "bytes": 2250
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.html",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.html",
+    "sha256": "a0d5986806febdc972dc6919fd902665dd8024697ce52759fcdc858be657f66d",
+    "bytes": 12602
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.json",
+    "sha256": "870db3ab1d3779af3e251715a95f73b0b2ac0bdb5502bc0a00c42dd8112b8681",
+    "bytes": 4851
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.md",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison.md",
+    "sha256": "90fc8794021df3b0775a8784b6f56b747c97aa815162acad194b4d8f35ee94db",
+    "bytes": 7855
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison_generation.py",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/comparison_generation.py",
+    "sha256": "b7f78d8437d4cacd118d8dec7fe74376eacdcfb9d3b2fedb95753417950bc5ea",
+    "bytes": 11789
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/model_comparison.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/model_comparison.csv",
+    "sha256": "c5fdbfe24b08acb88641d0418d43ee132d24902b9250285a23c950a20b4b2a85",
+    "bytes": 824
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/original_artifact_inventory.json",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/original_artifact_inventory.json",
+    "sha256": "11725324765ec8a8704603dd8f1369916ef35e8d9fecd91b01a2f1c18ecf4ec8",
+    "bytes": 24783
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/provenance_accuracy.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/provenance_accuracy.csv",
+    "sha256": "991b61b13484ab4c11cd626d19186e9954d500a418c836ddb8c39355672dd650",
+    "bytes": 246
+  },
+  {
+    "archive_path": "payload/analyses/2026-11-12_161849_step05_linear_svm_comparison/svm_candidates.csv",
+    "source_repository_path": "experiments/category_classification/outputs/analyses/2026-11-12_161849_step05_linear_svm_comparison/svm_candidates.csv",
+    "sha256": "d9d710c5780250b036446884220fea6fff02e37d7cd6e12be1f93bf000c3eb09",
+    "bytes": 506
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/README.md",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/README.md",
+    "sha256": "bfdae2470b50b5af0cd4679b71eb7429b7254c4531d7e555ad6557e7967b9046",
+    "bytes": 11116
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/eligible_provenance_by_split.csv",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/eligible_provenance_by_split.csv",
+    "sha256": "da42f88d36409484544537e1d0719a27dc7f6d91c13cedd6eabedeb2d3b2871a",
+    "bytes": 72
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/group_size_distribution.csv",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/group_size_distribution.csv",
+    "sha256": "f43bf2e7b01b06b4da6c83fe215a5c72fd6ffc41da009e3eff45d15d1ca10e1c",
+    "bytes": 103
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/per_category_split_counts.csv",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/per_category_split_counts.csv",
+    "sha256": "fc8dc268f48a9740250246c814f9ae1b34d4859f323011f446d807bbc161296b",
+    "bytes": 700
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/pool_label_verification.sql",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/pool_label_verification.sql",
+    "sha256": "7c671b2d7283af03da90da30d471d90929c8020d1c771b315c594144e5f7e71b",
+    "bytes": 669
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/review.json",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/review.json",
+    "sha256": "0bd9528b884e60b02d8d63b94618c8c5ec3808834f476e34803d68fd3a419dd6",
+    "bytes": 8774
+  },
+  {
+    "archive_path": "payload/shared/reviews/2026-11-12_prepared_dataset_review/template_overlap_affected_counts.csv",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/template_overlap_affected_counts.csv",
+    "sha256": "ac60f8ac35d7cbb53a239518f6be8b39f60b9ed4b2f837fc68accf044128387d",
+    "bytes": 73
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_000_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_000_confusion_matrix_counts.csv",
+    "sha256": "f6058ffbaf503db4366f78ecca590da91488ce25e8205e5464d27d460a05fdb8",
+    "bytes": 1438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_000_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_000_metrics.json",
+    "sha256": "d70a797c61a6b1ccb7b4424ebf53a9df468f856e2e069ee8bae58ca8c6f5ec11",
+    "bytes": 4121
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_000_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_000_per_category_metrics.csv",
+    "sha256": "26451490ba0b84b4ed4d8035ec2b0d4007b50c64f0c0e8549fced94582ba3a7f",
+    "bytes": 1102
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_000_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_000_pipeline.joblib",
+    "sha256": "de05eee79fc6fb78a36c0491b23bfceb75e6ad256dac6f66edd4817d6157b7c4",
+    "bytes": 22352438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_000_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_000_predictions.parquet",
+    "sha256": "fb93baf40a4a82bc80b777ceea9af1411cc69b1388f7dc8248ac23cb19bce3b6",
+    "bytes": 2810129
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_001_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_001_confusion_matrix_counts.csv",
+    "sha256": "b7bf26bf3bffb0d6d9ebc0819239f35f9519250a08a682ce72d58aa71e70884f",
+    "bytes": 1438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_001_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_001_metrics.json",
+    "sha256": "2bfd18da685027ea75f3e87ba0156c64300c24a054544018e907f7ad6d1f09ef",
+    "bytes": 4102
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_001_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_001_per_category_metrics.csv",
+    "sha256": "4ac5254b4b5af57a66c8f09b5d5aed4287598e216729cefadda1392cbbb9492e",
+    "bytes": 1043
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_001_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_001_pipeline.joblib",
+    "sha256": "17fe9918e945ad74dd594ffaff4d5120fe89095d9a45f0c24abb7250766bbe47",
+    "bytes": 22352438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_001_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_001_predictions.parquet",
+    "sha256": "f26ba19d3458cd49804c5acb141bbed74fb7591fd4ea5e5fd27db414626b1d34",
+    "bytes": 2810137
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_002_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_002_confusion_matrix_counts.csv",
+    "sha256": "c4df7cc46e8fa6a2ccb71d5a5f6d2f7f768d0754e842c3765a92b84a94ae2d14",
+    "bytes": 1435
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_002_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_002_metrics.json",
+    "sha256": "1219a1a67222ed415bacc555974106dce13fc37ea2c73d20c849647b434954ed",
+    "bytes": 4117
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_002_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_002_per_category_metrics.csv",
+    "sha256": "330bb878823e489c128db1c90ce98352e41abf9db736f4728b037f14f417bc69",
+    "bytes": 1100
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_002_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_002_pipeline.joblib",
+    "sha256": "c3d6b6d4e09b68d148b30f5803771255e8c19eb856c3a34679625108ddd8202d",
+    "bytes": 22352438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_002_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_002_predictions.parquet",
+    "sha256": "13a8f758c842831e5d3ad5e788ba98b0b3c5b5f18c15147214e3fba29b5b4987",
+    "bytes": 2810086
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_003_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_003_confusion_matrix_counts.csv",
+    "sha256": "1e8f26b64c4563fc37b573c3d15c7c98d3b803b9477ef473808d200c9267ecb0",
+    "bytes": 1436
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_003_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_003_metrics.json",
+    "sha256": "589711b38ddd011de5e1719be96abadec5f9f102fb7eebdf6448928971571d1f",
+    "bytes": 4120
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_003_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_003_per_category_metrics.csv",
+    "sha256": "4ae070b75b0517e78f2dd52c34fddf10bb0cabc957e81344537a2fc4dacccfe8",
+    "bytes": 1085
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_003_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_003_pipeline.joblib",
+    "sha256": "b9ac691588c28d9e692c90db8b02a9cded4f56965c7ca290164b02637fd17892",
+    "bytes": 22352438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_003_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_003_predictions.parquet",
+    "sha256": "1a9b3e0afad10b48d0c2cd879716d669317ab5ab30588a6f8f6b30f6543da56e",
+    "bytes": 2810084
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_004_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_004_confusion_matrix_counts.csv",
+    "sha256": "db7fe628eded870348208003180382943e642afdef4d9b46eaa8358b26bb01ec",
+    "bytes": 1437
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_004_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_004_metrics.json",
+    "sha256": "3002ec736696b7f85f6f074464493a035d932a62711d348b59f96f6fb32cee1e",
+    "bytes": 4122
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_004_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_004_per_category_metrics.csv",
+    "sha256": "971e3ff5591fcfcc9bee4fb580fff161362af8c96bbc562f630e57726f96e718",
+    "bytes": 1099
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_004_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_004_pipeline.joblib",
+    "sha256": "8bfc77c6b57b3e9469cc1a2103a101a3cbcf3b2d3b89a4e92d9bed7c5720e2d2",
+    "bytes": 22337030
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_004_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_004_predictions.parquet",
+    "sha256": "3836d29713371a0a3ace7b15c56018db719f15cb185509fce840e7591bf97977",
+    "bytes": 2810129
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_005_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_005_confusion_matrix_counts.csv",
+    "sha256": "6ae64a1c0d370a9f1e51390d50e9107a01b9e8ea3facfa8b29e94528c4a34514",
+    "bytes": 1437
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_005_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_005_metrics.json",
+    "sha256": "862aa4f21ad5df80e8a08891a8f53be6ba163475cca46d005dfaacc7ce333393",
+    "bytes": 4120
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_005_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_005_per_category_metrics.csv",
+    "sha256": "f53e6075b80dadc0cac446113b06e487586b3ecdcf9d6362e5fd3a1371c5ba78",
+    "bytes": 1088
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_005_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_005_pipeline.joblib",
+    "sha256": "3d250d47a66dd87abf5da2dd8f6e908797da90dbcc8079e6a09ff544ebeb028d",
+    "bytes": 15698822
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_005_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_005_predictions.parquet",
+    "sha256": "39849d3edda87cae29f56beb7c56f2cd4500ae864dd7c0e120e7a8aed8de3cc6",
+    "bytes": 2810135
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_006_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_006_confusion_matrix_counts.csv",
+    "sha256": "c52e3bd84a8a6b0dd46422f0b3f5a0e489ca91e6203f52abc2650f35085fcaf5",
+    "bytes": 1437
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_006_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_006_metrics.json",
+    "sha256": "aaee90d8c8b0290f5fafd5fe08f6126234a2b324bca96de57159d168a46a178a",
+    "bytes": 4121
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_006_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_006_per_category_metrics.csv",
+    "sha256": "21a9f9987eec46a5a3f8d5a5745f717c3f758c0aafd7a32c246dc9aab7958c62",
+    "bytes": 1124
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_006_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_006_pipeline.joblib",
+    "sha256": "bcda2b2ced4c33ed209ee6e59997e6ebb78fa308c81af36e56b24edd078a34a0",
+    "bytes": 13698374
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_006_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_006_predictions.parquet",
+    "sha256": "d2d8efbc9ebccd188009f2865789a730e5ca7751925ea33f5e744f2c0e7b8875",
+    "bytes": 2810131
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_007_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_007_confusion_matrix_counts.csv",
+    "sha256": "2e53faa52b4018a415e15098de5ab2083d9005bdd5355c83ac631f620f61effb",
+    "bytes": 1435
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_007_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_007_metrics.json",
+    "sha256": "cd6d553d789c0a374f92d69c87a26cfef7a8d7f31075982a35c4e47e80ffc9b4",
+    "bytes": 4120
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_007_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_007_per_category_metrics.csv",
+    "sha256": "f127b548e322fa6a0b2e09a7350dd36efd494e4b070e1b3d89c498fd2181364e",
+    "bytes": 1155
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_007_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_007_pipeline.joblib",
+    "sha256": "330f4aa47a857391f4352592f165bb86a849dc5c28dadd699ddc5f4080b2512d",
+    "bytes": 22352438
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_007_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_007_predictions.parquet",
+    "sha256": "076fd8acbfa7680b97bc7d2490355957263834280c19658cc19cf9542c57e2da",
+    "bytes": 2810134
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_results.json",
+    "sha256": "c91a09194d138966573cc280f200ad405b130057dfa1d5acc92d197db47b48eb",
+    "bytes": 4766
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/config.json",
+    "sha256": "510a079f5ea62cfed3a1f74b94d91e1fa0596144458ca1e700d336e07134b4b3",
+    "bytes": 1325
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/confusion_matrix.png",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/confusion_matrix.png",
+    "sha256": "29bf8b2657cb09c3d654e2fcc8fa90df64a68366a3703480f9e5828ff95764e8",
+    "bytes": 139735
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/confusion_matrix_counts.csv",
+    "sha256": "c52e3bd84a8a6b0dd46422f0b3f5a0e489ca91e6203f52abc2650f35085fcaf5",
+    "bytes": 1437
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/confusion_matrix_normalised.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/confusion_matrix_normalised.csv",
+    "sha256": "18b9915e4e58e2438c1ac02f730e3f956b45a6702031c12b7ac13975aaceb929",
+    "bytes": 3311
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/data_audit.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/data_audit.json",
+    "sha256": "9e7b521e24658a6669a269f9f06e155f925a7cfb61754319088d98a5359eb38f",
+    "bytes": 3786
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/example_errors.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/example_errors.csv",
+    "sha256": "d01d26d79abe22520d99972f7c25548ab4cb334814fc1bc4f30dc0a8f2d1366e",
+    "bytes": 22462
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/manifest.json",
+    "sha256": "6955af3af5406defa320b2a530d6553a055ce1ab20c374b57a237be79cf57b86",
+    "bytes": 10420
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/metrics.json",
+    "sha256": "9c472720bfccc1a55a6a64357982d68497386c305b501a559faccc6ba094ca47",
+    "bytes": 3209
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/per_category_metrics.csv",
+    "sha256": "21a9f9987eec46a5a3f8d5a5745f717c3f758c0aafd7a32c246dc9aab7958c62",
+    "bytes": 1124
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/pipeline.joblib",
+    "sha256": "bcda2b2ced4c33ed209ee6e59997e6ebb78fa308c81af36e56b24edd078a34a0",
+    "bytes": 13698374
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/predictions.parquet",
+    "sha256": "380182515532cdf583dc88ba24b8d79485deb978bc22a0cdb361af455178ee97",
+    "bytes": 2808622
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/report.html",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/report.html",
+    "sha256": "502df6c8ebf562591e2b4ad5306c3eb84c5a10e874ee95f96f5234136c56d9ff",
+    "bytes": 223771
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/summary.md",
+    "sha256": "4b262d0ad6a18e7946d61ef5e4cf93555aaabce490ad95ef65704c1d9a9a2fdf",
+    "bytes": 1128
+  },
+  {
+    "archive_path": "payload/models/logistic_regression/original_run/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/tuning_results.csv",
+    "sha256": "678b935906b08a1c59998c92ea3a4199a2b8f7ca8846f9d190f2c8165139e2f8",
+    "bytes": 3147
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_000_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_000_confusion_matrix_counts.csv",
+    "sha256": "3159c1903de0ebe3fc3ba2cbb8f6c241a8d47e1e165c139e5cca0bbebac84020",
+    "bytes": 1435
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_000_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_000_metrics.json",
+    "sha256": "9380b9b7bbe834012e131549e16c0af49f4a03fa51347e8ab8b77c71149f0808",
+    "bytes": 4186
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_000_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_000_per_category_metrics.csv",
+    "sha256": "d299e0101f5f75ba91eafd2912728d5dcc29edb4a5acb8b38f95d298bf8ec63a",
+    "bytes": 1184
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_000_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_000_pipeline.joblib",
+    "sha256": "fc194aa0e123bbb031f91c063cce189f8498bc9753f87260e06491c87b8f037e",
+    "bytes": 13698306
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_000_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_000_predictions.parquet",
+    "sha256": "ca095ff6dc9beb10899aeb0009ca5474e3bd7406e4bc448a5568c28ee05a0fc9",
+    "bytes": 2810668
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_001_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_001_confusion_matrix_counts.csv",
+    "sha256": "9d4994c8b7a75ef5a11a5c1f0313b7ecc89cf2ab6399a78474451d6bfcbb76fc",
+    "bytes": 1436
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_001_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_001_metrics.json",
+    "sha256": "effe900bcdafd86813c0c50d8c8857fa8414ff8e0838b517922472b010de236b",
+    "bytes": 4186
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_001_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_001_per_category_metrics.csv",
+    "sha256": "7bbd620f0a632174d18fe0d0c74400c8e6decc2b8f2feba31576fa4e091985e7",
+    "bytes": 1139
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_001_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_001_pipeline.joblib",
+    "sha256": "c9efbc2c71204a23346ec22b97de62f33fe7d36dd06795cec03d6e494bf0c077",
+    "bytes": 13698306
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_001_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_001_predictions.parquet",
+    "sha256": "754468e05ac3320c600b0ff8d88eb735d11ab7b09594a5a520e4d90fa078cea1",
+    "bytes": 2810682
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_002_confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_002_confusion_matrix_counts.csv",
+    "sha256": "9823c903e2984205ee5bac6226132ab9f6cb5b96b3ff32ba6a51dcb40f314969",
+    "bytes": 1436
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_002_metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_002_metrics.json",
+    "sha256": "94a3ad7b6d37f8dbcc1f19e72cc5e03fa8e0d0b6480d60492c391b57b421e928",
+    "bytes": 4187
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_002_per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_002_per_category_metrics.csv",
+    "sha256": "e7d36d51bb3dadf9ae5fd94fac704807fa2cbf3f70c2a0399e5462da9bcef0eb",
+    "bytes": 1135
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_002_pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_002_pipeline.joblib",
+    "sha256": "86668f4db950ef8770bfe9ceebd3aaa27a96506f4635ad9b9cf195d608bebced",
+    "bytes": 13698306
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_002_predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_002_predictions.parquet",
+    "sha256": "7ded897bcf6379b4dd828a4e3d9b3728b8bb5573263aeb272ee6820cbb2bf129",
+    "bytes": 2810695
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_results.json",
+    "sha256": "3db6aa748e820b7097393f486d9ada7a727e08b5a25ab7f74b28b6ca8603f5a2",
+    "bytes": 1792
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/config.json",
+    "sha256": "b3dbd961d6e3867fcc404d52ec65f447b09c930ccc9abc5e02c812d82e322c7f",
+    "bytes": 1174
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/confusion_matrix.png",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/confusion_matrix.png",
+    "sha256": "c0cfba3ca3b915c4e55364122316f6b53be30459dd7c797edd3e8b084a5db4dc",
+    "bytes": 139713
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/confusion_matrix_counts.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/confusion_matrix_counts.csv",
+    "sha256": "3159c1903de0ebe3fc3ba2cbb8f6c241a8d47e1e165c139e5cca0bbebac84020",
+    "bytes": 1435
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/confusion_matrix_normalised.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/confusion_matrix_normalised.csv",
+    "sha256": "576fe0ac683c4a678dae9c488374fadcce0a29fa3e8d64667c1513af42d5b19d",
+    "bytes": 3467
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/data_audit.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/data_audit.json",
+    "sha256": "9e7b521e24658a6669a269f9f06e155f925a7cfb61754319088d98a5359eb38f",
+    "bytes": 3786
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/example_errors.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/example_errors.csv",
+    "sha256": "9ab5ac83fb5ed06ff397c7ed7ef31178d40b1c23856fda1216775d968d970975",
+    "bytes": 14412
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/manifest.json",
+    "sha256": "ea942c11bf053789392577b9be4126c8e9ffd779257bd9633bfdfe98bbc64e35",
+    "bytes": 7661
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/metrics.json",
+    "sha256": "348e1d21205c49987fd8e9bec06c6c303eafe475aff46736bda1383ca44d1d89",
+    "bytes": 3278
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/per_category_metrics.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/per_category_metrics.csv",
+    "sha256": "d299e0101f5f75ba91eafd2912728d5dcc29edb4a5acb8b38f95d298bf8ec63a",
+    "bytes": 1184
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/pipeline.joblib",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/pipeline.joblib",
+    "sha256": "fc194aa0e123bbb031f91c063cce189f8498bc9753f87260e06491c87b8f037e",
+    "bytes": 13698306
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/predictions.parquet",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/predictions.parquet",
+    "sha256": "032db08aec75869da55b7e8c2eeb9a8ef0023261f5fb7e3505ca6a8bedd7b1bf",
+    "bytes": 2809171
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/report.html",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/report.html",
+    "sha256": "785a0aff357eb3acd55ada647e986bb7c7a1a8c0ee2ffd22c414feb972e95ed6",
+    "bytes": 213364
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/summary.md",
+    "sha256": "ce65fd876de2e104a2e6882b5e54b82c0e3ac815ceacd6e476757a4c8c6f77b1",
+    "bytes": 1181
+  },
+  {
+    "archive_path": "payload/models/linear_svm/original_run/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/tuning_results.csv",
+    "sha256": "ae3e2be73cf69bb433123de40b2926ff788637185b27bca240ea3e3e3cfab860",
+    "bytes": 1263
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/manifest.json",
+    "sha256": "b1e7363d925f5ce7f3852d35319a7bf35b593d9b575ef31c7941c95f440b36c1",
+    "bytes": 5807
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/config.json",
+    "sha256": "4ef687061cb0763f9a86291c5b49083f2a480aa77fa6aea2ba78e5e4ce793f5c",
+    "bytes": 1059
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/metrics.json",
+    "sha256": "c2dfa1f0a34fc10df2b89d182cd646ee0b4ca6f2c1ad25ccba7bacdea5a9b2f9",
+    "bytes": 3210
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/tuning_results.csv",
+    "sha256": "f11660f71b32c7e13333be745431da957670ee28bea7b8b7e0fcbad76816a0db",
+    "bytes": 852
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/candidate_results.json",
+    "sha256": "5895c0cd559abbe42b3163996a985538e314946ea44992d94d3b903196a487c6",
+    "bytes": 1163
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2/summary.md",
+    "sha256": "efe995661971d4b5f8669d05261e111b1cc5ea7bf0724a562c9da5c59d8f230e",
+    "bytes": 1113
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/manifest.json",
+    "sha256": "ea942c11bf053789392577b9be4126c8e9ffd779257bd9633bfdfe98bbc64e35",
+    "bytes": 7661
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/config.json",
+    "sha256": "b3dbd961d6e3867fcc404d52ec65f447b09c930ccc9abc5e02c812d82e322c7f",
+    "bytes": 1174
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/metrics.json",
+    "sha256": "348e1d21205c49987fd8e9bec06c6c303eafe475aff46736bda1383ca44d1d89",
+    "bytes": 3278
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/tuning_results.csv",
+    "sha256": "ae3e2be73cf69bb433123de40b2926ff788637185b27bca240ea3e3e3cfab860",
+    "bytes": 1263
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/candidate_results.json",
+    "sha256": "3db6aa748e820b7097393f486d9ada7a727e08b5a25ab7f74b28b6ca8603f5a2",
+    "bytes": 1792
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6/summary.md",
+    "sha256": "ce65fd876de2e104a2e6882b5e54b82c0e3ac815ceacd6e476757a4c8c6f77b1",
+    "bytes": 1181
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/manifest.json",
+    "sha256": "cbf15f0787318770328bef7c82ac6b0908eccc39564a650657d88d0755c1c826",
+    "bytes": 7034
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/config.json",
+    "sha256": "05af8b9198ae0afbe345857880a6fcc971e8d648e99b35283e58e2f588136220",
+    "bytes": 1078
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/metrics.json",
+    "sha256": "d821af53d120f8421a6b697695fce2d46e32df54b06d44ef5aabf9651296f8a9",
+    "bytes": 3210
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/tuning_results.csv",
+    "sha256": "b8f2fc308ad8ecf1da90f752fd773b027658010e812fd6204022a9327f626a72",
+    "bytes": 846
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/candidate_results.json",
+    "sha256": "76771709cacac8531b0038eacaacd35528a17aa64a37d954e32594b62d15a63e",
+    "bytes": 1157
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_150453_category_classification_method_01_TF_IDF_249d75b0/summary.md",
+    "sha256": "efe995661971d4b5f8669d05261e111b1cc5ea7bf0724a562c9da5c59d8f230e",
+    "bytes": 1113
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/manifest.json",
+    "sha256": "6955af3af5406defa320b2a530d6553a055ce1ab20c374b57a237be79cf57b86",
+    "bytes": 10420
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/config.json",
+    "sha256": "510a079f5ea62cfed3a1f74b94d91e1fa0596144458ca1e700d336e07134b4b3",
+    "bytes": 1325
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/metrics.json",
+    "sha256": "9c472720bfccc1a55a6a64357982d68497386c305b501a559faccc6ba094ca47",
+    "bytes": 3209
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/tuning_results.csv",
+    "sha256": "678b935906b08a1c59998c92ea3a4199a2b8f7ca8846f9d190f2c8165139e2f8",
+    "bytes": 3147
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/candidate_results.json",
+    "sha256": "c91a09194d138966573cc280f200ad405b130057dfa1d5acc92d197db47b48eb",
+    "bytes": 4766
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f/summary.md",
+    "sha256": "4b262d0ad6a18e7946d61ef5e4cf93555aaabce490ad95ef65704c1d9a9a2fdf",
+    "bytes": 1128
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/manifest.json",
+    "sha256": "c0f6943c67c3524ffe2f3925f36715e783386b89afbe82bbdfcff958fb61a736",
+    "bytes": 7030
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/config.json",
+    "sha256": "fafe8b777d20c36d72930f45b12d5522cd592c411339f24e413efaec60eebca7",
+    "bytes": 1091
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/metrics.json",
+    "sha256": "3e20609e84682410db994fe383695abd8b3531d64b9469934c835d28e2af3e15",
+    "bytes": 3211
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/tuning_results.csv",
+    "sha256": "541cdfbae67c128935a9e81bbf34d67920b9d46d345b7d211cbee5e8e00cd19e",
+    "bytes": 868
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/candidate_results.json",
+    "sha256": "3310670df95222072100d0d5c9a6df2f88ab4afd6bc70c36a52040449ff6680c",
+    "bytes": 1179
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_155504_category_classification_method_01_TF_IDF_4ae844f8/summary.md",
+    "sha256": "3cb113ef59cd1150a2bcf6394c57d86898a3c8fc04e096901398c493d5b525ce",
+    "bytes": 1128
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/manifest.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/manifest.json",
+    "sha256": "191ea14cbabd89e20ef8fdb22dda9642965fcc45eff7daf9c6832240efb03a56",
+    "bytes": 5794
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/config.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/config.json",
+    "sha256": "4ef687061cb0763f9a86291c5b49083f2a480aa77fa6aea2ba78e5e4ce793f5c",
+    "bytes": 1059
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/metrics.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/metrics.json",
+    "sha256": "10320d33c151083df64c4ae61971c732c11a2008d7a90a04cb08f855fc361a9e",
+    "bytes": 3211
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/tuning_results.csv",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/tuning_results.csv",
+    "sha256": "f1f8b69522ce060509ecde0ebf7e629f9396c1e6d8c372b181de14ff541a9d77",
+    "bytes": 491
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/candidate_results.json",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/candidate_results.json",
+    "sha256": "e4721e0a05cf67e22b1c72a839f664d184986a1bd9a0f3ad9ef2a3c26d1291f3",
+    "bytes": 584
+  },
+  {
+    "archive_path": "payload/history/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/summary.md",
+    "source_repository_path": "experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe/summary.md",
+    "sha256": "4f96df1734ed5bb70eab877d9217df5600f402ee056f0f3bf8e2bd38e69f3c9d",
+    "bytes": 1113
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/__init__.py",
+    "source_repository_path": "backend/app/__init__.py",
+    "sha256": "454dcb31beed9d1fc52bca0b4077ae21adfe3e17b2ad55e1ba82e2c91e3869fb",
+    "bytes": 38
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/repositories/__init__.py",
+    "source_repository_path": "backend/app/repositories/__init__.py",
+    "sha256": "29018a82578a595ff83e5458300df618639fca5167da26a8c089b388bca33662",
+    "bytes": 114
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/repositories/category_dataset_repo.py",
+    "source_repository_path": "backend/app/repositories/category_dataset_repo.py",
+    "sha256": "201ffb0384a319cd685ef595e6537692ed15ebb7d06891b8bf3147eb58fa8aab",
+    "bytes": 6345
+  },
+  {
+    "archive_path": "payload/reproduction/source/scripts/train_category_classifier.py",
+    "source_repository_path": "scripts/train_category_classifier.py",
+    "sha256": "65b0891338a4e6b6e79669b268de776a0288b56e7d213eb07c722f3700b1f15b",
+    "bytes": 4640
+  },
+  {
+    "archive_path": "payload/reproduction/source/scripts/audit_category_classifier.py",
+    "source_repository_path": "scripts/audit_category_classifier.py",
+    "sha256": "3b266854775db66b4e279c6acc8f3f44f112aef6599cf851c245d04102a93e84",
+    "bytes": 1778
+  },
+  {
+    "archive_path": "payload/reproduction/source/AGENTS.md",
+    "source_repository_path": "AGENTS.md",
+    "sha256": "9d406c2d822051f8bc562ce42d2cab85951c0f3918ad04a8f7e83033eb81e916",
+    "bytes": 5997
+  },
+  {
+    "archive_path": "payload/reproduction/source/README.md",
+    "source_repository_path": "README.md",
+    "sha256": "08e35eb3b936783ea1c4d8f4da674910e2cd82db520eeca3598859190d3f8972",
+    "bytes": 6793
+  },
+  {
+    "archive_path": "payload/reproduction/source/CONTRIBUTING.md",
+    "source_repository_path": "CONTRIBUTING.md",
+    "sha256": "e1b5dc0b709a7f120c736bacf8079bf5f690f2ba0063110d53e14946e6124a63",
+    "bytes": 1013
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/AGENTS.md",
+    "source_repository_path": "backend/app/ml/AGENTS.md",
+    "sha256": "54c0dec5fbf80b9f49c0968c02e1bb949c138d942abf0c73cedbd32695c047e5",
+    "bytes": 1098
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/README.md",
+    "source_repository_path": "backend/app/ml/README.md",
+    "sha256": "9ff4db76b2cce0908942fc16302177c2753d7b5fa7995f41c760f43e02688b75",
+    "bytes": 466
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/__init__.py",
+    "source_repository_path": "backend/app/ml/__init__.py",
+    "sha256": "299520a90c0b4a1c137aff8f4ff54f5c95da392cc26e5fc2cbf3638aa068d7bc",
+    "bytes": 32
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/artifacts/README.md",
+    "source_repository_path": "backend/app/ml/artifacts/README.md",
+    "sha256": "700440c971e876cc9993f233eb6d4c13a32ec65d225817ece3a4464f6407137d",
+    "bytes": 256
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/bbdata/__init__.py",
+    "source_repository_path": "backend/app/ml/bbdata/__init__.py",
+    "sha256": "36b9acbcb36246c92987672f5e4701ca54eb03ae45f46b02deb7231c53f1217e",
+    "bytes": 746
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/bbdata/data.py",
+    "source_repository_path": "backend/app/ml/bbdata/data.py",
+    "sha256": "63b060dd9a6f6deeac7233bab4a291c9596f9a9ec29613d432fc1d00454a5819",
+    "bytes": 6927
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/README.md",
+    "source_repository_path": "backend/app/ml/evaluation/README.md",
+    "sha256": "bfe68397c2d3b99fbcb9350322a377f07c44b6c263eaabce6556a3f4c79c1dcc",
+    "bytes": 153
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/__init__.py",
+    "source_repository_path": "backend/app/ml/evaluation/__init__.py",
+    "sha256": "852757e96ab0fc6f07589ba0a38fd644da50e0219b32e61945805a75da42f1a6",
+    "bytes": 32
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/category_audit.py",
+    "source_repository_path": "backend/app/ml/evaluation/category_audit.py",
+    "sha256": "8b5a48850da81150e1eeaec2545872a6e2bbf1d2d4143bfb2f722f870cf77540",
+    "bytes": 27485
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/category_classification.py",
+    "source_repository_path": "backend/app/ml/evaluation/category_classification.py",
+    "sha256": "96c9687c5e337c3b9b6f88b9a0db35dd466473f222670bf397ee8867a9e38012",
+    "bytes": 6328
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/category_diagnostics.py",
+    "source_repository_path": "backend/app/ml/evaluation/category_diagnostics.py",
+    "sha256": "092f1df05eab2e9cd3a0c1fd1f425d6e00acefa107f1e158c0c3c950b9d83e29",
+    "bytes": 12861
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/category_taxonomy.py",
+    "source_repository_path": "backend/app/ml/evaluation/category_taxonomy.py",
+    "sha256": "6b95a623709a1460aa32a9c26a2e97f1b720550ea5302dda630acc98b5183857",
+    "bytes": 3767
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/evaluation/metrics.py",
+    "source_repository_path": "backend/app/ml/evaluation/metrics.py",
+    "sha256": "97c63497364bd0a9890b5a3a0dbda2217653cb69336c4b05be03efba570fbb1e",
+    "bytes": 186
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/features/README.md",
+    "source_repository_path": "backend/app/ml/features/README.md",
+    "sha256": "8d76df5d77f260f64d5481864a36bc81783c775471025c2d3dc15825d14e1ece",
+    "bytes": 366
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/features/__init__.py",
+    "source_repository_path": "backend/app/ml/features/__init__.py",
+    "sha256": "4b3cc88aa37db1276f7df6b050684112c335114c579b89b7c20343a053a164d2",
+    "bytes": 57
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/features/builder.py",
+    "source_repository_path": "backend/app/ml/features/builder.py",
+    "sha256": "4fa44956962ff07df0410cf60ed593623663f574f997d1619f87e8f0b677808f",
+    "bytes": 268
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/features/planned_features.py",
+    "source_repository_path": "backend/app/ml/features/planned_features.py",
+    "sha256": "32668e754a899252b438c277c4ce77ef3b0f600848dfd25db3c83ee5f646008f",
+    "bytes": 266
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/README.md",
+    "source_repository_path": "backend/app/ml/inference/README.md",
+    "sha256": "007e05fdcb7b567c5b4987a7f6a269ef40d0daf4b5aa5cc790bb174379b4aebd",
+    "bytes": 205
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/__init__.py",
+    "source_repository_path": "backend/app/ml/inference/__init__.py",
+    "sha256": "d9c3b29f9b2b85d54c434bc081e12b58903073eea1fe0abf129053d0295d9e80",
+    "bytes": 31
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/category_classification.py",
+    "source_repository_path": "backend/app/ml/inference/category_classification.py",
+    "sha256": "73016aeed3add452d1cb8a102660f34e2ed737f75f6dd7b4b35c2a28c9c97034",
+    "bytes": 2331
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/ranker.py",
+    "source_repository_path": "backend/app/ml/inference/ranker.py",
+    "sha256": "73245a711167c3d32f34bcbe7fdf649534f3e5797b0b0af6e8c5c7f15339621e",
+    "bytes": 317
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/reciprocal.py",
+    "source_repository_path": "backend/app/ml/inference/reciprocal.py",
+    "sha256": "05478457bc5581062850b9a956127352bec76c45afca935de725665e24396e52",
+    "bytes": 308
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/inference/rerank.py",
+    "source_repository_path": "backend/app/ml/inference/rerank.py",
+    "sha256": "24b80f1c5f1856d876e6d63d5dd4fd13babcbb7ce52c451022613b85af3469c1",
+    "bytes": 222
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/README.md",
+    "source_repository_path": "backend/app/ml/training/README.md",
+    "sha256": "f0e8f18398a47b65699c9e9311e283ae7749649b923f4c0960e58e0351beffab",
+    "bytes": 237
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/__init__.py",
+    "source_repository_path": "backend/app/ml/training/__init__.py",
+    "sha256": "04a2ae5931ea18ea20f98c7764b9369425f60cb974633e836fb620b3cb104040",
+    "bytes": 52
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/__init__.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/__init__.py",
+    "sha256": "1c81abe5da89ab2e21a4922912bb12f58e51e67fd03a9485913d2d7fa69bd41f",
+    "bytes": 76
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/category_classification_method_01_TF_IDF/__init__.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/category_classification_method_01_TF_IDF/__init__.py",
+    "sha256": "340972b257bb973b89cbb1043b8a58f9c4e773732c0f4459ba390e33102e50d6",
+    "bytes": 60
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/category_classification_method_01_TF_IDF/model.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/category_classification_method_01_TF_IDF/model.py",
+    "sha256": "a13783cb130ec5ff7cda62958ee151de8a29dcbdd2c5111be4633e723f4001e5",
+    "bytes": 3533
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/config.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/config.py",
+    "sha256": "10324430b6557917b346b075bcd311ea15d030edda114bf05b2123a3c3753a53",
+    "bytes": 5378
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/dataset.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/dataset.py",
+    "sha256": "8d74111991ab0ad84a31e8aa6d737590ba52b44ad0873d8ec6f94a8ad8a8a0d7",
+    "bytes": 13315
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/runner.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/runner.py",
+    "sha256": "4d6638d90fc6bb83d091c97b545ce8ee39c521507542f04cfb75f9255c39fd07",
+    "bytes": 16220
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/category_classification/text.py",
+    "source_repository_path": "backend/app/ml/training/category_classification/text.py",
+    "sha256": "8f5fa7331a47369be1dfe02962876e684d395147a405e0daef4494f6855faeb6",
+    "bytes": 3189
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/app/ml/training/train_ranker.py",
+    "source_repository_path": "backend/app/ml/training/train_ranker.py",
+    "sha256": "84ff3089a3e51c5afc7bb83130e75032b3441da07abfb64be7f1beff0696333d",
+    "bytes": 275
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/tests/unit/test_category_audit.py",
+    "source_repository_path": "backend/tests/unit/test_category_audit.py",
+    "sha256": "74fbdd13bcb11fce87bfa6c6d63d640e43eca5c39068b7924fbd01f6c0035c88",
+    "bytes": 6221
+  },
+  {
+    "archive_path": "payload/reproduction/source/backend/tests/unit/test_category_classification.py",
+    "source_repository_path": "backend/tests/unit/test_category_classification.py",
+    "sha256": "db508583464c87febbd9892dd5114180e956eff4f5fcce5a00daeb4cb41034a9",
+    "bytes": 17985
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF.yaml",
+    "sha256": "ce2481c1894074e98aae566cede920a080c14b894906b1376b4020adc816b33b",
+    "bytes": 1018
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF_expanded.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF_expanded.yaml",
+    "sha256": "1eee9ad8168b535f79fa6119367774136b737c4f1b8eb59d0fa478e11b69d2fb",
+    "bytes": 665
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF_step02_class_weight.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF_step02_class_weight.yaml",
+    "sha256": "6a36d4a03f48a9360c8f1408cad91e301692e317ce5184d39626df93d013d6a3",
+    "bytes": 764
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF_step03_features.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF_step03_features.yaml",
+    "sha256": "2f72c830b2b35e7ec2398d315ebeb01a84821f59c465c9842aaca928f0c0e5e4",
+    "bytes": 706
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF_step04_bounded_search.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF_step04_bounded_search.yaml",
+    "sha256": "e5536df9f653d15bbc04438692d27b8514c795b440c8a825134df04b05393629",
+    "bytes": 890
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_classification_method_01_TF_IDF_step05_linear_svm.yaml",
+    "source_repository_path": "experiments/category_classification/configs/category_classification_method_01_TF_IDF_step05_linear_svm.yaml",
+    "sha256": "c8b62c57ed33b8f66aa4c7287dddb923a93ea6e967cf2da28b354289382ef32a",
+    "bytes": 816
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/category_taxonomy_v2_22_food_nutrition.json",
+    "source_repository_path": "experiments/category_classification/configs/category_taxonomy_v2_22_food_nutrition.json",
+    "sha256": "b46e4b32113d0c9ec3fabba942301d26dc090640f5290e5f76bd9d7900623717",
+    "bytes": 768
+  },
+  {
+    "archive_path": "payload/reproduction/configurations/step01_saved_evidence_audit.yaml",
+    "source_repository_path": "experiments/category_classification/configs/step01_saved_evidence_audit.yaml",
+    "sha256": "8b37b11f61c5f3b314abfe2db9e3cf247025a5b821f0e8e943130b9e21a4ac5f",
+    "bytes": 667
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/README.md",
+    "source_repository_path": "docs/ml/README.md",
+    "sha256": "e2ae6016212ea47de16c849ac4321f4403354b264b9af93d4ceb70e4cc98cc2f",
+    "bytes": 1036
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification.md",
+    "source_repository_path": "docs/ml/category_classification.md",
+    "sha256": "d26b9dd44b703c6ab4601b1a1f90e0091609b65de6732b794d45eb478017ab73",
+    "bytes": 10329
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification_method_01_TF_IDF.md",
+    "source_repository_path": "docs/ml/category_classification_method_01_TF_IDF.md",
+    "sha256": "d2a9fcaf4f5f6ea5f2aa1afb5e3d278e26f760cdc724ed2d6e65cbb6a5067f85",
+    "bytes": 12459
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification_method_01_step02_results.md",
+    "source_repository_path": "docs/ml/category_classification_method_01_step02_results.md",
+    "sha256": "493073c055bafb6de12a5fcfe504ca16106b1801c46389287119a8885c4acf40",
+    "bytes": 3207
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification_method_01_step03_results.md",
+    "source_repository_path": "docs/ml/category_classification_method_01_step03_results.md",
+    "sha256": "c21dc19079872eb59b5962dd56e71805bf0c6f1ea2f7e41b29908ccb309f896a",
+    "bytes": 4763
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification_method_01_taxonomy_and_followups.md",
+    "source_repository_path": "docs/ml/category_classification_method_01_taxonomy_and_followups.md",
+    "sha256": "45124952641ec0ad83b2e9a4888c82b791c17821aa4b483e29ea22e14f30cdab",
+    "bytes": 20606
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/category_classification_working_agreement.md",
+    "source_repository_path": "docs/ml/category_classification_working_agreement.md",
+    "sha256": "f6eb776fc23b2cc9bd259a68e5640daa24a7cc9763fa68bc46ba81e656949918",
+    "bytes": 4930
+  },
+  {
+    "archive_path": "payload/reproduction/documentation/reviews/2026-11-12_prepared_dataset_review/README.md",
+    "source_repository_path": "docs/ml/reviews/2026-11-12_prepared_dataset_review/README.md",
+    "sha256": "bfdae2470b50b5af0cd4679b71eb7429b7254c4531d7e555ad6557e7967b9046",
+    "bytes": 11116
+  },
+  {
+    "archive_path": "payload/reproduction/dependencies/requirements.txt",
+    "source_repository_path": "backend/requirements.txt",
+    "sha256": "c22343bc6e81d7bc0a2f9a524dc6c259d13f88f12617c9fee21e8713f8e7fa5c",
+    "bytes": 701
+  },
+  {
+    "archive_path": "payload/reproduction/dependencies/requirements-dev.txt",
+    "source_repository_path": "backend/requirements-dev.txt",
+    "sha256": "badd7a79bd51270038eeb2f4026a212fd46bc130bcb8975fc345243504e7a44b",
+    "bytes": 107
+  },
+  {
+    "archive_path": "payload/reproduction/dependencies/requirements-category-classification.txt",
+    "source_repository_path": "backend/requirements-category-classification.txt",
+    "sha256": "4e164f922105826caf70d1389fe3e1508e1dfd149cf94cfc3d25f6e3d284cd5f",
+    "bytes": 216
+  },
+  {
+    "archive_path": "payload/reproduction/dependencies/pyproject.toml",
+    "source_repository_path": "backend/pyproject.toml",
+    "sha256": "7316837719d4b6c4836ee02f9618137b4e94d5420077488039db252928ebf38d",
+    "bytes": 202
+  }
+]

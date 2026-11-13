@@ -1,0 +1,42 @@
+# Step 4: 8 explicit candidates; original taxonomy, balanced combined features.
+# Candidate 0 repeats the Step 3 winner; candidates 1–7 each change one setting.
+method_id: category_classification_method_01_TF_IDF
+seed: 42
+output_root: experiments/category_classification/outputs
+dataset_dir: experiments/category_classification/datasets/freeze_v1_caption_v1
+cleaning:
+  version: nfc_whitespace_urls_mentions_v1
+  lowercase: true
+  include_emoji: true
+feature_mode: word_plus_character
+fixed:
+  word_ngram_range:
+  - 1
+  - 2
+  char_ngram_range:
+  - 3
+  - 5
+  min_df: 2
+  max_df: 1.0
+  max_features: 50000
+  sublinear_tf: true
+  C: 0.5
+  class_weight: balanced
+  max_iter: 500
+search: {}
+max_candidates: 8
+workers: 1
+threads: 1
+batch_size: 128
+error_examples: 30
+candidate_list:
+- {}
+- C: 0.25
+- C: 1.0
+- C: 2.0
+- min_df: 1
+- min_df: 5
+- word_ngram_range:
+  - 1
+  - 1
+- sublinear_tf: false

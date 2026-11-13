@@ -1,0 +1,6 @@
+# Optional Method 03 offline experiment only; no runtime API dependency changes.
+-r requirements-category-classification.txt
+transformers>=4.41,<5
+torch>=2.2,<3
+safetensors>=0.4,<1
+psutil>=5.9,<8

@@ -1,0 +1,33 @@
+# Step 3: only feature mode changes; retains balanced weighting and C=0.5.
+method_id: category_classification_method_01_TF_IDF
+seed: 42
+output_root: experiments/category_classification/outputs
+dataset_dir: experiments/category_classification/datasets/freeze_v1_caption_v1
+cleaning:
+  version: nfc_whitespace_urls_mentions_v1
+  lowercase: true
+  include_emoji: true
+feature_mode: word
+fixed:
+  word_ngram_range:
+  - 1
+  - 2
+  char_ngram_range:
+  - 3
+  - 5
+  min_df: 2
+  max_df: 1.0
+  max_features: 50000
+  sublinear_tf: true
+  C: 0.5
+  class_weight: balanced
+  max_iter: 500
+search:
+  feature_mode:
+  - word
+  - word_plus_character
+max_candidates: 2
+workers: 1
+threads: 1
+batch_size: 128
+error_examples: 30

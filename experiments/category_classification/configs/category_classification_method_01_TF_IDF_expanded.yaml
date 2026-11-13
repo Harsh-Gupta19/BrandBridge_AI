@@ -1,0 +1,24 @@
+# Optional larger example. Never runs automatically. Inspect its budget first.
+method_id: category_classification_method_01_TF_IDF
+seed: 42
+output_root: experiments/category_classification/outputs
+dataset_dir: experiments/category_classification/datasets/freeze_v1_caption_v1
+feature_mode: word
+fixed:
+  word_ngram_range: [1, 2]
+  char_ngram_range: [3, 5]
+  min_df: 2
+  max_df: 1.0
+  max_features: 50000
+  sublinear_tf: true
+  C: 1.0
+  class_weight: balanced
+  max_iter: 800
+search:
+  feature_mode: [word, character, word_plus_character]
+  word_ngram_range: [[1, 1], [1, 2]]
+  C: [0.5, 2.0]
+  class_weight: [null, balanced]
+max_candidates: 24
+workers: 1
+threads: 1

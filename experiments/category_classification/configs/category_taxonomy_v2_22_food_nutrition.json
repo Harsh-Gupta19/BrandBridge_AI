@@ -1,0 +1,31 @@
+{
+  "original_taxonomy_id": "category_taxonomy_v1_23",
+  "candidate_taxonomy_id": "category_taxonomy_v2_22_food_nutrition",
+  "opt_in": true,
+  "adopted_as_default": false,
+  "mapping": {
+    "art": "art",
+    "auto": "auto",
+    "beauty": "beauty",
+    "comedy": "comedy",
+    "dance": "dance",
+    "education": "education",
+    "fashion": "fashion",
+    "film": "film",
+    "finance": "finance",
+    "fitness": "fitness",
+    "food": "food_nutrition",
+    "gaming": "gaming",
+    "kids": "kids",
+    "lifestyle": "lifestyle",
+    "music": "music",
+    "nutrition": "food_nutrition",
+    "parenting": "parenting",
+    "pets": "pets",
+    "sports": "sports",
+    "sustainability": "sustainability",
+    "tech": "tech",
+    "travel": "travel",
+    "yoga": "yoga"
+  }
+}

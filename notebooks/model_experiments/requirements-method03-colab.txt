@@ -1,0 +1,17 @@
+# Keep Colab's installed CUDA-enabled PyTorch; do not replace it with a Mac/CPU wheel.
+transformers==4.57.6
+huggingface-hub>=0.34,<1
+tokenizers>=0.22,<0.24
+safetensors>=0.4,<1
+numpy>=1.26,<3
+pandas>=2.2,<3
+scipy>=1.13,<2
+scikit-learn>=1.5,<2
+pyarrow>=17,<27
+matplotlib>=3.9,<4
+joblib>=1.4,<2
+threadpoolctl>=3.5,<4
+pydantic>=2.7,<3
+PyYAML>=6,<7
+psutil>=5.9,<8
+pytest>=8,<10

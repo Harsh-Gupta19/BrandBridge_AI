@@ -1,0 +1,317 @@
+{
+  "dataset_hash": "fcdc35ed4935cf7d85b981d19d0352af9c29b84547974ed5589b58d8d2fabb05",
+  "split_hash": "c84c037f29d634e037c9a69f131137a0032cb3ef3ef821c245da84e10abf93f4",
+  "input_pool_posts": 139416,
+  "eligible_posts": 33694,
+  "labelled_before_exclusions": 35102,
+  "exclusions": {
+    "missing_or_blank_label": 104314,
+    "exact_duplicate": 1406,
+    "conflicting_labels": 2
+  },
+  "per_category": [
+    {
+      "Category": "art",
+      "Train posts": 81,
+      "Train creators": 7,
+      "Train groups": 7,
+      "Development posts": 2,
+      "Development creators": 2,
+      "Development groups": 2
+    },
+    {
+      "Category": "auto",
+      "Train posts": 159,
+      "Train creators": 21,
+      "Train groups": 14,
+      "Development posts": 3,
+      "Development creators": 1,
+      "Development groups": 1
+    },
+    {
+      "Category": "beauty",
+      "Train posts": 2510,
+      "Train creators": 125,
+      "Train groups": 89,
+      "Development posts": 852,
+      "Development creators": 39,
+      "Development groups": 39
+    },
+    {
+      "Category": "comedy",
+      "Train posts": 1522,
+      "Train creators": 93,
+      "Train groups": 60,
+      "Development posts": 450,
+      "Development creators": 24,
+      "Development groups": 24
+    },
+    {
+      "Category": "dance",
+      "Train posts": 508,
+      "Train creators": 27,
+      "Train groups": 15,
+      "Development posts": 54,
+      "Development creators": 3,
+      "Development groups": 3
+    },
+    {
+      "Category": "education",
+      "Train posts": 382,
+      "Train creators": 53,
+      "Train groups": 34,
+      "Development posts": 135,
+      "Development creators": 12,
+      "Development groups": 12
+    },
+    {
+      "Category": "fashion",
+      "Train posts": 3183,
+      "Train creators": 138,
+      "Train groups": 99,
+      "Development posts": 448,
+      "Development creators": 19,
+      "Development groups": 19
+    },
+    {
+      "Category": "film",
+      "Train posts": 447,
+      "Train creators": 33,
+      "Train groups": 28,
+      "Development posts": 253,
+      "Development creators": 16,
+      "Development groups": 16
+    },
+    {
+      "Category": "finance",
+      "Train posts": 36,
+      "Train creators": 4,
+      "Train groups": 4,
+      "Development posts": 10,
+      "Development creators": 2,
+      "Development groups": 2
+    },
+    {
+      "Category": "fitness",
+      "Train posts": 1847,
+      "Train creators": 104,
+      "Train groups": 86,
+      "Development posts": 442,
+      "Development creators": 26,
+      "Development groups": 26
+    },
+    {
+      "Category": "food",
+      "Train posts": 2888,
+      "Train creators": 130,
+      "Train groups": 99,
+      "Development posts": 893,
+      "Development creators": 47,
+      "Development groups": 47
+    },
+    {
+      "Category": "gaming",
+      "Train posts": 46,
+      "Train creators": 7,
+      "Train groups": 5,
+      "Development posts": 10,
+      "Development creators": 2,
+      "Development groups": 2
+    },
+    {
+      "Category": "kids",
+      "Train posts": 1171,
+      "Train creators": 67,
+      "Train groups": 40,
+      "Development posts": 255,
+      "Development creators": 16,
+      "Development groups": 16
+    },
+    {
+      "Category": "lifestyle",
+      "Train posts": 3030,
+      "Train creators": 220,
+      "Train groups": 161,
+      "Development posts": 880,
+      "Development creators": 68,
+      "Development groups": 68
+    },
+    {
+      "Category": "music",
+      "Train posts": 2154,
+      "Train creators": 111,
+      "Train groups": 52,
+      "Development posts": 388,
+      "Development creators": 22,
+      "Development groups": 22
+    },
+    {
+      "Category": "nutrition",
+      "Train posts": 404,
+      "Train creators": 27,
+      "Train groups": 25,
+      "Development posts": 141,
+      "Development creators": 13,
+      "Development groups": 13
+    },
+    {
+      "Category": "parenting",
+      "Train posts": 250,
+      "Train creators": 13,
+      "Train groups": 13,
+      "Development posts": 57,
+      "Development creators": 4,
+      "Development groups": 4
+    },
+    {
+      "Category": "pets",
+      "Train posts": 9,
+      "Train creators": 2,
+      "Train groups": 2,
+      "Development posts": 2,
+      "Development creators": 1,
+      "Development groups": 1
+    },
+    {
+      "Category": "sports",
+      "Train posts": 58,
+      "Train creators": 4,
+      "Train groups": 4,
+      "Development posts": 1,
+      "Development creators": 1,
+      "Development groups": 1
+    },
+    {
+      "Category": "sustainability",
+      "Train posts": 6,
+      "Train creators": 1,
+      "Train groups": 1,
+      "Development posts": 22,
+      "Development creators": 1,
+      "Development groups": 1
+    },
+    {
+      "Category": "tech",
+      "Train posts": 2978,
+      "Train creators": 116,
+      "Train groups": 79,
+      "Development posts": 746,
+      "Development creators": 28,
+      "Development groups": 28
+    },
+    {
+      "Category": "travel",
+      "Train posts": 2070,
+      "Train creators": 106,
+      "Train groups": 79,
+      "Development posts": 684,
+      "Development creators": 30,
+      "Development groups": 30
+    },
+    {
+      "Category": "yoga",
+      "Train posts": 969,
+      "Train creators": 59,
+      "Train groups": 50,
+      "Development posts": 258,
+      "Development creators": 20,
+      "Development groups": 20
+    }
+  ],
+  "eligible_provenance_by_split": [
+    {
+      "split": "Train",
+      "PUBLIC_OBSERVABLE": 2244,
+      "SYNTHETIC": 24464
+    },
+    {
+      "split": "Development",
+      "PUBLIC_OBSERVABLE": 469,
+      "SYNTHETIC": 6517
+    }
+  ],
+  "overlaps": {
+    "post_id": 0,
+    "creator_id": 0,
+    "identity_group": 0,
+    "group_id": 0,
+    "processed_caption": 0,
+    "caption_hash": 0
+  },
+  "template_overlap": {
+    "definition": "distinct template hashes present in both final eligible splits",
+    "spanning_groups": 1576,
+    "distinct_eligible_template_groups": 18402,
+    "affected": [
+      {
+        "split": "Train",
+        "posts": 10715,
+        "creators": 864,
+        "groups": 564
+      },
+      {
+        "split": "Development",
+        "posts": 3408,
+        "creators": 213,
+        "groups": 213
+      }
+    ],
+    "development_affected_percentage": 48.7832808474091
+  },
+  "group_size_distribution": [
+    {
+      "split": "Development",
+      "eligible_creators_per_group": 1,
+      "number_of_groups": 234
+    },
+    {
+      "split": "Train",
+      "eligible_creators_per_group": 1,
+      "number_of_groups": 634
+    },
+    {
+      "split": "Train",
+      "eligible_creators_per_group": 3,
+      "number_of_groups": 1
+    },
+    {
+      "split": "Train",
+      "eligible_creators_per_group": 300,
+      "number_of_groups": 1
+    }
+  ],
+  "identity_ids_linking_multiple_creators": 0,
+  "cross_creator_same_label_exact_duplicate_groups": 408,
+  "pool_source_query": {
+    "pool_posts": 139416,
+    "category_labelled": 35102,
+    "category_and_topic": 35102,
+    "category_only": 0,
+    "mode": "aggregate pool-only query as trainer; BEGIN READ ONLY; ROLLBACK",
+    "transport": "docker exec freeze psql; frozen database brandbridge",
+    "category_predicate": "NULLIF(trim(p.metrics_json->>'content_category'),'') IS NOT NULL",
+    "topic_predicate": "NULLIF(trim(p.metrics_json->>'content_topic'),'') IS NOT NULL"
+  },
+  "historical_count_reconciliation": "Category-only hypothesis disproven for current source. Historical 34807 count has no retained per-post membership/source fingerprint, so precise cause is unresolved.",
+  "checks": {
+    "all_saved_hashes_verified": true,
+    "split_manifest_matches_dataset": true,
+    "caption_hashes_recomputed": true,
+    "template_hashes_recomputed": true,
+    "no_split_regeneration": true,
+    "no_training": true,
+    "no_test_evaluation": true,
+    "original_artifacts_unchanged": true
+  },
+  "original_artifact_sha256_before_and_after": {
+    "split_manifest.parquet": "c84c037f29d634e037c9a69f131137a0032cb3ef3ef821c245da84e10abf93f4",
+    "split_manifest.csv": "89925d2ab839bdf719e88d905644952072a8f0d65f6bddd896bc4f2dc125bcbf",
+    "data_audit.json": "9e7b521e24658a6669a269f9f06e155f925a7cfb61754319088d98a5359eb38f",
+    "preparation_config.json": "4ef687061cb0763f9a86291c5b49083f2a480aa77fa6aea2ba78e5e4ce793f5c",
+    "dataset_summary.md": "3638346b6425ebec4da8c612a77face59fe00fcd39d6c021bdb3efdcc2f4b45f",
+    "dataset.parquet": "fcdc35ed4935cf7d85b981d19d0352af9c29b84547974ed5589b58d8d2fabb05",
+    "dataset_manifest.json": "e202342ec924a4632c78f0e037d95232b32eee65d0e447a8a87e8202aabe5ff3",
+    "preparation_status.json": "c53e9111a25e1bc7a3e3d99467432279ee5267848114b84deb069d59b0f8429d",
+    "excluded_records.parquet": "107c6851dd1bc38f5605b36c3b1a6305b81820fb53c1dc6d89b8a2db625cba4b"
+  }
+}

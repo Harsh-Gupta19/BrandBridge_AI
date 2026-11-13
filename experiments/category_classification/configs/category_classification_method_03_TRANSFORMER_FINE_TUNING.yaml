@@ -1,0 +1,36 @@
+method_id: category_classification_method_03_TRANSFORMER_FINE_TUNING
+model_id: FacebookAI/xlm-roberta-base
+revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089
+dataset_dir: experiments/category_classification/datasets/freeze_v1_caption_v1
+expected_dataset_hash: fcdc35ed4935cf7d85b981d19d0352af9c29b84547974ed5589b58d8d2fabb05
+expected_split_hash: c84c037f29d634e037c9a69f131137a0032cb3ef3ef821c245da84e10abf93f4
+output_root: experiments/category_classification/outputs
+model_cache_dir: experiments/category_classification/outputs/method03_models
+device: auto
+dtype: float32
+max_length: 512
+microbatch_size: 1
+effective_batch_size: 16
+evaluation_batch_size: 1
+gradient_checkpointing: true
+torch_threads: 2
+seed: 42
+# MPS embedding backward is non-deterministic in installed Torch 2.15.0.
+# Explicit warnings are retained; seeds are fixed but bitwise reproducibility is not claimed.
+deterministic_warn_only: true
+learning_rate: 0.00002
+max_epochs: 3
+weight_decay: 0.01
+warmup_ratio: 0.1
+max_grad_norm: 1.0
+class_weight: balanced
+patience: 2
+checkpoint_every_steps: 100
+keep_latest_checkpoints: 1
+primary_metric: macro_f1
+tie_breaker: earlier_checkpoint_then_candidate
+search_learning_rates: [0.00001, 0.00002]
+search_class_weights: [balanced, null]
+max_candidates: 4
+benchmark_steps: 1
+benchmark_examples: 2

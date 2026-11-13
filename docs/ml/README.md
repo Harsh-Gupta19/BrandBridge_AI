@@ -1,5 +1,30 @@
 # Machine Learning Roadmap
 
+## Caption category classification
+
+The separate caption-classification work is documented in the
+[working agreement](category_classification_working_agreement.md),
+[methodology](category_classification.md) and
+[experiment guide](../../experiments/category_classification/README.md).
+These define the planned A1–A4 comparison; they do not implement training.
+
+The first offline implementation is documented in
+[category_classification_method_01_TF_IDF](category_classification_method_01_TF_IDF.md),
+including preparation, fixed splits, baseline/tuning and local reports.
+
+Method 02's offline frozen E5 workflow is documented in
+[its implementation guide](category_classification_method_02_FROZEN_EMBEDDINGS.md).
+Its [measured Development results](category_classification_method_02_results.md)
+include comparisons with both archived Method 01 finalists.
+
+Method 03's [implementation guide](category_classification_method_03_TRANSFORMER_FINE_TUNING.md)
+and [hardware feasibility handoff](category_classification_method_03_feasibility.md)
+cover full XLM-R fine-tuning. The real MPS optimiser benchmark ran out of memory;
+no full baseline, tuning or Test evaluation was launched.
+
+## Recommendation roadmap
+
+
 The future recommendation system will compare:
 
 - Logistic Regression

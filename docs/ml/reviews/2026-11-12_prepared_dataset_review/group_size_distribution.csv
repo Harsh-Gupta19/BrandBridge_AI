@@ -1,0 +1,5 @@
+split,eligible_creators_per_group,number_of_groups
+Development,1,234
+Train,1,634
+Train,3,1
+Train,300,1

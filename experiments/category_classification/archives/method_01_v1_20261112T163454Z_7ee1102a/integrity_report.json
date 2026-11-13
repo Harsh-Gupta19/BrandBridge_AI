@@ -1,0 +1,43 @@
+{
+  "copy_checks": "all source-copy SHA256 values matched immediately after copying",
+  "original_files_unchanged": 242,
+  "no_originals_moved_or_deleted": true,
+  "reload_integrity": {
+    "status": "passed",
+    "scope": "archive copy checks and deterministic 16-post reload integrity, not a model evaluation or statistical-validity audit",
+    "archived_custom_code_used": true,
+    "custom_module": "payload/reproduction/source/backend/app/ml/training/category_classification/text.py",
+    "models": {
+      "logistic_regression": {
+        "sample_count": 16,
+        "sample_post_id_fingerprint": "276da389b3757a0b24a83176374e8946d3182a07ce254a136bae627d95898079",
+        "predictions_match": true,
+        "native_scores_match": true,
+        "class_order_verified": true,
+        "score_type": "probabilities"
+      },
+      "linear_svm": {
+        "sample_count": 16,
+        "sample_post_id_fingerprint": "276da389b3757a0b24a83176374e8946d3182a07ce254a136bae627d95898079",
+        "predictions_match": true,
+        "native_scores_match": true,
+        "class_order_verified": true,
+        "score_type": "decision_scores"
+      }
+    },
+    "learned_vocabularies_and_IDF_identical": true,
+    "database_access": false,
+    "training": false,
+    "test_evaluation": false,
+    "archive_files_checksum_verified": null
+  },
+  "missing_artifact_count": 0,
+  "not_a_statistical_evaluation": true,
+  "final_checksum_verification": {
+    "algorithm": "SHA-256",
+    "files_excluding_checksum_inventory": 284,
+    "all_files_verified": true,
+    "inventory": "CHECKSUMS.sha256",
+    "scope": "verified by a fresh final verify_archive.py invocation after all archive files were written"
+  }
+}

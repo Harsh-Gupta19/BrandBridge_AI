@@ -1,0 +1,3 @@
+# Local fallback outputs only; prefer a persistent root outside the repository.
+/outputs/
+/datasets/

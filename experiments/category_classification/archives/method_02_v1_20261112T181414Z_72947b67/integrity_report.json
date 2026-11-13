@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "archive_files_verified": 332,
+  "dataset_raw_hash_verified": true,
+  "split_raw_hash_verified": true,
+  "eligible_posts": 33694,
+  "cache_key": "cbb47bfa6c9ced281a4261123158470d0c6a0c5c83b0f81337cfd783a490ef56",
+  "cache_chunks": 132,
+  "cache_finite_float32_unit_vectors_verified": true,
+  "models": {
+    "baseline": {
+      "saved_development_outputs_match": true,
+      "posts_checked": 6986,
+      "artifact_files_verified": 28
+    },
+    "tune": {
+      "saved_development_outputs_match": true,
+      "posts_checked": 6986,
+      "artifact_files_verified": 53
+    }
+  },
+  "training": false,
+  "test_access": false,
+  "database_access": false,
+  "scope": "Byte/copy/cache alignment and saved-output reload integrity; no new performance evaluation or statistical-validity claim"
+}

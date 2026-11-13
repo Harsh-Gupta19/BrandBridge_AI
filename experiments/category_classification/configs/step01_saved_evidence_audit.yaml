@@ -1,0 +1,8 @@
+dataset_dir: experiments/category_classification/datasets/freeze_v1_caption_v1
+baseline_run: experiments/category_classification/outputs/2026-11-12_133758_category_classification_method_01_TF_IDF_89ebdbfe
+tuned_run: experiments/category_classification/outputs/2026-11-12_134140_category_classification_method_01_TF_IDF_128806e2
+# Explicitly opt in to sensitivity rescoring; never consumed by the training runner.
+mapping_file: experiments/category_classification/configs/category_taxonomy_v2_22_food_nutrition.json
+prior_review: docs/ml/reviews/2026-11-12_prepared_dataset_review/review.json
+output_root: experiments/category_classification/outputs/analyses
+seed: 42

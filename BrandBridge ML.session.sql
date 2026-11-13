@@ -1,0 +1,1 @@
+SELECT * FROM splits.train_campaigns LIMIT 20;

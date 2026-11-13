@@ -1,0 +1,7 @@
+# Offline method 01 only; does not install transformer/PyTorch dependencies.
+-r requirements.txt
+pyarrow>=17.0.0,<27.0.0
+matplotlib>=3.9.0,<4.0.0
+PyYAML>=6.0.0,<7.0.0
+joblib>=1.4.0,<2.0.0
+threadpoolctl>=3.5.0,<4.0.0
