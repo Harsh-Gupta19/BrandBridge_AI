@@ -1,0 +1,3 @@
+# Optional Method 04 offline experiment; existing application dependencies unchanged.
+-r requirements-transformer-classification.txt
+filelock>=3.10,<5

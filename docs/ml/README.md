@@ -22,6 +22,10 @@ and [hardware feasibility handoff](category_classification_method_03_feasibility
 cover full XLM-R fine-tuning. The real MPS optimiser benchmark ran out of memory;
 no full baseline, tuning or Test evaluation was launched.
 
+Method 04 now has a separate [triplet-adapted E5 implementation and feasibility handoff](category_classification_method_04_FINE_TUNED_EMBEDDINGS.md).
+Immutable inputs and Train-only sampling are audited; full training/extraction/classifier
+fitting remain gated. Use the Colab notebook for the disposable CUDA smoke.
+
 ## Recommendation roadmap
 
 

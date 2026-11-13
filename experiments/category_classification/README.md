@@ -31,7 +31,9 @@ method ID `category_classification_method_01_TF_IDF`. See its
 for executable commands, configuration and actual output filenames.
 Method 02 now has a separate [frozen E5 implementation guide](../../docs/ml/category_classification_method_02_FROZEN_EMBEDDINGS.md).
 Method 03 is implemented through feasibility verification; full training is pending.
-Method 04 remains planned.
+Method 04 is implemented through local sampling and fixtures; see its
+[triplet-adapted E5 guide](../../docs/ml/category_classification_method_04_FINE_TUNED_EMBEDDINGS.md).
+Its GPU smoke is a Colab handoff; no full training, extraction or classifier fitting has run.
 
 Read the [working agreement](../../docs/ml/category_classification_working_agreement.md)
 for standing engineering/data rules and the

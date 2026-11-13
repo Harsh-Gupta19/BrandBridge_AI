@@ -1,5 +1,15 @@
 # Category classifier comparison register
 
+## Method 04 — implemented; full experiment not executed
+
+`category_classification_method_04_FINE_TUNED_EMBEDDINGS` adapts E5 with supervised
+Train-only triplets, then freezes it for LR. The initial sampling audit gives
+26,702 valid triplets and six skipped Sustainability anchors. All original classifier
+records are preserved. CUDA is unavailable locally; a disposable GPU smoke is handed
+off to Colab. No adapted classifier result or comparison score exists yet. See the
+[implementation, audit and commands](../../docs/ml/category_classification_method_04_FINE_TUNED_EMBEDDINGS.md).
+Earlier entries below describe their original local execution stages.
+
 ## Method 03 — implemented, not trained
 
 `category_classification_method_03_TRANSFORMER_FINE_TUNING` uses pinned XLM-R base.
