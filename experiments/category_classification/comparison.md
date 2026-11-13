@@ -1,5 +1,13 @@
 # Category classifier comparison register
 
+## Frozen comparison: original_23 and reduced_11
+
+Experiments are frozen. The [candidate register](../../docs/ml/category_classification_frozen_register.md) and [offline comparison guide](../../docs/ml/category_classification_comparison_guide.md)
+now reference the preserved Method 01 LR/SVM finalists, Method 02 selected run,
+Method 03 balanced baseline and Method 04 tuned classifier. Older execution-stage
+notes below are historical. No training, inference or Test evaluation is performed
+by the comparison builder.
+
 ## Method 04 — implemented; full experiment not executed
 
 `category_classification_method_04_FINE_TUNED_EMBEDDINGS` adapts E5 with supervised

@@ -1,0 +1,604 @@
+{
+  "schema_version": "1.0",
+  "register_version": "1.1.0",
+  "frozen": true,
+  "task": "caption-only single-label category classification",
+  "dataset": {
+    "directory": "experiments/category_classification/datasets/freeze_v1_caption_v1",
+    "raw_dataset_sha256": "fcdc35ed4935cf7d85b981d19d0352af9c29b84547974ed5589b58d8d2fabb05",
+    "raw_split_sha256": "c84c037f29d634e037c9a69f131137a0032cb3ef3ef821c245da84e10abf93f4",
+    "expected_train": 26708,
+    "expected_development": 6986,
+    "taxonomy_id": "category_taxonomy_v1_23"
+  },
+  "candidates": [
+    {
+      "candidate_id": "method01_logistic_regression",
+      "method_id": "category_classification_method_01_TF_IDF",
+      "explanation": "TF-IDF word/character features + LogisticRegression",
+      "role": "provisional_macro_f1_winner",
+      "run_id": "2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f",
+      "selection_evidence": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/archive_manifest.json",
+      "archive": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a",
+      "paths": {
+        "manifest": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/manifest.json",
+        "config": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/config.json",
+        "metrics": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/metrics.json",
+        "per_category": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/per_category_metrics.csv",
+        "predictions": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/predictions.parquet",
+        "model": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/pipeline.joblib",
+        "report": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/logistic_regression/original_run/report.html",
+        "preservation_manifest": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/archive_manifest.json",
+        "preservation_checksums": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/CHECKSUMS.sha256"
+      },
+      "trained_class_order": [
+        "art",
+        "auto",
+        "beauty",
+        "comedy",
+        "dance",
+        "education",
+        "fashion",
+        "film",
+        "finance",
+        "fitness",
+        "food",
+        "gaming",
+        "kids",
+        "lifestyle",
+        "music",
+        "nutrition",
+        "parenting",
+        "pets",
+        "sports",
+        "sustainability",
+        "tech",
+        "travel",
+        "yoga"
+      ],
+      "class_order_evidence": "Archive records classes verified at preservation; not alphabetically inferred",
+      "hyperparameters": {
+        "C": 0.5,
+        "char_ngram_range": [
+          3,
+          5
+        ],
+        "class_weight": "balanced",
+        "feature_mode": "word_plus_character",
+        "max_df": 1.0,
+        "max_features": 50000,
+        "max_iter": 500,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "word_ngram_range": [
+          1,
+          1
+        ]
+      },
+      "authoritative_designation": true,
+      "missing_reasons": {},
+      "preprocessing_reference": "docs/ml/category_classification_working_agreement.md",
+      "task": "caption-only single-label category classification",
+      "original_taxonomy": "category_taxonomy_v1_23",
+      "expected_artifact_sha256": {
+        "manifest": {
+          "sha256": "6955af3af5406defa320b2a530d6553a055ce1ab20c374b57a237be79cf57b86",
+          "evidence": "streamed at initial register freeze"
+        },
+        "config": {
+          "sha256": "510a079f5ea62cfed3a1f74b94d91e1fa0596144458ca1e700d336e07134b4b3",
+          "evidence": "streamed at initial register freeze"
+        },
+        "metrics": {
+          "sha256": "9c472720bfccc1a55a6a64357982d68497386c305b501a559faccc6ba094ca47",
+          "evidence": "streamed at initial register freeze"
+        },
+        "per_category": {
+          "sha256": "21a9f9987eec46a5a3f8d5a5745f717c3f758c0aafd7a32c246dc9aab7958c62",
+          "evidence": "streamed at initial register freeze"
+        },
+        "predictions": {
+          "sha256": "380182515532cdf583dc88ba24b8d79485deb978bc22a0cdb361af455178ee97",
+          "evidence": "streamed at initial register freeze"
+        },
+        "model": {
+          "sha256": "bcda2b2ced4c33ed209ee6e59997e6ebb78fa308c81af36e56b24edd078a34a0",
+          "evidence": "inherited archive checksum; not recalculated"
+        },
+        "report": {
+          "sha256": "502df6c8ebf562591e2b4ad5306c3eb84c5a10e874ee95f96f5234136c56d9ff",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_manifest": {
+          "sha256": "5719925928609a1a9a75392dfdd712d8aacec9953e588bd1f6f1132d4d183cdf",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_checksums": {
+          "sha256": "4c400a2a3b0fab73164a7ee5e29e56d34a6a42565fa76966be457883f9c11fac",
+          "evidence": "streamed at initial register freeze"
+        }
+      },
+      "components": {
+        "fitted_on_train": [
+          "TF-IDF vocabulary/IDF",
+          "classifier"
+        ],
+        "frozen_pretrained_encoder": null
+      },
+      "registered_utc": "2026-11-13T18:53:16.018404+00:00"
+    },
+    {
+      "candidate_id": "method01_linear_svm",
+      "method_id": "category_classification_method_01_TF_IDF",
+      "explanation": "TF-IDF word/character features + LinearSVC",
+      "role": "retained_strong_alternative_public_observable_and_nutrition",
+      "run_id": "2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6",
+      "selection_evidence": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/archive_manifest.json",
+      "archive": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a",
+      "paths": {
+        "manifest": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/manifest.json",
+        "config": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/config.json",
+        "metrics": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/metrics.json",
+        "per_category": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/per_category_metrics.csv",
+        "predictions": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/predictions.parquet",
+        "model": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/pipeline.joblib",
+        "report": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/payload/models/linear_svm/original_run/report.html",
+        "preservation_manifest": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/archive_manifest.json",
+        "preservation_checksums": "experiments/category_classification/archives/method_01_v1_20261112T163454Z_7ee1102a/CHECKSUMS.sha256"
+      },
+      "trained_class_order": [
+        "art",
+        "auto",
+        "beauty",
+        "comedy",
+        "dance",
+        "education",
+        "fashion",
+        "film",
+        "finance",
+        "fitness",
+        "food",
+        "gaming",
+        "kids",
+        "lifestyle",
+        "music",
+        "nutrition",
+        "parenting",
+        "pets",
+        "sports",
+        "sustainability",
+        "tech",
+        "travel",
+        "yoga"
+      ],
+      "class_order_evidence": "Archive records classes verified at preservation; not alphabetically inferred",
+      "hyperparameters": {
+        "C": 0.1,
+        "char_ngram_range": [
+          3,
+          5
+        ],
+        "class_weight": "balanced",
+        "feature_mode": "word_plus_character",
+        "max_df": 1.0,
+        "max_features": 50000,
+        "max_iter": 5000,
+        "min_df": 2,
+        "sublinear_tf": true,
+        "word_ngram_range": [
+          1,
+          1
+        ]
+      },
+      "authoritative_designation": true,
+      "missing_reasons": {},
+      "preprocessing_reference": "docs/ml/category_classification_working_agreement.md",
+      "task": "caption-only single-label category classification",
+      "original_taxonomy": "category_taxonomy_v1_23",
+      "expected_artifact_sha256": {
+        "manifest": {
+          "sha256": "ea942c11bf053789392577b9be4126c8e9ffd779257bd9633bfdfe98bbc64e35",
+          "evidence": "streamed at initial register freeze"
+        },
+        "config": {
+          "sha256": "b3dbd961d6e3867fcc404d52ec65f447b09c930ccc9abc5e02c812d82e322c7f",
+          "evidence": "streamed at initial register freeze"
+        },
+        "metrics": {
+          "sha256": "348e1d21205c49987fd8e9bec06c6c303eafe475aff46736bda1383ca44d1d89",
+          "evidence": "streamed at initial register freeze"
+        },
+        "per_category": {
+          "sha256": "d299e0101f5f75ba91eafd2912728d5dcc29edb4a5acb8b38f95d298bf8ec63a",
+          "evidence": "streamed at initial register freeze"
+        },
+        "predictions": {
+          "sha256": "032db08aec75869da55b7e8c2eeb9a8ef0023261f5fb7e3505ca6a8bedd7b1bf",
+          "evidence": "streamed at initial register freeze"
+        },
+        "model": {
+          "sha256": "fc194aa0e123bbb031f91c063cce189f8498bc9753f87260e06491c87b8f037e",
+          "evidence": "inherited archive checksum; not recalculated"
+        },
+        "report": {
+          "sha256": "785a0aff357eb3acd55ada647e986bb7c7a1a8c0ee2ffd22c414feb972e95ed6",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_manifest": {
+          "sha256": "5719925928609a1a9a75392dfdd712d8aacec9953e588bd1f6f1132d4d183cdf",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_checksums": {
+          "sha256": "4c400a2a3b0fab73164a7ee5e29e56d34a6a42565fa76966be457883f9c11fac",
+          "evidence": "streamed at initial register freeze"
+        }
+      },
+      "components": {
+        "fitted_on_train": [
+          "TF-IDF vocabulary/IDF",
+          "classifier"
+        ],
+        "frozen_pretrained_encoder": null
+      },
+      "registered_utc": "2026-11-13T18:53:16.018404+00:00"
+    },
+    {
+      "candidate_id": "method02_selected",
+      "method_id": "category_classification_method_02_FROZEN_EMBEDDINGS",
+      "explanation": "Frozen multilingual E5 + Logistic Regression",
+      "role": "archived selected candidate",
+      "run_id": "2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63",
+      "selection_evidence": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/archive_manifest.json",
+      "archive": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67",
+      "paths": {
+        "manifest": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/manifest.json",
+        "config": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/config.json",
+        "metrics": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/metrics.json",
+        "per_category": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/per_category_metrics.csv",
+        "predictions": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/predictions.parquet",
+        "model": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/classifier.joblib",
+        "label_map": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/label_map.json",
+        "bundle": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/inference_bundle_manifest.json",
+        "report": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/report.html",
+        "preservation_manifest": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/archive_manifest.json",
+        "preservation_checksums": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/CHECKSUMS.sha256",
+        "encoder_weights": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/method02_models/models--intfloat--multilingual-e5-base/snapshots/d128750597153bb5987e10b1c3493a34e5a4502a/model.safetensors",
+        "tokenizer": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/method02_models/models--intfloat--multilingual-e5-base/snapshots/d128750597153bb5987e10b1c3493a34e5a4502a/tokenizer.json"
+      },
+      "trained_class_order": [
+        "art",
+        "auto",
+        "beauty",
+        "comedy",
+        "dance",
+        "education",
+        "fashion",
+        "film",
+        "finance",
+        "fitness",
+        "food",
+        "gaming",
+        "kids",
+        "lifestyle",
+        "music",
+        "nutrition",
+        "parenting",
+        "pets",
+        "sports",
+        "sustainability",
+        "tech",
+        "travel",
+        "yoga"
+      ],
+      "class_order_evidence": "experiments/category_classification/archives/method_02_v1_20261112T181414Z_72947b67/payload/repository/experiments/category_classification/outputs/2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63/label_map.json",
+      "hyperparameters": {
+        "C": 1.0,
+        "class_weight": "balanced"
+      },
+      "authoritative_designation": true,
+      "missing_reasons": {},
+      "preprocessing_reference": "docs/ml/category_classification_working_agreement.md",
+      "task": "caption-only single-label category classification",
+      "original_taxonomy": "category_taxonomy_v1_23",
+      "expected_artifact_sha256": {
+        "manifest": {
+          "sha256": "680d1521a3e448401f383eb688e7284aa84533448d791224c189e0dea65468b3",
+          "evidence": "streamed at initial register freeze"
+        },
+        "config": {
+          "sha256": "570e947cc4e7d9f1f3fad2970bdf4968e2ba7ab9032948ff91e4596396e4c83a",
+          "evidence": "streamed at initial register freeze"
+        },
+        "metrics": {
+          "sha256": "a0d8dc1a7f2dbcbd21f19e007276fc6602a9caccbc2e94e505fdc932014d72c0",
+          "evidence": "streamed at initial register freeze"
+        },
+        "per_category": {
+          "sha256": "97d3997167bec22c2eb7075504d40343aac6eea962d55b999b43c81fd79fda3a",
+          "evidence": "streamed at initial register freeze"
+        },
+        "predictions": {
+          "sha256": "8e94a7b75466fb724d36e6651fc18860e532ecbefa7545598171db3750a18534",
+          "evidence": "streamed at initial register freeze"
+        },
+        "model": {
+          "sha256": "11c118bddc1be4204358a14f6a15c7df6dc6985fd0bf4b8e965abde39f6c67be",
+          "evidence": "inherited archive checksum; not recalculated"
+        },
+        "label_map": {
+          "sha256": "62dada6892aade6c27282430d87110fb874aca79fa4fbccfd58c649d0710c766",
+          "evidence": "streamed at initial register freeze"
+        },
+        "bundle": {
+          "sha256": "660db6a2230b5e58e878a75bd2ed47853f7143ca2bca95bdbe5015a8a1a1b8a4",
+          "evidence": "streamed at initial register freeze"
+        },
+        "report": {
+          "sha256": "9fd6f3e07aaa99d7e2f20a46761dc042fa7594cbecd2e6a6a0d0fe217ac3e9da",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_manifest": {
+          "sha256": "b5210b562685b17b76bb4c46497bb3c0467e36891aefd2afd4072ff4bb731328",
+          "evidence": "streamed at initial register freeze"
+        },
+        "preservation_checksums": {
+          "sha256": "2b1e70cd456b388919c0eb9ba445b2c54950c0838788b518cacdd4bd033ef542",
+          "evidence": "streamed at initial register freeze"
+        },
+        "encoder_weights": {
+          "sha256": "a18a44fad1d0b46ded15928144138cff1135d5cc8233bdd90be5f18822de09a7",
+          "evidence": "inherited archive checksum; not recalculated"
+        },
+        "tokenizer": {
+          "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+          "evidence": "archived tokenizer checksum"
+        }
+      },
+      "components": {
+        "fitted_on_train": [
+          "Logistic Regression"
+        ],
+        "frozen_encoder": "intfloat/multilingual-e5-base",
+        "revision": "d128750597153bb5987e10b1c3493a34e5a4502a"
+      },
+      "registered_utc": "2026-11-13T18:53:16.018404+00:00"
+    },
+    {
+      "candidate_id": "method03_designated",
+      "method_id": "category_classification_method_03_TRANSFORMER_FINE_TUNING",
+      "explanation": "Full transformer classifier fine-tuning",
+      "role": "completed balanced baseline; preserved epoch 3 selected by original Development macro-F1",
+      "run_id": "2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53",
+      "selection_evidence": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/manifest.json",
+      "paths": {
+        "manifest": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/manifest.json",
+        "config": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/config.json",
+        "metrics": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/metrics.json",
+        "predictions": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/predictions.parquet",
+        "per_category": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/per_category_metrics.csv",
+        "bundle": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/inference_bundle_manifest.json",
+        "report": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/report.html",
+        "selected_checkpoint": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/selected_checkpoint.json",
+        "model": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/selected/epoch_003_6025a169/model.safetensors",
+        "model_config": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/selected/epoch_003_6025a169/config.json",
+        "tokenizer": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/selected/epoch_003_6025a169/tokenizer.json",
+        "training_history": "../../../Documents/00. ePGD AI and DS/06. AI in Practise/DATA_ON_CLOUD/fine_tuned_models/category_classification_fine_tuned_models/BrandBridge_Method03/outputs/2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53/training_history.csv"
+      },
+      "trained_class_order": [
+        "art",
+        "auto",
+        "beauty",
+        "comedy",
+        "dance",
+        "education",
+        "fashion",
+        "film",
+        "finance",
+        "fitness",
+        "food",
+        "gaming",
+        "kids",
+        "lifestyle",
+        "music",
+        "nutrition",
+        "parenting",
+        "pets",
+        "sports",
+        "sustainability",
+        "tech",
+        "travel",
+        "yoga"
+      ],
+      "class_order_evidence": "Selected model config.json id2label, checked against inference bundle and completed manifest",
+      "hyperparameters": {
+        "learning_rate": 2e-05,
+        "class_weight": "balanced",
+        "max_epochs": 3,
+        "seed": 42
+      },
+      "authoritative_designation": true,
+      "missing_reasons": {},
+      "preprocessing_reference": "docs/ml/category_classification_working_agreement.md",
+      "task": "caption-only single-label category classification",
+      "original_taxonomy": "category_taxonomy_v1_23",
+      "expected_artifact_sha256": {
+        "manifest": {
+          "sha256": "c3e4688b32fdc93084784697f978ce00b772f12df1906e1e81b7f7cffc198ef4",
+          "evidence": "streamed when registering user-supplied preservation folder"
+        },
+        "config": {
+          "sha256": "cdba9dabc91d88d164b92f561a340a57d91f343a71131c6e97cc2b9b4a7bfdda",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "metrics": {
+          "sha256": "daad029206552b2708e13a852651fea438f75dc8957fcdff7d6beaf47a79dd80",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "predictions": {
+          "sha256": "67b50572d7d0897102d8e72194c33aa001c5571c9e00c97b2ff001e5174eb2ed",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "per_category": {
+          "sha256": "9e99dae4455a319d525fe750b1fb5ed0e410d9ea2d80db0256fce72d7068c207",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "bundle": {
+          "sha256": "cf7ea5932c8baacf9431ad256ef174f479f7cc4c1a2d9be9b0a9944055bbbf8f",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "report": {
+          "sha256": "e51e76cb6ebafcac2fb41b9f29b9de1a09984e12c812ee2e2f5caf17ffb1afa4",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "selected_checkpoint": {
+          "sha256": "696a5b56e16bf8c920ab812afe9c35fda8f1d4f62f24baaf8e6a7099bab37b55",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "model": {
+          "sha256": "b54d2ee7e7c7032acdcf8becdc79b11ccd4ba6b9c7ce5d12ce1fe44220e21c41",
+          "evidence": "inherited saved inference-bundle hash; not recalculated"
+        },
+        "model_config": {
+          "sha256": "3fa88920da5aaf1b3824e57bccc131bca9354970f3351352c493e45f80a53355",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "tokenizer": {
+          "sha256": "883b037111086fd4dfebbbc9b7cee11e1517b5e0c0514879478661440f137085",
+          "evidence": "streamed when registering user-supplied preservation folder"
+        },
+        "training_history": {
+          "sha256": "90fb141be60159953a8fb401e17fad16e0340c9d7da6896ecc5124c5c78bbec9",
+          "evidence": "streamed and verified against supplied run manifest"
+        }
+      },
+      "registered_utc": "2026-11-13T18:53:16.018404+00:00",
+      "run_id_evidence": "Manifest run_id",
+      "components": {
+        "trainable": "full encoder and classification head",
+        "model": "FacebookAI/xlm-roberta-base",
+        "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"
+      }
+    },
+    {
+      "candidate_id": "method04_exported_selected",
+      "method_id": "category_classification_method_04_FINE_TUNED_EMBEDDINGS",
+      "explanation": "Triplet-adapted E5 + Logistic Regression; supplied selected tuned export",
+      "role": "user-designated completed tuned candidate; saved selected_settings C=10 balanced",
+      "run_id": "2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94",
+      "selection_evidence": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/manifest.json",
+      "paths": {
+        "manifest": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/manifest.json",
+        "config": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/config.json",
+        "metrics": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/metrics.json",
+        "predictions": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/predictions.parquet",
+        "per_category": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/per_category_metrics.csv",
+        "bundle": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/inference_bundle_manifest.json",
+        "report": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/report.html",
+        "model": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/classifier.joblib",
+        "label_map": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/label_map.json",
+        "search_history": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94/candidate_attempts.json"
+      },
+      "trained_class_order": [
+        "art",
+        "auto",
+        "beauty",
+        "comedy",
+        "dance",
+        "education",
+        "fashion",
+        "film",
+        "finance",
+        "fitness",
+        "food",
+        "gaming",
+        "kids",
+        "lifestyle",
+        "music",
+        "nutrition",
+        "parenting",
+        "pets",
+        "sports",
+        "sustainability",
+        "tech",
+        "travel",
+        "yoga"
+      ],
+      "class_order_evidence": "Saved label_map.json verified against inference-bundle checksum and exported probability order",
+      "hyperparameters": {
+        "C": 10.0,
+        "class_weight": "balanced"
+      },
+      "authoritative_designation": true,
+      "missing_reasons": {
+        "adapted_encoder": "Classifier bundle references the preserved Colab encoder checkpoint; local encoder-training manifest/weights not yet supplied. Does not block saved-prediction comparison."
+      },
+      "preprocessing_reference": "docs/ml/category_classification_working_agreement.md",
+      "task": "caption-only single-label category classification",
+      "original_taxonomy": "category_taxonomy_v1_23",
+      "expected_artifact_sha256": {
+        "manifest": {
+          "sha256": "e96cef755a1fc25cfc83974e825f6ebb816ebe293368e74898aa92a7f5b21cf6",
+          "evidence": "streamed when registering user-supplied preservation folder"
+        },
+        "config": {
+          "sha256": "d1f1dd0f8b744df0cfe60ec6565075c507711c90cb5f4f4422fa767ec15f86a4",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "metrics": {
+          "sha256": "b63457f2a9f9035ce08748744a2ff1acbd61492a03f9ea2957e4890af31728f7",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "predictions": {
+          "sha256": "220552388173f85306f2e8c7b863356b8fbe3fd89667dff20330f940c21994f6",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "per_category": {
+          "sha256": "40d25168b55f1fa983d38874ee2db6370e797a1e8e43676886ea5e27c815d08a",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "bundle": {
+          "sha256": "3c58e0d5d184a40dfdd62feca2d16b71c0040ccd0a5ff143c839bd9a1d94415e",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "report": {
+          "sha256": "5c8d37fe4b93e0c12fa41871a5ef76562e566d440e585938c03fac6f0a8bb5f0",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "model": {
+          "sha256": "cdef8c02936673cf01da03fb3739daa38f30e05afc4d3b2168611739caf0220f",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "label_map": {
+          "sha256": "8f94dee190d003356985e6ac6890af404ad19afa0de90ca9f713b57fb8d7bd37",
+          "evidence": "streamed and verified against supplied run manifest"
+        },
+        "search_history": {
+          "sha256": "3073028193863518b03802490eb9a46ce2d83e92a4bf7a0a67f9fb67684406ea",
+          "evidence": "streamed and verified against supplied run manifest"
+        }
+      },
+      "registered_utc": "2026-11-13T18:53:16.018404+00:00",
+      "run_id_evidence": "User-designated original run folder basename; manifest has no run_id field",
+      "historical_runs": [
+        {
+          "role": "fixed baseline preserved separately, not substituted for tuned candidate",
+          "run_id": "2026-11-13_172434_category_classification_method_04_FINE_TUNED_EMBEDDINGS_baseline_7a784549",
+          "path": "../../Arc_docs31Oct/mohit_research_creator_profile/2026-11-13_172434_category_classification_method_04_FINE_TUNED_EMBEDDINGS_baseline_7a784549"
+        }
+      ],
+      "components": {
+        "trained_encoder": "triplet-adapted E5, frozen for classifier",
+        "classifier": "Logistic Regression",
+        "starting_revision": "d128750597153bb5987e10b1c3493a34e5a4502a"
+      }
+    }
+  ],
+  "policy": "Preserve designated archive/user-specified completed runs only; both scenario scores are descriptive, no new model selection.",
+  "inference_documentation": [
+    "docs/ml/category_classification_method_01_TF_IDF.md",
+    "docs/ml/category_classification_method_02_FROZEN_EMBEDDINGS.md",
+    "docs/ml/category_classification_method_03_TRANSFORMER_FINE_TUNING.md",
+    "docs/ml/category_classification_method_04_FINE_TUNED_EMBEDDINGS.md"
+  ],
+  "frozen_at_utc": "2026-11-13T18:53:16.018404+00:00"
+}
