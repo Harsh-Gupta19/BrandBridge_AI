@@ -260,3 +260,31 @@ checkpoint restore, adapted cache invalidation/ID alignment, Train-only classifi
 fit, bundle prediction consistency and label/subset metric ordering. GPU smoke is a
 separate explicit notebook action. Previous method sources, datasets, models, caches,
 databases, Test and root AGENTS.md remain unchanged.
+
+## Later authorised six-configuration classifier tuning
+
+After the fixed classifier has completed, the notebook's **Optional bounded classifier
+tuning** cell runs the already implemented `tune` action. Set
+`RUN_CLASSIFIER_TUNING = True` in that cell only, with the existing `CFG`, `ENCODER_RUN`
+and actual complete adapted `CACHE` still defined. No replacement ZIP, encoder
+training or embedding extraction is needed: the original transfer already contains
+this action. Keep other execution flags false and avoid Run all.
+
+The six fits use C=.1/1/10 crossed with null/balanced class weights. This invocation
+fits six candidates, including the baseline setting again; it reuses embeddings,
+not the previous fitted classifier. Train-only fitting, fixed-23 Development macro-F1
+selection, converged candidates only and first-declared exact ties remain unchanged.
+Earlier post-hoc category merges/exclusions are not the tuning objective.
+
+A new immutable classifier run preserves the fixed baseline and all encoder/cache
+artifacts. Its `candidate_attempts.json` and `tuning_results.csv` contain every trial;
+`manifest.json` records `selected_settings`. Selected predictions, metrics, bundle,
+report and comparison are saved together. The encoder is loaded only for a small raw
+inference benchmark after cached-feature fitting; this is why the existing CUDA
+runtime is still useful. No full encoder model download is needed for that benchmark
+when the completed adapted checkpoint is available.
+
+The previous measured baseline fit took about 4.79 seconds; six similar fits suggest
+roughly 30 seconds of fitting, plus Drive reads, checkpoint verification, inference
+benchmark and report generation. Allow a few minutes; this is an estimate, not a
+measured tuning runtime. The search has not been executed locally.

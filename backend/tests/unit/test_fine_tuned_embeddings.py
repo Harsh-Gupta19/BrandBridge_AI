@@ -338,7 +338,8 @@ def test_classifier_train_only_boundary():
         fit_train_classifier(MetricConfig(), {"C": 1.0, "class_weight": "balanced"}, vectors, data)
 
 
-def test_complete_fixture_classifier_stage_keeps_all_train_records(tmp_path, monkeypatch):
+@pytest.mark.parametrize("tune", [False, True])
+def test_complete_fixture_classifier_stage_keeps_all_train_records(tmp_path, monkeypatch, tune):
     """Exercise stage orchestration/report contracts without a real encoder or dataset."""
     from app.ml.training.category_classification.category_classification_method_04_FINE_TUNED_EMBEDDINGS import (
         stages,
@@ -399,8 +400,17 @@ def test_complete_fixture_classifier_stage_keeps_all_train_records(tmp_path, mon
     output = tmp_path / "classifier"
     output.mkdir()
     audit = {"limitations": [], "splits": {"Train": {"posts": 6}, "Development": {"posts": 2}}}
-    stages.classify(config, data, audit, cache, tmp_path, output)
-    assert seen == frame().post_id.tolist()
+    stages.classify(config, data, audit, cache, tmp_path, output, tune=tune)
+    assert seen == frame().post_id.tolist() * (6 if tune else 1)
+    attempts = json.loads((output / "candidate_attempts.json").read_text())
+    assert len(attempts) == (6 if tune else 1)
+    if tune:
+        assert {(v["C"], v["class_weight"]) for v in attempts} == {
+            (c, weight) for c in [0.1, 1.0, 10.0] for weight in [None, "balanced"]
+        }
+        best = max((v for v in attempts if v["converged"]), key=lambda v: v["macro_f1"])
+        selected = json.loads((output / "manifest.json").read_text())["selected_settings"]
+        assert selected == {"C": best["C"], "class_weight": best["class_weight"]}
     record = json.loads((output / "manifest.json").read_text())
     assert record["status"] == "complete"
     assert (output / "report.html").is_file()
