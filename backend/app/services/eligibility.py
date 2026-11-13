@@ -1,10 +1,652 @@
-"""Deterministic hard filters, evaluated before any scoring.
+"""Deterministic hard filters, evaluated before any scoring (Build Manual, discovery stage 1).
 
-Planned contents:
-- Rules R1-R8: geography, platform, content type, language, budget, creator block,
-  availability, competitor
-- One exclusion reason per rejected creator
-- Same rules used by both directions
+Rules, in the order they run. The first FAIL ends the evaluation and becomes the creator's
+exclusion row; a creator with no FAIL may still carry REVIEW_REQUIRED flags, which are stored
+too (with ``confidence`` < 1) but do not remove them from the pool.
 
-Layer rule (Build Manual §3.1): no model is involved in eligibility.
+  R1 GEOGRAPHY     creator's country / state is in the campaign's geographies. Compared at
+                   country and state level only: a city, in the brief or on the profile, counts
+                   as its state. A profile we can't place is REVIEW_REQUIRED, never a FAIL.
+  R2 PLATFORM      an active rate card on a required platform
+  R3 CONTENT_TYPE  an active rate card for a required content type (on a required platform)
+  R4 LANGUAGE      creator.languages ∩ requirements.languages ≠ ∅
+  R5 BUDGET        r = cheapest matching rate / max_rate_inr: r ≤ 1 passes, up to
+                   1 + BUDGET_TOLERANCE is REVIEW_REQUIRED (negotiable), above that FAIL.
+                   The creator's own floor (min_rate_inr) above the cap is still a FAIL.
+  R6 CREATOR_BLOCK campaign category / brand not blocked by the creator; creator not paused
+  R7 AVAILABILITY  physical attendance city (or willing to travel); no block over the dates
+  R9 COMPETITOR    paid posts for a listed competitor within lookback_days
+                   (verified paid + EXCLUDE → FAIL; anything else → REVIEW_REQUIRED, never FAIL)
+
+There is no follower rule (R8 was removed): audience size is left to ranking, so
+campaign_requirements.min_followers does not exclude anyone.
+
+A requirement that is not set skips its rule: missing is the correct output, never a guess.
+Eligibility reads only confirmed requirements (campaign_requirements.confirmed_at).
+
+The rule functions take plain dataclasses and are pure, so they are unit-tested without a
+database. ``EligibilityService`` loads the facts through the repositories, runs the rules and
+writes ``eligibility_exclusions``. No model is involved anywhere here.
 """
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.models.campaign import Campaign
+from app.models.campaign_requirement import CampaignRequirement
+from app.models.competitor_registry import CompetitorRegistry
+from app.models.eligibility_exclusion import EligibilityExclusion
+from app.models.enums import EligibilityStatus
+from app.repositories.campaign_repo import CampaignRepository
+from app.repositories.creator_repo import CreatorRepository
+from app.repositories.match_repo import MatchRepository
+from app.repositories.social_repo import SocialRepository
+from app.services import places
+
+logger = logging.getLogger(__name__)
+
+RULE_VERSION = "eligibility-v2"
+
+# R5: a rate up to this fraction above the campaign's cap is a REVIEW (negotiable), not a FAIL.
+BUDGET_TOLERANCE = Decimal("0.25")
+# budget_fit at the edge of the tolerance; it is 1.0 on the cap and falls in a straight line.
+BUDGET_FIT_AT_EDGE = 0.5
+# Smallest confidence stored for a REVIEW flag, so a rate ₹1 over the cap is still a flag.
+MIN_REVIEW_CONFIDENCE = 0.05
+
+# Rate card rows are facts about what the creator sells; these are the only rate formats a
+# campaign can budget against (a RANGE / STARTING_FROM rate still has a lowest amount).
+AVAILABLE = "AVAILABLE"
+SPONSORED = "SPONSORED"
+PAID_ONLY = "PAID_ONLY"
+ANY_MENTION = "ANY_MENTION"
+EXCLUDE = "EXCLUDE"
+
+
+class Rule(StrEnum):
+    GEOGRAPHY = "GEOGRAPHY"
+    PLATFORM = "PLATFORM"
+    CONTENT_TYPE = "CONTENT_TYPE"
+    LANGUAGE = "LANGUAGE"
+    BUDGET = "BUDGET"
+    CREATOR_BLOCK = "CREATOR_BLOCK"
+    AVAILABILITY = "AVAILABILITY"
+    COMPETITOR = "COMPETITOR"
+
+
+# ---- facts: plain data the rules read -----------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RateFact:
+    platform: str
+    content_type: str
+    rate_amount: Decimal
+
+
+@dataclass(frozen=True)
+class AvailabilityFact:
+    start_date: date
+    end_date: date
+    status: str
+
+
+@dataclass(frozen=True)
+class MentionFact:
+    brand_entity: str
+    published_at: datetime
+    association: str  # SPONSORED / ORGANIC / UNKNOWN (creator_content_items.organic_or_sponsored)
+
+
+@dataclass
+class CreatorFacts:
+    creator_id: UUID
+    country_code: str | None = None
+    city: str | None = None
+    languages: list[str] = field(default_factory=list)
+    travel_willingness: bool = False
+    rates: list[RateFact] = field(default_factory=list)
+    excluded_categories: list[str] = field(default_factory=list)
+    excluded_brand_ids: list[str] = field(default_factory=list)
+    min_rate_inr: Decimal | None = None
+    is_paused: bool = False
+    availability: list[AvailabilityFact] = field(default_factory=list)
+    mentions: list[MentionFact] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class CompetitorRule:
+    label: str  # the competitor's brand name, for the detail text
+    names: frozenset[str]  # normalised brand, aliases and handles
+    association: str  # PAID_ONLY / ANY_MENTION
+    lookback_days: int
+    action: str  # EXCLUDE / FLAG
+
+
+@dataclass
+class CampaignFacts:
+    campaign_id: UUID
+    brand_id: UUID
+    category: str | None = None
+    geographies: list[str] = field(default_factory=list)
+    languages: list[str] = field(default_factory=list)
+    platforms: list[str] = field(default_factory=list)
+    content_types: list[str] = field(default_factory=list)
+    max_rate_inr: Decimal | None = None
+    physical_attendance: bool = False
+    attendance_city: str | None = None
+    starts_on: date | None = None
+    ends_on: date | None = None
+    competitors: list[CompetitorRule] = field(default_factory=list)
+    today: date = field(default_factory=lambda: datetime.now(UTC).date())
+
+
+# ---- decisions ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Decision:
+    rule: Rule
+    status: EligibilityStatus  # FAIL or REVIEW_REQUIRED
+    detail: str
+    confidence: float = 1.0  # < 1 marks a REVIEW_REQUIRED flag in eligibility_exclusions
+
+
+def _fail(rule: Rule, detail: str) -> Decision:
+    return Decision(rule, EligibilityStatus.FAIL, detail[:240], 1.0)
+
+
+def _review(rule: Rule, detail: str, confidence: float = 0.5) -> Decision:
+    return Decision(rule, EligibilityStatus.REVIEW_REQUIRED, detail[:240], confidence)
+
+
+@dataclass
+class EligibilityResult:
+    campaign_id: UUID
+    rule_version: str
+    decisions: dict[UUID, list[Decision]]  # every evaluated creator, [] means PASS
+
+    def status_of(self, creator_id: UUID) -> EligibilityStatus:
+        flags = self.decisions.get(creator_id, [])
+        if any(d.status == EligibilityStatus.FAIL for d in flags):
+            return EligibilityStatus.FAIL
+        if flags:
+            return EligibilityStatus.REVIEW_REQUIRED
+        return EligibilityStatus.PASS
+
+    @property
+    def passing(self) -> set[UUID]:
+        return {c for c in self.decisions if self.status_of(c) == EligibilityStatus.PASS}
+
+    @property
+    def review_required(self) -> set[UUID]:
+        return {c for c in self.decisions if self.status_of(c) == EligibilityStatus.REVIEW_REQUIRED}
+
+    @property
+    def excluded(self) -> set[UUID]:
+        return {c for c in self.decisions if self.status_of(c) == EligibilityStatus.FAIL}
+
+    def counts_by_rule(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for flags in self.decisions.values():
+            for d in flags:
+                if d.status == EligibilityStatus.FAIL:
+                    counts[d.rule.value] = counts.get(d.rule.value, 0) + 1
+        return counts
+
+
+# ---- helpers -------------------------------------------------------------------------------
+
+
+def _norm(value: str | None) -> str:
+    return (value or "").strip().lower()
+
+
+def normalise_brand(value: str | None) -> str:
+    """'@Haldiram_Official' and 'haldiram official' compare equal."""
+    text = _norm(value).lstrip("@")
+    for ch in (".", "_", "-", " "):
+        text = text.replace(ch, "")
+    return text
+
+
+def _money(value: Decimal) -> str:
+    return f"{value:,.0f}"
+
+
+def _dates(start: date, end: date) -> str:
+    return f"{start.isoformat()} to {end.isoformat()}"
+
+
+# ---- rules ----------------------------------------------------------------------------------
+
+
+def rule_geography(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    """Country and state only; a city counts as its state ('Pune' = 'Mumbai' = 'IN-MH').
+
+    FAIL only when we know the creator is in another country or another state. A profile we
+    can't place (no location, or a city we can't put in a state) is a REVIEW, never a FAIL.
+    """
+    if not campaign.geographies:
+        return None
+    wanted = places.wanted_regions(campaign.geographies)
+    if not wanted.countries and not wanted.states:
+        return None  # nothing we can place: no rule rather than a guess
+    label = ", ".join(campaign.geographies[:6])
+    here = places.creator_place(creator.country_code, creator.city)
+    city = places.city_label(creator.city)
+    if here.country is None:
+        what = f"Can't tell which state {city} is in" if city else "No location on the profile"
+        return _review(Rule.GEOGRAPHY, f"{what}; campaign wants {label}")
+    if here.country in wanted.countries or (here.state is not None and here.state in wanted.states):
+        return None
+    if here.state is None and here.country in wanted.state_countries:
+        what = f"can't tell which state {city} is in" if city else "no state or city on the profile"
+        return _review(Rule.GEOGRAPHY, f"In {here.country} but {what}; campaign wants {label}", 0.6)
+    if here.state:
+        where = f"{city} ({here.state})" if city else here.state
+    else:
+        where = here.country
+    return _fail(Rule.GEOGRAPHY, f"{where} is not in {label}")
+
+
+# Campaign content types come as plain types ('REEL') or as deliverables ('INSTAGRAM_REEL');
+# rate cards store the platform and the type separately.
+_DELIVERABLE_PLATFORMS = ("INSTAGRAM", "YOUTUBE", "BLUESKY")
+
+
+def _wanted_formats(campaign: CampaignFacts) -> tuple[set[tuple[str, str]], set[str]]:
+    """(platform, type) pairs from deliverables, and plain types valid on any wanted platform."""
+    pairs: set[tuple[str, str]] = set()
+    plain: set[str] = set()
+    for value in campaign.content_types:
+        head, sep, tail = value.upper().partition("_")
+        if sep and head in _DELIVERABLE_PLATFORMS:
+            pairs.add((head, tail))
+        else:
+            plain.add(value.upper())
+    return pairs, plain
+
+
+def _matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
+    platforms = {p.upper() for p in campaign.platforms}
+    pairs, plain = _wanted_formats(campaign)
+    matching = []
+    for r in creator.rates:
+        platform, kind = r.platform.upper(), r.content_type.upper()
+        on_platform = not platforms or platform in platforms
+        if not pairs and not plain:
+            ok = on_platform
+        else:
+            ok = (platform, kind) in pairs or (kind in plain and on_platform)
+        if ok:
+            matching.append(r)
+    return matching
+
+
+def rule_platform(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if not campaign.platforms:
+        return None
+    platforms = {p.upper() for p in campaign.platforms}
+    if any(r.platform.upper() in platforms for r in creator.rates):
+        return None
+    return _fail(Rule.PLATFORM, f"No active rate card for {' / '.join(sorted(platforms))}")
+
+
+def rule_content_type(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if not campaign.content_types:
+        return None
+    if _matching_rates(creator, campaign):
+        return None
+    types = " / ".join(sorted(t.upper() for t in campaign.content_types))
+    on = (
+        f" on {' / '.join(sorted(p.upper() for p in campaign.platforms))}"
+        if campaign.platforms
+        else ""
+    )
+    return _fail(Rule.CONTENT_TYPE, f"No active rate for {types}{on}")
+
+
+def rule_language(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if not campaign.languages:
+        return None
+    wanted = {_norm(lang) for lang in campaign.languages if lang}
+    spoken = {_norm(lang) for lang in creator.languages if lang}
+    if not spoken:
+        return _review(
+            Rule.LANGUAGE,
+            f"No languages on the profile; campaign wants {', '.join(sorted(wanted))}",
+        )
+    if wanted & spoken:
+        return None
+    return _fail(
+        Rule.LANGUAGE,
+        f"Speaks {', '.join(sorted(spoken))}; campaign wants {', '.join(sorted(wanted))}",
+    )
+
+
+def budget_fit(ratio: Decimal) -> float:
+    """How well a rate fits the cap, from r = rate / cap.
+
+    1.0 on or under the cap, falling in a straight line to BUDGET_FIT_AT_EDGE at
+    r = 1 + BUDGET_TOLERANCE: with a 25% tolerance, fit = 1 - 2 x (r - 1).
+    Ranking will read it; eligibility stores 1 - fit as the REVIEW flag's confidence.
+    """
+    if ratio <= 1:
+        return 1.0
+    slope = (1 - BUDGET_FIT_AT_EDGE) / float(BUDGET_TOLERANCE)
+    return max(0.0, 1 - slope * float(ratio - 1))
+
+
+def rule_budget(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if campaign.max_rate_inr is None:
+        return None
+    cap = campaign.max_rate_inr
+    if creator.min_rate_inr is not None and creator.min_rate_inr > cap:
+        # The creator's own floor: they said they won't work for less, so no negotiation zone.
+        return _fail(
+            Rule.BUDGET,
+            f"Asks at least ₹{_money(creator.min_rate_inr)} per post; campaign pays up to ₹{_money(cap)}",
+        )
+    matching = _matching_rates(creator, campaign)
+    if not matching:
+        return None  # R2 / R3 already decided what happens without a matching rate
+    cheapest = min(r.rate_amount for r in matching)
+    if cheapest <= cap:
+        return None
+    asks = f"Asks ₹{_money(cheapest)} per post; campaign pays up to ₹{_money(cap)}"
+    if cap <= 0:
+        return _fail(Rule.BUDGET, asks)
+    ratio = cheapest / cap
+    over = _percent_over(ratio)
+    if ratio <= 1 + BUDGET_TOLERANCE:
+        confidence = max(MIN_REVIEW_CONFIDENCE, round(1 - budget_fit(ratio), 3))
+        return _review(Rule.BUDGET, f"{asks} ({over}, negotiable)", confidence)
+    return _fail(Rule.BUDGET, f"{asks} ({over})")
+
+
+def _percent_over(ratio: Decimal) -> str:
+    percent = ((ratio - 1) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return "under 1% over" if percent < 1 else f"{percent}% over"
+
+
+def rule_creator_block(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if creator.is_paused:
+        return _fail(Rule.CREATOR_BLOCK, "Creator has paused new collaborations")
+    if str(campaign.brand_id) in {str(b) for b in creator.excluded_brand_ids}:
+        return _fail(Rule.CREATOR_BLOCK, "Creator has blocked this brand")
+    category = _norm(campaign.category)
+    if category and category in {_norm(c) for c in creator.excluded_categories}:
+        return _fail(Rule.CREATOR_BLOCK, f"Creator does not take {campaign.category} campaigns")
+    return None
+
+
+def rule_availability(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    if campaign.physical_attendance and campaign.attendance_city:
+        same_city = places.city_name(creator.city) == places.city_name(campaign.attendance_city)
+        if not same_city and not creator.travel_willingness:
+            where = creator.city or "an unknown city"
+            return _fail(
+                Rule.AVAILABILITY,
+                f"Must attend in {campaign.attendance_city}; creator is in {where} and does not travel",
+            )
+    if campaign.starts_on and campaign.ends_on:
+        for block in creator.availability:
+            if block.status.upper() == AVAILABLE:
+                continue
+            if block.start_date <= campaign.starts_on and block.end_date >= campaign.ends_on:
+                return _fail(
+                    Rule.AVAILABILITY,
+                    f"Marked {block.status} {_dates(block.start_date, block.end_date)}, "
+                    f"covering the campaign ({_dates(campaign.starts_on, campaign.ends_on)})",
+                )
+    return None
+
+
+def rule_competitor(creator: CreatorFacts, campaign: CampaignFacts) -> list[Decision]:
+    """May return one FAIL, or any number of REVIEW_REQUIRED flags (one per competitor)."""
+    decisions: list[Decision] = []
+    for rule in campaign.competitors:
+        since = datetime.combine(
+            campaign.today - timedelta(days=rule.lookback_days), datetime.min.time(), UTC
+        )
+        hits = [
+            m
+            for m in creator.mentions
+            if normalise_brand(m.brand_entity) in rule.names and m.published_at >= since
+        ]
+        if not hits:
+            continue
+        paid = [m for m in hits if m.association == SPONSORED]
+        unverified = [m for m in hits if m.association != SPONSORED]
+        newest = max(m.published_at for m in hits).date().isoformat()
+        if paid:
+            detail = (
+                f"{len(paid)} paid post(s) for {rule.label} in the last {rule.lookback_days} days "
+                f"(newest {newest})"
+            )
+            if rule.action == EXCLUDE:
+                return [_fail(Rule.COMPETITOR, detail)]
+            decisions.append(_review(Rule.COMPETITOR, detail, 0.9))
+        elif rule.association == ANY_MENTION or any(m.association == "UNKNOWN" for m in unverified):
+            # Organic or unresolved mentions are never a verified paid association.
+            decisions.append(
+                _review(
+                    Rule.COMPETITOR,
+                    f"{len(unverified)} unpaid or unverified mention(s) of {rule.label} in the "
+                    f"last {rule.lookback_days} days (newest {newest})",
+                    0.4,
+                )
+            )
+    return decisions
+
+
+def evaluate(creator: CreatorFacts, campaign: CampaignFacts) -> list[Decision]:
+    """All decisions for one pair: [] is a PASS, a FAIL stops the evaluation."""
+    flags: list[Decision] = []
+    for rule_fn in (
+        rule_geography,
+        rule_platform,
+        rule_content_type,
+        rule_language,
+        rule_budget,
+        rule_creator_block,
+        rule_availability,
+    ):
+        decision = rule_fn(creator, campaign)
+        if decision is None:
+            continue
+        if decision.status == EligibilityStatus.FAIL:
+            return [decision]
+        flags.append(decision)
+    competitor = rule_competitor(creator, campaign)
+    if any(d.status == EligibilityStatus.FAIL for d in competitor):
+        return [d for d in competitor if d.status == EligibilityStatus.FAIL][:1]
+    return flags + competitor
+
+
+def evaluate_all(creators: Iterable[CreatorFacts], campaign: CampaignFacts) -> EligibilityResult:
+    return EligibilityResult(
+        campaign_id=campaign.campaign_id,
+        rule_version=RULE_VERSION,
+        decisions={c.creator_id: evaluate(c, campaign) for c in creators},
+    )
+
+
+# ---- service ------------------------------------------------------------------------------
+
+
+class EligibilityError(Exception):
+    """A campaign that cannot be filtered yet (shown to the user in plain language)."""
+
+
+class EligibilityService:
+    """Loads the facts, runs the rules, writes eligibility_exclusions. Owns the transaction."""
+
+    def __init__(self, db: Session) -> None:
+        self._db = db
+        self._campaigns = CampaignRepository(db)
+        self._creators = CreatorRepository(db)
+        self._social = SocialRepository(db)
+        self._matches = MatchRepository(db)
+
+    def campaign_facts(self, campaign_id: UUID) -> CampaignFacts:
+        campaign = self._campaigns.get(campaign_id)
+        if campaign is None:
+            raise EligibilityError("Campaign not found.")
+        requirements = self._campaigns.get_requirements(campaign_id)
+        if requirements is None or requirements.confirmed_at is None:
+            raise EligibilityError(
+                "The brief hasn't been checked yet. Confirm the requirements before matching."
+            )
+        competitors = [
+            competitor_rule(policy_association, lookback, action, entry)
+            for policy_association, lookback, action, entry in (
+                (p.association_type, p.lookback_days, p.action, e)
+                for p, e in self._campaigns.list_competitor_policies(campaign_id)
+            )
+        ]
+        return campaign_facts_from(campaign, requirements, competitors)
+
+    def creator_facts(self, campaign: CampaignFacts) -> list[CreatorFacts]:
+        profiles = self._creators.list_discoverable()
+        ids = [p.id for p in profiles]
+        preferences = self._creators.preferences_for(ids)
+        rates = self._creators.active_rates_for(ids)
+        availability = self._creators.availability_for(ids)
+        mentions: dict[UUID, list] = {}
+        if campaign.competitors:
+            longest = max(r.lookback_days for r in campaign.competitors)
+            since = datetime.combine(
+                campaign.today - timedelta(days=longest), datetime.min.time(), UTC
+            )
+            mentions = self._social.brand_mentions(ids, since)
+        facts: list[CreatorFacts] = []
+        for profile in profiles:
+            prefs = preferences.get(profile.id)
+            facts.append(
+                CreatorFacts(
+                    creator_id=profile.id,
+                    country_code=profile.country_code,
+                    city=profile.city,
+                    languages=list(profile.languages or []),
+                    travel_willingness=bool(profile.travel_willingness),
+                    rates=[
+                        RateFact(str(r.platform), str(r.content_type), Decimal(r.rate_amount))
+                        for r in rates.get(profile.id, [])
+                    ],
+                    excluded_categories=list(prefs.excluded_categories or []) if prefs else [],
+                    excluded_brand_ids=[str(b) for b in (prefs.excluded_brand_ids or [])]
+                    if prefs
+                    else [],
+                    min_rate_inr=Decimal(prefs.min_rate_inr)
+                    if prefs and prefs.min_rate_inr is not None
+                    else None,
+                    is_paused=bool(prefs.is_paused) if prefs else False,
+                    availability=[
+                        AvailabilityFact(a.start_date, a.end_date, str(a.status))
+                        for a in availability.get(profile.id, [])
+                    ],
+                    mentions=[
+                        MentionFact(
+                            m.brand_entity or "",
+                            _aware(m.published_at),
+                            str(m.organic_or_sponsored or "UNKNOWN").upper(),
+                        )
+                        for m in mentions.get(profile.id, [])
+                        if m.published_at is not None
+                    ],
+                )
+            )
+        return facts
+
+    def run_for_campaign(self, campaign_id: UUID, *, persist: bool = True) -> EligibilityResult:
+        """Evaluate every discoverable creator against the campaign; replace its exclusion rows."""
+        campaign = self.campaign_facts(campaign_id)
+        unresolved = places.wanted_regions(campaign.geographies).unresolved
+        if unresolved:
+            logger.warning(
+                "eligibility %s: R1 can't place %s; compared on the rest",
+                campaign_id,
+                ", ".join(unresolved),
+            )
+        result = evaluate_all(self.creator_facts(campaign), campaign)
+        if persist:
+            self._matches.replace_exclusions(campaign_id, list(exclusion_rows(result)))
+            self._db.commit()
+        logger.info(
+            "eligibility %s: %d pass, %d review, %d excluded %s",
+            campaign_id,
+            len(result.passing),
+            len(result.review_required),
+            len(result.excluded),
+            result.counts_by_rule(),
+        )
+        return result
+
+
+def competitor_rule(
+    association: str, lookback_days: int, action: str, entry: CompetitorRegistry
+) -> CompetitorRule:
+    names = {normalise_brand(entry.brand), normalise_brand(entry.parent_entity)}
+    names.update(normalise_brand(a) for a in (entry.aliases or []))
+    names.update(normalise_brand(h) for h in (entry.handles or []))
+    names.discard("")
+    return CompetitorRule(
+        label=entry.brand,
+        names=frozenset(names),
+        association=str(association or PAID_ONLY).upper(),
+        lookback_days=int(lookback_days or 180),
+        action=str(action or "FLAG").upper(),
+    )
+
+
+def campaign_facts_from(
+    campaign: Campaign,
+    requirements: CampaignRequirement,
+    competitors: Sequence[CompetitorRule] = (),
+) -> CampaignFacts:
+    return CampaignFacts(
+        campaign_id=campaign.id,
+        brand_id=campaign.brand_profile_id,
+        category=requirements.category,
+        geographies=[g for g in (requirements.geographies or []) if g],
+        languages=[lang for lang in (requirements.languages or []) if lang],
+        platforms=[p for p in (requirements.platforms or []) if p],
+        content_types=[t for t in (requirements.content_types or []) if t],
+        max_rate_inr=Decimal(requirements.max_rate_inr)
+        if requirements.max_rate_inr is not None
+        else None,
+        physical_attendance=bool(requirements.physical_attendance),
+        attendance_city=requirements.attendance_city,
+        starts_on=campaign.starts_on,
+        ends_on=campaign.ends_on,
+        competitors=list(competitors),
+    )
+
+
+def exclusion_rows(result: EligibilityResult) -> Iterable[EligibilityExclusion]:
+    """One row per FAIL, plus one per REVIEW_REQUIRED flag (confidence < 1)."""
+    for creator_id, flags in result.decisions.items():
+        for d in flags:
+            yield EligibilityExclusion(
+                campaign_id=result.campaign_id,
+                creator_id=creator_id,
+                rule_code=d.rule.value,
+                rule_version=result.rule_version,
+                detail=d.detail,
+                confidence=Decimal(str(round(d.confidence, 3))),
+            )
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
