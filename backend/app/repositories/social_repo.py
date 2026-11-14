@@ -66,6 +66,41 @@ class SocialRepository:
         )
         return {row.social_account_id: row for row in self._db.execute(stmt).scalars()}
 
+    def creator_followers(self, creator_ids: Sequence[UUID]) -> dict[UUID, dict[str, int]]:
+        """creator -> platform -> followers, from each creator account's latest snapshot
+        (rule R8). Several accounts on one platform keep the largest count; NULL is skipped."""
+        if not creator_ids:
+            return {}
+        newest = (
+            select(
+                SocialMetricSnapshot.social_account_id,
+                func.max(SocialMetricSnapshot.captured_at).label("captured_at"),
+            )
+            .join(SocialAccount, SocialAccount.id == SocialMetricSnapshot.social_account_id)
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+            )
+            .group_by(SocialMetricSnapshot.social_account_id)
+            .subquery()
+        )
+        stmt = (
+            select(SocialAccount.profile_id, SocialAccount.platform, SocialMetricSnapshot.followers)
+            .join(SocialMetricSnapshot, SocialMetricSnapshot.social_account_id == SocialAccount.id)
+            .join(
+                newest,
+                (SocialMetricSnapshot.social_account_id == newest.c.social_account_id)
+                & (SocialMetricSnapshot.captured_at == newest.c.captured_at),
+            )
+            .where(SocialMetricSnapshot.followers.is_not(None))
+        )
+        out: dict[UUID, dict[str, int]] = {}
+        for creator_id, platform, n in self._db.execute(stmt).all():
+            key = str(getattr(platform, "value", platform)).upper()
+            counts = out.setdefault(creator_id, {})
+            counts[key] = max(int(n), counts.get(key, 0))
+        return out
+
     # ---- creator_content_items ----------------------------------------------
 
     def brand_mentions(
