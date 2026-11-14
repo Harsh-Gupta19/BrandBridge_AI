@@ -38,7 +38,7 @@ def fixture():
     )
 
 
-@pytest.mark.parametrize("name,n", [("original_23", 23), ("reduced_11", 11)])
+@pytest.mark.parametrize("name,n", [("original_23", 23), ("reduced_11", 11), ("reduced_12", 12)])
 def test_total_taxonomy(name, n):
     d = definition(name)
     validate_scenario(d, definition("original_23")["evaluation_labels"])
@@ -197,3 +197,54 @@ def test_html_payload_cannot_escape_script():
     html = render({"test": attack})
     assert "<img src=x" not in html
     assert "textContent" in html and "localeLowerCase" not in html
+
+
+def test_reduced12_lifestyle_separate_and_population_unchanged():
+    old, new = definition("reduced_11"), definition("reduced_12")
+    assert new["mapping"]["lifestyle"] == "lifestyle"
+    assert new["mapping"]["beauty"] == new["mapping"]["fashion"] == "beauty_fashion"
+    assert new["excluded_true_categories"] == old["excluded_true_categories"]
+    for label in old["original_labels"]:
+        if label not in {"beauty", "fashion", "lifestyle"}:
+            assert new["mapping"][label] == old["mapping"][label]
+    data = fixture()
+    extra = data.iloc[:1].copy()
+    extra["post_id"] = "lifestyle-case"
+    extra["category"] = extra["true_category"] = "lifestyle"
+    extra["predicted_category"] = "beauty"
+    data = pd.concat([data, extra], ignore_index=True)
+    a, b = apply_scenario(data, old), apply_scenario(data, new)
+    assert a.post_id.tolist() == b.post_id.tolist()
+    assert bool(a.loc[a.post_id.eq("lifestyle-case"), "correct"].iloc[0])
+    assert not bool(b.loc[b.post_id.eq("lifestyle-case"), "correct"].iloc[0])
+    metrics, per, matrix = score(b, new["evaluation_labels"])
+    assert len(per) == 12 and len(matrix["prediction_columns"]) == 13
+    assert sum(map(sum, matrix["counts"])) == len(b)
+    assert metrics["accuracy"] == 0.5
+    assert metrics["macro_f1"] == pytest.approx(1 / 12)
+    assert metrics["excluded_predictions"] == 1
+    assert SENTINEL not in per.category.tolist()
+
+
+def test_reduced12_scenario_aware_disagreement():
+    old, new = definition("reduced_11"), definition("reduced_12")
+    for scenario, disagrees in [(old, False), (new, True)]:
+        row = pd.Series(
+            {
+                "a__correct": True,
+                "b__correct": not disagrees,
+                "a__scenario_prediction": scenario["mapping"]["lifestyle"],
+                "b__scenario_prediction": scenario["mapping"]["beauty"],
+            }
+        )
+        assert error_flags(row, ["a", "b"])["disagreement"] is disagrees
+        assert error_flags(row, ["a", "b"])["one_correct_another_wrong"] is disagrees
+
+
+def test_active_catalog_and_historical_reproduction():
+    from app.ml.evaluation.category_frozen_comparison import scenario_ids
+
+    assert scenario_ids(active_only=True) == ["original_23", "reduced_12"]
+    assert "reduced_11" in scenario_ids()
+    old = definition("reduced_11")
+    assert old["mapping"]["lifestyle"] == "beauty_fashion_lifestyle"

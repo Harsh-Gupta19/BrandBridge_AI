@@ -13,6 +13,7 @@ from app.ml.evaluation.category_frozen_comparison import (
     REGISTRY,
     build,
     checked_candidate,
+    scenario_ids,
     validate_register,
 )
 from app.ml.training.category_classification.config import REPO, local_path
@@ -25,8 +26,8 @@ def main() -> int:
     parser.add_argument(
         "--scenarios",
         nargs="+",
-        default=["original_23", "reduced_11"],
-        choices=["original_23", "reduced_11"],
+        default=scenario_ids(active_only=True),
+        choices=scenario_ids(),
     )
     parser.add_argument(
         "--output", default="experiments/category_classification/outputs/comparisons"

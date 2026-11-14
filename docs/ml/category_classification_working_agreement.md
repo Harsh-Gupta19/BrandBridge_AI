@@ -81,3 +81,97 @@ That guide says “Commit first.” This agreement does not authorize a commit: 
 revision and dirty status, and wait for explicit user instructions before committing.
 Its all-creator candidate-pool examples apply to ranking, not permission to train a
 caption classifier on protected creators. Higher-level repository rules remain in force.
+
+## Current execution and storage arrangement — 14 November 2026
+
+User-confirmed project direction: all four category-classification methods are frozen.
+No further training, fine-tuning, tuning, refitting or candidate reselection is planned.
+Develop and maintain code in this VS Code repository; execute future prediction
+notebooks in Google Colab; store frozen artifacts and generated outputs in Google
+Drive. Existing saved-prediction analysis does not require GPU. GPU may be selected
+for transformer inference in a separately authorised future implementation/run.
+The existing local console remains available; this context update does not change
+its runtime, device support or artifact resolution.
+
+Use the [frozen register](../../experiments/category_classification/registries/frozen_candidates_v1.json)
+for exact method/candidate/run identities: four methods, five preserved candidates
+(Method 01 LR and SVM, Method 02 selected frozen-embedding classifier, Method 03
+preserved balanced transformer baseline, Method 04 preserved tuned adapted-embedding
+classifier). Earlier feasibility/training notes describe historical execution stages;
+they do not supersede this frozen-state direction or authorise new experimentation.
+Active taxonomy scenarios are **original_23** and **reduced_12**; **reduced_11** is
+historical. Reuse the [shared scenario catalogue](../../experiments/category_classification/taxonomies/scenario_catalog_v1.json)
+and versioned definitions rather than copying mappings into notebooks.
+
+### Supplied Google Drive layout and verification status
+
+Main folder: **BrandBridge_category_classification_freeze_01**.
+[User-supplied Drive link](https://drive.google.com/drive/folders/1dKFXDYZz5o18Vc8uNDpC_j_erUkhvX1m)
+(folder ID `1dKFXDYZz5o18Vc8uNDpC_j_erUkhvX1m`).
+
+```text
+BrandBridge_category_classification_freeze_01/
+├── BrandBridge_Method01/
+├── BrandBridge_Method02/
+├── BrandBridge_Method03/
+└── BrandBridge_Method04/
+```
+
+All four method folders are siblings. The earlier Method 01 location nested inside
+Method 04 is **obsolete** and must not be used as a fallback.
+
+On 14 November 2026, a read-only metadata fetch through the connected Google Drive
+account returned HTTP 404 / file not found for the supplied folder ID. This may mean
+an account/access mismatch or an unavailable ID; it does not establish that the
+folder is absent. The layout and upload status above are **user-provided context**,
+not independently verified Drive contents. No Drive files were moved, downloaded,
+rewritten or created. Folder presence alone would not establish model completeness.
+Previous checks of local artifacts do not verify these uploaded Drive copies.
+
+Expected mounted artifact root, **subject to verification in the intended Colab
+account/runtime**:
+
+```text
+/content/drive/MyDrive/BrandBridge_category_classification_freeze_01
+```
+
+A shared-folder link need not appear under that exact mounted path; verify the mount
+and accessible folder/shortcut explicitly. Do not silently guess another folder.
+Subpaths inside each method folder, upload completion, selected checkpoint presence,
+checksums and dependency compatibility remain unverified.
+
+### Configurable roots and preservation
+
+Future Colab entry points should accept one explicit artifact root and resolve the
+four sibling method directories beneath it. Distinguish:
+
+| Proposed notebook parameter | Purpose |
+|---|---|
+| `ARTIFACT_ROOT` | User-selected mounted Drive freeze folder; expected path above is a default candidate, not a verified location |
+| `CODE_ROOT` | Colab copy/checkout of this repository's executable code; independent of artifact storage |
+| `OUTPUT_ROOT` | Explicit persistent location for unique new analysis/prediction sessions, separate from frozen model/run directories |
+| `SCRATCH_ROOT` | Optional disposable runtime staging, e.g. `/content`; never the only copy of persistent results |
+
+These are **documentation-level proposed parameters**, not new implemented environment
+variables or a claim that current loaders already support Drive-root relocation.
+The location of inputs and new generated outputs within Drive has not yet been agreed.
+Do not assume additional folders already exist or create them during this context task.
+Keep roots configurable at one entry point, not repeated hardcoded paths in helpers.
+
+The existing register references local repository/external paths, and some archived
+bundles reference original `/content/drive/MyDrive/BrandBridge_MethodXX/...` paths.
+They will not automatically match the new sibling root. A future read-only runtime
+resolver/explicit per-candidate binding must reconcile verified artifact locations
+with registered identities and hashes without rewriting historical manifests or
+selecting the newest/highest-scoring run. Do not alter frozen model/preprocessing
+configurations to hide relocation or compatibility failures.
+
+Keep models and caption-bearing artifacts private/out of Git. Load one large model
+at a time. Any future staging into scratch must preserve source artifacts, use verified
+copies and save generated outputs back to the configured persistent root. Neither
+GPU allocation nor the presence of weights proves a model can load and predict;
+verify those separately when execution is explicitly authorised. No automatic
+training, model downloads, database fallback, protected-data access or Test evaluation.
+
+For the reusable component map, prospective Colab code/config inventory and open
+verification items, see the [Colab handoff context](category_classification_comparison_guide.md#colab-and-drive-handoff-context).

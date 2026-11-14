@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "register_version": "1.1.0",
+  "register_version": "1.2.0",
   "frozen": true,
   "task": "caption-only single-label category classification",
   "dataset": {
@@ -600,5 +600,17 @@
     "docs/ml/category_classification_method_03_TRANSFORMER_FINE_TUNING.md",
     "docs/ml/category_classification_method_04_FINE_TUNED_EMBEDDINGS.md"
   ],
-  "frozen_at_utc": "2026-11-13T18:53:16.018404+00:00"
+  "frozen_at_utc": "2026-11-13T18:53:16.018404+00:00",
+  "active_scenarios": [
+    "original_23",
+    "reduced_12"
+  ],
+  "historical_scenarios": [
+    "reduced_11"
+  ],
+  "scenario_catalog": "experiments/category_classification/taxonomies/scenario_catalog_v1.json",
+  "previous_register": {
+    "path": "experiments/category_classification/registries/frozen_candidates_v1_1_0.json",
+    "sha256": "73a623fd243c72fcc381cd34d6590ef73f60aa5fc7d275136322a69126e95c82"
+  }
 }

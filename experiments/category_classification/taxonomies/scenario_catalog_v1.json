@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "catalog_version": "1.0.0",
+  "active_scenarios": [
+    "original_23",
+    "reduced_12"
+  ],
+  "historical_scenarios": [
+    "reduced_11"
+  ],
+  "scenarios": {
+    "original_23": {
+      "definition": "original_23_v1.json",
+      "status": "active"
+    },
+    "reduced_12": {
+      "definition": "reduced_12_v1.json",
+      "status": "active"
+    },
+    "reduced_11": {
+      "definition": "reduced_11_v1.json",
+      "status": "historical_superseded",
+      "superseded_by": "reduced_12",
+      "reason": "Lifestyle now remains separate from Beauty/Fashion"
+    }
+  }
+}

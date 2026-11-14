@@ -27,7 +27,7 @@ Method 03 uses the completed balanced baseline
 `2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53`,
 with the preserved epoch-3 checkpoint. No later unweighted run is assumed complete.
 Both new folders were provided by the user and checked rather than discovered by
-newest-run or highest-score scans. The register version is 1.1.0.
+newest-run or highest-score scans. The register metadata version is 1.2.0; the original 1.1.0 register is preserved separately.
 
 The register distinguishes method, candidate, original run, preservation role and
 verification status. Known artifact paths are repository-relative, including external
@@ -67,3 +67,11 @@ See the [comparison guide](category_classification_comparison_guide.md) for both
 scenario definitions, reproduction commands, generated report and limitations.
 Existing documented inference commands remain in each method's implementation guide;
 they were not executed and no prediction console is included in this task.
+
+## Active and historical taxonomy views
+
+Active: **original_23** and **reduced_12 v1.0.0**. Lifestyle is separate from the
+Beauty/Fashion merged target. Historical **reduced_11 v1.0.0** remains unchanged and
+explicitly reproducible. Exclusions and retained IDs are identical between reduced
+views: 150 excluded, 6,836 retained. Model identities and preservation roles do not
+change with this sensitivity-analysis revision. See the shared scenario catalogue.

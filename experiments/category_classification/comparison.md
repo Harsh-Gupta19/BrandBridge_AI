@@ -1,6 +1,6 @@
 # Category classifier comparison register
 
-## Frozen comparison: original_23 and reduced_11
+## Frozen comparison: original_23 and reduced_12
 
 Experiments are frozen. The [candidate register](../../docs/ml/category_classification_frozen_register.md) and [offline comparison guide](../../docs/ml/category_classification_comparison_guide.md)
 now reference the preserved Method 01 LR/SVM finalists, Method 02 selected run,

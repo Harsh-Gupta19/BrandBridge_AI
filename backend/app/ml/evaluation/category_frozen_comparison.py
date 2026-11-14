@@ -15,6 +15,7 @@ import pandas as pd
 from app.ml.evaluation.category_classification import evaluate
 from app.ml.training.category_classification.config import (
     REPO,
+    digest,
     file_hash,
     local_path,
     private_directory,
@@ -41,13 +42,37 @@ def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_pairs)
 
 
+def scenario_catalog() -> dict[str, Any]:
+    """Active and historical definitions share one catalogue; no mapping duplication."""
+    catalog = read_json(REPO / TAXONOMIES / "scenario_catalog_v1.json")
+    active = catalog["active_scenarios"]
+    historical = catalog["historical_scenarios"]
+    if len(active + historical) != len(set(active + historical)) or set(active + historical) != set(
+        catalog["scenarios"]
+    ):
+        raise ValueError("Scenario catalogue contains duplicate, missing or conflicting entries")
+    for entry in catalog["scenarios"].values():
+        if Path(entry["definition"]).name != entry["definition"]:
+            raise ValueError("Scenario definitions must be local catalogue filenames")
+    return catalog
+
+
+def scenario_ids(*, active_only: bool = False) -> list[str]:
+    catalog = scenario_catalog()
+    return (
+        catalog["active_scenarios"]
+        if active_only
+        else catalog["active_scenarios"] + catalog["historical_scenarios"]
+    )
+
+
 def validate_scenario(scenario: dict[str, Any], originals: list[str]) -> None:
     """A total mapping handles each source label once; sentinel is never a target."""
     labels = scenario["evaluation_labels"]
     mapping = scenario["mapping"]
     if set(mapping) != set(originals) or len(mapping) != 23:
         raise ValueError("Scenario must handle all 23 source labels exactly once")
-    expected = {"original_23": 23, "reduced_11": 11}.get(scenario["scenario_id"])
+    expected = {"original_23": 23, "reduced_11": 11, "reduced_12": 12}.get(scenario["scenario_id"])
     if len(labels) != expected or len(set(labels)) != expected or SENTINEL in labels:
         raise ValueError("Invalid fixed evaluation label order or sentinel target")
     if set(mapping.values()) - {None} != set(labels):
@@ -107,7 +132,9 @@ def score(
 ) -> tuple[dict[str, Any], pd.DataFrame, dict[str, Any]]:
     """Reuse fixed-label PRF; replace shared square confusion with a full rectangular one."""
     metrics, categories, _ = evaluate(data, data.scenario_prediction.to_numpy(), labels)
-    columns = labels + ([SENTINEL] if data.excluded_prediction.any() or len(labels) == 11 else [])
+    columns = labels + (
+        [SENTINEL] if data.excluded_prediction.any() or len(labels) in {11, 12} else []
+    )
     counts = (
         pd.crosstab(data.category, data.scenario_prediction)
         .reindex(index=labels, columns=columns, fill_value=0)
@@ -196,10 +223,18 @@ def validate_register(
         raise ValueError("Duplicate registered candidate IDs")
     labels = audit["category_vocabulary"]
     scenarios = {}
-    for name in ["original_23", "reduced_11"]:
+    for name in scenario_ids():
         scenario = read_json(REPO / TAXONOMIES / f"{name}_v1.json")
         validate_scenario(scenario, labels)
         scenarios[name] = scenario
+    development = data[data.split.eq("Development")].sort_values("post_id").reset_index(drop=True)
+    retained_ids = {}
+    for name in ["reduced_11", "reduced_12"]:
+        retained_ids[name] = development.loc[
+            ~development.category.isin(scenarios[name]["excluded_true_categories"]), "post_id"
+        ].tolist()
+    if retained_ids["reduced_11"] != retained_ids["reduced_12"]:
+        raise ValueError("Historical reduced_11 and active reduced_12 retain different sample IDs")
     return (
         register,
         data[data.split.eq("Development")].sort_values("post_id").reset_index(drop=True),
@@ -212,6 +247,12 @@ def validate_register(
             "labels": labels,
             "scenarios": scenarios,
             "limitations": audit["limitations"],
+            "reduced_population_identity": {
+                "same_sample_ids": True,
+                "retained_posts": len(retained_ids["reduced_12"]),
+                "ordered_post_ids_sha256": digest(retained_ids["reduced_12"]),
+                "compared_scenarios": ["reduced_11", "reduced_12"],
+            },
         },
     )
 
@@ -378,7 +419,7 @@ def checked_candidate(
         if candidate["authoritative_designation"] and candidate["trained_class_order"]
         else "partial_export_only_non_authoritative"
     )
-    status["supported_scenarios"] = ["original_23", "reduced_11"]
+    status["supported_scenarios"] = scenario_ids()
     return aligned, status
 
 
@@ -549,6 +590,7 @@ def build(register_path: Path, names: list[str], output: Path) -> Path:
         "verified_utc": datetime.now(UTC).isoformat(),
         "candidates": candidates,
         "metric_reconciliation": reconciliation,
+        "reduced_population_identity": context["reduced_population_identity"],
         "population_alignment": "All participating exports joined one-to-one against the same frozen Development IDs/labels",
         "missing_method03": None
         if "method03_designated" in frames
@@ -567,6 +609,11 @@ def build(register_path: Path, names: list[str], output: Path) -> Path:
         "logical_dataset_fingerprint": None,
         "logical_dataset_fingerprint_reason": "Prepared manifest defines raw-byte dataset/split SHA256; no separately specified logical dataset hash",
         "preparation_config_hash": context.get("existing_preparation_config_hash"),
+        "scenario_catalog": {
+            "sha256": file_hash(REPO / TAXONOMIES / "scenario_catalog_v1.json"),
+            **scenario_catalog(),
+        },
+        "reduced_population_identity": context["reduced_population_identity"],
         "scenario_definitions": {
             name: {
                 "version": context["scenarios"][name]["definition_version"],

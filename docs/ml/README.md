@@ -1,6 +1,6 @@
 # Machine Learning Roadmap
 
-## Frozen comparison: original_23 and reduced_11
+## Frozen comparison: original_23 and reduced_12
 
 Experiments are frozen. The [candidate register](category_classification_frozen_register.md) and [offline comparison guide](category_classification_comparison_guide.md)
 now reference the preserved Method 01 LR/SVM finalists, Method 02 selected run,
@@ -56,3 +56,10 @@ Potential features:
 - `creator_reliability`
 
 Phase 1 does not train a model, select final weights, or expose recommendations as production behavior.
+
+## Local prediction inspection
+
+The [Category Prediction and Inspection Console](category_classification_inspection_console.md)
+provides standalone local inference, scenario views, CSV exports and separate reviews.
+It uses the frozen register and isolated sequential workers; no database or training
+is involved. Check its readiness table before attempting a large encoder on the Mac.
