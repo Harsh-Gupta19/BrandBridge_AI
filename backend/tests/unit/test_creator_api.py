@@ -11,7 +11,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import UUID
@@ -571,7 +571,8 @@ def fake_youtube(monkeypatch, tmp_path: Path):
 
     monkeypatch.setattr(youtube_collector, "youtube_authorization_request", consent_url)
     credentials = SimpleNamespace(
-        expiry=datetime(2026, 12, 1),
+        # Google reports a naive UTC expiry; keep it in the future whatever today is.
+        expiry=datetime.now(UTC).replace(tzinfo=None) + timedelta(days=30),
         to_json=lambda: json.dumps(
             {
                 "token": "access",

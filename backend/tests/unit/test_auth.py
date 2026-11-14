@@ -22,6 +22,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401  (registers every mapper so relationships resolve)
 from app.api.deps import CurrentUser, require_role
 from app.api.v1.endpoints import auth as auth_endpoints
+from app.core.config import settings
 from app.database.base import Base
 from app.database.session import get_db
 from app.models.brand_profile import BrandProfile
@@ -263,7 +264,7 @@ def test_remember_me_controls_cookie_lifetime_across_refresh(
 
     for response in (login, refreshed):
         cookie = set_cookie_header(response)
-        assert (f"Max-Age={14 * 24 * 60 * 60}" in cookie) is remember
+        assert (f"Max-Age={settings.refresh_token_expire_days * 24 * 60 * 60}" in cookie) is remember
 
 
 def test_logout_clears_the_cookie_without_needing_a_token(client: TestClient) -> None:

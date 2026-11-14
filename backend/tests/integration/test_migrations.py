@@ -13,6 +13,7 @@ import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, configure_mappers
 
@@ -31,7 +32,15 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0010_creator_setup"
+
+
+def _script_head() -> str:
+    cfg = Config()
+    cfg.set_main_option("script_location", str(BACKEND / "alembic"))
+    return ScriptDirectory.from_config(cfg).get_current_head()
+
+
+HEAD = _script_head()
 EXPECTED_TABLES = {
     "users",
     "user_roles",

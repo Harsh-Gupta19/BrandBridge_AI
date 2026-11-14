@@ -18,7 +18,7 @@ def test_settings_env_path_is_independent_of_working_directory(tmp_path, monkeyp
 @pytest.mark.parametrize(
     "module_name",
     [
-        "app.integrations.youtube.youtube_data_api_all_fields",
+        # youtube_data_api_all_fields is now a standalone collector script with no .env loader.
         "app.integrations.instagram.instagram_api_all_fields",
         "app.integrations.bsky.bskydatacollector",
         "app.integrations.social_oauth.config",

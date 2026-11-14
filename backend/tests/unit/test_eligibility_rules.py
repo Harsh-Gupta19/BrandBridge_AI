@@ -24,7 +24,9 @@ from app.services.eligibility import (
     budget_fit,
     evaluate,
     evaluate_all,
+    follower_floor,
     normalise_brand,
+    stretch_limit,
 )
 
 BRAND = uuid4()
@@ -222,7 +224,8 @@ def test_unknown_languages_are_review() -> None:
     assert decisions[0].status == EligibilityStatus.REVIEW_REQUIRED
 
 
-# ---- R5 budget: pass / REVIEW up to 25% over / FAIL ----------------------------------------
+# ---- R5 budget: budget_stretch_v2 (pass / REVIEW up to the stretch limit / FAIL) ------------
+# PROVISIONAL block: written to the spec because r5_tests_replacement.py was not provided.
 
 
 def only_reel(amount: str) -> CreatorFacts:
@@ -233,79 +236,138 @@ def reel_campaign(cap: str = "10000") -> CampaignFacts:
     return campaign(content_types=["INSTAGRAM_REEL"], max_rate_inr=Decimal(cap))
 
 
+def test_stretch_limit_is_re_exported_from_eligibility() -> None:
+    assert stretch_limit(Decimal("10000")) == Decimal("25000")
+    assert stretch_limit(Decimal("18000")) == Decimal("38000")
+
+
 @pytest.mark.parametrize(
-    ("ratio", "fit"),
+    ("rate", "fit"),
     [
-        ("0.5", 1.0), ("1", 1.0), ("1.05", 0.9), ("1.1", 0.8), ("1.2", 0.6), ("1.25", 0.5),
+        ("5000", 1.0),
+        ("10000", 1.0),
+        ("11000", 0.9666667),
+        ("17500", 0.75),
+        ("25000", 0.5),
+        ("25001", 0.0),
     ],
 )
-def test_budget_fit_is_a_straight_line_from_one_to_a_half(ratio: str, fit: float) -> None:
-    assert budget_fit(Decimal(ratio)) == pytest.approx(fit)
+def test_budget_fit_takes_rate_and_budget(rate: str, fit: float) -> None:
+    assert budget_fit(Decimal(rate), Decimal("10000")) == pytest.approx(fit)
 
 
 def test_rate_on_or_under_the_cap_passes() -> None:
     assert evaluate(only_reel("10000"), reel_campaign()) == []
     assert evaluate(only_reel("9000"), reel_campaign()) == []
+    assert evaluate(only_reel("1"), reel_campaign()) == []  # no lower bound
 
 
-def test_rate_up_to_25_percent_over_is_review_with_confidence_one_minus_fit() -> None:
+def test_rate_within_the_stretch_is_review_with_confidence_one_minus_fit() -> None:
     decisions = evaluate(only_reel("11000"), reel_campaign())
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].rule == Rule.BUDGET
     assert decisions[0].detail == (
         "Asks ₹11,000 per post; campaign pays up to ₹10,000 (10% over, negotiable)"
     )
-    assert decisions[0].confidence == pytest.approx(0.2)  # fit 0.8
-    # 20% over was the old edge; it is now well inside the zone.
-    assert evaluate(only_reel("12000"), reel_campaign())[0].confidence == pytest.approx(0.4)
+    # 1 - fit = 0.033, floored at MIN_REVIEW_CONFIDENCE; 17,500 (fit 0.75) is above the floor.
+    assert decisions[0].confidence == MIN_REVIEW_CONFIDENCE
+    assert evaluate(only_reel("17500"), reel_campaign())[0].confidence == pytest.approx(0.25)
+    # 25% over used to be the edge; it is now well inside the 10,000 -> 25,000 stretch.
+    assert statuses(evaluate(only_reel("12600"), reel_campaign())) == [
+        EligibilityStatus.REVIEW_REQUIRED
+    ]
 
 
-def test_exactly_25_percent_over_is_still_review() -> None:
-    decisions = evaluate(only_reel("12500"), reel_campaign())
+def test_exactly_at_the_stretch_limit_is_still_review() -> None:
+    decisions = evaluate(only_reel("25000"), reel_campaign())
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].confidence == pytest.approx(0.5)  # fit 0.5
 
 
-def test_more_than_25_percent_over_fails() -> None:
-    decisions = evaluate(only_reel("12501"), reel_campaign())
+def test_above_the_stretch_limit_fails_and_names_the_limit() -> None:
+    assert failing_rule(evaluate(only_reel("25001"), reel_campaign())) == Rule.BUDGET
+    decisions = evaluate(only_reel("26000"), reel_campaign())
     assert failing_rule(decisions) == Rule.BUDGET
-    decisions = evaluate(only_reel("12600"), reel_campaign())
-    assert failing_rule(decisions) == Rule.BUDGET
-    assert decisions[0].detail == "Asks ₹12,600 per post; campaign pays up to ₹10,000 (26% over)"
+    assert decisions[0].detail == (
+        "Asks ₹26,000 per post; campaign pays up to ₹10,000 (160% over; stretch limit ₹25,000)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("cap", "inside", "outside"),
+    [("1000", "5000", "5100"), ("100000", "150000", "151000")],
+)
+def test_small_budgets_stretch_more_than_large_ones(cap: str, inside: str, outside: str) -> None:
+    # 1,000 may stretch to 5,000 (+400%); 1,00,000 only to 1,50,000 (+50%).
+    assert statuses(evaluate(only_reel(inside), reel_campaign(cap))) == [
+        EligibilityStatus.REVIEW_REQUIRED
+    ]
+    assert failing_rule(evaluate(only_reel(outside), reel_campaign(cap))) == Rule.BUDGET
 
 
 def test_a_rupee_over_is_a_flag_never_confidence_one() -> None:
-    # 1 - fit is ~0.0001 here; it must stay a REVIEW, so confidence never rounds to 0 or 1.
+    # 1 - fit rounds to 0 here; it must stay a REVIEW with the minimum confidence.
     decisions = evaluate(only_reel("10001"), reel_campaign())
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].confidence == MIN_REVIEW_CONFIDENCE
     assert "under 1% over" in decisions[0].detail
 
 
-def test_youtube_short_9000_over_8000_is_review() -> None:
-    # The Build Manual's case: 12.5% over is now negotiable rather than excluded.
+def test_youtube_short_9000_over_8000_is_review_rounded_half_up() -> None:
     decisions = evaluate(
         creator(),
         campaign(platforms=["YOUTUBE"], content_types=["SHORT"], max_rate_inr=Decimal("8000")),
     )
     assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
     assert decisions[0].rule == Rule.BUDGET
-    assert "(13% over, negotiable)" in decisions[0].detail
+    assert "(13% over, negotiable)" in decisions[0].detail  # 12.5% -> 13%
 
 
 def test_cheapest_matching_rate_is_the_one_compared() -> None:
     # STORY is 2,500 even though REEL is 7,000; cap 5,000 is fine.
     assert evaluate(creator(), campaign(max_rate_inr=Decimal("5000"))) == []
     # Instagram Reel ₹7,000 fits; the YouTube Video at ₹25,000 is not what was asked.
-    assert evaluate(creator(), campaign(content_types=["INSTAGRAM_REEL"],
-                                        max_rate_inr=Decimal("8000"))) == []
+    assert (
+        evaluate(
+            creator(), campaign(content_types=["INSTAGRAM_REEL"], max_rate_inr=Decimal("8000"))
+        )
+        == []
+    )
 
 
-def test_creator_floor_above_the_cap_fails_even_within_25_percent() -> None:
-    # The creator's own minimum is their decision: no negotiation zone.
+def test_creator_minimum_above_the_cap_is_review_within_the_stretch() -> None:
+    # The ask is max(cheapest rate 2,500, minimum 19,000): the minimum drives it.
     decisions = evaluate(creator(min_rate_inr=Decimal("19000")), campaign())
+    assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
+    assert decisions[0].rule == Rule.BUDGET
+    assert decisions[0].detail == (
+        "Asks at least ₹19,000; campaign pays up to ₹18,000 (6% over, negotiable)"
+    )
+    assert decisions[0].confidence == pytest.approx(
+        max(MIN_REVIEW_CONFIDENCE, round(1 - budget_fit(Decimal("19000"), Decimal("18000")), 3))
+    )
+
+
+def test_creator_minimum_above_the_stretch_limit_fails() -> None:
+    decisions = evaluate(creator(min_rate_inr=Decimal("39000")), campaign())  # limit 38,000
     assert failing_rule(decisions) == Rule.BUDGET
-    assert "Asks at least ₹19,000" in decisions[0].detail
+    assert decisions[0].detail == (
+        "Asks at least ₹39,000; campaign pays up to ₹18,000 (117% over; stretch limit ₹38,000)"
+    )
+
+
+def test_creator_minimum_at_or_under_the_cap_passes() -> None:
+    assert evaluate(creator(min_rate_inr=Decimal("18000")), campaign()) == []
+
+
+def test_rate_above_the_minimum_is_the_ask() -> None:
+    reel = creator(
+        rates=[RateFact("INSTAGRAM", "REEL", Decimal("11000"))], min_rate_inr=Decimal("5000")
+    )
+    decisions = evaluate(reel, reel_campaign())
+    assert decisions[0].detail == (
+        "Asks ₹11,000 per post; campaign pays up to ₹10,000 (10% over, negotiable)"
+    )
 
 
 def test_no_cap_skips_the_budget_rule() -> None:
@@ -315,8 +377,10 @@ def test_no_cap_skips_the_budget_rule() -> None:
 
 def test_a_budget_review_does_not_stop_later_rules() -> None:
     # REVIEW is not a FAIL: a later FAIL (language) still excludes the creator.
-    decisions = evaluate(creator(rates=[RateFact("INSTAGRAM", "REEL", Decimal("11000"))],
-                                 languages=["ta"]), reel_campaign())
+    decisions = evaluate(
+        creator(rates=[RateFact("INSTAGRAM", "REEL", Decimal("11000"))], languages=["ta"]),
+        reel_campaign(),
+    )
     assert [d.rule for d in decisions] == [Rule.LANGUAGE]
 
 
@@ -376,11 +440,90 @@ def test_block_covering_the_campaign_dates_fails_partial_overlap_passes() -> Non
     assert evaluate(creator(availability=[free]), window) == []
 
 
-# ---- no follower rule -----------------------------------------------------------------------
+# ---- R8 followers: follower_floor_v1 (pass / REVIEW down to the floor / FAIL) ---------------
+# PROVISIONAL block: written to the spec because followers_tests_block.py was not provided.
 
 
-def test_there_is_no_follower_rule() -> None:
-    assert "FOLLOWERS" not in {r.value for r in Rule}
+def with_followers(**followers: int) -> CreatorFacts:
+    return creator(followers=dict(followers))
+
+
+def wants(minimum: int | None = 20000, **overrides) -> CampaignFacts:
+    return campaign(min_followers=minimum, **overrides)
+
+
+def test_follower_floor_is_re_exported_from_eligibility() -> None:
+    assert follower_floor(20000) == 9800
+    assert Rule.FOLLOWERS.value == "FOLLOWERS"
+
+
+def test_no_minimum_or_zero_skips_the_follower_rule() -> None:
+    assert evaluate(with_followers(INSTAGRAM=1), wants(None)) == []
+    assert evaluate(with_followers(INSTAGRAM=1), wants(0)) == []
+    assert evaluate(creator(), wants(None)) == []
+
+
+def test_at_or_above_the_minimum_passes_with_no_upper_bound() -> None:
+    assert evaluate(with_followers(INSTAGRAM=20000), wants()) == []
+    assert evaluate(with_followers(INSTAGRAM=50_000_000), wants()) == []
+
+
+def test_between_floor_and_minimum_is_review_with_confidence_one_minus_fit() -> None:
+    decisions = evaluate(with_followers(INSTAGRAM=15000), wants())
+    assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
+    assert decisions[0].rule == Rule.FOLLOWERS
+    assert decisions[0].detail == (
+        "15,000 followers on INSTAGRAM; campaign wants at least 20,000 (25% under, review)"
+    )
+    assert decisions[0].confidence == pytest.approx(0.245)  # 1 - 0.754902
+    at_floor = evaluate(with_followers(INSTAGRAM=9800), wants())
+    assert statuses(at_floor) == [EligibilityStatus.REVIEW_REQUIRED]
+    assert at_floor[0].confidence == pytest.approx(0.5)
+
+
+def test_one_follower_short_is_a_flag_with_the_minimum_confidence() -> None:
+    decisions = evaluate(with_followers(INSTAGRAM=19999), wants())
+    assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
+    assert decisions[0].confidence == MIN_REVIEW_CONFIDENCE
+
+
+def test_below_the_floor_fails_and_names_the_floor() -> None:
+    assert failing_rule(evaluate(with_followers(INSTAGRAM=9799), wants())) == Rule.FOLLOWERS
+    decisions = evaluate(with_followers(INSTAGRAM=5000), wants())
+    assert failing_rule(decisions) == Rule.FOLLOWERS
+    assert decisions[0].detail == (
+        "5,000 followers on INSTAGRAM; campaign wants at least 20,000 (75% under; floor 9,800)"
+    )
+
+
+def test_missing_count_is_review_never_fail() -> None:
+    decisions = evaluate(creator(), wants())
+    assert statuses(decisions) == [EligibilityStatus.REVIEW_REQUIRED]
+    assert decisions[0].rule == Rule.FOLLOWERS
+    assert decisions[0].detail == "No follower count on INSTAGRAM; campaign wants at least 20,000"
+    assert decisions[0].confidence == 0.5  # what the other rules use for missing data
+
+
+def test_only_campaign_platforms_count() -> None:
+    decisions = evaluate(with_followers(YOUTUBE=900000), wants())
+    assert decisions[0].detail.startswith("No follower count on INSTAGRAM")
+
+
+def test_the_largest_campaign_platform_is_used_and_named() -> None:
+    both = campaign(min_followers=20000, platforms=["INSTAGRAM", "YOUTUBE"], content_types=[])
+    decisions = evaluate(with_followers(INSTAGRAM=5000, YOUTUBE=15000), both)
+    assert decisions[0].detail.startswith("15,000 followers on YOUTUBE;")
+    assert evaluate(with_followers(INSTAGRAM=5000, YOUTUBE=25000), both) == []
+
+
+def test_followers_run_after_content_type_and_before_language() -> None:
+    # A content-type FAIL wins over followers; a follower FAIL wins over language.
+    no_reel = creator(rates=[RateFact("INSTAGRAM", "POST", Decimal("100"))], followers={})
+    assert failing_rule(evaluate(no_reel, wants(content_types=["REEL"]))) == Rule.CONTENT_TYPE
+    small = creator(followers={"INSTAGRAM": 10}, languages=["ta"])
+    assert failing_rule(evaluate(small, wants())) == Rule.FOLLOWERS
+    flagged = creator(followers={"INSTAGRAM": 15000}, languages=["ta"])
+    assert [d.rule for d in evaluate(flagged, wants())] == [Rule.LANGUAGE]
 
 
 # ---- R9 competitor ----------------------------------------------------------------------------
@@ -457,4 +600,4 @@ def test_evaluate_all_groups_pass_review_and_excluded() -> None:
     assert result.review_required == {flagged.creator_id}
     assert result.excluded == {out.creator_id}
     assert result.counts_by_rule() == {"GEOGRAPHY": 1}
-    assert result.rule_version == "eligibility-v2"
+    assert result.rule_version == "eligibility-v3"

@@ -1,0 +1,29 @@
+# BrandBridge work database: a writable local copy of the freeze v1 data (model development only).
+# Never Supabase, never the frozen image itself. Restore it with scripts/restore_work_db.ps1 (or .sh).
+#
+#   docker compose --env-file .env -f infra/docker/docker-compose.work.yml up -d
+#
+# WORK_POSTGRES_PASSWORD is read from the root .env; the compose file holds no secret.
+name: brandbridge-work
+services:
+  work:
+    image: pgvector/pgvector:pg17
+    container_name: brandbridge-work
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: brandbridge
+      POSTGRES_PASSWORD: ${WORK_POSTGRES_PASSWORD:?set WORK_POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5435:5432"       # localhost only
+    volumes:
+      - brandbridge_work_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -U postgres -d brandbridge"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  brandbridge_work_data:
+    name: brandbridge_work_data
