@@ -1,0 +1,52 @@
+{
+  "protocol_id": "brandbridge_caption_heldout_selection",
+  "version": "draft_01",
+  "evaluation_role": null,
+  "intended_product_use": null,
+  "primary_scenario": null,
+  "primary_metric": "fixed_label_macro_f1",
+  "secondary_metrics": [
+    "accuracy",
+    "weighted_f1",
+    "creator_average_accuracy",
+    "supported_macro_f1",
+    "per_category",
+    "false_positives_negatives"
+  ],
+  "annotation_policy_version": null,
+  "exposure_history_complete": false,
+  "reserved_test_role": null,
+  "near_duplicate_risk_acknowledged": false,
+  "uncertainty": {
+    "method": "paired_identity_group_bootstrap",
+    "seed": 42,
+    "repetitions": 1000,
+    "confidence": 0.95,
+    "minimum_groups": null
+  },
+  "selection_policy": null,
+  "practical_constraints": {
+    "status": "unresolved",
+    "limits": {}
+  },
+  "frozen_bindings": null,
+  "approval": null,
+  "changes_since_previous_version": {
+    "previous_protocol": null,
+    "results_previously_seen": false,
+    "reason": "Initial draft"
+  },
+  "inference": {
+    "device": "cuda",
+    "precision": "float32",
+    "batch_size": 1,
+    "chunk_size": 25,
+    "population": "all_sampled"
+  },
+  "zero_division": 0,
+  "missing_support_policy": "fixed_denominator_flag_unsupported",
+  "failure_policy": "block_primary_comparison_until_complete",
+  "primary_provenance": "PUBLIC_OBSERVABLE",
+  "confirmation_decision": null,
+  "annotation_review_mode": "independent_two_reviewers"
+}

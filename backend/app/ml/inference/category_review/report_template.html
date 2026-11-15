@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandBridge human review</title>
+<style>body{font:15px system-ui;background:#f7f9fc;color:#172c40;margin:24px}h1{font-size:23px}.notice{background:#e9f1ff;padding:14px}label{display:inline-block;margin:8px}input,select,button{padding:8px;max-width:270px}table{border-collapse:collapse;background:white;width:100%}td,th{border:1px solid #ccd7e0;padding:10px;text-align:left;vertical-align:top;min-width:190px;white-space:pre-wrap;overflow-wrap:anywhere}.scroll{overflow:auto;max-height:70vh}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>Synthetic exploratory human review — not formal Test evaluation.</h1>
+<p class="notice">Reviewer labels are exploratory judgements, not independently validated ground truth. Disagreement and label mismatch are not automatic model-error verdicts. Source provenance remains as recorded; the collection description is user supplied.</p>
+<details open><summary>Reviewed coverage and mismatch denominators</summary><pre id="summary"></pre></details>
+<label>Scenario <select id="scenario"><option>original_23</option><option>reduced_12</option></select></label>
+<label>Review status <select id="status"><option value="">All</option><option>clear</option><option>ambiguous</option><option>insufficient_information</option><option>outside_original_taxonomy</option><option>unreviewed</option></select></label>
+<label>Reviewer category <select id="reviewcat"><option value="">All</option></select></label>
+<label>Candidate <select id="candidate"></select></label>
+<label>Prediction <select id="predcat"><option value="">All</option></select></label>
+<label>Caption search <input id="search" type="search"></label>
+<label><input id="disagreement" type="checkbox">Model disagreement</label>
+<label><input id="mismatch" type="checkbox">Reviewer/model label mismatch (clear rows only)</label>
+<label><input id="unreviewed" type="checkbox">Unreviewed</label>
+<p>Reduced-view mismatch requires a substantive mapped reviewer label; a successful outside-mapping model prediction remains visibly different. Outside outcomes are not collapsed into a shared category.</p>
+<p id="count"></p><button id="prev">Previous</button><button id="next">Next</button><span id="page"></span>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<script id="data" type="application/json">__PAYLOAD__</script><script>
+'use strict';const data=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const keys=data.candidates,findings=new Map();for(const f of data.findings)findings.set(f.row_id+'|'+f.candidate_id,f);
+function opt(select,value){const o=document.createElement('option');o.value=value;o.textContent=value;select.append(o);}
+for(const k of keys)opt($('candidate'),k);
+let page=0,filtered=[];const pageSize=25;
+function populate(){const s=$('scenario').value;for(const id of ['reviewcat','predcat']){$(id).replaceChildren();opt($(id),'');}
+const review=new Set(data.rows.map(r=>s==='original_23'?r.primary_category_original_23:r.reviewer_reduced_12.label).filter(Boolean));
+const pred=new Set(data.rows.flatMap(r=>keys.map(k=>r.candidates[k][s].label)).filter(Boolean));for(const l of [...review].sort())opt($('reviewcat'),l);for(const l of [...pred].sort())opt($('predcat'),l);}
+function update(){page=0;const s=$('scenario').value,k=$('candidate').value;filtered=data.rows.filter(r=>{const p=r.candidates[k],label=s==='original_23'?r.primary_category_original_23:r.reviewer_reduced_12.label;
+if($('status').value&&r.review_status!==$('status').value)return false;
+if($('reviewcat').value&&label!==$('reviewcat').value)return false;
+if($('predcat').value&&p[s].label!==$('predcat').value)return false;
+if(!r.caption.toLowerCase().includes($('search').value.toLowerCase()))return false;
+if($('unreviewed').checked&&r.review_status!=='unreviewed')return false;
+if($('disagreement').checked&&!r[s+'_disagreement'])return false;
+if($('mismatch').checked&&!(r.review_status==='clear'&&label&&p.execution_status==='success'&&p[s].label!==label))return false;return true;});render();}
+function cell(row,value){const td=document.createElement('td');td.textContent=value;row.append(td);}
+function render(){const s=$('scenario').value;$('head').replaceChildren();const tr=document.createElement('tr');for(const title of ['Identity / caption','Human review',...keys]){const th=document.createElement('th');th.textContent=title;tr.append(th);}$('head').append(tr);$('body').replaceChildren();
+for(const r of filtered.slice(page*pageSize,(page+1)*pageSize)){const row=document.createElement('tr');cell(row,r.row_id+'\nPost: '+r.post_id+'\nProvenance: '+r.provenance+'\n\n'+r.caption);cell(row,'Reviewer: '+r.reviewer+'\nStatus: '+r.review_status+'\nOriginal: '+r.primary_category_original_23+'\nAlternatives: '+r.alternative_categories_original_23+'\nReduced: '+(r.reviewer_reduced_12.label??r.reviewer_reduced_12.status)+'\nNotes: '+r.notes);
+for(const k of keys){const p=r.candidates[k],f=findings.get(r.row_id+'|'+k);cell(row,'Execution: '+p.execution_status+'\nOriginal: '+(p.original??'Unavailable')+'\nView: '+p[s].display+'\nMapping: '+p[s].status+'\nFinding: '+(f?.finding??'')+'\nMode: '+(f?.review_mode??'')+'\nFinding note: '+(f?.finding_note??''));}$('body').append(row);}
+$('count').textContent=filtered.length+' matching / '+data.rows.length+' input rows';$('page').textContent='Page '+(page+1)+' / '+Math.max(1,Math.ceil(filtered.length/pageSize));$('prev').disabled=page===0;$('next').disabled=(page+1)*pageSize>=filtered.length;}
+$('summary').textContent=JSON.stringify(data.summary,null,2);
+for(const id of ['status','reviewcat','candidate','predcat','disagreement','mismatch','unreviewed'])$(id).addEventListener('change',update);
+$('scenario').addEventListener('change',()=>{populate();update();});$('search').addEventListener('input',update);$('prev').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};populate();update();
+</script></html>

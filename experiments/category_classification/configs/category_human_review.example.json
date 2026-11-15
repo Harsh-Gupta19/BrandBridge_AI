@@ -1,0 +1,11 @@
+{
+  "input_csv": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01/inputs/REPLACE_WITH_ALL_SYNTHETIC_CSV.csv",
+  "prediction_run": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01/batch_prediction_outputs/REPLACE_WITH_COMPLETED_RUN",
+  "annotations_csv": null,
+  "findings_csv": null,
+  "output_root": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01/human_review_outputs",
+  "expected_provenance": "SYNTHETIC",
+  "declared_provenance": null,
+  "annotation_policy_version": "",
+  "reviewer": ""
+}

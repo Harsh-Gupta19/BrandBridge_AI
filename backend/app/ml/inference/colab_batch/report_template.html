@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BrandBridge — exploratory caption inspection</title>
+<style>body{font:15px system-ui;margin:24px;color:#172c40;background:#f7f9fc}h1{font-size:24px}label{display:inline-block;margin:6px}input,select,button{padding:8px;max-width:280px}table{border-collapse:collapse;background:white;width:100%}th,td{border:1px solid #cad6e3;padding:10px;text-align:left;vertical-align:top}td{min-width:180px;white-space:pre-wrap;overflow-wrap:anywhere}.caption{min-width:300px}.scroll{overflow:auto;max-height:70vh}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{display:block;color:#526777}.notice{background:#e9f1ff;padding:14px}button{margin:8px}</style>
+<h1>BrandBridge caption inspection</h1><p class="notice">Exploratory predictions. Agreement is not accuracy. User labels are metadata, not verified ground truth. Native scores are not comparable across models. Reduced-view scores refer to the original predicted label. Outside mapping is not an out-of-distribution detector.</p>
+<details><summary>Run identity, settings, hardware and timing</summary><pre id="overview"></pre></details>
+<label>Scenario <select id="scenario"><option>original_23</option><option>reduced_12</option></select></label>
+<label>Caption search <input id="search" type="search"></label>
+<label>Metadata search <input id="metadata" type="search"></label>
+<label>Candidate <select id="candidate"></select></label>
+<label>Category <select id="category"><option value="">Any</option></select></label>
+<label>Pair A <select id="pairA"></select></label><label>Pair B <select id="pairB"></select></label>
+<label><input id="pair" type="checkbox">Pair disagreement</label>
+<label><input id="any" type="checkbox">Any disagreement</label>
+<label><input id="outside" type="checkbox">Outside reduced taxonomy</label>
+<label><input id="incomplete" type="checkbox">Failed or incomplete</label>
+<p>Disagreement filters require successful substantive predictions; outside-mapping outcomes are filtered separately.</p>
+<details><summary>Descriptive summaries and agreement denominators</summary><pre id="summaries"></pre></details>
+<p id="count"></p><button id="prev">Previous</button><button id="next">Next</button><span id="page"></span>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict';
+const data=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id);
+const candidates=data.overview.candidates, groups=new Map();
+for(const r of data.records){if(!groups.has(r.row_id))groups.set(r.row_id,{input:r,pred:{}});groups.get(r.row_id).pred[r.candidate_id]=r;}
+const rows=[...groups.values()].sort((a,b)=>a.input.row_position-b.input.row_position);
+$('overview').textContent=JSON.stringify(data.overview,null,2);
+const option=(select,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);};
+for(const id of ['candidate','pairA','pairB'])for(const c of candidates)option($(id),c,c);
+if(candidates.length>1)$('pairB').selectedIndex=1;
+let page=0,filtered=[];const pageSize=25;
+function valid(r,scenario){return r&&r.execution_status==='success'&&r[scenario]!==null;}
+function categories(){const s=$('scenario').value,select=$('category');select.replaceChildren();option(select,'','Any');const labels=new Set(data.records.filter(r=>r.execution_status==='success'&&r[s]!==null).map(r=>r[s]));for(const l of [...labels].sort())option(select,l,l);}
+function update(){page=0;const s=$('scenario').value,q=$('search').value.toLowerCase(),m=$('metadata').value.toLowerCase();
+filtered=rows.filter(g=>{const values=candidates.map(c=>g.pred[c]),chosen=g.pred[$('candidate').value];
+if(!g.input.caption.toLowerCase().includes(q)||!JSON.stringify(g.input.metadata).toLowerCase().includes(m))return false;
+if($('category').value&&(!chosen||chosen[s]!==$('category').value||chosen.execution_status!=='success'))return false;
+if($('outside').checked&&!values.some(r=>r.execution_status==='success'&&r.reduced_12===null))return false;
+if($('incomplete').checked&&!values.some(r=>r.execution_status!=='success'))return false;
+if($('any').checked){const v=values.filter(r=>valid(r,s));if(new Set(v.map(r=>r[s])).size<2)return false;}
+if($('pair').checked){const a=g.pred[$('pairA').value],b=g.pred[$('pairB').value];if(!valid(a,s)||!valid(b,s)||a[s]===b[s])return false;}
+return true;});$('summaries').textContent=JSON.stringify(data.overview.summaries,null,2);render();}
+function cell(row,text,cls){const c=document.createElement('td');c.textContent=text;if(cls)c.className=cls;row.append(c);}
+function render(){const s=$('scenario').value;$('head').replaceChildren();const h=document.createElement('tr');for(const text of ['Input / metadata','Caption',...candidates]){const th=document.createElement('th');th.textContent=text;h.append(th);}$('head').append(h);$('body').replaceChildren();
+for(const group of filtered.slice(page*pageSize,(page+1)*pageSize)){const tr=document.createElement('tr'),r=group.input;cell(tr,'Row '+r.row_position+'\n'+r.row_id+'\nSupplied ID: '+(r.supplied_id??'')+'\n'+JSON.stringify(r.metadata));cell(tr,r.caption,'caption');
+for(const key of candidates){const p=group.pred[key];cell(tr,'Status: '+p.execution_status+'\nOriginal: '+(p.original_predicted_category??'Unavailable')+'\nView: '+p[s+'_display']+'\nMapping: '+p[s+'_status']+'\nScore: '+(p.native_score??'Unavailable')+' ('+(p.score_type??'Unavailable')+')\nTruncated: '+(p.truncated??'Unknown')+'\n'+(p.error_reference??''));}$('body').append(tr);}
+$('count').textContent=filtered.length+' matching rows / '+rows.length+' total. Population is unchanged between taxonomy views.';$('page').textContent='Page '+(page+1)+' / '+Math.max(1,Math.ceil(filtered.length/pageSize));$('prev').disabled=page===0;$('next').disabled=(page+1)*pageSize>=filtered.length;}
+for(const id of ['search','metadata'])$(id).addEventListener('input',update);
+for(const id of ['candidate','category','pairA','pairB','pair','any','outside','incomplete'])$(id).addEventListener('change',update);
+$('scenario').addEventListener('change',()=>{categories();update();});$('prev').onclick=()=>{page--;render();};$('next').onclick=()=>{page++;render();};categories();update();
+</script></html>

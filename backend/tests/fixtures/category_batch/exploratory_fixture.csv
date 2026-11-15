@@ -1,0 +1,9 @@
+supplied_id,caption,note,user_label
+same,My morning gym session 💪,synthetic fixture only,fitness
+same,Aaj gym mein strength training ki 💪 आज की अच्छी शुरुआत!,synthetic fixture only,fitness
+third,"First line
+Second line 🌍",synthetic fixture only,travel
+blank,   ,synthetic fixture only,
+literal,NA,synthetic fixture only,
+repeat,My morning gym session 💪,synthetic fixture only,
+formula,=SUM(1+1),synthetic fixture only,

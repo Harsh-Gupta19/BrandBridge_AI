@@ -10,18 +10,8 @@ import psycopg
 from psycopg.rows import dict_row
 
 from app.ml.training.category_classification.config import SourceConfig
+from app.ml.training.category_classification.source_schema import FIELDS as FIELDS
 
-FIELDS = {
-    "public.creator_content_items": {
-        "id",
-        "creator_id",
-        "caption",
-        "metrics_json",
-        "data_provenance",
-    },
-    "splits.creator_role": {"creator_id", "role"},
-    "public.creator_profiles": {"id", "user_id"},
-}
 POOL_QUERY = """
 SELECT p.id::text AS post_id, p.creator_id::text AS creator_id, p.caption,
        p.metrics_json->>'content_category' AS category, r.role AS creator_role,

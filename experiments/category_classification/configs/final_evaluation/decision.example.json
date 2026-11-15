@@ -1,0 +1,8 @@
+{
+  "report_dir": "REPLACE_WITH_SEALED_COMPLETE_REPORT",
+  "output_root": "experiments/category_classification/outputs/product_decisions",
+  "decision_owner": null,
+  "accept_candidate": null,
+  "restrictions": null,
+  "fallback_candidate": null
+}

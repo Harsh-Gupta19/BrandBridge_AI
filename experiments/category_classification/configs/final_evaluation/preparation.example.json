@@ -1,0 +1,38 @@
+{
+  "register": "experiments/category_classification/registries/frozen_candidates_v1.json",
+  "output_root": "experiments/category_classification/outputs/protected_evaluation",
+  "source": {
+    "source_name": "brandbridge-freeze:v1",
+    "transport": "docker_exec",
+    "container": "freeze",
+    "database": "brandbridge",
+    "user": "trainer",
+    "roles": [
+      "pool"
+    ],
+    "reserved_test_role": null
+  },
+  "source_inventory": "REPLACE_WITH_SOURCE_EXPORT/source_inventory.json",
+  "source_records": "REPLACE_WITH_SOURCE_EXPORT/source_records.jsonl",
+  "exploratory_inputs": [
+    "experiments/category_classification/outputs/exploratory_inputs/20261114T114440Z/exploratory_captions_100.csv"
+  ],
+  "exposure_history_complete": false,
+  "overlap_records": "REPLACE_WITH_AUDIT/overlap_records.jsonl",
+  "overlap_summary": "REPLACE_WITH_AUDIT/overlap_summary.json",
+  "cohort_id": "public_unseen_groups_proposal_v1",
+  "role": "held_out_selection",
+  "seed": 42,
+  "max_posts_per_group": 5,
+  "max_groups": null,
+  "prior_role_manifests": [],
+  "allow_protected_assignment": false,
+  "reserved_test_role": null,
+  "sampling_package": "REPLACE_WITH_SAMPLING_PACKAGE",
+  "reviewers": [
+    "REPLACE_WITH_REVIEWER_A.csv",
+    "REPLACE_WITH_REVIEWER_B.csv"
+  ],
+  "adjudication": "REPLACE_WITH_ADJUDICATION.csv",
+  "protocol": "experiments/category_classification/configs/final_evaluation/protocol.draft.json"
+}

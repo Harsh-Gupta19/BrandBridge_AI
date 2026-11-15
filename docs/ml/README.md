@@ -63,3 +63,30 @@ The [Category Prediction and Inspection Console](category_classification_inspect
 provides standalone local inference, scenario views, CSV exports and separate reviews.
 It uses the frozen register and isolated sequential workers; no database or training
 is involved. Check its readiness table before attempting a large encoder on the Mac.
+
+## Colab inference readiness
+
+The [Step 3 readiness guide](category_classification_colab_readiness.md) covers the
+code-only transfer bundle, configured Drive bindings and sequential two-caption
+checks for all five frozen candidates. Local fixture validation does not establish
+live Colab readiness; run the notebook to verify uploaded artifacts and inference.
+
+## Colab batch prediction and inspection
+
+The [Step 4 batch guide](category_classification_colab_batch.md) describes the new
+CSV notebook, explicit successful-readiness references, durable prediction chunks,
+strict resume and self-contained side-by-side reports. It uses frozen models and
+exploratory inputs only; no formal metrics, training, database or Test access.
+
+## Human review of exploratory predictions
+
+The [Step 5 review guide](category_classification_human_review.md) covers CPU-only
+blind annotation, separate model-assisted findings, validation and an offline
+comparison report from saved Step 4 chunks. It never reruns models or evaluates Test.
+
+## Reviewed held-out evaluation and selection
+
+[Steps 6–7](category_classification_final_evaluation.md) add read-only source/overlap
+preparation, independent adjudication, explicit protocol approval/freeze and gated
+Colab VALIDATE/PREDICT/REPORT/DECISION. Selection evaluation is distinguished from
+untouched confirmation. No real formal inference or candidate selection has run.

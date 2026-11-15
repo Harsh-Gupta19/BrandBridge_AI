@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.ml.inference.category_files import csv_text as csv_text
+from app.ml.inference.category_files import spreadsheet_safe as spreadsheet_safe
 from app.ml.training.category_classification.category_classification_method_02_FROZEN_EMBEDDINGS.cache import (
     atomic_json,
 )
@@ -21,24 +23,6 @@ MAX_ROWS = int(os.environ.get("BB_CONSOLE_MAX_ROWS", "500"))
 if not 1 <= MAX_ROWS <= 500 or not 1 <= MAX_FILE_BYTES <= 2 * 1024 * 1024:
     raise ValueError("Console limits must stay within 500 rows and 2 MB")
 MAX_CAPTION_LENGTH = 20000
-
-
-def spreadsheet_safe(value: Any) -> Any:
-    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\t", "\r")):
-        return "'" + value
-    return value
-
-
-def csv_text(rows: list[dict[str, Any]]) -> str:
-    stream = io.StringIO(newline="")
-    if not rows:
-        return ""
-    fields = list(dict.fromkeys(k for r in rows for k in r))
-    writer = csv.DictWriter(stream, fieldnames=fields)
-    writer.writeheader()
-    for row in rows:
-        writer.writerow({k: spreadsheet_safe(v) for k, v in row.items()})
-    return stream.getvalue()
 
 
 def parse_csv(text: str, caption_column: str, user_id_column: str | None) -> list[dict[str, Any]]:

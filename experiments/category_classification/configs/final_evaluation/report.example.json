@@ -1,0 +1,6 @@
+{
+  "evaluation_package": "REPLACE_WITH_FROZEN_PACKAGE",
+  "evaluation_manifest_sha256": "REPLACE_WITH_EXACT_HASH",
+  "prediction_run": "REPLACE_WITH_EXACT_PREDICTION_RUN",
+  "output_root": "experiments/category_classification/outputs/formal_evaluation_reports"
+}

@@ -175,3 +175,61 @@ training, model downloads, database fallback, protected-data access or Test eval
 
 For the reusable component map, prospective Colab code/config inventory and open
 verification items, see the [Colab handoff context](category_classification_comparison_guide.md#colab-and-drive-handoff-context).
+
+### Step 3 implementation: Colab readiness
+
+The [readiness notebook and guide](category_classification_colab_readiness.md) now
+implement configurable artifact/code/staging/output roots, explicit runtime bindings,
+bounded audits and sequential isolated inference workers. This supersedes the
+proposal-only status above for this small readiness workflow. It does not alter
+historical manifests or imply that other loaders now support arbitrary relocation.
+The four sibling folders and expected mount path remain user-provided context.
+Live Drive auditing and GPU inference are pending execution in the intended account.
+Generated reports use unique new output folders; source artifacts remain frozen.
+
+### Step 4 implementation: exploratory batch prediction
+
+The [batch prediction guide](category_classification_colab_batch.md) covers a separate
+Colab notebook reusing Step 3 adapters, artifact/staging checks and compatibility
+fixes. The user reports all five candidates passed Step 3 across their preserved
+Drive readiness runs. This is execution readiness, not accuracy. Batch execution
+requires explicit per-candidate successful readiness references and a user-selected
+exploratory CSV. Outputs use new unique run/report folders with verified immutable
+chunks, selected metadata only and explicit identity-checked resume. Active prediction
+views remain original_23 and reduced_12. No further training or tuning is planned.
+The existing readiness notebook and frozen source artifacts remain preserved.
+
+### Step 5 implementation: human review
+
+The [human review guide](category_classification_human_review.md) defines a CPU-only
+saved-output workflow. Blind original_23 annotations remain separate from model-
+assisted review/findings; derived reduced_12 views preserve all rows. Label mismatches
+are descriptive and never automatically called model errors or formal performance.
+User-provided synthetic/exploratory collection context does not override recorded
+per-row provenance. The earlier local 100-row CSV recorded 50 PUBLIC_OBSERVABLE and
+50 SYNTHETIC captions. The user subsequently confirmed Step 5 targets a different
+all-synthetic CSV; require its matching Step 4 run and never silently relabel sources.
+No training, inference, database access or reserved Test evaluation is authorised.
+
+### Steps 6–7: reviewed isolated evaluation and decision
+
+The [final-evaluation guide](category_classification_final_evaluation.md) adds explicit
+local read-only audit/sampling and a separate Colab formal gate. Candidate selection
+uses the term held-out selection evaluation and cannot also be called an unbiased
+final estimate; untouched confirmation, if assigned, is separate. Product primary
+scenario, selection/support/practical policy and owner approval remain explicit
+human decisions. Historical Method 01 LR Development selection is preserved; Method
+03 is provisional. Drafts/readiness/proposals do not authorise inference. Raw reviews,
+adjudication and exact input/artifact/protocol/code identities must be bound/frozen
+before explicit PREDICT. The default notebook mode VALIDATE runs no model inference.
+Real source preparation is authorised; no training, tuning, writes or deployment.
+
+### Explicit single-reviewer option — 15 November 2026
+
+The user chose to annotate the proposed captions personally and does not require two
+reviewers. A separate protocol version may explicitly use annotation_review_mode=
+single_reviewer and one finalised annotation CSV. Do not fabricate a second reviewer,
+independent adjudication or inter-reviewer agreement. Preserve the earlier two-reviewer
+option and sealed packages. The offline page supports private browser drafts, CSV/JSON
+export/import and optional user-permitted CSV autosave. All other protocol/data/
+exposure/approval gates remain in force; no model inference is authorised by annotation.

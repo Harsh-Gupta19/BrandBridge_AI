@@ -1,0 +1,222 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "protocol_id": {
+      "minLength": 1,
+      "title": "Protocol Id",
+      "type": "string"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    },
+    "evaluation_role": {
+      "anyOf": [
+        {
+          "enum": [
+            "held_out_selection",
+            "untouched_confirmation"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluation Role"
+    },
+    "intended_product_use": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Intended Product Use"
+    },
+    "primary_scenario": {
+      "anyOf": [
+        {
+          "enum": [
+            "original_23",
+            "reduced_12"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Primary Scenario"
+    },
+    "primary_metric": {
+      "const": "fixed_label_macro_f1",
+      "default": "fixed_label_macro_f1",
+      "title": "Primary Metric",
+      "type": "string"
+    },
+    "secondary_metrics": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Secondary Metrics",
+      "type": "array"
+    },
+    "annotation_policy_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Annotation Policy Version"
+    },
+    "annotation_review_mode": {
+      "default": "independent_two_reviewers",
+      "enum": [
+        "independent_two_reviewers",
+        "single_reviewer"
+      ],
+      "title": "Annotation Review Mode",
+      "type": "string"
+    },
+    "exposure_history_complete": {
+      "default": false,
+      "title": "Exposure History Complete",
+      "type": "boolean"
+    },
+    "reserved_test_role": {
+      "anyOf": [
+        {
+          "enum": [
+            "preserve_untouched_confirmation",
+            "held_out_selection",
+            "untouched_confirmation",
+            "not_used"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reserved Test Role"
+    },
+    "near_duplicate_risk_acknowledged": {
+      "default": false,
+      "title": "Near Duplicate Risk Acknowledged",
+      "type": "boolean"
+    },
+    "uncertainty": {
+      "additionalProperties": true,
+      "title": "Uncertainty",
+      "type": "object"
+    },
+    "selection_policy": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selection Policy"
+    },
+    "practical_constraints": {
+      "additionalProperties": true,
+      "title": "Practical Constraints",
+      "type": "object"
+    },
+    "frozen_bindings": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frozen Bindings"
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approval"
+    },
+    "changes_since_previous_version": {
+      "additionalProperties": true,
+      "title": "Changes Since Previous Version",
+      "type": "object"
+    },
+    "inference": {
+      "additionalProperties": true,
+      "title": "Inference",
+      "type": "object"
+    },
+    "zero_division": {
+      "const": 0,
+      "default": 0,
+      "title": "Zero Division",
+      "type": "integer"
+    },
+    "missing_support_policy": {
+      "const": "fixed_denominator_flag_unsupported",
+      "default": "fixed_denominator_flag_unsupported",
+      "title": "Missing Support Policy",
+      "type": "string"
+    },
+    "failure_policy": {
+      "const": "block_primary_comparison_until_complete",
+      "default": "block_primary_comparison_until_complete",
+      "title": "Failure Policy",
+      "type": "string"
+    },
+    "primary_provenance": {
+      "const": "PUBLIC_OBSERVABLE",
+      "default": "PUBLIC_OBSERVABLE",
+      "title": "Primary Provenance",
+      "type": "string"
+    },
+    "confirmation_decision": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Confirmation Decision"
+    }
+  },
+  "required": [
+    "protocol_id",
+    "version"
+  ],
+  "title": "Protocol",
+  "type": "object"
+}

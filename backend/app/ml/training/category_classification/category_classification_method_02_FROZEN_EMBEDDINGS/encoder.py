@@ -56,7 +56,7 @@ def download_model(config: EncoderConfig) -> str:
 class E5Encoder:
     """Verified mean-pooling Sentence Transformer, frozen float32 and unit-normalised."""
 
-    def __init__(self, config: EncoderConfig):
+    def __init__(self, config: EncoderConfig, *, local_snapshot: str | None = None):
         import torch
         from sentence_transformers import SentenceTransformer, models
 
@@ -83,7 +83,8 @@ class E5Encoder:
             )
         self.config = config
         self.device = actual
-        self.snapshot = download_model(config)
+        # Colab readiness can bind a verified local snapshot without any Hub resolution.
+        self.snapshot = local_snapshot if local_snapshot is not None else download_model(config)
         self.model = SentenceTransformer(
             self.snapshot, device=actual, trust_remote_code=False, local_files_only=True
         )

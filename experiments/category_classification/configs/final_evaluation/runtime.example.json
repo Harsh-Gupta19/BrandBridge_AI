@@ -1,0 +1,18 @@
+{
+  "evaluation_package": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01/evaluation_packages/REPLACE_WITH_FROZEN_PACKAGE",
+  "evaluation_manifest_sha256": "REPLACE_WITH_EXACT_HASH",
+  "artifact_root": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01",
+  "output_root": "/content/drive/MyDrive/BrandBridge_category_classification_freeze_01/formal_evaluation_outputs/predictions",
+  "staging_root": "/content/brandbridge_final_evaluation",
+  "register_path": "REPLACE_WITH_STAGED_CODE_ROOT/experiments/category_classification/registries/frozen_candidates_v1.json",
+  "code_bundle": "REPLACE_WITH_EXACT_CODE_ZIP",
+  "readiness_runs": {
+    "method01_logistic_regression": "REPLACE_WITH_SUCCESSFUL_READINESS",
+    "method01_linear_svm": "REPLACE_WITH_SUCCESSFUL_READINESS",
+    "method02_selected": "REPLACE_WITH_SUCCESSFUL_READINESS",
+    "method03_designated": "REPLACE_WITH_SUCCESSFUL_READINESS",
+    "method04_exported_selected": "REPLACE_WITH_SUCCESSFUL_READINESS"
+  },
+  "resume_run": null,
+  "retry_failed": false
+}

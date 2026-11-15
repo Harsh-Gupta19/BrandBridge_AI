@@ -18,15 +18,26 @@ class Predictor(Protocol):
 class CandidateAdapter:
     """Loaded only inside a disposable worker, never at server startup."""
 
-    def __init__(self, catalog: Catalog, key: str, device: str = "cpu"):
+    def __init__(
+        self,
+        catalog: Catalog,
+        key: str,
+        device: str = "cpu",
+        *,
+        minimum_available_ram_bytes: int | None = 2800 * 1024 * 1024,
+        inference_batch_size: int = 1,
+    ):
+        if inference_batch_size < 1:
+            raise ValueError("Inference batch size must be positive")
+        self.inference_batch_size = inference_batch_size
         catalog.verify(key)
         self.candidate = catalog.candidate(key)
         self.paths = catalog.paths(key)
         self.method = self.candidate["method_id"]
-        if "_01_" not in self.method:
+        if "_01_" not in self.method and minimum_available_ram_bytes is not None:
             import psutil
 
-            if psutil.virtual_memory().available < 2800 * 1024 * 1024:
+            if psutil.virtual_memory().available < minimum_available_ram_bytes:
                 raise ValueError(
                     "Less than 2.8 GB available RAM for a large encoder; close other heavy apps and retry explicitly"
                 )
@@ -52,12 +63,17 @@ class CandidateAdapter:
             config = EncoderConfig.model_validate(self.bundle["encoder_config"]).model_copy(
                 update={
                     "device": device,
-                    "batch_size": 1,
+                    "batch_size": inference_batch_size,
                     "local_files_only": True,
                     "model_cache_dir": str(self.paths["encoder_weights"].parent.parents[2]),
                 }
             )
-            self.encoder = E5Encoder(config)
+            self.encoder = E5Encoder(
+                config,
+                local_snapshot=str(self.paths["encoder_snapshot"])
+                if "encoder_snapshot" in self.paths
+                else None,
+            )
             self.classifier = joblib.load(self.paths["model"])
             self.device = self.encoder.device
         elif "_03_" in self.method:
@@ -79,6 +95,9 @@ class CandidateAdapter:
 
                 device = "mps" if torch.backends.mps.is_available() else "cpu"
             self.classifier, self.encoder, self.bundle = load_bundle(self.paths["bundle"], device)
+            self.encoder.config = self.encoder.config.model_copy(
+                update={"batch_size": inference_batch_size}
+            )
             self.device = self.encoder.device
         if self.classifier is not None:
             if list(self.classifier.classes_) != self.candidate["trained_class_order"]:
@@ -131,7 +150,12 @@ class CandidateAdapter:
                 )
             )
             rows = predict_captions(
-                self.model, self.tokenizer, self.bundle, captions, self.device, batch_size=1
+                self.model,
+                self.tokenizer,
+                self.bundle,
+                captions,
+                self.device,
+                batch_size=self.inference_batch_size,
             )
             score_type = "transformer_softmax_score"
         results = []
