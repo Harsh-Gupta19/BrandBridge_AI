@@ -1,0 +1,278 @@
+# Global search: local Docker + multilingual E5
+
+For schema changes, runnable SQL, access control, backfill and rollback instructions for
+Supabase, see the [database handover](SUPABASE_HANDOVER.md).
+
+Global search retrieves public brands, published campaigns and discoverable creators by
+query relevance. It is not the Opportunities recommender: it does not use a creator's
+rate floor to hide a campaign or calculate reciprocal fit. Actor IDs in the local test
+harness validate a test scenario and scope its result types. Creator searches return only
+brands and campaigns; ranking follows the query text rather than the creator profile.
+The authenticated API applies this scope to accounts with a creator role, including accounts
+that also hold a brand role.
+
+## Local setup
+
+Run from the repository root, using the backend virtual environment. Install the backend
+requirements and optional `backend/requirements-ml.txt` dependencies first.
+
+```bash
+backend/.venv/bin/python scripts/local_search.py configure --freeze-env "/absolute/path/to/.env.freeze"
+backend/.venv/bin/python scripts/local_search.py download-model
+backend/.venv/bin/python scripts/local_search.py migrate --freeze-env "/absolute/path/to/.env.freeze"
+backend/.venv/bin/python scripts/local_search.py index --freeze-env "/absolute/path/to/.env.freeze"
+```
+
+`configure` reads `TRAINER_PASSWORD`, verifies that the local trainer connection is
+read-only, and saves a mode-600 `.env.search` file (git-ignored). It leaves the root `.env`
+and Supabase alone. The launcher only accepts `trainer@127.0.0.1:5433/brandbridge` and sets
+the connection before importing the application. Search requests never write to PostgreSQL. Explicit `migrate` and `index` commands use
+the local `POSTGRES_PASSWORD` transiently for schema changes and representation writes.
+Administrator credentials are not saved to the runtime configuration. An already running backend is unaffected by this launcher.
+
+`download-model` saves an immutable Hugging Face snapshot path in `.env.search`.
+Reproduce it with `download-model --revision <commit-hash>`. API requests never download
+weights. Model weights remain on disk, but generated embeddings and source text are
+stored only in PostgreSQL; there is no local vector or source-manifest cache.
+
+## Creator/brand/campaign test scenarios
+
+List public entity IDs:
+
+```bash
+backend/.venv/bin/python scripts/local_search.py actors --kind creator --limit 5
+backend/.venv/bin/python scripts/local_search.py actors --kind brand --limit 5
+backend/.venv/bin/python scripts/local_search.py actors --kind campaign --limit 5
+```
+
+Search with one scenario ID and your text:
+
+```bash
+backend/.venv/bin/python scripts/local_search.py query --creator-id <uuid> --text "sustainable skincare"
+backend/.venv/bin/python scripts/local_search.py query --creator-id <uuid> --text "vegetarian protein" --kind campaign
+backend/.venv/bin/python scripts/local_search.py query --brand-id <uuid> --text "fitness recipes" --kind creator
+backend/.venv/bin/python scripts/local_search.py query --campaign-id <uuid> --text "Marathi travel creators" --kind creator
+```
+
+This is a local developer harness, not an HTTP identity override. It does not log in as
+the actor. Frozen accounts have no usable passwords. Keep the app's login checks intact;
+UI sessions need a normal valid account/token for the selected database. Use the CLI for
+frozen-account scenarios.
+
+## API and frontend
+
+```bash
+backend/.venv/bin/python scripts/local_search.py serve --port 8001
+```
+
+Authenticated endpoint:
+
+```text
+GET /api/v1/search?q=protein&kind=campaign&limit=10&offset=0
+Authorization: Bearer <normal-access-token>
+```
+
+Omit `kind` for all three types. `counts` gives relevance-candidate counts per type;
+`total` is the count after filtering. Pagination is stable for a fixed corpus. Private
+documents, proposals, unpublished profiles and invite-only campaigns are not indexed.
+Caller-supplied actor IDs cannot substitute for authentication.
+
+The Search tab is `/dashboard/search`. Point the frontend at this API, with mocks disabled:
+
+```bash
+cd frontend
+VITE_API_BASE_URL=http://localhost:8001 VITE_API_PREFIX=/api/v1 VITE_API_MOCKS=false npm run dev
+```
+
+## Text and ranking
+
+| Type | Text used |
+|---|---|
+| Brand | Name, description, industry, vertical, active product name/description/category |
+| Campaign | Title, brief (raw brief fallback), objective, confirmed categories, brand name, selected product text |
+| Creator | Display name, headline, bio, categories, topics, up to ten recent nonempty captions, 400 characters each |
+
+Campaigns must be `PUBLISHED`, discoverable, owned by a discoverable brand and have confirmed
+requirements. Visibility is checked on each corpus read. The caption sample is a search
+representation, not a claim to analyze all posts or a 30-day window.
+
+Document inputs use `passage:` in 400-token chunks. Chunk vectors are normalized, averaged
+and normalized again to 384 dimensions. Queries use `query:` and are kept only in memory.
+The encoder is lazy and loaded once per API process.
+
+## Database representation storage (migration 0014)
+
+| Table | Vector column | Owner |
+|---|---|---|
+| `creator_representations` | `overall_embedding vector(384)` | `creator_id` |
+| `brand_representations` (new) | `embedding vector(384)` | `brand_id` |
+| `campaign_representations` (new) | `embedding vector(384)` | `campaign_id` |
+
+Creator storage gains `source_hash`, `encoder_revision`, `recipe_version`, and
+`embedding_role`. New tables also include `source_text`, `encoder_name`,
+`representation_version`, `is_current` and `created_at`. Each has an HNSW cosine index.
+A partial unique index permits one current representation per entity and encoding role.
+Old representations remain as history. Rebuilds lock the entity and atomically replace its
+current representation; an unchanged source/model/recipe is skipped.
+
+Current Global Search builds **passage** representations for all three entity types.
+The schema permits query representations for later opportunity work, but this index does
+not generate those or creator content clusters yet.
+
+`index` reads public source text, encodes only missing/changed records and commits each
+entity's swap. Source hash, encoder revision, recipe and role determine a representation
+version. `SearchIndexService` owns transactions; all vector SQL is in
+`SearchRepresentationRepository`. Search itself loads current vectors from PostgreSQL
+into working memory and does exact similarity calculation; it writes no files or rows.
+
+Visibility is rechecked against the source tables on every request, even if a hidden
+entity has a historical representation. Missing/stale representations or a different
+model revision produce a 503 until `index` is rerun; requests never silently use stale
+vectors or rebuild them under the read-only account. New-table SELECT grants are applied
+to the local trainer role by the migration launcher, not hardcoded in portable migrations.
+
+Lexical relevance uses Unicode-normalized token overlap and a title-phrase boost. Cosine
+similarity supplies semantic relevance. Reciprocal-rank fusion, constant 60, combines
+lexical and semantic lists within each entity type, then merges them. Search RRF is
+different from the harmonic mean used for reciprocal collaboration matching.
+
+`SEARCH_SEMANTIC_FLOOR` defaults to 0.75: a provisional retrieval setting, not a validated
+threshold or probability. E5 scores may be high for weak matches. Review top results for
+English, Hindi and code-mixed queries, tuning against validation scenarios only. A smoke
+test does not establish multilingual quality.
+
+Prebuild representations before serving. Subsequent requests read public records and
+stored vectors, encoding only the typed query. The exact-search baseline suits the current
+~2,000-record corpus. PostgreSQL remains the source of truth for both text records and
+vectors; a query can load them into RAM without maintaining a persistent file cache.
+
+## Code layout
+
+- `repositories/search_repo.py`: source text, actor lookups and representation/vector SQL.
+- `repositories/campaign_repo.py` and `creator_repo.py`: existing marketplace queries,
+  including opportunity candidate selection and creator lookup.
+- `services/search.py`: query relevance, result-type scope, representation version checks
+  and explicit rebuilds shared by search and opportunities.
+- `services/opportunity.py`: creator eligibility and campaign recommendations.
+- `ai/embeddings/search_encoder.py`: E5 text encoding, independent of SQL.
+
+The schema, ORM model, migration and API files stay in their existing layers.
+`schemas/search.py` contains both search and opportunity contracts. One CLI,
+`scripts/local_search.py`, exposes `query` and `opportunities` subcommands that reuse backend
+services. Opportunities reads stored vectors without loading E5 model weights; query encoding
+and explicit indexing load the same pinned model when needed.
+
+## Verification commands
+
+```bash
+cd backend
+.venv/bin/python -m pytest tests/unit/test_global_search.py tests/unit/test_opportunities.py tests/unit/test_migration_contract.py -q
+```
+
+Unit tests inject a deterministic encoder; no network/model downloads are needed.
+Real E5 + Docker checks run separately via CLI/API. Layers remain route → service →
+repository, with the encoder independent of SQL.
+
+## Consolidation verification (15 November 2026)
+
+- Reduced the pending change set from 37 files to 33 by merging index services, schemas,
+  manual CLI entry points and opportunity instructions into their respective search files.
+- All 88 relevant backend tests passed, and changed Python files passed Ruff.
+- Seven read-only Docker scenarios produced exactly the same complete JSON before and after:
+  creator search, pagination, brand-to-creator search, a forbidden creator-result filter,
+  two creator opportunity profiles and a historical opportunity date.
+- The unified opportunities CLI also matched its baseline exactly without importing
+  `sentence_transformers`; it reads stored vectors and checks the same model/version metadata.
+- Database schema, stored vectors, ranking formulas, eligibility and role handling were unchanged.
+
+## Initial local verification (14 November 2026)
+
+- Indexed 326 brands, 216 campaigns and 1,378 creators with E5 revision
+  `614241f622f53c4eeff9890bdc4f31cfecc418b3`.
+- Exact brand/campaign names ranked first in smoke tests. English skincare queries
+  returned plausible beauty brands/campaigns. One Hindi food query returned weak matches:
+  multilingual relevance still needs validation and tuning.
+- Real API: 401 without authentication, 200 with a short-lived local test session.
+- Search UI rendered actual API results in light and dark themes without page errors.
+- Seven new backend search tests passed; frontend lint, 83 tests and build passed.
+- Full backend suite: 302 passed, 34 failed, 13 skipped. The unchanged commit reproduced
+  the same 34 failure IDs (295 passed), so search introduced no additional failures.
+  Failures concern existing integration fixtures/environment. Full Ruff also reports 15
+  pre-existing issues outside the changed files. Changed Python files pass Ruff.
+- Frontend build retains existing unresolved Geist font-asset warnings.
+
+## Database transition verification
+
+Migration 0014 was tested upgrade → downgrade → upgrade on local Docker before indexing;
+Alembic autogenerate showed zero model/schema differences. Supabase was not contacted.
+The verified freeze is now an experimental database: its schema revision and derived
+rows intentionally differ from the original freeze manifest. The original image and
+marketplace source rows remain unchanged. Reloading an image does not reset a named volume.
+
+## Manually test creator opportunities
+
+Run from the repository root. Input: an existing **creator profile ID**, not a user ID.
+Output: eligible published campaigns ranked for that creator, review flags and exclusions.
+
+```bash
+# Find creator IDs
+backend/.venv/bin/python scripts/local_search.py actors --kind creator --limit 20
+
+# Replace the ID to test another creator
+backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --limit 10
+
+# Show campaigns excluded by eligibility rules as well
+backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --show-excluded
+
+# Optional: hide weak similarities, or emit structured results
+backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --min-similarity 0.75 --json
+```
+
+The launcher uses the existing ignored `.env.search`, enforces the Docker trainer account
+at `127.0.0.1:5433/brandbridge`, and leaves Supabase alone. Configure/index using the
+[local setup](#local-setup) first. It never writes embeddings, scores or eligibility
+decisions to the database or local files. Refresh stale embeddings explicitly with the
+existing search `index` command after changing source text; the recommender reports stale
+representations instead of silently mixing versions.
+
+### What happens
+
+1. Read the creator's profile, preferences, active rates, availability and competitor evidence.
+2. Select published, discoverable campaigns with confirmed requirements and a discoverable
+   brand. Campaigns whose `ends_on` is before the evaluation date are omitted. Future campaigns
+   remain candidates. Missing end dates do not exclude a campaign.
+3. Apply the existing eligibility rules for each creator/campaign pair. FAIL excludes the
+   campaign; REVIEW_REQUIRED keeps it visible with a warning.
+4. Read compatible, current E5 passage embeddings from `creator_representations` and
+   `campaign_representations`. Creator text includes headline, bio, categories, topics and a
+   sample of captions; campaign text includes its brief, categories, objective and product.
+5. Rank by cosine similarity, descending. Ties use the campaign ID for stable ordering.
+
+Similarity is **not** a match probability. This first version reuses the search passage
+representations for symmetric semantic comparison. It does not yet implement the architecture's
+directional campaign-query representation, separate brand/creator utility scores, the Sc gate,
+harmonic mean, follower/performance ranking, or an Opportunities API/page. The default similarity
+floor is 0; `0.75` in the example is a test setting, not a calibrated quality threshold.
+Review flags are displayed but do not alter the semantic score.
+
+### Frozen data and dates
+
+The default evaluation date is today in UTC. Frozen campaigns can be expired, so an empty or
+short list can be correct. For a historical fixture test, specify an explicit date:
+
+```bash
+backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --as-of 2026-06-01 --limit 10
+```
+
+This adjusts campaign end-date selection and competitor lookback; it is **not** a historical
+database snapshot. Profile/rate/availability data and confirmed campaign status remain the
+current stored values.
+
+### Suggested manual cases
+
+- Try a fashion creator and a food creator; compare their first campaigns and similarity.
+- Inspect `--show-excluded` for geography, missing platform/rate, language or budget failures.
+- A paused creator should receive no suggestions. A blocked brand should never appear.
+- A missing creator ID returns a clear error. An unpublished profile must first be published.
+- Repeat the same command: results should be stable when data and evaluation date are unchanged.
+- Compare the same creator with two similarity floors; only the weaker results should disappear.

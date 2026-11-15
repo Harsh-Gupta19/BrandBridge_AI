@@ -1,5 +1,9 @@
 # Matching stage 1: eligibility rules
 
+For the local creator-ID recommendation test command, see
+[manual opportunities testing](../search/README.md#manually-test-creator-opportunities). It adds semantic baseline ranking
+after these rules; reciprocal scoring and the Opportunities API/page remain pending.
+
 Implementation guide for the first step of discovery: the deterministic **eligibility rules**
 that decide which creators a campaign may consider, which need a person's review, and which
 are excluded.

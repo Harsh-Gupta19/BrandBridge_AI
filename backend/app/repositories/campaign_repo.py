@@ -8,6 +8,7 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -15,6 +16,7 @@ from sqlalchemy import String, cast, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.brand_product import BrandProduct
+from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
 from app.models.campaign_discovery_policy import CampaignDiscoveryPolicy
@@ -48,6 +50,21 @@ class CampaignRepository:
 
     def get(self, campaign_id: UUID) -> Campaign | None:
         return self._db.get(Campaign, campaign_id)
+
+    def list_opportunity_candidates(self, as_of: date) -> list[Campaign]:
+        """Published, visible, confirmed campaigns that have not ended before as_of."""
+        return list(self._db.scalars(
+            select(Campaign)
+            .join(BrandProfile, BrandProfile.id == Campaign.brand_profile_id)
+            .join(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+            .where(
+                Campaign.status == CampaignStatus.PUBLISHED,
+                Campaign.is_discoverable.is_(True),
+                BrandProfile.is_discoverable.is_(True),
+                CampaignRequirement.confirmed_at.is_not(None),
+                or_(Campaign.ends_on.is_(None), Campaign.ends_on >= as_of),
+            ).order_by(Campaign.id)
+        ))
 
     def list_for_brand(self, brand_id: UUID, status: CampaignStatus | None) -> list[Campaign]:
         stmt = select(Campaign).where(Campaign.brand_profile_id == brand_id)

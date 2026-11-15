@@ -27,6 +27,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
 
+    # Optional semantic search. Model download/index preparation is explicit, never on a request.
+    search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
+
     jwt_secret: str = "change-me-in-development"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30

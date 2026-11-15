@@ -517,8 +517,14 @@ class EligibilityService:
         ]
         return campaign_facts_from(campaign, requirements, competitors)
 
-    def creator_facts(self, campaign: CampaignFacts) -> list[CreatorFacts]:
-        profiles = self._creators.list_discoverable()
+    def creator_facts(
+        self, campaign: CampaignFacts, *, creator_id: UUID | None = None
+    ) -> list[CreatorFacts]:
+        if creator_id is None:
+            profiles = self._creators.list_discoverable()
+        else:
+            profile = self._creators.get(creator_id)
+            profiles = [profile] if profile is not None and profile.is_discoverable else []
         ids = [p.id for p in profiles]
         preferences = self._creators.preferences_for(ids)
         rates = self._creators.active_rates_for(ids)

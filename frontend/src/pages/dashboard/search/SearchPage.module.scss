@@ -1,0 +1,34 @@
+// Search heading, form and result list.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Query input with its submit action.
+.queryForm {
+  @apply flex flex-col gap-3 sm:flex-row sm:items-end;
+}
+
+// Accessible query label, input and validation message.
+.queryField {
+  @apply grid flex-1 gap-2 text-sm;
+}
+
+// Entity filters and result pagination.
+.filters {
+  @apply flex flex-wrap gap-2;
+}
+
+// Search status and ordered result cards.
+.results {
+  @apply grid gap-4;
+}
+
+// Result type, title and public excerpt.
+.resultContent {
+  @apply grid justify-items-start gap-2 py-5;
+}
+
+// Preserve descriptive line breaks without overflowing cards.
+.snippet {
+  @apply whitespace-pre-line break-words text-sm text-muted-foreground;
+}
