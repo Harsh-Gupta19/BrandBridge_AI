@@ -36,6 +36,10 @@ class PairLabel(Base):
     )
     rationale: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     label_source: Mapped[str] = mapped_column(sa.String(24), nullable=False)
+    # A HUMAN rating made with AI help; evaluation reports these apart (0014).
+    ai_assisted: Mapped[bool] = mapped_column(
+        sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
+    )
     rubric_version: Mapped[str] = mapped_column(sa.String(16), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")

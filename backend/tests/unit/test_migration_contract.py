@@ -46,10 +46,21 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "ADD COLUMN vertical VARCHAR(32)" in sql
     assert "ck_brand_vertical" in sql
     assert "CREATE INDEX ix_brand_vertical ON brand_profiles (vertical)" in sql
-    # 0014_search_representations: brand/campaign vectors and creator provenance.
+    # 0014_search_representations: brand/campaign search vectors and creator provenance.
     assert "CREATE TABLE brand_representations" in sql
     assert "CREATE TABLE campaign_representations" in sql
     assert "ADD COLUMN encoder_revision" in sql
+    assert (
+        "uq_campaign_repr_current ON campaign_representations (campaign_id, embedding_role) "
+        "WHERE is_current" in sql
+    )
+    # 0015_representations_and_labels: product vectors, discovery's campaign columns, pinning.
+    assert "CREATE TABLE brand_product_representations" in sql
+    assert "ALTER TABLE campaign_representations ADD COLUMN product_repr_id UUID" in sql
+    assert "ck_camp_repr_text_source" in sql
+    assert "ADD COLUMN campaign_representation_version VARCHAR(32)" in sql
+    assert "ADD COLUMN gender_visible BOOLEAN DEFAULT false NOT NULL" in sql
+    assert "ADD COLUMN ai_assisted BOOLEAN DEFAULT false NOT NULL" in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

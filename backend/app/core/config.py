@@ -55,9 +55,7 @@ class Settings(BaseSettings):
     # Unset means secure everywhere except local development, which runs on plain http.
     refresh_cookie_secure: bool | None = None
 
-    cors_origins: str | list[str] = Field(
-        default_factory=lambda: ["http://localhost:5173"]
-    )
+    cors_origins: str | list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
 
     # Files people upload (brand guideline PDFs). Local disk for now; git-ignored.
     uploads_dir: Path = Path(__file__).resolve().parents[3] / "data" / "uploads"
@@ -65,20 +63,37 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Sentence-transformers model behind creator_representations (384 dimensions, see
+    # app/ai/embeddings/encoder.py). Multilingual: creator captions are in English, Hindi,
+    # Hinglish and other Indian languages. Changing it changes representation_version.
+    embedding_model_name: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
+    embedding_batch_size: int = 64
+    # Dev-only probe endpoints (POST /ml/category-probe) that run the encoder inside the API.
+    # Off by default so the base API never needs PyTorch; the ML container turns it on.
+    enable_ml_probes: bool = False
 
     llm_provider: str = "anthropic"
     llm_model: str = "claude-sonnet-5-5"
     llm_api_key: SecretStr | None = None
+    # For OpenAI-compatible providers (LLM_PROVIDER=openai_compatible): Groq, OpenRouter, Ollama.
+    llm_base_url: str | None = None
+    # Rupees per million tokens (input, output), for the estimated_cost column; 0 = free tier.
+    llm_cost_per_mtok_in: float = 0.0
+    llm_cost_per_mtok_out: float = 0.0
     llm_timeout_seconds: float = 30
     llm_max_retries: int = 1
 
     # Recommendation pipeline: retrieve TOP_N candidates, return TOP_K after reranking.
     recommendation_top_n: int = 75
+    hnsw_ef_search: int = 200  # SET LOCAL for stage 2 retrieval (pgvector HNSW)
     recommendation_top_k: int = 10
     creator_side_gate: float = 0.5
     min_transferable_fit: float = 0.62
+    # Publishing writes the campaign vector in the same transaction. When the ML stack is
+    # not installed (the base API image) the publish still succeeds and the backfill script
+    # fills the vector later, unless this is true, in which case publishing fails with 503.
+    require_campaign_vector: bool = False
 
     google_client_id: str | None = None
     google_client_secret: str | None = None

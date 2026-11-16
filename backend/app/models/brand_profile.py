@@ -11,26 +11,16 @@ from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin
+from app.domain import vocab
 
 if TYPE_CHECKING:
     from app.models.campaign import Campaign
     from app.models.user import User
 
-# brand_profiles.vertical values (migration 0013_brand_vertical).
-BRAND_VERTICALS = (
-    "beauty",
-    "fashion",
-    "food",
-    "tech",
-    "travel",
-    "fitness",
-    "kids",
-    "lifestyle",
-    "entertainment",
-    "education",
-    "finance",
-    "auto",
-)
+# brand_profiles.vertical values (migration 0013_brand_vertical); owned by the shared
+# vocabulary so the CHECK constraint, the validators and the rules agree.
+BRAND_VERTICALS = vocab.BRAND_VERTICALS
+
 
 class BrandProfile(TimestampMixin, Base):
     __tablename__ = "brand_profiles"

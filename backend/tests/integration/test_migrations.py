@@ -82,6 +82,8 @@ EXPECTED_TABLES = {
     "wall_follows",
     "rate_card_bundles",
     "social_connections",
+    "brand_product_representations",
+    "campaign_representations",
 }
 
 

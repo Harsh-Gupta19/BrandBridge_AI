@@ -48,5 +48,51 @@ services:
       backend:
         condition: service_healthy
 
+  # ML runner for the embedding scripts (CPU PyTorch). Behind a profile, so it never starts
+  # with `docker compose up`:  docker compose --profile ml run --rm ml python scripts/<x>.py
+  # DATABASE_URL points at the local postgres above and overrides the root .env.
+  ml:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.ml
+    container_name: brandbridge-ml
+    profiles: ["ml"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://brandbridge:brandbridge@postgres:5432/brandbridge
+      PYTHONPATH: /work/backend
+    volumes:
+      - .:/work
+      - hf_cache:/hf-cache
+    working_dir: /work
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # The nightly sync (step 18): vectors, clusters and stored scores refreshed at 02:30 UTC from
+  # the ML image. Behind a profile:  docker compose --profile jobs up -d nightly
+  # Add --posts to re-read the platforms and --feeds to rebuild every creator feed.
+  nightly:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.ml
+    container_name: brandbridge-nightly
+    profiles: ["jobs"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://brandbridge:brandbridge@postgres:5432/brandbridge
+      PYTHONPATH: /work/backend
+      HF_HOME: /hf-cache
+    command: ["python", "scripts/nightly_sync.py", "--loop", "--at", "02:30"]
+    volumes:
+      - .:/work
+      - hf_cache:/hf-cache
+    working_dir: /work
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   postgres_data:
+  hf_cache:

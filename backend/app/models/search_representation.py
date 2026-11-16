@@ -1,4 +1,10 @@
-"""Shared fields for versioned brand/campaign search representations."""
+"""Shared fields for versioned brand/campaign search representations (0014_search_representations).
+
+``RepresentationFields`` is the column set Global Search writes: the exact text, its hash, the
+encoder and its pinned revision, the recipe, the E5 role (``query`` or ``passage``) and the
+vector. ``BrandRepresentation`` lives here; ``CampaignRepresentation`` is in
+``app.models.campaign_representation`` because discovery adds columns to that table (0015).
+"""
 
 from datetime import datetime
 from uuid import UUID, uuid4
@@ -36,30 +42,23 @@ class BrandRepresentation(RepresentationFields, Base):
 
     brand_id: Mapped[UUID] = mapped_column(
         PostgresUUID(as_uuid=True),
-        sa.ForeignKey("brand_profiles.id", ondelete="CASCADE"), nullable=False,
+        sa.ForeignKey("brand_profiles.id", ondelete="CASCADE"),
+        nullable=False,
     )
     __table_args__ = (
         sa.CheckConstraint("embedding_role IN ('query', 'passage')", name="ck_brand_repr_role"),
-        sa.Index("uq_brand_repr_current", "brand_id", "embedding_role", unique=True,
-                 postgresql_where=sa.text("is_current = true"),
-                 sqlite_where=sa.text("is_current = true")),
-        sa.Index("ix_brand_repr_vec", "embedding", postgresql_using="hnsw",
-                 postgresql_ops={"embedding": "vector_cosine_ops"}),
-    )
-
-
-class CampaignRepresentation(RepresentationFields, Base):
-    __tablename__ = "campaign_representations"
-
-    campaign_id: Mapped[UUID] = mapped_column(
-        PostgresUUID(as_uuid=True),
-        sa.ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False,
-    )
-    __table_args__ = (
-        sa.CheckConstraint("embedding_role IN ('query', 'passage')", name="ck_campaign_repr_role"),
-        sa.Index("uq_campaign_repr_current", "campaign_id", "embedding_role", unique=True,
-                 postgresql_where=sa.text("is_current = true"),
-                 sqlite_where=sa.text("is_current = true")),
-        sa.Index("ix_campaign_repr_vec", "embedding", postgresql_using="hnsw",
-                 postgresql_ops={"embedding": "vector_cosine_ops"}),
+        sa.Index(
+            "uq_brand_repr_current",
+            "brand_id",
+            "embedding_role",
+            unique=True,
+            postgresql_where=sa.text("is_current = true"),
+            sqlite_where=sa.text("is_current = true"),
+        ),
+        sa.Index(
+            "ix_brand_repr_vec",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )

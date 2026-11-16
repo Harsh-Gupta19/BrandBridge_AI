@@ -3,10 +3,12 @@
 from app.models.agreement import Agreement
 from app.models.ai_execution_log import AIExecutionLog
 from app.models.brand_product import BrandProduct
+from app.models.brand_product_representation import BrandProductRepresentation
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
 from app.models.campaign_discovery_policy import CampaignDiscoveryPolicy
+from app.models.campaign_representation import CampaignRepresentation
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.collaboration import Collaboration
 from app.models.collaboration_outcome import CollaborationOutcome
@@ -43,7 +45,7 @@ from app.models.proposal import Proposal
 from app.models.proposal_version import ProposalVersion
 from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
-from app.models.search_representation import BrandRepresentation, CampaignRepresentation
+from app.models.search_representation import BrandRepresentation
 from app.models.social_account import SocialAccount
 from app.models.social_connection import SocialConnection
 from app.models.social_metric_snapshot import SocialMetricSnapshot
@@ -66,13 +68,14 @@ __all__ = [
     "AIExecutionLog",
     "Agreement",
     "BrandProduct",
+    "BrandProductRepresentation",
     "BrandProfile",
     "BrandRepresentation",
     "Campaign",
     "CampaignCompetitorPolicy",
     "CampaignDiscoveryPolicy",
-    "CampaignRequirement",
     "CampaignRepresentation",
+    "CampaignRequirement",
     "Collaboration",
     "CollaborationOutcome",
     "CompetitorRegistry",

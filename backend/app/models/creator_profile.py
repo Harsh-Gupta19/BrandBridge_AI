@@ -54,6 +54,10 @@ class CreatorProfile(TimestampMixin, Base):
     headline: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
     # Self-declared on the Basics step; never pre-filled from a platform (CreatorGender).
     gender: Mapped[str | None] = mapped_column(sa.String(24), nullable=True)
+    # "Show on my card": brands see the gender only when the creator switches this on (0014).
+    gender_visible: Mapped[bool] = mapped_column(
+        sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
+    )
     # A profile stays hidden from brands until the creator publishes it.
     is_discoverable: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
@@ -83,9 +87,7 @@ class CreatorProfile(TimestampMixin, Base):
     completed_steps: Mapped[list[str]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
     )
-    published_at: Mapped[datetime | None] = mapped_column(
-        sa.DateTime(timezone=True), nullable=True
-    )
+    published_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
     travel_scope: Mapped[str] = mapped_column(
         sa.String(16), nullable=False, server_default=sa.text("'NONE'"), default="NONE"
     )

@@ -2,6 +2,7 @@ import sqlite3
 from collections.abc import Generator
 
 from fastapi.testclient import TestClient
+from pgvector.sqlalchemy import VECTOR
 from sqlalchemy import DefaultClause, event, text
 from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.engine import Engine
@@ -27,6 +28,12 @@ def client() -> Generator[TestClient, None, None]:
 @compiles(TSVECTOR, "sqlite")
 def compile_tsvector_sqlite(_type, _compiler, **_kwargs) -> str:
     # brand_profiles.search_tsv: plain text on SQLite.
+    return "TEXT"
+
+
+@compiles(VECTOR, "sqlite")
+def compile_vector_sqlite(_type, _compiler, **_kwargs) -> str:
+    # pgvector columns (creator, product and campaign representations): "[0.1,0.2,...]" text.
     return "TEXT"
 
 

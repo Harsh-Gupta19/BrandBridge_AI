@@ -45,6 +45,11 @@ class MatchScore(Base):
     feature_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
     model_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
     representation_version: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
+    # The campaign side of the similarity (campaign_representations.representation_version),
+    # pinned next to the creator's so a score can be reproduced from stored text (0014).
+    campaign_representation_version: Mapped[str | None] = mapped_column(
+        sa.String(32), nullable=True
+    )
     scoring_profile: Mapped[str] = mapped_column(sa.String(32), nullable=False)
     components: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
