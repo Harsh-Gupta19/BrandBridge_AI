@@ -61,6 +61,32 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
                   },
                   {
+                    path: "campaigns/:id/recommendations",
+                    lazy: () =>
+                      import("@/pages/dashboard/campaigns/discovery/CampaignRecommendationsPage"),
+                  },
+                  {
+                    path: "campaigns/:id/recommendations/:creatorId",
+                    lazy: () => import("@/pages/dashboard/campaigns/discovery/WhyCreatorPage"),
+                  },
+                  {
+                    path: "campaigns/:id/invite",
+                    lazy: () => import("@/pages/dashboard/campaigns/discovery/InvitePage"),
+                  },
+                  {
+                    path: "campaigns/:id/results",
+                    lazy: () => import("@/pages/dashboard/campaigns/results/CampaignResultsPage"),
+                  },
+                  {
+                    path: "campaigns/:id/approve",
+                    lazy: () => import("@/pages/dashboard/campaigns/discovery/ApprovalPage"),
+                  },
+                  {
+                    path: "campaigns/:id/excluded",
+                    lazy: () =>
+                      import("@/pages/dashboard/campaigns/discovery/ExcludedCreatorsPage"),
+                  },
+                  {
                     path: "creators",
                     lazy: () => import("@/pages/dashboard/creators/CreatorsPage"),
                   },
@@ -77,11 +103,81 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
                   },
                   {
+                    path: "proposals/:id",
+                    lazy: () => import("@/pages/dashboard/proposals/ProposalDetailPage"),
+                  },
+                  {
+                    path: "collaborations",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationsPage"),
+                  },
+                  {
+                    path: "search",
+                    lazy: () => import("@/pages/dashboard/search/SearchPage"),
+                  },
+                  {
+                    path: "wall",
+                    lazy: () => import("@/pages/dashboard/wall/WallPage"),
+                  },
+                  {
+                    path: "wall/me",
+                    lazy: () => import("@/pages/dashboard/wall/MyActivityPage"),
+                  },
+                  {
+                    path: "wall/:id",
+                    lazy: () => import("@/pages/dashboard/wall/WallThreadPage"),
+                  },
+                  {
+                    path: "collaborations/:id",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationDetailPage"),
+                  },
+                  {
+                    path: "notifications",
+                    lazy: () => import("@/pages/dashboard/notifications/NotificationsPage"),
+                  },
+                  {
+                    path: "settings",
+                    lazy: () => import("@/pages/dashboard/settings/SettingsPage"),
+                  },
+                  {
+                    // Dev tool: categories from the embeddings (needs ENABLE_ML_PROBES on the API).
+                    path: "dev/category-probe",
+                    lazy: () => import("@/pages/dashboard/dev/CategoryProbePage"),
+                  },
+                  {
                     element: <RequireAuth roles={["CREATOR"]} />,
                     children: [
                       {
                         path: "creator-portal",
                         lazy: () => import("@/pages/dashboard/creator-portal/CreatorPortalPage"),
+                      },
+                      {
+                        path: "creator-portal/opportunities",
+                        lazy: () => import("@/pages/dashboard/creator-portal/OpportunitiesPage"),
+                      },
+                      {
+                        path: "creator-portal/opportunities/:id",
+                        lazy: () =>
+                          import("@/pages/dashboard/creator-portal/OpportunityDetailPage"),
+                      },
+                      {
+                        path: "creator-portal/opportunities/:id/apply",
+                        lazy: () => import("@/pages/dashboard/creator-portal/ApplyPage"),
+                      },
+                      {
+                        path: "creator-portal/opportunities/:id/knowledge",
+                        lazy: () => import("@/pages/dashboard/creator-portal/KnowledgePage"),
+                      },
+                      {
+                        path: "creator-portal/brands/:id",
+                        lazy: () => import("@/pages/dashboard/creator-portal/BrandViewPage"),
+                      },
+                      {
+                        path: "creator-portal/profile",
+                        lazy: () => import("@/pages/dashboard/creator-portal/MyProfilePage"),
+                      },
+                      {
+                        path: "creator-portal/availability",
+                        lazy: () => import("@/pages/dashboard/creator-portal/AvailabilityPage"),
                       },
                       {
                         // Creator setup (B01–B09). The layout loads the profile once for every step.
@@ -169,7 +265,8 @@ export const router = createBrowserRouter([
                           {
                             path: "accounts/found",
                             handle: brandStep(BrandSetupStep.WhatWeFound),
-                            lazy: () => import("@/pages/dashboard/brand-setup/accounts/WhatWeFoundPage"),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/accounts/WhatWeFoundPage"),
                           },
                           {
                             path: "company",
@@ -179,7 +276,8 @@ export const router = createBrowserRouter([
                           {
                             path: "products",
                             handle: brandStep(BrandSetupStep.Products),
-                            lazy: () => import("@/pages/dashboard/brand-setup/products/ProductsPage"),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/products/ProductsPage"),
                           },
                           {
                             path: "complete",

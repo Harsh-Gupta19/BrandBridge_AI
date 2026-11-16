@@ -1,0 +1,43 @@
+// E05 · Invite the shortlist (human approval).
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+.back {
+  @apply inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline;
+}
+
+// Status, versions and how many guideline passages the run read.
+.strip {
+  @apply grid grid-cols-1 gap-3 rounded-lg border bg-card p-4 sm:grid-cols-3;
+}
+
+.fact {
+  @apply grid gap-1;
+}
+
+.factValue {
+  @apply break-all text-sm font-medium;
+}
+
+.list {
+  @apply divide-y;
+}
+
+// One shortlisted creator: checkbox, name with score, explanation, draft.
+.row {
+  @apply flex items-start gap-3 py-3;
+}
+
+.name {
+  @apply inline-flex flex-wrap items-center gap-2 font-medium;
+}
+
+// The drafted invitation, quoted so it reads as text to review.
+.draft {
+  @apply mt-2 rounded-r-lg border-l-4 border-primary bg-muted/60 px-4 py-3 text-sm leading-6;
+}

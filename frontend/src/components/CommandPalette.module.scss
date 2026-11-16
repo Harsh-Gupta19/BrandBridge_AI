@@ -1,0 +1,136 @@
+// A04 · Command palette: the header search box and the quick-search dialog it opens.
+
+// ---- Header box ----
+
+// The header search box: looks like a field, opens the palette.
+.trigger {
+  @apply flex h-8 items-center gap-2 rounded-lg border border-input bg-transparent px-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none;
+}
+
+// The magnifier at the left of the header box.
+.triggerIcon {
+  @apply size-4 shrink-0;
+}
+
+// The placeholder text in the header box.
+.triggerText {
+  @apply min-w-0 flex-1 truncate;
+}
+
+// The ⌘K hint at the right of the header box.
+.triggerKbd {
+  @apply hidden sm:inline-flex;
+}
+
+// ---- Dialog ----
+
+// The palette itself: wide, near the top of the screen, no inner padding.
+.dialog {
+  @apply top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl;
+}
+
+// The search field at the top of the palette.
+.inputRow {
+  @apply flex items-center gap-2 border-b px-3;
+}
+
+// The magnifier inside the palette field.
+.inputIcon {
+  @apply size-4 shrink-0 text-muted-foreground;
+}
+
+// The palette's text field.
+.input {
+  @apply h-11 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground;
+}
+
+// "12 results for millet" on the left, "Searching as Creator" on the right.
+.status {
+  @apply flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs text-muted-foreground;
+}
+
+// The searched words in the status line.
+.statusQuery {
+  @apply font-semibold text-foreground;
+}
+
+// The scrolling list of groups.
+.body {
+  @apply max-h-[60vh] overflow-y-auto p-1.5;
+}
+
+// Placeholder rows while the search runs.
+.skeletons {
+  @apply grid gap-2 p-2;
+}
+
+.skeletonRow {
+  @apply h-10 w-full;
+}
+
+// "Nothing matched" message.
+.empty {
+  @apply px-3 py-6 text-center text-sm text-muted-foreground;
+}
+
+// The options.
+.list {
+  @apply grid;
+}
+
+// A group heading: Campaigns, Brands, Jump to…
+.groupLabel {
+  @apply px-2 pt-2.5 pb-1 text-xs font-medium text-muted-foreground;
+}
+
+// One option: icon, title and hint, then a score or badge.
+.item {
+  @apply flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5;
+}
+
+// The option the keyboard (or pointer) is on.
+.itemActive {
+  @apply bg-muted;
+}
+
+// The square icon at the left of an option.
+.itemIcon {
+  @apply flex size-8 shrink-0 items-center justify-center rounded-md border bg-card text-muted-foreground;
+
+  svg {
+    @apply size-4;
+  }
+}
+
+.itemText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+.itemTitle {
+  @apply truncate text-sm font-medium text-foreground;
+}
+
+.itemHint {
+  @apply truncate text-xs text-muted-foreground;
+}
+
+// "81%": how close in meaning a similar hit is.
+.similarity {
+  @apply text-xs font-semibold text-primary tabular-nums;
+}
+
+// ---- Footer ----
+
+// Key hints on the left, "See all results" on the right.
+.footer {
+  @apply flex flex-wrap items-center justify-between gap-2 border-t bg-muted/50 px-3 py-2 text-xs text-muted-foreground;
+}
+
+.keys {
+  @apply flex items-center gap-1.5;
+}
+
+// "See all results for 'millet' →" (opens A05).
+.seeAll {
+  @apply flex items-center gap-1 font-medium text-primary hover:underline;
+}

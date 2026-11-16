@@ -1,4 +1,13 @@
-import { CircleDashed, IndianRupee, Megaphone, MoreHorizontal, Plus, Search, Upload, Users } from "lucide-react";
+import {
+  CircleDashed,
+  IndianRupee,
+  Megaphone,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Upload,
+  Users,
+} from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -87,7 +96,8 @@ const SORTS: Record<Sort, (a: CampaignSummary, b: CampaignSummary) => number> = 
 
 /** "₹51,500 of ₹3,00,000" with a bar; "— of ₹1,20,000" before anything is committed. */
 function BudgetUsed({ campaign }: { campaign: CampaignSummary }) {
-  if (campaign.budget_max == null) return <span className={common.mutedText}>{trans("campaign.list.noBudget")}</span>;
+  if (campaign.budget_max == null)
+    return <span className={common.mutedText}>{trans("campaign.list.noBudget")}</span>;
   const used = campaign.committed_spend_inr;
   return (
     <span className={styles.budget}>
@@ -117,7 +127,13 @@ function BrandCampaigns() {
 
   const all = useMemo(() => list.data ?? [], [list.data]);
   const products = useMemo(
-    () => [...new Set(all.map((campaign) => campaign.product_name).filter((name): name is string => Boolean(name)))],
+    () => [
+      ...new Set(
+        all
+          .map((campaign) => campaign.product_name)
+          .filter((name): name is string => Boolean(name)),
+      ),
+    ],
     [all],
   );
   const rows = useMemo(() => {
@@ -133,7 +149,8 @@ function BrandCampaigns() {
       )
       .sort(SORTS[sort]);
   }, [all, tab, product, query, sort]);
-  const count = (key: Tab) => all.filter((campaign) => !TABS[key] || TABS[key]!.includes(campaign.status)).length;
+  const count = (key: Tab) =>
+    all.filter((campaign) => !TABS[key] || TABS[key]!.includes(campaign.status)).length;
 
   const notYet = () => toast.info(trans("campaign.list.notYet"));
 
@@ -157,7 +174,12 @@ function BrandCampaigns() {
           <p className={common.pageDescription}>{trans("campaign.list.description")}</p>
         </div>
         <div className={common.rowWrap}>
-          <Button type="button" variant="outline" size="lg" onClick={() => fileRef.current?.click()}>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={() => fileRef.current?.click()}
+          >
             <Upload data-icon="inline-start" />
             {trans("campaign.list.importBrief")}
           </Button>
@@ -225,7 +247,10 @@ function BrandCampaigns() {
                 />
               </InputGroup>
               <Select value={product} onValueChange={setProduct}>
-                <SelectTrigger className={styles.filterSelect} aria-label={trans("campaign.list.productFilter")}>
+                <SelectTrigger
+                  className={styles.filterSelect}
+                  aria-label={trans("campaign.list.productFilter")}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -238,7 +263,10 @@ function BrandCampaigns() {
                 </SelectContent>
               </Select>
               <Select value={sort} onValueChange={(value) => setSort(value as Sort)}>
-                <SelectTrigger className={styles.filterSelect} aria-label={trans("campaign.list.sortLabel")}>
+                <SelectTrigger
+                  className={styles.filterSelect}
+                  aria-label={trans("campaign.list.sortLabel")}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -257,9 +285,15 @@ function BrandCampaigns() {
               <TableRow>
                 <TableHead>{trans("campaign.list.columns.campaign")}</TableHead>
                 <TableHead>{trans("campaign.list.columns.state")}</TableHead>
-                <TableHead className={styles.number}>{trans("campaign.list.columns.matched")}</TableHead>
-                <TableHead className={styles.number}>{trans("campaign.list.columns.invited")}</TableHead>
-                <TableHead className={styles.number}>{trans("campaign.list.columns.signed")}</TableHead>
+                <TableHead className={styles.number}>
+                  {trans("campaign.list.columns.matched")}
+                </TableHead>
+                <TableHead className={styles.number}>
+                  {trans("campaign.list.columns.invited")}
+                </TableHead>
+                <TableHead className={styles.number}>
+                  {trans("campaign.list.columns.signed")}
+                </TableHead>
                 <TableHead>{trans("campaign.list.columns.window")}</TableHead>
                 <TableHead>{trans("campaign.list.columns.budgetUsed")}</TableHead>
                 <TableHead className={common.srOnly}>{trans("campaign.list.open")}</TableHead>
@@ -323,7 +357,10 @@ function BrandCampaigns() {
                           <span className={styles.actions}>
                             <Link
                               to={action.path}
-                              className={buttonVariants({ variant: action.quiet ? "ghost" : "outline", size: "sm" })}
+                              className={buttonVariants({
+                                variant: action.quiet ? "ghost" : "outline",
+                                size: "sm",
+                              })}
                             >
                               {action.label}
                             </Link>
@@ -335,11 +372,19 @@ function BrandCampaigns() {
                                 <MoreHorizontal />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => navigateTo(action.path)}>{action.label}</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.duplicate")}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => navigateTo(action.path)}>
+                                  {action.label}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={notYet}>
+                                  {trans("campaign.list.duplicate")}
+                                </DropdownMenuItem>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.close")}</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.archive")}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={notYet}>
+                                  {trans("campaign.list.close")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={notYet}>
+                                  {trans("campaign.list.archive")}
+                                </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </span>
@@ -363,9 +408,21 @@ function BrandCampaigns() {
 
       <div className={styles.explainers}>
         {[
-          { icon: Users, title: "campaign.list.explain.matchedTitle", body: "campaign.list.explain.matchedBody" },
-          { icon: CircleDashed, title: "campaign.list.explain.draftTitle", body: "campaign.list.explain.draftBody" },
-          { icon: IndianRupee, title: "campaign.list.explain.budgetTitle", body: "campaign.list.explain.budgetBody" },
+          {
+            icon: Users,
+            title: "campaign.list.explain.matchedTitle",
+            body: "campaign.list.explain.matchedBody",
+          },
+          {
+            icon: CircleDashed,
+            title: "campaign.list.explain.draftTitle",
+            body: "campaign.list.explain.draftBody",
+          },
+          {
+            icon: IndianRupee,
+            title: "campaign.list.explain.budgetTitle",
+            body: "campaign.list.explain.budgetBody",
+          },
         ].map(({ icon: Icon, title, body }) => (
           <Card key={title} size="sm">
             <CardHeader>
@@ -373,7 +430,9 @@ function BrandCampaigns() {
                 <Icon className={common.iconMuted} aria-hidden />
                 {trans(title as "campaign.list.explain.matchedTitle")}
               </CardTitle>
-              <CardDescription>{trans(body as "campaign.list.explain.matchedBody")}</CardDescription>
+              <CardDescription>
+                {trans(body as "campaign.list.explain.matchedBody")}
+              </CardDescription>
             </CardHeader>
           </Card>
         ))}

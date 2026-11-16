@@ -46,3 +46,8 @@
 .addLanguage {
   @apply border-dashed;
 }
+
+// The "show it on my card" switch under the gender select: a bordered row, off until a gender is chosen.
+.genderVisible {
+  @apply block rounded-lg border p-3 font-normal;
+}

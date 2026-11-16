@@ -33,7 +33,9 @@ export function ShortlistPage() {
   const [mode, setMode] = useState<DiscoveryMode>(
     campaign?.discovery_policy?.mode ?? DiscoveryMode.Adjacent,
   );
-  const [fairness, setFairness] = useState(campaign?.discovery_policy?.enable_fairness_rerank ?? true);
+  const [fairness, setFairness] = useState(
+    campaign?.discovery_policy?.enable_fairness_rerank ?? true,
+  );
   const body = (publish: boolean) => ({
     step: CampaignStep.Shortlist,
     discovery: { mode, enable_fairness_rerank: fairness },
@@ -74,10 +76,14 @@ export function ShortlistPage() {
         <CardHeader>
           <CardTitle className={common.cardTitleWithIcon}>
             {done ? <CircleCheck className={common.iconSuccess} aria-hidden /> : <Spinner />}
-            {done ? trans("campaign.shortlist.discoveryDone") : trans("campaign.shortlist.discoveryTitle")}
+            {done
+              ? trans("campaign.shortlist.discoveryDone")
+              : trans("campaign.shortlist.discoveryTitle")}
           </CardTitle>
           <CardDescription>
-            {done ? trans("campaign.shortlist.discoveryDoneBody") : trans("campaign.shortlist.discoveryBody")}
+            {done
+              ? trans("campaign.shortlist.discoveryDoneBody")
+              : trans("campaign.shortlist.discoveryBody")}
           </CardDescription>
         </CardHeader>
         <CardContent className={common.stack}>
@@ -92,8 +98,17 @@ export function ShortlistPage() {
           </p>
           {done ? (
             <div className={common.rowWrap}>
-              <Link to={paths.dashboard.campaigns} className={buttonVariants()}>
+              <Link
+                to={paths.dashboard.campaignRecommendations(campaign.id)}
+                className={buttonVariants()}
+              >
                 <Users data-icon="inline-start" />
+                {trans("campaign.shortlist.viewRanked")}
+              </Link>
+              <Link
+                to={paths.dashboard.campaigns}
+                className={buttonVariants({ variant: "outline" })}
+              >
                 {trans("campaign.shortlist.viewCampaigns")}
               </Link>
             </div>
@@ -107,22 +122,24 @@ export function ShortlistPage() {
     <SetupRailColumns
       rail={
         <RailCard icon={Scale} title={trans("campaign.shortlist.fairnessTitle")}>
-            <p className={mergeClassProp(common.hint, !fairness && styles.previewActive)}>
-              {trans("campaign.shortlist.fairnessBefore", { share: newerShare(false) })}
-            </p>
-            <p className={mergeClassProp(common.hint, fairness && styles.previewActive)}>
-              {trans("campaign.shortlist.fairnessAfter", { share: newerShare(true) })}
-            </p>
-            <p className={mergeClassProp(common.hint, common.row)}>
-              <Cpu className={common.iconSmall} aria-hidden />
-              {trans("campaign.shortlist.model")}
-            </p>
+          <p className={mergeClassProp(common.hint, !fairness && styles.previewActive)}>
+            {trans("campaign.shortlist.fairnessBefore", { share: newerShare(false) })}
+          </p>
+          <p className={mergeClassProp(common.hint, fairness && styles.previewActive)}>
+            {trans("campaign.shortlist.fairnessAfter", { share: newerShare(true) })}
+          </p>
+          <p className={mergeClassProp(common.hint, common.row)}>
+            <Cpu className={common.iconSmall} aria-hidden />
+            {trans("campaign.shortlist.model")}
+          </p>
         </RailCard>
       }
     >
       <Card className={common.cardRoomy}>
         <CardHeader>
-          <CardTitle className={common.cardTitle}>{trans("campaign.shortlist.presetTitle")}</CardTitle>
+          <CardTitle className={common.cardTitle}>
+            {trans("campaign.shortlist.presetTitle")}
+          </CardTitle>
           <CardDescription>{trans("campaign.shortlist.presetDescription")}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -135,7 +152,10 @@ export function ShortlistPage() {
               <Label
                 key={preset.mode}
                 htmlFor={`preset-${preset.mode}`}
-                className={mergeClassProp(styles.preset, mode === preset.mode && styles.presetActive)}
+                className={mergeClassProp(
+                  styles.preset,
+                  mode === preset.mode && styles.presetActive,
+                )}
               >
                 <RadioGroupItem id={`preset-${preset.mode}`} value={preset.mode} />
                 <span className={common.textColumn}>
@@ -181,7 +201,9 @@ export function ShortlistPage() {
             onClick={() => void saveDraft.execute(body(false))}
           >
             {saveDraft.isLoading ? <Spinner /> : null}
-            {saveDraft.isLoading ? trans("brandSetup.actions.savingDraft") : trans("brandSetup.actions.saveDraft")}
+            {saveDraft.isLoading
+              ? trans("brandSetup.actions.savingDraft")
+              : trans("brandSetup.actions.saveDraft")}
           </Button>
         }
       />

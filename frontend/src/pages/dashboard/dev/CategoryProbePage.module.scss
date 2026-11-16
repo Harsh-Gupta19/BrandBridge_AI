@@ -1,0 +1,65 @@
+// Dev tool · Category probe: a text in, categories and nearest creators out.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// ---- The form -----------------------------------------------------------------------
+
+// Textarea on top; "Creators voting" and the Analyse button on one row below it.
+.form {
+  @apply grid gap-4;
+}
+
+.textarea {
+  @apply min-h-32;
+}
+
+.controls {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.neighboursField {
+  @apply w-40;
+}
+
+// ---- Results ------------------------------------------------------------------------
+
+// The cleaned text the model read, shown so people see what was embedded.
+.embeddedText {
+  @apply whitespace-pre-wrap break-words text-sm;
+}
+
+// Vote and centroid cards side by side on wide screens.
+.scoreColumns {
+  @apply grid gap-6 lg:grid-cols-2;
+}
+
+.scoreList {
+  @apply grid gap-3;
+}
+
+// One category: name, bar and number on a row.
+.scoreRow {
+  @apply grid grid-cols-[7rem_1fr_3.5rem] items-center gap-3;
+}
+
+.scoreName {
+  @apply truncate text-sm font-medium capitalize;
+}
+
+.scoreValue {
+  @apply text-right text-sm text-muted-foreground tabular-nums;
+}
+
+// Categories of a neighbour, as small chips.
+.categories {
+  @apply flex flex-wrap gap-1;
+}
+
+.similarity {
+  @apply text-right tabular-nums;
+}
+
+.indexNote {
+  @apply text-sm text-muted-foreground;
+}

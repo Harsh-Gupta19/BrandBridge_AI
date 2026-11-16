@@ -1,0 +1,186 @@
+// B14 · Availability.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title and description; Cancel and Save availability on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+// Calendar, warning and ranges on the left; what a block would cost and how it works on the right.
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.main {
+  @apply grid gap-5;
+}
+
+.rail {
+  @apply grid gap-5;
+}
+
+// Card title with its controls (month arrows, count) on the right.
+.cardHead {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+// ---- Calendar ----
+
+// Two months side by side, stacked on narrow screens.
+.months {
+  @apply grid gap-6 md:grid-cols-2 md:divide-x;
+}
+
+.month {
+  @apply grid justify-items-center gap-3 md:px-3;
+}
+
+.monthName {
+  @apply text-sm font-semibold;
+}
+
+// Seven columns, Monday first.
+.grid {
+  @apply grid grid-cols-7 gap-1;
+}
+
+.weekday {
+  @apply text-center text-xs text-muted-foreground;
+}
+
+// One day: open (plain), available (green), blocked (red); today is outlined.
+.day {
+  @apply flex size-9 items-center justify-center rounded-md text-sm tabular-nums transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-default disabled:text-muted-foreground/50 disabled:hover:bg-transparent;
+}
+
+.dayAvailable {
+  @apply bg-success/10 text-success hover:bg-success/20;
+}
+
+.dayBlocked {
+  @apply bg-destructive/10 font-semibold text-destructive hover:bg-destructive/20;
+}
+
+.dayToday {
+  @apply font-semibold ring-2 ring-foreground;
+}
+
+// The first day picked, waiting for the last one.
+.dayPicked {
+  @apply bg-primary text-primary-foreground hover:bg-primary;
+}
+
+// Available / Blocked / Today key under the months.
+.legend {
+  @apply flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground;
+}
+
+.legendItem {
+  @apply inline-flex items-center gap-1.5;
+}
+
+.swatch {
+  @apply inline-block size-3 rounded-sm;
+}
+
+.swatchAvailable {
+  @apply bg-success/20;
+}
+
+.swatchBlocked {
+  @apply bg-destructive/20;
+}
+
+.swatchToday {
+  @apply border-2 border-foreground;
+}
+
+.pickHint {
+  @apply text-center;
+}
+
+// "Before you save": what the new block costs, in the caution colour.
+.before {
+  @apply border-warning/40 bg-warning/10;
+}
+
+// ---- Your ranges ----
+
+// The ranges card: the table runs edge to edge, so the card keeps no bottom padding.
+.rangesCard {
+  @apply gap-0 pb-0;
+}
+
+.rangesHead {
+  @apply pb-3;
+}
+
+.firstCell {
+  @apply pl-(--card-spacing);
+}
+
+.dates {
+  @apply tabular-nums;
+}
+
+.noteInput {
+  @apply h-8 min-w-40;
+}
+
+.removeCell {
+  @apply w-12 pr-(--card-spacing) text-right;
+}
+
+// A range that ended already: kept, but it no longer affects matching.
+.pastRow {
+  @apply text-muted-foreground;
+}
+
+.rangesEmpty {
+  @apply px-(--card-spacing) pb-3;
+}
+
+// "Add a range" under the table.
+.rangesFoot {
+  @apply border-t px-(--card-spacing) py-2;
+}
+
+// ---- Would stop reaching you ----
+
+.stopList {
+  @apply grid divide-y;
+}
+
+// One open campaign the block would take away: brand initials, title, dates and match.
+.stopRow {
+  @apply flex items-center gap-3 py-2.5;
+}
+
+.stopAvatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary;
+}
+
+.stopTitle {
+  @apply truncate text-sm font-medium;
+}
+
+.stopMeta {
+  @apply truncate text-xs text-muted-foreground;
+}
+
+// ---- How blocking works ----
+
+.facts {
+  @apply grid gap-3 text-sm;
+}
+
+// One rule: a small label and its sentence.
+.fact {
+  @apply grid grid-cols-[5rem_minmax(0,1fr)] gap-3;
+}
+
+.factLabel {
+  @apply pt-0.5 text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase;
+}

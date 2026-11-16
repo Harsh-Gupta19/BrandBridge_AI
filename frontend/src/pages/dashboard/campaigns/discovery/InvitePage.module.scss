@@ -1,0 +1,86 @@
+// E05 · Invite the shortlist (mockup E05).
+.root {
+  @apply grid gap-5 text-foreground;
+}
+
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+}
+
+// Who and how much: one grid row per creator (creator, deliverables, their card, you offer, badge).
+.head,
+.row {
+  @apply grid grid-cols-[minmax(0,1.4fr)_1fr_6rem_8rem_6rem] items-center gap-3;
+}
+
+.head {
+  @apply border-b pb-2 text-xs uppercase tracking-wide text-muted-foreground;
+}
+
+.row {
+  @apply border-b py-3 text-sm;
+}
+
+.creator {
+  @apply flex items-center gap-2;
+}
+
+.avatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.amount {
+  @apply w-28;
+}
+
+// The committed total under the table.
+.total {
+  @apply flex items-center justify-between py-3 text-sm font-medium;
+}
+
+// Below-card warning with the "Offer her card rate" action.
+.nudge {
+  @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm;
+}
+
+// Message tabs, the editor and its footer.
+.tabs {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.editor {
+  @apply min-h-40 leading-6;
+}
+
+.editorFooter {
+  @apply flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground;
+}
+
+// Send card: the budget bar and the facts.
+.budgetBar {
+  @apply h-2 overflow-hidden rounded-full bg-muted;
+}
+
+.budgetFill {
+  @apply block h-full rounded-full bg-primary;
+}
+
+.facts {
+  @apply grid gap-3;
+}
+
+.fact {
+  @apply grid grid-cols-[5rem_1fr] gap-2 text-sm;
+}
+
+.factLabel {
+  @apply text-xs uppercase tracking-wide text-muted-foreground;
+}
+
+.result {
+  @apply grid gap-1 text-sm;
+}

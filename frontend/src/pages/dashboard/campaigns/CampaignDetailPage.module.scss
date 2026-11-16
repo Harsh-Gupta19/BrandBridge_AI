@@ -1,4 +1,31 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// One campaign: header, requirements and the brief.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+// Title and status on the left; continue / left out / discover on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+.columns {
+  @apply grid gap-6 lg:grid-cols-2;
+}
+
+// Requirement facts, two per row.
+.facts {
+  @apply grid grid-cols-2 gap-4;
+}
+
+.fact {
+  @apply grid gap-1;
+}
+
+.factValue {
+  @apply text-sm font-medium;
+}
+
+// The brand's own words, line breaks kept.
+.brief {
+  @apply whitespace-pre-wrap text-sm leading-6;
 }

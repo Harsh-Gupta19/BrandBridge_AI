@@ -1,7 +1,9 @@
+import { Bell } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { dashboardNavItems, paths } from "@/app/paths";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CommandPalette } from "@/components/CommandPalette";
 import { NavigationLoader } from "@/components/NavigationLoader";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { signOut } from "@/features/auth/session";
@@ -34,7 +36,15 @@ export function DashboardLayout() {
             </NavLink>
           ))}
         </nav>
+        <CommandPalette className={styles.search} />
         <div className={styles.account}>
+          <NavLink
+            to={paths.dashboard.notifications}
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+            aria-label={trans("notifications.bell")}
+          >
+            <Bell aria-hidden />
+          </NavLink>
           <span className={styles.email}>{user?.email}</span>
           <ThemeToggle />
           <Button variant="outline" onClick={() => void signOut()}>

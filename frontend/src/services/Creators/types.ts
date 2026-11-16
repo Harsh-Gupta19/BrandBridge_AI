@@ -294,6 +294,8 @@ export interface CreatorProfile {
   display_name: string;
   headline: string | null;
   gender: CreatorGender | null;
+  /** "Show on my card": brands see the gender only when this is on. */
+  gender_visible: boolean;
   bio: string | null;
   profile_image_url: string | null;
   country_code: string | null;
@@ -326,6 +328,7 @@ export interface CreatorProfileFields {
   display_name?: string;
   headline?: string | null;
   gender?: CreatorGender | null;
+  gender_visible?: boolean;
   bio?: string | null;
   profile_image_url?: string | null;
   country_code?: string | null;
@@ -396,4 +399,46 @@ export interface ContentItemQuery {
   platform?: Platform;
   limit?: number;
   offset?: number;
+}
+
+/** E04: a creator as a brand sees them (mirrors CreatorPublicOut). */
+export interface CreatorPublicView {
+  id: string;
+  display_name: string;
+  headline: string | null;
+  bio: string | null;
+  profile_image_url: string | null;
+  gender: CreatorGender | null;
+  country_code: string | null;
+  city: string | null;
+  travel_scope: TravelScope;
+  languages: string[];
+  categories: string[];
+  content_topics: string[];
+  content_formats: ContentFormat[];
+  completeness_score: number;
+  is_discoverable: boolean;
+  published_at: string | null;
+  values_statement: string | null;
+  collaboration_types: CollaborationType[];
+  responds_within_hours: number | null;
+  social_accounts: SocialAccount[];
+  rate_card: RateCardItem[];
+  bundles: RateBundle[];
+  availability: AvailabilityRange[];
+  collaborations: { active: number; completed: number };
+  recent_content: ContentItem[];
+  clusters: { label: string; share: number; item_count: number | null }[];
+  max_campaigns_month: number | null;
+  match: {
+    campaign_id: string;
+    match_score_id: string;
+    rank: number | null;
+    reciprocal: number | null;
+    brand_side: number | null;
+    creator_side: number | null;
+    semantic: number | null;
+    eligibility_status: string;
+  } | null;
+  is_me: boolean;
 }

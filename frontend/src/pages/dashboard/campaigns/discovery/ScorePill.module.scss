@@ -1,0 +1,28 @@
+// A score: label, thin bar, number. Emphasis = the reciprocal score that orders the list.
+.pill {
+  @apply inline-grid min-w-28 grid-cols-[auto_1fr_auto] items-center gap-1.5 text-xs text-muted-foreground;
+}
+
+.pillEmphasis {
+  @apply text-foreground;
+
+  .fill {
+    @apply bg-primary;
+  }
+}
+
+.label {
+  @apply w-6 font-medium uppercase tracking-wide;
+}
+
+.bar {
+  @apply h-1.5 overflow-hidden rounded-full bg-muted;
+}
+
+.fill {
+  @apply block h-full rounded-full bg-success;
+}
+
+.value {
+  @apply w-9 text-right tabular-nums;
+}

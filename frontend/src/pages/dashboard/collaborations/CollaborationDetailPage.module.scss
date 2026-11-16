@@ -1,0 +1,167 @@
+// C06 agreement · C07 active workspace · C08 delivered.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title with its badge and subline; actions on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+// The thread sits under the main column, same width.
+.threadRow {
+  @apply lg:max-w-[calc(100%-21.25rem)];
+}
+
+.avatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-warning/20 text-xs font-semibold text-warning;
+}
+
+// ---- C06 · the document ----
+
+.document {
+  @apply gap-0 py-0;
+}
+
+.documentHead {
+  @apply grid gap-2 border-b py-5;
+}
+
+.documentTitle {
+  @apply font-heading text-lg leading-7 font-semibold;
+}
+
+.clauses {
+  @apply grid gap-1 py-2;
+}
+
+// One clause: number, bold title and text, then its source chips.
+.clause {
+  @apply grid grid-cols-[1.75rem_1fr] gap-2 rounded-lg px-3 py-3 text-sm leading-6;
+}
+
+// A clause neither side wrote: amber, so it is read before approving.
+.clauseFlagged {
+  @apply border border-warning/40 bg-warning/10;
+}
+
+.clauseNumber {
+  @apply font-semibold tabular-nums;
+}
+
+.chip {
+  @apply text-xs font-normal;
+}
+
+.chipProposal {
+  @apply border-primary/30 text-primary;
+}
+
+.chipGuideline {
+  @apply border-success/30 text-success;
+}
+
+.chipFlagged {
+  @apply border-warning/40 text-warning;
+}
+
+.plainText {
+  @apply font-sans text-sm leading-6 whitespace-pre-wrap;
+}
+
+.emptyDocument {
+  @apply grid justify-items-center gap-3 py-12 text-center;
+}
+
+.flagAlert {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.approval {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b pb-3 text-sm last-of-type:border-b-0;
+}
+
+// Approve, Request a change, Re-draft: full width, stacked.
+.approveActions {
+  @apply grid gap-2;
+}
+
+// ---- C07 · workspace ----
+
+.progressLine {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 pt-1;
+}
+
+.progress {
+  @apply h-2;
+}
+
+.deliverables {
+  @apply grid gap-0 divide-y;
+}
+
+// One deliverable: platform mark, name with state, the three stages, the due date.
+.deliverable {
+  @apply grid grid-cols-[auto_1fr] items-start gap-3 py-3;
+}
+
+.platformMark {
+  @apply inline-flex size-9 items-center justify-center rounded-md bg-muted;
+}
+
+.stages {
+  @apply flex flex-wrap items-center gap-3 text-xs text-muted-foreground;
+}
+
+.stage {
+  @apply inline-flex items-center gap-1;
+}
+
+.stageDone {
+  @apply text-success;
+}
+
+.overdue {
+  @apply text-destructive;
+}
+
+// The one move open to me now, with a line saying what it means.
+.nextAction {
+  @apply flex flex-wrap items-center justify-between gap-3 pt-3;
+}
+
+.cardHeadRow {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+.facts {
+  @apply grid gap-2.5;
+}
+
+.fact {
+  @apply grid grid-cols-[5.5rem_1fr] gap-3 text-sm;
+}
+
+.factLabel {
+  @apply text-muted-foreground;
+}
+
+.factValue {
+  @apply font-medium;
+}
+
+.moves {
+  @apply grid gap-2;
+}
+
+.dangerAction {
+  @apply text-destructive;
+}

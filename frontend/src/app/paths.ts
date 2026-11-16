@@ -2,9 +2,11 @@ import {
   Building2,
   CircleUserRound,
   FileText,
+  Handshake,
   House,
   type LucideIcon,
   Megaphone,
+  MessagesSquare,
   Sparkles,
   UserRoundPen,
   Users,
@@ -49,9 +51,51 @@ export const paths = {
     },
     creators: "/dashboard/creators",
     creatorDetail: (id: string) => `/dashboard/creators/${id}`,
+    /** E04 opened from a campaign: the page shows the match for that campaign. */
+    creatorDetailFor: (id: string, campaignId: string) =>
+      `/dashboard/creators/${id}?campaign_id=${campaignId}`,
     recommendations: "/dashboard/recommendations",
+    /** Discovery for one campaign (E01 ranked list, E02 why, E03 left out). */
+    campaignRecommendations: (id: string) => `/dashboard/campaigns/${id}/recommendations`,
+    campaignWhyCreator: (id: string, creatorId: string) =>
+      `/dashboard/campaigns/${id}/recommendations/${creatorId}`,
+    campaignExclusions: (id: string) => `/dashboard/campaigns/${id}/excluded`,
+    campaignApproval: (id: string) => `/dashboard/campaigns/${id}/approve`,
+    /** E05 Invite the shortlist, with the chosen creators. */
+    campaignInvite: (id: string, creatorIds: string[] = []) =>
+      `/dashboard/campaigns/${id}/invite${creatorIds.length ? `?creators=${creatorIds.join(",")}` : ""}`,
+    /** E08 Campaign results, creator by creator. */
+    campaignResults: (id: string) => `/dashboard/campaigns/${id}/results`,
     proposals: "/dashboard/proposals",
+    proposalDetail: (id: string) => `/dashboard/proposals/${id}`,
+    collaborations: "/dashboard/collaborations",
+    wall: "/dashboard/wall",
+    search: "/dashboard/search",
+    searchFor: (q: string) => `/dashboard/search?q=${encodeURIComponent(q)}`,
+    wallPost: (id: string) => `/dashboard/wall/${id}`,
+    /** F05 My Wall activity. */
+    wallMe: "/dashboard/wall/me",
+    collaborationDetail: (id: string) => `/dashboard/collaborations/${id}`,
+    /** A06 Notifications (derived inbox) and A07 Account settings. */
+    notifications: "/dashboard/notifications",
+    settings: "/dashboard/settings",
     creatorPortal: "/dashboard/creator-portal",
+    /** Creator side (B11 feed, B12 campaign, B13 profile, B14 availability, B16 brand). */
+    opportunities: "/dashboard/creator-portal/opportunities",
+    opportunityDetail: (campaignId: string) =>
+      `/dashboard/creator-portal/opportunities/${campaignId}`,
+    /** C01 Apply to a campaign. */
+    opportunityApply: (campaignId: string) =>
+      `/dashboard/creator-portal/opportunities/${campaignId}/apply`,
+    brandView: (campaignId: string) => `/dashboard/creator-portal/brands/${campaignId}`,
+    opportunityKnowledge: (campaignId: string) =>
+      `/dashboard/creator-portal/opportunities/${campaignId}/knowledge`,
+    myProfile: "/dashboard/creator-portal/profile",
+    myAvailability: "/dashboard/creator-portal/availability",
+    /** Dev tools: not in the nav, reached by URL. */
+    dev: {
+      categoryProbe: "/dashboard/dev/category-probe",
+    },
     brandPortal: "/dashboard/brand-portal",
     creatorSetup: {
       root: "/dashboard/setup/creator",
@@ -83,5 +127,7 @@ export const dashboardNavItems: NavItem[] = [
   { to: paths.dashboard.creators, labelKey: "nav.creators", icon: Users },
   { to: paths.dashboard.recommendations, labelKey: "nav.recommendations", icon: Sparkles },
   { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },
+  { to: paths.dashboard.collaborations, labelKey: "nav.collaborations", icon: Handshake },
+  { to: paths.dashboard.wall, labelKey: "nav.wall", icon: MessagesSquare },
   { to: paths.dashboard.profile, labelKey: "nav.profile", icon: CircleUserRound },
 ];

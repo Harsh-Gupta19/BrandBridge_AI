@@ -1,4 +1,167 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// E04 · A creator as a brand sees them (mockup E04).
 .root {
-  color: var(--foreground);
+  @apply grid gap-5 text-foreground;
+}
+
+// Breadcrumb on the left, Why ranked / Shortlist / Invite on the right.
+.top {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// The identity card: avatar, name with badges, handle line, headline; match on the right.
+.identity {
+  @apply flex flex-wrap items-start justify-between gap-4 rounded-lg border bg-card p-5;
+}
+
+.who {
+  @apply flex items-start gap-4;
+}
+
+.avatar {
+  @apply inline-flex size-16 shrink-0 items-center justify-center rounded-full bg-success/15 text-xl font-semibold text-success;
+}
+
+.nameLine {
+  @apply inline-flex flex-wrap items-center gap-2 font-heading text-2xl font-semibold;
+}
+
+.matchBox {
+  @apply grid justify-items-end gap-1 text-right;
+}
+
+.chips {
+  @apply flex flex-wrap gap-1 pt-2;
+}
+
+// Four stat cards: followers, median views, engagement, posts / 30 d.
+.stats {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.stat {
+  @apply grid gap-1 rounded-lg border bg-card p-4;
+}
+
+.statValue {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+}
+
+// What they actually make: one bar per cluster.
+.clusters {
+  @apply grid gap-2;
+}
+
+.cluster {
+  @apply grid grid-cols-[9rem_1fr_3rem] items-center gap-3 text-sm;
+}
+
+.clusterBar {
+  @apply h-2 overflow-hidden rounded-full bg-muted;
+}
+
+.clusterFill {
+  @apply block h-full rounded-full bg-success;
+}
+
+// Recent work rows.
+.posts {
+  @apply divide-y;
+}
+
+.post {
+  @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm;
+}
+
+.postMeta {
+  @apply flex flex-wrap items-center gap-2 text-xs text-muted-foreground;
+}
+
+.postCaption {
+  @apply line-clamp-1 font-medium;
+}
+
+// Rate card: a platform heading, then rows.
+.platformHead {
+  @apply mt-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:mt-0;
+}
+
+.rates {
+  @apply divide-y;
+}
+
+.rate {
+  @apply flex items-center justify-between gap-3 py-2 text-sm;
+}
+
+// "Your bundle" against the cap, tinted.
+.bundle {
+  @apply mt-3 flex items-center justify-between gap-3 rounded-md bg-primary/10 px-3 py-2 text-sm;
+}
+
+.facts {
+  @apply grid gap-3;
+}
+
+.fact {
+  @apply grid grid-cols-[5rem_1fr] gap-2 text-sm;
+}
+
+.factLabel {
+  @apply text-xs uppercase tracking-wide text-muted-foreground;
+}
+
+// Her rules: the values statement and the exclusion chips.
+.rulesQuote {
+  @apply border-l-2 border-success pl-3 text-sm italic leading-6;
+}
+
+// Not visible to you: hidden rows.
+.hidden {
+  @apply grid gap-2 text-sm;
+}
+
+.hiddenRow {
+  @apply flex items-center justify-between gap-2;
+}
+
+// Platform marks and "X not connected" under the match.
+.platforms {
+  @apply flex items-center gap-1;
+}
+
+.clusterValue {
+  @apply text-right text-xs text-muted-foreground;
+}
+
+// The "read from posts" note under the clusters.
+.note {
+  @apply rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground;
+}
+
+.bundleValue {
+  @apply grid justify-items-end;
+}
+
+.bundleAmount {
+  @apply font-heading text-lg font-semibold;
+}
+
+.dateRange {
+  @apply block;
+}
+
+.yourWindow {
+  @apply block text-success;
+}
+
+.capacityBar {
+  @apply block h-1.5 w-32 overflow-hidden rounded-full bg-muted;
+}
+
+.capacityFill {
+  @apply block h-full rounded-full bg-primary;
 }

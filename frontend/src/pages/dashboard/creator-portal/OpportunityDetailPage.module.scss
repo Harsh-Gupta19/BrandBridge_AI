@@ -1,0 +1,157 @@
+// B12 · Creator campaign detail.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// ---- Header ----
+
+// Breadcrumb and identity on the left; match and Apply on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+// Brand initials, then the title and the brand · city · window line.
+.identity {
+  @apply flex items-center gap-3;
+}
+
+// The brand's initials in a tinted square.
+.avatar {
+  @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-sm font-semibold text-primary;
+}
+
+// Campaign title with its status badge.
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+}
+
+// Two columns: the brief and terms, then the side cards.
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem];
+}
+
+// ---- The brief ----
+
+// The brand's own words, quoted.
+.brief {
+  @apply border-l-2 pl-4 text-sm leading-6 whitespace-pre-line;
+}
+
+// ---- What they're asking for ----
+
+.table {
+  @apply overflow-x-auto;
+}
+
+// Deliverable, quantity, my rate, line total.
+.line {
+  @apply grid min-w-[28rem] grid-cols-[minmax(10rem,1fr)_3rem_7rem_6rem] items-center gap-3 border-b py-2.5 text-sm;
+}
+
+.lineHead {
+  @apply py-1.5 text-xs text-muted-foreground;
+}
+
+.center {
+  @apply text-center;
+}
+
+.right {
+  @apply text-right;
+}
+
+// Card total and their cap, label left and amount right.
+.sumLine {
+  @apply flex min-w-[28rem] items-center justify-between gap-3 border-b py-2.5 text-sm;
+}
+
+.sumLineStrong {
+  @apply font-semibold;
+}
+
+.sumLineMuted {
+  @apply text-muted-foreground;
+}
+
+// How my card sits against their cap.
+.capNote {
+  @apply flex items-start gap-2 rounded-lg border bg-muted px-3 py-2 text-sm;
+}
+
+.capNoteFits {
+  @apply border-success/30 bg-success/10 text-success;
+}
+
+.capNoteOver {
+  @apply border-warning/30 bg-warning/10 text-warning;
+}
+
+// ---- Rules ----
+
+.rules {
+  @apply divide-y border-t;
+}
+
+// One rule: icon, text and where it came from.
+.rule {
+  @apply flex flex-wrap items-center gap-2 py-3 text-sm;
+}
+
+.ruleIcon {
+  @apply text-muted-foreground;
+}
+
+// ---- Why this suits you ----
+
+// The big match next to the two side bars.
+.scoreRow {
+  @apply grid grid-cols-[auto_1fr] items-center gap-3;
+}
+
+.bigMatch {
+  @apply rounded-lg bg-primary/10 px-2.5 py-1.5 font-heading text-xl font-semibold text-primary tabular-nums;
+}
+
+.facts {
+  @apply grid gap-2.5;
+}
+
+// Label column and value, e.g. "Money · Pays your full card rate".
+.fact {
+  @apply grid grid-cols-[4.5rem_1fr] gap-3 text-sm;
+}
+
+.factLabel {
+  @apply text-xs font-medium tracking-wide text-muted-foreground uppercase;
+}
+
+.factValue {
+  @apply font-medium;
+}
+
+// ---- Worth weighing ----
+
+// The flagged checks in a caution panel.
+.weigh {
+  @apply grid gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm;
+}
+
+.weighTitle {
+  @apply flex items-center gap-2 font-semibold text-warning;
+}
+
+// One flagged check: title and plain explanation.
+.weighItem {
+  @apply grid gap-0.5;
+}
+
+.blockIcon {
+  @apply text-destructive;
+}
+
+// ---- About the brand ----
+
+// "Ask about their rules" and "Brand page".
+.brandLinks {
+  @apply flex flex-wrap items-center gap-2 border-t pt-3;
+}

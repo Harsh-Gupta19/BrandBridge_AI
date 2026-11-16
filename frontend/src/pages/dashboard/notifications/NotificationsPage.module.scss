@@ -1,0 +1,122 @@
+// A06 · Notifications.
+.root {
+  @apply mx-auto grid w-full max-w-3xl gap-5 text-foreground;
+}
+
+// Title on the left; mark all as read and the settings link on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// ---- Tabs -------------------------------------------------------------------------------
+
+// All, Unread and one tab per kind; scrolls sideways on narrow screens.
+.tabs {
+  @apply max-w-full overflow-x-auto;
+}
+
+// The number after a tab's label.
+.tabCount {
+  @apply ml-1 text-xs text-muted-foreground tabular-nums;
+}
+
+// ---- The list ---------------------------------------------------------------------------
+
+// The card holding the day groups.
+.panel {
+  @apply py-0;
+}
+
+.panelContent {
+  @apply grid gap-0 px-0;
+}
+
+// One day: its label and its rows.
+.group {
+  @apply grid border-b last:border-b-0;
+}
+
+// "Today", "Yesterday" or the date.
+.groupLabel {
+  @apply bg-muted/50 px-4 py-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+.list {
+  @apply grid;
+}
+
+// One notification: avatar, text, time and unread dot. The whole row is the link.
+.row {
+  @apply flex items-start gap-3 border-t px-4 py-3 transition-colors;
+
+  &:hover {
+    @apply bg-muted/60;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// An unread row is tinted until it is opened or marked read.
+.rowUnread {
+  @apply bg-primary/5;
+}
+
+// The other party's initials.
+.avatar {
+  @apply mt-0.5 shrink-0;
+}
+
+// The kind's icon when there is no other party.
+.kindIcon {
+  @apply mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground;
+}
+
+// Headline, object, excerpt and next step, stacked.
+.text {
+  @apply grid min-w-0 flex-1 gap-0.5;
+}
+
+// "Meera Iyer applied · ₹9,000".
+.headline {
+  @apply text-sm font-semibold;
+}
+
+.amount {
+  @apply font-semibold tabular-nums;
+}
+
+// The start of a comment.
+.excerpt {
+  @apply line-clamp-2 text-sm text-muted-foreground italic;
+}
+
+// The next step and the "waiting on you" note.
+.actionLine {
+  @apply mt-1 flex flex-wrap items-center gap-2;
+}
+
+.waiting {
+  @apply text-xs font-medium text-warning;
+}
+
+// Time and the unread dot, on the right.
+.meta {
+  @apply flex shrink-0 flex-col items-end gap-2;
+}
+
+.unreadDot {
+  @apply size-2 rounded-full bg-primary;
+}
+
+// ---- Empty states -----------------------------------------------------------------------
+
+// "You are up to date", centred in the card.
+.empty {
+  @apply grid justify-items-center gap-2 px-6 py-12 text-center text-muted-foreground;
+}
+
+.emptyTitle {
+  @apply font-heading text-base font-semibold text-foreground;
+}

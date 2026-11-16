@@ -108,7 +108,7 @@ const STATES = ["Maharashtra", "Karnataka", "Tamil Nadu", "Telangana", "West Ben
 /** Words in a brief → creator categories (the creator setup categories). */
 const CATEGORY_WORDS: [RegExp, string][] = [
   [/\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b/i, "food"],
-  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "health"],
+  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "nutrition"],
   [/\b(fitness|gym|workouts?|protein)\b/i, "fitness"],
   [/\b(beauty|skincare|make-?up)\b/i, "beauty"],
   [/\b(fashion|apparel|clothing|t-?shirts?|tees|style)\b/i, "fashion"],
@@ -126,7 +126,7 @@ const PRODUCT_CATEGORY_TO_CREATOR: Record<string, string[]> = {
   beverages: ["food"],
   skincare: ["beauty"],
   apparel: ["fashion"],
-  supplements: ["fitness", "health"],
+  supplements: ["fitness", "nutrition"],
   gadgets: ["tech"],
   app_service: ["tech"],
 };

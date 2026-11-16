@@ -1,0 +1,149 @@
+// A07 · Account settings.
+.root {
+  @apply mx-auto grid w-full max-w-5xl gap-5 text-foreground;
+}
+
+// Section links on the left, the cards on the right; stacked on narrow screens.
+.layout {
+  @apply grid items-start gap-5 md:grid-cols-[12rem_minmax(0,1fr)];
+}
+
+// ---- Side navigation --------------------------------------------------------------------
+
+// The list of sections; sticks while the cards scroll.
+.sideNav {
+  @apply grid gap-0.5 md:sticky md:top-4;
+}
+
+// One section link.
+.sideLink {
+  @apply flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors;
+
+  &:hover {
+    @apply bg-muted text-foreground;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// "Danger zone" in the destructive colour.
+.sideLinkDanger {
+  @apply text-destructive;
+}
+
+// "Role-specific settings live inside each profile."
+.sideNote {
+  @apply mt-3 px-2;
+}
+
+// ---- Cards ------------------------------------------------------------------------------
+
+.sections {
+  @apply grid gap-5;
+}
+
+// A section card; leaves room above it when scrolled to.
+.card {
+  @apply scroll-mt-4;
+}
+
+// Rows inside a card, divided by lines.
+.rows {
+  @apply grid gap-0 divide-y;
+}
+
+// A label on the left, its control on the right.
+.settingRow {
+  @apply flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0;
+}
+
+.rowLabel {
+  @apply text-sm font-medium;
+}
+
+.rowValue {
+  @apply text-sm break-all;
+}
+
+// The buttons and badges at the end of a row.
+.rowControl {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// "Not available yet".
+.unavailable {
+  @apply font-normal text-muted-foreground;
+}
+
+// ---- Roles ------------------------------------------------------------------------------
+
+// One role: badge, profile, completeness and actions.
+.roleRow {
+  @apply grid items-center gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-[8rem_minmax(0,1fr)_10rem_auto];
+}
+
+.roleCell {
+  @apply flex flex-wrap items-center gap-1.5;
+}
+
+// The role label: brand in the primary colour, creator in the success colour.
+.roleBadge {
+  @apply font-semibold tracking-wide uppercase;
+}
+
+.roleBadgeBrand {
+  @apply bg-primary/10 text-primary;
+}
+
+.roleBadgeCreator {
+  @apply bg-success/10 text-success;
+}
+
+.profileCell {
+  @apply grid min-w-0 gap-0.5;
+}
+
+.profileName {
+  @apply truncate text-sm font-semibold;
+}
+
+// The bar and its percentage.
+.completenessCell {
+  @apply flex items-center gap-2 text-sm;
+}
+
+.completenessBar {
+  @apply flex-1;
+}
+
+.roleActions {
+  @apply flex flex-wrap items-center justify-end gap-2;
+}
+
+// ---- Connected accounts -----------------------------------------------------------------
+
+.accounts {
+  @apply grid gap-2;
+}
+
+// One connected account: platform, handle, last read, status.
+.account {
+  @apply flex items-center gap-3 rounded-lg border p-2.5;
+}
+
+.accountHandle {
+  @apply truncate text-sm font-medium;
+}
+
+// ---- Danger zone ------------------------------------------------------------------------
+
+// The danger zone card, edged in the destructive colour.
+.dangerCard {
+  @apply ring-destructive/30;
+}
+
+.dangerTitle {
+  @apply text-destructive;
+}

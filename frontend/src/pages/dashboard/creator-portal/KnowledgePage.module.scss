@@ -1,0 +1,199 @@
+// B15 · Creator knowledge.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Title and description, the brand switcher on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+// The "Switch brand" select.
+.switch {
+  @apply w-full sm:w-56;
+}
+
+// Conversation on the left, what is searched and how on the right.
+.columns {
+  @apply grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.side {
+  @apply grid min-w-0 gap-4;
+}
+
+// ---- Conversation ----
+
+// The chat card: thread above, composer below.
+.chat {
+  @apply gap-0 py-0;
+}
+
+.thread {
+  @apply grid gap-5 py-5;
+}
+
+// "You can ask once you match one of their campaigns."
+.locked {
+  @apply flex items-center gap-2 text-sm text-muted-foreground;
+}
+
+// One message: avatar, then who/when and the bubble.
+.message {
+  @apply grid grid-cols-[auto_1fr] items-start gap-3;
+}
+
+// My initials.
+.avatarMine {
+  @apply inline-flex size-8 items-center justify-center rounded-full bg-success text-xs font-semibold text-primary-foreground;
+}
+
+// The app's mark for answers.
+.avatarApp {
+  @apply inline-flex size-8 items-center justify-center rounded-lg bg-panel;
+}
+
+.avatarDot {
+  @apply size-3 rounded-full bg-primary;
+}
+
+.messageBody {
+  @apply grid min-w-0 justify-items-start gap-1.5;
+}
+
+// "You 10:22".
+.messageMeta {
+  @apply flex items-baseline gap-2 text-xs text-muted-foreground;
+}
+
+.who {
+  @apply text-sm font-semibold text-foreground;
+}
+
+// My question in a muted bubble.
+.question {
+  @apply rounded-lg bg-muted px-3 py-2 text-sm;
+}
+
+// The answer in a bordered bubble.
+.answer {
+  @apply grid w-full gap-3 rounded-lg border bg-card p-4;
+}
+
+.answerText {
+  @apply whitespace-pre-wrap text-sm leading-6;
+}
+
+// "No matching passage" / "Closest passages".
+.statusBadge {
+  @apply justify-self-start;
+}
+
+.failed {
+  @apply text-sm text-destructive;
+}
+
+// Loading lines while the answer is on its way.
+.skeletonLine {
+  @apply h-3 w-full;
+}
+
+.skeletonShort {
+  @apply h-3 w-2/3;
+}
+
+// The cited pages, in a tinted strip.
+.sources {
+  @apply grid gap-1 rounded-md bg-muted/60 px-3 py-2;
+}
+
+.source {
+  @apply flex items-center gap-2 text-xs font-medium text-primary;
+}
+
+// The drafted question for the application note, in a dashed box.
+.draft {
+  @apply grid gap-2 rounded-md border border-dashed p-3;
+}
+
+.draftText {
+  @apply text-sm;
+}
+
+// ---- Composer ----
+
+.composer {
+  @apply grid gap-3 border-t p-4;
+}
+
+// The suggested questions as pills.
+.suggestions {
+  @apply flex flex-wrap gap-2;
+}
+
+.suggestion {
+  @apply rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50;
+}
+
+// The question box and its button on one line.
+.form {
+  @apply flex gap-2;
+
+  input {
+    @apply flex-1;
+  }
+}
+
+// ---- Side ----
+
+// One document: icon, name and size, status.
+.docs {
+  @apply grid divide-y;
+}
+
+.doc {
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-2 py-2;
+}
+
+.docText {
+  @apply grid min-w-0;
+}
+
+.docName {
+  @apply truncate text-sm font-medium;
+}
+
+// "ONLY  Sattva's documents…".
+.only {
+  @apply grid grid-cols-[4rem_1fr] gap-3 border-t pt-3;
+}
+
+.onlyLabel {
+  @apply text-xs font-medium uppercase tracking-wide text-muted-foreground;
+}
+
+.onlyBody {
+  @apply text-xs leading-5;
+}
+
+// The honest "I don't know" callout.
+.honest {
+  @apply grid grid-cols-[auto_1fr] gap-3 rounded-xl border bg-muted/60 p-4;
+}
+
+.honestTitle {
+  @apply text-sm font-medium;
+}
+
+// How answers are made, numbered.
+.steps {
+  @apply grid gap-3;
+}
+
+.step {
+  @apply grid grid-cols-[1.25rem_1fr] gap-2 text-sm leading-5;
+}
+
+.stepNumber {
+  @apply text-xs text-muted-foreground tabular-nums;
+}

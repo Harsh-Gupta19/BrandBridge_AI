@@ -22,6 +22,7 @@ export function profileFixture(overrides: Partial<CreatorProfile> = {}): Creator
     display_name: "Priya Nair",
     headline: null,
     gender: null,
+    gender_visible: false,
     bio: null,
     profile_image_url: null,
     country_code: "IN",

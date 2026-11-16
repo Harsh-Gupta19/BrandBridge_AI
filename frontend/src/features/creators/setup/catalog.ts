@@ -285,19 +285,28 @@ export function buildRateRows(profile: CreatorProfile): RateCardItem[] {
   return [...platformRows, ...customRows];
 }
 
+/** The 20 shared creator categories (backend/app/domain/vocab.py, Data Dictionary v1.2). */
 export const CATEGORIES: { value: string; labelKey: TranslationKey }[] = [
   { value: "food", labelKey: "creatorSetup.categories.food" },
   { value: "fitness", labelKey: "creatorSetup.categories.fitness" },
-  { value: "health", labelKey: "creatorSetup.categories.health" },
+  { value: "nutrition", labelKey: "creatorSetup.categories.nutrition" },
+  { value: "yoga", labelKey: "creatorSetup.categories.yoga" },
   { value: "beauty", labelKey: "creatorSetup.categories.beauty" },
   { value: "fashion", labelKey: "creatorSetup.categories.fashion" },
+  { value: "lifestyle", labelKey: "creatorSetup.categories.lifestyle" },
   { value: "travel", labelKey: "creatorSetup.categories.travel" },
-  { value: "parenting", labelKey: "creatorSetup.categories.parenting" },
+  { value: "music", labelKey: "creatorSetup.categories.music" },
+  { value: "dance", labelKey: "creatorSetup.categories.dance" },
+  { value: "comedy", labelKey: "creatorSetup.categories.comedy" },
+  { value: "film", labelKey: "creatorSetup.categories.film" },
+  { value: "art", labelKey: "creatorSetup.categories.art" },
   { value: "tech", labelKey: "creatorSetup.categories.tech" },
-  { value: "finance", labelKey: "creatorSetup.categories.finance" },
   { value: "gaming", labelKey: "creatorSetup.categories.gaming" },
   { value: "education", labelKey: "creatorSetup.categories.education" },
-  { value: "lifestyle", labelKey: "creatorSetup.categories.lifestyle" },
+  { value: "finance", labelKey: "creatorSetup.categories.finance" },
+  { value: "auto", labelKey: "creatorSetup.categories.auto" },
+  { value: "parenting", labelKey: "creatorSetup.categories.parenting" },
+  { value: "kids", labelKey: "creatorSetup.categories.kids" },
 ];
 
 export function categoryLabel(value: string) {
@@ -408,16 +417,24 @@ export const USAGE_OPTIONS: { days: number; labelKey: TranslationKey }[] = [
 
 export const REPLY_OPTIONS = [2, 6, 12, 24, 48, 72];
 
-/** Shown as one-tap additions under "Categories I won't work with". */
+/** Shown as one-tap additions under "Categories I won't work with". The values are the 14
+ * canonical sensitive tags (backend/app/domain/vocab.py), stored as written so the
+ * eligibility rule compares like with like. */
 export const EXCLUSION_SUGGESTIONS: { value: string; labelKey: TranslationKey }[] = [
-  { value: "alcohol", labelKey: "creatorSetup.exclusions.alcohol" },
-  { value: "tobacco", labelKey: "creatorSetup.exclusions.tobacco" },
-  { value: "gambling", labelKey: "creatorSetup.exclusions.gambling" },
-  { value: "weight_loss_supplements", labelKey: "creatorSetup.exclusions.weightLoss" },
-  { value: "sugary_drinks", labelKey: "creatorSetup.exclusions.sugaryDrinks" },
-  { value: "fast_food", labelKey: "creatorSetup.exclusions.fastFood" },
-  { value: "crypto", labelKey: "creatorSetup.exclusions.crypto" },
-  { value: "fairness_creams", labelKey: "creatorSetup.exclusions.fairnessCreams" },
+  { value: "Alcohol", labelKey: "creatorSetup.exclusions.alcohol" },
+  { value: "Tobacco", labelKey: "creatorSetup.exclusions.tobacco" },
+  { value: "Gambling", labelKey: "creatorSetup.exclusions.gambling" },
+  { value: "Betting apps", labelKey: "creatorSetup.exclusions.bettingApps" },
+  { value: "Real-money gaming", labelKey: "creatorSetup.exclusions.realMoneyGaming" },
+  { value: "Crypto", labelKey: "creatorSetup.exclusions.crypto" },
+  { value: "Loan apps", labelKey: "creatorSetup.exclusions.loanApps" },
+  { value: "Adult content", labelKey: "creatorSetup.exclusions.adultContent" },
+  { value: "Political campaigns", labelKey: "creatorSetup.exclusions.politicalCampaigns" },
+  { value: "Junk food", labelKey: "creatorSetup.exclusions.junkFood" },
+  { value: "Weight-loss pills", labelKey: "creatorSetup.exclusions.weightLossPills" },
+  { value: "Fairness creams", labelKey: "creatorSetup.exclusions.fairnessCreams" },
+  { value: "Non-vegetarian food", labelKey: "creatorSetup.exclusions.nonVegetarianFood" },
+  { value: "Fast fashion", labelKey: "creatorSetup.exclusions.fastFashion" },
 ];
 
 export function exclusionLabel(value: string) {

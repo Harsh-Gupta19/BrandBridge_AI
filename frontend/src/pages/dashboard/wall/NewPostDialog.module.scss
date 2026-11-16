@@ -1,0 +1,73 @@
+// F03 · New post dialog.
+.dialog {
+  @apply max-h-[90vh] overflow-y-auto sm:max-w-3xl;
+}
+
+// The form on the left, who-can-see-it and what-happens on the right.
+.columns {
+  @apply grid gap-5 md:grid-cols-[minmax(0,1fr)_15rem];
+}
+
+.label {
+  @apply text-sm font-medium;
+}
+
+.right {
+  @apply text-right;
+}
+
+// The kind picker: a segmented row of buttons.
+.kinds {
+  @apply grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 sm:grid-cols-4;
+}
+
+.kind {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+
+  svg {
+    @apply size-4;
+  }
+}
+
+.kindOn {
+  @apply bg-card font-medium text-foreground shadow-sm;
+}
+
+// Tag chips with the input at the end of the row.
+.tags {
+  @apply flex flex-wrap items-center gap-1.5 rounded-md border px-2 py-1.5;
+}
+
+.tagRemove {
+  @apply ml-1 inline-flex text-muted-foreground hover:text-foreground;
+
+  svg {
+    @apply size-3;
+  }
+}
+
+.tagInput {
+  @apply h-7 min-w-28 flex-1 border-0 px-1 shadow-none focus-visible:ring-0;
+}
+
+// One audience option.
+.audience {
+  @apply grid grid-cols-[auto_1fr] items-start gap-2 rounded-lg border p-3 text-left text-sm transition-colors;
+
+  svg {
+    @apply mt-0.5 size-4 text-muted-foreground;
+  }
+}
+
+.audienceOn {
+  @apply border-primary bg-primary/5;
+}
+
+// "When you post": three plain lines.
+.whenBox {
+  @apply grid gap-2 rounded-lg bg-muted/60 p-3 text-xs;
+}
+
+.footer {
+  @apply flex flex-wrap items-center justify-between gap-3 sm:justify-between;
+}

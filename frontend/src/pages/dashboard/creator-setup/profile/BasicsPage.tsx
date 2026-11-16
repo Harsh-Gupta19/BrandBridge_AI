@@ -10,8 +10,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldTitle,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   InputGroup,
   InputGroupAddon,
@@ -74,6 +82,7 @@ function createBasicsSchema() {
         trans("creatorSetup.basics.validation.headlineTooLong", { max: HEADLINE_MAX }),
       ),
     gender: zod.nativeEnum(CreatorGender).nullable(),
+    gender_visible: zod.boolean(),
     country_code: zod.string().min(1, trans("creatorSetup.basics.validation.countryRequired")),
     city: zod.string().min(1, trans("creatorSetup.basics.validation.cityRequired")),
     travel_scope: zod.nativeEnum(TravelScope),
@@ -92,6 +101,7 @@ function defaultsFrom(profile: CreatorProfile): BasicsValues {
     display_name: profile.display_name,
     headline: profile.headline ?? "",
     gender: profile.gender,
+    gender_visible: profile.gender_visible,
     country_code: country,
     // Only a city from our list can be matched; anything else is asked again.
     city: profile.city && CITIES[country]?.includes(profile.city) ? profile.city : "",
@@ -332,6 +342,29 @@ export function BasicsPage() {
                         {trans("creatorSetup.basics.genderHint")}
                       </FieldDescription>
                     </Field>
+                  )}
+                />
+
+                <Controller
+                  control={control}
+                  name="gender_visible"
+                  render={({ field }) => (
+                    <FieldLabel htmlFor="gender_visible" className={styles.genderVisible}>
+                      <Field orientation="horizontal">
+                        <Switch
+                          id="gender_visible"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          disabled={!watch("gender")}
+                        />
+                        <FieldContent>
+                          <FieldTitle>{trans("creatorSetup.basics.genderVisible")}</FieldTitle>
+                          <FieldDescription>
+                            {trans("creatorSetup.basics.genderVisibleHint")}
+                          </FieldDescription>
+                        </FieldContent>
+                      </Field>
+                    </FieldLabel>
                   )}
                 />
               </FieldGroup>

@@ -1,0 +1,166 @@
+// B16 · Brand page, creator view.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// ---- Header ----
+
+// Logo, name and meta, then Follow / See open campaigns on the right.
+.header {
+  @apply grid grid-cols-[auto_1fr] items-start gap-4 md:grid-cols-[auto_1fr_auto];
+}
+
+// The brand's logo, or its initials on a tinted square.
+.logo {
+  @apply inline-flex size-14 shrink-0 items-center justify-center rounded-xl bg-success object-cover font-heading text-lg font-semibold text-primary-foreground;
+}
+
+.identity {
+  @apply grid min-w-0 gap-1;
+}
+
+.name {
+  @apply font-heading text-2xl font-semibold leading-8;
+}
+
+// "Packaged food · Mumbai · on BrandBridge since 2025 · sattvafoods.in".
+.meta {
+  @apply text-sm text-muted-foreground;
+}
+
+.domain {
+  @apply font-medium text-foreground hover:underline;
+}
+
+// "No social accounts added yet" with what that means.
+.notice {
+  @apply flex flex-wrap items-center gap-2 text-xs text-muted-foreground;
+}
+
+.actions {
+  @apply col-span-2 flex flex-wrap gap-2 md:col-span-1;
+}
+
+// The 404 state: the brand isn't taking creators.
+.notTaking {
+  @apply grid justify-items-center gap-3 py-6 text-center text-muted-foreground;
+}
+
+// ---- Layout ----
+
+// Main column with the details, side column with trust and rules.
+.columns {
+  @apply grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.column {
+  @apply grid min-w-0 gap-6;
+}
+
+// ---- Cards ----
+
+.about {
+  @apply text-sm leading-6;
+}
+
+// One campaign's title, with its ask and cap underneath.
+.campaignTitle {
+  @apply block font-medium;
+}
+
+.campaignAsk {
+  @apply block text-xs text-muted-foreground;
+}
+
+// The match column, right-aligned.
+.matchCell {
+  @apply text-right;
+}
+
+// "not eligible · budget" or "not scored yet" in place of a match.
+.notMatched {
+  @apply text-xs text-muted-foreground whitespace-normal;
+}
+
+.actionCell {
+  @apply text-right;
+}
+
+// Rows separated by thin lines (products, posts, accounts).
+.list {
+  @apply grid divide-y;
+}
+
+// One product: mark, name, price.
+.product {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 py-3 text-sm;
+}
+
+.productMark {
+  @apply inline-flex size-7 items-center justify-center rounded-md bg-success/15 text-success;
+}
+
+.productName {
+  @apply font-medium;
+}
+
+// One Wall post: kind, when, and the text linking to its thread.
+.post {
+  @apply grid gap-2 py-3;
+}
+
+.postBody {
+  @apply text-sm leading-6 hover:underline;
+}
+
+// "No completed collaborations yet."
+.trackNone {
+  @apply text-sm font-medium;
+}
+
+// The track-record facts, label left and value right.
+.facts {
+  @apply grid gap-2;
+}
+
+.fact {
+  @apply grid grid-cols-[6rem_1fr] items-baseline gap-3;
+}
+
+.factLabel {
+  @apply text-xs font-medium uppercase tracking-wide text-muted-foreground;
+}
+
+.factValue {
+  @apply text-sm;
+}
+
+// One place to find them: platform mark, handle, followers or "not added".
+.account {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 py-2 text-sm;
+}
+
+.accountName {
+  @apply truncate font-medium hover:underline;
+}
+
+.accountMissing {
+  @apply text-muted-foreground;
+}
+
+.accountState {
+  @apply inline-flex items-center gap-1 text-xs text-muted-foreground;
+}
+
+// The globe next to the brand's website.
+.globe {
+  @apply inline-flex size-7 items-center justify-center rounded-md bg-muted text-muted-foreground;
+}
+
+.rulesBody {
+  @apply text-sm leading-6 text-muted-foreground;
+}
+
+.askButton {
+  @apply justify-self-start;
+}

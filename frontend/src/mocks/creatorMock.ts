@@ -351,6 +351,7 @@ export function createProfile(
     display_name: body.profile?.display_name ?? "",
     headline: null,
     gender: null,
+    gender_visible: false,
     bio: null,
     profile_image_url: null,
     country_code: null,

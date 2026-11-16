@@ -1,0 +1,13 @@
+// The grounded explanation card (E02, B12).
+.text {
+  @apply text-sm leading-6;
+}
+
+// Status badge, the shield and "N numbers checked".
+.proof {
+  @apply flex flex-wrap items-center gap-2 text-xs text-muted-foreground;
+}
+
+.skeleton {
+  @apply h-12;
+}

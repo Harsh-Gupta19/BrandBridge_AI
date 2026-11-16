@@ -1,0 +1,17 @@
+// Invite (E02) or pitch (B12) form: message, amount, send; then the link to the proposal.
+.form {
+  @apply grid gap-3;
+}
+
+.field {
+  @apply grid gap-1;
+}
+
+.amount {
+  @apply max-w-xs;
+}
+
+// Shown once the proposal exists: status and the link to it.
+.done {
+  @apply flex flex-wrap items-center gap-2 text-sm;
+}

@@ -1,0 +1,163 @@
+// E01 · Discover: the ranked list (mockup E01).
+.root {
+  @apply grid gap-5 text-foreground;
+}
+
+// Title and summary line on the left; Export, Run again and Invite selected on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-4;
+}
+
+// ---- Filter bar ----------------------------------------------------------------------
+
+.filters {
+  @apply flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3;
+}
+
+.search {
+  @apply w-56;
+}
+
+// The native select, styled like the input it sits next to.
+.sort {
+  @apply h-9 rounded-md border border-input bg-background px-3 text-sm;
+}
+
+.fairness {
+  @apply ml-auto inline-flex items-center gap-2;
+}
+
+// ---- Two columns: the list and the side cards ---------------------------------------------
+
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+}
+
+.tableCard {
+  @apply gap-0 py-0;
+}
+
+.tableBody {
+  @apply px-0;
+}
+
+.skeletonRow {
+  @apply mx-4 h-16;
+}
+
+.emptyNote {
+  @apply p-4 text-sm text-muted-foreground;
+}
+
+// Column heads and rows share one grid: check, rank, creator, bundle, fit, match.
+.head,
+.row {
+  @apply grid grid-cols-[2rem_2rem_minmax(0,1fr)_8rem_12rem_4.5rem] items-start gap-3 px-4;
+}
+
+.head {
+  @apply border-b py-2 text-xs uppercase tracking-wide text-muted-foreground;
+}
+
+.list {
+  @apply divide-y;
+}
+
+.row {
+  @apply py-3;
+}
+
+// A selected row sits on a faint primary tint.
+.rowSelected {
+  @apply bg-primary/5;
+}
+
+.check {
+  @apply pt-1;
+}
+
+.rank {
+  @apply pt-1 text-sm font-semibold tabular-nums;
+}
+
+.creator {
+  @apply flex min-w-0 items-start gap-3;
+}
+
+// Initials in a round tint, standing in for a photo.
+.avatar {
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.nameLine {
+  @apply inline-flex flex-wrap items-center gap-2;
+}
+
+.name {
+  @apply font-medium hover:underline;
+}
+
+// Headline · followers · engagement as of date · categories.
+.evidence {
+  @apply text-sm leading-6;
+}
+
+// A review flag: the warning text and the link to the reasons, on an amber tint.
+.flagNote {
+  @apply mt-1 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm;
+}
+
+.whyLink {
+  @apply text-sm text-primary hover:underline;
+}
+
+// The creator's card total against the cap.
+.bundle {
+  @apply grid gap-0.5;
+}
+
+.price {
+  @apply font-semibold tabular-nums;
+}
+
+.fit {
+  @apply pt-0.5;
+}
+
+.right {
+  @apply justify-self-end;
+}
+
+.footer {
+  @apply border-t px-4 py-3 text-sm text-muted-foreground;
+}
+
+// ---- Side cards ----------------------------------------------------------------------------
+
+.numbers {
+  @apply mb-3 grid gap-3;
+}
+
+.fact {
+  @apply grid gap-0.5;
+}
+
+.factValue {
+  @apply text-sm font-medium;
+}
+
+.shortlist {
+  @apply divide-y;
+}
+
+.shortlistRow {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-2 py-2 text-sm;
+}
+
+.total {
+  @apply flex items-center justify-between border-t pt-2 text-sm font-medium;
+}
+
+.versions {
+  @apply break-all text-xs leading-5 text-muted-foreground;
+}

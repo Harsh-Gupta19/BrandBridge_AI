@@ -32,7 +32,7 @@ describe("brief reader: preferences and terms", () => {
     expect(reading.requirements.languages).toEqual(["hi", "mr"]);
     expect(confidence("languages")).toBeLessThan(0.85);
     expect(reading.requirements.preferred_categories).toEqual(
-      expect.arrayContaining(["food", "health", "lifestyle"]),
+      expect.arrayContaining(["food", "nutrition", "lifestyle"]),
     );
     expect(reading.requirements.mandatory_constraints.join(" ")).toMatch(/miracle claims/i);
     expect(reading.requirements.exclusivity_days).toBe(30);

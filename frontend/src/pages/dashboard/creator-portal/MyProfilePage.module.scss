@@ -1,0 +1,140 @@
+// B13 · My profile.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Title, published badge and "visible to brands" line; Discoverable and Preview on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+.headerActions {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The Discoverable switch with its label, framed like an outline button.
+.discoverable {
+  @apply inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium;
+}
+
+// Section cards and accounts on the left, completeness and availability on the right.
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.main {
+  @apply grid gap-5;
+}
+
+.rail {
+  @apply grid gap-5;
+}
+
+// ---- Section summaries ----
+
+// About you, What you create, Rates & availability, Values: two per row.
+.sections {
+  @apply grid gap-5 md:grid-cols-2;
+}
+
+// Card title with its Edit button on the right.
+.cardHead {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+// Label / value pairs inside a section card.
+.facts {
+  @apply grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm;
+}
+
+.factLabel {
+  @apply pt-0.5 text-[0.65rem] font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+.factValue {
+  @apply leading-5;
+}
+
+// The creator's values statement, quoted.
+.quote {
+  @apply italic;
+}
+
+// ---- Connected accounts ----
+
+// The accounts card: rows run edge to edge, so the card keeps no bottom padding.
+.accountsCard {
+  @apply gap-0 pb-0;
+}
+
+.accountsHead {
+  @apply border-b pb-(--card-spacing);
+}
+
+.accounts {
+  @apply grid divide-y;
+}
+
+// One platform: logo, name and status, actions, any warning and the permissions granted.
+.account {
+  @apply grid gap-3 px-(--card-spacing) py-4;
+}
+
+.accountLine {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.accountName {
+  @apply font-heading font-semibold;
+}
+
+.accountActions {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// Disconnect: a quiet destructive action.
+.disconnect {
+  @apply text-destructive hover:text-destructive;
+}
+
+// The "your connection ends soon" note.
+.noteWarning {
+  @apply border-warning/40 bg-warning/10 text-warning;
+}
+
+.permissions {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// ---- Right rail ----
+
+.railTitle {
+  @apply text-sm font-semibold;
+}
+
+// The completeness percentage, large.
+.score {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.sectionList {
+  @apply grid divide-y border-t;
+}
+
+// One section of the completeness meter: tick, name, hint and status; opens that setup step.
+.sectionRow {
+  @apply flex items-center gap-2.5 py-2.5 hover:text-primary;
+}
+
+.sectionName {
+  @apply text-sm font-medium;
+}
+
+.sectionHint {
+  @apply text-xs text-muted-foreground;
+}
+
+// "Nothing blocked" / "Next block 18 – 24 Nov" next to the status badge.
+.availabilityLine {
+  @apply text-sm;
+}

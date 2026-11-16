@@ -18,8 +18,11 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const { accessToken } = useAuthStore.getState();
+  const { accessToken, activeRole } = useAuthStore.getState();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  // Which profile a dual-role account acts as (the Wall posts as this profile). The server
+  // resolves the profile itself; the header only picks the side.
+  if (activeRole) config.headers["X-Active-Role"] = activeRole;
   return config;
 });
 
