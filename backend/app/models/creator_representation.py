@@ -27,6 +27,16 @@ class CreatorRepresentation(Base):
     representation_version: Mapped[str] = mapped_column(sa.String(32), nullable=False)
     encoder_name: Mapped[str] = mapped_column(sa.String(80), nullable=False)
     source_text: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
+    source_hash: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    encoder_revision: Mapped[str] = mapped_column(
+        sa.String(64), nullable=False, server_default=sa.text("'legacy'")
+    )
+    recipe_version: Mapped[str] = mapped_column(
+        sa.String(80), nullable=False, server_default=sa.text("'legacy'")
+    )
+    embedding_role: Mapped[str] = mapped_column(
+        sa.String(16), nullable=False, server_default=sa.text("'passage'")
+    )
     overall_embedding: Mapped[list[float]] = mapped_column(Vector(384), nullable=False)
     topic_metadata: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
@@ -45,6 +55,7 @@ class CreatorRepresentation(Base):
     )
 
     __table_args__ = (
+        sa.CheckConstraint("embedding_role IN ('query', 'passage')", name="ck_creator_repr_role"),
         sa.Index(
             "ix_repr_vec",
             "overall_embedding",
@@ -54,7 +65,9 @@ class CreatorRepresentation(Base):
         sa.Index(
             "uq_repr_current",
             "creator_id",
+            "embedding_role",
             unique=True,
             postgresql_where=sa.text("is_current = true"),
+            sqlite_where=sa.text("is_current = true"),
         ),
     )

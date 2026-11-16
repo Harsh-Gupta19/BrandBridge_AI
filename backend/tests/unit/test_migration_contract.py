@@ -46,6 +46,10 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "ADD COLUMN vertical VARCHAR(32)" in sql
     assert "ck_brand_vertical" in sql
     assert "CREATE INDEX ix_brand_vertical ON brand_profiles (vertical)" in sql
+    # 0014_search_representations: brand/campaign vectors and creator provenance.
+    assert "CREATE TABLE brand_representations" in sql
+    assert "CREATE TABLE campaign_representations" in sql
+    assert "ADD COLUMN encoder_revision" in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)
