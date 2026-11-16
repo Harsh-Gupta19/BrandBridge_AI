@@ -679,19 +679,24 @@ def _provider_blocks(payload: dict[str, Any]) -> list[tuple[str, dict[str, Any]]
         status = nested.get("status")
         if not isinstance(status, str) or not status:
             status = (
-                "error" if nested.get("available") is False
-                else "partial" if nested.get("errors")
+                "error"
+                if nested.get("available") is False
+                else "partial"
+                if nested.get("errors")
                 else "success"
             )
         if name == "comments" and not nested:
             status = "skipped"
             latency = None
         blocks.append(
-            (f"YT_DATA_{name.upper()}", {
-                "status": status,
-                "latency_ms": latency,
-                "error": nested.get("error"),
-            })
+            (
+                f"YT_DATA_{name.upper()}",
+                {
+                    "status": status,
+                    "latency_ms": latency,
+                    "error": nested.get("error"),
+                },
+            )
         )
     blocks.extend(
         (f"YT_ANALYTICS_{name}"[:40], report)
@@ -725,7 +730,8 @@ def _sync_status(payload: dict[str, Any]) -> str:
             block.get("status") in {"error", "partial", "unavailable"}
             for _, block in _provider_blocks(payload)
         )
-        else "OK" if data_status == analytics_status == "success"
+        else "OK"
+        if data_status == analytics_status == "success"
         else "UNKNOWN"
     )
 
@@ -762,9 +768,12 @@ def _audience_report(report: Any, *, basis: str) -> dict[str, Any]:
         "rows": rows,
         "available": available,
         "availability": (
-            "available" if available
-            else "empty_report" if status == "success" and not rows
-            else "not_requested" if not source or status == "skipped"
+            "available"
+            if available
+            else "empty_report"
+            if status == "success" and not rows
+            else "not_requested"
+            if not source or status == "skipped"
             else "unavailable"
         ),
         "date_range": {

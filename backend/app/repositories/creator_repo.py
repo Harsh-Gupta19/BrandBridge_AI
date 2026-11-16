@@ -62,6 +62,15 @@ class CreatorRepository:
         )
         return list(self._db.execute(stmt).scalars())
 
+    def list_profiles(self, creator_ids: Sequence[UUID] | None) -> list[CreatorProfile]:
+        """The given creators, or every creator when ``creator_ids`` is None."""
+        stmt = select(CreatorProfile).order_by(CreatorProfile.created_at)
+        if creator_ids is not None:
+            if not creator_ids:
+                return []
+            stmt = stmt.where(CreatorProfile.id.in_(creator_ids))
+        return list(self._db.execute(stmt).scalars())
+
     def preferences_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, CreatorPreference]:
         if not creator_ids:
             return {}

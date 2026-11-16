@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Restore the frozen dump (brandbridge_freeze_v1.dump) into the local, writable work database
-# brandbridge-work (infra/docker/docker-compose.work.yml, 127.0.0.1:5435). Model development only:
+# Restore the frozen dump (brandbridge_freeze_v2.dump by default; v1 via FREEZE_CONTAINER=freeze DUMP_NAME=... DUMP_SHA256=...) into the local, writable work database
+# brandbridge-work (infra/docker/docker-compose.work.yml, 127.0.0.1:5436). Model development only:
 # this never touches Supabase or the read-only freeze container.
 #
 #   scripts/restore_work_db.sh [--dump PATH] [--reset]
@@ -13,10 +13,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="$ROOT/.env"
 COMPOSE=(docker compose --env-file "$ENV_FILE" -f "$ROOT/infra/docker/docker-compose.work.yml")
 CONTAINER=brandbridge-work
-FREEZE_CONTAINER=freeze
-DUMP_NAME=brandbridge_freeze_v1.dump
-DUMP_SHA256=5184e6491494de587a75aea4a5b4c3eb1dc889ba44b26d7ad7206e1e8d5c3af9
-BB_DATA="${BB_DATA:-$HOME/brandbridge_data}"
+FREEZE_CONTAINER="${FREEZE_CONTAINER:-freeze_v2}"
+DUMP_NAME="${DUMP_NAME:-brandbridge_freeze_v2.dump}"
+DUMP_SHA256="${DUMP_SHA256:-080d82a2bbf38e674e22bba899fa9e66811097ef4d6c7b32b94e0e51b7f51cb2}"
+BB_DATA="${BB_DATA:-$HOME/brandbridge_data_v2}"
 DUMP=""
 RESET=0
 
@@ -58,7 +58,10 @@ echo "Dump: $DUMP (sha256 ok)"
 
 # Splits and clamp files come from the same freeze data folder as the Parquet export.
 DATA_DIR="$BB_DATA"
-for f in parquet/clamp_t0.sql splits/splits_v1.json splits/train.csv splits/validation.csv splits/test.csv; do
+# v2 ships clamp_t1.sql (empty: nothing lies after T1); v1 shipped clamp_t0.sql.
+CLAMP="${CLAMP:-parquet/clamp_t1.sql}"
+[ -f "$DATA_DIR/$CLAMP" ] || CLAMP=parquet/clamp_t0.sql
+for f in "$CLAMP" splits/splits_v1.json splits/train.csv splits/validation.csv splits/test.csv; do
   [ -f "$DATA_DIR/$f" ] || { echo "Missing $DATA_DIR/$f (set BB_DATA)" >&2; exit 1; }
 done
 
@@ -88,7 +91,7 @@ fi
 docker exec "$CONTAINER" rm -rf /tmp/bbrestore
 docker exec "$CONTAINER" mkdir -p /tmp/bbrestore/parquet /tmp/bbrestore/splits
 docker cp "$DUMP" "$CONTAINER:/tmp/bbrestore/$DUMP_NAME"
-docker cp "$DATA_DIR/parquet/clamp_t0.sql" "$CONTAINER:/tmp/bbrestore/parquet/clamp_t0.sql"
+docker cp "$DATA_DIR/$CLAMP" "$CONTAINER:/tmp/bbrestore/parquet/clamp.sql"
 for f in splits_v1.json train.csv validation.csv test.csv; do
   docker cp "$DATA_DIR/splits/$f" "$CONTAINER:/tmp/bbrestore/splits/$f"
 done
@@ -99,9 +102,12 @@ psql_admin -d brandbridge -f /tmp/bbrestore/sql/00_prepare.sql
 docker exec "$CONTAINER" bash -c "pg_restore -l /tmp/bbrestore/$DUMP_NAME | grep -v ' SCHEMA - public ' > /tmp/bbrestore/restore.list"
 docker exec "$CONTAINER" pg_restore -U postgres -d brandbridge --no-owner --no-privileges \
   --exit-on-error -L /tmp/bbrestore/restore.list "/tmp/bbrestore/$DUMP_NAME"
-psql_admin -d brandbridge -f /tmp/bbrestore/parquet/clamp_t0.sql
+psql_admin -d brandbridge -f /tmp/bbrestore/parquet/clamp.sql
 psql_admin -d brandbridge -f /tmp/bbrestore/sql/30_splits.sql
-psql_admin -d brandbridge -f /tmp/bbrestore/sql/40_work_meta.sql
+IMAGE_ID="$(docker inspect --format '{{.Image}}' "$FREEZE_CONTAINER" 2>/dev/null || echo unknown)"
+SPLITS_SHA="$(sha256sum "$DATA_DIR/splits/splits_v1.json" | cut -d' ' -f1)"
+psql_admin -d brandbridge -v image_id="$IMAGE_ID" -v splits_sha="$SPLITS_SHA" \
+  -f /tmp/bbrestore/sql/40_work_meta.sql
 psql_admin -d brandbridge -c "ANALYZE"
 
 # 5. Verify against the freeze.

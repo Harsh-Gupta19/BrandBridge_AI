@@ -22,13 +22,16 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registers every mapper)
+from app.ai.embeddings.encoder import EncoderUnavailableError
 from app.api.v1.endpoints import auth as auth_endpoints
 from app.api.v1.endpoints import brands as brand_endpoints
 from app.api.v1.endpoints import campaigns as campaign_endpoints
 from app.database.base import Base
 from app.database.session import get_db
+from app.models.brand_product_representation import BrandProductRepresentation
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
+from app.models.campaign_representation import CampaignRepresentation
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.competitor_registry import CompetitorRegistry
 from app.models.enums import CampaignStatus
@@ -82,6 +85,8 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         "match_scores",
         "proposals",
         "collaborations",
+        "brand_product_representations",
+        "campaign_representations",
     }
     tables = [table for name, table in Base.metadata.tables.items() if name in names]
     Base.metadata.create_all(engine, tables=tables)
@@ -300,7 +305,6 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
     )
     assert preset.status_code == 200 and preset.json()["discovery_policy"]["mode"] == "CONVENTIONAL"
 
-
     [row] = client.get("/api/v1/campaigns", params={"brand": "me"}, headers=headers).json()
     assert row["product_name"] == "Ragi chips" and row["status"] == "PUBLISHED"
     assert (row["matched"], row["invited"], row["signed"]) == (0, 0, 0)
@@ -316,6 +320,7 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
         headers=headers,
     )
     assert reopened.status_code == 409 and "ended" in reopened.json()["detail"]
+
 
 # ---- Rules ----------------------------------------------------------------------------
 
@@ -398,3 +403,139 @@ def test_a_brand_only_sees_its_own_campaigns(client):
     creator = sign_up(client, "maya@example.com", role="CREATOR")
     assert client.get("/api/v1/campaigns", headers=creator).status_code == 403
     assert client.get("/api/v1/competitors", headers=creator).status_code == 403
+
+
+# ---- F5b: the campaign vector is written when the campaign is published --------------------
+
+
+@pytest.fixture(autouse=True)
+def _no_real_encoder(monkeypatch):
+    """Unit tests never load a model: by default the ML stack is 'not installed', and the
+    tests below swap in a fake encoder where they need one."""
+    import app.services.campaign_representation as representations
+
+    def no_encoder():
+        raise EncoderUnavailableError("no ML stack in unit tests")
+
+    monkeypatch.setattr(representations, "get_encoder", no_encoder)
+
+
+class _FakeEncoder:
+    name = "intfloat/multilingual-e5-small"
+    dimensions = 384
+
+    def encode(self, texts, *, kind="passage", batch_size=64):
+        return [[1.0] + [0.0] * 383 for _ in texts]
+
+
+class _BrokenEncoder(_FakeEncoder):
+    def encode(self, texts, *, kind="passage", batch_size=64):
+        raise RuntimeError("model crashed")
+
+
+def _ready_campaign(client: TestClient, headers, product_id: str) -> str:
+    """DESCRIBE -> read -> CHECK_BRIEF: a campaign a brand can publish."""
+    draft = client.post(
+        "/api/v1/campaigns",
+        json={"step": "DESCRIBE", "describe": describe(product_id), "read_brief": True},
+        headers=headers,
+    ).json()
+    ready = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={"step": "CHECK_BRIEF", "check": check_from(draft)},
+        headers=headers,
+    )
+    assert ready.status_code == 200 and ready.json()["status"] == "READY", ready.text
+    return draft["id"]
+
+
+def _publish(client: TestClient, headers, campaign_id: str):
+    return client.put(
+        f"/api/v1/campaigns/{campaign_id}",
+        json={"step": "SHORTLIST", "publish": True},
+        headers=headers,
+    )
+
+
+def test_publish_writes_the_campaign_vector(client, session_factory, monkeypatch):
+    import app.services.campaign_representation as representations
+
+    monkeypatch.setattr(representations, "get_encoder", lambda: _FakeEncoder())
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    campaign_id = _ready_campaign(client, headers, product_id)
+
+    # Not published yet: no vector.
+    missing = client.get(f"/api/v1/campaigns/{campaign_id}/representation", headers=headers)
+    assert missing.status_code == 404 and "no vector yet" in missing.json()["detail"]
+
+    assert _publish(client, headers, campaign_id).json()["status"] == "PUBLISHED"
+    shown = client.get(f"/api/v1/campaigns/{campaign_id}/representation", headers=headers)
+    assert shown.status_code == 200, shown.text
+    body = shown.json()
+    assert body["representation_version"] == "multilingual-e5-small/camp-r1"
+    assert body["text_source"] == "PRODUCT" and body["product_id"] == product_id
+    # The brand's name is masked, the product text is inside, and money stays out.
+    assert body["source_text"].startswith("Diwali ragi chips. Objective: LAUNCH.")
+    assert "Product: Ragi chips. Category: snacks" in body["source_text"]
+    assert "Aurum" not in body["source_text"]
+    assert "18" not in body["source_text"].split("Brief:")[-1] or "₹" not in body["source_text"]
+
+    with session_factory() as db:
+        rows = db.execute(select(CampaignRepresentation)).scalars().all()
+        assert len(rows) == 1 and rows[0].is_current
+        assert db.execute(select(BrandProductRepresentation)).scalar_one().is_current
+
+    # Publishing again is a no-op for the vector too.
+    assert _publish(client, headers, campaign_id).status_code == 200
+    with session_factory() as db:
+        assert len(db.execute(select(CampaignRepresentation)).scalars().all()) == 1
+
+    # Another brand cannot read it.
+    other = sign_up(client, "rival@nourishbites.in", name="Nourish Bites")
+    assert (
+        client.get(f"/api/v1/campaigns/{campaign_id}/representation", headers=other).status_code
+        == 403
+    )
+
+
+def test_publish_rolls_back_when_the_encoder_fails(client, session_factory, monkeypatch):
+    import app.services.campaign_representation as representations
+
+    monkeypatch.setattr(representations, "get_encoder", lambda: _BrokenEncoder())
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    campaign_id = _ready_campaign(client, headers, product_id)
+
+    failed = _publish(client, headers, campaign_id)
+    assert failed.status_code == 503, failed.text
+    assert "try again" in failed.json()["detail"]
+    # Nothing was saved: the campaign is still READY and there is no vector row.
+    still = client.get(f"/api/v1/campaigns/{campaign_id}", headers=headers).json()
+    assert still["status"] == "READY" and still["published_at"] is None
+    with session_factory() as db:
+        assert db.execute(select(CampaignRepresentation)).first() is None
+
+
+def test_publish_without_the_ml_stack_succeeds_and_defers_the_vector(
+    client, session_factory, monkeypatch
+):
+    import app.services.campaign_representation as representations
+
+    def no_encoder():
+        raise EncoderUnavailableError("sentence-transformers is not installed")
+
+    monkeypatch.setattr(representations, "get_encoder", no_encoder)
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    campaign_id = _ready_campaign(client, headers, product_id)
+
+    assert _publish(client, headers, campaign_id).json()["status"] == "PUBLISHED"
+    assert (
+        client.get(f"/api/v1/campaigns/{campaign_id}/representation", headers=headers).status_code
+        == 404
+    )
+    # ...unless the deployment insists on a vector at publish time.
+    monkeypatch.setattr("app.services.campaign.settings.require_campaign_vector", True)
+    second = _ready_campaign(client, headers, product_id)
+    assert _publish(client, headers, second).status_code == 503

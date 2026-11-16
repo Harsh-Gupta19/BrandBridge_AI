@@ -26,7 +26,7 @@ CATEGORY_KEYWORDS: dict[str, frozenset[str]] = {
         "fitness workout workouts gym exercise training yoga running cardio muscle strength "
         "lift lifting bodybuilding hiit pilates athlete crossfit".split()
     ),
-    "health": frozenset(
+    "nutrition": frozenset(
         "health healthy nutrition nutritionist diet wellness mental sleep doctor immunity "
         "calories vitamin protein ayurveda weightloss".split()
     ),

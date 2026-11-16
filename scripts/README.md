@@ -9,6 +9,17 @@ Current scripts:
 - `run_eligibility.py`: runs the deterministic eligibility rules (`app/services/eligibility.py`)
   for one campaign or every published campaign and writes `eligibility_exclusions`.
   `--dry-run` evaluates without writing.
+- `build_representations.py`: embeds every creator (or `--creator <id>`, `--limit N`) with
+  `intfloat/multilingual-e5-small`, adds the language profile, and writes
+  `creator_representations`, keeping old rows as history. Needs PyTorch, so it runs in the ML
+  container: `docker compose --profile ml run --rm ml python scripts/build_representations.py`
+  (see `docs/matching/README.md`, section 13).
+- `probe_brief.py`: read-only. Encodes a campaign brief (or `--text "..."`) and lists the
+  closest creators by embedding, eligible ones only unless `--all`. Same container.
+- `probe_categories.py`: read-only. Which categories a bio or post belongs to, from the
+  category centroids and the nearest creators of the current vectors (`--text`, `--creator`,
+  `--evaluate` for a leave-one-out table). Same container; the same logic backs
+  `POST /ml/category-probe` and the dev page `/dashboard/dev/category-probe`.
 
 ## Rules For Scripts
 

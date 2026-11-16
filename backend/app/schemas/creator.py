@@ -284,6 +284,7 @@ class CreatorProfileOut(BaseModel):
     display_name: str
     headline: str | None
     gender: CreatorGender | None
+    gender_visible: bool
     bio: str | None
     profile_image_url: str | None
     country_code: str | None
@@ -334,6 +335,66 @@ class ContentItemPage(BaseModel):
     offset: int
 
 
+class CreatorCollaborationsOut(BaseModel):
+    active: int
+    completed: int
+
+
+class CreatorClusterOut(BaseModel):
+    label: str
+    share: float
+    item_count: int | None
+
+
+class CreatorMatchOut(BaseModel):
+    """The stored score for this creator on one campaign (E04 opened from discovery)."""
+
+    campaign_id: UUID
+    match_score_id: UUID
+    rank: int | None
+    reciprocal: float | None
+    brand_side: float | None
+    creator_side: float | None
+    semantic: float | None
+    eligibility_status: str
+
+
+class CreatorPublicOut(BaseModel):
+    """What a brand sees of a creator (E04): the public card, reach, rates, availability,
+    values and recent posts. No preferences a creator keeps private (exclusions, minimum
+    rate), no setup state, no tokens; gender only when the creator chose to show it."""
+
+    id: UUID
+    display_name: str
+    headline: str | None
+    bio: str | None
+    profile_image_url: str | None
+    gender: CreatorGender | None
+    country_code: str | None
+    city: str | None
+    travel_scope: TravelScope
+    languages: list[str]
+    categories: list[str]
+    content_topics: list[str]
+    content_formats: list[ContentFormat]
+    completeness_score: float
+    is_discoverable: bool
+    published_at: datetime | None
+    values_statement: str | None
+    collaboration_types: list[CollaborationType]
+    responds_within_hours: int | None
+    social_accounts: list[SocialAccountOut]
+    rate_card: list[RateCardItemModel]
+    bundles: list[RateBundleModel]
+    availability: list[AvailabilityRangeModel]
+    collaborations: CreatorCollaborationsOut
+    recent_content: list[ContentItemOut]
+    clusters: list[CreatorClusterOut]  # what they actually make, from their posts
+    max_campaigns_month: int | None
+    match: CreatorMatchOut | None  # when opened with ?campaign_id= by that campaign's brand
+    is_me: bool
+
+
 # ---- Write models ------------------------------------------------------------
 
 
@@ -360,6 +421,7 @@ class CreatorProfileFields(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=255)
     headline: str | None = Field(default=None, max_length=160)
     gender: CreatorGender | None = None
+    gender_visible: bool | None = None  # "show on my card"; False until switched on
     bio: str | None = Field(default=None, max_length=5000)
     profile_image_url: str | None = Field(default=None, max_length=500)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)

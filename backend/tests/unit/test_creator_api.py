@@ -357,7 +357,14 @@ def test_full_setup_flow_with_bluesky(client: TestClient, session_factory, fake_
         }
     ).json()
     assert profile["gender"] == "FEMALE"
+    assert profile["gender_visible"] is False  # off until the creator switches it on (0014)
     assert "gender" not in profile["field_sources"]  # self-declared, never from a platform
+    shown = put({"setup_step": "BASICS", "profile": {"gender_visible": True}}).json()
+    assert shown["gender_visible"] is True
+    assert (
+        put({"setup_step": "BASICS", "profile": {"gender_visible": None}}).json()["gender_visible"]
+        is False
+    )
     rejected = put({"setup_step": "BASICS", "profile": {"gender": "OTHER"}})
     assert rejected.status_code == 422, rejected.text
     assert profile["field_sources"]["display_name"] == "CREATOR"

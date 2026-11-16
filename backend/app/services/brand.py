@@ -335,6 +335,11 @@ class BrandService:
                 )
             )
             self._refresh(profile)
+            # RAG (F11): chunk and embed now when the ML stack is installed; otherwise the
+            # document stays READY and scripts/ingest_documents.py fills the chunks later.
+            from app.services.knowledge import KnowledgeService
+
+            KnowledgeService(self._db, use_configured_provider=False).try_ingest(document.id, data)
             self._db.commit()
         except Exception:
             # Nothing was saved, so don't leave the file behind.
@@ -342,7 +347,8 @@ class BrandService:
             path.unlink(missing_ok=True)
             raise
         self._db.refresh(document)
-        return _present_document(document, sections=None)
+        sections = self._brands.chunk_counts([document.id]).get(document.id) or None
+        return _present_document(document, sections=sections)
 
     def dashboard(self, user: User) -> BrandDashboardOut:
         """D05 numbers worked out from the brand's campaigns. Applications, drafts and quarter

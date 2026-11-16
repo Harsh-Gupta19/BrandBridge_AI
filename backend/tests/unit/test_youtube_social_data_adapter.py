@@ -139,10 +139,14 @@ def test_audience_summary_maps_demographics_and_countries_separately():
     demographics = [{"ageGroup": "age25-34", "gender": "female", "viewerPercentage": 0}]
     countries = [{"country": "IN", "views": 150}, {"country": "OM", "views": 0}]
     payload["normalized"]["demographics"] = {
-        "status": "success", "request": request, "rows": demographics,
+        "status": "success",
+        "request": request,
+        "rows": demographics,
     }
     payload["normalized"]["country_analytics"] = {
-        "status": "success", "request": request, "rows": countries,
+        "status": "success",
+        "request": request,
+        "rows": countries,
     }
     original = deepcopy(payload)
     creator = CreatorProfile(
@@ -155,7 +159,8 @@ def test_audience_summary_maps_demographics_and_countries_separately():
         assert summary[name]["available"] is True
         assert summary[name]["availability"] == "available"
         assert summary[name]["date_range"] == {
-            "start_date": "2026-09-01", "end_date": "2026-09-30",
+            "start_date": "2026-09-01",
+            "end_date": "2026-09-30",
         }
     assert creator.audience_summary["manual"] == "keep"
     assert creator.audience_summary["instagram"] == {"followers": 10}
@@ -164,9 +169,12 @@ def test_audience_summary_maps_demographics_and_countries_separately():
 
 @pytest.mark.parametrize(
     ("report", "expected"),
-    [(None, "not_requested"), ({"status": "success", "rows": []}, "empty_report"),
-     ({"status": "error", "rows": []}, "unavailable"),
-     ({"status": "skipped"}, "not_requested")],
+    [
+        (None, "not_requested"),
+        ({"status": "success", "rows": []}, "empty_report"),
+        ({"status": "error", "rows": []}, "unavailable"),
+        ({"status": "skipped"}, "not_requested"),
+    ],
 )
 def test_empty_audience_reports_do_not_invent_percentages(report, expected):
     payload = _sample_payload()
@@ -215,8 +223,11 @@ def test_downloaded_caption_text_maps_to_transcript(normalized_only):
     payload = _sample_payload()
     video = payload["normalized"]["videos"][0]
     video.update(
-        transcript="  Downloaded caption text.  ", transcript_status="success",
-        transcript_language="en", transcript_track_kind="ASR", caption_available="true",
+        transcript="  Downloaded caption text.  ",
+        transcript_status="success",
+        transcript_language="en",
+        transcript_track_kind="ASR",
+        caption_available="true",
     )
     if normalized_only:
         payload["youtube_data_api_v3"].pop("videos")
@@ -236,19 +247,27 @@ def test_downloaded_caption_text_maps_to_transcript(normalized_only):
 
 @pytest.mark.parametrize(
     ("text", "status"),
-    [(None, "no_caption_track"), ("", "success"), ("  ", "success"),
-     ("Untrusted failed result", "error"), (None, "not_requested")],
+    [
+        (None, "no_caption_track"),
+        ("", "success"),
+        ("  ", "success"),
+        ("Untrusted failed result", "error"),
+        (None, "not_requested"),
+    ],
 )
 def test_caption_availability_or_failed_download_does_not_replace_transcript(text, status):
-    video = {"id": "video", "contentDetails": {"caption": "true"}, "_normalized": {
-        "transcript": text, "transcript_status": status,
-    }}
+    video = {
+        "id": "video",
+        "contentDetails": {"caption": "true"},
+        "_normalized": {
+            "transcript": text,
+            "transcript_status": status,
+        },
+    }
     item = CreatorContentItem(transcript="Existing transcript")
     db = Mock()
     db.scalar.return_value = item
-    adapter._upsert_content_items(
-        db, creator_id=uuid4(), social_account_id=uuid4(), videos=[video]
-    )
+    adapter._upsert_content_items(db, creator_id=uuid4(), social_account_id=uuid4(), videos=[video])
     assert item.transcript == "Existing transcript"
     assert item.metrics_json["caption_available"] == "true"
 
@@ -257,11 +276,18 @@ def test_transcript_json_fallback_matches_video_id_without_mutating_payload():
     payload = _sample_payload()
     video_id = payload["normalized"]["videos"][0]["id"]
     payload["normalized"]["videos"][0]["transcript"] = None
-    payload["youtube_transcripts"] = {"videos": [
-        {"video_id": "unrelated", "transcript": "Wrong video", "status": "success"},
-        {"video_id": video_id, "transcript": "Downloaded text", "status": "success",
-         "language": "hi", "track_kind": "standard"},
-    ]}
+    payload["youtube_transcripts"] = {
+        "videos": [
+            {"video_id": "unrelated", "transcript": "Wrong video", "status": "success"},
+            {
+                "video_id": video_id,
+                "transcript": "Downloaded text",
+                "status": "success",
+                "language": "hi",
+                "track_kind": "standard",
+            },
+        ]
+    }
     original = deepcopy(payload)
     videos = adapter._videos(payload)
     item = CreatorContentItem()
@@ -301,7 +327,9 @@ def test_no_positive_paid_placement_evidence_preserves_manual_classification(pai
     db = Mock()
     db.scalar.return_value = item
     adapter._upsert_content_items(
-        db, creator_id=uuid4(), social_account_id=uuid4(),
+        db,
+        creator_id=uuid4(),
+        social_account_id=uuid4(),
         videos=[{"id": "video", "_normalized": {"has_paid_product_placement": paid}}],
     )
     assert item.organic_or_sponsored == "SPONSORED"
@@ -323,8 +351,11 @@ def test_named_provider_latencies_map_to_separate_sync_logs():
     payload = _sample_payload()
     data = payload["youtube_data_api_v3"]
     data.update(
-        channel_latency_ms=12.5, playlist_items_latency_ms=0,
-        videos_latency_ms=101.25, comments_latency_ms=3, playlists_latency_ms=8.8,
+        channel_latency_ms=12.5,
+        playlist_items_latency_ms=0,
+        videos_latency_ms=101.25,
+        comments_latency_ms=3,
+        playlists_latency_ms=8.8,
     )
     data["playlist_items"] = {"available": True}
     data["video_collection"] = {"available": True, "latency_ms": 999}
@@ -346,10 +377,13 @@ def test_named_provider_latencies_map_to_separate_sync_logs():
 
 
 def test_nested_video_latency_fallback_without_timestamp_inference():
-    payload = {"youtube_data_api_v3": {
-        "status": "success", "collection_timestamp": "2026-10-10T00:00:00Z",
-        "video_collection": {"available": True, "latency_ms": 5.5, "errors": ["denied"]},
-    }}
+    payload = {
+        "youtube_data_api_v3": {
+            "status": "success",
+            "collection_timestamp": "2026-10-10T00:00:00Z",
+            "video_collection": {"available": True, "latency_ms": 5.5, "errors": ["denied"]},
+        }
+    }
     db = Mock()
     adapter._insert_provider_logs(db, SocialAccount(id=uuid4()), payload)
     logs = {call.args[0].request_class: call.args[0] for call in db.add.call_args_list}
@@ -440,7 +474,8 @@ def test_saved_google_oauth_account_fields_are_mapped(monkeypatch):
         "scopes": ["youtube.readonly"],
         "access_token": encrypt_token("test-access"),
         "refresh_token": encrypt_token("test-refresh"),
-        "token_received_at": "2026-10-10T08:00:00Z", "expires_in": 3600,
+        "token_received_at": "2026-10-10T08:00:00Z",
+        "expires_in": 3600,
     }
     creator = CreatorProfile(id=uuid4(), audience_summary={})
     db = Mock()
@@ -475,28 +510,47 @@ def test_plaintext_tokens_are_rejected_before_account_writes():
 
 
 def test_legacy_token_expiry_prefers_absolute_over_remaining_lifetime():
-    assert adapter._token_expiry({
-        "token_received_at": "2026-10-10T08:00:00Z", "expires_in": 120,
-        "token_expires_at": "2026-10-10T09:00:00Z",
-    }) == datetime(2026, 10, 10, 9, tzinfo=UTC)
+    assert adapter._token_expiry(
+        {
+            "token_received_at": "2026-10-10T08:00:00Z",
+            "expires_in": 120,
+            "token_expires_at": "2026-10-10T09:00:00Z",
+        }
+    ) == datetime(2026, 10, 10, 9, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("lifetime", [None, -1, "invalid", True])
 def test_missing_or_invalid_token_lifetime_is_not_invented(lifetime):
-    assert adapter._token_expiry({
-        "token_received_at": "2026-10-10T08:00:00Z", "expires_in": lifetime,
-    }) is None
+    assert (
+        adapter._token_expiry(
+            {
+                "token_received_at": "2026-10-10T08:00:00Z",
+                "expires_in": lifetime,
+            }
+        )
+        is None
+    )
 
 
 @pytest.mark.parametrize(
     ("data", "analytics", "expected"),
-    [("success", "success", "OK"), ("success", "error", "PARTIAL"),
-     ("error", "success", "ERROR"), (None, None, "UNKNOWN")],
+    [
+        ("success", "success", "OK"),
+        ("success", "error", "PARTIAL"),
+        ("error", "success", "ERROR"),
+        (None, None, "UNKNOWN"),
+    ],
 )
 def test_account_sync_status_uses_provider_outcomes(data, analytics, expected):
-    assert adapter._sync_status({
-        "youtube_data_api_v3": {"status": data}, "youtube_analytics_api": {"status": analytics},
-    }) == expected
+    assert (
+        adapter._sync_status(
+            {
+                "youtube_data_api_v3": {"status": data},
+                "youtube_analytics_api": {"status": analytics},
+            }
+        )
+        == expected
+    )
 
 
 def test_conflicting_identity_is_rejected_before_writes():

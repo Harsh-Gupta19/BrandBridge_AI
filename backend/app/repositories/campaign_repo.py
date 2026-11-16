@@ -130,6 +130,9 @@ class CampaignRepository:
 
     # ---- brand products -----------------------------------------------------------
 
+    def get_product(self, product_id: UUID) -> BrandProduct | None:
+        return self._db.get(BrandProduct, product_id)
+
     def product_names(self, product_ids: list[UUID]) -> dict[UUID, str]:
         if not product_ids:
             return {}

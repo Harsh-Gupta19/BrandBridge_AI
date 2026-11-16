@@ -17,12 +17,15 @@ imports.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.ai.embeddings.encoder import EncoderUnavailableError
+from app.core.config import settings
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
@@ -33,12 +36,14 @@ from app.models.enums import BrandProductStatus, CampaignStatus, DiscoveryMode
 from app.models.user import User
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository, Funnel
+from app.repositories.representation_repo import RepresentationRepository
 from app.schemas.brand import BrandProfileStatus
 from app.schemas.campaign import (
     MIN_BRIEF_WORDS,
     CampaignCheck,
     CampaignDescribe,
     CampaignOut,
+    CampaignRepresentationOut,
     CampaignStatusApi,
     CampaignStep,
     CampaignSummaryOut,
@@ -56,6 +61,7 @@ from app.schemas.campaign import (
 )
 from app.services import brief_reader
 from app.services.brand import BrandService
+from app.services.campaign_representation import RepresentationBuilder, RepresentationError
 
 # The weights each D09 preset stands for; the ranking reads them from campaign_discovery_policy.
 DISCOVERY_WEIGHTS: dict[DiscoveryModeApi, tuple[Decimal, Decimal]] = {
@@ -88,6 +94,9 @@ _LIVE = {
 _STEP_ORDER = [CampaignStep.DESCRIBE, CampaignStep.CHECK_BRIEF, CampaignStep.SHORTLIST]
 
 
+logger = logging.getLogger(__name__)
+
+
 class CampaignError(Exception):
     """Base class for campaign errors."""
 
@@ -102,6 +111,14 @@ class CampaignForbiddenError(CampaignError):
 
 class BrandSetupNeededError(CampaignError):
     """The brand hasn't finished its profile (company details and a product)."""
+
+
+class CampaignUnavailableError(CampaignError):
+    """The encoder failed while publishing: nothing was saved, the brand should retry (503)."""
+
+
+class CampaignRepresentationMissingError(CampaignError):
+    """The campaign has no vector yet (not published, or published without the ML stack)."""
 
 
 class CampaignRejectedError(CampaignError):
@@ -137,6 +154,8 @@ class CampaignService:
         self._db = db
         self._campaigns = CampaignRepository(db)
         self._brands = BrandRepository(db)
+        self._representations = RepresentationRepository(db)
+        self._builder = RepresentationBuilder(db)
 
     # ---- Queries ------------------------------------------------------------
 
@@ -164,6 +183,22 @@ class CampaignService:
 
     def get(self, user: User, campaign_id: UUID) -> CampaignOut:
         return self._present(self._owned(user, campaign_id))
+
+    def representation(self, user: User, campaign_id: UUID) -> CampaignRepresentationOut:
+        """The exact text the campaign vector was built from (F5b)."""
+        campaign = self._owned(user, campaign_id)
+        row = self._representations.current_campaign(campaign.id)
+        if row is None:
+            raise CampaignRepresentationMissingError(str(campaign_id))
+        return CampaignRepresentationOut(
+            campaign_id=row.campaign_id,
+            representation_version=row.representation_version,
+            encoder_name=row.encoder_name,
+            text_source=row.text_source,
+            source_text=row.source_text,
+            product_id=row.product_id,
+            created_at=row.created_at,
+        )
 
     def search_competitors(self, query: str) -> list[CompetitorEntryOut]:
         return [_present_competitor(entry) for entry in self._campaigns.search_competitors(query)]
@@ -245,6 +280,7 @@ class CampaignService:
                     )
                 campaign.status = CampaignStatus.PUBLISHED
                 campaign.published_at = campaign.published_at or _now()
+                self._write_campaign_vector(campaign)
             # Saving only a policy doesn't touch the campaigns row; D06 still sorts it first.
             campaign.updated_at = _now()
             self._db.commit()
@@ -253,6 +289,20 @@ class CampaignService:
             raise
         self._db.refresh(campaign)
         return self._present(campaign)
+
+    def _write_campaign_vector(self, campaign: Campaign) -> None:
+        """F6 step 5: the campaign vector is written in the publish transaction. The encoder
+        failing rolls the publish back (503); the encoder being absent (base image without the
+        ML stack) only logs, and scripts/backfill_representations.py fills the vector later."""
+        self._db.flush()
+        try:
+            self._builder.refresh_campaign(campaign, commit=False)
+        except EncoderUnavailableError as exc:
+            if settings.require_campaign_vector:
+                raise CampaignUnavailableError(str(exc)) from exc
+            logger.warning("campaign %s published without a vector: %s", campaign.id, exc)
+        except RepresentationError as exc:
+            raise CampaignUnavailableError(str(exc)) from exc
 
     def _apply_describe(
         self, profile: BrandProfile, campaign: Campaign, describe: CampaignDescribe, *, read: bool

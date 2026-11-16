@@ -4,6 +4,7 @@ GET  /api/v1/creators/me                    the signed-in creator's profile (404
 POST /api/v1/creators                       first save; creates the profile if needed
 PUT  /api/v1/creators/{creator_id}          every later "Save and continue"
 GET  /api/v1/creators/{creator_id}/content  posts read from connected platforms
+GET  /api/v1/creators/{creator_id}          the public view a brand sees (E04)
 
 All routes need the CREATOR role, and a creator can only read or write their own profile.
 """
@@ -15,7 +16,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
-from app.api.deps import DbSession, require_role
+from app.api.deps import CurrentUser, DbSession, require_role
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.creator import (
@@ -23,6 +24,7 @@ from app.schemas.creator import (
     ContentItemPage,
     CreatorProfileOut,
     CreatorProfileWrite,
+    CreatorPublicOut,
 )
 from app.services.creator import (
     AccountRequiredError,
@@ -104,6 +106,24 @@ def update_profile(
 ) -> CreatorProfileOut:
     try:
         return service.update(user, creator_id, body)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.get(
+    "/{creator_id}",
+    response_model=CreatorPublicOut,
+    summary="A creator as a brand sees them (E04)",
+    responses={404: {"description": "No such creator, or not published / discoverable"}},
+)
+def read_public_profile(
+    creator_id: UUID,
+    user: CurrentUser,
+    service: CreatorServiceDep,
+    campaign_id: UUID | None = None,
+) -> CreatorPublicOut:
+    try:
+        return service.public_view(user, creator_id, campaign_id=campaign_id)
     except Exception as error:
         raise _translate(error) from error
 

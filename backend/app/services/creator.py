@@ -23,36 +23,46 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.domain import vocab
+from app.models.collaboration import Collaboration
 from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_preference import CreatorPreference
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import ContentType, Platform
+from app.models.enums import CollaborationStatus, ContentType, Platform
 from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
 from app.models.user import User
 from app.repositories.creator_repo import CreatorRepository
+from app.repositories.match_repo import MatchRepository
+from app.repositories.representation_repo import RepresentationRepository
 from app.repositories.social_repo import SocialRepository
 from app.schemas.creator import (
     ApiPlatform,
     AvailabilityRangeModel,
+    AvailabilityStatus,
     CompletenessOut,
     ContentAnalysisOut,
     ContentAnalysisStatus,
     ContentFormat,
     ContentItemOut,
     ContentItemPage,
+    CreatorClusterOut,
+    CreatorCollaborationsOut,
     CreatorGender,
+    CreatorMatchOut,
     CreatorPreferencesOut,
     CreatorPreferencesWrite,
     CreatorProfileFields,
     CreatorProfileOut,
     CreatorProfileStatus,
     CreatorProfileWrite,
+    CreatorPublicOut,
     CreatorSetupStep,
     RateBundleModel,
     RateCardItemModel,
@@ -92,7 +102,6 @@ _LEGACY_RATE_FORMATS: dict[tuple[Platform, ContentType], RateFormat] = {
 }
 
 # Category ids the YouTube adapter writes that the app spells differently.
-_CATEGORY_ALIASES = {"technology": "tech"}
 
 _VALID_STEPS = {step.value for step in CreatorSetupStep}
 _VALID_FORMATS = {fmt.value for fmt in ContentFormat}
@@ -187,6 +196,85 @@ class CreatorService:
             total=total,
             limit=limit,
             offset=offset,
+        )
+
+    def public_view(
+        self, viewer: User, creator_id: UUID, *, campaign_id: UUID | None = None
+    ) -> CreatorPublicOut:
+        """E04: the creator as a brand sees them. Only discoverable, published profiles are
+        visible to others; the owner always sees their own."""
+        profile = self._creators.get(creator_id)
+        if profile is None:
+            raise CreatorNotFoundError(creator_id)
+        is_me = profile.user_id == viewer.id
+        if not is_me and not (
+            profile.is_discoverable and profile.status == CreatorProfileStatus.PUBLISHED.value
+        ):
+            raise CreatorNotFoundError(creator_id)
+        full = self._present(profile)
+        rows, _total = self._social.content_page(creator_id, platform=None, limit=8, offset=0)
+        active, total = (
+            MatchRepository(self._db).collaboration_counts([creator_id]).get(creator_id, (0, 0))
+        )
+        completed = self._db.execute(
+            select(func.count()).where(
+                Collaboration.creator_id == creator_id,
+                Collaboration.status == CollaborationStatus.COMPLETED,
+            )
+        ).scalar_one()
+        clusters = [
+            CreatorClusterOut(label=c.label, share=float(c.share), item_count=c.item_count)
+            for c in RepresentationRepository(self._db).list_clusters(creator_id)
+        ]
+        match = None
+        if campaign_id is not None:
+            for row in MatchRepository(self._db).pair_scores(campaign_id, creator_id):
+                if row.direction == "BRAND_TO_CREATOR":
+                    match = CreatorMatchOut(
+                        campaign_id=campaign_id,
+                        match_score_id=row.id,
+                        rank=row.final_rank,
+                        reciprocal=_float(row.reciprocal_score),
+                        brand_side=_float(row.brand_side_score),
+                        creator_side=_float(row.creator_side_score),
+                        semantic=_float(row.semantic_score),
+                        eligibility_status=str(
+                            getattr(row.eligibility_status, "value", row.eligibility_status)
+                        ),
+                    )
+        return CreatorPublicOut(
+            id=full.id,
+            display_name=full.display_name,
+            headline=full.headline,
+            bio=full.bio,
+            profile_image_url=full.profile_image_url,
+            gender=full.gender if (full.gender_visible or is_me) else None,
+            country_code=full.country_code,
+            city=full.city,
+            travel_scope=full.travel_scope,
+            languages=full.languages,
+            categories=full.categories,
+            content_topics=full.content_topics,
+            content_formats=full.content_formats,
+            completeness_score=float(full.completeness.score),
+            is_discoverable=full.is_discoverable,
+            published_at=full.published_at,
+            values_statement=full.preferences.values_statement,
+            collaboration_types=full.preferences.collaboration_types,
+            responds_within_hours=full.preferences.responds_within_hours,
+            social_accounts=[
+                a.model_copy(update={"permissions": [], "token_expires_at": None})
+                for a in full.social_accounts
+            ],
+            rate_card=full.rate_card,
+            bundles=full.bundles,
+            availability=full.availability,
+            collaborations=CreatorCollaborationsOut(active=int(active), completed=int(completed)),
+            clusters=clusters,
+            max_campaigns_month=full.preferences.max_campaigns_month,
+            match=match,
+            recent_content=[_present_content_item(item, platform) for item, platform in rows],
+            is_me=is_me,
         )
 
     # ---- Commands -----------------------------------------------------------
@@ -286,9 +374,9 @@ class CreatorService:
                 code for value in profile.languages or [] if (code := language_code(value))
             )
         )
-        profile.categories = list(
-            dict.fromkeys(_CATEGORY_ALIASES.get(c, c) for c in profile.categories or [])
-        )
+        # The 20 shared categories; aliases ("technology", "health") are mapped, anything we
+        # cannot place is kept as typed so a creator's own words are never thrown away.
+        profile.categories = vocab.normalise_categories(profile.categories, keep_unknown=True)
 
         # Analysis of every post of every connected account.
         rows = self._social.content_for_analysis(profile.id, [account.id for account in accounts])
@@ -346,6 +434,8 @@ class CreatorService:
                 "content_formats",
             }:
                 value = value or []
+            if name == "gender_visible":
+                value = bool(value)
             if name == "travel_scope":
                 value = value or TravelScope.NONE.value
                 profile.travel_willingness = value != TravelScope.NONE.value
@@ -362,7 +452,10 @@ class CreatorService:
         if "collaboration_types" in data:
             row.preferred_models = data.pop("collaboration_types") or []
         if "excluded_categories" in data:
-            row.excluded_categories = data.pop("excluded_categories") or []
+            # Canonical sensitive tags ("alcohol" -> "Alcohol") so R6 compares like with like.
+            row.excluded_categories = vocab.normalise_sensitive_list(
+                data.pop("excluded_categories") or []
+            )
         if "min_rate_inr" in data:
             value = data.pop("min_rate_inr")
             row.min_rate_inr = None if value is None else Decimal(str(value))
@@ -510,6 +603,7 @@ class CreatorService:
             display_name=profile.display_name,
             headline=profile.headline,
             gender=_gender(profile.gender),
+            gender_visible=bool(profile.gender_visible),
             bio=profile.bio,
             profile_image_url=profile.profile_image_url,
             country_code=profile.country_code,
@@ -556,7 +650,7 @@ class CreatorService:
                 AvailabilityRangeModel(
                     start_date=entry.start_date,
                     end_date=entry.end_date,
-                    status=entry.status,
+                    status=_availability_status(entry.status),
                     notes=entry.notes,
                 )
                 for entry in self._creators.list_availability(profile.id)
@@ -571,6 +665,12 @@ class CreatorService:
             published_at=profile.published_at,
             updated_at=profile.updated_at,
         )
+
+
+def _availability_status(value: object) -> AvailabilityStatus:
+    """Stored rows may say BUSY or AWAY (seed data); the API has two states."""
+    text = str(getattr(value, "value", value) or "").upper()
+    return AvailabilityStatus.AVAILABLE if text == "AVAILABLE" else AvailabilityStatus.UNAVAILABLE
 
 
 def _gender(value: str | None) -> CreatorGender | None:

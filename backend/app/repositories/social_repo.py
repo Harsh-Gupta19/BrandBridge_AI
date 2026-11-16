@@ -42,6 +42,25 @@ class SocialRepository:
         )
         return list(self._db.execute(stmt).scalars())
 
+    def accounts_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, list[SocialAccount]]:
+        """Connected creator accounts for many creators at once (discovery stage 3)."""
+        if not creator_ids:
+            return {}
+        stmt = (
+            select(SocialAccount)
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+                SocialAccount.sync_status != DISCONNECTED,
+                SocialAccount.platform != Platform.MANUAL,
+            )
+            .order_by(SocialAccount.created_at)
+        )
+        out: dict[UUID, list[SocialAccount]] = {}
+        for account in self._db.execute(stmt).scalars():
+            out.setdefault(account.profile_id, []).append(account)
+        return out
+
     def get_account(self, account_id: UUID) -> SocialAccount | None:
         return self._db.get(SocialAccount, account_id)
 
@@ -119,6 +138,30 @@ class SocialRepository:
             mentions.setdefault(item.creator_id, []).append(item)
         return mentions
 
+    def recent_posts(self, creator_id: UUID, limit: int) -> list[CreatorContentItem]:
+        """Newest posts first, for the creator representation (captions) and its language
+        profile (captions + the platform's language tags in metrics_json)."""
+        stmt = (
+            select(CreatorContentItem)
+            .where(CreatorContentItem.creator_id == creator_id)
+            # The id breaks ties: the same posts in the same order on every run, so the
+            # representation's "unchanged" check holds and nothing is re-embedded for nothing.
+            .order_by(CreatorContentItem.published_at.desc().nulls_last(), CreatorContentItem.id)
+            .limit(limit)
+        )
+        return list(self._db.execute(stmt).scalars())
+
+    def audio_language_counts(self, creator_id: UUID) -> dict[str, int]:
+        """Posts per platform audio-language tag (metrics_json.default_audio_language) over ALL
+        of the creator's posts: the spoken-language signal must not depend on recency."""
+        tag = CreatorContentItem.metrics_json["default_audio_language"].astext
+        stmt = (
+            select(tag, func.count())
+            .where(CreatorContentItem.creator_id == creator_id, tag.is_not(None), tag != "")
+            .group_by(tag)
+        )
+        return {str(value): int(count) for value, count in self._db.execute(stmt)}
+
     def content_counts(self, account_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not account_ids:
             return {}
@@ -144,6 +187,21 @@ class SocialRepository:
             )
         )
         return [(item, platform) for item, platform in self._db.execute(stmt).all()]
+
+    def content_between(
+        self, creator_id: UUID, start: datetime, end: datetime
+    ) -> list[CreatorContentItem]:
+        """The creator's posts published in [start, end), oldest first."""
+        stmt = (
+            select(CreatorContentItem)
+            .where(
+                CreatorContentItem.creator_id == creator_id,
+                CreatorContentItem.published_at >= start,
+                CreatorContentItem.published_at < end,
+            )
+            .order_by(CreatorContentItem.published_at)
+        )
+        return list(self._db.execute(stmt).scalars())
 
     def content_page(
         self,

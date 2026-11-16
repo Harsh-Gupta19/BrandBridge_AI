@@ -3,6 +3,7 @@
 GET  /api/v1/campaigns?brand=me&status=   the signed-in brand's campaigns (D06)
 POST /api/v1/campaigns                    first save of a new campaign (a DRAFT)
 GET  /api/v1/campaigns/{campaign_id}      one campaign
+GET  /api/v1/campaigns/{campaign_id}/representation   the text its vector was built from
 PUT  /api/v1/campaigns/{campaign_id}      every later "Save and continue"
 GET  /api/v1/competitors?q=               the shared competitor registry (D08)
 
@@ -21,6 +22,7 @@ from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.campaign import (
     CampaignOut,
+    CampaignRepresentationOut,
     CampaignStatusApi,
     CampaignSummaryOut,
     CampaignWrite,
@@ -31,7 +33,9 @@ from app.services.campaign import (
     CampaignForbiddenError,
     CampaignNotFoundError,
     CampaignRejectedError,
+    CampaignRepresentationMissingError,
     CampaignService,
+    CampaignUnavailableError,
 )
 
 # Documented error responses (Swagger), each with the {"detail": "..."} body.
@@ -69,6 +73,16 @@ def _translate(error: Exception) -> HTTPException:
         )
     if isinstance(error, CampaignRejectedError):
         return HTTPException(status.HTTP_409_CONFLICT, str(error))
+    if isinstance(error, CampaignRepresentationMissingError):
+        return HTTPException(
+            status.HTTP_404_NOT_FOUND, "This campaign has no vector yet. Publish it first."
+        )
+    if isinstance(error, CampaignUnavailableError):
+        return HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Publishing is temporarily unavailable. Nothing was changed; please try again "
+            "in a minute.",
+        )
     raise error
 
 
@@ -109,6 +123,21 @@ def create_campaign(body: CampaignWrite, user: Brand, service: CampaignServiceDe
 def read_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -> CampaignOut:
     try:
         return service.get(user, campaign_id)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.get(
+    "/campaigns/{campaign_id}/representation",
+    response_model=CampaignRepresentationOut,
+    summary="What the system understood: the text the campaign vector was built from",
+    responses=_FORBIDDEN | {404: {"description": "Campaign not found, or no vector yet"}},
+)
+def read_campaign_representation(
+    campaign_id: UUID, user: Brand, service: CampaignServiceDep
+) -> CampaignRepresentationOut:
+    try:
+        return service.representation(user, campaign_id)
     except Exception as error:
         raise _translate(error) from error
 

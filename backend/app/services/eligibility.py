@@ -8,7 +8,10 @@ too (with ``confidence`` < 1) but do not remove them from the pool.
                    country and state level only: a city, in the brief or on the profile, counts
                    as its state. A profile we can't place is REVIEW_REQUIRED, never a FAIL.
   R2 PLATFORM      an active rate card on a required platform
-  R3 CONTENT_TYPE  an active rate card for a required content type (on a required platform)
+  R3 CONTENT_TYPE  an active rate card for a required deliverable, compared through the
+                   shared vocabulary (app/domain/vocab.py): INSTAGRAM_POST is met by a POST or
+                   a CAROUSEL rate, YOUTUBE_LONG_FORM means YOUTUBE_VIDEO, YOUTUBE_SHORTS means
+                   YOUTUBE_SHORT. A spelling difference is never a mismatch.
   R8 FOLLOWERS     follower floor policy (app/services/stretch_policy.py, follower_floor_v1):
                    the largest latest follower count on a campaign platform ≥ min_followers
                    passes; down to follower_floor(min) is REVIEW_REQUIRED, below that FAIL.
@@ -22,7 +25,10 @@ too (with ``confidence`` < 1) but do not remove them from the pool.
                    stretch_limit(cap) is REVIEW_REQUIRED (negotiable), above that FAIL. The
                    stretch is large for small budgets and shrinks as the budget grows (at most
                    5 x the cap); no lower bound.
-  R6 CREATOR_BLOCK campaign category / brand not blocked by the creator; creator not paused
+  R6 CREATOR_BLOCK creator not paused; brand not blocked; none of the campaign's sensitive
+                   tags (vocab.sensitive_tags over title, product and brand industry, never
+                   the brief: a beer under the vertical "food" is still Alcohol) and none of its
+                   categories in the creator's excluded_categories
   R7 AVAILABILITY  physical attendance city (or willing to travel); no block over the dates
   R9 COMPETITOR    paid posts for a listed competitor within lookback_days
                    (verified paid + EXCLUDE → FAIL; anything else → REVIEW_REQUIRED, never FAIL)
@@ -50,11 +56,15 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.domain import vocab
+from app.models.brand_product import BrandProduct
+from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.competitor_registry import CompetitorRegistry
 from app.models.eligibility_exclusion import EligibilityExclusion
 from app.models.enums import EligibilityStatus
+from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
@@ -77,7 +87,7 @@ from app.services.stretch_policy import (
 
 logger = logging.getLogger(__name__)
 
-RULE_VERSION = "eligibility-v3"
+RULE_VERSION = "eligibility-v4"  # v4: R3 through FORMAT_EQUIV, R6 through sensitive tags
 
 # Smallest confidence stored for a REVIEW flag, so a rate ₹1 over the cap is still a flag.
 MIN_REVIEW_CONFIDENCE = 0.05
@@ -170,6 +180,10 @@ class CampaignFacts:
     starts_on: date | None = None
     ends_on: date | None = None
     competitors: list[CompetitorRule] = field(default_factory=list)
+    # The categories the brief asks for besides ``category`` (R6 checks both).
+    preferred_categories: list[str] = field(default_factory=list)
+    # vocab.sensitive_tags over the title, brief, product and brand industry (R6).
+    sensitive_tags: frozenset[str] = frozenset()
     today: date = field(default_factory=lambda: datetime.now(UTC).date())
 
 
@@ -282,22 +296,14 @@ def rule_geography(creator: CreatorFacts, campaign: CampaignFacts) -> Decision |
     return _fail(Rule.GEOGRAPHY, f"{where} is not in {label}")
 
 
-# Campaign content types come as plain types ('REEL') or as deliverables ('INSTAGRAM_REEL');
-# rate cards store the platform and the type separately.
-_DELIVERABLE_PLATFORMS = ("INSTAGRAM", "YOUTUBE", "BLUESKY")
-
-
-def _wanted_formats(campaign: CampaignFacts) -> tuple[set[tuple[str, str]], set[str]]:
+# Campaign content types come as plain types ('REEL') or as deliverables ('INSTAGRAM_REEL',
+# or a creator format such as 'YOUTUBE_LONG_FORM'); rate cards store the platform and the
+# type separately. The shared vocabulary maps every spelling to the rate-card pairs.
+def _wanted_formats(
+    campaign: CampaignFacts,
+) -> tuple[frozenset[tuple[str, str]], frozenset[str]]:
     """(platform, type) pairs from deliverables, and plain types valid on any wanted platform."""
-    pairs: set[tuple[str, str]] = set()
-    plain: set[str] = set()
-    for value in campaign.content_types:
-        head, sep, tail = value.upper().partition("_")
-        if sep and head in _DELIVERABLE_PLATFORMS:
-            pairs.add((head, tail))
-        else:
-            plain.add(value.upper())
-    return pairs, plain
+    return vocab.wanted_rate_pairs(campaign.content_types)
 
 
 def _matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
@@ -422,9 +428,26 @@ def rule_creator_block(creator: CreatorFacts, campaign: CampaignFacts) -> Decisi
         return _fail(Rule.CREATOR_BLOCK, "Creator has paused new collaborations")
     if str(campaign.brand_id) in {str(b) for b in creator.excluded_brand_ids}:
         return _fail(Rule.CREATOR_BLOCK, "Creator has blocked this brand")
-    category = _norm(campaign.category)
-    if category and category in {_norm(c) for c in creator.excluded_categories}:
-        return _fail(Rule.CREATOR_BLOCK, f"Creator does not take {campaign.category} campaigns")
+    # Sensitive tags: both sides normalised through the vocabulary, so a creator who typed
+    # "alcohol" still excludes a campaign tagged "Alcohol".
+    excluded_tags = {
+        t for t in (vocab.normalise_sensitive(c) for c in creator.excluded_categories) if t
+    }
+    hit = sorted(campaign.sensitive_tags & excluded_tags)
+    if hit:
+        return _fail(Rule.CREATOR_BLOCK, f"Creator does not take {' / '.join(hit)} campaigns")
+    # Plain categories: the brief's category and its preferred categories, compared as typed
+    # and as normalised categories ("Health" vs "nutrition").
+    excluded_words = {_norm(c) for c in creator.excluded_categories}
+    excluded_words |= {
+        c for c in (vocab.normalise_category(x) for x in creator.excluded_categories) if c
+    }
+    for raw in [campaign.category, *campaign.preferred_categories]:
+        word = _norm(raw)
+        if not word:
+            continue
+        if word in excluded_words or (vocab.normalise_category(raw) or "") in excluded_words:
+            return _fail(Rule.CREATOR_BLOCK, f"Creator does not take {raw} campaigns")
     return None
 
 
@@ -537,6 +560,7 @@ class EligibilityService:
         self._creators = CreatorRepository(db)
         self._social = SocialRepository(db)
         self._matches = MatchRepository(db)
+        self._brands = BrandRepository(db)
 
     def campaign_facts(self, campaign_id: UUID) -> CampaignFacts:
         campaign = self._campaigns.get(campaign_id)
@@ -554,10 +578,20 @@ class EligibilityService:
                 for p, e in self._campaigns.list_competitor_policies(campaign_id)
             )
         ]
-        return campaign_facts_from(campaign, requirements, competitors)
+        product = self._campaigns.get_product(campaign.product_id) if campaign.product_id else None
+        brand = self._brands.get(campaign.brand_profile_id)
+        return campaign_facts_from(campaign, requirements, competitors, product, brand)
 
-    def creator_facts(self, campaign: CampaignFacts) -> list[CreatorFacts]:
-        profiles = self._creators.list_discoverable()
+    def creator_facts(
+        self, campaign: CampaignFacts, creator_ids: Sequence[UUID] | None = None
+    ) -> list[CreatorFacts]:
+        """Facts for every discoverable creator, or for ``creator_ids`` (Direction B runs the
+        same rules for one creator against many campaigns)."""
+        profiles = (
+            self._creators.list_discoverable()
+            if creator_ids is None
+            else self._creators.list_profiles(creator_ids)
+        )
         ids = [p.id for p in profiles]
         preferences = self._creators.preferences_for(ids)
         rates = self._creators.active_rates_for(ids)
@@ -657,7 +691,20 @@ def campaign_facts_from(
     campaign: Campaign,
     requirements: CampaignRequirement,
     competitors: Sequence[CompetitorRule] = (),
+    product: BrandProduct | None = None,
+    brand: BrandProfile | None = None,
 ) -> CampaignFacts:
+    """``product`` and ``brand`` only feed the sensitive tags; the rules never read them."""
+    # Title, product and brand only: the brief carries the brand's own restrictions
+    # ("no alcohol"), which must not tag the campaign (see vocab.sensitive_tags).
+    tags = vocab.sensitive_tags(
+        campaign.title,
+        requirements.category,
+        product.name if product else None,
+        product.category if product else None,
+        product.description if product else None,
+        brand.industry if brand else None,
+    )
     return CampaignFacts(
         campaign_id=campaign.id,
         brand_id=campaign.brand_profile_id,
@@ -675,6 +722,8 @@ def campaign_facts_from(
         starts_on=campaign.starts_on,
         ends_on=campaign.ends_on,
         competitors=list(competitors),
+        preferred_categories=[c for c in (requirements.preferred_categories or []) if c],
+        sensitive_tags=frozenset(tags),
     )
 
 

@@ -1,0 +1,966 @@
+<title>BrandBridge Build Manual Supplement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --ink:#171a21; --ink2:#454b59; --ink3:#6c7386;
+  --paper:#f7f7f6; --surface:#ffffff; --surface2:#f0f1f4;
+  --line:#dfe1e8; --lineStrong:#c2c6d3;
+  --brand:#4b3fd4; --brandSoft:#ecebff;
+  --creator:#c9421d; --creatorSoft:#ffeee8;
+  --ok:#15703f; --okSoft:#e3f4ea;
+  --warn:#8a5a00; --warnSoft:#fcf1dc;
+  --gap:#a8261a; --gapSoft:#fdeceb;
+  --vec:#7a4bbd; --vecSoft:#f2ecfb;
+  --code:#f3f4f8;
+  --shadow:0 1px 2px rgba(20,24,34,.06),0 8px 24px -16px rgba(20,24,34,.22);
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --cond:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#e7eaf1; --ink2:#b0b7c7; --ink3:#848da4;
+    --paper:#111319; --surface:#181b22; --surface2:#20242d;
+    --line:#2b303b; --lineStrong:#3d4453;
+    --brand:#9d95ff; --brandSoft:#241f45;
+    --creator:#ff9270; --creatorSoft:#38201a;
+    --ok:#5cd490; --okSoft:#132f1e;
+    --warn:#e0aa4e; --warnSoft:#31260f;
+    --gap:#ff857c; --gapSoft:#391a18;
+    --vec:#c39cf0; --vecSoft:#2a2038;
+    --code:#13161c;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e7eaf1; --ink2:#b0b7c7; --ink3:#848da4;
+  --paper:#111319; --surface:#181b22; --surface2:#20242d;
+  --line:#2b303b; --lineStrong:#3d4453;
+  --brand:#9d95ff; --brandSoft:#241f45;
+  --creator:#ff9270; --creatorSoft:#38201a;
+  --ok:#5cd490; --okSoft:#132f1e;
+  --warn:#e0aa4e; --warnSoft:#31260f;
+  --gap:#ff857c; --gapSoft:#391a18;
+  --vec:#c39cf0; --vecSoft:#2a2038;
+  --code:#13161c;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased;padding-inline:16px;padding-block:0}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.2}
+p{margin:0 0 .85em}
+p:last-child{margin-bottom:0}
+a{color:var(--brand)}
+code,kbd{font-family:var(--mono);font-size:.87em;background:var(--code);border:1px solid var(--line);border-radius:4px;padding:.08em .34em}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.mast{max-width:1240px;margin:0 auto;padding-block:40px 26px;border-bottom:2px solid var(--ink)}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);font-weight:600}
+.mast h1{font-family:var(--cond);font-size:clamp(34px,6.4vw,56px);font-weight:700;letter-spacing:-.015em;margin:.18em 0 .2em}
+.mast .sub{font-size:17px;color:var(--ink2);max-width:66ch}
+.metaGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:24px;border-radius:8px;overflow:hidden}
+.metaGrid div{background:var(--surface);padding:11px 13px}
+.metaGrid dt{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.metaGrid dd{margin:0;font-size:13.5px;font-weight:500}
+
+.shell{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:228px minmax(0,1fr);gap:42px;align-items:start}
+.rail{position:sticky;top:16px;max-height:calc(100vh - 44px);overflow-y:auto;padding-block:24px 30px;font-size:12.6px}
+.rail h4{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin:0 0 8px;font-weight:600}
+.rail ol{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:1px}
+.rail a{display:flex;gap:8px;padding:3px 8px;border-radius:5px;text-decoration:none;color:var(--ink2);border-left:2px solid transparent}
+.rail a:hover{background:var(--surface2);color:var(--ink)}
+.rail a span{font-family:var(--mono);font-size:10.5px;color:var(--ink3);min-width:14px}
+main{padding-block:24px 90px;min-width:0}
+
+.part{padding-block:26px 4px;scroll-margin-top:20px}
+.part>header{border-top:2px solid var(--ink);padding-top:13px;margin-bottom:18px;break-inside:avoid}
+.partno{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--brand);font-weight:600}
+.part>header h2{font-family:var(--cond);font-size:clamp(25px,4vw,34px);font-weight:700;letter-spacing:-.01em;margin-top:4px}
+.part>header .lede{margin-top:8px;color:var(--ink2);max-width:76ch;font-size:15.5px}
+h3{font-family:var(--cond);font-size:21px;font-weight:600;margin:30px 0 10px;letter-spacing:-.005em}
+.prose{max-width:80ch}
+ul.tight,ol.tight{margin:0 0 1em;padding-left:1.15em;display:flex;flex-direction:column;gap:5px;max-width:80ch}
+ul.tight li::marker{color:var(--ink3)}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:4px;border:1px solid;white-space:nowrap}
+.c-ok{color:var(--ok);background:var(--okSoft);border-color:color-mix(in srgb,var(--ok) 34%,transparent)}
+.c-warn{color:var(--warn);background:var(--warnSoft);border-color:color-mix(in srgb,var(--warn) 34%,transparent)}
+.c-gap{color:var(--gap);background:var(--gapSoft);border-color:color-mix(in srgb,var(--gap) 34%,transparent)}
+.c-brand{color:var(--brand);background:var(--brandSoft);border-color:color-mix(in srgb,var(--brand) 32%,transparent)}
+.c-creator{color:var(--creator);background:var(--creatorSoft);border-color:color-mix(in srgb,var(--creator) 32%,transparent)}
+.c-vec{color:var(--vec);background:var(--vecSoft);border-color:color-mix(in srgb,var(--vec) 34%,transparent)}
+.c-plain{color:var(--ink2);background:var(--surface2);border-color:var(--line)}
+
+.tw{overflow-x:auto;margin:12px 0 16px;border:1px solid var(--line);border-radius:9px;background:var(--surface);break-inside:avoid}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:540px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{background:var(--surface2);font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--lineStrong)}
+tbody tr:last-child td{border-bottom:none}
+td code{font-size:11.8px;white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+.codeblk{position:relative;margin:12px 0 16px;break-inside:avoid}
+.codeblk pre{background:var(--code);border:1px solid var(--line);border-radius:9px;padding:13px 14px;overflow-x:auto;margin:0;font-family:var(--mono);font-size:12.1px;line-height:1.6;color:var(--ink)}
+.codeblk .cap{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+
+.note{border:1px solid var(--line);border-left:3px solid var(--brand);background:var(--surface);border-radius:0 9px 9px 0;padding:12px 15px;margin:14px 0;font-size:14.2px;break-inside:avoid}
+.note.warnBox{border-left-color:var(--warn)}
+.note.gapBox{border-left-color:var(--gap)}
+.note.okBox{border-left-color:var(--ok)}
+.note b{font-weight:600}
+.note .t{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);display:block;margin-bottom:4px}
+
+/* ---------- table cards ---------- */
+.tbl{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px 18px 18px;margin:0 0 20px;box-shadow:var(--shadow);scroll-margin-top:20px}
+.tbl>header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:11px;break-inside:avoid}
+.tbl>header h3{font-family:var(--mono);font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em;flex:0 0 auto}
+.tbl .tags{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto}
+.tbl .why{font-size:14.6px;max-width:82ch}
+.tbl .why b{font-weight:600}
+.lbl{font-family:var(--mono);font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink3);font-weight:600;margin:14px 0 5px}
+.grain{font-size:13.4px;color:var(--ink2);background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:7px 11px;margin:10px 0 2px;break-inside:avoid}
+.grain b{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);display:block}
+.ex{font-size:14.4px;border-left:3px solid var(--creator);background:var(--creatorSoft);border-radius:0 8px 8px 0;padding:11px 14px;margin:12px 0 0;max-width:82ch;break-inside:avoid}
+.ex .t{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--creator);font-weight:600;display:block;margin-bottom:4px}
+
+/* record cards for sample rows */
+.rec{border:1px solid var(--lineStrong);border-radius:9px;background:var(--code);overflow:hidden;margin:10px 0 4px;break-inside:avoid}
+.rec .rh{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);background:var(--surface2);padding:6px 11px;border-bottom:1px solid var(--line);font-weight:600}
+.rec dl{margin:0;display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr);font-family:var(--mono);font-size:12.1px;line-height:1.55}
+.rec dt{padding:4px 11px;color:var(--ink3);border-bottom:1px solid var(--line);white-space:nowrap}
+.rec dd{padding:4px 11px;margin:0;border-bottom:1px solid var(--line);color:var(--ink);word-break:break-word}
+.rec dl>dt:nth-last-of-type(1),.rec dl>dd:nth-last-of-type(1){border-bottom:none}
+.recpair{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px}
+
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:16px 0 4px}
+.lg{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:11px 13px;break-inside:avoid}
+.lg .n{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--brand)}
+.lg .d{font-size:13.2px;color:var(--ink2);margin-top:3px}
+
+@media (max-width:980px){
+  .shell{grid-template-columns:1fr;gap:0}
+  .rail{position:static;max-height:none;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .rec dl{grid-template-columns:1fr}
+  .rec dt{border-bottom:none;padding-bottom:0}
+}
+
+@page{size:A4 portrait;margin:13mm 12mm 15mm}
+@media print{
+  body{background:#fff;font-size:10.2px;padding:0}
+  .rail{display:none}
+  .shell{display:block;max-width:none}
+  .mast{max-width:none;padding-block:0 18px}
+  .mast h1{font-size:34px}
+  main{padding:0}
+  .part{padding-block:12px 0}
+  .part+.part>header{break-before:page}
+  .tbl{break-inside:auto;box-shadow:none;margin-bottom:12px;padding:11px 13px 13px}
+  .tbl>header{break-after:avoid}
+  .tbl .why{break-inside:avoid}
+  .tbl .lbl{break-after:avoid}
+  .tbl>header h3{font-size:14px}
+  table{font-size:9.4px;min-width:0;break-inside:auto}
+  .tw{break-inside:auto}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  th,td{padding:4px 7px}
+  .rec dl{font-size:9.4px}
+  .rec dt,.rec dd{padding:2.5px 8px}
+  .codeblk pre{font-size:9.2px;padding:9px 10px}
+  .ex,.note,.grain{font-size:10.2px}
+  .tbl .why{font-size:10.4px}
+  h3{font-size:16px}
+  a{color:inherit;text-decoration:none}
+}
+
+/* ---------- v1.1 change highlights ---------- */
+.v7tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;background:#c98a00;color:#fff;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:1px;text-transform:uppercase;white-space:nowrap}
+.c-v7{color:#7a5200;background:#fff3c4;border-color:#e0b84a}
+mark.v7{background:#ffe58a;color:inherit;padding:0 .12em;border-radius:2px}
+del.v7{background:#fbd5d5;color:#8a1c12;text-decoration:line-through}
+tr.v7 td{background:#fff6cc}
+tr.v7del td{background:#fbe3e3;color:#8a1c12;text-decoration:line-through}
+tr.v7del td:last-child{text-decoration:none}
+del.v7 .chip{text-decoration:line-through;opacity:.55}
+tr.v7 td code,tr.v7del td code,.note.v7Box code,.rec dd.v7 code{white-space:normal;overflow-wrap:anywhere}
+.rec dt.v7,.rec dd.v7{background:#fff1b8}
+.note.v7Box{border-left-color:#c98a00;background:#fffaf0}
+.tbl.v7card{border-color:#e8c766;box-shadow:inset 4px 0 0 #c98a00,var(--shadow)}
+.tbl.v7new{border-color:#e8c766;background:#fffdf3;box-shadow:inset 4px 0 0 #c98a00,var(--shadow)}
+.metaGrid div.v7cell{background:#fff6cc}
+.legendRow{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 2px;font-size:13px}
+.legendRow span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:12px;border-radius:2px;border:1px solid #d9c27a}
+@media (prefers-color-scheme:dark){
+  .c-v7{color:#ffd56b;background:#3a2f0a;border-color:#6b5512}
+  mark.v7{background:#5c4a0c;color:inherit} tr.v7 td,.rec dt.v7,.rec dd.v7{background:#2f280c}
+  del.v7,tr.v7del td{background:#3b1717;color:#ff9c94}
+  .note.v7Box{background:#221d0c} .tbl.v7new{background:#1f1b0b} .metaGrid div.v7cell{background:#2f280c}
+}
+@media print{.v7tag,.c-v7,mark.v7,del.v7,tr.v7 td,tr.v7del td,.rec dt.v7,.rec dd.v7,.note.v7Box,.tbl.v7card,.tbl.v7new{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ---------- v1.2 change highlights (teal) ---------- */
+.v12tag{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;background:#0f7b6c;color:#fff;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:1px;text-transform:uppercase;white-space:nowrap}
+.c-v12{color:#0b5e53;background:#d9f3ec;border-color:#7cc9b8}
+.c-prop{color:#6b3fa0;background:#f1e9fb;border-color:#c6a8ea}
+mark.v12{background:#bdeedd;color:inherit;padding:0 .12em;border-radius:2px}
+del.v12{background:#fbd5d5;color:#8a1c12;text-decoration:line-through}
+tr.v12 td{background:#e8f8f2}
+.tw td code,.note.v12Box code,.rec dd.v12 code{white-space:normal;overflow-wrap:break-word}
+.rec dt.v12,.rec dd.v12{background:#dcf4ea}
+.note.v12Box{border-left-color:#0f7b6c;background:#f2fbf8}
+.tbl.v12card{border-color:#7cc9b8;box-shadow:inset 4px 0 0 #0f7b6c,var(--shadow)}
+.tbl.v12new{border-color:#7cc9b8;background:#f7fdfb;box-shadow:inset 4px 0 0 #0f7b6c,var(--shadow)}
+.metaGrid div.v12cell{background:#e8f8f2}
+.st{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:3px;white-space:nowrap;text-transform:uppercase}
+.st-built{background:#e3f4ea;color:#15703f}.st-prop{background:#f1e9fb;color:#6b3fa0}.st-doc{background:#eef0f6;color:#454b59}
+ol.recipe{margin:6px 0 10px;padding-left:1.3em;font-size:14px;display:flex;flex-direction:column;gap:3px;max-width:82ch}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .c-v12{color:#7fe0c8;background:#0d2a24;border-color:#1d5c50}
+  :root:not([data-theme="light"]) .c-prop{color:#d4b8f5;background:#2a1f38;border-color:#4d3a6b}
+  :root:not([data-theme="light"]) mark.v12{background:#11463c} :root:not([data-theme="light"]) tr.v12 td,:root:not([data-theme="light"]) .rec dt.v12,:root:not([data-theme="light"]) .rec dd.v12{background:#0f2c26}
+  :root:not([data-theme="light"]) .note.v12Box{background:#0d221e} :root:not([data-theme="light"]) .tbl.v12new{background:#0c1f1b} :root:not([data-theme="light"]) .metaGrid div.v12cell{background:#0f2c26}
+}
+:root[data-theme="dark"] .c-v12{color:#7fe0c8;background:#0d2a24;border-color:#1d5c50}
+:root[data-theme="dark"] .c-prop{color:#d4b8f5;background:#2a1f38;border-color:#4d3a6b}
+:root[data-theme="dark"] mark.v12{background:#11463c} :root[data-theme="dark"] tr.v12 td,:root[data-theme="dark"] .rec dt.v12,:root[data-theme="dark"] .rec dd.v12{background:#0f2c26}
+:root[data-theme="dark"] .note.v12Box{background:#0d221e} :root[data-theme="dark"] .tbl.v12new{background:#0c1f1b} :root[data-theme="dark"] .metaGrid div.v12cell{background:#0f2c26}
+@media print{.v12tag,.c-v12,.c-prop,mark.v12,del.v12,tr.v12 td,.rec dt.v12,.rec dd.v12,.note.v12Box,.tbl.v12card,.tbl.v12new,.st{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.codeblk .cap{overflow-wrap:anywhere}
+
+@media print{.tw{overflow:visible}.tw table{width:100%;min-width:0}th,td{overflow-wrap:break-word}td code{white-space:normal;overflow-wrap:anywhere}.codeblk pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+ul.prose{max-width:82ch;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+</style>
+<header class="mast">
+  <div class="eyebrow">BrandBridge AI · Build Manual v1.1 (31 Oct 2026) · <mark class="v12">v1.2 supplement · 15 Nov 2026</mark></div>
+  <h1>Build Manual v1.2 — Supplement</h1>
+  <p class="sub">Everything the Build Manual v1.1 left open, written as replacement text for the sections it changes: two migrations that were applied after 31 October, one proposed migration for the campaign and product vectors, and the flows that read and write them — completed from a brief to a stored, reproducible score in both directions.</p>
+  <dl class="metaGrid">
+    <div class="v12cell"><dt>Applies to</dt><dd>Build Manual v1.1 · Parts 5, 7, 8, 10, 11</dd></div>
+    <div class="v12cell"><dt>Migrations</dt><dd>0001 → 0013 built · <mark class="v12">0014 proposed</mark></dd></div>
+    <div class="v12cell"><dt>New tables</dt><dd>2 proposed</dd></div>
+    <div><dt>Companion</dt><dd>Data Dictionary v1.2</dd></div>
+    <div><dt>Encoder</dt><dd>BAAI/bge-small-en-v1.5 · 384-d</dd></div>
+    <div class="v12cell"><dt>Status</dt><dd>Supplement — merge into v1.2</dd></div>
+  </dl>
+</header>
+
+<div class="shell">
+<nav class="rail">
+  <h4>Front matter</h4>
+  <ol>
+    <li><a href="#s0"><span>0</span>How to use this</a></li>
+    <li><a href="#s1"><span>1</span>What changed</a></li>
+    <li><a href="#s2"><span>2</span>Gap analysis</a></li>
+  </ol>
+  <h4>Part 5 · Data</h4>
+  <ol>
+    <li><a href="#s3"><span>3</span>§5.2 Migration sequence</a></li>
+    <li><a href="#s4"><span>4</span>DDL 0012 · 0013 · 0014</a></li>
+    <li><a href="#s5"><span>5</span>§5.3 Vocabularies</a></li>
+  </ol>
+  <h4>Part 7 · Flows</h4>
+  <ol>
+    <li><a href="#s6"><span>6</span>F5b Campaign &amp; product vectors</a></li>
+    <li><a href="#s7"><span>7</span>F6 Publish (step 5)</a></li>
+    <li><a href="#s8"><span>8</span>F7 Discovery, stages 1–6</a></li>
+    <li><a href="#s9"><span>9</span>F8 Direction B</a></li>
+    <li><a href="#s10"><span>10</span>F11 Product sheets</a></li>
+  </ol>
+  <h4>Parts 8 – 11</h4>
+  <ol>
+    <li><a href="#s11"><span>11</span>Traces A &amp; B</a></li>
+    <li><a href="#s12"><span>12</span>Research data lifecycle</a></li>
+    <li><a href="#s13"><span>13</span>API, env, backfill</a></li>
+    <li><a href="#s14"><span>14</span>Tests &amp; done</a></li>
+    <li><a href="#s15"><span>15</span>Open decisions</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section class="part" id="s0">
+  <header>
+    <div class="partno">FRONT MATTER</div>
+    <h2>How to use this supplement</h2>
+    <p class="lede">The v1.1 Manual was delivered as a PDF; its HTML source is not in this workspace, so v1.2 is written as a supplement rather than an edited copy. Every section below names the v1.1 section it changes and says whether it <b>replaces</b>, <b>amends</b> or <b>adds</b>. When the v1.1 source is available, each block can be pasted in place and the result is the full Manual v1.2.</p>
+  </header>
+  <div class="note v12Box">
+    <span class="t">Legend</span>
+    <div class="legendRow">
+      <span><span class="st st-built">built</span> already applied on Supabase</span>
+      <span><span class="st st-prop">proposed</span> designed here, migration 0014</span>
+      <span><span class="st st-doc">documented</span> a rule or definition — no schema change</span>
+      <span><mark class="v12">teal</mark> new text</span>
+      <span><del class="v12">struck</del> v1.1 text that is replaced</span>
+    </div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>Manual v1.1 section</th><th>Action</th><th>Supplement section</th></tr></thead>
+    <tbody>
+      <tr><td>§5.2 Migration sequence</td><td>Replace table</td><td><a href="#s3">3</a></td></tr>
+      <tr><td>§5.3 Enumerations</td><td>Amend</td><td><a href="#s5">5</a></td></tr>
+      <tr><td>§5.5 / §5.8 Creator and campaign tables</td><td>Add columns, add two tables</td><td><a href="#s4">4</a> and the Data Dictionary v1.2</td></tr>
+      <tr><td>F5 Building the creator representation</td><td>Amend (masking); add F5b</td><td><a href="#s6">6</a></td></tr>
+      <tr><td>F6 step 5 Publish</td><td>Replace step</td><td><a href="#s7">7</a></td></tr>
+      <tr><td>F7 stages 1–6</td><td>Replace stage 1 rule block; amend stages 2, 3, 4, 6</td><td><a href="#s8">8</a></td></tr>
+      <tr><td>F8 Direction B</td><td>Replace step 3; add refresh rules</td><td><a href="#s9">9</a></td></tr>
+      <tr><td>F11 Documents and grounded Q&amp;A</td><td>Add product sheets</td><td><a href="#s10">10</a></td></tr>
+      <tr><td>§8.1 Trace A · §8.2 Trace B</td><td>Replace hops 8, 10–11, 15 (A) and 5, 7 (B)</td><td><a href="#s11">11</a></td></tr>
+      <tr><td>§10.3 Dataset and labels</td><td>Add the research data lifecycle</td><td><a href="#s12">12</a></td></tr>
+      <tr><td>§6.4 API · §11.3 Environment variables</td><td>Add</td><td><a href="#s13">13</a></td></tr>
+      <tr><td>§12.2 Definition of done</td><td>Add</td><td><a href="#s14">14</a></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="part" id="s1">
+  <header>
+    <div class="partno">FRONT MATTER · v1.2</div>
+    <h2>What changed since 31 October</h2>
+    <p class="lede">Two kinds of change. The database moved on: two migrations were applied by the data work after the Manual was written. And a cross-check of the Manual, the Data Dictionary and the V7 workbook found a campaign vector that every flow depends on but no table stores. v1.2 records the first and fixes the second.</p>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Migration</th><th>Status</th><th>What it does</th><th>Who needs it</th></tr></thead>
+    <tbody>
+      <tr><td><code>0011_brand_presence</code></td><td><span class="st st-built">built</span></td><td>Head at the time of Manual v1.1.</td><td>—</td></tr>
+      <tr class="v12"><td><code>0012_creator_gender</code></td><td><span class="st st-built">built</span></td><td><code>creator_profiles.gender</code> — the creator's own gender, nullable, five values.</td><td>B03 profile screen; reporting slices. Not a ranking feature.</td></tr>
+      <tr class="v12"><td><code>0013_brand_vertical</code></td><td><span class="st st-built">built</span></td><td><code>brand_profiles.vertical</code> — one of 12 fixed verticals next to the free-text <code>industry</code>.</td><td>D01 brand setup; campaign category defaults; reporting slices.</td></tr>
+      <tr class="v12"><td><code>0014_representations_and_labels</code></td><td><span class="st st-prop">proposed</span></td><td><code>brand_product_representations</code>, <code>campaign_representations</code>, <code>match_scores.campaign_representation_version</code>, <code>creator_profiles.gender_visible</code>, <code>pair_labels.ai_assisted</code>; new values for <code>documents</code> and <code>eligibility_exclusions</code>.</td><td>F5b, F6, F7, F8, F11, Part 10.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note warnBox"><span class="t">Numbering</span>Earlier drafts — including the capstone report — call the vector migration <code>0012_campaign_product_vectors</code>. Because 0012 and 0013 are now taken on Supabase, it must be created as <b>0014</b> with <code>down_revision = "0013_brand_vertical"</code>. Alembic refuses a second 0012 head, so the old name cannot be used.</div>
+
+  <h3>The one-paragraph version</h3>
+  <p class="prose">Creators had vectors; campaigns and products did not. The Manual said the brief vector is “cached at publish” (F8 step 3, Trace A hop 8, Trace B hop 5) and the Dictionary said a product “is embedded when a campaign points at it”, but neither named a table or a column, and the brief recipe in F7 stage 2 left the product out. v1.2 adds two vector tables built exactly like <code>creator_representations</code> — versioned, with the source text kept, one current row, never deleted — writes the campaign row at publish in the same transaction, pins its version on every score, and lets Direction B search campaign vectors directly. There is still deliberately <b>no brand vector</b>.</p>
+</section>
+
+<section class="part" id="s2">
+  <header>
+    <div class="partno">FRONT MATTER · v1.2</div>
+    <h2>Gap analysis</h2>
+    <p class="lede">Each row is a place where the Manual v1.1 promised, assumed or contradicted something. “Fix” names the supplement section that closes it.</p>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th class="num">#</th><th>Where in v1.1</th><th>What it says</th><th>The gap</th><th>Fix</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td class="num">1</td><td>F8 step 3 · §8.1 hop 8 · §8.2 hop 5</td><td>“Cache <code>campaign_query_embedding</code> on the campaign row at publish time.”</td><td>No such column in 0005, 0011, the Dictionary or V7. Direction B cannot run; the semantic score cannot be reproduced.</td><td><a href="#s4">4</a> · <a href="#s7">7</a></td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">2</td><td>F7 stage 2 step 1</td><td>Query text = <code>raw_brief + category + preferred_categories + objective</code></td><td>Uses the raw brief, not the confirmed fields; ignores the linked product; embeds brand and competitor names.</td><td><a href="#s6">6</a> recipe <code>camp-r1</code></td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">3</td><td>F7 stage 2 step 1</td><td>“Embed the campaign query text” — per request</td><td>Re-embeds on every Generate; ~50 ms and a model load in the request path.</td><td><a href="#s8">8</a> stage 2</td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">4</td><td>F7 stage 2 step 3 (ADJACENT)</td><td>“Also queries <code>creator_content_clusters</code>”</td><td>Against what? Clusters were compared with the brief, so a product the brief barely names had no influence.</td><td><a href="#s8">8</a> — product vector vs clusters</td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">5</td><td>F7 stage 6 · response</td><td>“All three version strings”</td><td>Only the creator vector version is stored; the campaign side is unpinned.</td><td><code>campaign_representation_version</code></td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">6</td><td>F7 stage 1 code block</td><td>“The six rules”, eight comments, SQL for R1 R2 R3 R4 R5 only</td><td>Title, list and code disagree; R0 not named; R1 drops creators with a city but no country; R3/R4 have no rule code; REVIEW handling unspecified.</td><td><a href="#s8">8</a> stage 1</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">7</td><td>F7 stage 1 SQL</td><td><code>RateCardItem.content_type.in_(req.content_types)</code></td><td>Creator formats and campaign deliverables use different words (<code>YOUTUBE_LONG_FORM</code> vs <code>YOUTUBE_VIDEO</code>); the literal match excludes valid creators.</td><td><a href="#s5">5</a> equivalence map</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">8</td><td>F7 stage 1 R6</td><td><code>campaign.category ∉ prefs.excluded_categories</code></td><td>Campaign categories (“packaged_food”) and sensitive categories (“Alcohol”) are different vocabularies; a direct match almost never fires.</td><td><a href="#s5">5</a> sensitive-tag map</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">9</td><td>F7 stage 1 R8</td><td>“within <code>lookback_days</code>”</td><td>Window end not defined; offline evaluation would count posts made after the campaign.</td><td>window ends at <code>confirmed_at</code></td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">10</td><td>F7 stage 4 table</td><td>Sb and Sc described in words</td><td>No formula, no component list for Sc; the two cannot be reimplemented identically by two people.</td><td><a href="#s8">8</a> stage 4</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">11</td><td>F5 step 1</td><td>Captions concatenated into <code>source_text</code></td><td>Captions name brands; a test brand's name can make retrieval “cheat”.</td><td>mask <code>[BRAND]</code></td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">12</td><td>§5.2</td><td>Head = 0011</td><td>Supabase head is <code>0013_brand_vertical</code>.</td><td><a href="#s3">3</a></td><td><span class="st st-built">built</span></td></tr>
+      <tr class="v12"><td class="num">13</td><td>§5.5</td><td>No creator gender</td><td>Column exists (0012); B03 has a “Show on my card” switch with no column.</td><td><code>gender_visible</code></td><td><span class="st st-built">built</span> + <span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">14</td><td>§5.8 · F11</td><td>Documents: BRAND, CAMPAIGN, CREATOR</td><td>Product sheets exist for every product (screens D02, D09) with no owner or type.</td><td><a href="#s10">10</a></td><td><span class="st st-prop">proposed</span></td></tr>
+      <tr class="v12"><td class="num">15</td><td>§10.3 · §10.4</td><td>Labels: HUMAN / RUBRIC / SYNTHETIC</td><td>No way to mark AI-assisted human ratings; no freeze, split or gold rules in the Manual.</td><td><a href="#s12">12</a></td><td><span class="st st-prop">proposed</span> + <span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">16</td><td>Dictionary v1.1 · creator_representations</td><td>“take the top 200”</td><td>Manual says N = 50–100, <code>RECOMMENDATION_TOP_N=75</code>.</td><td>75 everywhere</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">17</td><td>F8 · §8.2</td><td>Refresh “on login, on profile change, on new campaign publication”</td><td>No rule for what invalidates the Direction B cache when a campaign closes or a vector version changes.</td><td><a href="#s9">9</a> refresh table</td><td><span class="st st-doc">documented</span></td></tr>
+      <tr class="v12"><td class="num">18</td><td>§5.3</td><td>Enumerations only</td><td>Categories, formats, verticals and sensitive tags live only in pipeline code (<code>vocab.py</code>).</td><td><a href="#s5">5</a></td><td><span class="st st-doc">documented</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Why there is no brand vector</h3>
+  <p class="prose">A brand runs campaigns that want different creators — Aurum's Diwali gifting box wants festive home cooks; its January protein bar wants fitness creators. One averaged brand vector would sit between the two and serve neither, which is the same reason v1.1 put no budget or geography on <code>brand_profiles</code>. The brand description is still used, but only as text: when a campaign has no product, the description takes the product's place in the campaign text (<code>text_source = BRAND_FALLBACK</code>).</p>
+</section>
+
+<section class="part" id="s3">
+  <header>
+    <div class="partno">PART 5 · REPLACES §5.2</div>
+    <h2>Migration sequence</h2>
+    <p class="lede"><del class="v12">Eleven</del> <mark class="v12">Fourteen</mark> revisions, each independently reviewable. Never edit an applied revision; never reuse a number. Rows 0001–0011 are unchanged from v1.1 and shortened here.</p>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Revision</th><th>Contents</th><th>Enables</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td><code>0001</code> – <code>0009</code></td><td>Foundation, dual-role identity, creator commercial, social evidence, campaign requirements, representations + vectors, matching + labels, collaboration + knowledge, the Wall</td><td>F1–F13</td><td><span class="st st-built">built</span></td></tr>
+      <tr><td><code>0010_creator_setup</code></td><td>Creator setup columns; <code>rate_card_bundles</code>; typed counts; <code>social_connections</code></td><td>A03–B09</td><td><span class="st st-built">built</span></td></tr>
+      <tr><td><code>0011_brand_presence</code></td><td>Brand company / contact / completeness / publish; product price + status; campaign product / discoverable / setup step</td><td>D01–D09</td><td><span class="st st-built">built</span></td></tr>
+      <tr class="v12"><td><code>0012_creator_gender</code></td><td><code>creator_profiles.gender</code> VARCHAR, nullable, CHECK on five values</td><td>B03</td><td><span class="st st-built">built</span></td></tr>
+      <tr class="v12"><td><code>0013_brand_vertical</code></td><td><code>brand_profiles.vertical</code> VARCHAR, nullable, 12-value vocabulary (validated in the service; aliases normalised on write)</td><td>D01, reporting</td><td><span class="st st-built">built</span> · <b>current head</b></td></tr>
+      <tr class="v12"><td><code>0014_representations_and_labels</code></td><td><code>brand_product_representations</code> + HNSW; <code>campaign_representations</code> + HNSW; <code>match_scores.campaign_representation_version</code>; <code>creator_profiles.gender_visible</code>; <code>pair_labels.ai_assisted</code>; value-set notes for <code>documents</code> and <code>eligibility_exclusions</code></td><td>F5b, F6, F7, F8, F11, Part 10</td><td><span class="st st-prop">proposed</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><span class="t">Seed order</span><code>brand_product_representations</code> after <code>brand_products</code>; <code>campaign_representations</code> after <code>campaign_requirements</code> and the product vectors, because it references both. Vectors are derived data: seeds and the research freeze rebuild them from text, they are never dumped.</div>
+</section>
+
+<section class="part" id="s4">
+  <header>
+    <div class="partno">PART 5 · ADDS</div>
+    <h2>DDL — 0012, 0013 and 0014</h2>
+    <p class="lede">0012 and 0013 are shown as equivalent SQL so the Manual is complete; the Alembic files in the repository are the source of truth for their exact constraint names. 0014 is given in full as an Alembic revision, including the downgrade.</p>
+  </header>
+
+  <h3>0012_creator_gender <span class="st st-built">built</span></h3>
+  <div class="codeblk"><div class="cap">Equivalent SQL — confirm names against the repo's migration file</div><pre>ALTER TABLE creator_profiles ADD COLUMN gender VARCHAR(24);
+ALTER TABLE creator_profiles ADD CONSTRAINT ck_creator_gender
+  CHECK (gender IS NULL OR gender IN ('MALE','FEMALE','NON_BINARY','PREFER_NOT_TO_SAY'));</pre></div>
+  <ul class="prose">
+    <li>NULL means “not answered”. The creator sets it in B03; nothing pre-fills it from a platform. It is not part of <code>completeness_score</code>.</li>
+    <li>It is the creator's own gender. Campaigns target <em>audience</em> gender, which lives in <code>audience_summary</code>. Ranking never reads <code>gender</code>.</li>
+    <li>Research data: synthetic creators were labelled only from self-stated cues (confidence ≥ 0.8, quoted evidence), never from names or faces; provenance in <code>audience_summary.gender_source</code>. Gold and human rows stay NULL.</li>
+  </ul>
+
+  <h3>0013_brand_vertical <span class="st st-built">built</span></h3>
+  <div class="codeblk"><div class="cap">Equivalent SQL</div><pre>ALTER TABLE brand_profiles ADD COLUMN vertical VARCHAR(24);
+-- values: beauty fashion food tech travel fitness kids lifestyle
+--         entertainment education finance auto   (validated in services/brand.py)</pre></div>
+  <p class="prose">Back-filled for 326 research brands in this order: curated brand category → majority category of the brand's campaigns → industry keywords. App and test accounts stay NULL.</p>
+
+  <h3>0014_representations_and_labels <span class="st st-prop">proposed</span></h3>
+  <div class="codeblk"><div class="cap">backend/alembic/versions/0014_representations_and_labels.py</div><pre>"""campaign + product representations, score pinning, label provenance
+
+Revision ID: 0014_representations_and_labels
+Revises: 0013_brand_vertical
+"""
+from alembic import op
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import UUID
+from pgvector.sqlalchemy import Vector
+
+revision = "0014_representations_and_labels"
+down_revision = "0013_brand_vertical"
+
+
+def upgrade() -&gt; None:
+    # 1. product vectors -------------------------------------------------
+    op.create_table(
+        "brand_product_representations",
+        sa.Column("id", UUID(as_uuid=True), primary_key=True),
+        sa.Column("product_id", UUID(as_uuid=True),
+                  sa.ForeignKey("brand_products.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("representation_version", sa.String(32), nullable=False),
+        sa.Column("encoder_name", sa.String(80), nullable=False),
+        sa.Column("source_text", sa.Text, nullable=False),
+        sa.Column("embedding", Vector(384), nullable=False),
+        sa.Column("has_description", sa.Boolean, nullable=False),
+        sa.Column("is_current", sa.Boolean, nullable=False, server_default=sa.true()),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False,
+                  server_default=sa.func.now()),
+    )
+    op.create_index("uq_prod_repr_current", "brand_product_representations", ["product_id"],
+                    unique=True, postgresql_where=sa.text("is_current"))
+    op.execute("CREATE INDEX ix_prod_repr_vec ON brand_product_representations "
+               "USING hnsw (embedding vector_cosine_ops)")
+
+    # 2. campaign vectors ------------------------------------------------
+    op.create_table(
+        "campaign_representations",
+        sa.Column("id", UUID(as_uuid=True), primary_key=True),
+        sa.Column("campaign_id", UUID(as_uuid=True),
+                  sa.ForeignKey("campaigns.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("representation_version", sa.String(32), nullable=False),
+        sa.Column("encoder_name", sa.String(80), nullable=False),
+        sa.Column("source_text", sa.Text, nullable=False),
+        sa.Column("query_embedding", Vector(384), nullable=False),
+        sa.Column("product_id", UUID(as_uuid=True), sa.ForeignKey("brand_products.id")),
+        sa.Column("product_repr_id", UUID(as_uuid=True),
+                  sa.ForeignKey("brand_product_representations.id")),
+        sa.Column("text_source", sa.String(16), nullable=False),
+        sa.Column("is_current", sa.Boolean, nullable=False, server_default=sa.true()),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False,
+                  server_default=sa.func.now()),
+        sa.CheckConstraint("text_source IN ('PRODUCT','BRAND_FALLBACK')",
+                           name="ck_camp_repr_text_source"),
+    )
+    op.create_index("uq_camp_repr_current", "campaign_representations", ["campaign_id"],
+                    unique=True, postgresql_where=sa.text("is_current"))
+    op.execute("CREATE INDEX ix_camp_repr_vec ON campaign_representations "
+               "USING hnsw (query_embedding vector_cosine_ops)")
+
+    # 3. pin both sides of every score ------------------------------------
+    op.add_column("match_scores",
+                  sa.Column("campaign_representation_version", sa.String(32)))
+
+    # 4. creator card switch (B03, B13) -----------------------------------
+    op.add_column("creator_profiles",
+                  sa.Column("gender_visible", sa.Boolean, nullable=False,
+                            server_default=sa.false()))
+
+    # 5. label provenance --------------------------------------------------
+    op.add_column("pair_labels",
+                  sa.Column("ai_assisted", sa.Boolean, nullable=False,
+                            server_default=sa.false()))
+
+    # 6. value sets (VARCHAR columns - no DDL, documented for reviewers)
+    #    documents.owner_type      += 'PRODUCT'
+    #    documents.document_type   += 'PRODUCT_SHEET'
+    #    eligibility_exclusions.rule_code += 'CONTENT_TYPE', 'LANGUAGE'
+
+
+def downgrade() -&gt; None:
+    op.drop_column("pair_labels", "ai_assisted")
+    op.drop_column("creator_profiles", "gender_visible")
+    op.drop_column("match_scores", "campaign_representation_version")
+    op.drop_table("campaign_representations")        # indexes go with the table
+    op.drop_table("brand_product_representations")</pre></div>
+  <div class="note"><span class="t">Why two tables, not two columns</span>A vector column on <code>campaigns</code> or <code>brand_products</code> would be overwritten when the encoder or recipe changes, and every old score that used it would become unexplainable. A separate versioned table with one <code>is_current</code> row is the pattern v1.1 already chose for creators (F5 steps 4–5); v1.2 applies it to the other side.</div>
+  <div class="note"><span class="t">Cost</span>One 384-d vector is 1.5 kB. 648 research campaigns and their products add roughly 2 MB including HNSW overhead. The application's own data adds a few rows per brand.</div>
+</section>
+
+<section class="part" id="s5">
+  <header>
+    <div class="partno">PART 5 · AMENDS §5.3</div>
+    <h2>Canonical vocabularies</h2>
+    <p class="lede">The value sets every table, rule and screen must agree on. One module owns them — <code>backend/app/domain/vocab.py</code>, ported from the data pipeline's <code>bbbrands/vocab.py</code> — and both the API validators and the eligibility rules import it. The full lists are in the Data Dictionary v1.2, “Shared vocabularies”.</p>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Vocabulary</th><th>Size</th><th>Rule that depends on it</th><th>Failure if not shared</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td>Creator categories</td><td>20</td><td>Features <code>category_overlap</code>, <code>category_accepted</code>; R6</td><td>“sports” on one side and “fitness” on the other scores 0 overlap. Fine tags are mapped (sports → fitness, pets → lifestyle) before storage.</td></tr>
+      <tr class="v12"><td>Creator formats ↔ campaign deliverables</td><td>7 ↔ 6</td><td>R3, R5, <code>format_coverage</code></td><td><code>YOUTUBE_LONG_FORM</code> never equals <code>YOUTUBE_VIDEO</code> literally; valid creators are excluded.</td></tr>
+      <tr class="v12"><td>Brand verticals</td><td>12</td><td>Campaign category defaults; reporting</td><td>Vertical drift (“food_beverages”, “FMCG”) splits slices.</td></tr>
+      <tr class="v12"><td>Sensitive tags</td><td>14</td><td>R6</td><td>A beer campaign under vertical “food” passes a creator who excludes Alcohol.</td></tr>
+      <tr class="v12"><td>Rule outcome → pair status</td><td>4 → 3</td><td>Stage 1 → <code>match_scores.eligibility_status</code></td><td>Two vocabularies in code and documents.</td></tr>
+      <tr class="v12"><td>Rule codes</td><td>9</td><td><code>eligibility_exclusions</code>, audit screen</td><td>R3/R4 exclusions cannot be grouped.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="codeblk"><div class="cap">backend/app/domain/vocab.py — the parts the rules call</div><pre>FORMAT_EQUIV = {                      # campaign deliverable -&gt; creator formats that satisfy it
+    "INSTAGRAM_REEL":  {"INSTAGRAM_REEL"},
+    "INSTAGRAM_STORY": {"INSTAGRAM_STORY"},
+    "INSTAGRAM_POST":  {"INSTAGRAM_CAROUSEL", "INSTAGRAM_STATIC_POST"},
+    "YOUTUBE_VIDEO":   {"YOUTUBE_LONG_FORM"},
+    "YOUTUBE_SHORT":   {"YOUTUBE_SHORTS"},
+    "BLUESKY_POST":    {"BLUESKY_POST"},
+}
+
+def satisfies(creator_formats: set[str], required: set[str]) -&gt; bool:
+    """R3: true when at least one required deliverable has an equivalent creator format."""
+    if not required:
+        return True
+    return any(FORMAT_EQUIV.get(d, {d}) &amp; creator_formats for d in required)
+
+def sensitive_tags(campaign, product, brand) -&gt; set[str]:
+    """R6: map a campaign to the creator-facing sensitive categories.
+    Keyword map over product name/category/description and brand industry,
+    e.g. beer|whisky|wine -&gt; 'Alcohol', 'rummy|fantasy' -&gt; 'Real-money gaming'."""
+    ...
+
+STATUS_FROM_OUTCOMES = lambda outs: (
+    "EXCLUDED" if "FAIL" in outs else
+    "REVIEW"   if "REVIEW_REQUIRED" in outs else
+    "ELIGIBLE")</pre></div>
+</section>
+
+<section class="part" id="s6">
+  <header>
+    <div class="partno">PART 7 · ADDS · WEEKEND 3</div>
+    <h2>F5b — Campaign and product representations</h2>
+    <p class="lede">The other half of F5. It turns a product and a published campaign into vectors in the same space as creators, so retrieval compares like with like and every score can be reproduced from stored text. Same encoder, same normalisation, same version-and-swap discipline as F5.</p>
+  </header>
+  <div class="tw"><table>
+    <tbody>
+      <tr><td><b>Tables</b></td><td><code>brand_product_representations</code>, <code>campaign_representations</code> (0014)</td></tr>
+      <tr><td><b>Files</b></td><td><code>services/representations.py</code> · <code>ai/embeddings/encoder.py</code> (shared with F5) · <code>ai/embeddings/masking.py</code> · <code>repositories/representation_repo.py</code></td></tr>
+      <tr><td><b>Triggers</b></td><td>Product: create or edit in D02/D09 → background task. Campaign: <code>POST /publish</code> → inside the publish transaction. Both: admin rebuild when the encoder or recipe version changes.</td></tr>
+      <tr><td><b>Blocks</b></td><td>F7 stage 2 (reads the campaign vector), F7 ADJACENT pool (reads the product vector), F8 step 3, Trace A hop 8, Trace B hop 5</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Product vector — recipe <code>prod-r1</code></h3>
+  <ol class="recipe">
+    <li>Text = <code>name</code> + <code>". Category: "</code> + <code>category</code> + <code>". "</code> + <code>description</code> (when present).</li>
+    <li>Mask the brand's own name and aliases as <code>[BRAND]</code> (“Aurum Gifting Box” → “[BRAND] Gifting Box”), so brand identity never becomes a similarity signal.</li>
+    <li>Encode with the cached singleton; L2-normalise.</li>
+    <li>Write <code>has_description</code>. An empty description is recorded, never generated — an invented description would be a fact nobody stated.</li>
+    <li>Insert as not current; flip old and new in one transaction. Never delete — campaign rows reference the product vector they used.</li>
+  </ol>
+
+  <h3>Campaign vector — recipe <code>camp-r1</code></h3>
+  <ol class="recipe">
+    <li><code>campaigns.title</code></li>
+    <li><code>"Objective: "</code> + <code>campaigns.objective</code></li>
+    <li><code>"Category: "</code> + confirmed <code>category</code> + <code>preferred_categories</code> — never the parser's draft</li>
+    <li><code>"Product: "</code> + the current product vector's <code>source_text</code>; or, when <code>product_id</code> is NULL, <code>"Brand: "</code> + <code>brand_profiles.description</code> → <code>text_source = BRAND_FALLBACK</code></li>
+    <li><code>"Brief: "</code> + key messages and creative direction from <code>raw_brief</code>, with brand and competitor names masked as <code>[BRAND]</code> / <code>[COMPETITOR]</code>. Budget, dates and rates are left out — they are hard constraints and features, not meaning.</li>
+  </ol>
+
+  <div class="codeblk"><div class="cap">services/representations.py</div><pre>CAMP_RECIPE = "camp-r1"
+PROD_RECIPE = "prod-r1"
+
+def version(recipe: str) -&gt; str:
+    return f"{settings.EMBEDDING_MODEL.split('/')[-1]}/{recipe}"   # bge-small-en-v1.5/camp-r1
+
+
+def build_product_text(product, brand) -&gt; tuple[str, bool]:
+    parts = [product.name, f"Category: {product.category}"]
+    has_desc = bool(product.description and product.description.strip())
+    if has_desc:
+        parts.append(product.description.strip())
+    return mask(". ".join(parts), brand_names(brand), competitor_names=()), has_desc
+
+
+def build_campaign_text(c, req, product_repr, brand) -&gt; tuple[str, str]:
+    cats = " ".join(dict.fromkeys([req.category, *req.preferred_categories]))
+    parts = [c.title, f"Objective: {c.objective}", f"Category: {cats}"]
+    if product_repr is not None:
+        parts.append(f"Product: {product_repr.source_text}")
+        source = "PRODUCT"
+    else:
+        parts.append(f"Brand: {brand.description or brand.industry or ''}")
+        source = "BRAND_FALLBACK"
+    parts.append(f"Brief: {key_messages(c.raw_brief)}")
+    text = mask(". ".join(p for p in parts if p.strip()),
+                brand_names(brand), competitor_names(c))
+    return text, source
+
+
+def write_campaign_representation(db, campaign_id) -&gt; CampaignRepresentation:
+    c, req, brand = repo.load_campaign_bundle(db, campaign_id)     # confirmed req only
+    if req is None or req.confirmed_at is None:
+        raise DomainError("requirements not confirmed")
+    pr = repo.current_product_repr(db, c.product_id) if c.product_id else None
+    if c.product_id and pr is None:                               # product never embedded
+        pr = write_product_representation(db, c.product_id)
+    text, source = build_campaign_text(c, req, pr, brand)
+    vec = encoder.encode(text)                                    # normalised, 384-d
+    row = repo.insert_campaign_repr(db, campaign_id, version(CAMP_RECIPE),
+                                    settings.EMBEDDING_MODEL, text, vec,
+                                    c.product_id, pr.id if pr else None, source,
+                                    is_current=False)
+    repo.swap_current(db, "campaign_representations", "campaign_id", campaign_id, row.id)
+    return row</pre></div>
+
+  <div class="recpair">
+    <div class="rec">
+      <div class="rh">brand_product_representations — Aurum Gifting Box</div>
+      <dl>
+        <dt>product_id · version</dt><dd>P-GIFTBOX · bge-small-en-v1.5/prod-r1</dd>
+        <dt>source_text</dt><dd>[BRAND] Gifting Box. Category: gifting</dd>
+        <dt>has_description</dt><dd>false</dd>
+      </dl>
+    </div>
+    <div class="rec">
+      <div class="rh">campaign_representations — Diwali launch</div>
+      <dl>
+        <dt>campaign_id · version</dt><dd>CMP-DIWALI · bge-small-en-v1.5/camp-r1</dd>
+        <dt>text_source</dt><dd>PRODUCT (P-GIFTBOX → PR-GIFTBOX-1)</dd>
+        <dt>source_text</dt><dd>Millet Munchies — Diwali Launch. Objective: NICHE_CREDIBILITY. Category: packaged_food food festive family. Product: [BRAND] Gifting Box. Category: gifting. Brief: Diwali gifting box; Maharashtra food creators; one Reel and a couple of Stories; honest about health, no miracle claims; Marathi or Hindi preferred</dd>
+      </dl>
+    </div>
+  </div>
+
+  <h3>Failure behaviour</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Situation</th><th>Behaviour</th></tr></thead>
+    <tbody>
+      <tr><td>Encoder fails during publish</td><td>The publish transaction rolls back and returns 503 “try again”. A published campaign without a vector would be invisible to Direction B and unrankable in A — never allow that state.</td></tr>
+      <tr><td>Product edited after publish</td><td>A new product vector is written; the campaign keeps the one it was published with (<code>product_repr_id</code>). Live campaigns are not edited, so the snapshot is what filtered.</td></tr>
+      <tr><td>Product deleted</td><td>Product vectors cascade; <code>campaign_representations.product_id</code> keeps the UUID (no cascade) so the campaign's vector and its text still explain old scores.</td></tr>
+      <tr><td>Brand has no description and no product</td><td><code>BRAND_FALLBACK</code> with the industry, or an empty brand line; the title, category and brief still carry meaning. Logged as a weak representation.</td></tr>
+      <tr><td>Encoder or recipe changes</td><td>Admin rebuild writes new rows for every current product and published campaign, then swaps; old scores keep their version strings.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>F5 amendment — masking on the creator side</h3>
+  <p class="prose">In F5 step 1, captions are passed through the same <code>mask()</code> before they are joined: names and handles of brands in <code>competitor_registry</code> and in the brand list are replaced with <code>[BRAND]</code>. The paid-partnership evidence is not lost — it lives in <code>creator_content_items.brand_entity</code>, where R8 reads it — but it no longer leaks into the vector.</p>
+</section>
+
+<section class="part" id="s7">
+  <header>
+    <div class="partno">PART 7 · REPLACES F6 STEP 5</div>
+    <h2>F6 — Publish writes the campaign vector</h2>
+  </header>
+  <div class="tw"><table>
+    <tbody>
+      <tr class="v12"><td class="num">5</td><td><b>Publish.</b> <code>POST /campaigns/{id}/publish</code> validates that confirmed requirements exist, at least one platform and one content type are set, and a budget is present. <mark class="v12">In one transaction it then (a) builds the campaign text from the confirmed fields and the linked product, (b) embeds it and inserts the <code>campaign_representations</code> row, (c) sets <code>PUBLISHED</code> and <code>published_at</code>, and (d) enqueues a Direction B refresh for creators whose cached feed is older than the publish. If (a)–(b) fail, nothing is published.</mark> The vector is a snapshot: a live campaign's brief and requirements cannot be edited, so the vector cannot drift from what filtered.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="codeblk"><div class="cap">Response · POST /api/v1/campaigns/{id}/publish</div><pre>{
+  "campaign_id": "CMP-DIWALI",
+  "status": "PUBLISHED",
+  "published_at": "2026-10-10T09:00:00Z",
+  "representation": {
+    "version": "bge-small-en-v1.5/camp-r1",
+    "text_source": "PRODUCT",
+    "product_id": "P-GIFTBOX"
+  }
+}</pre></div>
+</section>
+
+<section class="part" id="s8">
+  <header>
+    <div class="partno">PART 7 · AMENDS F7 · WEEKENDS 3 – 5</div>
+    <h2>F7 — Discovery, stages 1 – 6, completed</h2>
+    <p class="lede">The six-stage shape of v1.1 is kept. Stage 1 gets one rule table that the code, the Dictionary and the audit screen all follow; stage 2 reads the stored campaign vector; stage 3 lists the feature changes as a new version; stage 4 gets formulas; stage 6 pins both vector versions.</p>
+  </header>
+
+  <h3>Stage 1 — deterministic eligibility <span class="st st-doc">documented</span></h3>
+  <p class="prose">Replaces the “six rules” block. Nine rules, R0–R8, one version string <code>eligibility-v1</code>. Each rule returns an <em>outcome</em> per creator; the pair's <em>status</em> is derived from all outcomes. Only <code>FAIL</code> excludes. Missing creator data gives <code>UNKNOWN</code> or <code>REVIEW_REQUIRED</code>, never <code>FAIL</code> — the system does not punish a creator for a blank field.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Rule</th><th>Code</th><th>Reads</th><th>FAIL</th><th>REVIEW_REQUIRED</th><th>PASS / UNKNOWN</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td>R0 Discoverable</td><td><code>NOT_DISCOVERABLE</code></td><td><code>is_discoverable</code>, <code>audience_summary.brandbridge_flags.dormant</code></td><td>Not published or dormant (pre-filter; audit rows only)</td><td>—</td><td>Discoverable</td></tr>
+      <tr class="v12"><td>R1 Geography</td><td><code>GEOGRAPHY</code></td><td>creator country / state / city; req geographies</td><td>Known location outside every listed country, state or city</td><td>No location; place name not resolvable</td><td>Inside; country inferred from a known city when <code>country_code</code> is missing</td></tr>
+      <tr class="v12"><td>R2 Platform</td><td><code>PLATFORM</code></td><td>active <code>rate_card_items</code>; req platforms</td><td>No active rate on any required platform</td><td>—</td><td>Has one; campaign lists none</td></tr>
+      <tr class="v12"><td>R3 Content type</td><td><code>CONTENT_TYPE</code></td><td><code>content_formats</code>; req content types; <code>FORMAT_EQUIV</code></td><td>No equivalent format for any required deliverable</td><td>—</td><td>At least one equivalent; campaign lists none</td></tr>
+      <tr class="v12"><td>R4 Language</td><td><code>LANGUAGE</code></td><td><code>languages</code>; req languages + required flag</td><td>No overlap with a <em>required</em> language</td><td>—</td><td>Overlap; preferred-only languages lower the score through <code>language_overlap</code></td></tr>
+      <tr class="v12"><td>R5 Budget</td><td><code>BUDGET</code></td><td>lowest matching active rate; <code>min_rate_inr</code>; <code>max_rate_inr</code></td><td>Lowest matching rate &gt; cap, or creator minimum &gt; cap</td><td>—</td><td>Within cap; cap NULL</td></tr>
+      <tr class="v12"><td>R6 Creator block</td><td><code>CREATOR_EXCLUSION</code></td><td><code>excluded_categories</code>, <code>excluded_brand_ids</code>; <code>sensitive_tags()</code></td><td>Sensitive tag or brand excluded by the creator</td><td>—</td><td>No overlap</td></tr>
+      <tr class="v12"><td>R7 Availability</td><td><code>AVAILABILITY</code></td><td><code>creator_availability</code>; campaign dates; attendance city</td><td>Blocked window covers the whole campaign window</td><td>Partial overlap</td><td>Free; campaign without dates</td></tr>
+      <tr class="v12"><td>R8 Competitor</td><td><code>COMPETITOR</code></td><td><code>creator_content_items.brand_entity</code>, <code>organic_or_sponsored</code>, <code>detection_confidence</code>; policy</td><td>Verified paid post for a registered competitor in <code>[confirmed_at − lookback_days, confirmed_at]</code> and policy <code>EXCLUDE</code></td><td>Organic or unresolved mention; or policy <code>REVIEW</code></td><td>No association in the window</td></tr>
+    </tbody>
+  </table></div>
+  <div class="codeblk"><div class="cap">services/eligibility.py — the shape (replaces the v1.1 block)</div><pre>RULE_VERSION = "eligibility-v1"
+RULES = [r0_discoverable, r1_geography, r2_platform, r3_content_type, r4_language,
+         r5_budget, r6_creator_block, r7_availability, r8_competitor]
+
+def evaluate(db, campaign: CampaignBundle, creators: list[CreatorBundle]) -&gt; EligibilityResult:
+    """One function, two call sites (F7 stage 1 and F8 step 2). Pure: same inputs, same result."""
+    as_of = campaign.requirements.confirmed_at              # R8 window end; also used offline
+    result = EligibilityResult(rule_version=RULE_VERSION)
+    for cr in prefilter_sql(db, campaign, creators):        # R0 + cheap SQL narrowing (R2, R5)
+        outs = {rule.code: rule(campaign, cr, as_of=as_of) for rule in RULES[1:]}
+        status = STATUS_FROM_OUTCOMES({o.outcome for o in outs.values()})
+        result.add(cr.id, status,
+                   exclusions=[o for o in outs.values() if o.outcome == "FAIL"],
+                   warnings=[o for o in outs.values() if o.outcome == "REVIEW_REQUIRED"])
+    return result</pre></div>
+  <p class="prose"><b>What is written.</b> Every <code>FAIL</code> → one <code>eligibility_exclusions</code> row (a creator failing two rules gets two rows). Every <code>REVIEW_REQUIRED</code> → <code>eligibility_status = 'REVIEW'</code> on the score row, a <code>match_evidence</code> row of kind <code>WARNING</code> with the evidence, and the safety penalty in Sb. The SQL pre-filter may only narrow on rules whose result does not depend on missing data (R0, R2, R5); R1, R3, R4, R6, R7 and R8 run in Python so each outcome carries a readable reason.</p>
+
+  <h3>Stage 2 — semantic retrieval from the stored vector <span class="st st-prop">proposed</span></h3>
+  <ol class="recipe">
+    <li><del class="v12">Embed the campaign query text: raw_brief + category + preferred_categories + objective.</del> <mark class="v12">Read the campaign's current row in <code>campaign_representations</code>. If none exists (a campaign published before 0014), build it now with F5b and continue.</mark></li>
+    <li>ANN search over the eligible set, <code>N = RECOMMENDATION_TOP_N = 75</code>. Pass the vector as a bound parameter — an ORDER BY over a sub-select does not use the HNSW index.</li>
+  </ol>
+  <div class="codeblk"><div class="cap">repositories/discovery_repo.py</div><pre>q = db.scalar(select(CampaignRepresentation.query_embedding)
+              .where(CampaignRepresentation.campaign_id == cid,
+                     CampaignRepresentation.is_current.is_(True)))
+
+-- then, with :q bound to that vector
+SET LOCAL hnsw.ef_search = 200;            -- filtered HNSW: keep recall when the eligible set is small
+SELECT r.creator_id,
+       1 - (r.overall_embedding &lt;=&gt; :q) AS semantic_score
+FROM   creator_representations r
+WHERE  r.is_current
+  AND  r.creator_id = ANY(:eligible_ids)
+ORDER  BY r.overall_embedding &lt;=&gt; :q
+LIMIT  :n;                                 -- 75</pre></div>
+  <p class="prose"><b>ADJACENT pool — the product reaches the clusters.</b> When the campaign has a product, compare the product vector with each eligible creator's content clusters, and keep the best cluster score and its share. This is how Meera's festive-cooking cluster (38 % of her posts) can surface for a gifting box even when her overall vector is a regional food average.</p>
+  <div class="codeblk"><div class="cap">best product-to-cluster match per creator</div><pre>SELECT r.creator_id,
+       max(1 - (cc.embedding &lt;=&gt; :p))                     AS product_best_cluster,
+       (array_agg(cc.share ORDER BY cc.embedding &lt;=&gt; :p))[1] AS best_cluster_share
+FROM   creator_content_clusters cc
+JOIN   creator_representations  r ON r.id = cc.representation_id AND r.is_current
+WHERE  r.creator_id = ANY(:eligible_ids)
+GROUP  BY r.creator_id;
+-- :p = current brand_product_representations.embedding for campaigns.product_id</pre></div>
+  <p class="prose">Without a product (<code>BRAND_FALLBACK</code>) the same query runs with the campaign vector <code>:q</code>, which is the v1.1 behaviour.</p>
+
+  <h3>Stage 3 — feature changes as <code>feat-v2</code> <span class="st st-doc">documented</span></h3>
+  <p class="prose"><code>feat-v1</code> (24 features) stays frozen: it is the contract the trained models and the reported metrics use. Changes go into <code>feat-v2</code>, trained and reported as a separate rung so the gain from the product vector is measurable.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Feature</th><th>Change</th><th>Definition</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td><code>semantic_product_best_cluster</code></td><td>add</td><td>Best product-to-cluster cosine (stage 2); 0 when the campaign has no product.</td></tr>
+      <tr class="v12"><td><code>product_cluster_share</code></td><td>add</td><td>Share of the creator's posts in that best cluster — a 0.91 match on a 3 % cluster is a weak signal.</td></tr>
+      <tr class="v12"><td><code>product_has_description</code> · <code>campaign_text_is_fallback</code></td><td>add</td><td>Missingness flags: the campaign vector was built from thin text.</td></tr>
+      <tr class="v12"><td><code>format_coverage</code> · <code>platform_coverage</code></td><td>fix</td><td>Computed through <code>FORMAT_EQUIV</code>, not literal string equality.</td></tr>
+      <tr class="v12"><td><code>category_overlap</code> · <code>category_accepted</code></td><td>fix</td><td>Both sides mapped to the 20 creator categories before the Jaccard.</td></tr>
+      <tr class="v12"><td><code>gender</code>, brand identity, vertical one-hots</td><td>never</td><td>Not features. The creator's gender is not a ranking signal; brand identity would let the model memorise brands instead of learning fit, and the brand-grouped split could not test it.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Stage 4 — Sb and Sc as formulas <span class="st st-doc">documented</span></h3>
+  <p class="prose">Both are weighted sums of components in [0, 1]. The weights are hypotheses under test, exactly as v1.1 says. If <code>ml/inference/</code> already holds different weights, the code wins and this table is updated to match — the point is that one written definition exists.</p>
+  <div class="tw"><table>
+    <thead><tr><th>Side</th><th>Formula</th><th>Components</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td><b>Sb</b> brand-side</td><td><code>Sb = Σ w<sub>k</sub>(objective) · x<sub>k</sub> − 0.10 · [status = REVIEW]</code>, clipped to [0, 1]</td><td><code>ml</code> = Sml · <code>sem</code> = max(semantic_score, product_best_cluster) · <code>reach</code> = log1p(reach) / log1p(10⁶) · <code>engagement</code> = min(ER / 0.08, 1) · <code>budget</code> = clamp((cap − quote) / cap, 0, 1). Weights from <code>SCORING_PROFILES</code>.</td></tr>
+      <tr class="v12"><td><b>Sc</b> creator-side</td><td><code>Sc = 0.30·accepted + 0.25·pay + 0.15·model + 0.10·values + 0.10·workload + 0.10·audience</code></td><td><code>accepted</code> = campaign category in accepted categories · <code>pay</code> = min(1, cap / max(min_rate, quote)) · <code>model</code> = collaboration model in preferred models · <code>values</code> = no conflict with values statement (1 / 0.5 unknown / 0) · <code>workload</code> = 1 − min(1, active collaborations / 3) · <code>audience</code> = overlap of campaign target and creator audience.</td></tr>
+      <tr class="v12"><td><b>Sr</b> reciprocal</td><td><code>2·Sb·Sc / (Sb + Sc)</code></td><td>Unchanged. Worked example MS-PRIYA: Sb 0.812, Sc 0.746 → Sr 0.7776.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Stage 6 — persist with both versions</h3>
+  <p class="prose">Each <code>match_scores</code> row now carries <mark class="v12">four</mark> version strings: <code>feature_version</code>, <code>model_version</code>, <code>representation_version</code> (creator side) and <mark class="v12"><code>campaign_representation_version</code></mark>. The response's <code>pipeline</code> block adds the same field and <code>"text_source"</code>, so a reader of any ranking can see whether it rested on product text or the brand fallback.</p>
+  <div class="codeblk"><div class="cap">Response · pipeline block (amended)</div><pre>"pipeline": {
+  "eligible": 248, "excluded": 92, "review_required": 7,
+  "retrieved": 75, "scored": 75, "returned": 10,
+  "rule_version": "eligibility-v1",
+  "feature_version": "feat-v1", "model_version": "xgb-2026-10-17",
+  "representation_version": "bge-small-en-v1.5/2026-10-11",
+  "campaign_representation_version": "bge-small-en-v1.5/camp-r1",
+  "text_source": "PRODUCT",
+  "scoring_profile": "NICHE_CREDIBILITY", "reciprocal_method": "harmonic",
+  "rerank_applied": false, "latency_ms": 795
+}</pre></div>
+</section>
+
+<section class="part" id="s9">
+  <header>
+    <div class="partno">PART 7 · AMENDS F8 · WEEKEND 4</div>
+    <h2>F8 — Direction B with stored campaign vectors</h2>
+    <p class="lede">Direction B was the flow most dependent on the missing column. With <code>campaign_representations</code> it becomes what v1.1 intended: one creator vector against every published campaign's stored vector.</p>
+  </header>
+  <div class="tw"><table>
+    <tbody>
+      <tr class="v12"><td class="num">3</td><td><b>Retrieve.</b> <del class="v12">Cache campaign_query_embedding on the campaign row at publish time.</del> <mark class="v12">Compare the creator's current <code>overall_embedding</code> (and best cluster) with the current <code>campaign_representations.query_embedding</code> of every campaign that survived steps 1–2. At tens to low hundreds of campaigns this is an in-memory dot product; past a few thousand, use the HNSW index on <code>ix_camp_repr_vec</code> with the surviving ids as a filter.</mark></td></tr>
+    </tbody>
+  </table></div>
+  <div class="codeblk"><div class="cap">Direction B retrieval</div><pre>SELECT cr.campaign_id,
+       1 - (cr.query_embedding &lt;=&gt; :v)  AS semantic_score,
+       cr.representation_version        AS campaign_representation_version
+FROM   campaign_representations cr
+JOIN   campaigns c ON c.id = cr.campaign_id
+WHERE  cr.is_current
+  AND  c.status = 'PUBLISHED' AND c.is_discoverable
+  AND  cr.campaign_id = ANY(:surviving_ids)        -- after creator blocks + inverse eligibility
+ORDER  BY cr.query_embedding &lt;=&gt; :v;
+-- :v = the creator's current overall_embedding</pre></div>
+
+  <h3>What refreshes a creator's feed</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Event</th><th>Effect on Direction B</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td>Creator's representation swaps (F5)</td><td>Refresh this creator's feed.</td></tr>
+      <tr class="v12"><td>Creator edits preferences, rate card or availability</td><td>Refresh this creator (Sc and hard blocks change; vectors do not).</td></tr>
+      <tr class="v12"><td>A campaign is published (F6 step 5)</td><td>Mark feeds older than <code>published_at</code> stale; refreshed on next open, or in the background for creators active in the last 7 days.</td></tr>
+      <tr class="v12"><td>A campaign closes or is unpublished</td><td>Drop it from feeds at read time (<code>status</code> filter); no recompute.</td></tr>
+      <tr class="v12"><td>Encoder, recipe or model version changes</td><td>All feeds stale; cache key <code>(creator_id, model_version)</code> becomes <code>(creator_id, model_version, campaign_representation_version)</code>.</td></tr>
+      <tr><td>Login, cache older than 30 minutes</td><td>As v1.1: render cached, refresh in background.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="part" id="s10">
+  <header>
+    <div class="partno">PART 7 · AMENDS F11 · WEEKEND 5</div>
+    <h2>F11 — Product sheets</h2>
+  </header>
+  <ol class="recipe">
+    <li>Upload in D02/D09 creates a <code>documents</code> row with <code>owner_type = 'PRODUCT'</code>, <code>owner_id</code> = the product, <code>document_type = 'PRODUCT_SHEET'</code>; chunking and embedding as for every document (same encoder as F5).</li>
+    <li>Creator Q&amp;A in B12/B15 about a campaign retrieves from the campaign's brief, the brand's guidelines and <b>the linked product's sheet</b> — scoped by owner, never across brands.</li>
+    <li>The sheet does not change the product vector in <code>prod-r1</code> (name, category, description only). A recipe that adds sheet text is <code>prod-r2</code>, written as new rows.</li>
+    <li><b>Leakage rule for research:</b> a product sheet is never indexed while its campaign is in the ranking test set, and sheet text enters a campaign vector only for training campaigns.</li>
+  </ol>
+</section>
+
+<section class="part" id="s11">
+  <header>
+    <div class="partno">PART 8 · AMENDS §8.1 AND §8.2</div>
+    <h2>Traces A and B — amended hops</h2>
+    <p class="lede">Only the hops that change are shown. Timings assume the encoder is already loaded.</p>
+  </header>
+  <h3>Trace A — brand creates a campaign and gets ranked creators</h3>
+  <div class="tw"><table>
+    <thead><tr><th class="num">Hop</th><th>Layer</th><th>v1.2</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td class="num">8</td><td>SERVICE</td><td><code>POST /publish</code> → validate; build the campaign text (title, objective, confirmed categories, the product's stored text, masked brief); embed; insert <code>campaign_representations</code> as current; set <code>PUBLISHED</code>; enqueue Direction B staleness. One transaction. <span class="d">~90 ms including the embed</span></td></tr>
+      <tr class="v12"><td class="num">10</td><td>ELIGIBILITY</td><td>R0–R8 over the discoverable creators. 248 <code>ELIGIBLE</code>/<code>REVIEW</code>, 92 excluded (rows per failed rule), 7 <code>REVIEW</code> on ambiguous competitor evidence. <span class="d">~180 ms</span></td></tr>
+      <tr class="v12"><td class="num">11</td><td>RETRIEVAL</td><td>Read the stored campaign vector (no embed); HNSW over <code>creator_representations</code> restricted to eligible ids → 75; product vector vs clusters for the ADJACENT pool. <span class="d">~50 ms</span></td></tr>
+      <tr class="v12"><td class="num">15</td><td>REPOSITORY</td><td>One transaction: 75 <code>match_scores</code> rows with four version strings, evidence for the top 10, <code>WARNING</code> evidence for the 7 REVIEW pairs. <span class="d">~140 ms</span></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Trace B — creator finds the campaign and proposes</h3>
+  <div class="tw"><table>
+    <thead><tr><th class="num">Hop</th><th>Layer</th><th>v1.2</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td class="num">5</td><td>RETRIEVAL</td><td>Creator vector vs the 31 current <code>campaign_representations.query_embedding</code> values — read, not re-embedded; in-memory dot product. <span class="d">~8 ms</span></td></tr>
+      <tr class="v12"><td class="num">7</td><td>REPOSITORY</td><td>19 rows with <code>direction = CREATOR_TO_BRAND</code>, each carrying <code>campaign_representation_version</code>. The A and B rows for the same pair now share the same campaign vector version, so their semantic scores are identical and only the ranks differ. <span class="d">~60 ms</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="part" id="s12">
+  <header>
+    <div class="partno">PART 10 · ADDS TO §10.3</div>
+    <h2>Research data lifecycle</h2>
+    <p class="lede">Training and evaluation use a frozen copy of the database with rules about which rows may teach the model and which may only judge it. No table is added; these rules decide how the tables are read.</p>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Artefact</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td>Freeze <code>brandbridge-freeze:v1</code> (T0 2026-11-06 21:21:12 UTC; 14 Parquet tables, 239,874 rows; read-only Docker image)</td><td>Never rebuilt or retagged; changes go to v2 with new hashes. Gold, real and app/test rows moved out; e-mails anonymised; personal details masked.</td></tr>
+      <tr class="v12"><td><code>splits_v1.json</code> — brand-grouped: 231 / 51 / 44 brands, 397 / 87 / 164 campaigns</td><td>A brand group (a brand and the same user's creator profile) never spans two splits.</td></tr>
+      <tr class="v12"><td>Creator roles — 1,475 <code>pool</code>, 173 <code>test_only</code></td><td>All creators can be ranked in every split; only pool creators become training labels.</td></tr>
+      <tr class="v12"><td>Vectors in the freeze</td><td>Built from the frozen text as versioned files (<code>camp-r1</code>, <code>prod-r1</code>), not dumped from the live tables. Test-campaign vectors use the same recipe but their product sheets are never indexed.</td></tr>
+      <tr class="v12"><td>Gold data — real users on the hosted app after T0</td><td>Gold = any ID not in the freeze. Stored encrypted; 30 % calibration, 70 % final test, opened once.</td></tr>
+      <tr class="v12"><td>Labels</td><td>Weak rubric labels train (one positive to five negatives per train campaign); human two-sided ratings on test campaigns judge. <code>label_source</code> and <code>ai_assisted</code> on every label; one account per rater.</td></tr>
+      <tr class="v12"><td>Protected rows</td><td><code>CREATOR_PROVIDED</code> rows, <code>@example.invalid</code> users, app/test/real accounts: no pipeline writes them and they are not sent to any model.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="part" id="s13">
+  <header>
+    <div class="partno">PARTS 6 &amp; 11 · ADDS</div>
+    <h2>API, environment and backfill</h2>
+  </header>
+  <h3>Endpoints</h3>
+  <div class="tw"><table>
+    <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td>GET</td><td><code>/campaigns/{id}/representation</code></td><td>Brand (owner)</td><td>Current version, <code>text_source</code>, product and <code>source_text</code> — the “what did the system understand” panel and the first thing to read when a ranking looks wrong. Never the vector.</td></tr>
+      <tr class="v12"><td>POST</td><td><code>/admin/representations/rebuild</code></td><td>Admin</td><td><code>{"kind": "campaign" | "product" | "creator", "recipe": "camp-r1"}</code>. Background job; writes new rows and swaps; returns a job id.</td></tr>
+      <tr class="v12"><td>PATCH</td><td><code>/creators/{id}</code></td><td>Creator</td><td>Accepts <code>gender</code> and <code>gender_visible</code>.</td></tr>
+      <tr class="v12"><td>PATCH</td><td><code>/brands/{id}</code></td><td>Brand</td><td>Accepts <code>vertical</code> (validated against the 12 values; aliases normalised).</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Environment variables to add</h3>
+  <div class="codeblk"><div class="cap">.env.example — append (no values are secrets)</div><pre>EMBEDDING_RECIPE_CAMPAIGN=camp-r1
+EMBEDDING_RECIPE_PRODUCT=prod-r1
+HNSW_EF_SEARCH=200
+FEATURE_VERSION=feat-v1          # feat-v2 once the product features are trained
+SAFETY_PENALTY_REVIEW=0.10</pre></div>
+  <h3>Backfill after 0014</h3>
+  <ol class="recipe">
+    <li><code>alembic upgrade head</code> on a branch database first; confirm <code>alembic current</code> = <code>0014_representations_and_labels</code>.</li>
+    <li><code>python -m scripts.backfill_representations --kind product</code> — every product, current rows only.</li>
+    <li><code>python -m scripts.backfill_representations --kind campaign --status PUBLISHED</code> — every published campaign, from confirmed requirements.</li>
+    <li>Check: one current row per product and per published campaign; no NULL vectors; <code>text_source</code> counts look sensible (most campaigns have a product).</li>
+    <li>Existing <code>match_scores</code> keep <code>campaign_representation_version = NULL</code> — honest: they were computed from an unstored vector. New scores fill it.</li>
+  </ol>
+  <div class="note warnBox"><span class="t">Security</span>The backfill reads the database URL from <code>.env</code> only. No connection string, password or key appears in scripts, logs or this document. Protected rows are read for text but never written.</div>
+</section>
+
+<section class="part" id="s14">
+  <header>
+    <div class="partno">PART 12 · ADDS TO §12.2</div>
+    <h2>Tests and definition of done</h2>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Test</th><th>Asserts</th></tr></thead>
+    <tbody>
+      <tr class="v12"><td><code>test_publish_writes_vector</code></td><td>After publish: exactly one current <code>campaign_representations</code> row; version <code>…/camp-r1</code>; <code>text_source = PRODUCT</code> when a product is linked.</td></tr>
+      <tr class="v12"><td><code>test_publish_rolls_back_on_encoder_error</code></td><td>Encoder raises → status still <code>CONFIRMED</code>, no vector row, 503.</td></tr>
+      <tr class="v12"><td><code>test_brand_fallback</code></td><td>No product → <code>BRAND_FALLBACK</code> and the brand description appears in <code>source_text</code>.</td></tr>
+      <tr class="v12"><td><code>test_masking</code></td><td>No brand or competitor name from the registry appears in any <code>source_text</code>.</td></tr>
+      <tr class="v12"><td><code>test_swap_keeps_history</code></td><td>Rebuild → two rows, one current; old scores still join to their version.</td></tr>
+      <tr class="v12"><td><code>test_eligibility_outcomes</code></td><td>Table-driven: each rule's FAIL / REVIEW / PASS cases from §8 stage 1, including the city-only R1 case and the format-equivalence R3 case.</td></tr>
+      <tr class="v12"><td><code>test_both_directions_same_semantic</code></td><td>For one pair, the A and B rows have the same <code>semantic_score</code> and <code>campaign_representation_version</code>.</td></tr>
+      <tr class="v12"><td><code>test_scores_pin_versions</code></td><td>Every new score row has all four version strings non-null.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note okBox"><span class="t">Done means</span>A brand can publish, generate, and open “What did the system understand” to read the exact text behind its ranking; a creator's feed comes from stored campaign vectors; and any score from today can be explained next month from stored text and version strings alone.</div>
+</section>
+
+<section class="part" id="s15">
+  <header>
+    <div class="partno">BACK MATTER</div>
+    <h2>Open decisions</h2>
+  </header>
+  <div class="tw"><table>
+    <thead><tr><th>Decision</th><th>Default in this supplement</th><th>Alternative</th></tr></thead>
+    <tbody>
+      <tr><td>Migration name</td><td><code>0014_representations_and_labels</code> (vectors + the three small columns together)</td><td>Split into <code>0014_campaign_product_vectors</code> and <code>0015_labels_and_visibility</code></td></tr>
+      <tr><td>Product sheet text in the product vector</td><td>No (<code>prod-r1</code>)</td><td><code>prod-r2</code> with the first 500 words of the sheet, as an ablation</td></tr>
+      <tr><td>Sb uses max(overall, product cluster)</td><td>Yes</td><td>Keep Ssem = overall only and let <code>feat-v2</code> carry the cluster signal</td></tr>
+      <tr><td>Sc weights</td><td>0.30 / 0.25 / 0.15 / 0.10 / 0.10 / 0.10</td><td>Fit on creator-side human ratings once enough exist</td></tr>
+      <tr><td>Show creator gender to brands</td><td>Only when <code>gender_visible</code> is true</td><td>Never shown; kept for reporting only</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+</div>
+

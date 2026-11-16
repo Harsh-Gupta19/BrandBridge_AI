@@ -600,4 +600,67 @@ def test_evaluate_all_groups_pass_review_and_excluded() -> None:
     assert result.review_required == {flagged.creator_id}
     assert result.excluded == {out.creator_id}
     assert result.counts_by_rule() == {"GEOGRAPHY": 1}
-    assert result.rule_version == "eligibility-v3"
+    assert result.rule_version == "eligibility-v4"
+
+
+# ---- shared vocabulary (eligibility-v4) -----------------------------------------------------
+
+
+def test_r3_equivalent_formats_satisfy_a_deliverable() -> None:
+    # INSTAGRAM_POST is met by a CAROUSEL rate; YOUTUBE_LONG_FORM means YOUTUBE_VIDEO.
+    carousel_only = creator(rates=[RateFact("INSTAGRAM", "CAROUSEL", Decimal("4500"))])
+    assert evaluate(carousel_only, campaign(content_types=["INSTAGRAM_POST"])) == []
+    long_form = campaign(
+        platforms=["YOUTUBE"], content_types=["YOUTUBE_LONG_FORM"], max_rate_inr=Decimal("30000")
+    )
+    assert evaluate(creator(), long_form) == []
+    shorts = campaign(platforms=["YOUTUBE"], content_types=["YOUTUBE_SHORTS"])
+    assert evaluate(creator(), shorts) == []
+    # ...but a Reel-only creator still fails an INSTAGRAM_POST brief.
+    reel_only = creator(rates=[RateFact("INSTAGRAM", "REEL", Decimal("7000"))])
+    assert failing_rule(evaluate(reel_only, campaign(content_types=["INSTAGRAM_POST"]))) == (
+        Rule.CONTENT_TYPE
+    )
+
+
+def test_r6_sensitive_tags_block_regardless_of_spelling() -> None:
+    teetotal = creator(excluded_categories=["alcohol"])  # typed lower-case in setup
+    beer = campaign(category="food", sensitive_tags=frozenset({"Alcohol"}))
+    decisions = evaluate(teetotal, beer)
+    assert failing_rule(decisions) == Rule.CREATOR_BLOCK
+    assert decisions[0].detail == "Creator does not take Alcohol campaigns"
+    # The same creator is fine with a plain food campaign.
+    assert evaluate(teetotal, campaign(category="food")) == []
+
+
+def test_r6_checks_preferred_categories_and_aliases() -> None:
+    no_health = creator(excluded_categories=["Health"])
+    wants = campaign(category=None, preferred_categories=["nutrition"])
+    assert failing_rule(evaluate(no_health, wants)) == Rule.CREATOR_BLOCK
+    assert evaluate(no_health, campaign(category="travel")) == []
+
+
+def test_campaign_facts_carry_sensitive_tags_from_product_and_brand(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from app.services.eligibility import campaign_facts_from
+
+    camp = SimpleNamespace(
+        id=uuid4(), brand_profile_id=BRAND, title="Festive gifting", brief=None,
+        raw_brief=None, starts_on=None, ends_on=None,
+    )  # fmt: skip
+    req = SimpleNamespace(
+        category="food", geographies=[], languages=[], platforms=[], content_types=[],
+        max_rate_inr=None, min_followers=None, physical_attendance=False,
+        attendance_city=None, preferred_categories=["lifestyle"],
+    )  # fmt: skip
+    product = SimpleNamespace(name="Craft lager 6-pack", category="beverages", description=None)
+    brand = SimpleNamespace(industry="Food & beverages")
+    facts = campaign_facts_from(camp, req, (), product, brand)
+    assert facts.sensitive_tags == frozenset({"Alcohol"})
+    assert facts.preferred_categories == ["lifestyle"]
+    assert campaign_facts_from(camp, req).sensitive_tags == frozenset()
+    # The brief is never read: brands write their restrictions there ("no alcohol").
+    camp.brief = "Hard rules: no political or religious controversy; do not show with alcohol."
+    camp.raw_brief = "No fairness or skin-whitening messaging. Try-on haul with honest sizing."
+    assert campaign_facts_from(camp, req).sensitive_tags == frozenset()

@@ -58,7 +58,7 @@ CATEGORY_WORDS: list[tuple[re.Pattern[str], str]] = [
         ),
         "food",
     ),
-    (re.compile(r"\b(health|healthy|nutrition|wellness|diet)\b", re.I), "health"),
+    (re.compile(r"\b(health|healthy|nutrition|wellness|diet)\b", re.I), "nutrition"),
     (re.compile(r"\b(fitness|gym|workouts?|protein)\b", re.I), "fitness"),
     (re.compile(r"\b(beauty|skincare|make-?up)\b", re.I), "beauty"),
     (re.compile(r"\b(fashion|apparel|clothing|t-?shirts?|tees|style)\b", re.I), "fashion"),
@@ -76,7 +76,7 @@ PRODUCT_CATEGORY_TO_CREATOR: dict[str, list[str]] = {
     "beverages": ["food"],
     "skincare": ["beauty"],
     "apparel": ["fashion"],
-    "supplements": ["fitness", "health"],
+    "supplements": ["fitness", "nutrition"],
     "gadgets": ["tech"],
     "app_service": ["tech"],
 }

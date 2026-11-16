@@ -1,7 +1,9 @@
 -- 90: the work copy must match the freeze. Prints one "PASS|..." or "FAIL|..." line per check.
 \pset tuples_only on
 \pset format unaligned
-SELECT CASE WHEN version_num = '0013_brand_vertical' THEN 'PASS' ELSE 'FAIL' END
+-- v1 shipped 0013_brand_vertical; v2 ships 0014_search_representations.
+SELECT CASE WHEN version_num IN ('0013_brand_vertical', '0014_search_representations')
+            THEN 'PASS' ELSE 'FAIL' END
        || '|alembic_version = ' || version_num FROM public.alembic_version;
 WITH want(t, n) AS (VALUES
   ('users', 1934), ('creator_profiles', 1648), ('brand_profiles', 326), ('campaigns', 648),

@@ -137,7 +137,7 @@ GROUP BY 1 HAVING count(*) > 1;
 SELECT e.creator_id, e.rule_code, e.rule_version
 FROM eligibility_exclusions e JOIN creator_profiles p ON p.id = e.creator_id
 WHERE e.campaign_id = '13c7ef0c-9da3-53e7-8840-a21fdc66be6e'
-  AND (NOT p.is_discoverable OR e.rule_version <> 'eligibility-v2'
+  AND (NOT p.is_discoverable OR e.rule_version <> 'eligibility-v4'
        OR e.rule_code::text = 'FOLLOWERS');
 
 -- The checks below re-derive each rule from the raw tables and look for ELIGIBLE creators

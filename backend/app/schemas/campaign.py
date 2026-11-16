@@ -283,3 +283,16 @@ class CampaignWrite(BaseModel):
     discovery: DiscoveryWrite | None = None
     competitors: list[CompetitorPolicyWrite] | None = Field(default=None, max_length=30)
     publish: bool = False
+
+
+class CampaignRepresentationOut(BaseModel):
+    """What the system understood a campaign to be about: the exact text that was embedded
+    (GET /campaigns/{id}/representation). The first thing to open when a ranking looks wrong."""
+
+    campaign_id: UUID
+    representation_version: str
+    encoder_name: str
+    text_source: Literal["PRODUCT", "BRAND_FALLBACK"]
+    source_text: str
+    product_id: UUID | None
+    created_at: datetime

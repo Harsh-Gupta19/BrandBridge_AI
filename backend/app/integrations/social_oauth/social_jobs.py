@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -27,9 +26,25 @@ def _combined_path(job: dict[str, Any]) -> Path | None:
     provider = job.get("provider")
     payload = job.get("payload") or {}
     if provider == "instagram" and payload.get("instagram_user_id"):
-        return PROJECT_ROOT / "data" / "raw" / "social_connections" / "instagram" / "combined" / f"{payload['instagram_user_id']}.json"
+        return (
+            PROJECT_ROOT
+            / "data"
+            / "raw"
+            / "social_connections"
+            / "instagram"
+            / "combined"
+            / f"{payload['instagram_user_id']}.json"
+        )
     if provider == "youtube" and payload.get("channel_id"):
-        return PROJECT_ROOT / "data" / "raw" / "social_connections" / "youtube" / "combined" / f"{payload['channel_id']}.json"
+        return (
+            PROJECT_ROOT
+            / "data"
+            / "raw"
+            / "social_connections"
+            / "youtube"
+            / "combined"
+            / f"{payload['channel_id']}.json"
+        )
     return None
 
 
@@ -42,18 +57,31 @@ def _sync_job_into_combined(job: dict[str, Any]) -> None:
         combined["processing"] = {
             key: job.get(key)
             for key in (
-                "job_id", "provider", "label", "status", "progress",
-                "current_step", "error", "created_at", "updated_at",
-                "started_at", "completed_at", "retry_count",
+                "job_id",
+                "provider",
+                "label",
+                "status",
+                "progress",
+                "current_step",
+                "error",
+                "created_at",
+                "updated_at",
+                "started_at",
+                "completed_at",
+                "retry_count",
             )
         }
         if job.get("database_import"):
             combined["processing"]["database_import"] = job["database_import"]
         temp_path = path.with_suffix(path.suffix + ".tmp")
-        temp_path.write_text(json.dumps(combined, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+        temp_path.write_text(
+            json.dumps(combined, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
+        )
         os.replace(temp_path, path)
     except (OSError, ValueError, TypeError):
-        logger.exception("Could not embed processing status in combined JSON for job %s", job.get("job_id"))
+        logger.exception(
+            "Could not embed processing status in combined JSON for job %s", job.get("job_id")
+        )
 
 
 def _read(job_id: str) -> dict[str, Any]:
@@ -99,9 +127,16 @@ def public_job(job: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in job.items() if key != "payload"}
 
 
-def update_job(job_id: str, *, status: str | None = None, progress: int | None = None,
-               current_step: str | None = None, error: str | None = None,
-               clear_error: bool = False, completed: bool = False) -> None:
+def update_job(
+    job_id: str,
+    *,
+    status: str | None = None,
+    progress: int | None = None,
+    current_step: str | None = None,
+    error: str | None = None,
+    clear_error: bool = False,
+    completed: bool = False,
+) -> None:
     job = _read(job_id)
     if status is not None:
         job["status"] = status
@@ -145,7 +180,13 @@ def run_job(job_id: str) -> None:
         job = _read(job_id)
         if job["status"] == "completed":
             return
-        update_job(job_id, status="processing", progress=5, current_step="Preparing secure credentials", clear_error=True)
+        update_job(
+            job_id,
+            status="processing",
+            progress=5,
+            current_step="Preparing secure credentials",
+            clear_error=True,
+        )
         job = _read(job_id)
         payload = job["payload"]
         provider = job["provider"]
@@ -238,18 +279,30 @@ def run_job(job_id: str) -> None:
             long_lived = payload.get("long_lived_metadata") or {}
             instagram_user_id = str(payload["instagram_user_id"])
 
-            update_job(job_id, progress=15, current_step="Collecting Instagram profile, media and insights")
+            update_job(
+                job_id, progress=15, current_step="Collecting Instagram profile, media and insights"
+            )
             data = collect_instagram_data(access_token, submitted_handle=submitted_handle)
             if str((data.get("profile") or {}).get("id")) != instagram_user_id:
-                raise ValueError("Collected Instagram profile does not match the authorized account.")
+                raise ValueError(
+                    "Collected Instagram profile does not match the authorized account."
+                )
 
             update_job(job_id, progress=75, current_step="Preparing combined Instagram JSON")
 
-            update_job(job_id, progress=88, current_step="Saving combined Instagram data and encrypted token")
+            update_job(
+                job_id,
+                progress=88,
+                current_step="Saving combined Instagram data and encrypted token",
+            )
             # Reconstitute token values in memory only; the integration's save function encrypts
             # the token before writing the combined JSON.
             token_exchange = dict(token_exchange)
-            token_exchange["access_token"] = payload.get("short_token_encrypted") and decrypt_token(payload["short_token_encrypted"]) or access_token
+            token_exchange["access_token"] = (
+                payload.get("short_token_encrypted")
+                and decrypt_token(payload["short_token_encrypted"])
+                or access_token
+            )
             long_lived = dict(long_lived)
             long_lived["access_token"] = access_token
             output_path = save_instagram_combined(
@@ -265,15 +318,16 @@ def run_job(job_id: str) -> None:
                 expires_in = long_lived.get("expires_in")
                 token_received = (saved_payload.get("authorization") or {}).get("token_received_at")
                 received_at = (
-                    datetime.fromisoformat(token_received)
-                    if token_received else datetime.now(UTC)
+                    datetime.fromisoformat(token_received) if token_received else datetime.now(UTC)
                 )
                 expiry = received_at + timedelta(seconds=int(expires_in)) if expires_in else None
                 with SessionLocal() as db:
                     try:
                         imported = persist_instagram_combined(
-                            db, creator_id=UUID(payload["creator_id"]),
-                            payload=saved_payload, verified_by_oauth=True,
+                            db,
+                            creator_id=UUID(payload["creator_id"]),
+                            payload=saved_payload,
+                            verified_by_oauth=True,
                             token_expires_at=expiry,
                         )
                     except Exception:
@@ -290,7 +344,14 @@ def run_job(job_id: str) -> None:
                 if job.get("database_import")
                 else "Combined JSON saved successfully; no database import requested."
             )
-        update_job(job_id, status="completed", progress=100, current_step=completion, clear_error=True, completed=True)
+        update_job(
+            job_id,
+            status="completed",
+            progress=100,
+            current_step=completion,
+            clear_error=True,
+            completed=True,
+        )
 
     except Exception as exc:
         logger.exception("Social data job %s failed", job_id)
