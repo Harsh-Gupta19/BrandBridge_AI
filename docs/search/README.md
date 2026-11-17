@@ -303,6 +303,13 @@ backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00db
 
 ### Frozen data and dates
 
+Reciprocal verification on 17 November 2026: all 109 relevant backend tests and changed-file
+Ruff checks passed. A read-only Docker test for creator
+`00dbbed3-9a8b-5d58-8b37-6c8af63e81cf` found 26 eligible campaigns; the default creator gate
+retained 8 and filtered 18. With `--min-creator-score 0`, all 26 were inspectable. Every returned
+harmonic score, sort order and count was checked. The leading pair had brand fit 0.9325,
+creator fit 0.9662 and harmonic fit 0.9490. These are test results, not validated probabilities.
+
 The default evaluation date is today in UTC. Frozen campaigns can be expired, so an empty or
 short list can be correct. For a historical fixture test, specify an explicit date:
 
