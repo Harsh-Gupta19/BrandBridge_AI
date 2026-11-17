@@ -2,6 +2,7 @@
 
 import importlib.util
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,10 +21,18 @@ from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.creator_preference import CreatorPreference
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import CampaignStatus
+from app.models.enums import CampaignStatus, ContentType, Platform
+from app.models.rate_card_item import RateCardItem
 from app.models.user import User
 from app.schemas.search import OpportunityRequest
-from app.services.opportunity import OpportunityError, OpportunityService
+from app.services.eligibility import CampaignFacts, CreatorFacts, RateFact
+from app.services.opportunity import (
+    OpportunityError,
+    OpportunityService,
+    _budget_feasibility,
+    harmonic_mean,
+    reciprocal_fit,
+)
 from app.services.search import SearchIndexService, SearchIndexUnavailable
 
 
@@ -116,11 +125,164 @@ def test_creator_id_changes_suggestions_and_failed_rules_exclude(db):
     assert food.items[0].title == "Protein launch"
     assert tech.items[0].title == "Gadget launch"
     assert food.items[0].semantic_similarity == 1
+    hit = food.items[0]
+    assert hit.reciprocal_score == harmonic_mean(hit.brand_side_score, hit.creator_side_score)
+    assert hit.creator_components.components["category_preference"] is None
     assert food.candidates_evaluated == 3
     assert food.eligible_count == 2
     assert [item.title for item in food.excluded] == ["Protein overseas"]
     assert food.excluded[0].reasons[0].startswith("GEOGRAPHY:")
     assert not db.new and not db.dirty and not db.deleted
+
+
+@pytest.mark.parametrize(("brand", "creator", "expected"), [
+    (0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 1), (0.6, 0.6, 0.6),
+    (0.9, 0.2, 2 * 0.9 * 0.2 / 1.1),
+])
+def test_harmonic_mean_handles_zero_and_balanced_scores(brand, creator, expected):
+    assert harmonic_mean(brand, creator) == pytest.approx(expected)
+    assert harmonic_mean(creator, brand) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("invalid", [-0.1, 1.1, float("nan"), float("inf")])
+def test_invalid_scores_are_rejected(invalid):
+    with pytest.raises(ValueError):
+        harmonic_mean(invalid, 0.5)
+
+
+def test_harmonic_mean_prefers_balanced_match_over_one_sided_match():
+    assert harmonic_mean(0.76, 0.74) > harmonic_mean(0.95, 0.20)
+
+
+def test_missing_scoring_signals_are_explicit_and_do_not_become_perfect_scores():
+    brand, creator, final = reciprocal_fit(
+        semantic=0.72, creator_categories=[], campaign_categories=[],
+        accepted_categories=[], budget_feasibility=None,
+    )
+    assert brand.score == creator.score == final == pytest.approx(0.72)
+    assert brand.components["category_fit"] is None
+    assert creator.components["category_preference"] is None
+    assert creator.components["budget_feasibility"] is None
+    assert brand.effective_weights == creator.effective_weights == {"semantic": 1}
+    assert creator.observed_weight == 0.3
+
+
+def test_category_preference_is_independent_of_what_creator_currently_posts():
+    args = dict(semantic=0.9, creator_categories=["Food_Wellness"],
+                campaign_categories=["food-wellness"], budget_feasibility=1)
+    brand, creator, _ = reciprocal_fit(**args, accepted_categories=["travel"])
+    assert brand.components["category_fit"] == 1
+    assert creator.components["category_preference"] == 0
+    assert brand.score > creator.score
+    assert creator.score < 0.5
+    _, interested, _ = reciprocal_fit(**args, accepted_categories=["FOOD WELLNESS"])
+    assert interested.score > creator.score
+
+
+def test_creator_preferences_use_business_categories_instead_of_creator_content_niches(db):
+    req = request(db)
+    profile = db.get(CreatorProfile, req.creator_id)
+    profile.categories = ["fashion"]
+    brand = db.scalar(select(BrandProfile))
+    brand.industry = "Fashion & accessories retail"
+    db.add(CreatorPreference(
+        creator_id=req.creator_id, accepted_categories=["Fashion & Accessories"],
+    ))
+    campaign = db.scalar(select(Campaign).where(Campaign.title == "Protein launch"))
+    db.get(CampaignRequirement, campaign.id).preferred_categories = ["comedy", "travel"]
+    db.commit()
+    SearchIndexService(db, Encoder()).rebuild()
+    result = OpportunityService(db, Encoder()).suggest(req)
+    hit = next(item for item in result.items if item.campaign_id == campaign.id)
+    assert hit.brand_components.components["category_fit"] == 0
+    assert hit.creator_components.components["category_preference"] == 1
+    assert hit.creator_side_score >= 0.5
+
+
+def test_preference_label_matching_does_not_match_partial_words():
+    _, creator, _ = reciprocal_fit(
+        semantic=0.8, creator_categories=[], campaign_categories=["tech"],
+        accepted_categories=["tech"], budget_feasibility=None,
+        creator_category_context=["biotech"],
+    )
+    assert creator.components["category_preference"] == 0
+
+
+def test_rate_feasibility_uses_matching_deliverable_not_total_budget():
+    creator = CreatorFacts(creator_id=uuid4(), rates=[
+        RateFact("INSTAGRAM", "REEL", Decimal("11000")),
+        RateFact("INSTAGRAM", "STORY", Decimal("100")),
+    ])
+    campaign = CampaignFacts(campaign_id=uuid4(), brand_id=uuid4(),
+                             content_types=["INSTAGRAM_REEL"], max_rate_inr=Decimal("10000"))
+    assert _budget_feasibility(creator, campaign, "INR") == pytest.approx(0.8)
+    assert _budget_feasibility(creator, campaign, "USD") is None
+    creator.rates[0] = RateFact("INSTAGRAM", "REEL", Decimal("100"), "USD")
+    assert _budget_feasibility(creator, campaign, "INR") is None
+    campaign.max_rate_inr = None
+    assert _budget_feasibility(creator, campaign, "INR") is None
+
+
+def test_creator_gate_removes_otherwise_eligible_campaign_and_can_be_inspected(db):
+    req = request(db)
+    db.add(CreatorPreference(creator_id=req.creator_id, accepted_categories=["travel"]))
+    campaign = db.scalar(select(Campaign).where(Campaign.title == "Protein launch"))
+    db.get(CampaignRequirement, campaign.id).category = "food"
+    db.commit()
+    SearchIndexService(db, Encoder()).rebuild()
+    result = OpportunityService(db, Encoder()).suggest(req)
+    assert result.eligible_count == 2
+    assert result.items == []
+    assert result.below_creator_score_count == 2
+    assert any(item.campaign_id == campaign.id for item in result.creator_gate_excluded)
+    req.min_creator_score = 0
+    inspected = OpportunityService(db, Encoder()).suggest(req)
+    assert any(item.campaign_id == campaign.id for item in inspected.items)
+
+
+def test_reciprocal_ranking_can_reverse_semantic_order_without_database_writes(db):
+    req = request(db, min_creator_score=0)
+    campaigns = {row.title: row for row in db.scalars(select(Campaign))}
+    db.add(CreatorPreference(creator_id=req.creator_id, accepted_categories=["technology"]))
+    db.get(CampaignRequirement, campaigns["Protein launch"].id).category = "food"
+    db.get(CampaignRequirement, campaigns["Gadget launch"].id).category = "technology"
+    db.commit()
+    SearchIndexService(db, Encoder()).rebuild()
+    service = OpportunityService(db, Encoder())
+    read = service.index.read
+
+    def near_vectors(docs):
+        matrix, version = read(docs)
+        for i, doc in enumerate(docs):
+            if doc.id == campaigns["Gadget launch"].id:
+                matrix[i, :2] = [0.85, np.sqrt(1 - 0.85 ** 2)]
+        return matrix, version
+
+    service.index.read = near_vectors
+    result = service.suggest(req)
+    assert result.items[0].title == "Gadget launch"
+    assert result.items[0].semantic_similarity < result.items[1].semantic_similarity
+    assert result.items[0].reciprocal_score > result.items[1].reciprocal_score
+    assert not db.new and not db.dirty and not db.deleted
+
+
+def test_budget_review_lowers_fit_and_keeps_negotiation_warning(db):
+    req = request(db)
+    campaign = db.scalar(select(Campaign).where(Campaign.title == "Protein launch"))
+    requirements = db.get(CampaignRequirement, campaign.id)
+    requirements.max_rate_inr = Decimal("10000")
+    requirements.content_types = ["INSTAGRAM_REEL"]
+    db.add(RateCardItem(
+        creator_id=req.creator_id, platform=Platform.INSTAGRAM, content_type=ContentType.REEL,
+        rate_amount=Decimal("11000"), active=True,
+    ))
+    db.commit()
+    hit = OpportunityService(db, Encoder()).suggest(req).items[0]
+    assert hit.campaign_id == campaign.id
+    assert hit.eligibility == "REVIEW_REQUIRED"
+    assert any(flag.startswith("BUDGET:") for flag in hit.review_flags)
+    assert hit.brand_components.components["budget_feasibility"] == pytest.approx(0.8)
+    assert hit.creator_components.components["budget_feasibility"] == pytest.approx(0.8)
 
 
 def test_review_remains_visible_and_filtering_limit_are_explicit(db):
@@ -191,10 +353,12 @@ def test_consolidated_cli_dispatches_opportunities_after_local_database_guard(mo
     creator_id = uuid4()
     cli.main([
         "opportunities", "--creator-id", str(creator_id), "--limit", "3",
-        "--as-of", "2026-06-01", "--min-similarity", "0.75", "--show-excluded", "--json",
+        "--as-of", "2026-06-01", "--min-similarity", "0.75", "--min-creator-score", "0.6",
+        "--show-excluded", "--json",
     ])
     assert events[0] == "local guard"
     args = events[1]
     assert args.creator_id == creator_id
     assert args.limit == 3 and args.as_of == date(2026, 6, 1)
     assert args.min_similarity == 0.75 and args.show_excluded and args.json
+    assert args.min_creator_score == 0.6

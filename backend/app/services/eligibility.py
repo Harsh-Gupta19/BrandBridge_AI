@@ -91,6 +91,7 @@ class RateFact:
     platform: str
     content_type: str
     rate_amount: Decimal
+    currency: str = "INR"
 
 
 @dataclass(frozen=True)
@@ -277,7 +278,8 @@ def _wanted_formats(campaign: CampaignFacts) -> tuple[set[tuple[str, str]], set[
     return pairs, plain
 
 
-def _matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
+def matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
+    """Rates for the requested platforms/deliverables, shared by eligibility and scoring."""
     platforms = {p.upper() for p in campaign.platforms}
     pairs, plain = _wanted_formats(campaign)
     matching = []
@@ -305,7 +307,7 @@ def rule_platform(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | 
 def rule_content_type(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
     if not campaign.content_types:
         return None
-    if _matching_rates(creator, campaign):
+    if matching_rates(creator, campaign):
         return None
     types = " / ".join(sorted(t.upper() for t in campaign.content_types))
     on = (
@@ -357,7 +359,7 @@ def rule_budget(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | No
             Rule.BUDGET,
             f"Asks at least ₹{_money(creator.min_rate_inr)} per post; campaign pays up to ₹{_money(cap)}",
         )
-    matching = _matching_rates(creator, campaign)
+    matching = matching_rates(creator, campaign)
     if not matching:
         return None  # R2 / R3 already decided what happens without a matching rate
     cheapest = min(r.rate_amount for r in matching)
@@ -547,7 +549,8 @@ class EligibilityService:
                     languages=list(profile.languages or []),
                     travel_willingness=bool(profile.travel_willingness),
                     rates=[
-                        RateFact(str(r.platform), str(r.content_type), Decimal(r.rate_amount))
+                        RateFact(str(r.platform), str(r.content_type), Decimal(r.rate_amount),
+                                 r.currency)
                         for r in rates.get(profile.id, [])
                     ],
                     excluded_categories=list(prefs.excluded_categories or []) if prefs else [],

@@ -68,7 +68,8 @@ class SearchRepository:
         for row in brands:
             docs.append(SearchDocument(
                 kind=SearchKind.BRAND, id=row.id, title=row.brand_name,
-                text=_text(row.brand_name, row.description, row.industry, row.vertical,
+                # Keep the brand name in the display/keyword title, not the embedding input.
+                text=_text(row.description, row.industry, row.vertical,
                            *product_text.get(row.id, [])),
             ))
 

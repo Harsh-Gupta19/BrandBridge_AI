@@ -92,6 +92,7 @@ def run_opportunities(args: argparse.Namespace, parser: argparse.ArgumentParser)
         request = OpportunityRequest(
             creator_id=args.creator_id, as_of=args.as_of,
             limit=args.limit, min_similarity=args.min_similarity,
+            min_creator_score=args.min_creator_score,
         )
         encoder = E5SearchEncoder(settings.search_model_path)
         with SessionLocal() as db:
@@ -108,19 +109,25 @@ def run_opportunities(args: argparse.Namespace, parser: argparse.ArgumentParser)
     print(
         f"Campaigns checked: {result.candidates_evaluated} | Eligible: {result.eligible_count}"
         f" | Excluded: {len(result.excluded)} | Below similarity: {result.below_similarity_count}"
+        f" | Below creator fit ({result.min_creator_score:g}): {result.below_creator_score_count}"
     )
     print(f"\n{result.scoring_note}\n")
     for rank, item in enumerate(result.items, 1):
         print(f"{rank}. {item.title}")
         print(f"   Campaign ID: {item.campaign_id}")
         print(f"   Similarity: {item.semantic_similarity:.4f} | {item.eligibility}")
+        print(f"   Brand fit: {item.brand_side_score:.4f} | Creator fit: {item.creator_side_score:.4f}"
+              f" | Harmonic mean: {item.reciprocal_score:.4f}")
         for reason in item.reasons + item.review_flags:
             print(f"   - {reason}")
     if not result.items:
-        print("No campaigns matched these filters. Try --show-excluded to see eligibility reasons.")
+        print("No campaigns matched these filters. Try --show-excluded to see the reasons.")
     if args.show_excluded:
         print("\nExcluded campaigns:")
         for item in result.excluded:
+            print(f"- {item.title} ({item.campaign_id}): {'; '.join(item.reasons)}")
+        print("\nCampaigns below the creator-side fit threshold:")
+        for item in result.creator_gate_excluded:
             print(f"- {item.title} ({item.campaign_id}): {'; '.join(item.reasons)}")
     return 0
 
@@ -153,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     opportunities.add_argument("--limit", type=int, default=10)
     opportunities.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(UTC).date())
     opportunities.add_argument("--min-similarity", type=float, default=0.0)
+    opportunities.add_argument("--min-creator-score", type=float, default=0.5)
     opportunities.add_argument("--show-excluded", action="store_true")
     opportunities.add_argument("--json", action="store_true")
     return parser

@@ -152,7 +152,7 @@ Current recipe:
 | Entity | Source fields assembled by `SearchRepository` |
 |---|---|
 | Creator | Display name, headline, bio, categories, topics; up to ten recent nonempty captions, 400 characters each |
-| Brand | Name, description, industry, vertical; active product names/descriptions/categories |
+| Brand | Description, industry, vertical; active product names/descriptions/categories. Brand name is display/keyword-only. |
 | Campaign | Title, brief (raw brief fallback), objective, confirmed category/preferences, brand name, selected product context |
 
 Only discoverable creators/brands and published, discoverable campaigns of discoverable

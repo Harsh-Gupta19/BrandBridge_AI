@@ -26,7 +26,7 @@ from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import CampaignStatus, UserRole
+from app.models.enums import BrandProductStatus, CampaignStatus, UserRole
 from app.models.search_representation import BrandRepresentation
 from app.models.user import User
 from app.models.user_role import UserRoleRow
@@ -183,6 +183,50 @@ def test_corpus_contains_only_public_entities_and_no_private_fields(db):
     payload = " ".join(doc.model_dump_json() for doc in docs)
     assert "private-contact" not in payload
     assert "Millet snack" in payload
+
+
+def test_brand_embedding_uses_active_products_and_excludes_brand_name(db):
+    brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
+    db.add(BrandProduct(
+        brand_id=brand.id, name="RetiredProductMarker", description="RetiredDescriptionMarker",
+        category="retired-category", status=BrandProductStatus.RETIRED,
+    ))
+    db.commit()
+    doc = next(doc for doc in SearchRepository(db).documents()
+               if doc.kind == SearchKind.BRAND and doc.id == brand.id)
+    assert doc.title == "Protein Kitchen"
+    assert "Protein Kitchen" not in doc.text
+    assert all(value in doc.text for value in [
+        "Protein recipes and nutrition", "Protein snack", "Millet snack", "food",
+    ])
+    assert "RetiredProductMarker" not in doc.text
+    assert "RetiredDescriptionMarker" not in doc.text
+    assert "retired-category" not in doc.text
+    stored = db.scalar(select(BrandRepresentation).where(
+        BrandRepresentation.brand_id == brand.id, BrandRepresentation.is_current.is_(True),
+    ))
+    assert stored.source_text == doc.text
+    # A partial brand-name query still matches through keywords, independent of embeddings.
+    result = SearchService(db, FakeEncoder()).search(SearchRequest(q="Kitchen", kind="brand"))
+    assert result.items[0].id == brand.id and result.items[0].lexical_score == 3
+    assert result.items[0].reason == "Keyword relevance"
+
+
+def test_product_change_refreshes_brand_vector_and_product_semantic_search(db):
+    brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Gadget House"))
+    db.add(BrandProduct(
+        brand_id=brand.id, name="Protein supplement", description="Nutrition mix", category="food",
+    ))
+    db.commit()
+    encoder = FakeEncoder()
+    with pytest.raises(SearchIndexUnavailable):
+        SearchService(db, encoder).search(SearchRequest(q="protein", kind="brand"))
+    assert SearchIndexService(db, encoder).rebuild() == {
+        "total": 4, "written": 1, "unchanged": 3,
+    }
+    result = SearchService(db, encoder).search(SearchRequest(q="protein", kind="brand"))
+    hit = next(item for item in result.items if item.id == brand.id)
+    assert hit.semantic_similarity == 1
 
 
 def test_both_semantic_and_keyword_results_are_searchable(db):

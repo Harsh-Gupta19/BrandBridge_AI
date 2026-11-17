@@ -61,6 +61,7 @@ class OpportunityRequest(BaseModel):
     as_of: date
     limit: int = Field(default=10, ge=1, le=100)
     min_similarity: float = Field(default=0.0, ge=-1, le=1)
+    min_creator_score: float = Field(default=0.5, ge=0, le=1)
 
 
 class OpportunityDecision(BaseModel):
@@ -69,11 +70,23 @@ class OpportunityDecision(BaseModel):
     reasons: list[str]
 
 
+class OpportunitySideScore(BaseModel):
+    score: float = Field(ge=0, le=1)
+    components: dict[str, float | None]
+    effective_weights: dict[str, float]
+    observed_weight: float = Field(ge=0, le=1)
+
+
 class OpportunityHit(OpportunityDecision):
     brand_id: UUID
     semantic_similarity: float
     eligibility: str
     review_flags: list[str]
+    brand_side_score: float = Field(ge=0, le=1)
+    creator_side_score: float = Field(ge=0, le=1)
+    reciprocal_score: float = Field(ge=0, le=1)
+    brand_components: OpportunitySideScore
+    creator_components: OpportunitySideScore
 
 
 class OpportunityResponse(BaseModel):
@@ -85,10 +98,15 @@ class OpportunityResponse(BaseModel):
     candidates_evaluated: int
     eligible_count: int
     below_similarity_count: int
+    below_creator_score_count: int
+    min_creator_score: float
+    creator_gate_excluded: list[OpportunityDecision]
     items: list[OpportunityHit]
     excluded: list[OpportunityDecision]
-    ranking_version: str = "opportunity-semantic-baseline-v1"
+    ranking_version: str = "opportunity-reciprocal-rules-v1"
     scoring_note: str = (
-        "Cosine similarity between stored E5 passage embeddings, not a probability. "
-        "This baseline does not calculate reciprocal scores or a harmonic mean."
+        "Uncalibrated rule-based fit scores, not probabilities. Final ranking uses the "
+        "harmonic mean of brand-side and creator-side fit, with a creator-side gate. "
+        "Missing signals are omitted and available weights renormalized. "
+        "Budget feasibility compares a per-deliverable rate with the cap, not an offered payment."
     )

@@ -72,6 +72,19 @@ class CampaignRepository:
             stmt = stmt.where(Campaign.status == status)
         return list(self._db.execute(stmt.order_by(Campaign.updated_at.desc())).scalars())
 
+    def opportunity_categories(self, campaign_ids: list[UUID]) -> dict[UUID, list[str]]:
+        """Business/product categories for creator preferences, not creator content niches."""
+        if not campaign_ids:
+            return {}
+        rows = self._db.execute(
+            select(Campaign.id, BrandProfile.industry, BrandProfile.vertical, BrandProduct.category)
+            .join(BrandProfile, BrandProfile.id == Campaign.brand_profile_id)
+            .outerjoin(BrandProduct, BrandProduct.id == Campaign.product_id)
+            .where(Campaign.id.in_(campaign_ids))
+        )
+        return {campaign_id: [value for value in (industry, vertical, product) if value]
+                for campaign_id, industry, vertical, product in rows}
+
     def add(self, campaign: Campaign) -> Campaign:
         self._db.add(campaign)
         self._db.flush()

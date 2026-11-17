@@ -88,7 +88,7 @@ VITE_API_BASE_URL=http://localhost:8001 VITE_API_PREFIX=/api/v1 VITE_API_MOCKS=f
 
 | Type | Text used |
 |---|---|
-| Brand | Name, description, industry, vertical, active product name/description/category |
+| Brand | Description, industry, vertical, active product name/description/category; brand name is display/keyword-only |
 | Campaign | Title, brief (raw brief fallback), objective, confirmed categories, brand name, selected product text |
 | Creator | Display name, headline, bio, categories, topics, up to ten recent nonempty captions, 400 characters each |
 
@@ -246,14 +246,60 @@ representations instead of silently mixing versions.
 4. Read compatible, current E5 passage embeddings from `creator_representations` and
    `campaign_representations`. Creator text includes headline, bio, categories, topics and a
    sample of captions; campaign text includes its brief, categories, objective and product.
-5. Rank by cosine similarity, descending. Ties use the campaign ID for stable ordering.
+5. Compute independent brand-side and creator-side fit scores, then their harmonic mean.
+6. Hide campaigns with creator-side fit below 0.5 (the architecture's default gate).
+7. Rank by harmonic mean, descending. Ties use the campaign ID for stable ordering.
 
-Similarity is **not** a match probability. This first version reuses the search passage
-representations for symmetric semantic comparison. It does not yet implement the architecture's
-directional campaign-query representation, separate brand/creator utility scores, the Sc gate,
-harmonic mean, follower/performance ranking, or an Opportunities API/page. The default similarity
-floor is 0; `0.75` in the example is a test setting, not a calibrated quality threshold.
-Review flags are displayed but do not alter the semantic score.
+### Reciprocal scoring baseline
+
+Implemented in `backend/app/services/opportunity.py`, using existing fields and embeddings.
+No schema changes, embedding refresh or score-table writes are required. Global search retains
+its existing semantic/keyword RRF ranking. The weights below are explicit hypotheses to validate,
+not learned weights, calibrated probabilities, or acceptance predictions.
+
+| Signal | Brand-side weight | Creator-side weight | Meaning |
+|---|---:|---:|---|
+| Semantic | 0.60 | 0.30 | Stored creator/campaign cosine, clamped to [0, 1] for scoring; raw cosine is retained. |
+| Category fit | 0.25 | — | Share of requested campaign categories covered by `creator_profiles.categories`. |
+| Category preference | — | 0.50 | 1 if an accepted business/product category matches the campaign's brand/product context, otherwise 0. |
+| Budget feasibility | 0.15 | 0.20 | Existing `budget_fit(matching_quote / max_rate_inr)`; 1 under the cap, falling to 0.5 at 25% over. |
+
+Campaign categories use `campaign_requirements.preferred_categories`, falling back to `category`.
+Creator preference context uses `brand_profiles.industry`, `vertical`, and the linked
+`brand_products.category`, falling back to the campaign's primary category/content categories
+only when business context is absent. This avoids comparing creator niches like `comedy`
+against business preferences like `Fashion & Accessories`. Labels are compared case-insensitively
+with spaces/hyphens/underscores and `&`/`and` normalized. A complete accepted label may occur
+inside a longer business label ("Fashion & Accessories" matches "Fashion & accessories retail");
+partial words and inferred synonyms are not matched. Empty inputs mean unknown, not a mismatch.
+The matching quote is the lowest active rate for the requested platforms/deliverables,
+using the same `matching_rates()` helper as eligibility. A cap is **not** an offered payment;
+total campaign budgets are never substituted. The budget signal is omitted when a comparable
+rate/cap is missing or currencies are not INR. Existing eligibility still runs first.
+
+For each side: `score = sum(available_weight * component) / sum(available_weights)`.
+Missing components remain `null`, and JSON shows their effective weights and `observed_weight`
+(the fraction of configured signal weight available). With only semantic evidence, both
+utilities reduce to cosine; the response does not pretend to have measured creator preferences.
+Free-text values/restrictions, collaboration model, workload, audience/performance and objective-
+specific weights are not currently scored because this baseline does not infer unavailable facts.
+
+Final score: `2 * brand_side_score * creator_side_score / (brand_side_score + creator_side_score)`.
+It is zero if either side is zero. Candidates below the semantic floor are counted separately
+from those below the creator-side gate. JSON contains `brand_side_score`, `creator_side_score`,
+`reciprocal_score`, both component breakdowns, `min_creator_score`, and `creator_gate_excluded`.
+Review flags remain visible and are not treated as verified facts; budget reviews affect
+the budget signal through the shared formula. Other review flags have no additional numeric penalty.
+
+The default semantic floor is 0; `0.75` in the example is a test setting, not a calibrated quality
+threshold. The baseline reuses E5 passage vectors; directional campaign-query retrieval, a learned
+brand utility model, fairness re-ranking, score persistence and an Opportunities API/page remain pending.
+
+For manual inspection, lower the creator gate explicitly (0 disables filtering by that gate):
+
+```bash
+backend/.venv/bin/python scripts/local_search.py opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --min-creator-score 0 --show-excluded --json
+```
 
 ### Frozen data and dates
 
@@ -270,9 +316,12 @@ current stored values.
 
 ### Suggested manual cases
 
-- Try a fashion creator and a food creator; compare their first campaigns and similarity.
+- Try a fashion creator and a food creator; compare their campaigns and both fit scores.
 - Inspect `--show-excluded` for geography, missing platform/rate, language or budget failures.
 - A paused creator should receive no suggestions. A blocked brand should never appear.
 - A missing creator ID returns a clear error. An unpublished profile must first be published.
 - Repeat the same command: results should be stable when data and evaluation date are unchanged.
 - Compare the same creator with two similarity floors; only the weaker results should disappear.
+- Compare `--min-creator-score 0.5` with `--min-creator-score 0`; inspect why campaigns were gated.
+- Confirm reciprocal scores equal the harmonic mean of the returned side scores; a balanced pair
+  should beat a strongly one-sided pair even when the latter has higher brand-side fit.

@@ -22,7 +22,8 @@ def lexical_score(query: str, title: str, text: str) -> float:
     tokens = set(re.findall(r"\w+", _normalise(query)))
     if not tokens:
         return 0.0
-    words = set(re.findall(r"\w+", _normalise(text)))
+    # Display names remain keyword-searchable without being part of embedding input.
+    words = set(re.findall(r"\w+", _normalise(f"{title}\n{text}")))
     overlap = len(tokens & words) / len(tokens)
     title_match = float(_normalise(query) in _normalise(title))
     return overlap + 2 * title_match
