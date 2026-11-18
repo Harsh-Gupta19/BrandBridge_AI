@@ -13,6 +13,9 @@ Current scripts:
   brand/creator fit, harmonic ranking and a default creator-fit gate of 0.5. See
   [global search](../docs/search/README.md) and
   [manual opportunities testing](../docs/search/README.md#manually-test-creator-opportunities).
+  Existing commands default to Docker; `--database supabase` before the subcommand selects
+  root `.env` with enforced read-only transactions. Supabase indexing/migration is not permitted
+  through this CLI.
 
 - `seed_data.py`: prints development sample creator and campaign JSON.
 - `train_model.py`: placeholder showing planned ML feature names.

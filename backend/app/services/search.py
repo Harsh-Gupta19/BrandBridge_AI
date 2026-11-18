@@ -118,7 +118,8 @@ class SearchService:
         self, request: SearchRequest, *, actor_kind: SearchKind | None = None
     ) -> SearchResponse:
         query = " ".join(request.q.split())
-        docs = self.repository.documents()
+        kinds = {SearchKind.BRAND, SearchKind.CAMPAIGN} if actor_kind == SearchKind.CREATOR else None
+        docs = self.repository.documents(kinds=kinds)
         if actor_kind == SearchKind.CREATOR:
             # Apply audience scope before vector loading, ranking, counts and pagination.
             # A kind=creator filter must never override this restriction.

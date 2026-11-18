@@ -8,8 +8,9 @@ query relevance. It is not the Opportunities recommender: it does not use a crea
 rate floor to hide a campaign or calculate reciprocal fit. Actor IDs in the local test
 harness validate a test scenario and scope its result types. Creator searches return only
 brands and campaigns; ranking follows the query text rather than the creator profile.
-The authenticated API applies this scope to accounts with a creator role, including accounts
-that also hold a brand role.
+The authenticated API applies this scope in creator mode. `X-Active-Role` selects a role
+only if that role belongs to the authenticated user; the frontend sends its active role.
+Without that header, accounts with a creator role retain creator-mode defaults.
 
 ## Local setup
 
@@ -173,6 +174,65 @@ Unit tests inject a deterministic encoder; no network/model downloads are needed
 Real E5 + Docker checks run separately via CLI/API. Layers remain route → service →
 repository, with the encoder independent of SQL.
 
+## Read-only Supabase testing
+
+Docker remains the default for existing commands. Use `--database supabase` **before** the
+subcommand to select `DATABASE_URL` and the pinned `SEARCH_MODEL_PATH` from the ignored root
+`.env`. This mode enforces PostgreSQL read-only transactions; it supports only `actors`,
+`query`, `opportunities`, and `serve`. Configure, migration, model download and indexing
+commands are rejected in Supabase mode. An approved backfill uses the separate writer
+described in the [database handover](SUPABASE_HANDOVER.md).
+
+```bash
+backend/.venv/bin/python scripts/local_search.py --database supabase actors --kind creator --limit 5
+backend/.venv/bin/python scripts/local_search.py --database supabase query --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --text "fashion clothing and jewellery collaborations" --limit 10
+backend/.venv/bin/python scripts/local_search.py --database supabase query --brand-id c01af3f4-5e71-51d0-9806-3392eb820fb8 --text "electronics and widgets" --kind creator --limit 10
+backend/.venv/bin/python scripts/local_search.py --database supabase opportunities --creator-id 00dbbed3-9a8b-5d58-8b37-6c8af63e81cf --limit 10 --json
+backend/.venv/bin/python scripts/local_search.py --database supabase serve --port 8000
+```
+
+IDs must exist in the chosen database. UI login requires an existing account/password there.
+Read-only serving supports login/search but rejects database writes such as registration and
+profile updates. Search needs a completed, current representation backfill; schema changes alone
+do not populate embeddings. Creator Opportunities is available through both the CLI and
+`/dashboard/opportunities`, backed by authenticated `GET /api/v1/creators/me/opportunities`.
+
+### Supabase verification, 18 November 2026
+
+- Existing migration 0014, representation columns/constraints/indexes, and `vector(384)` types
+  were verified read-only. No schema migration was applied.
+- The approved writer populated 326 brand, 216 campaign and 1,380 creator representations.
+  A SQL write guard restricted this job to representation tables; marketplace source values
+  were not updated. All 1,922 vectors are finite, normalized and current. A second run wrote
+  zero rows and skipped all 1,922 unchanged records.
+- The API returned HTTP 200 for creator search, creator-result restrictions, brand-to-creator
+  search and brand-name keyword lookup. The sample creator's Supabase Opportunities returned
+  9 suggestions from 24 eligible campaigns after filtering 15 below the creator-side gate.
+- Backend: 467 passed, 43 skipped; frontend: 89 passed. Ruff, frontend lint and build passed.
+  Existing backend deprecation warnings remain. Geist fonts now load through Vite's asset
+  pipeline. Automated tests remained isolated from Supabase; live checks used read-only
+  Supabase connections.
+- Browser checks verified creator Search returns only brands/campaigns, brand Search returns
+  creators, and creator Opportunities displays nine campaign suggestions with reciprocal
+  scores. Light/dark themes and the mobile Search layout were checked. These checks used
+  temporary authenticated test sessions; the user's own password login still needs to be
+  checked in the login page. Incorrect-password handling was checked through the form.
+- Legacy bcrypt passwords are accepted alongside PBKDF2 without resetting or rewriting
+  stored passwords. Legacy BUSY/AWAY availability values are presented as UNAVAILABLE by
+  the profile API without changing their database values.
+- Harshit's published test profile was verified in Chrome against Supabase. Before optimization,
+  Search took 39.01 seconds and Opportunities 72.53 seconds. After optimization, the first Search
+  after API restart took 10.39 seconds (including lazy model loading) and Opportunities 3.11
+  seconds. A repeat browser run measured 4.76 seconds for Search and 1.92 for Opportunities.
+  Full response payloads matched exactly, including all scores, ordering, counts and
+  exclusion reasons; Opportunities still returned two campaigns. Timings vary with the network.
+- Creator Search now scopes source SQL to brands/campaigns before fetching creator profiles or
+  captions. Opportunities loads confirmed campaign requirements and competitor policies in
+  batches, reads the creator's profile/rates/availability/followers once, and fetches source text
+  only for that creator and eligible campaigns. Shared competitor evidence covers the widest
+  required window; each campaign still applies its own lookback, follower floor and other rules.
+  No schema, embedding recipe, scoring weights or database source values changed for this fix.
+
 ## Consolidation verification (15 November 2026)
 
 - Reduced the pending change set from 37 files to 33 by merging index services, schemas,
@@ -262,7 +322,7 @@ not learned weights, calibrated probabilities, or acceptance predictions.
 | Semantic | 0.60 | 0.30 | Stored creator/campaign cosine, clamped to [0, 1] for scoring; raw cosine is retained. |
 | Category fit | 0.25 | — | Share of requested campaign categories covered by `creator_profiles.categories`. |
 | Category preference | — | 0.50 | 1 if an accepted business/product category matches the campaign's brand/product context, otherwise 0. |
-| Budget feasibility | 0.15 | 0.20 | Existing `budget_fit(matching_quote / max_rate_inr)`; 1 under the cap, falling to 0.5 at 25% over. |
+| Budget feasibility | 0.15 | 0.20 | Shared `budget_fit(effective_ask, max_rate_inr)` under `budget_stretch_v2`; 1 under the cap, falling to 0.5 at the budget-dependent stretch limit. |
 
 Campaign categories use `campaign_requirements.preferred_categories`, falling back to `category`.
 Creator preference context uses `brand_profiles.industry`, `vertical`, and the linked
@@ -273,7 +333,9 @@ with spaces/hyphens/underscores and `&`/`and` normalized. A complete accepted la
 inside a longer business label ("Fashion & Accessories" matches "Fashion & accessories retail");
 partial words and inferred synonyms are not matched. Empty inputs mean unknown, not a mismatch.
 The matching quote is the lowest active rate for the requested platforms/deliverables,
-using the same `matching_rates()` helper as eligibility. A cap is **not** an offered payment;
+using the same `matching_rates()` helper as eligibility. The effective ask is the higher of
+that quote and the creator's minimum, following main's shared budget-stretch policy. The
+stretch limit varies with the cap; it is not a fixed 25% tolerance. A cap is **not** an offered payment;
 total campaign budgets are never substituted. The budget signal is omitted when a comparable
 rate/cap is missing or currencies are not INR. Existing eligibility still runs first.
 
@@ -293,7 +355,8 @@ the budget signal through the shared formula. Other review flags have no additio
 
 The default semantic floor is 0; `0.75` in the example is a test setting, not a calibrated quality
 threshold. The baseline reuses E5 passage vectors; directional campaign-query retrieval, a learned
-brand utility model, fairness re-ranking, score persistence and an Opportunities API/page remain pending.
+brand utility model, fairness re-ranking, score persistence and campaign application/detail flows
+remain pending. The creator Opportunities API/page is implemented and derives identity from login.
 
 For manual inspection, lower the creator gate explicitly (0 disables filtering by that gate):
 

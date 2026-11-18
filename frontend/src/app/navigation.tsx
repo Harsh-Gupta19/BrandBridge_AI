@@ -53,6 +53,15 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/search/SearchPage"),
                   },
                   {
+                    element: <RequireAuth roles={["CREATOR"]} />,
+                    children: [
+                      {
+                        path: "opportunities",
+                        lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
+                      },
+                    ],
+                  },
+                  {
                     path: "profile",
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
@@ -173,7 +182,8 @@ export const router = createBrowserRouter([
                           {
                             path: "accounts/found",
                             handle: brandStep(BrandSetupStep.WhatWeFound),
-                            lazy: () => import("@/pages/dashboard/brand-setup/accounts/WhatWeFoundPage"),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/accounts/WhatWeFoundPage"),
                           },
                           {
                             path: "company",
@@ -183,7 +193,8 @@ export const router = createBrowserRouter([
                           {
                             path: "products",
                             handle: brandStep(BrandSetupStep.Products),
-                            lazy: () => import("@/pages/dashboard/brand-setup/products/ProductsPage"),
+                            lazy: () =>
+                              import("@/pages/dashboard/brand-setup/products/ProductsPage"),
                           },
                           {
                             path: "complete",

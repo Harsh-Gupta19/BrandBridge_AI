@@ -42,7 +42,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -366,7 +366,7 @@ def rule_budget(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | No
     if campaign.max_rate_inr is None:
         return None
     cap = campaign.max_rate_inr
-    cheapest = min((r.rate_amount for r in _matching_rates(creator, campaign)), default=None)
+    cheapest = min((r.rate_amount for r in matching_rates(creator, campaign)), default=None)
     minimum = creator.min_rate_inr
     ask = effective_ask(cheapest, minimum)
     if ask is None or ask <= cap:
@@ -620,6 +620,41 @@ class EligibilityService:
                 )
             )
         return facts
+
+    def campaign_facts_many(self, campaigns: Sequence[Campaign]) -> dict[UUID, CampaignFacts]:
+        """Same confirmed facts as campaign_facts, with two queries for the whole feed."""
+        ids = [campaign.id for campaign in campaigns]
+        requirements = self._campaigns.requirements_for(ids)
+        policies = self._campaigns.competitor_policies_for(ids)
+        result = {}
+        for campaign in campaigns:
+            requirement = requirements.get(campaign.id)
+            if requirement is None or requirement.confirmed_at is None:
+                raise EligibilityError(
+                    "The brief hasn't been checked yet. Confirm the requirements before matching."
+                )
+            competitors = [competitor_rule(p.association_type, p.lookback_days, p.action, entry)
+                           for p, entry in policies.get(campaign.id, [])]
+            result[campaign.id] = campaign_facts_from(campaign, requirement, competitors)
+        return result
+
+    def creator_facts_for_campaigns(
+        self, campaigns: Sequence[CampaignFacts], *, creator_id: UUID,
+    ) -> list[CreatorFacts]:
+        """Load shared profile facts once, including the widest competitor evidence window.
+
+        Each campaign still evaluates its own follower floor, competitors and lookback dates.
+        The aggregate only controls which evidence is fetched, not any eligibility rule.
+        """
+        if not campaigns:
+            return []
+        evidence_scope = replace(
+            campaigns[0],
+            competitors=[rule for campaign in campaigns for rule in campaign.competitors],
+            min_followers=max(campaign.min_followers or 0 for campaign in campaigns),
+            today=min(campaign.today for campaign in campaigns),
+        )
+        return self.creator_facts(evidence_scope, creator_id=creator_id)
 
     def run_for_campaign(self, campaign_id: UUID, *, persist: bool = True) -> EligibilityResult:
         """Evaluate every discoverable creator against the campaign; replace its exclusion rows."""

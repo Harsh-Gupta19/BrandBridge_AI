@@ -1,7 +1,14 @@
 # Global Search — database handover for Supabase
 
-Prepared: **14 November 2026**. Scope: migration **`0014_search_representations`**, based on
-**`0013_brand_vertical`**. Supabase has **not** been changed by this work.
+Prepared: **14 November 2026**. Updated: **18 November 2026**. Scope: migration
+**`0014_search_representations`**, based on **`0013_brand_vertical`**.
+
+Supabase was inspected on 18 November: migration 0014, its columns, constraints, indexes,
+and vector types were already present. The user then approved the E5 representation backfill.
+It inserted 1,922 derived representations (326 brands, 216 campaigns, 1,380 creators) using
+Supabase's own source rows. No schema migration or marketplace source-data update was performed.
+The following deployment instructions remain for another database; do not reapply 0014 to
+this already-migrated project.
 
 ## Quick deployment order
 
@@ -25,16 +32,17 @@ Global Search now stores its generated E5 vectors and source text in PostgreSQL.
 search reads them and generates only a temporary query vector in RAM. No `.npy`, `.npz`, or
 source-manifest files are maintained. Downloaded model weights remain on the application host.
 
-| Table | Change | Vector column | Docker records at handover |
-|---|---|---|---:|
-| `creator_representations` | Extend existing table | Existing `overall_embedding vector(384)` | 1,378 |
-| `brand_representations` | New table | `embedding vector(384)` | 326 |
-| `campaign_representations` | New table | `embedding vector(384)` | 216 |
+| Table | Change | Vector column | Docker at handover | Supabase, 18 Nov |
+|---|---|---|---:|---:|
+| `creator_representations` | Extend existing table | Existing `overall_embedding vector(384)` | 1,378 | 1,380 |
+| `brand_representations` | New table | `embedding vector(384)` | 326 | 326 |
+| `campaign_representations` | New table | `embedding vector(384)` | 216 | 216 |
 
 Docker counts are illustrative, **not required Supabase counts**. No source-profile,
 campaign, social-account or rate-card rows were altered to create these representations.
 `creator_content_clusters` and `document_chunks` were not changed or populated by this feature.
-Opportunities scoring and campaign query-role vectors are later work.
+Opportunities now uses read-only rule-based reciprocal scoring over these representations;
+it does not persist match scores. Campaign query-role vectors remain later work.
 
 ## Exact creator-table changes
 
@@ -158,7 +166,9 @@ Current recipe:
 Only discoverable creators/brands and published, discoverable campaigns of discoverable
 brands with confirmed requirements are indexed. Private contact/billing fields are excluded.
 
-`scripts/local_search.py` intentionally rejects non-Docker targets. Do not use it as the
+`scripts/local_search.py` defaults to Docker. Its explicit `--database supabase` mode permits
+only read-only actor/query/opportunity/server commands and rejects all indexing/migration
+commands. Do not use it as the
 Supabase launcher or expect editing the root `.env` to redirect it. For an approved Supabase
 backfill, reuse `SearchIndexService` in a separate deployment job. Example job body below;
 it is **not executed as part of this handover**.
@@ -180,7 +190,7 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path("backend").resolve()))
 import app.models  # register all mappings
 from app.ai.embeddings.search_encoder import E5SearchEncoder
-from app.services.search_index import SearchIndexService
+from app.services.search import SearchIndexService
 
 cfg = dotenv_values(".env.search.supabase")
 url = make_url(cfg["DATABASE_URL"])
@@ -238,8 +248,8 @@ English examples were plausible, while Hindi retrieval still needs evaluation.
 - Alembic migration: [`0014_search_representations.py`](../../backend/alembic/versions/0014_search_representations.py).
 - Models: [`search_representation.py`](../../backend/app/models/search_representation.py),
   [`creator_representation.py`](../../backend/app/models/creator_representation.py).
-- Backfill: [`search_index.py`](../../backend/app/services/search_index.py).
-- Storage SQL: [`search_representation_repo.py`](../../backend/app/repositories/search_representation_repo.py).
+- Backfill: [`search.py`](../../backend/app/services/search.py).
+- Storage SQL: [`search_repo.py`](../../backend/app/repositories/search_repo.py).
 - Broader feature guide: [README](README.md).
 - Docker upgrade → downgrade → upgrade passed; Alembic autogenerate reported zero differences.
 - The manual SQL files were also exercised in a disposable local database with vector in

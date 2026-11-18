@@ -1,6 +1,7 @@
 """Creator-specific manual recommendations: visibility, rules, ranking and no writes."""
 
 import importlib.util
+import os
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -8,6 +9,8 @@ from uuid import uuid4
 
 import numpy as np
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.compiler import compiles
@@ -15,15 +18,18 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
+from app.api.deps import get_current_user
+from app.api.v1.endpoints import search as endpoints
 from app.database.base import Base
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.creator_preference import CreatorPreference
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import CampaignStatus, ContentType, Platform
+from app.models.enums import CampaignStatus, ContentType, Platform, UserRole
 from app.models.rate_card_item import RateCardItem
 from app.models.user import User
+from app.models.user_role import UserRoleRow
 from app.schemas.search import OpportunityRequest
 from app.services.eligibility import CampaignFacts, CreatorFacts, RateFact
 from app.services.opportunity import (
@@ -34,6 +40,7 @@ from app.services.opportunity import (
     reciprocal_fit,
 )
 from app.services.search import SearchIndexService, SearchIndexUnavailable
+from app.services.stretch_policy import budget_fit
 
 
 @compiles(JSONB, "sqlite")
@@ -60,7 +67,8 @@ class Encoder:
 
 @pytest.fixture()
 def db():
-    engine = create_engine("sqlite://", poolclass=StaticPool)
+    engine = create_engine("sqlite://", poolclass=StaticPool,
+                           connect_args={"check_same_thread": False})
 
     @event.listens_for(engine, "connect")
     def now(connection, _):
@@ -133,6 +141,81 @@ def test_creator_id_changes_suggestions_and_failed_rules_exclude(db):
     assert [item.title for item in food.excluded] == ["Protein overseas"]
     assert food.excluded[0].reasons[0].startswith("GEOGRAPHY:")
     assert not db.new and not db.dirty and not db.deleted
+
+
+def test_opportunity_pagination_preserves_total_and_order(db):
+    service = OpportunityService(db, Encoder())
+    whole = service.suggest(request(db, min_creator_score=0))
+    req = request(db, min_creator_score=0, limit=1, offset=1)
+    page = service.suggest(req)
+    assert page.total == whole.total == 2
+    assert page.items == whole.items[1:2]
+
+
+def test_batched_opportunities_match_individual_campaign_facts(db, monkeypatch):
+    service = OpportunityService(db, Encoder())
+    req = request(db, min_creator_score=0)
+    batched = service.suggest(req)
+    original = service.eligibility.campaign_facts
+    monkeypatch.setattr(service.eligibility, "campaign_facts_many",
+                        lambda campaigns: {c.id: original(c.id) for c in campaigns})
+    assert service.suggest(req) == batched
+
+
+def test_opportunity_query_count_does_not_grow_per_campaign(db):
+    def query_count():
+        statements = []
+        def capture(conn, cursor, statement, parameters, context, many):
+            statements.append(statement)
+        event.listen(db.bind, "before_cursor_execute", capture)
+        try:
+            OpportunityService(db, Encoder()).suggest(request(db, min_creator_score=0))
+        finally:
+            event.remove(db.bind, "before_cursor_execute", capture)
+        return len(statements)
+
+    before = query_count()
+    brand_id = db.scalar(select(BrandProfile.id))
+    for index in range(12):
+        campaign = Campaign(brand_profile_id=brand_id, title=f"Protein {index}",
+                            status=CampaignStatus.PUBLISHED, is_discoverable=True)
+        db.add(campaign)
+        db.flush()
+        db.add(CampaignRequirement(campaign_id=campaign.id, confirmed_at=datetime.now(UTC)))
+    db.commit()
+    SearchIndexService(db, Encoder()).rebuild()
+    assert query_count() <= before + 2
+
+
+def test_opportunity_api_auth_own_profile_and_profile_states(db):
+    api = FastAPI()
+    api.include_router(endpoints.router)
+    api.dependency_overrides[endpoints.opportunity_service] = lambda: OpportunityService(db, Encoder())
+    profile = db.get(CreatorProfile, request(db).creator_id)
+    other = request(db, "Tech creator").creator_id
+    with TestClient(api) as client:
+        path = "/creators/me/opportunities"
+        assert client.get(path).status_code == 401
+        api.dependency_overrides[get_current_user] = lambda: User(
+            id=profile.user_id, roles=[UserRoleRow(role=UserRole.BRAND)],
+        )
+        assert client.get(path).status_code == 403
+        api.dependency_overrides[get_current_user] = lambda: User(
+            id=profile.user_id, roles=[UserRoleRow(role=UserRole.CREATOR)],
+        )
+        response = client.get(path, params={"creator_id": str(other), "limit": 1})
+        assert response.status_code == 200
+        assert response.json()["creator_id"] == str(profile.id)
+        assert response.json()["total"] >= 1
+        assert client.get(path + "?limit=101").status_code == 422
+        assert client.get(path + "?offset=-1").status_code == 422
+        profile.is_discoverable = False
+        db.commit()
+        assert client.get(path).status_code == 409
+        api.dependency_overrides[get_current_user] = lambda: User(
+            id=uuid4(), roles=[UserRoleRow(role=UserRole.CREATOR)],
+        )
+        assert client.get(path).status_code == 404
 
 
 @pytest.mark.parametrize(("brand", "creator", "expected"), [
@@ -215,7 +298,9 @@ def test_rate_feasibility_uses_matching_deliverable_not_total_budget():
     ])
     campaign = CampaignFacts(campaign_id=uuid4(), brand_id=uuid4(),
                              content_types=["INSTAGRAM_REEL"], max_rate_inr=Decimal("10000"))
-    assert _budget_feasibility(creator, campaign, "INR") == pytest.approx(0.8)
+    assert _budget_feasibility(creator, campaign, "INR") == pytest.approx(
+        budget_fit(Decimal("11000"), Decimal("10000")),
+    )
     assert _budget_feasibility(creator, campaign, "USD") is None
     creator.rates[0] = RateFact("INSTAGRAM", "REEL", Decimal("100"), "USD")
     assert _budget_feasibility(creator, campaign, "INR") is None
@@ -281,8 +366,20 @@ def test_budget_review_lowers_fit_and_keeps_negotiation_warning(db):
     assert hit.campaign_id == campaign.id
     assert hit.eligibility == "REVIEW_REQUIRED"
     assert any(flag.startswith("BUDGET:") for flag in hit.review_flags)
-    assert hit.brand_components.components["budget_feasibility"] == pytest.approx(0.8)
-    assert hit.creator_components.components["budget_feasibility"] == pytest.approx(0.8)
+    expected_fit = budget_fit(Decimal("11000"), Decimal("10000"))
+    assert hit.brand_components.components["budget_feasibility"] == pytest.approx(expected_fit)
+    assert hit.creator_components.components["budget_feasibility"] == pytest.approx(expected_fit)
+
+
+def test_budget_scoring_uses_higher_creator_minimum_and_same_fit_as_eligibility():
+    creator = CreatorFacts(creator_id=uuid4(), min_rate_inr=Decimal("12000"), rates=[
+        RateFact("INSTAGRAM", "REEL", Decimal("9000")),
+    ])
+    campaign = CampaignFacts(campaign_id=uuid4(), brand_id=uuid4(),
+                             content_types=["INSTAGRAM_REEL"], max_rate_inr=Decimal("10000"))
+    expected = budget_fit(Decimal("12000"), Decimal("10000"))
+    assert 0.5 < expected < 1
+    assert _budget_feasibility(creator, campaign, "INR") == pytest.approx(expected)
 
 
 def test_review_remains_visible_and_filtering_limit_are_explicit(db):
@@ -362,3 +459,41 @@ def test_consolidated_cli_dispatches_opportunities_after_local_database_guard(mo
     assert args.limit == 3 and args.as_of == date(2026, 6, 1)
     assert args.min_similarity == 0.75 and args.show_excluded and args.json
     assert args.min_creator_score == 0.6
+
+
+def test_supabase_cli_uses_explicit_target_and_enforces_read_only_before_dispatch(monkeypatch):
+    path = Path(__file__).resolve().parents[3] / "scripts/local_search.py"
+    spec = importlib.util.spec_from_file_location("supabase_cli_test", path)
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    events = []
+    monkeypatch.setattr(cli, "supabase_environment", lambda: events.append("supabase"))
+    monkeypatch.setattr(cli, "read_only_database", lambda: events.append("read-only"))
+    monkeypatch.setattr(cli, "run_opportunities", lambda args, parser: events.append(args.database))
+    cli.main(["--database", "supabase", "opportunities", "--creator-id", str(uuid4())])
+    assert events == ["supabase", "read-only", "supabase"]
+    for command in [
+        ["configure", "--freeze-env", "unused"], ["index", "--freeze-env", "unused"],
+        ["migrate", "--freeze-env", "unused"], ["download-model"],
+    ]:
+        with pytest.raises(SystemExit) as error:
+            cli.main(["--database", "supabase", *command])
+        assert error.value.code == 2
+    assert events == ["supabase", "read-only", "supabase"]
+
+
+def test_supabase_cli_environment_never_accepts_a_docker_target(tmp_path, monkeypatch):
+    path = Path(__file__).resolve().parents[3] / "scripts/local_search.py"
+    spec = importlib.util.spec_from_file_location("supabase_environment_test", path)
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    monkeypatch.setenv("DATABASE_URL", "unchanged")
+    env = tmp_path / ".env"
+    env.write_text("DATABASE_URL=postgresql://test:test@127.0.0.1:5433/brandbridge\n")
+    with pytest.raises(SystemExit, match="Supabase host"):
+        cli.supabase_environment()
+    assert os.environ["DATABASE_URL"] == "unchanged"
+    env.write_text("DATABASE_URL=postgresql://test:test@db.example.supabase.co:5432/postgres\n")
+    cli.supabase_environment()
+    assert os.environ["DATABASE_URL"].startswith("postgresql://test:test@db.example.supabase.co")

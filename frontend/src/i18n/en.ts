@@ -5,6 +5,23 @@
 //   <tag>text</tag>   -> wrapped by a renderer in <Trans>      <Trans k="auth.login.noAccount" values={{ link: (text) => <Link>{text}</Link> }} />
 //   <tag/>            -> replaced by values.tag (text or node)
 export const en = {
+  opportunities: {
+    title: "Opportunities",
+    description: "Campaign suggestions based on your content, rates, availability and preferences.",
+    loading: "Checking campaigns against your profile. This may take a little time…",
+    count: "$count campaigns match your profile",
+    refresh: "Refresh suggestions",
+    empty: "No campaign suggestions right now. Review your profile, rates and preferences, or check again later.",
+    profile: "Review my creator profile",
+    eligible: "Eligible",
+    review: "Needs review",
+    overall: "Overall fit",
+    creatorFit: "Fit for you",
+    brandFit: "Fit for the brand",
+    fitHelp: "Higher scores mean closer alignment for both sides. Review the campaign before deciding.",
+    excluded: "Why some campaigns are not shown",
+    lowFit: "This campaign has a low fit with your stated preferences.",
+  },
   search: {
     title: "Search",
     description: "Find public brands, campaigns and creators by name or what they do.",

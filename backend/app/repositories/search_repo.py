@@ -44,14 +44,26 @@ class SearchRepository:
             )
         return self.db.scalar(select(model.user_id).where(model.id == entity_id))
 
-    def documents(self) -> list[SearchDocument]:
+    def documents(
+        self, *, kinds: set[SearchKind] | None = None,
+        entity_ids: set[tuple[SearchKind, UUID]] | None = None,
+    ) -> list[SearchDocument]:
+        def scope(kind, column):
+            if kinds is not None and kind not in kinds:
+                return False
+            if entity_ids is None:
+                return True
+            return column.in_([entity_id for item_kind, entity_id in entity_ids
+                               if item_kind == kind])
+
         docs = []
         # Brand private contact/billing fields are never selected or embedded.
         brands = self.db.execute(
             select(
                 BrandProfile.id, BrandProfile.brand_name, BrandProfile.description,
                 BrandProfile.industry, BrandProfile.vertical,
-            ).where(BrandProfile.is_discoverable.is_(True))
+            ).where(BrandProfile.is_discoverable.is_(True),
+                    scope(SearchKind.BRAND, BrandProfile.id))
         ).all()
         brand_ids = [row.id for row in brands]
         products = self.db.execute(
@@ -83,6 +95,7 @@ class SearchRepository:
                 Campaign.is_discoverable.is_(True),
                 BrandProfile.is_discoverable.is_(True),
                 CampaignRequirement.confirmed_at.is_not(None),
+                scope(SearchKind.CAMPAIGN, Campaign.id),
             ).order_by(Campaign.id)
         ).all()
         for campaign, requirements, brand_name, product in campaigns:
@@ -99,7 +112,8 @@ class SearchRepository:
             ))
 
         profiles = self.db.execute(
-            select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(True))
+            select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(True),
+                                         scope(SearchKind.CREATOR, CreatorProfile.id))
             .order_by(CreatorProfile.id)
         ).scalars().all()
         ids = [profile.id for profile in profiles]
@@ -118,7 +132,8 @@ class SearchRepository:
         ).subquery()
         captions: dict[UUID, list[str]] = {}
         for creator_id, caption in self.db.execute(
-            select(ranked.c.creator_id, ranked.c.caption)
+            # Preserve the exact 400-character input while avoiding full-caption network payloads.
+            select(ranked.c.creator_id, func.substr(ranked.c.caption, 1, 400))
             .where(ranked.c.position <= 10)
             .order_by(ranked.c.creator_id, ranked.c.position)
         ):

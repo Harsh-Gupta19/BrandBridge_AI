@@ -1,6 +1,8 @@
 """Read-only creator opportunities: eligibility, two-sided fit and harmonic ranking."""
 
 import math
+from datetime import UTC, datetime
+from uuid import UUID
 
 import numpy as np
 from sqlalchemy.orm import Session
@@ -27,9 +29,14 @@ from app.services.eligibility import (
     matching_rates,
 )
 from app.services.search import SearchIndexService, SearchIndexUnavailable
+from app.services.stretch_policy import effective_ask
 
 
 class OpportunityError(Exception):
+    pass
+
+
+class OpportunityCreatorNotFound(OpportunityError):
     pass
 
 
@@ -108,9 +115,10 @@ def _budget_feasibility(creator: CreatorFacts, campaign: CampaignFacts, currency
     if cap is None or not rates or currency != "INR" or any(r.currency != "INR" for r in rates):
         return None
     quote = min(rate.rate_amount for rate in rates)
+    ask = effective_ask(quote, creator.min_rate_inr)
     if cap <= 0:
-        return float(quote == 0 and cap == 0)
-    return budget_fit(quote / cap)
+        return float(ask == 0 and cap == 0)
+    return budget_fit(ask, cap)
 
 
 class OpportunityService:
@@ -121,6 +129,17 @@ class OpportunityService:
         self.index = SearchIndexService(db, encoder)
         self.eligibility = EligibilityService(db)
 
+    def suggest_for_user(
+        self, user_id: UUID, *, limit: int = 10, offset: int = 0, min_creator_score: float = 0.5,
+    ) -> OpportunityResponse:
+        profile = self.creators.get_by_user(user_id)
+        if profile is None:
+            raise OpportunityCreatorNotFound("Create your creator profile to see opportunities.")
+        return self.suggest(OpportunityRequest(
+            creator_id=profile.id, as_of=datetime.now(UTC).date(), limit=limit, offset=offset,
+            min_creator_score=min_creator_score,
+        ))
+
     def suggest(self, request: OpportunityRequest) -> OpportunityResponse:
         profile = self.creators.get(request.creator_id)
         if profile is None:
@@ -129,13 +148,18 @@ class OpportunityService:
             raise OpportunityError("Publish the creator profile before testing opportunities.")
         preferences = self.creators.get_preferences(profile.id)
         candidates = self.campaigns.list_opportunity_candidates(request.as_of)
+        campaign_facts = self.eligibility.campaign_facts_many(candidates)
+        for facts in campaign_facts.values():
+            facts.today = request.as_of
+        creators = self.eligibility.creator_facts_for_campaigns(
+            list(campaign_facts.values()), creator_id=profile.id,
+        )
+        requirements_by_id = self.campaigns.requirements_for([c.id for c in candidates])
         eligible = []
         excluded = []
         for campaign in candidates:
-            facts = self.eligibility.campaign_facts(campaign.id)
-            facts.today = request.as_of
-            # Load just this creator, including campaign-specific competitor evidence.
-            creator = self.eligibility.creator_facts(facts, creator_id=profile.id)[0]
+            facts = campaign_facts[campaign.id]
+            creator = creators[0]
             flags = evaluate(creator, facts)
             failures = [flag for flag in flags if flag.status == EligibilityStatus.FAIL]
             if failures:
@@ -144,7 +168,7 @@ class OpportunityService:
                     reasons=[f"{flag.rule.value}: {flag.detail}" for flag in failures],
                 ))
             else:
-                requirements = self.campaigns.get_requirements(campaign.id)
+                requirements = requirements_by_id[campaign.id]
                 eligible.append((campaign, flags, facts, creator, requirements))
 
         items = []
@@ -157,7 +181,7 @@ class OpportunityService:
             wanted = {(SearchKind.CREATOR, profile.id)} | {
                 (SearchKind.CAMPAIGN, campaign.id) for campaign, *_ in eligible
             }
-            docs = [doc for doc in self.sources.documents() if (doc.kind, doc.id) in wanted]
+            docs = self.sources.documents(entity_ids=wanted)
             if {(doc.kind, doc.id) for doc in docs} != wanted:
                 raise SearchIndexUnavailable("Opportunity source documents are missing.")
             matrix, _ = self.index.read(docs)
@@ -200,6 +224,7 @@ class OpportunityService:
                     brand_side_score=brand_score.score, creator_side_score=creator_score.score,
                     reciprocal_score=reciprocal,
                     brand_components=brand_score, creator_components=creator_score,
+                    brief_excerpt=(campaign.brief or campaign.raw_brief or "")[:360],
                     reasons=[
                         "No eligibility rule excluded this campaign for this creator.",
                         f"Brand-side fit {brand_score.score:.4f}; "
@@ -224,5 +249,6 @@ class OpportunityService:
             eligible_count=len(eligible), below_similarity_count=below,
             below_creator_score_count=len(gated), min_creator_score=request.min_creator_score,
             creator_gate_excluded=gated,
-            items=items[:request.limit], excluded=excluded,
+            items=items[request.offset:request.offset + request.limit], total=len(items),
+            excluded=excluded,
         )

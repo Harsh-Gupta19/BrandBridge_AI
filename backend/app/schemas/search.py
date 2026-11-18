@@ -60,6 +60,7 @@ class OpportunityRequest(BaseModel):
     creator_id: UUID
     as_of: date
     limit: int = Field(default=10, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=1000)
     min_similarity: float = Field(default=0.0, ge=-1, le=1)
     min_creator_score: float = Field(default=0.5, ge=0, le=1)
 
@@ -87,6 +88,7 @@ class OpportunityHit(OpportunityDecision):
     reciprocal_score: float = Field(ge=0, le=1)
     brand_components: OpportunitySideScore
     creator_components: OpportunitySideScore
+    brief_excerpt: str = ""
 
 
 class OpportunityResponse(BaseModel):
@@ -101,6 +103,7 @@ class OpportunityResponse(BaseModel):
     below_creator_score_count: int
     min_creator_score: float
     creator_gate_excluded: list[OpportunityDecision]
+    total: int
     items: list[OpportunityHit]
     excluded: list[OpportunityDecision]
     ranking_version: str = "opportunity-reciprocal-rules-v1"

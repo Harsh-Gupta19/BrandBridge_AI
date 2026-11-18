@@ -19,14 +19,16 @@ import app.models  # noqa: F401
 from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
 from app.api.deps import get_current_user
 from app.api.v1.endpoints import search as endpoints
+from app.core.config import Settings
 from app.database.base import Base
 from app.database.session import get_db
 from app.models.brand_product import BrandProduct
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
+from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import BrandProductStatus, CampaignStatus, UserRole
+from app.models.enums import BrandProductStatus, CampaignStatus, DataProvenance, UserRole
 from app.models.search_representation import BrandRepresentation
 from app.models.user import User
 from app.models.user_role import UserRoleRow
@@ -185,6 +187,20 @@ def test_corpus_contains_only_public_entities_and_no_private_fields(db):
     assert "Millet snack" in payload
 
 
+def test_caption_projection_preserves_the_same_400_unicode_characters(db):
+    creator = db.scalar(select(CreatorProfile).where(CreatorProfile.display_name == "Recipe Creator"))
+    caption = "कखग" * 140 + "NotPartOfEmbedding"
+    db.add(CreatorContentItem(
+        creator_id=creator.id, caption=caption, published_at=datetime.now(UTC),
+        data_provenance=DataProvenance.CREATOR_PROVIDED,
+    ))
+    db.commit()
+    doc = next(doc for doc in SearchRepository(db).documents()
+               if doc.kind == SearchKind.CREATOR and doc.id == creator.id)
+    assert doc.text.splitlines()[-1] == caption[:400]
+    assert "NotPartOfEmbedding" not in doc.text
+
+
 def test_brand_embedding_uses_active_products_and_excludes_brand_name(db):
     brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
     db.add(BrandProduct(
@@ -279,6 +295,21 @@ def test_api_uses_authenticated_creator_role_for_search_scope(db):
         assert client.get("/search?q=protein&kind=creator").json()["items"] == []
 
 
+def test_dual_role_search_uses_validated_active_role(db):
+    api = FastAPI()
+    api.include_router(endpoints.router)
+    api.dependency_overrides[endpoints.search_service] = lambda: SearchService(db, FakeEncoder())
+    api.dependency_overrides[get_current_user] = lambda: User(
+        id=uuid4(), roles=[UserRoleRow(role=UserRole.CREATOR), UserRoleRow(role=UserRole.BRAND)],
+    )
+    with TestClient(api) as client:
+        path = "/search?q=protein&kind=creator"
+        assert client.get(path, headers={"X-Active-Role": "CREATOR"}).json()["items"] == []
+        assert len(client.get(path, headers={"X-Active-Role": "BRAND"}).json()["items"]) == 1
+        assert client.get(path, headers={"X-Active-Role": "ADMIN"}).status_code == 403
+        assert client.get(path, headers={"X-Active-Role": "invalid"}).status_code == 422
+
+
 def test_creator_identity_does_not_change_global_relevance_or_write(db):
     service = SearchService(db, FakeEncoder())
     service.search(SearchRequest(q="protein"))
@@ -325,6 +356,19 @@ def test_search_reads_vectors_from_database_without_encoding_documents(db):
     assert db.scalar(select(func.count()).select_from(BrandRepresentation)) == 2
 
 
+def test_real_search_service_setup_reads_restored_configuration(db, monkeypatch, tmp_path):
+    monkeypatch.setenv("SEARCH_MODEL_PATH", str(tmp_path))
+    monkeypatch.setenv("SEARCH_SEMANTIC_FLOOR", "0.6")
+    configured = Settings(_env_file=None)
+    assert configured.search_model_path == tmp_path
+    assert configured.search_semantic_floor == 0.6
+    monkeypatch.setattr(endpoints, "settings", configured)
+    monkeypatch.setattr(endpoints, "get_search_encoder", lambda: FakeEncoder())
+    service = endpoints.search_service(db)
+    assert service.semantic_floor == 0.6
+    assert service.search(SearchRequest(q="protein")).items
+
+
 def test_failed_swap_restores_previous_current_representation(db, monkeypatch):
     brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
     brand.description = "Changed protein description"
@@ -349,9 +393,32 @@ def test_empty_corpus(db):
     repository = SearchRepository(db)
     service = SearchService(db, FakeEncoder())
     service.repository = repository
-    repository.documents = lambda: []
+    repository.documents = lambda **kwargs: []
     response = service.search(SearchRequest(q="protein"))
     assert response.total == 0 and response.items == []
+
+
+def test_scoped_sources_preserve_exact_text_and_visibility(db):
+    repository = SearchRepository(db)
+    all_docs = repository.documents()
+    kinds = {SearchKind.BRAND, SearchKind.CAMPAIGN}
+    assert repository.documents(kinds=kinds) == [d for d in all_docs if d.kind in kinds]
+    wanted = {(d.kind, d.id) for d in all_docs[::2]}
+    assert repository.documents(entity_ids=wanted) == [
+        d for d in all_docs if (d.kind, d.id) in wanted
+    ]
+    hidden = db.scalar(select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(False)))
+    assert repository.documents(entity_ids={(SearchKind.CREATOR, hidden.id)}) == []
+    assert repository.documents(entity_ids=set()) == []
+
+
+def test_creator_search_matches_full_corpus_ranking_without_creator_source_reads(db, monkeypatch):
+    service = SearchService(db, FakeEncoder())
+    request = SearchRequest(q="protein")
+    scoped = service.search(request, actor_kind=SearchKind.CREATOR)
+    original = service.repository.documents
+    monkeypatch.setattr(service.repository, "documents", lambda **kwargs: original())
+    assert service.search(request, actor_kind=SearchKind.CREATOR) == scoped
 
 
 def test_api_auth_validation_and_response(db):

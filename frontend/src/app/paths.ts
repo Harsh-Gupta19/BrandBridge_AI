@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import type { TranslationKey } from "@/i18n";
+import type { UserRole } from "@/services/Auth/types";
 
 // Single source of truth for every URL in the app.
 // Pages link with these instead of hardcoded strings, so a URL change is a one-line edit.
@@ -23,6 +24,7 @@ export const paths = {
     root: "/dashboard",
     home: "/dashboard/home",
     search: "/dashboard/search",
+    opportunities: "/dashboard/opportunities",
     profile: "/dashboard/profile",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
@@ -75,11 +77,22 @@ export const paths = {
   },
 } as const;
 
-export type NavItem = { to: string; labelKey: TranslationKey; icon: LucideIcon };
+export type NavItem = {
+  to: string;
+  labelKey: TranslationKey;
+  icon: LucideIcon;
+  roles?: UserRole[];
+};
 
 export const dashboardNavItems: NavItem[] = [
   { to: paths.dashboard.home, labelKey: "nav.home", icon: House },
   { to: paths.dashboard.search, labelKey: "search.title", icon: Search },
+  {
+    to: paths.dashboard.opportunities,
+    labelKey: "opportunities.title",
+    icon: Sparkles,
+    roles: ["CREATOR"],
+  },
   { to: paths.dashboard.creatorPortal, labelKey: "nav.creatorPortal", icon: UserRoundPen },
   { to: paths.dashboard.brandPortal, labelKey: "nav.brandPortal", icon: Building2 },
   { to: paths.dashboard.campaigns, labelKey: "nav.campaigns", icon: Megaphone },

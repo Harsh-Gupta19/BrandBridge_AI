@@ -3,7 +3,8 @@
 For the local creator-ID recommendation test command, see
 [manual opportunities testing](../search/README.md#manually-test-creator-opportunities). It adds
 rule-based brand/creator fit scores, harmonic ranking and a creator-side gate after these rules.
-The Opportunities API/page and learned scoring model remain pending.
+The creator Opportunities API/page uses the signed-in creator's profile. The learned scoring
+model and brand-side publishing/shortlist integration remain pending.
 
 Implementation guide for the first step of discovery: the deterministic **eligibility rules**
 that decide which creators a campaign may consider, which need a person's review, and which
@@ -11,7 +12,7 @@ are excluded.
 
 | | |
 |---|---|
-| **Status** | Backend service and script done, tested on a full local copy of Supabase. No API or screen yet. |
+| **Status** | Backend rules and script tested; creator Opportunities API/page integrates these rules. Brand Publish/shortlist wiring remains pending. |
 | **Branch** | `feature/eligibility-rules` |
 | **Architecture** | Build Manual, discovery stage 1 (hard filters) |
 | **Data model** | `eligibility_exclusions` (already in the schema, no migration) |
@@ -300,7 +301,7 @@ by a later rule (mostly followers) before their flag could be stored.
 
 | # | Gap | Plan |
 |---|---|---|
-| 1 | No API or screen shows the results; D09 shows a placeholder and D06 "Matched" stays "—" (it counts `match_scores`). | Next PR: run eligibility in the background on Publish, scoring into `match_scores` (with `budget_fit` in `components`), shortlist screen with a "needs review" badge. |
+| 1 | Creator Opportunities now shows live rule/scoring results, but D09 still shows a placeholder and D06 "Matched" stays "—" (it counts persisted `match_scores`). | Next PR: run eligibility in the background on Publish, persist scoring into `match_scores`, and wire the brand shortlist screen. |
 | 2 | The script writes to the database in the root `.env` (Supabase) unless `DATABASE_URL` is overridden. | Print the target database and ask for `--yes` on non-local databases. |
 | 3 | `places.CITY_STATE` knows 56 cities; a city outside it is a REVIEW, and a brief naming only unknown places skips R1. | Grow the list, or add a state field to creator setup. |
 | 4 | `BUDGET_TOLERANCE` is the same for every campaign; some brands' caps are strict. | Per-campaign strict / flexible switch on `campaign_discovery_policy` (needs a migration). |

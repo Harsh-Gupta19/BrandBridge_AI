@@ -95,6 +95,30 @@ class CampaignRepository:
     def get_requirements(self, campaign_id: UUID) -> CampaignRequirement | None:
         return self._db.get(CampaignRequirement, campaign_id)
 
+    def requirements_for(self, campaign_ids: list[UUID]) -> dict[UUID, CampaignRequirement]:
+        if not campaign_ids:
+            return {}
+        return {row.campaign_id: row for row in self._db.scalars(
+            select(CampaignRequirement).where(CampaignRequirement.campaign_id.in_(campaign_ids))
+        )}
+
+    def competitor_policies_for(
+        self, campaign_ids: list[UUID],
+    ) -> dict[UUID, list[tuple[CampaignCompetitorPolicy, CompetitorRegistry]]]:
+        if not campaign_ids:
+            return {}
+        result: dict[UUID, list[tuple[CampaignCompetitorPolicy, CompetitorRegistry]]] = {}
+        rows = self._db.execute(
+            select(CampaignCompetitorPolicy, CompetitorRegistry)
+            .join(CompetitorRegistry,
+                  CompetitorRegistry.id == CampaignCompetitorPolicy.competitor_id)
+            .where(CampaignCompetitorPolicy.campaign_id.in_(campaign_ids))
+            .order_by(CompetitorRegistry.brand)
+        )
+        for policy, entry in rows:
+            result.setdefault(policy.campaign_id, []).append((policy, entry))
+        return result
+
     def get_discovery_policy(self, campaign_id: UUID) -> CampaignDiscoveryPolicy | None:
         return self._db.get(CampaignDiscoveryPolicy, campaign_id)
 

@@ -1,6 +1,6 @@
-"""Local-only global-search setup, indexing, actor-ID test harness and API launcher.
+"""Docker search setup/indexing plus read-only Docker or Supabase test commands.
 
-Credentials stay in ignored .env.search. Never uses the root .env database URL.
+Docker is the default (.env.search); --database supabase selects root .env read-only.
 Run with backend/.venv/bin/python scripts/local_search.py --help.
 """
 
@@ -76,6 +76,31 @@ def local_environment() -> None:
             os.environ[key] = value
 
 
+def supabase_environment() -> None:
+    """Select the explicitly requested root .env target, without copying credentials."""
+    from dotenv import dotenv_values
+    from sqlalchemy.engine import make_url
+
+    values = dotenv_values(ROOT / ".env")
+    raw = values.get("DATABASE_URL")
+    if not raw:
+        raise SystemExit("Configure DATABASE_URL in the root .env first.")
+    host = make_url(raw).host or ""
+    if not host.endswith((".supabase.co", ".supabase.com")):
+        raise SystemExit("Supabase mode requires a Supabase host in the root .env.")
+    os.environ["DATABASE_URL"] = raw
+    for key in ("SEARCH_MODEL_PATH", "SEARCH_SEMANTIC_FLOOR"):
+        if values.get(key) is not None:
+            os.environ[key] = values[key]
+
+
+def read_only_database() -> None:
+    """Apply PostgreSQL read-only transactions before constructing any application session."""
+    from app.database.session import SessionLocal, engine
+
+    SessionLocal.configure(bind=engine.execution_options(postgresql_readonly=True))
+
+
 def run_opportunities(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     """Read existing vectors and print creator-specific campaign suggestions."""
     from pydantic import ValidationError
@@ -105,7 +130,8 @@ def run_opportunities(args: argparse.Namespace, parser: argparse.ArgumentParser)
     print(f"Creator: {result.creator_name} ({result.creator_id})")
     print(f"Categories: {', '.join(result.categories) or 'Not set'}")
     print(f"Topics: {', '.join(result.topics) or 'Not set'}")
-    print(f"As of: {result.as_of} | Local Docker | Read-only")
+    target = "Supabase" if args.database == "supabase" else "Local Docker"
+    print(f"As of: {result.as_of} | {target} | Read-only")
     print(
         f"Campaigns checked: {result.candidates_evaluated} | Eligible: {result.eligible_count}"
         f" | Excluded: {len(result.excluded)} | Below similarity: {result.below_similarity_count}"
@@ -134,6 +160,8 @@ def run_opportunities(args: argparse.Namespace, parser: argparse.ArgumentParser)
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", choices=["docker", "supabase"], default="docker",
+                        help="Supabase uses root .env and permits read-only commands only")
     commands = parser.add_subparsers(dest="command", required=True)
     setup = commands.add_parser("configure")
     setup.add_argument("--freeze-env", required=True, type=Path)
@@ -169,10 +197,16 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.database == "supabase":
+        if args.command not in {"actors", "query", "opportunities", "serve"}:
+            parser.error("Supabase mode is read-only: use actors, query, opportunities or serve.")
+        supabase_environment()
+        read_only_database()
     if args.command == "configure":
         configure(args.freeze_env)
         return
-    local_environment()
+    if args.database == "docker":
+        local_environment()
     if args.command == "opportunities":
         run_opportunities(args, parser)
         return

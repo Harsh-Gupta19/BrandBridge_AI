@@ -24,7 +24,8 @@ import styles from "./SearchPage.module.scss";
 const allKinds = ["brand", "campaign", "creator"] as const;
 
 export function SearchPage() {
-  const isCreator = useAuthStore((state) => state.user?.roles.includes("CREATOR") ?? false);
+  const role = useAuthStore((state) => state.activeRole ?? state.user?.roles[0] ?? null);
+  const isCreator = role === "CREATOR";
   const kinds = allKinds.filter((value) => !isCreator || value !== "creator");
   const [params, setParams] = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
@@ -50,7 +51,7 @@ export function SearchPage() {
     reset({ q });
     clearResults();
     if (q.length >= 2) void execute(q, kind, offset);
-  }, [q, kind, offset, execute, reset, clearResults]);
+  }, [q, kind, offset, role, execute, reset, clearResults]);
 
   const change = (nextKind?: SearchKind, nextOffset = 0) => {
     setParams({
