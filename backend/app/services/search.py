@@ -1,0 +1,171 @@
+"""Search ranking and shared representation indexing. Only explicit rebuilds write."""
+
+import hashlib
+import json
+import re
+import unicodedata
+from collections import Counter
+
+import numpy as np
+from sqlalchemy.orm import Session
+
+from app.ai.embeddings.search_encoder import SearchEncoder
+from app.repositories.search_repo import SearchRepository, SearchRepresentationRepository
+from app.schemas.search import SearchDocument, SearchHit, SearchKind, SearchRequest, SearchResponse
+
+
+def _normalise(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+
+def lexical_score(query: str, title: str, text: str) -> float:
+    tokens = set(re.findall(r"\w+", _normalise(query)))
+    if not tokens:
+        return 0.0
+    # Display names remain keyword-searchable without being part of embedding input.
+    words = set(re.findall(r"\w+", _normalise(f"{title}\n{text}")))
+    overlap = len(tokens & words) / len(tokens)
+    title_match = float(_normalise(query) in _normalise(title))
+    return overlap + 2 * title_match
+
+
+# ---- Shared representation indexing -----------------------------------------
+
+class SearchIndexUnavailable(Exception):
+    pass
+
+
+def source_hash(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def representation_version(doc: SearchDocument, encoder: SearchEncoder) -> str:
+    payload = [source_hash(doc.text), encoder.name, encoder.revision, encoder.recipe, "passage"]
+    return hashlib.sha256(json.dumps(payload).encode()).hexdigest()[:32]
+
+
+def corpus_version(docs: list[SearchDocument], encoder: SearchEncoder) -> str:
+    return hashlib.sha256(json.dumps([
+        [doc.kind.value, str(doc.id), doc.title, str(doc.brand_id),
+         representation_version(doc, encoder)] for doc in docs
+    ]).encode()).hexdigest()
+
+
+class SearchIndexService:
+    def __init__(self, db: Session, encoder: SearchEncoder):
+        self.db = db
+        self.encoder = encoder
+        self.sources = SearchRepository(db)
+        self.representations = SearchRepresentationRepository(db)
+
+    def rebuild(self) -> dict[str, int]:
+        docs = self.sources.documents()
+        current = self.representations.current(docs)
+        # Source contracts and vectors are plain data, independent of ORM expiration.
+        self.db.rollback()
+        written = unchanged = 0
+        for doc in docs:
+            version = representation_version(doc, self.encoder)
+            existing = current.get((doc.kind, doc.id))
+            if existing and existing.version == version:
+                unchanged += 1
+                continue
+            # Encoder runs outside the write transaction; each entity swap is atomic.
+            vector = self.encoder.documents([doc])[0]
+            if vector.shape != (384,) or not np.isfinite(vector).all():
+                raise ValueError("Expected a finite 384-dimensional embedding.")
+            norm = float(np.linalg.norm(vector))
+            if not np.isclose(norm, 1.0, atol=1e-4):
+                raise ValueError("Expected a unit-normalized embedding.")
+            try:
+                changed = self.representations.save(
+                    doc, vector=vector, version=version, source_hash=source_hash(doc.text),
+                    encoder_name=self.encoder.name, encoder_revision=self.encoder.revision,
+                    recipe=self.encoder.recipe,
+                )
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
+            written += int(changed)
+            unchanged += int(not changed)
+        return {"total": len(docs), "written": written, "unchanged": unchanged}
+
+    def read(self, docs: list[SearchDocument]) -> tuple[np.ndarray, str]:
+        current = self.representations.current(docs)
+        vectors = []
+        for doc in docs:
+            row = current.get((doc.kind, doc.id))
+            if row is None or row.version != representation_version(doc, self.encoder):
+                raise SearchIndexUnavailable("Search representations need an index refresh.")
+            vectors.append(row.vector)
+        return (
+            np.stack(vectors) if vectors else np.empty((0, 384), dtype=np.float32),
+            corpus_version(docs, self.encoder),
+        )
+
+
+# ---- Query relevance ranking ------------------------------------------------
+
+class SearchService:
+    def __init__(self, db: Session, encoder: SearchEncoder, *, semantic_floor: float = 0.75):
+        self.repository = SearchRepository(db)
+        self.encoder = encoder
+        self.index = SearchIndexService(db, encoder)
+        self.semantic_floor = semantic_floor
+
+    def search(
+        self, request: SearchRequest, *, actor_kind: SearchKind | None = None
+    ) -> SearchResponse:
+        query = " ".join(request.q.split())
+        docs = self.repository.documents()
+        if actor_kind == SearchKind.CREATOR:
+            # Apply audience scope before vector loading, ranking, counts and pagination.
+            # A kind=creator filter must never override this restriction.
+            docs = [doc for doc in docs if doc.kind != SearchKind.CREATOR]
+        matrix, version = self.index.read(docs)
+        vector = self.encoder.query(query)
+        similarity = matrix @ vector if docs else np.array([])
+        lexical = [lexical_score(query, doc.title, doc.text) for doc in docs]
+        # Both lists are ranked independently per entity type: creator volume cannot
+        # crowd all brands/campaigns out of the candidate set. RRF scores are not probabilities.
+        scores: dict[int, float] = {}
+        for kind in SearchKind:
+            indices = [i for i, doc in enumerate(docs) if doc.kind == kind]
+            semantic_order = sorted(
+                (i for i in indices if similarity[i] >= self.semantic_floor),
+                key=lambda i: (-float(similarity[i]), str(docs[i].id)),
+            )
+            lexical_order = sorted(
+                (i for i in indices if lexical[i] > 0),
+                key=lambda i: (-lexical[i], str(docs[i].id)),
+            )
+            for ordering in (semantic_order, lexical_order):
+                for rank, index in enumerate(ordering, 1):
+                    scores[index] = scores.get(index, 0.0) + 1 / (60 + rank)
+        ordered = sorted(scores, key=lambda i: (-scores[i], -float(similarity[i]),
+                                                docs[i].kind.value, str(docs[i].id)))
+        counts = Counter(docs[i].kind for i in ordered)
+        if request.kind:
+            ordered = [i for i in ordered if docs[i].kind == request.kind]
+        items = []
+        for i in ordered[request.offset:request.offset + request.limit]:
+            doc = docs[i]
+            items.append(SearchHit(
+                kind=doc.kind, id=doc.id, title=doc.title,
+                snippet=doc.text[:360], brand_id=doc.brand_id,
+                semantic_similarity=round(float(similarity[i]), 6),
+                lexical_score=round(lexical[i], 6), rank_score=round(scores[i], 8),
+                reason="Keyword and semantic relevance" if lexical[i] > 0
+                and similarity[i] >= self.semantic_floor else (
+                    "Keyword relevance" if lexical[i] > 0 else "Semantic relevance"
+                ),
+            ))
+        return SearchResponse(
+            query=query, items=items, total=len(ordered),
+            counts={kind: counts[kind] for kind in SearchKind},
+            encoder=self.encoder.name, encoder_revision=self.encoder.revision,
+            corpus_version=version,
+            scope="Public brands and published campaigns" if actor_kind == SearchKind.CREATOR
+            else "Public brands, published campaigns and discoverable creators",
+        )

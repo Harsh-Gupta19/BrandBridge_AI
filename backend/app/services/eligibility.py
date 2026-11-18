@@ -111,6 +111,7 @@ class RateFact:
     platform: str
     content_type: str
     rate_amount: Decimal
+    currency: str = "INR"
 
 
 @dataclass(frozen=True)
@@ -300,7 +301,8 @@ def _wanted_formats(campaign: CampaignFacts) -> tuple[set[tuple[str, str]], set[
     return pairs, plain
 
 
-def _matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
+def matching_rates(creator: CreatorFacts, campaign: CampaignFacts) -> list[RateFact]:
+    """Rates for the requested platforms/deliverables, shared by eligibility and scoring."""
     platforms = {p.upper() for p in campaign.platforms}
     pairs, plain = _wanted_formats(campaign)
     matching = []
@@ -328,7 +330,7 @@ def rule_platform(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | 
 def rule_content_type(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
     if not campaign.content_types:
         return None
-    if _matching_rates(creator, campaign):
+    if matching_rates(creator, campaign):
         return None
     types = " / ".join(sorted(t.upper() for t in campaign.content_types))
     on = (
@@ -556,8 +558,14 @@ class EligibilityService:
         ]
         return campaign_facts_from(campaign, requirements, competitors)
 
-    def creator_facts(self, campaign: CampaignFacts) -> list[CreatorFacts]:
-        profiles = self._creators.list_discoverable()
+    def creator_facts(
+        self, campaign: CampaignFacts, *, creator_id: UUID | None = None
+    ) -> list[CreatorFacts]:
+        if creator_id is None:
+            profiles = self._creators.list_discoverable()
+        else:
+            profile = self._creators.get(creator_id)
+            profiles = [profile] if profile is not None and profile.is_discoverable else []
         ids = [p.id for p in profiles]
         preferences = self._creators.preferences_for(ids)
         rates = self._creators.active_rates_for(ids)
@@ -583,7 +591,8 @@ class EligibilityService:
                     languages=list(profile.languages or []),
                     travel_willingness=bool(profile.travel_willingness),
                     rates=[
-                        RateFact(str(r.platform), str(r.content_type), Decimal(r.rate_amount))
+                        RateFact(str(r.platform), str(r.content_type), Decimal(r.rate_amount),
+                                 r.currency)
                         for r in rates.get(profile.id, [])
                     ],
                     excluded_categories=list(prefs.excluded_categories or []) if prefs else [],

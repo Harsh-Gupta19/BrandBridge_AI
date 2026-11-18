@@ -49,6 +49,10 @@ export const router = createBrowserRouter([
                   { index: true, element: <Navigate to={paths.dashboard.home} replace /> },
                   { path: "home", lazy: () => import("@/pages/dashboard/home/HomePage") },
                   {
+                    path: "search",
+                    lazy: () => import("@/pages/dashboard/search/SearchPage"),
+                  },
+                  {
                     path: "profile",
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },

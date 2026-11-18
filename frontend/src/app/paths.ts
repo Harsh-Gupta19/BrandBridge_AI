@@ -5,6 +5,7 @@ import {
   House,
   type LucideIcon,
   Megaphone,
+  Search,
   Sparkles,
   UserRoundPen,
   Users,
@@ -21,6 +22,7 @@ export const paths = {
   dashboard: {
     root: "/dashboard",
     home: "/dashboard/home",
+    search: "/dashboard/search",
     profile: "/dashboard/profile",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
@@ -77,6 +79,7 @@ export type NavItem = { to: string; labelKey: TranslationKey; icon: LucideIcon }
 
 export const dashboardNavItems: NavItem[] = [
   { to: paths.dashboard.home, labelKey: "nav.home", icon: House },
+  { to: paths.dashboard.search, labelKey: "search.title", icon: Search },
   { to: paths.dashboard.creatorPortal, labelKey: "nav.creatorPortal", icon: UserRoundPen },
   { to: paths.dashboard.brandPortal, labelKey: "nav.brandPortal", icon: Building2 },
   { to: paths.dashboard.campaigns, labelKey: "nav.campaigns", icon: Megaphone },

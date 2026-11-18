@@ -5,6 +5,23 @@
 //   <tag>text</tag>   -> wrapped by a renderer in <Trans>      <Trans k="auth.login.noAccount" values={{ link: (text) => <Link>{text}</Link> }} />
 //   <tag/>            -> replaced by values.tag (text or node)
 export const en = {
+  search: {
+    title: "Search",
+    description: "Find public brands, campaigns and creators by name or what they do.",
+    queryLabel: "What are you looking for?",
+    placeholder: "For example, sustainable skincare or high-protein recipes",
+    queryRequired: "Enter at least two characters.",
+    submit: "Search",
+    filterLabel: "Result types",
+    all: "All",
+    kind: { brand: "Brands", campaign: "Campaigns", creator: "Creators" },
+    loading: "Finding relevant results…",
+    start: "Enter a name, topic or description to start searching.",
+    empty: "No matching results. Try another description or a different result type.",
+    count: "$count matching results",
+    previous: "Previous",
+    next: "Next",
+  },
   oauthReturn: {
     waiting: "Finishing account connection…",
     forwarding: "Taking you back to where you started connecting…",
