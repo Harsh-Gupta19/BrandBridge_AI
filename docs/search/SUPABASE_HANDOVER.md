@@ -152,7 +152,7 @@ Current recipe:
 | Entity | Source fields assembled by `SearchRepository` |
 |---|---|
 | Creator | Display name, headline, bio, categories, topics; up to ten recent nonempty captions, 400 characters each |
-| Brand | Description, industry, vertical; active product names/descriptions/categories. Brand name is display/keyword-only. |
+| Brand | Name, description, industry, vertical; active product names/descriptions/categories |
 | Campaign | Title, brief (raw brief fallback), objective, confirmed category/preferences, brand name, selected product context |
 
 Only discoverable creators/brands and published, discoverable campaigns of discoverable
@@ -180,7 +180,7 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path("backend").resolve()))
 import app.models  # register all mappings
 from app.ai.embeddings.search_encoder import E5SearchEncoder
-from app.services.search import SearchIndexService
+from app.services.search_index import SearchIndexService
 
 cfg = dotenv_values(".env.search.supabase")
 url = make_url(cfg["DATABASE_URL"])
@@ -238,8 +238,8 @@ English examples were plausible, while Hindi retrieval still needs evaluation.
 - Alembic migration: [`0014_search_representations.py`](../../backend/alembic/versions/0014_search_representations.py).
 - Models: [`search_representation.py`](../../backend/app/models/search_representation.py),
   [`creator_representation.py`](../../backend/app/models/creator_representation.py).
-- Backfill: [`search.py`](../../backend/app/services/search.py).
-- Storage SQL: [`search_repo.py`](../../backend/app/repositories/search_repo.py).
+- Backfill: [`search_index.py`](../../backend/app/services/search_index.py).
+- Storage SQL: [`search_representation_repo.py`](../../backend/app/repositories/search_representation_repo.py).
 - Broader feature guide: [README](README.md).
 - Docker upgrade → downgrade → upgrade passed; Alembic autogenerate reported zero differences.
 - The manual SQL files were also exercised in a disposable local database with vector in

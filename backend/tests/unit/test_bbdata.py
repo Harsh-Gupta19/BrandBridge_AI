@@ -33,6 +33,21 @@ def test_campaign_and_brand_split_sizes() -> None:
     assert len(bbdata.brands("test", allow_test=True)) == 44
 
 
+def test_allow_test_is_off_by_default() -> None:
+    import inspect
+
+    for loader in (bbdata.campaigns, bbdata.campaign_requirements, bbdata.brands):
+        assert inspect.signature(loader).parameters["allow_test"].default is False
+    assert inspect.signature(bbdata.pair_labels).parameters["allow_test"].default is False
+
+
+@needs_data
+def test_train_requirements_and_label_creators() -> None:
+    assert len(bbdata.campaign_requirements("train")) == 364
+    # Only "pool" creators may appear in training / validation labels; all 1648 stay candidates.
+    assert len(bbdata.creators("pool")) == 1475
+
+
 @needs_data
 def test_creator_roles() -> None:
     assert len(bbdata.creators()) == 1648

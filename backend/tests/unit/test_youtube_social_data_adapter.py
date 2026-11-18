@@ -27,6 +27,10 @@ SAMPLE_PATH = (
 
 
 def _sample_payload() -> dict:
+    # The saved channel JSON is personal data and git-ignored (data/raw/README.md), so it only
+    # exists on the machine that connected the channel. Every test that needs it skips elsewhere.
+    if not SAMPLE_PATH.exists():
+        pytest.skip(f"local YouTube sample payload not found: data/raw/.../{SAMPLE_PATH.name}")
     return json.loads(SAMPLE_PATH.read_text(encoding="utf-8"))
 
 

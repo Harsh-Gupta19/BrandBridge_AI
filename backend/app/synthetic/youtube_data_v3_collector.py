@@ -46,8 +46,8 @@ import re
 import statistics
 import sys
 import time
-from collections import Counter, defaultdict
-from datetime import datetime, timedelta, timezone
+from collections import Counter
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -57,7 +57,7 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("pip install requests") from exc
 
-UTC = timezone.utc
+UTC = UTC
 API_BASE = "https://www.googleapis.com/youtube/v3"
 TIERS = ("nano", "micro", "mid", "macro", "mega")
 REGIONAL = ("mr", "kn", "ta", "te", "bn")
@@ -312,7 +312,7 @@ class Plan:
 
     def __init__(self, filled_cells: Counter, filled_lang: Counter, overflow_used: Counter, allow_overflow: bool, release_reserve: bool):
         self.C = {c: {t: max(0, r["tiers"][i] - filled_cells[(c, t)]) for i, t in enumerate(TIERS)} for c, r in ADD_PLAN.items()}
-        self.L = {c: {l: max(0, r["regional"][i] - filled_lang[(c, l)]) for i, l in enumerate(REGIONAL)} for c, r in ADD_PLAN.items()}
+        self.L = {c: {lang: max(0, r["regional"][i] - filled_lang[(c, lang)]) for i, lang in enumerate(REGIONAL)} for c, r in ADD_PLAN.items()}
         self.allow_overflow, self.release = allow_overflow, release_reserve
         self.overflow_used = overflow_used
 
@@ -584,12 +584,12 @@ class Collector:
     # ---- reporting
     def plan_table(self) -> str:
         lines = [f"{'category':10s} {'nano':>5s} {'micro':>5s} {'mid':>5s} {'macro':>5s} {'mega':>5s} | open  ovfl | "
-                 + " ".join(f"{l:>3s}" for l in REGIONAL) + " | hi/en spare"]
+                 + " ".join(f"{lang:>3s}" for lang in REGIONAL) + " | hi/en spare"]
         for c in ADD_PLAN:
             P = self.plan
             lines.append(f"{c:10s} " + " ".join(f"{P.C[c][t]:5d}" for t in TIERS) + f" | {P.cells(c):4d} {P.overflow(c):5d} | "
-                         + " ".join(f"{P.L[c][l]:3d}" for l in REGIONAL) + f" | {P.hi_en_spare(c):4d}")
-        tot_l = {l: sum(self.plan.L[c][l] for c in ADD_PLAN) for l in REGIONAL}
+                         + " ".join(f"{P.L[c][lang]:3d}" for lang in REGIONAL) + f" | {P.hi_en_spare(c):4d}")
+        tot_l = {lang: sum(self.plan.L[c][lang] for c in ADD_PLAN) for lang in REGIONAL}
         lines.append(f"open band places {sum(self.plan.cells(c) for c in ADD_PLAN)} + regional overflow "
                      f"{sum(self.plan.overflow(c) for c in ADD_PLAN)} = {self.plan.total_open()} | regional still open {tot_l}")
         return "\n".join(lines)

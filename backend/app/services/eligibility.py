@@ -9,17 +9,26 @@ too (with ``confidence`` < 1) but do not remove them from the pool.
                    as its state. A profile we can't place is REVIEW_REQUIRED, never a FAIL.
   R2 PLATFORM      an active rate card on a required platform
   R3 CONTENT_TYPE  an active rate card for a required content type (on a required platform)
+  R8 FOLLOWERS     follower floor policy (app/services/stretch_policy.py, follower_floor_v1):
+                   the largest latest follower count on a campaign platform ≥ min_followers
+                   passes; down to follower_floor(min) is REVIEW_REQUIRED, below that FAIL.
+                   The floor is generous for small minimums and tight for large ones (never
+                   under a fifth of the minimum); no upper bound. No count on any campaign
+                   platform is REVIEW_REQUIRED, never a FAIL.
   R4 LANGUAGE      creator.languages ∩ requirements.languages ≠ ∅
-  R5 BUDGET        r = cheapest matching rate / max_rate_inr: r ≤ 1 passes, up to
-                   1 + BUDGET_TOLERANCE is REVIEW_REQUIRED (negotiable), above that FAIL.
-                   The creator's own floor (min_rate_inr) above the cap is still a FAIL.
+  R5 BUDGET        budget stretch policy (app/services/stretch_policy.py, budget_stretch_v2):
+                   the ask is the higher of the cheapest matching rate and the creator's own
+                   minimum (min_rate_inr). An ask ≤ max_rate_inr passes; up to
+                   stretch_limit(cap) is REVIEW_REQUIRED (negotiable), above that FAIL. The
+                   stretch is large for small budgets and shrinks as the budget grows (at most
+                   5 x the cap); no lower bound.
   R6 CREATOR_BLOCK campaign category / brand not blocked by the creator; creator not paused
   R7 AVAILABILITY  physical attendance city (or willing to travel); no block over the dates
   R9 COMPETITOR    paid posts for a listed competitor within lookback_days
                    (verified paid + EXCLUDE → FAIL; anything else → REVIEW_REQUIRED, never FAIL)
 
-There is no follower rule (R8 was removed): audience size is left to ranking, so
-campaign_requirements.min_followers does not exclude anyone.
+R8 runs right after R3 (before R4): the order is R1, R2, R3, R8, R4, R5, R6, R7, R9.
+REVIEW confidence for R5 and R8 is 1 - fit, floored at MIN_REVIEW_CONFIDENCE.
 
 A requirement that is not set skips its rule: missing is the correct output, never a guess.
 Eligibility reads only confirmed requirements (campaign_requirements.confirmed_at).
@@ -35,7 +44,7 @@ import logging
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
@@ -51,15 +60,25 @@ from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
 from app.repositories.social_repo import SocialRepository
 from app.services import places
+from app.services.stretch_policy import (
+    # budget_fit, stretch_limit, follower_floor and the policy versions are re-exported:
+    # callers import them from here.
+    BUDGET_POLICY_VERSION,  # noqa: F401
+    FOLLOWER_POLICY_VERSION,  # noqa: F401
+    budget_fit,
+    count,
+    effective_ask,
+    follower_fit,
+    follower_floor,
+    pct_over,
+    pct_under,
+    stretch_limit,
+)
 
 logger = logging.getLogger(__name__)
 
-RULE_VERSION = "eligibility-v2"
+RULE_VERSION = "eligibility-v3"
 
-# R5: a rate up to this fraction above the campaign's cap is a REVIEW (negotiable), not a FAIL.
-BUDGET_TOLERANCE = Decimal("0.25")
-# budget_fit at the edge of the tolerance; it is 1.0 on the cap and falls in a straight line.
-BUDGET_FIT_AT_EDGE = 0.5
 # Smallest confidence stored for a REVIEW flag, so a rate ₹1 over the cap is still a flag.
 MIN_REVIEW_CONFIDENCE = 0.05
 
@@ -76,6 +95,7 @@ class Rule(StrEnum):
     GEOGRAPHY = "GEOGRAPHY"
     PLATFORM = "PLATFORM"
     CONTENT_TYPE = "CONTENT_TYPE"
+    FOLLOWERS = "FOLLOWERS"
     LANGUAGE = "LANGUAGE"
     BUDGET = "BUDGET"
     CREATOR_BLOCK = "CREATOR_BLOCK"
@@ -122,6 +142,8 @@ class CreatorFacts:
     is_paused: bool = False
     availability: list[AvailabilityFact] = field(default_factory=list)
     mentions: list[MentionFact] = field(default_factory=list)
+    # platform -> follower count from the latest snapshot of each account (largest per platform)
+    followers: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -143,6 +165,7 @@ class CampaignFacts:
     platforms: list[str] = field(default_factory=list)
     content_types: list[str] = field(default_factory=list)
     max_rate_inr: Decimal | None = None
+    min_followers: int | None = None
     physical_attendance: bool = False
     attendance_city: str | None = None
     starts_on: date | None = None
@@ -336,49 +359,64 @@ def rule_language(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | 
     )
 
 
-def budget_fit(ratio: Decimal) -> float:
-    """How well a rate fits the cap, from r = rate / cap.
-
-    1.0 on or under the cap, falling in a straight line to BUDGET_FIT_AT_EDGE at
-    r = 1 + BUDGET_TOLERANCE: with a 25% tolerance, fit = 1 - 2 x (r - 1).
-    Ranking will read it; eligibility stores 1 - fit as the REVIEW flag's confidence.
-    """
-    if ratio <= 1:
-        return 1.0
-    slope = (1 - BUDGET_FIT_AT_EDGE) / float(BUDGET_TOLERANCE)
-    return max(0.0, 1 - slope * float(ratio - 1))
-
-
 def rule_budget(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    """R5 under budget_stretch_v2. The ask is the higher of the cheapest matching rate and the
+    creator's minimum. On or under the cap passes, up to stretch_limit(cap) is a REVIEW
+    (negotiable) with confidence 1 - budget_fit(ask, cap), above it FAIL."""
     if campaign.max_rate_inr is None:
         return None
     cap = campaign.max_rate_inr
-    if creator.min_rate_inr is not None and creator.min_rate_inr > cap:
-        # The creator's own floor: they said they won't work for less, so no negotiation zone.
-        return _fail(
-            Rule.BUDGET,
-            f"Asks at least ₹{_money(creator.min_rate_inr)} per post; campaign pays up to ₹{_money(cap)}",
-        )
-    matching = matching_rates(creator, campaign)
-    if not matching:
-        return None  # R2 / R3 already decided what happens without a matching rate
-    cheapest = min(r.rate_amount for r in matching)
-    if cheapest <= cap:
-        return None
-    asks = f"Asks ₹{_money(cheapest)} per post; campaign pays up to ₹{_money(cap)}"
+    cheapest = min((r.rate_amount for r in _matching_rates(creator, campaign)), default=None)
+    minimum = creator.min_rate_inr
+    ask = effective_ask(cheapest, minimum)
+    if ask is None or ask <= cap:
+        return None  # no rate and no minimum: R2 / R3 already decided
+    by_minimum = minimum is not None and (cheapest is None or minimum > cheapest)
+    what = f"Asks at least ₹{_money(ask)}" if by_minimum else f"Asks ₹{_money(ask)} per post"
+    asks = f"{what}; campaign pays up to ₹{_money(cap)}"
     if cap <= 0:
-        return _fail(Rule.BUDGET, asks)
-    ratio = cheapest / cap
-    over = _percent_over(ratio)
-    if ratio <= 1 + BUDGET_TOLERANCE:
-        confidence = max(MIN_REVIEW_CONFIDENCE, round(1 - budget_fit(ratio), 3))
+        return _fail(Rule.BUDGET, asks)  # the stretch policy needs a positive budget
+    over = _percent_over(ask, cap)
+    limit = stretch_limit(cap)
+    if ask <= limit:
+        confidence = max(MIN_REVIEW_CONFIDENCE, round(1 - budget_fit(ask, cap), 3))
         return _review(Rule.BUDGET, f"{asks} ({over}, negotiable)", confidence)
-    return _fail(Rule.BUDGET, f"{asks} ({over})")
+    return _fail(Rule.BUDGET, f"{asks} ({over}; stretch limit ₹{_money(limit)})")
 
 
-def _percent_over(ratio: Decimal) -> str:
-    percent = ((ratio - 1) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+def _percent_over(rate: Decimal, cap: Decimal) -> str:
+    percent = pct_over(rate, cap)  # rounded half-up: 12.5% -> 13%
     return "under 1% over" if percent < 1 else f"{percent}% over"
+
+
+def rule_followers(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
+    """R8 under follower_floor_v1, on the campaign's platforms only (the largest count wins).
+    At or above the minimum passes, down to follower_floor(min) is a REVIEW with confidence
+    1 - follower_fit, below it FAIL. No count is a REVIEW, never a FAIL."""
+    minimum = campaign.min_followers
+    if not minimum or minimum <= 0:
+        return None
+    wanted = {p.upper() for p in campaign.platforms}
+    counts = {
+        platform.upper(): n
+        for platform, n in creator.followers.items()
+        if n is not None and (not wanted or platform.upper() in wanted)
+    }
+    wants = f"campaign wants at least {count(minimum)}"
+    if not counts:
+        where = " / ".join(sorted(wanted)) if wanted else "any platform"
+        return _review(Rule.FOLLOWERS, f"No follower count on {where}; {wants}")
+    platform, n = max(counts.items(), key=lambda item: (item[1], item[0]))
+    if n >= minimum:
+        return None
+    has = f"{count(n)} followers on {platform}; {wants}"
+    under = f"{pct_under(n, minimum)}% under"
+    floor = follower_floor(minimum)
+    if n >= floor:
+        fit = follower_fit(n, minimum) or 0.0
+        confidence = max(MIN_REVIEW_CONFIDENCE, round(1 - fit, 3))
+        return _review(Rule.FOLLOWERS, f"{has} ({under}, review)", confidence)
+    return _fail(Rule.FOLLOWERS, f"{has} ({under}; floor {count(floor)})")
 
 
 def rule_creator_block(creator: CreatorFacts, campaign: CampaignFacts) -> Decision | None:
@@ -459,6 +497,7 @@ def evaluate(creator: CreatorFacts, campaign: CampaignFacts) -> list[Decision]:
         rule_geography,
         rule_platform,
         rule_content_type,
+        rule_followers,
         rule_language,
         rule_budget,
         rule_creator_block,
@@ -538,6 +577,9 @@ class EligibilityService:
                 campaign.today - timedelta(days=longest), datetime.min.time(), UTC
             )
             mentions = self._social.brand_mentions(ids, since)
+        followers: dict[UUID, dict[str, int]] = {}
+        if campaign.min_followers:
+            followers = self._social.creator_followers(ids)
         facts: list[CreatorFacts] = []
         for profile in profiles:
             prefs = preferences.get(profile.id)
@@ -574,6 +616,7 @@ class EligibilityService:
                         for m in mentions.get(profile.id, [])
                         if m.published_at is not None
                     ],
+                    followers=followers.get(profile.id, {}),
                 )
             )
         return facts
@@ -635,6 +678,7 @@ def campaign_facts_from(
         max_rate_inr=Decimal(requirements.max_rate_inr)
         if requirements.max_rate_inr is not None
         else None,
+        min_followers=requirements.min_followers,
         physical_attendance=bool(requirements.physical_attendance),
         attendance_city=requirements.attendance_city,
         starts_on=campaign.starts_on,

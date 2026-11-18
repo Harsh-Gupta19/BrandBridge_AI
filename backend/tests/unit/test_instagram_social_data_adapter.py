@@ -191,15 +191,18 @@ def test_duplicate_media_missing_likes_and_partial_insights():
     )
 
 
+INSTAGRAM_SAVED_DIR = (
+    Path(__file__).resolve().parents[3] / "data/raw/social_connections/instagram/combined"
+)
+
+
 @pytest.mark.parametrize("filename", ["28343405315268585.json", "28627587253541998.json"])
 def test_actual_saved_payloads_are_supported(filename):
-    p = json.loads(
-        (
-            Path(__file__).resolve().parents[3]
-            / "data/raw/social_connections/instagram/combined"
-            / filename
-        ).read_text()
-    )
+    # Saved Instagram payloads are personal data and git-ignored (data/raw/README.md).
+    path = INSTAGRAM_SAVED_DIR / filename
+    if not path.exists():
+        pytest.skip(f"local Instagram payload not found: data/raw/.../{filename}")
+    p = json.loads(path.read_text(encoding="utf-8"))
     data = p["instagram_api"]
     media = adapter._media(data, data["profile"]["username"])
     snapshot = adapter._snapshot(SocialAccount(), data["profile"], media, CAPTURED, data)

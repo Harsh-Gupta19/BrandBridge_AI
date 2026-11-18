@@ -14,7 +14,7 @@ import json
 import os
 import sys
 from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 try:
@@ -27,7 +27,7 @@ except ImportError:
 # ---- frozen values for brandbridge-freeze:v1 (do not edit) ---------------------------------
 SPLITS_SHA256 = "6a159db8ec6a5e874665e6468297567c2faf42d1510023ff723c065999d444e8"
 DUMP_SHA256 = "5184e6491494de587a75aea4a5b4c3eb1dc889ba44b26d7ad7206e1e8d5c3af9"
-T0 = datetime(2026, 11, 6, 21, 21, 12, tzinfo=timezone.utc)
+T0 = datetime(2026, 11, 6, 21, 21, 12, tzinfo=UTC)
 EXPECTED = {
     "campaigns": {"train": 397, "validation": 87, "test": 164},
     "brands": {"train": 231, "validation": 51, "test": 44},
@@ -106,8 +106,8 @@ def main():
     check("Creators 1,475 pool / 173 test_only", tally(creators, "creator_role") == EXPECTED["creators"],
           str(tally(creators, "creator_role")))
 
-    c_split = dict(zip(camp["id"].to_pylist(), camp["split"].to_pylist()))
-    b_split = dict(zip(brands["id"].to_pylist(), brands["split"].to_pylist()))
+    c_split = dict(zip(camp["id"].to_pylist(), camp["split"].to_pylist(), strict=False))
+    b_split = dict(zip(brands["id"].to_pylist(), brands["split"].to_pylist(), strict=False))
     json_c = {i: s for s in SPLITS for i in sj[s]["campaign_ids"]}
     json_b = {i: s for s in SPLITS for i in sj[s]["brand_ids"]}
     check("Campaign labels match splits_v1.json", c_split == json_c)
@@ -118,14 +118,14 @@ def main():
           not (ids["train"] & ids["validation"] or ids["train"] & ids["test"] or ids["validation"] & ids["test"]))
 
     owner_ok = all(b_split.get(b) == s for b, s in zip(camp["brand_profile_id"].to_pylist(),
-                                                      camp["split"].to_pylist()))
+                                                      camp["split"].to_pylist(), strict=False))
     check("Every campaign is in its brand's split (no brand leak)", owner_ok)
-    req_ok = all(c_split.get(c) == s for c, s in zip(reqs["campaign_id"].to_pylist(), reqs["split"].to_pylist()))
+    req_ok = all(c_split.get(c) == s for c, s in zip(reqs["campaign_id"].to_pylist(), reqs["split"].to_pylist(), strict=False))
     check("Every requirement is in its campaign's split", req_ok)
 
     have_req = set(reqs["campaign_id"].to_pylist())
     no_req = Counter(s for i, s in c_split.items() if i not in have_req)
-    drafts = Counter(s for s, st in zip(camp["split"].to_pylist(), camp["status"].to_pylist()) if st == "DRAFT")
+    drafts = Counter(s for s, st in zip(camp["split"].to_pylist(), camp["status"].to_pylist(), strict=False) if st == "DRAFT")
     check("Campaigns without requirements = DRAFT campaigns (33 / 9 / 9)",
           dict(no_req) == EXPECTED["draft"] == dict(drafts), str(dict(no_req)))
 

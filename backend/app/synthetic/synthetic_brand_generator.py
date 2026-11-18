@@ -130,7 +130,7 @@ def write_review_workbook(ingests: list[str], path: Path) -> int:
     dv = DataValidation(type="list", formula1='"' + ",".join(ALL_LABELS) + '"', allow_blank=True)
     ws.add_data_validation(dv)
     dv.add(f"C2:C{max(2, len(rows) + 1)}")
-    for col, w in zip("ABCDEFGHIJK", (26, 34, 22, 20, 11, 40, 9, 12, 12, 60, 60)):
+    for col, w in zip("ABCDEFGHIJK", (26, 34, 22, 20, 11, 40, 9, 12, 12, 60, 60), strict=False):
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "C2"
     guide = wb.create_sheet("How to label")

@@ -34,6 +34,7 @@ from app.models.rate_card_item import RateCardItem
 from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
 from app.models.user import User
+from app.repositories.social_repo import SocialRepository
 from app.services.eligibility import RULE_VERSION, EligibilityError, EligibilityService
 
 TABLES = {
@@ -132,7 +133,7 @@ def creator(
         )
         db.add(account)
         db.flush()
-        # Follower numbers exist on the profile but no rule reads them (R8 was removed).
+        # R8 reads the latest snapshot only: the older one (1 follower) must be ignored.
         now = datetime.now(UTC)
         db.add(
             SocialMetricSnapshot(
@@ -198,25 +199,29 @@ def exclusions(db: Session, campaign_id: UUID) -> dict[UUID, list[EligibilityExc
 
 def test_writes_one_row_per_failing_creator_and_none_for_passing(db: Session) -> None:
     passing = creator(db, "priya")
-    small_audience = creator(db, "meera", followers=5000)  # under min_followers: not a rule
+    small_audience = creator(db, "meera", followers=5000)  # under the 9,800 floor for 20,000
     too_far = creator(db, "rahul", city="Delhi")
-    too_dear = creator(db, "arjun", rates=[("INSTAGRAM", "REEL", 25000)])
+    too_dear = creator(db, "arjun", rates=[("INSTAGRAM", "REEL", 40000)])
     hidden = creator(db, "ghost", city="Delhi", discoverable=False)
     row = campaign(db)
     db.commit()
 
     result = EligibilityService(db).run_for_campaign(row.id)
 
-    assert result.passing == {passing.id, small_audience.id}
-    assert result.excluded == {too_far.id, too_dear.id}
+    assert result.passing == {passing.id}
+    assert result.excluded == {too_far.id, too_dear.id, small_audience.id}
     assert hidden.id not in result.decisions
     stored = exclusions(db, row.id)
-    assert set(stored) == {too_far.id, too_dear.id}
+    assert set(stored) == {too_far.id, too_dear.id, small_audience.id}
+    assert stored[small_audience.id][0].rule_code == "FOLLOWERS"
+    assert stored[small_audience.id][0].detail == (
+        "5,000 followers on INSTAGRAM; campaign wants at least 20,000 (75% under; floor 9,800)"
+    )
     assert stored[too_far.id][0].rule_code == "GEOGRAPHY"
     assert stored[too_far.id][0].detail.startswith("Delhi (IN-DL) is not in")
     assert stored[too_dear.id][0].rule_code == "BUDGET"
     assert stored[too_dear.id][0].detail == (
-        "Asks ₹25,000 per post; campaign pays up to ₹18,000 (39% over)"
+        "Asks ₹40,000 per post; campaign pays up to ₹18,000 (122% over; stretch limit ₹38,000)"
     )
     assert all(r.rule_version == RULE_VERSION for rows in stored.values() for r in rows)
     assert all(r.confidence == Decimal("1.000") for rows in stored.values() for r in rows)
@@ -232,7 +237,8 @@ def test_slightly_over_budget_is_stored_as_review_not_excluded(db: Session) -> N
     assert result.review_required == {negotiable.id}
     [stored] = exclusions(db, row.id)[negotiable.id]
     assert stored.rule_code == "BUDGET"
-    assert stored.confidence == Decimal("0.200")  # 1 - budget_fit(1.10)
+    # 1 - budget_fit(19,800, 18,000) = 0.045, floored at MIN_REVIEW_CONFIDENCE (0.05).
+    assert stored.confidence == Decimal("0.050")
     assert stored.detail.endswith("(10% over, negotiable)")
 
 
@@ -337,3 +343,87 @@ def test_competitor_policy_reads_recent_paid_posts(db: Session) -> None:
     [stored] = exclusions(db, row.id)[loyal.id]
     assert stored.rule_code == "COMPETITOR"
     assert "Haldiram's" in stored.detail
+
+
+# ---- R8 followers through the database -------------------------------------------------------
+# PROVISIONAL: written to the spec because service_test_edits.md was not provided.
+
+
+def add_account(
+    db: Session, profile_id: UUID, platform: Platform, followers: int | None, *, kind=None
+) -> None:
+    account = SocialAccount(
+        profile_id=profile_id,
+        profile_kind=kind or InitiatedBy.CREATOR,
+        platform=platform,
+        external_account_id=f"{platform.value.lower()}-{uuid4().hex[:8]}",
+        handle=uuid4().hex[:8],
+        data_provenance=DataProvenance.AUTHORIZED_API,
+    )
+    db.add(account)
+    db.flush()
+    db.add(
+        SocialMetricSnapshot(
+            social_account_id=account.id,
+            captured_at=datetime.now(UTC),
+            followers=followers,
+            data_provenance=DataProvenance.AUTHORIZED_API,
+        )
+    )
+    db.flush()
+
+
+def test_followers_between_floor_and_minimum_are_review(db: Session) -> None:
+    near = creator(db, "ira", followers=15000)
+    row = campaign(db)
+    db.commit()
+
+    result = EligibilityService(db).run_for_campaign(row.id)
+
+    assert result.review_required == {near.id}
+    [stored] = exclusions(db, row.id)[near.id]
+    assert stored.rule_code == "FOLLOWERS"
+    assert stored.detail == (
+        "15,000 followers on INSTAGRAM; campaign wants at least 20,000 (25% under, review)"
+    )
+    assert stored.confidence == Decimal("0.245")  # 1 - follower_fit(15,000, 20,000)
+
+
+def test_no_follower_count_is_review_never_fail(db: Session) -> None:
+    unknown = creator(db, "tara", followers=None)
+    row = campaign(db)
+    db.commit()
+
+    result = EligibilityService(db).run_for_campaign(row.id)
+
+    assert result.review_required == {unknown.id}
+    [stored] = exclusions(db, row.id)[unknown.id]
+    assert stored.rule_code == "FOLLOWERS"
+    assert stored.detail == "No follower count on INSTAGRAM; campaign wants at least 20,000"
+    assert stored.confidence == Decimal("0.500")
+
+
+def test_only_campaign_platforms_count_and_the_largest_account_wins(db: Session) -> None:
+    other_platform = creator(db, "maya", followers=None)
+    add_account(db, other_platform.id, Platform.YOUTUBE, 900000)  # not a campaign platform
+    two_accounts = creator(db, "rhea", followers=5000)
+    add_account(db, two_accounts.id, Platform.INSTAGRAM, 25000)  # the larger one counts
+    row = campaign(db)
+    db.commit()
+
+    result = EligibilityService(db).run_for_campaign(row.id)
+
+    assert result.passing == {two_accounts.id}
+    assert result.review_required == {other_platform.id}
+    [stored] = exclusions(db, row.id)[other_platform.id]
+    assert stored.detail.startswith("No follower count on INSTAGRAM")
+
+
+def test_brand_accounts_are_not_creator_followers(db: Session) -> None:
+    profile = creator(db, "lina", followers=None)
+    add_account(db, profile.id, Platform.INSTAGRAM, 500000, kind=InitiatedBy.BRAND)
+    db.commit()
+
+    followers = SocialRepository(db).creator_followers([profile.id])
+
+    assert followers == {}
