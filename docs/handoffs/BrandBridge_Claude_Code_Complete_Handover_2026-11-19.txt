@@ -1,0 +1,937 @@
+BRANDBRIDGE AI — CONSOLIDATED HANDOVER FOR CLAUDE CODE
+Updated: 19 November 2026, Asia/Kolkata
+Owner: Mohit Gupta
+
+PURPOSE AND HOW TO USE THIS DOCUMENT
+
+This single document consolidates the available project history, repository structure,
+database/annotation work, four older classification methods, Output01 stages 0–8,
+the final v1.1 annotation/mask policy, completed v1.1 cloud runs and their latest
+validation analysis. It is a reconstructed handover, NOT a verbatim archive of all
+previous chats and NOT proof that every application feature is deployed or live.
+
+Use this document as context. The user's next task determines what to execute.
+Reading it does not start annotation, fitting, inference, migration, Test scoring,
+cleanup, commits, pushes or deployment. Historical standing batch authorization is
+not blanket permission for new model/data/product changes.
+
+STARTUP PROMPT TO GIVE CLAUDE CODE
+
+  Work in /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI.
+  Read docs/handoffs/BrandBridge_Claude_Code_Complete_Handover_2026-11-19.txt,
+  AGENTS.md, README.md and the applicable nested instructions before doing work.
+  Use complete_within_detailed_finalized_v1.1 as the CURRENT annotation/mask policy,
+  with taxonomy v1.0. Older handovers and empty-field assumptions are historical.
+  Preserve v1/v2 freezes, the annotation DB, historical models/results, existing
+  splits and dirty/untracked work. The 10,000 Instagram annotations and v1.1 LR/MLP
+  training plus validation comparison are COMPLETE. No v1.1 Test scoring or
+  256-token experiment has run. Read the latest validation analysis before
+  proposing model changes. Do not infer human provenance from the user's review
+  assumption. Follow my next request; do not automatically resume old tasks.
+
+===============================================================================
+1. CURRENT STATE AT A GLANCE — READ THIS FIRST
+===============================================================================
+
+A. Repository
+   /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI
+   Observed HEAD: 65577489d12bb6bf2a7418a86e40a8711e5c4265
+   Observed branch: feature/mohit-work-2026-11-12
+   Many research files are untracked/uncommitted. A fresh clone does NOT contain
+   all current work. Preserve the working tree. Recheck git status on arrival.
+
+B. Current research database
+   Holder:
+   /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder
+   PostgreSQL: 127.0.0.1:5436 / brandbridge_annotation_training
+   Container: brandbridge_taxonomy_training_v1
+   Read-only user: training_reader
+   Last completion verification: read-only transaction; no DB writes.
+
+C. Current selected training population
+   95,877 categorized posts; 1,437 unique creators; 2,494 accounts;
+   1,122 creator/identity/verified-duplicate components in the frozen audit.
+   Instagram 35,252; YouTube 60,625.
+   67,276 database detailed-finalized; 28,601 not detailed-finalized.
+   Of the 67,276, 65,822 are usable after gate/conflict exclusions.
+   Every selected post has a mapped category_v1. Other heads differ in coverage.
+
+D. Active annotation policy
+   annotation_policy = complete_within_detailed_finalized_v1.1
+   annotation_version = v1.1
+   taxonomy_version = v1.0
+   Empty tags/formats INSIDE detailed-finalized are known negatives.
+   Empty subcategory/intent are unknown.
+   Outside detailed-finalized, ALL four detailed heads are masked, even if filled.
+   Category uses all categorized, nonexcluded posts.
+   This supersedes ALL earlier reviewed-unknown/none-apply/topic-completeness drafts.
+
+E. Latest experiment execution
+   Real v1.1 LR and MLP training and matched validation comparison COMPLETED in
+   user-run Colab. The resulting saved report was subsequently read from Drive.
+   New MLP selected among the TWO NEW contenders, but historical MLP has a higher
+   overall score when rescored on the same v1.1 validation population.
+   No v1.1 internal Test evaluation, no external unseen evaluation, no 256-token
+   experiment, and no further calibration/ablation has run.
+
+F. Preservation
+   Original v2 DB was NOT modified by the policy/mask work.
+   Historical Output01 dataset/models/results/selection were NOT overwritten.
+   v1.1 was built as a separate dataset and separate training namespace/runs.
+   Historical annotation work DID populate the separate training DB earlier;
+   do not misread 'no DB writes in v1.1 work' as 'training DB was never annotated'.
+
+===============================================================================
+2. PRODUCT, ARCHITECTURE AND ENGINEERING RULES
+===============================================================================
+
+BrandBridge AI is an IIT Bombay AI/Data Science capstone for creator–brand
+collaboration: profiles, connected social accounts, campaign briefs, creator
+matching/discovery and assisted workflows with approval for important actions.
+
+Keep the modular monolith suitable for a small five-person academic project.
+No new microservices/unnecessary frameworks. PostgreSQL is structured marketplace
+truth. Use RAG for unstructured knowledge, not as a substitute for SQL.
+
+Stack and locations:
+  frontend/                  React + TypeScript + Vite; UI workflows
+  frontend/src/app/          Router/providers
+  frontend/src/features/     Feature UI, including auth/profile/social setup
+  frontend/src/services/     Typed API calls
+  frontend/src/pages/        Route pages
+  backend/app/main.py        FastAPI entry point
+  backend/app/api/v1/endpoints/ HTTP translation only
+  backend/app/services/      Business rules; transaction/commit ownership
+  backend/app/repositories/  SQL; never commit here
+  backend/app/schemas/       Pydantic API contracts; no ORM imports
+  backend/app/models/        SQLAlchemy 2 ORM
+  backend/app/adapters/      Platform social-data adapters
+  backend/app/integrations/  OAuth/provider/token handling
+  backend/app/ai/            LLM/embeddings/RAG/agents; verify each feature's status
+  backend/app/ml/            Research/training/inference/evaluation support
+  backend/app/modeldev/      Older model-development support; inspect before use
+  backend/alembic/versions/  Application migrations; annotation work is isolated
+  backend/tests/unit/        Backend/research unit tests
+  experiments/               Reproducible research orchestration
+  notebooks/model_experiments/ Thin experiment notebooks, not production APIs
+  scripts/                   Thin CLI entry points
+  .local/                    Private ignored datasets/reports/runtime artifacts
+  docs/                      Architecture, API, setup and research evidence
+
+Root README contains old foundation-era statements. Actual code/docs show auth,
+creator/brand setup, campaign flows and social-adapter implementation beyond that
+banner. File presence is not proof of live external connectivity or deployment.
+
+Relevant implemented surfaces to inspect:
+  Auth: auth endpoints/auth_service.py; frontend auth features.
+  Creator setup: creator.py, creator_setup.py; frontend setupFlow.ts.
+  Brand setup: brand.py, brand_setup.py; docs/brand-setup/BACKEND_IMPLEMENTATION.md.
+  Campaigns/briefs/discovery: campaign.py, brief_reader.py, discovery.py,
+    eligibility.py; inspect whether a given endpoint is real, mocked or placeholder.
+  Social: social_connection.py; adapters/integrations for YouTube, Instagram,
+    Bluesky; docs/integrations/*-adapter-import.md.
+  Proposal/collaboration/recommendation/agent/RAG features must be verified
+    individually; do not describe every scaffold as production-ready.
+
+Critical rules (full AGENTS.md prevails):
+  - Routes -> one service call; service commits; repository owns SQL.
+  - Pydantic v2 schemas; SQLAlchemy 2 style; env-based secrets, never committed.
+  - Creator ownership and setup completeness enforced server-side.
+  - At least one connected account before creator setup saves.
+  - OAuth state/PKCE/progress in DB; encrypted tokens never returned/logged.
+  - Adapters own social-account/post/metric writes; preserve raw provider evidence.
+  - Missing platform counts may be NULL, not zero.
+  - Origin-specific OAuth redirects must follow existing AGENTS.md rules; inspect
+    actual site/env configuration rather than inventing URLs.
+  - Application schema changes require Alembic with downgrade, local up/down/up
+    testing, model/migration parity and migration-contract test updates.
+  - Preserve frontend SCSS-module, theme, i18n, routing and form conventions.
+  - Do not commit/push/deploy, send messages or mutate shared data from this
+    handover alone. Do not reset/clean another person's dirty files.
+  - Add meaningful tests for new behavior; run scoped pytest/Ruff and relevant
+    wider checks. Do not claim whole-app tests passed from research-only tests.
+
+Read before changes:
+  AGENTS.md; frontend/AGENTS.md; backend/app/ml/AGENTS.md as applicable.
+  docs/project-structure.md
+  docs/architecture/technical-implementation-guide.md
+  docs/architecture/database-migrations.md
+  docs/ml/category_classification_working_agreement.md
+  docs/ml/category_classification.md
+
+===============================================================================
+3. DATABASES: KEEP ALL OF THESE SEPARATE
+===============================================================================
+
+1) Shared marketplace application DB
+   Supabase Postgres via root .env / DATABASE_URL.
+   Do not use it for research by fallback, expose credentials, migrate it casually
+   or assume source-freeze schemas equal its current applied migration head.
+
+2) Original frozen v1
+   Historical container freeze, local port 5433.
+   Preserve as source. Historical package notes give freeze time
+   2026-11-06 21:21:12 UTC. Reverify endpoint when needed; this is not a liveness
+   guarantee for a future session.
+
+3) Original frozen v2
+   Package:
+   /Users/mohitgupta1989/local_projects/Docker_Data_Final_01/Docker_Image_Data/brandbridge_share_v2
+   Image/package notes: brandbridge-freeze:v2, container freeze_v2, port 5435.
+   Package freeze time: 2026-11-16 05:48:41 UTC.
+   Notes describe more category information and schema 41 -> 43 tables, including
+   empty brand/campaign representation tables. Main entities/splits are described
+   as preserved; do NOT assert every byte/table/schema is identical to v1.
+   Full source has 155,607 captions: Instagram 39,545 / YouTube 116,062.
+   Earlier source-package metadata reports 104,706 raw-category-filled rows;
+   that is not the same definition/scope as 95,877 mapped training rows.
+   Added source labels can be in creator_content_items.metrics_json with source,
+   confidence/version fields (including content-cat-v2-strong).
+
+4) Separate annotation/training DB — current research source
+   Holder and port 5436 are in section 1.
+   Holder contains compose.yaml, postgres-data/, inputs/, annotation_runs/,
+   reports/, backups/, preview/ and code/ (inspect actual files before assuming
+   an artifact is the latest backup).
+   Source is annotation.current_post_annotations joined to pool membership.
+
+Credentials:
+   Holder private .env.training. Existing read-only adapter loads only its required
+   reader secret. Do not paste, log, export, copy into a release or commit it.
+   Do not print DATABASE_URL or OAuth/LLM secrets.
+
+Important research objects:
+   public.creator_content_items — captions/source posts
+   public.creator_profiles, public.social_accounts — creator/platform records
+   splits.creator_role — pool/protected roles
+   annotation.dataset_membership — source partitions/identity/provenance
+   annotation.content_taxonomy_versions, content_taxonomy_terms — taxonomy
+   annotation.content_annotation_runs — annotation/import runs
+   annotation.content_post_annotations — versioned annotation records
+   annotation.current_post_annotations — selected current annotation view
+   annotation.training_examples / creator_content_summary — inspect before use
+
+Do not attach a development container to an existing frozen writable volume,
+restore over an existing DB, run down -v, or copy running postgres-data as a backup.
+Use read-only transactions for audits. A new transfer needs an actual verified dump
+or the typed training export, not a claim that an old baseline backup is current.
+No latest full-DB backup was newly verified during v1.1 mask/training work.
+
+Existing stopped holder can be started with its own docker compose up -d when
+needed and authorized; never reset it. If the declared source is unavailable,
+report that instead of falling back to Supabase/v1/v2/another workbook.
+
+===============================================================================
+4. ANNOTATION HISTORY AND WHERE IT WAS SAVED
+===============================================================================
+
+Original user goals: inspect caption categories/taxonomy, subcategories/topics,
+styles, purpose/intent, audience, hashtags and language; preserve filled v2 labels;
+keep protected/test captions out of browseable pages and training inspection.
+
+History:
+  - An initial roughly 2,000-caption study was annotated/explored, including
+    context-poor captions and 'unclear/abstract' discussion.
+  - Original v1 annotation work and later v2 fill-missing work reused compatible
+    prior annotations, saved drafts/reviews/finalized output, and avoided restarting
+    already completed work.
+  - A lighter workflow was adopted to reduce usage; drafts are not finalized until
+    required validation/review. Old pauses/batch counts are point-in-time history.
+  - Later the user's taxonomy workbook became authoritative for mapped labels.
+  - A separate taxonomy annotation/training DB was created from selected v2 data.
+  - An additional 10,000 Instagram captions were completed: 81 public-observable
+    plus 9,919 synthetic, sampled across 1,103 synthetic creators/categories.
+    This task is COMPLETE, not awaiting a fresh annotation pass.
+
+Historical annotation output root:
+  /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/Docker_image_Data_annotated_v1_me
+  Later v2 outputs are under its v2_fill_missing/ hierarchy.
+  Some intermediary experiment work is under
+  experiments/category_classification/outputs/v2_fill_missing/.
+  Verify manifests/current reports rather than assuming every old checkpoint exists;
+  the user previously authorized removal of genuinely obsolete intermediate folders.
+
+Annotation code/evidence:
+  docs/ml/caption_annotation_workflow.md
+  scripts/annotate_caption_batches.py                 historical v1 workflow
+  scripts/annotate_caption_v2.py                      historical v2 fill-missing
+  backend/app/ml/training/caption_annotation/         contracts/IO/QC/reporting
+  experiments/taxonomy_database/                     imports/taxonomy DB/annotation
+  experiments/taxonomy_database/caption_finalization.py
+  experiments/taxonomy_database/instagram_annotation_status.py
+
+10,000 Instagram run:
+  run_id = ai_caption_ig10k_20261118_v1
+  <holder>/annotation_runs/2026-11-18_instagram_10k_ai_caption_v1/
+  <repo>/.local/ig10k_resume/
+  Some final files use active_final_revision.json; use final_paths() in the
+  finalization tool. Do not blindly rerun old one-off correction/commit scripts.
+  The b012 four-row relatable-meme amendment preserved prior evidence/before-images.
+
+CURRENT completion counts:
+                          All posts    Detailed-finalized    Other
+  Instagram                35,252          12,654            22,598
+  YouTube                  60,625          54,622             6,003
+  TOTAL                    95,877          67,276            28,601
+
+The 67,276 = 57,276 earlier/imported completions + 10,000 later AI completions.
+Current Instagram population: 2,735 public-observable (all finalized),
+32,517 synthetic (9,919 finalized). YouTube population is public-observable.
+Platform creator counts overlap; never sum them as unique creators.
+
+Do not sum the historical 2,000 study, v1 reuse counts, intermediate v2 finalizations,
+57,276 imported completions and 10,000 new completions as disjoint sets. Scopes
+and overlap changed. The current view and frozen manifests are authoritative.
+Old 93,205-category / 46,211-category-missing counts belonged to an earlier raw-v2
+pool definition; they are NOT the current mapped-taxonomy dataset counts.
+
+A legacy checkpoint of 26,694 completed with 7,694 v1 reuses and 19,000 new v2 rows
+is historical only. Other old draft/pause/remaining statements do not resume a task.
+Do not count drafts, exported duplicates or a previous handover as completion proof.
+
+===============================================================================
+5. TAXONOMY AND FIELD MEANINGS
+===============================================================================
+
+User taxonomy source:
+  /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3
+Original supplied ZIP:
+  /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3.zip
+Source is unpacked XLSX parts; relevant sheet is 'Post Rows (mapped)'.
+Folder v1-3 is NOT semantic taxonomy version v1.3: agreed taxonomy is v1.0.
+Frozen authoritative IDs/definitions/order:
+  experiments/output_01/taxonomies/user_taxonomy_v1_0.json
+Taxonomy/import ID: user_taxonomy_zip_v1_0_20261118.
+
+Trainable model sizes: 14 categories / 74 subcategories / 90 subject tags /
+16 editorial formats / 7 intents. Rule-gated Unclear is outside the 14 learned
+category labels; do not accidentally train a fifteenth category.
+
+14 category IDs:
+  food_and_cooking; health_and_wellness; tech_and_gadgets; music_and_dance;
+  travel; lifestyle_and_daily_life; fashion; beauty_and_personal_care;
+  kids_and_parenting; comedy; education_and_finance; film_and_tv;
+  spirituality_and_motivation; other.
+
+7 intents:
+  teach; inform; entertain; share_experience; inspire; engage; unclear.
+The intent 'unclear' is not the gate-only category Unclear.
+
+Editorial format:
+  Workbook content_formats -> canonical editorial_format.
+  Training DB stores editorial_format_ids.
+  The 16 labels were already mapped from old style/topics; DO NOT rederive them
+  from original_style. Keep original_style and original_purpose as provenance.
+  Max two predicted editorial formats.
+  Application creator_profiles.content_formats means reel/short/video platform
+  deliverables: do NOT overwrite it with tutorial/review/skit/etc.
+
+Subject tags:
+  Controlled IDs, not arbitrary free-text topics. Home tags belong to a category;
+  nine cross-cutting tags have no category parent. Use canonical parent ownership,
+  not keyword guesses or a remapped display string.
+  Nine cross-cutting IDs: daily_life, storytelling, festivals,
+  family_and_relationships, nutrition, religion_and_devotion, shopping,
+  arts_and_crafts, community_and_social_causes.
+
+Language annotations exist: English, Hindi, Hinglish, other Indian languages and
+ dialects, Unclear. Preserve supplied unknowns. Language is NOT one of Output01's
+five trained heads. Nor are commercial intent, audience or free-form topic text.
+Hashtags are stored/extracted deterministically, including caption/stored-hashtag
+handling and count features; do not claim an extra trained hashtag/language model.
+
+Integration design agreed but NOT automatically migrated into production:
+  - Keep creator self-selected categories separate from post-derived distributions.
+  - Post-derived content_analysis summaries need a defined JSON structure.
+  - Content categories differ from product exclusions such as alcohol/gambling.
+  - Profile/campaign ISO languages differ from post language groups; Hinglish maps
+    conceptually to hi+en, not an invented ISO code.
+  - Keep organic_or_sponsored/commercial intent semantics compatible; no automatic
+    overwrites of production fields were made by this experiment.
+
+===============================================================================
+6. ACTIVE ANNOTATION/MASK CONTRACT — FINAL, SUPERSEDES EARLIER DRAFTS
+===============================================================================
+
+annotation_policy = complete_within_detailed_finalized_v1.1
+annotation_version = v1.1
+Taxonomy stays v1.0.
+
+The user asks us to ACCEPT filled labels as human-reviewed for this work. That is
+an assumption about trust/usage, NOT newly verified annotation provenance. Preserve
+original AI/import/rule status and original human_verified flags. Do not call
+proxy results independently human-gold merely because labels are accepted.
+
+DETAILED_FINALIZED is database-derived, NOT the workbook finalized column.
+No standalone detailed_finalized Boolean column exists in the current DB view.
+Verified predicate:
+  annotation.current_post_annotations.mapping_metadata.finalized parses true
+  OR field_metadata.completion.state = 'ai_finalized', bound to run
+     ai_caption_ig10k_20261118_v1.
+Read-only database counts: 57,276 imported + 10,000 AI = 67,276, overlap zero.
+The workbook's reported wider 59,860 finalized rows is a different flag/scope.
+Do not substitute the workbook column or infer completeness from status alone.
+
+For every head, gate-Unclear/quarantined/conflict rows are always excluded.
+Use mapped current labels, not raw v2 vocabulary or old original_style.
+
+CATEGORY
+  All categorized nonexcluded posts; category_v1 is known and supervised.
+
+SUBCATEGORY
+  Detailed-finalized only. Nonempty and correct parent -> supervised CE.
+  Empty -> unknown, no CE. No new 'none' category.
+
+INTENT
+  Detailed-finalized only. Nonempty -> supervised CE.
+  Empty -> unknown, no CE. Do not invent an intent for promotional/empty cases.
+
+SUBJECT TAGS
+  Detailed-finalized only. Each allowed home/cross-cutting tag is observed.
+  Home positive: y1 / weight1.0; home absent: y0 / weight1.0.
+  Cross-cutting positive: y1 / weight1.0; cross-cutting absent: y0 / weight0.3.
+  Another category's home tag: mask0 / weight0; output blocked by hierarchy.
+  No tags at all inside finalized -> all in-scope tags negative, valid training row.
+  Outside finalized -> ALL tag cells mask0, even where stored tags are filled.
+
+EDITORIAL FORMAT
+  Detailed-finalized only; all 16 cells observed, present1/absent0, weight1.0.
+  No format inside finalized -> all negatives, valid row.
+  Outside finalized -> ALL cells mask0, even where some formats are stored.
+
+LOSS / EVALUATION
+  Per-head weighted mean over observed cells; BCE uses
+    sum(cell_weight * loss) / sum(cell_weight) on observed cells.
+  TRAIN-only class balancing is separate; do not let sklearn balancing cancel
+  the explicit 0.3 negative-cell discount.
+  Metrics use the SAME populations/masks but NO training-cell weights.
+  Threshold tuning/early stopping/class weights: Train/validation only.
+  Report home and cross-cutting tag performance separately.
+  Tags/formats reference wording:
+    'proxy reference: rule-derived from human annotations;
+     negatives = absence within detailed-finalized'.
+  Independently reviewed explicit none-apply examples are needed for a stronger
+  precision assessment. Do not silently add outside-finalized positive-only rows.
+
+KNOWN LIMITATIONS — KEEP IN MANIFESTS/REPORTS
+  Rule-derived topic -> tag mappings can miss synonyms (reference false negatives).
+  Cross-cutting absences are weak, hence 0.3.
+  Poetry & shayari / Story narration have known mapping issues, DIAGNOSTIC ONLY.
+  No accepted semantic label was repaired/deleted by this policy work.
+
+SUPERSEDED
+  'Finalized empty means reviewed unknown' for tags/formats is NOT current policy.
+  'Keep only topic-assessed category negatives, mask cross-cutting omissions' is NOT
+  current policy. Broad automatic Poetry->Performance / narrative remapping is NOT
+  approved. Draft label_repair outputs and 140-caption pilot are historical optional
+  diagnostics, not active training rules or evidence that human review occurred.
+
+===============================================================================
+7. FOUR OLDER CATEGORY-ONLY METHODS — SEPARATE FROZEN EXPERIMENT FAMILY
+===============================================================================
+
+These precede Output01 and use an older 23-category task, not the current taxonomy.
+Four methods, five registered candidates (Method01 has LR and SVM):
+  Method01: word/character TF-IDF + Logistic Regression / LinearSVC.
+  Method02: frozen multilingual E5 embeddings + LR.
+  Method03: full XLM-R classification fine-tuning; designated later Colab baseline.
+  Method04: triplet-adapted E5 embeddings + LR; preserved tuned export.
+
+Authoritative register:
+  experiments/category_classification/registries/frozen_candidates_v1.json
+  (observed register_version 1.2.0; read rather than assuming v1 filename means v1.)
+  docs/ml/category_classification_frozen_register.md
+Historical scenarios:
+  experiments/category_classification/taxonomies/scenario_catalog_v1.json
+  original_23 and reduced_12; reduced_11 is superseded.
+
+Registered run IDs:
+  method01 LR: 2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f
+  method01 SVM: 2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6
+  method02: 2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63
+  method03: 2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53
+  method04: 2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94
+
+Historical Train26,708 / Development6,986; development was strongly synthetic
+(469 public-observable / 6,517 synthetic), not an untouched natural-data benchmark.
+Saved-prediction scenario rescoring is not new training or fresh unbiased Test.
+Drive family: BrandBridge_category_classification_freeze_01, separate from Output01.
+Do not overwrite archives/caches, choose 'latest' by date, retrain/refit/reselect
+these methods merely because new annotation work exists. Older MPS feasibility
+failures do not erase the later registered Colab models.
+
+===============================================================================
+8. OUTPUT01 STAGES 0–8: WHAT WAS IMPLEMENTED AND EXECUTED
+===============================================================================
+
+Experiment family: output_01_method_01_FROZEN_E5_MULTITASK.
+Read docs/ml/output_01/contract.md, per-stage docs and experiments/output_01/README.md.
+
+0  Contract/source identity recorded; source/metadata audit.
+1  Explicit read-only DB/workbook adapters, taxonomy and caption-join validation,
+   source/provenance/coverage auditing. No silent source fallback.
+2  Canonical preprocessing/masks, duplicate/conflict exclusions, creator/identity
+   connected-component internal Train/validation/Test split. Membership frozen.
+3  Typed Parquet export, minimal Train/validation upload package, separate protected
+   internal Test and quarantine packages. Source values/provenance preserved.
+4  Frozen multilingual E5 embedding notebook/cache implementation. Actual user-run
+   Train/validation caches completed in Colab; no encoder training.
+5  LR and shared-trunk multi-task MLP fitting, class weights, checkpoints,
+   predicted-parent constraints, validation early stopping/threshold tuning.
+   Actual historical LR/MLP cloud runs completed.
+6  Validation metrics/per-label tables/confusions/breakdowns, paired grouped
+   bootstrap, comparison and frozen historical MLP selection. Completed.
+7  Separate frozen-policy guarded internal Test implementation. Historical selected
+   MLP was explicitly evaluated by the user; results below. External unseen untouched.
+8  Portable bundle/load/predict_batch/stage encoder, typed output and injected
+   backend adapter; no production DB dependency/write/routes/deployment. Actual
+   historical bundle/staged encoder/50-caption inference completed.
+
+Original code:
+  experiments/output_01/step1/ ... step8/
+  experiments/output_01/portable/brandbridge_output01/
+  scripts/run_output_01.py
+  scripts/train_output_01_heads.py
+  scripts/report_output_01_validation.py
+  scripts/evaluate_output_01_test.py
+  scripts/predict_output_01.py
+
+Backend adapter:
+  backend/app/ml/inference/output01.py
+  backend/app/services/output01_inference.py
+  Injected predictor only; no new live routes, SQL, persistence, model downloads
+  or deployment was added by the Output01 integration.
+
+Pinned encoder/tokenizer:
+  intfloat/multilingual-e5-small
+  revision fd1525a9fd15316a2d503bf26ab031a61d056e98
+  Attention-mask mean pooling -> L2 normalization; 384 float32 dimensions;
+  max_length128; query: prefix already in model_text, never add a second prefix.
+  Embeddings are frozen and label-independent, but supervised runs bind exact
+  new label/split/mask hashes. No fake zero vectors for gated/unused rows.
+
+Heads:
+  Balanced category/subcategory/intent LR; per-label binary tag/format LR.
+  MLP: 384 -> Linear512 -> LayerNorm -> GELU -> Dropout0.2 -> five heads.
+  AdamW lr1e-3, wd1e-4, batch256, max40 epochs, patience5, seed42.
+  Loss coefficients: category1 + subcategory1 + tags0.5 + format0.5 + intent1.
+  True parent for supervised training; predicted category for deployed validation.
+  Raw finite BCE logits first; output constraints separately.
+  Validation thresholds: grid0.05...0.95, ties choose highest, fallback0.5 if
+  <20 eligible positives. Formats capped at two with deterministic ID tie handling.
+  Primary metrics: fixed14/74/16/7 macro-F1 for categorical/subcategory/format/intent,
+  tags micro-F1. Combined score is their mean, unavailable if a primary head missing.
+
+Historical inference taxonomy-byte/semantic-hash packaging mismatch was fixed.
+Later working release:
+  .local/output_01/step8/inference_release_20261119T034526700131Z/
+  output01_inference_code_v1_7b5e80ae7ce4
+Historical portable bundle on Drive:
+  inference/bundles/output01_inference_v1_0321f94545e911fd2b15d3aa
+Encoder:
+  inference/encoder_assets/encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+50-caption output:
+  inference/predictions/prediction_546614be3e394cf6911cc3761f34c97e
+  50 completed; database_used=False; test_scoring=False.
+Sample was 25 synthetic Instagram + 25 public YouTube posts outside the categorized
+training selection, NOT necessarily unseen creators. Do not call it an independent
+unseen generalization test or infer accuracy without adjudicated labels.
+
+Local inference CSV supplied by user:
+  /Users/mohitgupta1989/local_projects/Arc_docs31Oct/mohit_research_creator_profile/11. Content_Understanding/outputs/output01.csv
+Local prediction review:
+  .local/output_01/prediction_reviews/review_50_20261119/report_v2/BrandBridge_50_caption_prediction_review.html
+AI review notes are not human-gold labels.
+
+===============================================================================
+9. FROZEN DATASETS, SPLITS AND EXACT LOCAL ARTIFACTS
+===============================================================================
+
+Step1 audit:
+  .local/output_01/step1/audit_source_20261118T125957666404Z/
+  manifest SHA256 7fdf72ecb4848a605d307e6761fca578dac5d3e4bb5f17f258405dfe3ff250d9
+Step2 snapshot:
+  .local/output_01/step2/snapshot_20261118T131611050618Z/
+  manifest SHA256 208b44c99e0aeca7df080829fc605ced33e29d809269e87f6af4644e88228996
+Step3 export:
+  .local/output_01/step3/export_20261118T133211499071Z/
+  subfolders training_upload/, protected_internal_test/, local_quarantine/.
+
+Frozen membership:
+                   Assigned      Model rows      Source-excluded
+  Train             77,524        75,346              2,178
+  Validation         9,184         9,150                 34
+  Internal Test      9,169         9,103                 66
+  TOTAL             95,877        93,599              2,278
+
+Exclusions: 2,263 verified duplicate-label conflict rows + 15 gate/source-category
+ disagreements. Keep excluded rows in quarantine with zero model masks, not silently
+removed or relabelled. No creator/component reassignment for a different head.
+The older holder's 78,779/17,098 source partitions are NOT this internal split.
+
+CURRENT v1.1 snapshot:
+  .local/output_01/annotation_v11/snapshot_20261119T075103514088Z/
+  manifest SHA256 bfe20c9ab1062fae965379c4dc74e783cf7db236ca876f45fc08516d715ab538
+  train_validation/, protected_internal_test/, local_quarantine/.
+  Current completion evidence:
+  .local/output_01/annotation_v11/database_verification_20261119_v1/
+
+v1.1 eligible head rows AFTER exclusions:
+                        Train        Validation      Internal Test
+  Category              75,346          9,150             9,103
+  Subcategory           50,630          6,089             6,114
+  Subject tags          52,852          6,477             6,493
+  Editorial format      52,852          6,477             6,493
+  Intent                48,061          5,851             5,561
+
+For reference ONLY, historical pre-v1.1 masks:
+  Tags: Train69,719 / Val8,994 / Test9,006
+  Formats: Train59,419 / Val7,467 / Test7,361
+  Intent: Train48,075 / Val5,854 / Test5,565
+  Category/subcategory eligibility unchanged.
+Never compare old/new scores on different masks as a pure model improvement.
+
+The v1.1 package preserves labels, captions, provenance, post IDs, input hashes,
+creator/component membership and old source fields. It adds verified completion,
+policy/version fields, explicit per-head targets, masks, weights and eligibility.
+Stored filled labels outside completion stay stored but do not supervise heads.
+Raw null/list distinctions and database_source_* values remain traceable.
+
+Snapshot artifacts:
+  report.html, SUMMARY.md, summary.json
+  per_head_counts.csv, before_after_eligibility.csv, tag_scope_counts.csv
+  per_label_counts.csv, outside_detailed_filled_dropped.csv, exclusions.csv
+  development_coverage.csv (Train/validation per-post IDs only, no captions)
+  checksummed manifests and original/new input/label identities.
+Counts workbook:
+  .local/output_01/annotation_v11/qa_snapshot_20261119T075103514088Z_r2/BrandBridge_annotation_v1_1_counts.xlsx
+Independent QA checked all95,877 rows against original exports, target/mask/weight
+roundtrips, source-label/text/provenance preservation and Train/Test separation.
+
+Older draft repair candidates and blind140 pilot:
+  .local/output_01/label_repair/
+These are historical. Do not apply them to current labels or restart semantic
+repairs from their LATEST pointer. Current policy is section6, not that draft.
+
+===============================================================================
+10. GOOGLE DRIVE AND COMPLETED HISTORICAL RESULTS
+===============================================================================
+
+Current project:
+  /content/drive/MyDrive/BrandBridge_Output01_FrozenE5_v1
+  https://drive.google.com/drive/folders/1gLsA4hBPWrO2I42HzqnTFCiJPi7z2pES
+Confirmed in the owner's PERSONAL Drive connection. A local GoogleDrive mount was
+not found. Connector access, macOS local files and Colab filesystems are different.
+Do not assume Claude Code has Codex's connector authorization or a Colab kernel.
+
+Original uploaded data includes a real extra nested directory:
+  datasets/snapshot_20261118T131611050618Z/train_validation/training_upload
+
+Completed feature caches (preserve, do not re-embed for v1.1):
+  caches/777a1fe4fa81d219484a1c95c63a9de2e56ca61b7fa4f54c3396f58a7d202e34/train
+  caches/e1b69be7c8f8015faeee957fe161054720b522880f7bdd5bbb3ce64ecba63a59/validation
+  75,346 / 9,150 vectors respectively, max128.
+  Require complete.json/job.json/index.jsonl/hash/order/finite/norm verification.
+  No blind reuse by folder name/date; no rewriting the old cache job identity.
+
+Historical runs:
+  runs/lr_20261118T164218841437Z_46ecf904
+  runs/mlp_20261118T164904369933Z_0a2f4ca4
+Historical selected MLP:
+  reports/output01_step6/selected_bundles/validation_selected_fb15d4ba69b75d2f04621ba5
+
+Historical ORIGINAL-mask validation combined scores:
+  LR 0.6187932642; MLP 0.6314539667.
+These are not current matched-v1.1 scores in section12.
+
+Historical selected-MLP internal Test (old policy, already exposed):
+  Category macro-F1       0.8184458610    n9,103
+  Subcategory macro-F1    0.4982169442    n6,114
+  Tags micro-F1          0.4800400200    n9,006
+  Format macro-F1        0.6108318910    n7,361
+  Intent macro-F1        0.6637928229    n5,565
+  Independently reviewed n_eval =0 for all heads: proxy-label internal Test.
+  Old policy/report paths:
+  final_evaluation/output01_internal_test_v1/policies/f0168828fad5f4947ba289c66bd16c27b50491d9b754980bf535384e43ddef77
+  final_evaluation/output01_internal_test_v1/evaluations/internal_test_3ec203557682ab290c8275cf
+
+No new v1.1 Test score exists. The internal Test has historically been seen, so
+it is not an untouched confirmation set for future adaptive research. External
+unseen data remains untouched; do not fetch it just to finish a report.
+
+===============================================================================
+11. V1.1 TRAINING IMPLEMENTATION AND HOW TO OPERATE IT
+===============================================================================
+
+New namespace (historical source remains unchanged):
+  experiments/output_01/portable_v11/brandbridge_output01_v11/
+  head_data.py       Policy-aware targets, package/cache alignment, no Test loader
+  head_baselines.py  LR sample weights and explicit raw-count balancing
+  head_mlp.py        Weighted BCE + original architecture
+  head_training.py   Resumable fitting, validation selection, model generations
+  head_metrics.py    All-eligible-reference primary population
+  comparison.py     Four-model same-mask reports and separate new selection
+  val_*.py          Fixed metric contracts/paired component bootstrap
+  annotation_*.py   Active policy/loss utilities
+  UPSTREAM.json     Hashes of copied historical module sources
+
+Other code:
+  experiments/output_01/annotation_v11/{verify_database,policy,loss,reader,build,validate,training_release}.py
+  scripts/build_output01_annotation_v11.py
+  scripts/prepare_output01_v11_training.py
+  scripts/train_output01_annotation_v11.py
+  docs/ml/output_01/annotation_v11.md
+  docs/ml/output_01/annotation_v11_training.md
+
+Notebook:
+  notebooks/model_experiments/BrandBridge_Output01_Annotation_v11_Training.ipynb
+Release:
+  output01_annotation_v11_678478a9ec34
+Local ready starter:
+  .local/output_01/annotation_v11/training_release_20261119T081609772409Z/output01_annotation_v11_678478a9ec34_starter.zip
+  SHA256 6cb69f49be9bf2fe8510a55ab295389551428f945395963701f8037f16fe33a3
+Release manifest:
+  SHA256 729ec17607e8d79f465d1a261e9a8495782c69764c571e9287b91de490a4f7f2
+
+Starter contains Train/validation only, code and a notebook, not Test/credentials.
+Upload ZIP to the Drive project root; the notebook safely extracts its own new
+version folder under project/code/. Exact cache and historical-run paths are
+prefilled. It uses an isolated virtualenv, so global Colab package conflicts do not
+require uninstalling unrelated packages or restarting the notebook kernel.
+
+Hosted pins: Python3.11/3.12; torch2.6.0, numpy2.2.6, pyarrow26.0.1,
+sklearn1.6.1, scipy1.15.3, joblib1.4.2, PyYAML6.0.3, threadpoolctl3.6.0,
+regex2024.11.6; virtualenv20.29.1 bootstrap.
+GPU preferred for MLP; explicit CPU allowed, no hidden device fallback.
+The local conda environment may have different library versions; do not downgrade
+it globally or load historical sklearn pickles across versions without checks.
+
+Training, LR, MLP and comparison flags are enabled for the requested notebook.
+THE ACTUAL RUN HAS ALREADY COMPLETED — do not Run All just to inspect results.
+State/checkpoints support resume. Completed runs should be read, not retrained.
+
+Portable CLI: python -m brandbridge_output01_v11.head_cli
+Local wrapper: scripts/train_output01_annotation_v11.py
+Commands:
+  audit-inputs; train-lr; train-mlp; compare-validation.
+Required: --package --train-cache --validation-cache.
+Fitting requires --execute-full-run --local-root --save-root and either planned
+--run-id or committed --resume-run-id. No Test command.
+Comparison requires all four exact --old-lr/--old-mlp/--new-lr/--new-mlp paths,
+separate --save-root; it never fits or retunes historical thresholds.
+
+Source/read docs before any rebuild. The old training/evaluation/inference
+notebooks do not automatically accept the new v1.1 package or selected head bundle.
+The new head bundle is NOT automatically the already packaged historical inference
+bundle. A future v1.1 inference/final-evaluation adaptation requires separate work.
+
+Tests:
+  221 Output01 regression tests passed; ten v1.1 training/release fixtures passed;
+  scoped Ruff passed. Tiny synthetic end-to-end LR/MLP/resume/comparison/selection
+  and isolated bundle imports were tested. Actual84,496 Train/validation rows also
+  passed the new target decoder without fitting or opening Test.
+  No fresh whole-backend/frontend test pass is claimed by those research tests.
+
+===============================================================================
+12. COMPLETED V1.1 CLOUD RUNS AND MATCHED VALIDATION RESULTS
+===============================================================================
+
+Actual completed new runs:
+  lr_v11_20261119T083747Z_92cb4ab8
+  mlp_v11_20261119T083901Z_0ce41602
+Under:
+  <project>/runs_annotation_v11/output01_annotation_v11_678478a9ec34/
+
+Saved comparison (read from Drive, not merely inferred from printed paths):
+  <project>/reports_annotation_v11/output01_annotation_v11_678478a9ec34/validation_v11_20261119T084043860328Z
+  https://drive.google.com/drive/folders/1NWaDxsrXVu1gmf5mYYaGwvprg3gZOEmE
+Selected NEW head bundle:
+  <comparison>/selected_v11_bundle
+  https://drive.google.com/drive/folders/1dqA5vxa8xrfKhyqZe3AcZNoNtxfi3DMh
+  selected role = new_mlp
+  validation_only = true; test_accessed = false.
+
+SAME-v1.1-POPULATION results (NOT original historical-mask metrics):
+                         Old LR     Old MLP     New LR     New MLP
+  Category macro-F1      0.814047    0.836107    0.814047    0.836591
+  Subcategory macro-F1   0.469512    0.479977    0.469512    0.475157
+  Tags micro-F1          0.551879    0.528680    0.525830    0.504414
+  Format macro-F1        0.562002    0.572580    0.570425    0.569364
+  Intent macro-F1        0.592778    0.642295    0.593391    0.617403
+  COMBINED              0.598043    0.611928    0.594641    0.600586
+
+New MLP wins among the two new v1.1 candidates. New-vs-new combined paired95% interval
+(MLP minus LR) = [-0.001163, 0.013260], so near_tie=True.
+Historical MLP is still the stronger overall BENCHMARK on these masks, but it was
+trained under the old policy. Do not quietly replace the declared new winner with
+an old-policy model or claim historical training obeyed the v1.1 exclusion rule.
+New MLP minus old MLP combined delta=-0.011342;
+paired95% interval [-0.017589, -0.005724], conditional on coverage.
+Do not use either old original Test or a new Test score to choose another winner.
+
+Artifacts in comparison:
+  comparison.json; leaderboard.csv; report.html; SUMMARY.md
+  per_label.csv/json; breakdowns.csv
+  old_lr/, old_mlp/, new_lr/, new_mlp/ each with metrics_val.json, validation
+  predictions, bootstrap/replicates, tag scopes and confusion CSVs.
+  Selected bundle with model/thresholds/taxonomy/binding/selection manifests.
+These can be read CPU-only. No caption export needed for aggregate analysis.
+
+IMPORTANT STATUS OVERRIDE:
+  docs/ml/output_01/annotation_v11_training_audit_2026-11-19.json and initial
+  release manifests truthfully say real_fitting=False at PREPARATION time.
+  That is NOT the current execution status. Later user-run completion and the
+  saved Drive reports above establish that real training/comparison completed.
+  Likewise old handovers saying 'Prompt0 only' or 'Step8 pending' are stale.
+
+===============================================================================
+13. LATEST ANALYSIS — KEY FINDINGS AND RECOMMENDED NEXT WORK
+===============================================================================
+
+Completed analysis used saved validation aggregates only. No captions, Test,
+retraining, threshold changes or label edits.
+Local report:
+  .local/output_01/annotation_v11/analysis_validation_20261119T084043860328Z/BrandBridge_v1_1_validation_analysis.html
+Local source/derived evidence in same sealed folder:
+  comparison.json; original per_label/breakdown/leaderboard CSVs
+  *_tag_scope_metrics.json; *_intent_confusion.csv
+  analysis_summary.json; derived_tag_error_counts.csv
+  intent_confusion_changes.csv; breakdown_changes.csv; per_label_changes.csv
+  reproduce_analysis.py; manifest.json.
+Tag count reconstruction matches published F1 to1e-12; each intent matrix sums5851.
+
+A. HOME TAGS IMPROVED; CROSS-CUTTING TAGS REGRESSED
+                         Old LR      Old MLP      New LR      New MLP
+  Home-tag micro-F1      0.610101    0.579811    0.639963    0.615710
+  Cross-cutting F1       0.318153    0.332777    0.237800    0.250000
+
+MLP home reference precision51.9%->56.9%, recall65.7%->67.1%.
+MLP cross reference precision22.9%->15.1%, recall60.5%->73.3%.
+Home reference false positives1850->1543; cross false positives1004->2040.
+Overall tag precision44.6%->40.1%, recall65.0%->67.9%.
+Storytelling14 positives and Community/social causes16 use the predeclared0.5
+fallback (<20 positives). New MLP: combined959 predictions /28 reference matches /
+931 reference false positives, 45.6% of cross-cutting false positives.
+Several other cross labels already use0.95 thresholds and still have low precision.
+
+Mechanism consistent with downweighted negatives + positive class balancing, but
+the run changed multiple factors. It does NOT prove 0.3 alone caused the decline.
+Reference false positives may include semantics absent from rule-derived labels;
+aggregate reports cannot determine true semantic correctness.
+
+B. INTENT: EXTRA 'UNCLEAR', NOT MORE TEACH/INFORM CONFUSION
+Reference Unclear380; predicted count556->1109.
+Inform->Unclear159->359; Teach->Unclear45->152;
+Share experience->Unclear68->163.
+Teach<->Inform errors actually DECREASE302->257.
+Intent accuracy69.4%->65.2%; log loss0.851->0.972.
+Only14 TRAIN intent rows were dropped by the new population restriction. Shared
+trunk learning, class balance and checkpoint trade-offs are hypotheses, not proven
+causes. Unclear intent is NOT the preprocessing gate.
+
+C. REAL/SYNTHETIC AND LANGUAGE BREAKDOWNS
+Tags F1 old MLP -> new MLP:
+  Public-observable0.494->0.461; synthetic0.716->0.716.
+  YouTube0.508->0.473; Instagram0.591->0.589.
+  Hindi0.512->0.442 (961 eligible posts /107 creators).
+New category F1: public-observable0.741 vs synthetic0.974.
+Synthetic3650/9150=39.9% of category-validation rows.
+All synthetic records are Instagram; platform/provenance/category composition
+are confounded. Do NOT call this a causal synthetic-data effect. Macro subgroup
+scores also reflect absent class support; no subgroup-specific CIs were computed.
+Unknown-language rows have no eligible detailed labels in this validation export;
+'unavailable' is not zero performance.
+
+D. FORMATS / SHORT CAPTIONS
+Format macro nearly stable0.573->0.569.
+Poetry0.267->0.178 (71 positives); Story narration0.628->0.621 (69).
+Transformation improves0.647->0.764 (58).
+No permission follows to relabel Poetry, Story or catch-alls.
+Intent on <=5-word captions declines0.575->0.442 (n194). Thus longer-token input
+cannot be assumed to fix the entire regression.
+
+RECOMMENDED, NOT YET EXECUTED:
+  1. Preserve policy, labels, masks, both historical/new model families and current
+     declared selection roles. No automatic promotion as an improvement.
+  2. Predeclare a small validation-only cross-tag calibration/threshold experiment,
+     including rare-label fallback or precision constraints, while keeping the
+     annotation0.3 weight unchanged. A threshold-protocol variant must be versioned,
+     not silently substituted into current results.
+  3. Controlled independent-intent-head/shared-trunk/class-weight experiment to
+     investigate Unclear over-emission; one planned change at a time.
+  4. A hybrid using LR tag probabilities is only a candidate: apply the selected
+     category head's predicted-parent constraints and rescore end to end. Do not
+     average per-head best scores and claim a tested hybrid.
+  5. Keep the256-token experiment separate from policy/head experiments. Re-embedding
+     with old heads is a sensitivity diagnostic; a fair comparison also retrains
+     heads on256-token TRAIN features and tunes only on validation.
+  6. New final evaluation/inference packaging needs explicit v1.1-aware adaptation
+     and frozen model/metric contracts. Internal Test is historically exposed;
+     final confirmation ultimately needs the untouched external unseen set.
+
+No256 embeddings, calibration run, hybrid bundle, intent ablation, label repair,
+v1.1 Test evaluation, production write or deployment has been executed.
+
+===============================================================================
+14. COMMANDS, SAFETY AND PRACTICAL CONTINUATION
+===============================================================================
+
+Existing local interpreter:
+  /opt/anaconda3/envs/brandbridge/bin/python
+Do not install heavy dependencies/downgrade this environment globally merely to
+read saved reports. Check environment/resource compatibility before new fitting.
+
+Read-only/status work:
+  git status --short
+  Read .local/output_01/annotation_v11/LATEST.json for current dataset identity.
+  Read .local/output_01/annotation_v11/TRAINING_LATEST.json for prepared release.
+  Read CURRENT completed cloud/analysis paths in sections12–13 for executed results.
+  LATEST is not a license to pick a different experiment family by date.
+
+Tests for future authorized code changes (run from repo root):
+  /opt/anaconda3/envs/brandbridge/bin/python -m pytest backend/tests/unit/test_output01_*.py -q
+  /opt/anaconda3/envs/brandbridge/bin/ruff check experiments/output_01/portable_v11 experiments/output_01/annotation_v11 scripts/train_output01_annotation_v11.py scripts/prepare_output01_v11_training.py backend/tests/unit/test_output01_v11_training.py
+
+Do NOT rerun these write-producing research commands merely to inspect status:
+  build_output01_annotation_v11.py; prepare_output01_v11_training.py;
+  caption_finalization.py commit; earlier one-off finalizers; model fitting scripts.
+Each authorized new change gets unique outputs, explicit config and verified hashes.
+Do not mutate a sealed directory to update status; add new evidence separately.
+
+Research access boundaries:
+  - Raw protected/external Test captions never belong in browseable reports.
+  - No Test-based threshold tuning, model selection or label-rule development.
+  - Mechanical application of a frozen mask contract to an isolated internal-Test
+    package is different from scoring it. v1.1 Test package was prepared but not scored.
+  - Never count AI reviewers as human inter-rater agreement; preserve real authorship.
+  - No manufactured empty negatives outside current completion contract.
+  - No source category/intent/tag overwrite based solely on a model disagreement.
+  - No automatic cleanup of checkpoints/backups merely because a DB looks complete;
+    first prove they are redundant and respect the user's current cleanup scope.
+  - Do not infer token/model/API credentials from ChatGPT/Claude subscription status.
+
+User preferences:
+  Explain the relevant database tables and insights plainly. Avoid unnecessary
+  tables or unrelated infrastructure. Preserve previous work, be efficient, and
+  do not ask approval for every routine batch within an already authorized task.
+  Distinguish drafted/finalized, code-implemented/actually-executed, local/Colab,
+  proxy/human-reviewed and historical/current populations. Do not claim background
+  work is continuing after a session stops. The user wanted a handover when asked,
+  not a new handover every turn.
+
+Older handovers for historical detail only:
+  docs/handoffs/claude_code_2026-11-17/
+  docs/handoffs/BrandBridge_Claude_Code_Handoff_2026-11-18.md
+  docs/ml/output_01/final_handoff_2026-11-19.md
+Their pause counts, Prompt0-only scope, old partition rules, empty-field drafts and
+preparation-only execution statements are superseded where this document says so.
+
+LIMITS OF THIS HANDOVER
+
+No secrets, raw captions, Test examples, database dump or model binaries are embedded.
+Paths refer to this Mac and the owner's Drive; a different machine needs explicit
+access/transfer of the actual ignored artifacts, not just this document or Git.
+Codex connectors, permissions, agent state and live kernels do not transfer to Claude
+Code. Product code/runtime/deployment not specifically verified remains unverified.
+No new annotation, training, Test evaluation or DB write was started to create this
+handover. Follow the user's next concrete task.

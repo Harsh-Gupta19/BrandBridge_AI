@@ -1,0 +1,80 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step4/colab_release_20261118T134547372262Z",
+  "release_manifest_sha256": "d257178a88b2179ecaf6a7843b6128ecf9b2e94b1e39de50dfe763c495635a76",
+  "starter_zip": {
+    "bytes": 21398,
+    "sha256": "382429ad82af1619b4b2a6ed60ae61707cf506b221bfc50e4459e708c3bd0950"
+  },
+  "settings": {
+    "bundle_version": "output01_embeddings_v1_8973efeac35c",
+    "snapshot_version": "snapshot_20261118T131611050618Z",
+    "data_manifest_sha256": "968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf",
+    "model_id": "intfloat/multilingual-e5-small",
+    "model_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+    "tokenizer_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+    "weights_sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+    "max_length": 128,
+    "dimension": 384,
+    "dtype": "float32",
+    "pooling": "attention_mask_mean",
+    "normalization": "l2",
+    "batch_size": 64,
+    "download_allowlist": [
+      "config.json",
+      "model.safetensors",
+      "tokenizer.json",
+      "tokenizer_config.json",
+      "special_tokens_map.json"
+    ],
+    "runtime_execution": "user-run only; local preparation did not download or encode"
+  },
+  "prepared_inputs": {
+    "train": {
+      "package_rows": 75346,
+      "eligible_encoder_inputs": 75346,
+      "skipped_in_package": 0,
+      "ordered_inputs_sha256": "19ad51f09b533c2efbfc665425225f1b252e88f2874855d9109b977dd4435bf3",
+      "languages": {
+        "english": 41510,
+        "hindi": 9448,
+        "hinglish": 14807,
+        "other_indian_languages_and_dialects": 3369,
+        "unclear": 622,
+        "unknown": 5590
+      },
+      "estimated_float32_vector_bytes": 115731456
+    },
+    "validation": {
+      "package_rows": 9150,
+      "eligible_encoder_inputs": 9150,
+      "skipped_in_package": 0,
+      "ordered_inputs_sha256": "57b9226bed7c3cc6470c23aa051fa60236e943db309741952416ff1a57bcb9fb",
+      "languages": {
+        "english": 5934,
+        "other_indian_languages_and_dialects": 505,
+        "hinglish": 1285,
+        "hindi": 1162,
+        "unclear": 131,
+        "unknown": 133
+      },
+      "estimated_float32_vector_bytes": 14054400
+    }
+  },
+  "verification": {
+    "release_artifact_hashes": true,
+    "notebook_static_compile": true,
+    "isolated_module_import": true,
+    "offline_fixture_tests_passed": 96,
+    "ruff_passed": true,
+    "colab_executed": false,
+    "target_colab_dependency_install_tested": false,
+    "model_weights_downloaded_locally": false,
+    "real_caption_embeddings_computed_locally": 0,
+    "internal_or_external_test_input_accessed": false
+  },
+  "sources": [
+    "https://huggingface.co/intfloat/multilingual-e5-small/tree/fd1525a9fd15316a2d503bf26ab031a61d056e98",
+    "https://huggingface.co/intfloat/multilingual-e5-small/blob/fd1525a9fd15316a2d503bf26ab031a61d056e98/model.safetensors",
+    "https://huggingface.co/docs/huggingface_hub/guides/download"
+  ]
+}

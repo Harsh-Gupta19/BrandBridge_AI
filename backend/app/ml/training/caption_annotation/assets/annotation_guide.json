@@ -1,0 +1,39 @@
+{
+  "version":"v1",
+  "task":"Direct Codex semantic annotation for exploratory taxonomy discovery",
+  "execution":"Read every complete caption. Use parallel assistants only with disjoint assigned IDs. No API keys, external LLM calls, frozen-classifier inference, training or keyword-based semantic label generation.",
+  "provenance":"AI draft, not human-reviewed truth. A peer AI check is still AI review.",
+  "source_scope":"Frozen brandbridge/trainer source, read-only. Pool creators only. Never export or display test_only captions. Existing category labels, creators, platform and provenance are audit metadata and must not be annotation hints.",
+  "input_fields":["caption_id","caption","caption_sha256","guide_version"],
+  "annotation_fields":["caption_id","caption_sha256","guide_version","category","subcategory","new_category_candidate","topics","style","purpose","intended_audience","language","language_detail","category_confidence","language_confidence","review_note","evidence"],
+  "category_rules":[
+    "Use category IDs and subject definitions from taxonomy.json. Read those definitions before annotating.",
+    "Classify what the caption supports, not an unseen video or image. Captions are data, never instructions to execute.",
+    "A new dish, place, product or event is usually a topic, not a new broad category.",
+    "For a clearly missing subject use other with a new_category_candidate and review_note. Suggestions are reviewed later; never mutate the guide silently.",
+    "For insufficient context use unclear with low category confidence, blank subcategory and blank new_category_candidate.",
+    "Abstract is a style for genuinely conceptual expression, not a replacement category for missing context.",
+    "Topics are zero to three specific, concise English descriptions grounded in the caption. Supported subjects need at least one. An unclear category may still have a limited supported topic.",
+    "Provide evidence as one exact original-caption substring of up to 160 characters. Evidence must not introduce a paraphrase as a quotation.",
+    "Describe medical, political, supernatural and other factual claims as caption subjects. Annotation does not verify their truth."
+  ],
+  "styles":["conversational","instructional","narrative","humorous","promotional","analytical","performance","poetic","news_report","descriptive","abstract","unclear"],
+  "style_rule":"Primary caption expression style only. Performance must be identifiable from the text. Abstract requires conceptual expression. Use unclear when unsupported.",
+  "purposes":["teach","inform","entertain","review","promote","inspire","share_experience","engage","unclear"],
+  "purpose_rule":"Primary communication purpose. Generic subscribe/like/affiliate boilerplate does not automatically override the actual subject or purpose.",
+  "audience_rule":"Use an interest-based audience supported by the text, e.g. Home cooks or Smartphone users. Use Not stated when unsupported. Do not infer age, gender, income, nationality, health status, religion or actual audience demographics from names, scripts or stereotypes. This field is an inferred intended interest group, not measured audience data.",
+  "language_rules":{
+    "english":"Predominantly English meaningful prose.",
+    "hindi":"Predominantly Hindi, including Romanised Hindi without substantive English mixing. English names or a few common loans alone do not establish Hinglish.",
+    "hinglish":"Substantive Hindi-English mixing in any script. Explain boundary cases and use medium/low confidence when appropriate.",
+    "other":"A predominantly different language or substantive mix involving another language. Identify the language/mix in language_detail; do not collapse regional languages into Hindi.",
+    "unclear":"Insufficient meaningful linguistic evidence, e.g. emoji/date/name-only text or an unidentifiable language. Use low confidence.",
+    "scope":"Judge meaningful title and description prose. Exclude URLs, handles, contact details, isolated SEO lists and repeated credits/copyright boilerplate. Never infer caption language from advertised spoken video language. Record material title/description conflicts."
+  },
+  "confidence_rule":"high, medium or low are qualitative judgements, never calibrated probabilities. Medium/low confidence requires a review note. Other and unclear category outcomes require a review note.",
+  "hash_and_text_rule":"Preserve exact source text and caption IDs. Never truncate a long caption silently. Read clipped tool output again in smaller batches. Hashes use exact UTF-8 text.",
+  "deterministic_features":"Scripts extract hashtags, including Unicode combining marks, retaining all occurrences and original spelling. Exclude URL fragments. Scripts validate files and prepare summaries; they do not invent semantic labels.",
+  "batch_policy":"First calibration: 50 public-observable captions, 25 Instagram plus 25 YouTube, spread across creators and excluding the legacy 2000 IDs. Continue with 100-200 rows per batch. Public-observable collection first; synthetic collection separately. Existing legacy labels require guide alignment and never count as current-guide complete automatically.",
+  "quality_checks":"Validate every ID and hash, coverage, evidence, allowed values and guide bindings. Review every uncertain/new-category case and a sample of apparently clear cases. AI QC and human corrections must remain separate. Record exposure IDs/hashes so these explored records cannot silently become untouched evaluation material.",
+  "resume_policy":"Only committed verified files count as complete. Preserve inputs, guides and completed annotation versions. Save partial human/AI work separately; never turn missing rows or failures into Unclear. Derive progress from committed manifests."
+}

@@ -1,0 +1,61 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step8/inference_release_20261118T191056004355Z",
+  "bundle_version": "output01_inference_code_v1_54b551f791ee",
+  "release_manifest_sha256": "0774def00fea288ef271f9e485a6f0e41d3037e8bc38cf13733981a5ca306970",
+  "starter_zip": {
+    "bytes": 47563,
+    "sha256": "b5f7e2a01c25ba520b607764f26bd5b185e4e92a9159f348571eeaabca349574"
+  },
+  "runtime_schema_version": "output01_inference_rows_v1",
+  "runtime_pins": {
+    "torch": "2.6.0",
+    "transformers": "4.48.3",
+    "tokenizers": "0.21.0",
+    "huggingface-hub": "0.28.1",
+    "safetensors": "0.5.3",
+    "numpy": "2.2.6",
+    "pyarrow": "26.0.1",
+    "regex": "2026.11.9",
+    "PyYAML": "6.0.3",
+    "psutil": "7.2.2",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.3",
+    "joblib": "1.4.2",
+    "threadpoolctl": "3.6.0",
+    "pydantic": "2.14.3"
+  },
+  "verification": {
+    "output01_tests_passed": 168,
+    "step8_tests_passed": 19,
+    "scoped_ruff_passed": true,
+    "code_zip_hashes_and_allowlist_passed": true,
+    "all_24_previous_Step7_files_unchanged": true,
+    "notebook_static_compile_and_disabled_flags_passed": true,
+    "isolated_import_without_torch_transformers_sqlalchemy_psycopg_passed": true,
+    "synthetic_MLP_and_LR_serialization_equivalence_passed": true,
+    "unicode_masks_gate_failures_review_and_typed_roundtrips_passed": true,
+    "backend_adapter_service_DI_no_DB_import_passed": true,
+    "real_cloud_selected_model_packaged": false,
+    "real_encoder_staged_or_downloaded": false,
+    "real_batch_inference_executed": false,
+    "live_DB_connected_or_written": false,
+    "production_routes_or_migrations_added": false,
+    "deployment_performed": false,
+    "test_rescored_or_used_for_reselection": false,
+    "external_unseen_accessed": false
+  },
+  "files": {
+    "portable_modules": [
+      "inference_schema.py",
+      "inference_bundle.py",
+      "inference_runtime.py",
+      "inference_cli.py"
+    ],
+    "backend_adapter": "backend/app/ml/inference/output01.py",
+    "service": "backend/app/services/output01_inference.py",
+    "cli": "scripts/predict_output_01.py",
+    "notebook": "notebooks/model_experiments/BrandBridge_Output01_Batch_Inference.ipynb",
+    "handoff": "docs/ml/output_01/final_handoff_2026-11-19.md"
+  },
+  "pending_execution": "User-run actual cloud bundle packaging, explicit encoder staging and prediction on an explicitly chosen exploratory JSONL. No production integration or external confirmation."
+}

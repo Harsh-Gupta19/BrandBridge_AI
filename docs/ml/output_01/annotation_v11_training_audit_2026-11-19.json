@@ -1,0 +1,53 @@
+{
+  "release": {
+    "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/annotation_v11/training_release_20261119T081609772409Z/output01_annotation_v11_678478a9ec34",
+    "starter_zip": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/annotation_v11/training_release_20261119T081609772409Z/output01_annotation_v11_678478a9ec34_starter.zip",
+    "notebook": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/notebooks/model_experiments/BrandBridge_Output01_Annotation_v11_Training.ipynb",
+    "version": "output01_annotation_v11_678478a9ec34",
+    "sha256": "6cb69f49be9bf2fe8510a55ab295389551428f945395963701f8037f16fe33a3",
+    "training_executed": false,
+    "test_accessed": false
+  },
+  "actual_target_decoder_audit": {
+    "train": {
+      "rows": 75346,
+      "eligible": {
+        "category": 75346,
+        "subcategory": 50630,
+        "subject_tags": 52852,
+        "editorial_format": 52852,
+        "intent": 48061
+      }
+    },
+    "validation": {
+      "rows": 9150,
+      "eligible": {
+        "category": 9150,
+        "subcategory": 6089,
+        "subject_tags": 6477,
+        "editorial_format": 6477,
+        "intent": 5851
+      }
+    }
+  },
+  "tests": {
+    "output01_regression": 221,
+    "focused_v11_training": 10,
+    "ruff": "passed"
+  },
+  "execution": {
+    "fixture_fitting": "passed",
+    "real_fitting": false,
+    "real_validation_comparison": false,
+    "internal_test_opened": false,
+    "external_unseen_accessed": false
+  },
+  "preserved": [
+    "v2 database",
+    "historical Output01 source modules",
+    "frozen datasets and splits",
+    "existing embeddings",
+    "historical models/results/selection"
+  ],
+  "release_manifest_sha256": "729ec17607e8d79f465d1a261e9a8495782c69764c571e9287b91de490a4f7f2"
+}

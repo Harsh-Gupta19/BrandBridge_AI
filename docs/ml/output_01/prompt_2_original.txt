@@ -1,0 +1,89 @@
+==================== PROMPT 2 — PREPROCESS, MASKS AND INTERNAL SPLIT ====================
+Implement Step 2 using verified sources and the recorded contract. Prepare a
+versioned canonical local snapshot. Keep all rejected/gated rows with reasons,
+without deleting source data. No embeddings or fitting yet.
+
+Implement preprocessing/reach list/patterns/input template and gate from appendix,
+with PROMPT 0 corrections. Save raw and prepared fields. Counts refer to merged
+unique hashtags, pattern families may overlap. Preserve unknown hashtags.
+
+Implement explicit availability masks per head. Verify annotation completeness
+for new taxonomy; source presence alone must not manufacture all-negative labels.
+Category weights will be TRAIN-only later. Gate/source-Unclear disagreement rows
+are flagged and excluded from model training pending resolution.
+
+INTERNAL TRAIN / VALIDATION / TEST SPLIT IS REQUIRED, despite separate external
+unseen data. External data stays outside this snapshot, unaccessed.
+
+1. Group by real creator identity, not account/post.
+   Use creator_id across Instagram/YouTube accounts. Use documented identity
+   links if known. Unknown creators quarantined with explicit reason, no random
+   account-level fallback. Audit inconsistent account-to-creator mappings.
+
+2. Duplicate handling before group assignment:
+   a. Exact raw/NFC caption hashes.
+   b. Conservative normalised-content hash retaining meaningful hashtag evidence.
+   c. Aggressive heuristic hash after lowercasing/removing URLs, mentions and
+      hashtags, as a FLAG only. This can merge unrelated hashtag-only/generic
+      captions; never blindly delete or connect on empty/generic matches.
+   d. Existing template signatures/near-duplicate flags, algorithm documented.
+   Collisions must be compared with actual text before treating them as matches.
+   Do not silently deduplicate conflicting labels or select based on evaluation
+   quality. Quarantine conflicts for review.
+   For verified content duplicates across creators, default to keeping duplicate
+   posts but group their creator IDs into connected components so they share a
+   split. Audit large components; do not connect unrelated generic captions.
+   If a giant component prevents a useful split, produce the concrete audit and
+   request a duplicate policy decision, not an account/post fallback.
+   Within-component duplicates may also bias training/metrics; report counts
+   and optional deduplicated secondary metrics separately.
+
+3. Split independent components approximately 80/10/10, seed 42.
+   Optimise category balance, with language and supervised-head support as
+   secondary diagnostics. Ratios are approximate and constraints take priority.
+   Fixed algorithm/version and deterministic tie-breaking. Do not try many seeds
+   then pick the one giving best model performance.
+
+4. Eligibility AFTER creator/component assignment:
+   Inferred/rule/weak records can train only when their component is TRAIN.
+   Weak/unreviewed records belonging to val/test creators remain held-out or
+   ineligible, NEVER moved back into training for another head.
+   Keep membership separate from per-head metric eligibility.
+   A post may be evaluable for Category and not Content style.
+   Preserve non-evaluable rows with a reason. Do not call them all-negative.
+   Prefer direct finalized labels where appropriate as proxy evaluation; primary
+   human-reviewed final metrics require head-specific human-review evidence.
+   Missing evidence → provisional proxy status, not fabrication.
+
+5. Coverage audit:
+   Count posts AND independent components/creators per category, subcategory,
+   tag/style/intent and language in each split. Flag <30 posts or <3 independent
+   groups as low support (configurable diagnostic, not a universal guarantee).
+   Do not delete rare classes from primary fixed-label macro-F1. Report fixed
+   and supported/adequate-support metrics separately with denominators.
+   Do not leak creators to force rare-class coverage. Unsupported train heads/
+   labels must be flagged before fitting.
+
+6. Freeze locally as a manifest/table FILE, not a source-DB mutation:
+   post_id, creator_id, identity_component_id, split, split_version, seed,
+   source_record_hash, duplicate_cluster_id, reason, per-head eligibility flags.
+   Save creator/component assignment map. Do not edit original DB split columns.
+
+7. New posts:
+   New records from existing creators inherit membership in a FUTURE snapshot.
+   Existing frozen snapshot membership/rows do not change. New creators need
+   a documented assignment policy/new split version. New identity/duplicate
+   links spanning splits trigger a conflict audit, never silent reassignment.
+
+8. Optional temporal stress test is OUT OF SCOPE for default pipeline. If later
+   implemented, it tests future posts from SEEN training creators, separately
+   labelled; do not call it the unseen-creator Test or move val/test creators
+   into training. External unseen confirmation remains untouched.
+
+Tests: creator/account isolation; verified duplicate component isolation; generic
+hash non-collision grouping; unknown IDs; label provenance eligibility; no weak
+held-out rows leaking into any training head; deterministic split; future snapshot
+inheritance; contradictory existing assignments.
+
+Deliver data/split audit and exact counts. Flag hard integrity failures. Low
+support may permit a provisional experiment with conspicuous limitations.

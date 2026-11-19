@@ -1,0 +1,111 @@
+==================== PROMPT 0 — RECORD THE CONTRACT ====================
+Work inside my existing BrandBridge repository in VS Code. Implement a NEW
+experiment family, output_01_method_01_FROZEN_E5_MULTITASK, isolated from the
+four old category-only methods. Preserve their models, code, datasets, reports,
+split assignments and caches. Do not modify root AGENTS.md.
+
+Read applicable repository instructions and ML working agreements. Store this
+contract and the appended reference specification in tracked project docs so
+later prompts can refer to them. Treat the appendix as a specification to
+implement, not as an instruction to write another ChatGPT prompt.
+
+AUTHORITATIVE LOCAL SOURCE ROOTS (directories to inspect, not assumed filenames):
+Taxonomy:
+/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3
+New database holder:
+/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder
+
+Quote filesystem paths safely. Inspect README/config/manifests and directory
+contents to identify actual database format, workbook and sheet names. The holder
+might contain a dump, SQLite, Docker image/compose or exported tables; do not
+assume. Do not select newest/largest file as authoritative without evidence.
+If essential files conflict or source identity is ambiguous, report candidates
+and ask the specific unresolved question. Continue independent implementation.
+Never fall back to the old frozen DB or production DB.
+
+Architecture: frozen intfloat/multilingual-e5-small → cached 384-dimensional
+embeddings → (A) five independent LR heads and (B) shared MLP with five heads.
+Outputs: Category(14), Subcategory(74), Subject tags(90), Content style(16),
+Intent(7). Category Unclear is rule-only. Intent Unclear is trained.
+
+WORK LOCATIONS
+Mac CPU: source audit, read-only export, preprocessing, labels, splits, tests.
+Drive: minimal code/data bundles, caches, checkpoints and reports.
+Colab GPU: E5 encoding. Train LR/MLP on cached embeddings in Colab (CPU/GPU
+configurable). No local full encoder run required. No local GPU dependence.
+Do not upload the entire database, Docker image, credentials or application.
+
+Use one entry YAML referencing immutable taxonomy/config assets; resolve paths
+from configurable roots. Do not duplicate conflicting constants in notebooks.
+Use seed 42, version manifests, unique output dirs, typed reusable code, concise
+reasoning comments and clear docs. Prefer existing repository modules. CLI and
+notebooks must be thin. Dependencies for standalone inference must not require
+application startup or a database.
+
+Suggested layout (adapt to repository conventions):
+<ml_package>/output_01/{config,taxonomy,sources,dataset,preprocessing,gate,splits,
+  targets,embeddings,cache,baselines,heads,losses,training,thresholds,inference,
+  metrics,bootstrap,reporting,run_registry}.py
+experiments/output_01/{configs,taxonomies,datasets,caches,runs,reports}/
+scripts/run_output_01.py
+scripts/compare_output_01_runs.py
+notebooks/BrandBridge_Output01_Embeddings.ipynb
+notebooks/BrandBridge_Output01_Heads_Training.ipynb
+notebooks/BrandBridge_Output01_Final_Evaluation.ipynb
+docs/ml/output_01_frozen_e5_multitask.md
+
+The APPENDIX retains exact label IDs/names, reach list, regex patterns, model
+settings and requested output fields. The corrections below OVERRIDE conflicting
+appendix prose. Do not silently change taxonomy constants.
+
+MANDATORY CORRECTIONS
+1. Split first; all estimators, class weights and learned transforms fit TRAIN
+   only. Thresholds use VALIDATION only. Normal training never evaluates Test.
+2. Unknown annotation differs from reviewed empty. Validate has_topics/finalized
+   meaning for the NEW taxonomy before treating empties as negative examples.
+3. Mask finite BCEWithLogits losses elementwise. Never put -inf into BCE and
+   multiply NaNs by zero. Normalise per head by observed eligible targets.
+4. Hierarchy uses true category during training, predicted category during
+   deployed validation/inference. Oracle-parent metrics are separate diagnostics.
+5. No true parent: skip subcategory supervision and home-tag supervision; allow
+   cross-cutting supervision only with verified annotation completeness. Do not
+   infer new true categories silently from subcategory.
+6. Cache identity includes ordered IDs/input hashes, encoder/tokenizer pinned
+   revision and artifact hashes, pooling, normalisation, length, precision and
+   preprocessing/config versions. Source input changes invalidate cache. Labels
+   alone need not. Cache completion/order/checksums must be validated.
+7. Category Unclear is never trained. Gate rows skip all model heads here; null
+   scores and not_executed statuses, empty lists, RULE source, review flag true.
+   Preserve source Unclear/gate contradictions for review; do not relabel Other.
+8. Prevent inline reach/disclosure hashtag text leaking into gate evidence;
+   placeholder letters in [URL]/@user never count. Use original hashtag spans.
+9. Early stopping uses fixed 0.5 multi-label thresholds, then tune thresholds
+   once on the best checkpoint. Five primary validation metrics: fixed-14
+   category macro-F1, fixed-74 subcategory macro-F1, tag micro-F1, fixed-16 style
+   macro-F1, fixed-7 intent macro-F1. Mean with configured equal weights. Save
+   checkpoint score and post-threshold score separately. Missing entire primary
+   head makes combined selection unavailable, not an average of fewer heads.
+10. Support>=10 metrics are secondary diagnostics using the evaluated split's
+    support. Never use Test support to define validation selection labels.
+11. Threshold grid default 0.05..0.95 step 0.05; maximise per-label validation F1;
+    highest threshold wins ties; fallback 0.5 below 20 eligible positives. Top-two
+    styles by probability, ties by ID. Save support and fallback reason.
+12. Needs-review default <0.50 is an uncalibrated heuristic. Do not tune without
+    a declared validation objective. No calibration/threshold learning on Test.
+13. LR: full taxonomy probability alignment, explicit constant predictors for
+    all-zero/all-one binary labels. Untrained outputs marked unavailable. Never
+    silently change labels to accommodate fit failures. Both bundles get same
+    hierarchical constraints and threshold policy.
+14. Preserve raw text. Emoji repeats operate on complete grapheme clusters.
+    Exact input template in appendix is literal and versioned; </s> is not
+    assumed to be a universal special separator. No hashtag segmentation.
+15. Commercial counts are metadata, NOT extra head inputs in this experiment.
+16. Human labels, AI assistance and rule/mapped labels retain distinct provenance.
+    A direct label or finalized flag is not proof of independent human review.
+17. Stage work as below. No automatic commits/push, migrations, production
+    integration or full compute job during implementation. Actual source audit
+    and versioned local export are authorised; sources stay read-only. Model
+    download happens explicitly in Colab preparation, not hidden at inference.
+
+Deliver: recorded contract, proposed files, verified source candidates and next
+commands. Do not train or consume external unseen data.

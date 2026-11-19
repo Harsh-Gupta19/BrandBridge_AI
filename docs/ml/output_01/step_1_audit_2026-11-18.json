@@ -1,0 +1,188 @@
+{
+  "audit_directory": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step1/audit_source_20261118T125957666404Z",
+  "manifest_sha256": "7fdf72ecb4848a605d307e6761fca578dac5d3e4bb5f17f258405dfe3ff250d9",
+  "audit": {
+    "passed": true,
+    "counts": {
+      "historical_v1_ai_category_unclear": 137,
+      "caption_category_conflicts": 201,
+      "caption_insufficient_text": 153,
+      "blank_captions": 0,
+      "posts": 95877,
+      "workbook_finalized": 57276,
+      "ai_finalized": 10000,
+      "effective_finalized": 67276,
+      "category_unclear": 0,
+      "has_topics_evidence": 89519,
+      "finalized_without_prior_topics": 288,
+      "stale_workbook_completion_on_new_ai": 10000,
+      "direct_finalized_cleaner_proxy": 64444,
+      "all_five_eligible_before_gate": 57986
+    },
+    "creator_distribution": {
+      "creators": 1437,
+      "accounts_with_posts": 2494,
+      "accounts_in_source_table": 2494,
+      "identity_groups": 1437,
+      "posts_per_creator": {
+        "min": 1,
+        "median": 61,
+        "mean": 66.72025052192066,
+        "max": 225,
+        "top_ten_posts": 1448,
+        "top_ten_share": 0.01510268364675574
+      },
+      "caution": "Even creator sizes do not establish category/language balance or independent labels."
+    },
+    "category_derivation": {
+      "DIRECT": 93045,
+      "inferred_from_subcategory": 2672,
+      "rule_moved": 160
+    },
+    "workbook_counts": {
+      "mapped_rows": 139416,
+      "all_workbook_finalized": 59860,
+      "all_workbook_intent_nonempty": 54404,
+      "all_workbook_category_nonempty": 95877,
+      "mapped_outside_selected_scope": 43539,
+      "outside_selected_intent_nonempty": 2473,
+      "outside_selected_finalized": 2584,
+      "original_rows": 139416,
+      "original_duplicate_hashtag_items": 88193,
+      "original_outside_selected_scope": 43539
+    },
+    "workbook_category_provenance": {
+      "v2_category": 93045,
+      "unknown": 43539,
+      "inferred_from_subcategory": 2672,
+      "relabel_rule": 160
+    },
+    "join_validation": {
+      "database_posts": 95877,
+      "mapped_sheet_rows": 139416,
+      "original_sheet_rows": 139416,
+      "mapped_matched": 95877,
+      "original_matched": 95877,
+      "mapped_missing_for_database": 0,
+      "original_missing_for_database": 0,
+      "mapped_outside_selected_scope": 43539,
+      "original_outside_selected_scope": 43539,
+      "mapped_duplicates": 0,
+      "mapped_conflicting_duplicates": 0,
+      "original_duplicates": 0,
+      "original_conflicting_duplicates": 0,
+      "caption_join": "Pool workbook post_id/creator_id joined to actual database captions; actual text SHA256 checked against current annotation caption_sha256. Workbook contains no caption column."
+    },
+    "split_integrity": {
+      "creator_cross_partition": 0,
+      "identity_cross_partition": 0,
+      "exact_caption_cross_partition": 0
+    },
+    "source_rows_sha256": "edaa41b4e3c90bc360c4dffab2f11e9e4531f4d1d7585017c36b81763a5fcf2b",
+    "validation_event_count": 0,
+    "validation_event_types": {},
+    "test_available": false
+  },
+  "source_identity": {
+    "database": {
+      "host": "127.0.0.1",
+      "port": 5436,
+      "database": "brandbridge_annotation_training",
+      "user": "training_reader"
+    },
+    "transaction": "REPEATABLE READ READ ONLY; default_transaction_read_only=on",
+    "workbook": {
+      "format": "unpacked_xlsx",
+      "path": "/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3",
+      "filename": "BrandBridge_taxonomy_v1-3",
+      "file_sha256": null,
+      "unpacked_parts_sha256": {
+        "xl/workbook.xml": "c0b35eb412ddbd977af42476f3d01f9ae52cb24fd46e89386be75ffd1c3c33fa",
+        "xl/_rels/workbook.xml.rels": "72b15e0b220c4bc5e171ee70f7aaa15a52d77368fafbe78b0f0ca252502b58c2",
+        "xl/worksheets/sheet1.xml": "9bc89332924264c10d73e5991a22305e08b85df61211cb9602aa8c0b5aaeaae4",
+        "xl/worksheets/sheet5.xml": "627b8da10e5c05ae19820f0980199aa1a8df160a52efca8a8992f11e8126c16b",
+        "xl/worksheets/sheet6.xml": "05f72edc7a2887e43f8021a73565e511f4cdd0aae8843315b10b074bedb23360",
+        "xl/worksheets/sheet7.xml": "94e697554cf526884d735ccb56f18cc5e242f05c82e6ef1e136ffcb4027dac35",
+        "xl/worksheets/sheet9.xml": "ff9b813a237d2bf196fa04f0d541ba5e3c7c46e1edbf0556a0b529872345aaa6",
+        "xl/worksheets/sheet10.xml": "2a9d93caa2452f3d6b9f2e09d309be78df916439b1f1319bd48e0fe9e0013384",
+        "xl/worksheets/sheet11.xml": "168fca04eb77d7dc8d8a61c7126e03c4c2798cd0d4cbb7486aea0cbbfae179c8",
+        "xl/worksheets/sheet12.xml": "70c59c06ec189a33410e8bdc1bf9b275d7ba77fd77b7d4652674a9b2b41e4c54",
+        "xl/worksheets/sheet13.xml": "1b8399de8e9d8918f6afc0697c7455d2db747c8c18232662ffcb07a983e1e4b5",
+        "xl/worksheets/sheet14.xml": "8259c708b4570c9a71476c49df546f75dddbc4a3ffc8b7f13bae37f37c9bbfb3",
+        "xl/worksheets/sheet15.xml": "f56bc68fd08cda521c19f75e12774fa5a91e87ad8ecbdc87308f7f98232ac62b",
+        "xl/worksheets/sheet16.xml": "68ed4ee6c7ae27b4f2ed1a7b75c3ed12e7c8d17834f7cf129e7d081167b34615",
+        "xl/worksheets/sheet4.xml": "60203df976f837dd6fda2ecef58cce7fd77852bee2de1dee97b3bf1ad8c91be1",
+        "xl/worksheets/sheet2.xml": "f4e0af0c8db36aa97fbd2c98fd0ba4c1a63eed7197c9ad31d54ca76df62c6718"
+      },
+      "sheets": {
+        "Read Me (taxonomy)": "xl/worksheets/sheet1.xml",
+        "Post Rows": "xl/worksheets/sheet2.xml",
+        "Read Me": "xl/worksheets/sheet3.xml",
+        "Post Rows (mapped)": "xl/worksheets/sheet4.xml",
+        "Taxonomy v1.0": "xl/worksheets/sheet5.xml",
+        "Category mapping": "xl/worksheets/sheet6.xml",
+        "Subcategory list": "xl/worksheets/sheet7.xml",
+        "Subcategory mapping": "xl/worksheets/sheet8.xml",
+        "Merge evidence": "xl/worksheets/sheet9.xml",
+        "Hashtag ad signals": "xl/worksheets/sheet10.xml",
+        "Subject tags": "xl/worksheets/sheet11.xml",
+        "Content formats": "xl/worksheets/sheet12.xml",
+        "Intent": "xl/worksheets/sheet13.xml",
+        "Commercial intent": "xl/worksheets/sheet14.xml",
+        "Language": "xl/worksheets/sheet15.xml",
+        "Field maps": "xl/worksheets/sheet16.xml"
+      }
+    },
+    "taxonomy_file": "/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder/inputs/taxonomy.json",
+    "taxonomy_file_sha256": "9155539088bb0988948d83fb7695dc81a75524f6ae26c25083b1482b51e5c5c2",
+    "taxonomy_semantic_sha256": "182d031030cd45cb01ec5d457178e202deca1a574730367f804a451a25620a1e",
+    "historical_archive_sha256": "6e59b84bb8d19a1ad481fb492e53d2c3d24cbc152ad1e1b03ea5f91efd606851",
+    "no_restoration_needed": true,
+    "no_fallback": true
+  },
+  "head_coverage": [
+    {
+      "head": "category",
+      "known": "95877",
+      "known_empty": "0",
+      "unknown": "0",
+      "eligible_before_gate": "95877"
+    },
+    {
+      "head": "subcategory",
+      "known": "64236",
+      "known_empty": "3040",
+      "unknown": "28601",
+      "eligible_before_gate": "64236"
+    },
+    {
+      "head": "subject_tags",
+      "known": "36123",
+      "known_empty": "53684",
+      "unknown": "6070",
+      "eligible_before_gate": "89807"
+    },
+    {
+      "head": "editorial_format",
+      "known": "35612",
+      "known_empty": "40513",
+      "unknown": "19752",
+      "eligible_before_gate": "76125"
+    },
+    {
+      "head": "intent",
+      "known": "60777",
+      "known_empty": "6520",
+      "unknown": "28580",
+      "eligible_before_gate": "60777"
+    }
+  ],
+  "human_verified_by_head": {
+    "category": 0,
+    "subcategory": 0,
+    "subject_tags": 0,
+    "editorial_format": 0,
+    "intent": 0
+  },
+  "taxonomy_semantic_sha256": "182d031030cd45cb01ec5d457178e202deca1a574730367f804a451a25620a1e"
+}

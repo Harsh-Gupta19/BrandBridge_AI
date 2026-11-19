@@ -1,0 +1,13 @@
+# Per-head checkpoint selection
+
+This is a validation-only experiment on the completed v1.1 MLP's retained current-epoch checkpoints. It does not fit weights, change annotation policy, access Test or overwrite historical selections.
+
+Run `scripts/prepare_output01_per_head.py --package <v1.1 train_validation package> --output-root .local/output_01/per_head_checkpoint` to build a hash-bound code-only starter. Upload the starter ZIP to the existing Drive project root and open `notebooks/model_experiments/BrandBridge_Output01_Per_Head_Checkpoint_Selection.ipynb` using a Colab Python 3.12 CPU runtime. Run the cells in order; the isolated pinned environment avoids changing kernel dependencies. Existing v1.1 training ZIP and embedding caches are verified and reused.
+
+The source run is `runs_annotation_v11/output01_annotation_v11_678478a9ec34/mlp_v11_20261119T083901Z_0ce41602`. All retained epochs must be present and checksummed. Epoch selection uses all eligible validation rows, fixed 0.5 multilabel thresholds, and earliest epoch on ties. Category is selected first. Subcategory and tag candidates use that category model's predictions, never their own or oracle parents. Formats retain the two-label cap. Thresholds are fitted once after selection using the existing protocol; rare-tag suppression is not introduced in this experiment.
+
+Each selected head retains its own complete matching trunk checkpoint. Unique checkpoints are loaded once, frozen encoder embeddings are shared, and save/load probability equivalence is verified. The portable Python interface is `PerHeadBundle(path).predict_embeddings(float32_unit_vectors)` in `brandbridge_output01_v12.per_head`; encoder/preprocessing identities remain bound in the bundle. This experimental bundle is separate from the historical production adapter.
+
+Outputs under `per_head_checkpoint/<release>/per_head_<identity>/` include `report.html`, `head_comparison.csv`, `epoch_head_scores.csv`, `comparison.json`, `result.json`, per-run detailed reports, public-observable component bootstrap intervals and `bundle/`. Reports contain no captions. Public-observable metrics are primary; all-validation metrics remain visible. Validation reuse causes selection optimism; bootstrap intervals are conditional, not adjusted for model selection. References are proxies, not independently reviewed gold. Historical internal Test has already been examined; external unseen data remains untouched.
+
+Local verification uses tiny fixtures only. Actual selection on the hosted 15 epochs remains pending until the notebook runs. No GPU, training, database changes or model download is needed.

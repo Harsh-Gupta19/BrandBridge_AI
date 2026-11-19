@@ -1,0 +1,129 @@
+CURRENT HANDOFF UPDATE — 17 November 2026
+This note supersedes older pause and review-progress statements below. The user subsequently authorized resuming the lighter annotation workflow. This handoff request itself does not start a background worker.
+Verified saved totals: 26,694 finalized captions; 66,511 remaining in the 93,205 categorized-caption scope; 46,211 category-missing rows deferred. The current 7,500-caption batch is still draft work and must not be counted as finalized.
+Current saved root adjudications: A prefix 78 complete; A tail 20 complete; B remaining 84 complete; C prefix 127 complete; C tail 12 decisions, incomplete. Remaining C-tail and historical carry proposals need review before validation and batch completion. Preserve all previous drafts and finalized output. Recheck live files before acting; this is a point-in-time handoff.
+No database modifications or paid API use are authorized by this handoff. Keep protected/test captions out of inspection and exports. Existing v2 labels are assumed correct for this phase; that assumption is not evidence of human provenance.
+
+BRANDBRIDGE — DATABASE STUDY AND CAPTION ANNOTATION CHAT SUMMARY
+Prepared: 17 November 2026, Asia/Kolkata
+Owner: Mohit Gupta
+Status: ANNOTATION GOAL PAUSED BY USER. Do not resume from this handoff alone.
+
+1. WHY THIS CHAT EXISTS
+Mohit wants to understand the Docker database and relevant tables in simple language, obtain observations, and design AI methods and a suitable taxonomy before changing the database. Study only tables relevant to the question. The intended caption features are category, subcategory, specific topics, expression style, communication purpose, intended audience, predominant language, and hashtag-derived information.
+
+The original four research questions were: choose a fixed category taxonomy and fill missing categories; extract specific topics; study hashtags; and identify English, Hindi, Hinglish, other languages/mixes. Category classification and topic extraction are distinct. Subcategories narrow categories; topics describe specific subjects. Style describes expression; purpose describes intent. Intended audience means a text-supported interest group, not measured demographics.
+
+2. CONVERSATION HISTORY AND DECISIONS
+- Started with v1 database study, creator/post relationships and existing caption categories.
+- Requested an offline page of approximately 2,000 PUBLIC_OBSERVABLE captions spread across creators with missing categories. Earlier chat page links were unavailable; local offline artifacts were used.
+- Authorized parallel AI annotation of those captions with category, topic, style, purpose, audience and language, plus uncertainty markers and new-category proposals.
+- Discussed 171 difficult captions and whether abstract/unclear should be used. Current guide distinguishes insufficient context (unclear) from genuinely abstract expression (a style); do not indiscriminately label every short caption abstract.
+- Requested broader taxonomy discovery across eligible Docker captions, with a CSV keyed by caption ID.
+- Explicitly excluded test captions from exposure.
+- Considered LLM APIs and ChatGPT/Claude Pro subscriptions, then chose direct Codex annotation in small resumable batches, without paid APIs. An API integration was not adopted for this workflow.
+- Chose the private Documents destination listed below; asked for continuous batch processing, self-managed quality review and saving without approval of every batch.
+- Supplied v2 Docker package and chose v2 instead of v1 for current annotation.
+- Directed that populated v2 values be treated as correct/human-labelled for this phase, fill only what is missing, reuse earlier compatible work, and analyse overlaps later.
+- IMPORTANT: this is a working assumption, not verified human provenance. v2 release notes explicitly describe many added categories as machine-generated. Preserve both facts.
+- Scope became the 93,205 categorized pool rows. The 46,211 category-missing pool rows are deferred, not silently discarded or completed.
+- Batch allocation increased over time; current default/maximum is 7,500 captions. Existing allocations and all previous outputs are preserved.
+- Usage consumption led to a user-approved lighter workflow: one primary semantic pass, independent review of every flagged case plus reproducible 5% of clear cases, root resolution of every correction proposal, strict deterministic validation, 100–250-row resumable checkpoints, and concise uncertainty notes.
+- User requested completion updates only after each additional 1,000 fully completed captions. Baseline is 26,694; drafts must not count as completed.
+- User most recently PAUSED the goal. Subsequent status checks and this handoff do not resume it.
+
+3. VERIFIED CURRENT COUNTS
+93,205 categorized study-pool captions are in scope.
+26,694 are finalized for workflow purposes: 7,694 exact verified v1 reuses + 19,000 newly completed annotations across 8 v2 batches.
+66,511 remain unfinalized in that scope.
+7,500 additional captions in batch009 have saved primary drafts; independent reviews are also saved, but correction resolution and atomic completion are still pending. These 7,500 are INCLUDED in the 66,511, not additional to it.
+The 5,550 drafts present at the lighter-workflow transition were preserved and reused; the current allocation's primary work has since reached 7,500.
+139,416 total pool snapshot rows = 93,205 categorized + 46,211 category-missing deferred.
+Finalized means machine-workflow validation/QC completed, NOT human-reviewed gold labels.
+The cumulative annotations.jsonl contains 139,416 rows, including unfinished/deferred rows; its line count is NOT the completion count. Use current/report.json rows_complete.
+
+4. STORAGE AND PROJECT PATHS
+Repository:
+/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI
+
+Original private output root (preserve v1):
+/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/Docker_image_Data_annotated_v1_me
+
+Current v2 output root:
+/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/Docker_image_Data_annotated_v1_me/v2_fill_missing
+
+Finalized cumulative files, relative to v2 root:
+current/annotations.csv
+current/annotations.jsonl
+current/pending.csv
+current/report.json
+current/manifest.json
+
+Original root has START_HERE.html, HOW_TO_CONTINUE.txt, legacy/v1_2000/, batches/, reviews/, combined/, progress/, logs/, inputs/, guides/. Earlier 2,000 drafts remain under their original guide and are not automatically equivalent to current-guide completion.
+
+Current local active-work folder, relative to repository:
+experiments/category_classification/outputs/v2_fill_missing/
+  source/pool_v2.jsonl
+  source/pool_v2.jsonl.metadata.json
+  source/reuse_v1_verified.jsonl
+  source/categorized_phase_counts.json
+  batch_009/input.jsonl
+  batch_009/part_a.jsonl
+  batch_009/part_b.jsonl
+  batch_009/part_c.jsonl
+  lightweight_v1/
+  resume_state.json
+
+NOTE: recent primary/review/root-decision artifacts are local in ignored repository outputs. The external cumulative export is still finalized only through batch008. Do not assume every newest local artifact is already backed up to Documents. Preserve/copy verified new artifacts to the agreed destination before relying on migration to another computer. The transfer ZIP attached to this handoff deliberately contains no raw caption datasets or model binaries.
+
+5. ANNOTATION REQUIREMENTS
+Use the immutable guide and taxonomy:
+backend/app/ml/training/caption_annotation/assets/annotation_guide.json
+backend/app/ml/training/caption_annotation/assets/taxonomy.json
+v2 marker: v2_missing_v1. The underlying guide asset says version v1; this is not permission to edit it.
+Preserve every populated v2 field; author exactly the allocated missing fields. Existing values are not hints for reconstructing an unseen image/video. Read the full caption, including meaningful description. Do not manufacture semantic labels from regex/keyword templates.
+Topics: 0–3 concise supported English subject descriptions; no invented visual context. Evidence: exact original substring, maximum 160 characters. Preserve original text, IDs, hashes and provenance.
+Language values: english, hindi, hinglish, other, unclear. Hindi can be Romanized. Common English loans/product names alone do not make Hinglish. Identify another language/mix in language_detail. Unclear language requires low confidence and note.
+Style values: conversational, instructional, narrative, humorous, promotional, analytical, performance, poetic, news_report, descriptive, abstract, unclear.
+Purpose values: teach, inform, entertain, review, promote, inspire, share_experience, engage, unclear.
+Confidence values: high, medium, low, qualitative only. Medium/low needs a note. AI consistency review is not human review.
+Hashtag extraction can be deterministic; broader hashtag strategy and final taxonomy adoption remain future analysis decisions.
+
+Calibration used in current reviews:
+- Narrative can be one actual completed/ongoing event; a multi-event temporal sequence is not required. Bare event/routine/place labels alone do not establish narrative.
+- Meaningful developed channel missions/product or service descriptions count even when reusable. Exclude URLs, handles, contact/legal boilerplate and isolated SEO inventories; do not exclude all recurring prose wholesale.
+- Specific recipe/how-to promises and recipe hashtags attached to a named dish may support teach without written steps. Search-query walls alone do not.
+- Instructional style requires actual supplied guidance, operations, practical precautions or direct educational material; a step-by-step promise alone is descriptive teaching presentation.
+- Song titles, credits and release labels are usually descriptive; actual expressive verses support poetic; do not infer performance style from an unseen music/dance video.
+- Explicit comparisons, rankings and appraisal claims can support review; a bare flattering product adjective need not.
+- Generic affiliate/subscription links do not automatically override primary purpose. Developed actual sales offers can be meaningful promotion.
+- Audience is interest-based and supported by the subject; do not infer sensitive or measured demographics from names, scripts, hashtags or stereotypes.
+- Medical/supernatural claims are annotation subjects, not verified facts or advice.
+
+6. WHAT REMAINS NEXT, ONLY AFTER EXPLICIT RESUME
+Finish root adjudication of current batch009. Do not regenerate its primaries or redo completed prefix reviews. Preserve earlier corrections and QC.
+Current batch ID: 20261117T085549Z_v2_7056103d.
+A is global indices 0–2499; B 2500–4999; C 5000–7499. Indices are zero-based allocation positions, not database IDs.
+All three primary files contain 2,500 rows each.
+Root adjudication now sealed: A prefix78/78, C prefix127/127, A tail20/20; pilot10/10.
+B remaining adjudication54/84 saved,30 unresolved.
+C tail46 proposals still require root adjudication.
+Old carried review 18 proposals still require explicit root decisions or exact verified reuse of previously authored root resolutions; do not blindly auto-accept them.
+Thus 94 correction decisions remain unresolved. All originals and earlier partial decisions remain saved.
+Existing read-only helper:
+/opt/anaconda3/envs/brandbridge/bin/python experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/validate_and_assemble.py
+The latest run returned pending, zero validation errors,2,971 bound review rows,383 proposals,289 resolved proposals. Raw suggestion-schema warnings are not final payload approvals; accepted root corrections must pass strict validation.
+Expected remaining root files: root_b_remaining_adjudication.json (finish), root_c_tail_adjudication.json, root_carries_adjudication.json, all under lightweight_v1/.
+Then inspect the helper and strict finalizer; assemble only with all reviewed decisions, validate exact IDs/source hashes/field deltas/evidence/QC coverage, atomically complete batch through existing CLI, refresh cumulative exports, verify hashes and counts, back up current artifacts. Drafts only become completed after this succeeds.
+Do not immediately run --assemble, complete, prepare, training or inference merely because this handoff names them. Goal is paused.
+After successful completion, continue subsequent 7,500 allocations only if user resumes the full goal. The overall target stays 93,205 finalized, zero pending in scope; deferred category-missing rows remain separate.
+
+7. NON-NEGOTIABLE BOUNDARIES
+No test_only caption exposure, protected evaluation reads, gold contamination, paid APIs, training, frozen-model inference, or database writes under this annotation task.
+Do not run Docker verify.sh, broad freeze checkers or eval/pair_labels*.json reads casually: some verification scripts inspect protected evaluation content. Use the already verified positive pool snapshot and scoped validators.
+No Supabase/DATABASE_URL fallback for ML. No source migrations, resets, retagging, model retraining, production integration, taxonomy mutation, commits, pushes or deployments without separate authorization.
+Local filesystem sandbox may require permission for writes to Documents. Historical per-batch approval is not required semantically, but tool permissions still apply.
+A Claude Code session cannot inherit live Codex agent handles or native goal runtime. It must revalidate files and explicitly honour the current paused status.
+
+8. LIMIT OF THIS SUMMARY
+This is a faithful handoff of the available thread and verified saved state, not a verbatim export of every previous chat. Earlier pages or annotations are not all reproduced here. No raw captions, protected datasets, credentials, tokens, or model binaries are embedded.

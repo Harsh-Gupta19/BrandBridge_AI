@@ -1,0 +1,149 @@
+CURRENT HANDOFF UPDATE — 17 November 2026
+This note supersedes older pause and review-progress statements below. The user subsequently authorized resuming the lighter annotation workflow. This handoff request itself does not start a background worker.
+Verified saved totals: 26,694 finalized captions; 66,511 remaining in the 93,205 categorized-caption scope; 46,211 category-missing rows deferred. The current 7,500-caption batch is still draft work and must not be counted as finalized.
+Current saved root adjudications: A prefix 78 complete; A tail 20 complete; B remaining 84 complete; C prefix 127 complete; C tail 12 decisions, incomplete. Remaining C-tail and historical carry proposals need review before validation and batch completion. Preserve all previous drafts and finalized output. Recheck live files before acting; this is a point-in-time handoff.
+No database modifications or paid API use are authorized by this handoff. Keep protected/test captions out of inspection and exports. Existing v2 labels are assumed correct for this phase; that assumption is not evidence of human provenance.
+
+BRANDBRIDGE — COMPLETE AVAILABLE WORK HANDOFF FOR CLAUDE CODE
+Prepared17 November2026, Asia/Kolkata | Owner: Mohit Gupta
+Read01_DATABASE_CHAT_SUMMARY.txt first for the exact current annotation state.
+
+A. COVERAGE AND HONESTY
+This is a comprehensive reconstruction from the available conversation, repository documents, code inventory, saved manifests and current reports. It is NOT a verbatim archive of all historical chats; this session cannot retrieve unavailable chat transcripts. Do not claim authorship, completion, deployment or successful tests based solely on an old chat statement or file name. The evidence inventory and linked source documents allow further verification. Broader application features below are repository work, not necessarily work done exclusively in this chat.
+
+Current annotation goal is PAUSED by the user. Creating this package or opening it in Claude Code does not resume annotation, training or database work. User requested a shareable handoff so work can continue with connected context later.
+
+B. PRODUCT AND ARCHITECTURE
+BrandBridge AI is an IIT Bombay AI/Data Science capstone: a two-sided creator–brand collaboration platform. Brands describe products/campaigns, discover suitable creators and manage collaboration; creators build profiles, connect social accounts and find opportunities. The intended AI includes explainable structured matching, semantic similarity, caption understanding, unstructured-document retrieval and assisted workflows with human approval.
+The agreed architecture is a monorepo and modular-monolith backend, appropriate to a five-person2–3-month academic project. Avoid microservices or unnecessary frameworks/infrastructure.
+Frontend: React, TypeScript, Vite, routing, TanStack Query; follow frontend/AGENTS.md for current SCSS-module, theme, i18n, routing, forms and API conventions.
+Backend: Python, FastAPI, Pydantic v2, SQLAlchemy2, Alembic, PostgreSQL/pgvector, pytest, Ruff. Production/shared structured marketplace source of truth is Supabase Postgres. The research Docker freeze is separate and must not be mistaken for that application database.
+Layering: routes translate HTTP and call services; services own business rules and commit transactions; repositories own SQL and never commit; schemas do not import ORM models. Adapters own social-table writes.
+Research notebooks belong in notebooks/. Reusable ML experiment modules belong under backend/app/ml/training/. Never copy notebook logic directly into API routes.
+RAG is for unstructured knowledge, not a replacement for SQL over marketplace data. LangGraph nodes should be small/testable. Prefer deterministic code when sufficient. External social services are optional for base application startup.
+
+C. VERIFIED REPOSITORY WORK AND ITS LIMITS
+Current revision at inspection: see03_STATE_INVENTORY.json for exact HEAD and dirty files. There are substantial uncommitted annotation-related changes. Preserve them; do not reset/clean the working tree or assume a fresh Git clone contains the latest local work.
+Root README still describes some Phase1 foundations as future work. More recent API documentation and actual files show additional implementation. Other older documents have historical feasibility/phase banners. Resolve conflicting status from current code, migration graph and exact artifact registers, not the oldest heading.
+
+Application implementation present in the repository:
+1) Authentication and identity: registration/login/refresh/logout/me, JWT access flow and refresh cookie, CREATOR/BRAND roles. Inspect backend/app/api/v1/endpoints/auth.py, auth services and frontend/src/features/auth/.
+2) Creator setup A03–B09: own-profile read/create/update, section-based saves, server-side completeness/next-step calculation, connected-account requirement, content endpoint. Inspect creator_setup.py and frontend setupFlow.ts; user only accesses own creator profile.
+3) Brand setup D01–D05: profile/company/product data, connected-account prefills, dashboard, guideline PDF upload and account-by-handle flow. Detailed current contracts in docs/brand-setup/BACKEND_IMPLEMENTATION.md, newer than initial frontend-only phase text.
+4) Campaigns D06–D09: draft creation, brief description/read/check/confirmation, discovery presets, competitor rules, publish flow and list/dashboard. Deterministic brief reader work includes dates, budgets, languages, category suggestions, constraints and exclusivity. Do not treat mock frontend numbers as actual completed recommendations/collaborations.
+5) Social connections: YouTube, Instagram and Bluesky adapter/connection code and saved provider-JSON imports. OAuth state, PKCE/progress persist in database. Frontend sends connection_id; server reads and stores evidence. OAuth tokens encrypted with SOCIAL_TOKEN_ENCRYPTION_KEY and never returned/logged. Current adapters/live external connectivity need separate runtime verification; code existence does not prove valid credentials or a successful live sync.
+6) Social evidence tables include social_accounts, social_metric_snapshots, creator_content_items and integration_sync_logs; typed counts can be NULL when unavailable. Preserve raw provider evidence in metrics_json. Main content table is relevant for caption study; confirm schema against the selected database before querying.
+7) Migration files in this checkout run0001–0013 (including creator setup, brand presence, creator gender and brand vertical). Docker v2 package documents0014_search_representations; do not silently migrate one source to match another. Presence of files does not prove applied head in any actual database. See migration contract tests before schema changes.
+8) Proposal/recommendation and other future modules include placeholders/scaffolding. Real matching, collaborations, RAG, LangGraph and deployment readiness must be verified individually, not inferred from folders or ORM tables.
+
+Important URLs/ports are context-dependent. Root docs mention frontend5173/backend8000, API map mentions local Swagger8001. Inspect actual compose/start command when running; do not assume either is currently live. No app/container was started for this handoff.
+
+D. FOUR CAPTION CATEGORY CLASSIFICATION METHODS
+Task: caption-only single-label classification, originally 23 categories. Creator profile, engagement and other metadata are not predictive inputs. Topic extraction is a separate task, not something these frozen classifiers automatically provide.
+1. Method01: word/character TF-IDF with Logistic Regression and LinearSVC candidates.
+2. Method02: frozen multilingual-E 5 embeddings with Logistic Regression. Encoder weights not updated.
+3. Method03: full XLM-R transformer classification fine-tuning, preserved balanced baseline.
+4. Method04: triplet-adapted E 5 embeddings with downstream Logistic Regression, preserved tuned export.
+These are alternative methods, not four mandatory sequential stages.
+Authoritative identities: experiments/category_classification/registries/frozen_candidates_v1.json. Four methods, FIVE candidates, because Method01 retains LR and SVM separately. Never select newest/best-looking artifact by scanning folder dates. Preserve exact registered models/preprocessing/class order/hashes.
+
+Registered candidates:
+- method01_logistic_regression
+  2026-11-12_160131_category_classification_method_01_TF_IDF_2d01a22f
+- method01_linear_svm
+  2026-11-12_161655_category_classification_method_01_TF_IDF_f57875e6
+- method02_selected
+  2026-11-12_175142_category_classification_method_02_FROZEN_EMBEDDINGS_c36eba63
+- method03_designated
+  2026-11-13_033823_category_classification_method_03_TRANSFORMER_FINE_TUNING_baseline_38ea2d53
+- method04_exported_selected
+  2026-11-13_181909_category_classification_method_04_FINE_TUNED_EMBEDDINGS_tune_708e8f94
+
+Original 23 classes:
+art, auto, beauty, comedy, dance, education, fashion, film, finance, fitness, food, gaming, kids, lifestyle, music, nutrition, parenting, pets, sports, sustainability, tech, travel, yoga.
+These historic model classes must not be confused with the v2 machine-label vocabulary or the evolving exploratory annotation taxonomy.
+
+Active scenarios: original_23 and reduced_12. reduced_11 is historical/superseded. Scenario catalogue: experiments/category_classification/taxonomies/scenario_catalog_v1.json.
+Reduced12 merges Beauty/Fashion; Fitness/Sports/Yoga; Food/Nutrition. Lifestyle stays separate. Comedy, Education, Film, Finance, Kids, Music, Tech, Travel stay separate. Certain low-support original classes are explicitly excluded under the versioned mapping. Never collapse a prediction into a different label silently or drop retained rows predicted into excluded classes; the scenario uses an explicit excluded-prediction sentinel.
+Saved-prediction comparison is descriptive post-hoc rescoring, not newly improved models or an unbiased new Test result.
+
+Historical prepared data, according to checked experiment documentation:
+Train26,708 captions; Development6,986. Train creators937, Development234, with creator/linked-identity/group/exact-caption isolation rules. Prepared data overwhelmingly synthetic: Development469 PUBLIC_OBSERVABLE and6,517 SYNTHETIC. Original23 comparison includes6,986; reduced12 includes6,836 and excludes150 under original truth labels. High aggregate accuracy is not evidence of high performance on natural public captions or rare classes.
+Documentation records Method02 did not beat archived TF-IDF LR on Development macro-F1. Method01 selection is provisional; no production winner follows. Earlier Method03 local-MPS feasibility failed; later designated Colab baseline exists in the frozen register. Do not repeat the older 'no Method03 model exists' status as current truth. Method04 local feasibility notes predate the later preserved tuned candidate.
+All four methods are frozen by user direction: no further training/fine-tuning/tuning/refit/reselection under the current work. New annotation is not permission to retrain or run frozen models.
+
+E. COLAB, DRIVE, INSPECTION AND HUMAN REVIEW WORK
+User direction: code maintained in VS Code repository; prediction notebooks run in Colab; model artifacts/results stored persistently in Google Drive. Load one large model at a time. CPU saved-output analysis does not require GPU; actual authorized transformer inference is separate.
+Drive folder supplied by user: BrandBridge_category_classification_freeze_01, with sibling BrandBridge_Method01,02,03,04 folders. Earlier Method01-inside-Method04 layout is obsolete. Folder ID1dKFXDYZz5o18Vc8uNDpC_j_erUkhvX1m. Earlier connector404 was access evidence, not proof folder absent. Mounted path /content/drive/MyDrive/BrandBridge_category_classification_freeze_01 is an expected candidate, not universally verified. A later user report says all five candidates passed readiness; that is user-reported execution readiness, not accuracy or verification of every Drive checksum.
+Do not silently guess alternate roots or rewrite historical manifests. Use explicit CODE_ROOT, ARTIFACT_ROOT, OUTPUT_ROOT and optional SCRATCH_ROOT where supported; inspect actual notebook contracts.
+
+Present notebooks:
+notebooks/model_experiments/BrandBridge_Method03_Colab.ipynb
+notebooks/model_experiments/BrandBridge_Method04_Colab.ipynb
+notebooks/model_experiments/BrandBridge_Category_Readiness_Colab.ipynb
+notebooks/model_experiments/BrandBridge_Category_Batch_Prediction_Inspection.ipynb
+notebooks/model_experiments/BrandBridge_Final_Evaluation_and_Selection.ipynb
+
+Implemented/documented research tooling covers:
+- guarded training/audit workflows and immutable run manifests;
+- model preservation/frozen register;
+- saved prediction comparison across taxonomy views;
+- local inspection console;
+- Colab readiness audits with explicit candidate bindings;
+- exploratory batch prediction with identity-checked resumable chunks;
+- CPU-only saved-output human review, blind labels separated from model-assisted findings;
+- separate final-evaluation protocol and VALIDATE versus explicit PREDICT gates.
+A user-approved single-human-reviewer option exists. Never fabricate a second reviewer or inter-rater agreement. AI annotation/QC remains separate from personal human review and formal evaluation.
+Do not treat classifier disagreement with an existing label as verified model error; provenance/label quality may be uncertain. Different exploratory CSVs had different provenance (an earlier100-row set had50 public/50 synthetic; later target described as all-synthetic). Never globally relabel source provenance from conversational shorthand.
+
+F. DOCKER DATABASE V 1 → V 2 AND CURRENT STUDY
+Current package supplied at:
+/Users/mohitgupta1989/local_projects/Docker_Data_Final_01/Docker_Image_Data/brandbridge_share_v2
+It contains compose files, arm64/amd64 image archives, manifest_image.json, checksums, setup/readme/change notes and verification tools. Source package notes name image brandbridge-freeze:v2, container freeze_v2, host bind127.0.0.1:5435; v1 is freeze/5433. These are package configuration facts, not a claim both containers are currently running. Do not print connection credentials or .env values.
+V1 freeze time2026-11-06 21:21:12 UTC; v2 freeze2026-11-16 05:48:41 UTC. Package notes: schema grows41→43 tables with empty brand_representations/campaign_representations; same splits, principal entity counts and core data-row counts.
+Package notes report104,706/155,607 total captions with content_category, including added machine labels. This is whole-database metadata, NOT the current protected-safe annotation pool count. Do not inspect test rows to reproduce it for this task.
+Many added category fields are inside creator_content_items.metrics_json: content_category, content_categories, content_labels and source/confidence/version metadata. Added version content-cat-v2-strong uses lexicon+classifier agreement. User nevertheless chose to assume populated values correct/human-labelled for this exploratory phase. Store actual source provenance separately from that assumption.
+Current pool snapshot139,416 excludes protected/test-only creators. Categorized93,205; category-missing46,211 deferred. Current goal is fill missing features only on categorized rows, not assign93,205 new categories. Preserve all populated category/topics/language/purpose and other values and reuse verified compatible v1 deltas.
+No DB updates were authorized. Do not run broad checker/verify scripts just to inspect health: some read protected pair labels/test content. Positive pool snapshot and scoped source proof are the current safe route.
+
+G. CURRENT ANNOTATION HANDOFF
+See01_DATABASE_CHAT_SUMMARY.txt and03_STATE_INVENTORY.json for exact counts and hashes.
+26,694 finalized;66,511 pending in categorized scope. Includes 7,694 exact v1 reuses and 19,000 newly completed annotations. Eight complete v2 batches.
+Current batch009 has7,500 primary drafts and2,971 bound independent/carried review rows.383 correction proposals total;289 resolved;94 unresolved: B30, C-tail46, old carries18. Current validation returns pending with no errors. Do not count raw export rows or primary drafts as final completion.
+Goal is paused. Older resume_state.json 'next' free text can lag actual adjudication files. External current/report.json and verified completed records determine completion; exact local root/review files determine latest draft/QC state.
+The lighter workflow reuses all old work and avoids redundant full passes. It has not introduced paid API calls, model-generated bulk predictions, automatic text stripping or keyword semantic labels.
+The future overall success condition remains93,205 completed and zero pending in categorized scope with preserved source values, no protected-data exposure, exact provenance and validated CSV/JSONL. Remaining category-missing pool analysis/taxonomy adoption is separate later work.
+
+H. CLAUDE CODE STARTUP / RESUMPTION PROMPT
+Copy the following into Claude Code after opening the existing local repository:
+
+'Use /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI as repository root. Read AGENTS.md and applicable nested instructions, then docs/handoffs/claude_code_2026-11-17/01_DATABASE_CHAT_SUMMARY.txt and02_BRANDBRIDGE_FULL_HANDOFF.txt. Verify03_STATE_INVENTORY.json against current files. Do not expose credentials, raw protected/test captions or evaluation labels. Annotation is currently PAUSED: initially inspect state read-only and report what is complete/pending. Do not resume, retrain, infer, change the database, rewrite taxonomy, commit or deploy merely from this handoff. Preserve the dirty tree, original annotations and all previous QC. For later explicitly resumed annotation, continue batch009 root adjudication from existing exact files, use lightweight_v1 policy and the strict validation/assembly helper, and fill only allocated missing fields. Do not redo saved primary annotations or treat AI checks as human review. Keep the full93,205-caption scope and notify only at agreed finalized milestones.'
+
+If user explicitly resumes in Claude Code:
+1) Read actual guide/taxonomy, policy, source proof and validator. Check existing source/part hashes before any edits.
+2) Inspect missing decisions from validate_and_assemble.py. Only read captions from the positive pool/allocation input. Complete remaining semantic root decisions with full-caption evidence; preserve original primaries.
+3) Inspect and apply assembler/finalizer contracts; require all proposals resolved, correct flags/sample coverage, exact field deltas and source/guide/QC hashes. Never weaken gates to make a batch pass.
+4) Back up latest local artifacts to agreed output root with readback hashes. Atomic batch completion and export through existing tools only after all gates pass; verify final report and immutable completion proof.
+5) Continue subsequent allocations with one primary pass, independent all-flagged+seeded 5%clear QC and root resolution, if resumed authorization covers the overall goal.
+6) Keep models, captions and large outputs outside Git. Future Claude process must manage its own agents; Codex handles/native goal state are not transferable background jobs.
+
+I. RULES TO LOAD BEFORE FURTHER ENGINEERING
+Root AGENTS.md is authoritative for repository conduct and includes backend rules. Frontend/ML nested instructions also apply. Read relevant docs before modifications; preserve modular monolith and backward compatibility. No secrets in commits/logs/prompts. Environment-driven configuration. Add tests for new backend behavior, run relevant pytest and Ruff; migrations require working downgrade and local up→down→up with matching models and migration-contract head. Do not run tests/training that inspect protected real data. Documentation-only handoff does not require app integration tests.
+Human approval is required for important collaboration actions. The historical continuous annotation authorization avoids per-batch task approvals but does not override current pause or tool filesystem permissions. No sending this package to Claude/another service was performed; user can share it.
+
+J. EVIDENCE / NAVIGATION MAP
+General: README.md (partly stale), docs/README.md, docs/project-structure.md, backend/README.md, frontend/README.md, CONTRIBUTING.md.
+Current contracts: AGENTS.md, docs/api/README.md, docs/brand-setup/BACKEND_IMPLEMENTATION.md, frontend/src/features/creators/setup/setupFlow.ts, frontend/src/features/brands/setup/brandSetupFlow.ts.
+DB: docs/architecture/database-migrations.md, backend/alembic/versions/, backend/tests/unit/test_migration_contract.py. Verify actual head separately for each database.
+Social: docs/integrations/{youtube-adapter-import,instagram-adapter-import,bluesky-adapter-import,youtube-adapter-mapping-audit,youtube-data-field-guide}.md; backend/app/adapters/; backend/app/services/social_connection.py.
+AI architecture: docs/architecture/{ai-agent-workflow,langgraph-workflow,technical-implementation-guide,data-model-roadmap}.md; docs/rag/README.md. Distinguish proposed design from executable functionality.
+ML authority: backend/app/ml/AGENTS.md, docs/ml/category_classification_working_agreement.md, docs/ml/category_classification.md, experiments/category_classification/README.md.
+Exact frozen identities: experiments/category_classification/registries/frozen_candidates_v1.json and taxonomies/scenario_catalog_v1.json.
+Methods: docs/ml/category_classification_method_01_TF_IDF.md; method_02_FROZEN_EMBEDDINGS.md; method_03_TRANSFORMER_FINE_TUNING.md; method_04_FINE_TUNED_EMBEDDINGS.md (all prefixed category_classification_).
+Comparison/readiness/review: docs/ml/category_classification_comparison_guide.md, category_classification_colab_readiness.md, category_classification_colab_batch.md, category_classification_human_review.md, category_classification_final_evaluation.md, category_classification_inspection_console.md.
+Annotation: docs/ml/caption_annotation_workflow.md, scripts/annotate_caption_batches.py (v1), scripts/annotate_caption_v2.py (v2), backend/app/ml/training/caption_annotation/{contracts,workspace,execution,verified_io,reporting}.py and assets/.
+Annotation tests: backend/tests/unit/test_caption_annotation_{workflow,reporting,v2,checkpoint,verified_io_metadata}.py.
+Current experimental validator: experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/validate_and_assemble.py. Existing finalize_batch009.py is under outputs/v2_fill_missing/; inspect rather than blindly execute it.
+
+K. WHAT THIS PACKAGE DOES NOT CONTAIN OR PROVE
+No unavailable previous-chat transcripts, raw caption datasets, protected evaluation data, secrets, model weights or API billing setup. No automatic migration of Codex account state, live agents, permissions or filesystem access. No current proof of live Docker/app/Supabase/Drive connectivity. No production ML winner, finalized category taxonomy, human gold-label certification, retraining approval or database change plan. No fresh full backend/frontend test run was performed for this text-only handoff.

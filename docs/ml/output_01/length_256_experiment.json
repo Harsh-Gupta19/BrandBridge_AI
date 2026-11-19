@@ -1,0 +1,22 @@
+{
+  "version": "length_256_validation_plan_v1",
+  "status": "prepared_not_executed",
+  "snapshot": "snapshot_20261118T131611050618Z",
+  "encoder": "intfloat/multilingual-e5-small",
+  "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+  "max_length": 256,
+  "comparison_max_length": 128,
+  "pooling": "attention-mask mean then L2 normalization",
+  "dtype": "float32",
+  "dimensions": 384,
+  "initial_batch_size": 64,
+  "partitions": ["train", "validation"],
+  "change_labels": false,
+  "change_splits": false,
+  "test_access": false,
+  "external_unseen_access": false,
+  "phase_a": "frozen heads and thresholds: sensitivity diagnostic only",
+  "phase_b": "same head configurations retrained; thresholds selected on validation only",
+  "write_new_cache_identity": true,
+  "overwrite_existing_artifacts": false
+}

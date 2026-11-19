@@ -1,0 +1,57 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step6/validation_release_20261118T173234748319Z",
+  "release_manifest_sha256": "92e63b8acbdd4cf1ebfdec7a0fe2e3adbbe6dc40e865e3a046819ac34f4c025b",
+  "bundle_version": "output01_validation_v1_f76c1b0ad7cd",
+  "starter_zip": {
+    "bytes": 51730,
+    "sha256": "53409b3b0840aa30e9e24adc578b356445c20f67a62b487d81bdf2cfa304409b"
+  },
+  "source_training_manifest_sha256": "968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf",
+  "verification": {
+    "output01_tests_passed": 131,
+    "step6_tests_passed": 15,
+    "scoped_ruff_passed": true,
+    "exact_bundle_and_zip_hashes_passed": true,
+    "original_12_head_code_hashes_unchanged": true,
+    "notebook_static_compile_passed": true,
+    "isolated_report_import_without_torch_passed": true,
+    "synthetic_saved_LR_and_MLP_CPU_recovery_no_refitting_passed": true,
+    "creator_component_bootstrap_and_paired_alignment_fixtures_passed": true,
+    "real_reports_generated_locally": false,
+    "real_selected_bundle_frozen": false,
+    "real_model_or_cache_bytes_downloaded": false,
+    "colab_report_notebook_executed": false,
+    "test_data_accessed_or_scored": false
+  },
+  "drive_discovery": {
+    "read_only": true,
+    "project_folder_found": true,
+    "MLP_run_folder_found": true,
+    "file_bytes_verified": false
+  },
+  "user_reported_runs_not_independently_scored": {
+    "lr": {
+      "run_id": "lr_20261118T164218841437Z_46ecf904",
+      "post_threshold_score": 0.6187932641628973
+    },
+    "mlp": {
+      "run_id": "mlp_20261118T164904369933Z_0a2f4ca4",
+      "post_threshold_score": 0.63145396674274
+    }
+  },
+  "execution_required": "Run prepared CPU notebook against existing Drive runs to recover row-level probabilities, report, compare and freeze. Aggregate scores do not establish paired uncertainty.",
+  "dependencies_recovery": {
+    "numpy": "2.2.6",
+    "pyarrow": "26.0.1",
+    "PyYAML": "6.0.3",
+    "regex": "2026.11.9",
+    "matplotlib": "3.10.3",
+    "torch": "2.6.0",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.3",
+    "joblib": "1.4.2",
+    "threadpoolctl": "3.6.0",
+    "jedi": "0.19.2",
+    "numba": "0.61.2"
+  }
+}

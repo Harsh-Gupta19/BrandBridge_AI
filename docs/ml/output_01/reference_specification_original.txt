@@ -1,0 +1,524 @@
+==================== REFERENCE SPECIFICATION APPENDIX ====================
+This is the user's original detailed specification, included to retain ALL exact
+label lists, reach tags, regex patterns, settings and Output01 fields. Its opening
+request to write a prompt is historical context, NOT your task. Implement the
+staged prompts above. If appendix prose conflicts with PROMPT0–8, those prompts
+win. A discrepancy in the actual supplied taxonomy workbook must be reported,
+not automatically repaired or renamed.
+
+# Prompt for ChatGPT — BrandBridge Output 01 (multi-output, frozen encoder)
+
+Copy everything below the line into ChatGPT.
+
+---
+
+You are a senior ML engineer and prompt designer. I use **Codex in VS Code** as my coding assistant. Your job: **write one complete, well-structured prompt that I will give to Codex** so it builds the pipeline described below. Do not write the code yourself. Write the Codex prompt.
+
+The Codex prompt you write must:
+- state the goal, scope and non-goals clearly;
+- give a project/file structure, the modules and functions to implement, and the order to build them in (small, testable steps);
+- include every constant below **verbatim** (all label lists, the reach list, commercial patterns, gate rule, model settings);
+- define the exact schema of "Output 01";
+- include acceptance criteria and the unit tests Codex must write;
+- tell Codex to keep everything configurable (paths, column names, hyperparameters, thresholds, label lists) in one config file (YAML), use fixed random seeds, log every run, and ask me before inventing anything not specified here.
+
+---
+
+## 1. Project context
+
+- Project: **BrandBridge AI**, a creator–brand matching platform for Indian social-media creators.
+- This step: **content understanding, Output 01** = predict five labels for each post (caption + hashtags): **Category, Subcategory, Subject tags, Content style, Intent**.
+- Taxonomy version: **v1.0** (final; do not change label names).
+- Caption languages: English, Hindi (Devanagari), Hinglish (romanised Hindi / code-mixed), other Indian languages and dialects.
+- Data: ~1.4 lakh posts from ~1,450 creators. Labels come from my taxonomy workbook (sheet "Post Rows (mapped)"), joined to captions from my database by `post_id`.
+
+### Input data (one row per post; column names configurable)
+
+| Column | Meaning |
+|---|---|
+| `post_id` | Unique post ID |
+| `creator_id` | Creator ID — used for the train/val/test split |
+| `caption` | Raw caption text |
+| `hashtags` | Optional JSON list of stored hashtags (merge with hashtags extracted from the caption, de-duplicated) |
+| `category_v1` | Category label (14 trainable classes) or empty |
+| `subcategory_v1` | Subcategory label or empty |
+| `subject_tag_ids` | Pipe-wrapped tag IDs, e.g. `|paneer|festivals|`, or empty |
+| `content_formats` | Content-style labels joined by `; ` (max 2), or empty |
+| `intent` | Intent label or empty |
+| `has_topics` | true if the post had topic annotations (decides whether "no tags" is a real negative) |
+| `finalized` | true if the post had style/purpose annotations (decides whether "no content style" is a real negative) |
+| `language_group` | Optional; used only for per-language evaluation |
+
+---
+
+## 2. Approach (important)
+
+- The encoder **`intfloat/multilingual-e5-small` is FROZEN** (no fine-tuning in this phase).
+- Compute each post's embedding **once**, cache it to disk, and train only small heads on the cached embeddings. This makes training fast and lets me rerun head experiments cheaply.
+- Later phase (not now): fine-tune the encoder with the same heads. Design the code so the head module can be reused then.
+
+**In scope**
+1. Rule-based preprocessing (reach list, commercial counts, emoji collapsing).
+2. Unclear gate (narrow rule only).
+3. Frozen e5 embeddings, cached.
+4. Baselines: one independent Logistic Regression per output on the frozen embeddings.
+5. Main model: one multi-task MLP with five heads on the frozen embeddings.
+6. Per-label threshold tuning for the multi-label heads.
+7. Metrics, run tracking and model selection (section 11), and the Output 01 predictions file.
+
+**Out of scope (do not build now)**
+- Encoder fine-tuning.
+- Hashtag splitting / word segmentation (hashtags used as-is with `#` removed).
+- Commercial-intent classification, language detection, topic/keyphrase extraction (only the commercial hashtag *counts* are computed and saved).
+- Training or predicting an "Unclear" category (rule only).
+- Writing to the production database.
+
+---
+
+## 3. Label sets (taxonomy v1.0 — use verbatim)
+
+### 3.1 Category — single-label, 14 trainable classes
+```
+0  Food & cooking
+1  Health & wellness
+2  Tech & gadgets
+3  Music & dance
+4  Travel
+5  Lifestyle & daily life
+6  Fashion
+7  Beauty & personal care
+8  Kids & parenting
+9  Comedy
+10 Education & finance
+11 Film & TV
+12 Spirituality & motivation
+13 Other
+```
+"Unclear" is reserved: assigned only by the gate (section 6), never trained or predicted by a model.
+
+### 3.2 Subcategory — single-label, 74 classes, each belongs to exactly one category
+Format: `id  Category > Subcategory`. Every category has a "<Category>: other" class.
+```
+0   Food & cooking > Cooking techniques & kitchen
+1   Food & cooking > Food experiences & challenges
+2   Food & cooking > Recipes
+3   Food & cooking > Restaurants & eating out
+4   Food & cooking > Food & cooking: other
+5   Health & wellness > Fitness & workouts
+6   Health & wellness > Health & fitness products
+7   Health & wellness > Mental wellbeing
+8   Health & wellness > Nutrition & healthy eating
+9   Health & wellness > Remedies & medical information
+10  Health & wellness > Weight management
+11  Health & wellness > Yoga & meditation
+12  Health & wellness > Health & wellness: other
+13  Tech & gadgets > Home appliances & products
+14  Tech & gadgets > Smartphones & gadgets
+15  Tech & gadgets > Software & AI
+16  Tech & gadgets > Tech help & troubleshooting
+17  Tech & gadgets > Tech news
+18  Tech & gadgets > Tech & gadgets: other
+19  Music & dance > Dance
+20  Music & dance > Devotional music
+21  Music & dance > Regional & folk music
+22  Music & dance > Songs & music (general)
+23  Music & dance > Theatre & stage
+24  Music & dance > Music & dance: other
+25  Travel > Accommodation
+26  Travel > Destinations & travel vlogs
+27  Travel > Heritage & culture
+28  Travel > Itineraries & travel advice
+29  Travel > Nature & adventure
+30  Travel > Travel: other
+31  Lifestyle & daily life > Daily life & vlogs
+32  Lifestyle & daily life > Family & relationships
+33  Lifestyle & daily life > Festivals, culture & religion
+34  Lifestyle & daily life > Home & interiors
+35  Lifestyle & daily life > Shopping & products
+36  Lifestyle & daily life > Lifestyle & daily life: other
+37  Fashion > Accessories & jewellery
+38  Fashion > Clothing & styling
+39  Fashion > Fashion shopping
+40  Fashion > Tailoring & sewing
+41  Fashion > Fashion: other
+42  Beauty & personal care > Beauty products & fragrances
+43  Beauty & personal care > Grooming
+44  Beauty & personal care > Haircare
+45  Beauty & personal care > Makeup
+46  Beauty & personal care > Skincare
+47  Beauty & personal care > Beauty & personal care: other
+48  Kids & parenting > Kids learning
+49  Kids & parenting > Kids stories & animation
+50  Kids & parenting > Parenting & baby care
+51  Kids & parenting > Rhymes & kids music
+52  Kids & parenting > Toys & play
+53  Kids & parenting > Kids & parenting: other
+54  Comedy > Family & relationship comedy
+55  Comedy > Sketches & skits
+56  Comedy > Comedy: other
+57  Education & finance > Academic subjects & GK
+58  Education & finance > Business & entrepreneurship
+59  Education & finance > Exam preparation
+60  Education & finance > Language learning
+61  Education & finance > Personal finance & investing
+62  Education & finance > Education & finance: other
+63  Film & TV > Film & TV content
+64  Film & TV > Horror & story narration
+65  Film & TV > Film & TV: other
+66  Spirituality & motivation > Religion & devotion
+67  Spirituality & motivation > Self-development & motivation
+68  Spirituality & motivation > Spiritual practice & philosophy
+69  Spirituality & motivation > Spirituality & motivation: other
+70  Other > Art & crafts
+71  Other > Auto & vehicles
+72  Other > Gaming
+73  Other > Other: other
+```
+
+### 3.3 Subject tags — multi-label (0..n), 90 tags
+Format: `id  tag_id  display name  home category`. A tag may only be predicted for posts whose category equals its home category; **Cross-cutting** tags are allowed for every category.
+```
+0   street_food                      street food                    Food & cooking
+1   baking_and_desserts              baking & desserts              Food & cooking
+2   snacks                           snacks                         Food & cooking
+3   breakfast                        breakfast                      Food & cooking
+4   curries_and_dal                  curries & dal                  Food & cooking
+5   chicken_and_non_veg              chicken & non-veg              Food & cooking
+6   paneer                           paneer                         Food & cooking
+7   rice_and_biryani                 rice & biryani                 Food & cooking
+8   chutney_and_pickles              chutney & pickles              Food & cooking
+9   healthy_food                     healthy food                   Food & cooking
+10  festive_food                     festive food                   Food & cooking
+11  asana                            asana                          Health & wellness
+12  breathwork                       breathwork                     Health & wellness
+13  weight_loss                      weight loss                    Health & wellness
+14  pain_relief                      pain relief                    Health & wellness
+15  mobility_and_flexibility         mobility & flexibility         Health & wellness
+16  strength_training                strength training              Health & wellness
+17  diet                             diet                           Health & wellness
+18  mindset                          mindset                        Health & wellness
+19  health_claims                    health claims                  Health & wellness
+20  camera                           camera                         Tech & gadgets
+21  battery_and_charging             battery & charging             Tech & gadgets
+22  budget_phones                    budget phones                  Tech & gadgets
+23  apps                             apps                           Tech & gadgets
+24  phone_settings_and_tricks        phone settings & tricks        Tech & gadgets
+25  repair                           repair                         Tech & gadgets
+26  specifications                   specifications                 Tech & gadgets
+27  desk_and_gadget_setup            desk & gadget setup            Tech & gadgets
+28  remix                            remix                          Music & dance
+29  romantic_songs                   romantic songs                 Music & dance
+30  bollywood                        bollywood                      Music & dance
+31  choreography                     choreography                   Music & dance
+32  retro_and_classic_songs          retro & classic songs          Music & dance
+33  budget_travel                    budget travel                  Travel
+34  pilgrimage_and_temples           pilgrimage & temples           Travel
+35  train_and_bus_journeys           train & bus journeys           Travel
+36  road_trips                       road trips                     Travel
+37  camping                          camping                        Travel
+38  beaches                          beaches                        Travel
+39  mountains_and_valleys            mountains & valleys            Travel
+40  sightseeing                      sightseeing                    Travel
+41  birthdays_and_celebrations       birthdays & celebrations       Lifestyle & daily life
+42  weddings                         weddings                       Lifestyle & daily life
+43  puja_and_rituals                 puja & rituals                 Lifestyle & daily life
+44  home_cleaning_and_organising     home cleaning & organising     Lifestyle & daily life
+45  morning_and_daily_routine        morning & daily routine        Lifestyle & daily life
+46  gifts                            gifts                          Lifestyle & daily life
+47  village_life                     village life                   Lifestyle & daily life
+48  ethnic_wear                      ethnic wear                    Fashion
+49  blouse_and_neck_designs          blouse & neck designs          Fashion
+50  western_wear                     western wear                   Fashion
+51  seasonal_wear                    seasonal wear                  Fashion
+52  budget_fashion_hauls             budget fashion hauls           Fashion
+53  pigmentation_and_dark_spots      pigmentation & dark spots      Beauty & personal care
+54  hair_growth_and_hair_fall        hair growth & hair fall        Beauty & personal care
+55  face_packs_and_masks             face packs & masks             Beauty & personal care
+56  serums_and_creams                serums & creams                Beauty & personal care
+57  lip_care                         lip care                       Beauty & personal care
+58  glow_and_brightening             glow & brightening             Beauty & personal care
+59  acne                             acne                           Beauty & personal care
+60  alphabet_and_phonics             alphabet & phonics             Kids & parenting
+61  vocabulary                       vocabulary                     Kids & parenting
+62  counting_and_numbers             counting & numbers             Kids & parenting
+63  cartoons                         cartoons                       Kids & parenting
+64  vehicle_play                     vehicle play                   Kids & parenting
+65  animals                          animals                        Kids & parenting
+66  baby_names                       baby names                     Kids & parenting
+67  husband_wife_comedy              husband–wife comedy            Comedy
+68  pranks                           pranks                         Comedy
+69  jokes                            jokes                          Comedy
+70  relatable_comedy                 relatable comedy               Comedy
+71  english_learning                 english learning               Education & finance
+72  science                          science                        Education & finance
+73  maths                            maths                          Education & finance
+74  investing_and_markets            investing & markets            Education & finance
+75  ghost_and_haunted                ghost & haunted                Film & TV
+76  film_cast_and_releases           film cast & releases           Film & TV
+77  success_and_confidence           success & confidence           Spirituality & motivation
+78  drawing_and_painting             drawing & painting             Other
+79  mobile_games                     mobile games                   Other
+80  cars_and_bikes                   cars & bikes                   Other
+81  daily_life                       daily life                     Cross-cutting
+82  storytelling                     storytelling                   Cross-cutting
+83  festivals                        festivals                      Cross-cutting
+84  family_and_relationships         family & relationships         Cross-cutting
+85  nutrition                        nutrition                      Cross-cutting
+86  religion_and_devotion            religion & devotion            Cross-cutting
+87  shopping                         shopping                       Cross-cutting
+88  arts_and_crafts                  arts & crafts                  Cross-cutting
+89  community_and_social_causes      community & social causes      Cross-cutting
+```
+
+### 3.4 Content style — multi-label, 0 to 2 per post, 16 classes
+```
+0  Tutorial & how-to
+1  Tips & hacks
+2  Review
+3  Unboxing & setup
+4  Comparison
+5  Haul & try-on
+6  Explainer & Q&A
+7  Vlog & personal experience
+8  Skit
+9  Performance
+10 Story narration
+11 Transformation (before/after)
+12 News & announcements
+13 Behind the scenes
+14 Challenge
+15 Poetry & shayari
+```
+(In my workbook this column is called `content_formats`; in code and output call it **content_style**, because my database already uses "content_formats" for platform types like reel/short.)
+
+### 3.5 Intent — single-label, 7 classes
+```
+0 Teach
+1 Inform
+2 Entertain
+3 Share experience
+4 Inspire
+5 Engage
+6 Unclear
+```
+(Intent "Unclear" is a real labelled class — different from the reserved category Unclear.)
+
+---
+
+## 4. Which rows train which head (missing labels)
+
+Every post is used for every head **where its label is known**; unknown labels are masked out of the loss.
+
+| Head | Label known when | Treat empty as |
+|---|---|---|
+| Category | `category_v1` non-empty | unknown (skip) |
+| Subcategory | `subcategory_v1` non-empty | unknown (skip) — ~2.3k posts have it deliberately empty |
+| Subject tags | `has_topics` is true | if `has_topics` and no tags → all-negative (valid) |
+| Content style | `finalized` is true OR the post has ≥1 content-style label | if known and empty → all-negative (valid) |
+| Intent | `intent` non-empty | unknown (skip) — promotional posts have it empty on purpose |
+
+Content-style labels are **weak** (rule-derived): give that head a lower loss weight (0.5).
+
+---
+
+## 5. Preprocessing (rule-based) and hashtag lists
+
+Run once per post; save results.
+
+1. Keep `raw_caption` unchanged.
+2. Normalise: Unicode NFC; collapse whitespace; URLs → `[URL]`; `@handles` → `@user`.
+3. Extract hashtags in any script (regex like `#[\wऀ-෿]+`, or the `regex` module with `\p{L}\p{M}\p{N}_`). Lowercase, strip `#`, de-duplicate in order; merge with the stored `hashtags` column.
+4. Classify each hashtag: in REACH_LIST → reach; matches DISCLOSURE → disclosure; otherwise normal. MARKETPLACE / COMMERCIAL matches only affect counts.
+5. Counts per post: `ht_total`, `ht_reach`, `ht_disclosure`, `ht_marketplace`, `ht_commercial`.
+6. Body: drop the trailing hashtag block (hashtags after the last non-hashtag word); for hashtags inside a sentence remove only the `#`.
+7. Emojis: keep; collapse consecutive repeats of the same emoji to one.
+8. `model_text = "query: " + body + " </s> " + " ".join(non-reach hashtags without #)`; tokenise with max_length 128 (configurable).
+
+### REACH_LIST (exact match, lowercased, without #)
+```
+viral, viralvideo, viralvideos, viralpost, viralreels, viralreel, viralshorts,
+trending, trendingnow, trendingreels, trendingshorts, trend, trendy,
+fyp, foryou, foryoupage, foryourpage, fypage,
+explore, explorepage, exploremore, explore_page,
+reels, reel, reelsinstagram, instareels, reelitfeelit, reelkarofeelkaro, reelsvideo,
+shorts, short, ytshorts, youtubeshorts, shortsfeed, shortsvideo, shortvideo, ytshort,
+instagood, instagram, insta, instadaily, photooftheday, picoftheday,
+like, likes, likeforlikes, likeforlike, l4l, follow, followme, followforfollowback, f4f,
+share, comment, video, videos, newpost, post, youtube, tiktok
+```
+(`subscribe` is deliberately NOT in the list.)
+
+### Commercial patterns (Python regex, `re.search` on the lowercased hashtag without #)
+```python
+DISCLOSURE = r"^(ad|ads|advert|advertisement|sponsored|sponsor|sponsorship|paidpartnership|paidpromotion|paidpromo|partnership|collab|collaboration|gifted|prpackage|pr|affiliate|affiliatelink|commissionsearned|brandpartner|brandambassador|ambassador)$|^(collabwith|giftedby|inassociationwith|inpartnershipwith|brandpartner|brandambassador)"
+
+MARKETPLACE = r"amazon|flipkart|meesho|myntra|nykaa|ajio|tatacliq|jiomart|blinkit|zepto|swiggy|zomato|bigbasket|purplle|myhaulstore"
+
+COMMERCIAL = r"sale|discount|offer|giveaway|contest|coupon|^deals?$|dealsof|shopnow|buynow|ordernow|booknow|newlaunch|limitededition|linkinbio|onlineshopping|shoponline|festiveshopping|bigsavings|promo|usecode"
+```
+
+---
+
+## 6. Unclear gate (narrow rule only)
+
+```
+gate_text = body with emojis, punctuation, digits, URLs/[URL], @handles/@user removed
+          + non-reach hashtags EXCEPT disclosure tags
+if gate_text has no token containing a Unicode letter (\p{L}, any script) → Unclear (skip the model)
+else → run the model
+```
+Gate-Unclear posts get: category = "Unclear", all other outputs empty, `label_source = "RULE"`. They are excluded from training and from model metrics (report their count).
+
+Unit-test examples: `✨✨` → Unclear; `🔥🔥 #viral #shorts` → Unclear; `#ad` → Unclear; `✨💄 #skincare` → passes; `Part 2 👇` → passes; `जय श्री राम 🙏` → passes.
+
+---
+
+## 7. Embeddings (frozen encoder)
+
+- Model: `intfloat/multilingual-e5-small`, eval mode, no gradients.
+- Input: `model_text` (already has the `"query: "` prefix).
+- Pooling: mean pooling with the attention mask, then L2-normalise (as in the e5 model card). Output: 384-dim vector per post.
+- Batch size 64 (configurable); GPU if available, otherwise CPU.
+- Cache: one `.npy` (float32) + one index file (`post_id` order) + a metadata JSON (model name, max_length, preprocessing version, date). Recompute only if any of these change.
+
+---
+
+## 8. Data split
+
+- Split by **creator**: train 80% / val 10% / test 10% (no creator in two splits), stratified by category as far as the group constraint allows (e.g. `StratifiedGroupKFold`).
+- Fixed seed; save `post_id → split` and reuse it for every experiment.
+
+---
+
+## 9. Models (all on the cached 384-dim embeddings)
+
+### 9.1 Baselines — independent Logistic Regression per output
+- Category, Subcategory, Intent: multinomial LR, `class_weight="balanced"`.
+- Subject tags, Content style: one-vs-rest LR per label.
+- Train each only on rows where that label is known (section 4).
+
+### 9.2 Main model — multi-task MLP (PyTorch)
+```
+input (384)
+ → Linear(384, 512) → LayerNorm → GELU → Dropout(0.2)          # shared trunk
+ → five heads:
+    category      Linear(512, 14)   softmax
+    subcategory   Linear(512, 74)   softmax with category mask
+    subject_tags  Linear(512, 90)   sigmoid with category mask
+    content_style Linear(512, 16)   sigmoid
+    intent        Linear(512, 7)    softmax
+```
+- **Hierarchical masking:**
+  - Subcategory: set logits of subcategories outside the category to −inf. Use the TRUE category during training, the PREDICTED category at inference.
+  - Subject tags: allowed = tags of that category + Cross-cutting tags; others masked (TRUE category in training, PREDICTED at inference).
+- **Losses** (each computed only on rows where that label is known):
+  category CE (class weights) · subcategory CE (class weights) · tags BCE · content style BCE · intent CE (class weights).
+  Total = 1.0·cat + 1.0·sub + 0.5·tags + 0.5·style + 1.0·intent (weights configurable).
+- Optimiser AdamW, lr 1e-3, weight decay 1e-4, batch 256, up to 40 epochs, early stopping (patience 5) on the mean of the five validation macro-F1 scores.
+- Save best weights + config + label maps + `model_version` (e.g. `mt-e5s-frozen-v1.0-YYYYMMDD`).
+
+### 9.3 Thresholds (multi-label heads)
+- Tune one threshold per tag and per content style on the validation set (maximise that label's F1; fall back to 0.5 if the label has <20 validation positives).
+- Content style: keep at most 2 labels above threshold (highest probabilities).
+- Save thresholds to a JSON next to the model.
+
+---
+
+## 10. Inference and Output 01
+
+For every post: preprocess → gate → (if passed) embedding → model → apply masks, thresholds, max-2 rule → write one row.
+
+`needs_review = true` if category top probability < 0.50 (configurable, tune on validation).
+
+### Output 01 schema (Parquet + CSV, one row per post)
+| Column | Type | Notes |
+|---|---|---|
+| `post_id`, `creator_id` | string | |
+| `split` | string | train / val / test / unlabelled |
+| `model_text` | string | exactly what the encoder saw |
+| `gate_unclear` | bool | |
+| `category` | string | one of 14 classes, or "Unclear" (gate) |
+| `category_confidence` | float | |
+| `category_top3` | JSON | `[{"label":..., "prob":...}]` |
+| `subcategory` | string | always a subcategory of the predicted category |
+| `subcategory_confidence` | float | |
+| `subject_tags` | JSON list | tag_ids above threshold, allowed for the category |
+| `subject_tag_probs` | JSON | `{tag_id: prob}` for returned tags |
+| `content_style` | JSON list | 0–2 labels |
+| `content_style_probs` | JSON | |
+| `intent` | string | |
+| `intent_confidence` | float | |
+| `needs_review` | bool | |
+| `label_source` | string | MODEL or RULE |
+| `true_category`, `true_subcategory`, `true_subject_tags`, `true_content_style`, `true_intent` | | from the input, when present |
+| `ht_total`, `ht_reach`, `ht_disclosure`, `ht_marketplace`, `ht_commercial` | int | saved for the later commercial-intent component |
+| `model_version`, `taxonomy_version` ("v1.0"), `embedding_version` | string | |
+
+---
+
+## 11. Metrics, run tracking and model selection
+
+Every run (each baseline and each MLP variant) must save its metrics in the **same machine-readable format**, so models can be compared later and the best one selected. Evaluate on the **validation split for selection** and on the **test split for final reporting**; never tune on test.
+
+### 11.1 Metrics per output (compute on labelled rows only)
+
+| Output | Primary metric (used for selection) | Also compute and save |
+|---|---|---|
+| **Category** (single-label, 14) | **Macro-F1** | Accuracy; weighted F1; per-class precision / recall / F1 / support; confusion matrix (counts and row-normalised); top-3 accuracy; log loss; calibration (ECE, 10 bins) |
+| **Subcategory** (hierarchical, 74) | **Macro-F1** (over subcategories with ≥10 test examples) | Accuracy; per-class P/R/F1/support; **consistency rate** (subcategory belongs to predicted category — must be 100% for masked models); **conditional accuracy** (accuracy on rows where the category was predicted correctly); **end-to-end accuracy** (category and subcategory both right); top-3 accuracy |
+| **Subject tags** (multi-label, 90) | **Micro-F1** | Macro-F1 (tags with ≥10 test positives); samples-F1; precision@1, @3; recall@3; Hamming loss; label-ranking average precision; per-tag P/R/F1/support and threshold used; share of posts with ≥1 predicted tag vs. true tag; out-of-category tag rate (must be 0) |
+| **Content style** (multi-label, 16, max 2) | **Macro-F1** | Micro-F1; samples-F1; per-style P/R/F1/support and threshold; exact-match ratio; Hamming loss; average number of styles predicted vs. true |
+| **Intent** (single-label, 7) | **Macro-F1** | Accuracy; weighted F1; per-class P/R/F1/support; confusion matrix; log loss; ECE |
+| **Pipeline / gate** | — | Gate-Unclear count and share; `needs_review` share; accuracy of category on review vs. non-review rows (shows whether the threshold is useful); inference time per 1,000 posts; embedding time per 1,000 posts |
+
+### 11.2 Breakdowns (for every primary metric)
+- By `language_group` (English, Hindi, Hinglish, Other Indian).
+- By whether the post has hashtags (yes / no).
+- By caption length bucket (≤5 words, 6–20, >20).
+- Only report a cell if it has ≥30 rows; otherwise mark "n<30".
+
+### 11.3 Uncertainty
+- 95% confidence interval for every primary metric by **bootstrap resampling of creators** (1,000 resamples, fixed seed), because posts from one creator are not independent.
+- When comparing two runs, also save the paired bootstrap difference and its 95% interval for each primary metric.
+
+### 11.4 Selection score
+- `selection_score` = mean of the five primary metrics on **validation** (equal weights; weights configurable).
+- Best run = highest `selection_score`; a run cannot be selected if subcategory consistency or tag out-of-category rate breaks the rules.
+
+### 11.5 What to save for every run
+```
+runs/<run_id>/
+  config.yaml            # full resolved config
+  run_info.json          # run_id, timestamp, git commit, model type, model_version, embedding_version,
+                         # taxonomy_version, preprocessing_version, split_version, seed, train/val/test sizes,
+                         # training time, inference time
+  metrics_val.json       # every metric in 11.1–11.3, nested by output
+  metrics_test.json      # same structure (filled only for final evaluation)
+  per_class_<output>.csv # per-class / per-tag tables (val and test)
+  confusion_<output>.csv + .png   # category, subcategory (top 30 classes), intent
+  breakdowns.csv         # 11.2 tables
+  thresholds.json        # per tag / per style
+  predictions_val.parquet, predictions_test.parquet   # Output 01 rows for those splits
+```
+Plus one shared, append-only leaderboard:
+```
+runs/leaderboard.csv     # one row per run: run_id, model type, key settings,
+                         # 5 primary metrics (val and test) with CI, selection_score, consistency, timings
+```
+- JSON metric files must use the same keys for every run so they can be loaded into one table.
+- Write a small `compare_runs.py` that reads the leaderboard and any two `metrics_*.json` files and prints a side-by-side table with the paired differences.
+
+### 11.6 Report
+`reports/output_01/summary.md`: leaderboard (top runs), the selected run and why, per-output highlights, worst-performing classes/tags, per-language gaps, and gate / review rates.
+
+---
+
+## 12. Acceptance criteria
+
+- One command runs: preprocess → gate → embeddings (cached) → split → baselines → multi-task MLP → thresholds → evaluation → Output 01, and every model run writes the files in 11.5 and a row in `runs/leaderboard.csv`.
+- Unit tests pass for: hashtag extraction (Latin + Devanagari), reach removal, each commercial pattern (`#gympartner` must NOT match DISCLOSURE; `#ideal` must NOT match COMMERCIAL), emoji collapsing, all gate examples, masking (no out-of-category subcategory or tag can be output), max-2 content styles, no creator in two splits, and label-mask logic (rows with unknown labels contribute zero loss to that head).
+- Re-running with the same seed reproduces the split, the baselines and the MLP metrics (within GPU nondeterminism).
+- Embeddings are computed once and reused unless model/preprocessing settings change.
+- Output 01 contains only valid label strings from section 3 (plus "Unclear" for gated posts).
+- Metric functions have unit tests on small hand-made examples (macro-F1, precision@k, consistency rate, bootstrap by creator).
+- README explains setup, the run command, the config file, where outputs go, and how to compare runs.

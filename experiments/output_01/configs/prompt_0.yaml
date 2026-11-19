@@ -1,0 +1,98 @@
+experiment_family: output_01_method_01_FROZEN_E5_MULTITASK
+stage: source_audit_only_stages_0_1
+seed: 42
+taxonomy_asset: experiments/output_01/taxonomies/user_taxonomy_v1_0.json
+contract: docs/ml/output_01/contract.md
+reference_appendix: docs/ml/output_01/reference_specification_original.txt
+roots:
+  holder_env: BRANDBRIDGE_OUTPUT01_HOLDER
+  taxonomy_env: BRANDBRIDGE_OUTPUT01_TAXONOMY_ROOT
+  output_env: BRANDBRIDGE_OUTPUT01_AUDIT_ROOT
+source:
+  host: 127.0.0.1
+  port: 5436
+  database: brandbridge_annotation_training
+  user: training_reader
+  credential_file: .env.training
+  password_key: TRAINING_READER_PASSWORD
+  taxonomy_file: inputs/taxonomy.json
+  selection_file: inputs/mapped_selection.jsonl.gz
+  manifest_file: file_manifest.json
+  expected_posts: 95877
+  expected_creators: 1437
+  taxonomy_id: user_taxonomy_zip_v1_0_20261118
+  ai_finalized_run: ai_caption_ig10k_20261118_v1
+policy:
+  preserve_existing_splits: true
+  permitted_partitions: [train, validation]
+  workbook_finalized_true: ['yes', 'true', '1']
+  effective_finalized: workbook_finalized_or_explicit_ai_finalized
+  unknown_empty_is_negative: false
+  raw_caption_export: false
+  model_execution: false
+step1:
+  database_adapter: postgresql
+  database_query: experiments/output_01/step1/source.sql
+  database_aliases: {}
+  workbook:
+    adapter: unpacked_xlsx
+    relative_path: '.'
+    mapped_sheet: Post Rows (mapped)
+    original_sheet: Post Rows
+    aliases:
+      post_id: post_id
+      creator_id: creator_id
+      category: category_v1
+      subcategory: subcategory_v1
+      tags: subject_tag_ids
+      editorial_format: content_formats
+      intent: intent
+      finalized: finalized
+      has_topics: has_topics
+    original_aliases:
+      post_id: post_id
+      creator_id: creator_id
+      hashtags: hashtags
+      topics: topics
+      style: style
+      purpose: purpose
+  output:
+    retain_pool_raw_records: true
+    private_pool_caption_export: true
+    expose_captions_in_reports: false
+step2:
+  verified_step1_snapshot: .local/output_01/step1/audit_source_20261118T125957666404Z
+  step1_manifest_sha256: 7fdf72ecb4848a605d307e6761fca578dac5d3e4bb5f17f258405dfe3ff250d9
+  preprocessing_asset: experiments/output_01/configs/preprocessing_v1.json
+  duplicates:
+    minimum_body_words: 6
+    minimum_distinct_words: 3
+  split:
+    version: output01_internal_creator_components_v1
+    ratios: {train: 0.8, validation: 0.1, test: 0.1}
+    maximum_component_fraction: 0.5
+  coverage:
+    minimum_posts: 30
+    minimum_components: 3
+step3:
+  frozen_snapshot: .local/output_01/step2/snapshot_20261118T131611050618Z
+  snapshot_manifest_sha256: 208b44c99e0aeca7df080829fc605ced33e29d809269e87f6af4644e88228996
+  output_env: BRANDBRIDGE_OUTPUT01_EXPORT_ROOT
+step4:
+  training_package: .local/output_01/step3/export_20261118T133211499071Z/training_upload
+  training_manifest_sha256: 968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf
+  output_env: BRANDBRIDGE_OUTPUT01_COLAB_RELEASE_ROOT
+step5:
+  training_package: .local/output_01/step3/export_20261118T133211499071Z/training_upload
+  training_manifest_sha256: 968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf
+  output_env: BRANDBRIDGE_OUTPUT01_HEAD_RELEASE_ROOT
+step6:
+  training_package: .local/output_01/step3/export_20261118T133211499071Z/training_upload
+  training_manifest_sha256: 968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf
+  output_env: BRANDBRIDGE_OUTPUT01_VALIDATION_RELEASE_ROOT
+step7:
+  test_manifest: .local/output_01/step3/export_20261118T133211499071Z/protected_internal_test/manifest.json
+  quarantine_manifest: .local/output_01/step3/export_20261118T133211499071Z/local_quarantine/manifest.json
+  output_env: BRANDBRIDGE_OUTPUT01_TEST_RELEASE_ROOT
+step8:
+  output_env: BRANDBRIDGE_OUTPUT01_INFERENCE_RELEASE_ROOT

@@ -1,0 +1,543 @@
+{
+  "snapshot": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z",
+  "manifest_sha256": "208b44c99e0aeca7df080829fc605ced33e29d809269e87f6af4644e88228996",
+  "audit": {
+    "counts": {
+      "rows": 95877,
+      "platform_YOUTUBE": 60625,
+      "split_train": 77524,
+      "platform_INSTAGRAM": 35252,
+      "split_validation": 9184,
+      "split_test": 9169,
+      "excluded_rows": 2278,
+      "duplicate_label_conflict_rows": 2263,
+      "reason_duplicate_label_conflict:intent": 187,
+      "gated_rows": 15,
+      "reason_gate_source_unclear_disagreement": 15,
+      "reason_gate_unclear": 15,
+      "reason_duplicate_label_conflict:subcategory": 215,
+      "reason_duplicate_label_conflict:editorial_format": 429,
+      "reason_duplicate_label_conflict:subject_tags,editorial_format,intent": 156,
+      "reason_duplicate_label_conflict:subject_tags,intent": 80,
+      "reason_duplicate_label_conflict:subject_tags": 353,
+      "reason_duplicate_label_conflict:subcategory,subject_tags": 159,
+      "reason_duplicate_label_conflict:subject_tags,editorial_format": 414,
+      "reason_duplicate_label_conflict:subcategory,editorial_format": 46,
+      "reason_duplicate_label_conflict:editorial_format,intent": 86,
+      "reason_duplicate_label_conflict:subcategory,subject_tags,editorial_format,intent": 41,
+      "reason_duplicate_label_conflict:subcategory,subject_tags,editorial_format": 72,
+      "reason_duplicate_label_conflict:subcategory,subject_tags,intent": 12,
+      "reason_duplicate_label_conflict:category,subject_tags": 2,
+      "reason_duplicate_label_conflict:subcategory,editorial_format,intent": 10,
+      "reason_duplicate_label_conflict:subcategory,intent": 11
+    },
+    "creators": 1437,
+    "components": 1122,
+    "passed": true,
+    "hard_integrity_failure": false,
+    "inconsistent_accounts": [],
+    "split": {
+      "components": 1122,
+      "largest_component_posts": 17533,
+      "largest_component_fraction": 0.18286971849348643,
+      "blocked": false,
+      "posts": {
+        "train": 77524,
+        "validation": 9184,
+        "test": 9169
+      },
+      "algorithm": "category_normalized_squared_error_greedy_v1; rarity,size,sha256(seed,id) ordering; fixed single pass"
+    },
+    "human_gold_established": false,
+    "external_data_accessed": false,
+    "model_executed": false,
+    "source_write_attempted": false,
+    "coverage_low_support_rows": 306,
+    "unsupported_train_outputs": []
+  },
+  "head_eligibility": [
+    {
+      "split": "test",
+      "head": "category",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6132"
+    },
+    {
+      "split": "test",
+      "head": "category",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "category",
+      "flag": "reference_eval",
+      "posts": "9103"
+    },
+    {
+      "split": "test",
+      "head": "category",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "editorial_format",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6132"
+    },
+    {
+      "split": "test",
+      "head": "editorial_format",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "editorial_format",
+      "flag": "reference_eval",
+      "posts": "7361"
+    },
+    {
+      "split": "test",
+      "head": "editorial_format",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "intent",
+      "flag": "cleaner_proxy_eval",
+      "posts": "5241"
+    },
+    {
+      "split": "test",
+      "head": "intent",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "intent",
+      "flag": "reference_eval",
+      "posts": "5565"
+    },
+    {
+      "split": "test",
+      "head": "intent",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "subcategory",
+      "flag": "cleaner_proxy_eval",
+      "posts": "5753"
+    },
+    {
+      "split": "test",
+      "head": "subcategory",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "subcategory",
+      "flag": "reference_eval",
+      "posts": "6114"
+    },
+    {
+      "split": "test",
+      "head": "subcategory",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "subject_tags",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6132"
+    },
+    {
+      "split": "test",
+      "head": "subject_tags",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "test",
+      "head": "subject_tags",
+      "flag": "reference_eval",
+      "posts": "9006"
+    },
+    {
+      "split": "test",
+      "head": "subject_tags",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "category",
+      "flag": "cleaner_proxy_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "category",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "category",
+      "flag": "reference_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "category",
+      "flag": "train",
+      "posts": "75346"
+    },
+    {
+      "split": "train",
+      "head": "editorial_format",
+      "flag": "cleaner_proxy_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "editorial_format",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "editorial_format",
+      "flag": "reference_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "editorial_format",
+      "flag": "train",
+      "posts": "59419"
+    },
+    {
+      "split": "train",
+      "head": "intent",
+      "flag": "cleaner_proxy_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "intent",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "intent",
+      "flag": "reference_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "intent",
+      "flag": "train",
+      "posts": "48075"
+    },
+    {
+      "split": "train",
+      "head": "subcategory",
+      "flag": "cleaner_proxy_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subcategory",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subcategory",
+      "flag": "reference_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subcategory",
+      "flag": "train",
+      "posts": "50630"
+    },
+    {
+      "split": "train",
+      "head": "subject_tags",
+      "flag": "cleaner_proxy_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subject_tags",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subject_tags",
+      "flag": "reference_eval",
+      "posts": "0"
+    },
+    {
+      "split": "train",
+      "head": "subject_tags",
+      "flag": "train",
+      "posts": "69719"
+    },
+    {
+      "split": "validation",
+      "head": "category",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6027"
+    },
+    {
+      "split": "validation",
+      "head": "category",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "category",
+      "flag": "reference_eval",
+      "posts": "9150"
+    },
+    {
+      "split": "validation",
+      "head": "category",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "editorial_format",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6027"
+    },
+    {
+      "split": "validation",
+      "head": "editorial_format",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "editorial_format",
+      "flag": "reference_eval",
+      "posts": "7467"
+    },
+    {
+      "split": "validation",
+      "head": "editorial_format",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "intent",
+      "flag": "cleaner_proxy_eval",
+      "posts": "5426"
+    },
+    {
+      "split": "validation",
+      "head": "intent",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "intent",
+      "flag": "reference_eval",
+      "posts": "5854"
+    },
+    {
+      "split": "validation",
+      "head": "intent",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "subcategory",
+      "flag": "cleaner_proxy_eval",
+      "posts": "5639"
+    },
+    {
+      "split": "validation",
+      "head": "subcategory",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "subcategory",
+      "flag": "reference_eval",
+      "posts": "6089"
+    },
+    {
+      "split": "validation",
+      "head": "subcategory",
+      "flag": "train",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "subject_tags",
+      "flag": "cleaner_proxy_eval",
+      "posts": "6027"
+    },
+    {
+      "split": "validation",
+      "head": "subject_tags",
+      "flag": "human_eval",
+      "posts": "0"
+    },
+    {
+      "split": "validation",
+      "head": "subject_tags",
+      "flag": "reference_eval",
+      "posts": "8994"
+    },
+    {
+      "split": "validation",
+      "head": "subject_tags",
+      "flag": "train",
+      "posts": "0"
+    }
+  ],
+  "verified_rows": 95877,
+  "accounts": 2494,
+  "source_identity_groups": 1437,
+  "integrity": {
+    "artifact_checksums_passed": true,
+    "raw_source_record_hashes_passed": true,
+    "canonical_membership_csv_match": true,
+    "creator_leaks": 0,
+    "identity_component_leaks": 0,
+    "verified_duplicate_cluster_leaks": 0,
+    "heldout_training_leaks": 0
+  },
+  "head_observation_states": {
+    "category": {
+      "positive": 95877
+    },
+    "editorial_format": {
+      "positive": 35612,
+      "known_empty": 40513,
+      "unknown": 19752
+    },
+    "intent": {
+      "positive": 60777,
+      "known_empty": 6520,
+      "unknown": 28580
+    },
+    "subcategory": {
+      "positive": 64236,
+      "unknown": 28601,
+      "known_empty": 3040
+    },
+    "subject_tags": {
+      "known_empty": 53684,
+      "positive": 36123,
+      "unknown": 6070
+    }
+  },
+  "split_platform_counts": {
+    "train": {
+      "YOUTUBE": 51138,
+      "INSTAGRAM": 26386
+    },
+    "validation": {
+      "INSTAGRAM": 4434,
+      "YOUTUBE": 4750
+    },
+    "test": {
+      "YOUTUBE": 4737,
+      "INSTAGRAM": 4432
+    }
+  },
+  "verified_duplicate_clusters": 970,
+  "environment": {
+    "python": "3.12.16",
+    "platform": "macOS-26.7-arm64-arm-64bit",
+    "regex": "2026.11.9",
+    "PyYAML": "6.0.3"
+  },
+  "tests_passed": 68,
+  "ruff_passed": true,
+  "source": {
+    "step1_snapshot": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step1/audit_source_20261118T125957666404Z",
+    "step1_manifest_sha256": "7fdf72ecb4848a605d307e6761fca578dac5d3e4bb5f17f258405dfe3ff250d9",
+    "source_records_sha256": "9300e85f403e2dc094f3d0106fef14f17d2a77c250dad9b918217aaacc1f73e3",
+    "original_source_identity": {
+      "database": {
+        "host": "127.0.0.1",
+        "port": 5436,
+        "database": "brandbridge_annotation_training",
+        "user": "training_reader"
+      },
+      "transaction": "REPEATABLE READ READ ONLY; default_transaction_read_only=on",
+      "workbook": {
+        "format": "unpacked_xlsx",
+        "path": "/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3",
+        "filename": "BrandBridge_taxonomy_v1-3",
+        "file_sha256": null,
+        "unpacked_parts_sha256": {
+          "xl/workbook.xml": "c0b35eb412ddbd977af42476f3d01f9ae52cb24fd46e89386be75ffd1c3c33fa",
+          "xl/_rels/workbook.xml.rels": "72b15e0b220c4bc5e171ee70f7aaa15a52d77368fafbe78b0f0ca252502b58c2",
+          "xl/worksheets/sheet1.xml": "9bc89332924264c10d73e5991a22305e08b85df61211cb9602aa8c0b5aaeaae4",
+          "xl/worksheets/sheet5.xml": "627b8da10e5c05ae19820f0980199aa1a8df160a52efca8a8992f11e8126c16b",
+          "xl/worksheets/sheet6.xml": "05f72edc7a2887e43f8021a73565e511f4cdd0aae8843315b10b074bedb23360",
+          "xl/worksheets/sheet7.xml": "94e697554cf526884d735ccb56f18cc5e242f05c82e6ef1e136ffcb4027dac35",
+          "xl/worksheets/sheet9.xml": "ff9b813a237d2bf196fa04f0d541ba5e3c7c46e1edbf0556a0b529872345aaa6",
+          "xl/worksheets/sheet10.xml": "2a9d93caa2452f3d6b9f2e09d309be78df916439b1f1319bd48e0fe9e0013384",
+          "xl/worksheets/sheet11.xml": "168fca04eb77d7dc8d8a61c7126e03c4c2798cd0d4cbb7486aea0cbbfae179c8",
+          "xl/worksheets/sheet12.xml": "70c59c06ec189a33410e8bdc1bf9b275d7ba77fd77b7d4652674a9b2b41e4c54",
+          "xl/worksheets/sheet13.xml": "1b8399de8e9d8918f6afc0697c7455d2db747c8c18232662ffcb07a983e1e4b5",
+          "xl/worksheets/sheet14.xml": "8259c708b4570c9a71476c49df546f75dddbc4a3ffc8b7f13bae37f37c9bbfb3",
+          "xl/worksheets/sheet15.xml": "f56bc68fd08cda521c19f75e12774fa5a91e87ad8ecbdc87308f7f98232ac62b",
+          "xl/worksheets/sheet16.xml": "68ed4ee6c7ae27b4f2ed1a7b75c3ed12e7c8d17834f7cf129e7d081167b34615",
+          "xl/worksheets/sheet4.xml": "60203df976f837dd6fda2ecef58cce7fd77852bee2de1dee97b3bf1ad8c91be1",
+          "xl/worksheets/sheet2.xml": "f4e0af0c8db36aa97fbd2c98fd0ba4c1a63eed7197c9ad31d54ca76df62c6718"
+        },
+        "sheets": {
+          "Read Me (taxonomy)": "xl/worksheets/sheet1.xml",
+          "Post Rows": "xl/worksheets/sheet2.xml",
+          "Read Me": "xl/worksheets/sheet3.xml",
+          "Post Rows (mapped)": "xl/worksheets/sheet4.xml",
+          "Taxonomy v1.0": "xl/worksheets/sheet5.xml",
+          "Category mapping": "xl/worksheets/sheet6.xml",
+          "Subcategory list": "xl/worksheets/sheet7.xml",
+          "Subcategory mapping": "xl/worksheets/sheet8.xml",
+          "Merge evidence": "xl/worksheets/sheet9.xml",
+          "Hashtag ad signals": "xl/worksheets/sheet10.xml",
+          "Subject tags": "xl/worksheets/sheet11.xml",
+          "Content formats": "xl/worksheets/sheet12.xml",
+          "Intent": "xl/worksheets/sheet13.xml",
+          "Commercial intent": "xl/worksheets/sheet14.xml",
+          "Language": "xl/worksheets/sheet15.xml",
+          "Field maps": "xl/worksheets/sheet16.xml"
+        }
+      },
+      "taxonomy_file": "/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder/inputs/taxonomy.json",
+      "taxonomy_file_sha256": "9155539088bb0988948d83fb7695dc81a75524f6ae26c25083b1482b51e5c5c2",
+      "taxonomy_semantic_sha256": "182d031030cd45cb01ec5d457178e202deca1a574730367f804a451a25620a1e",
+      "historical_archive_sha256": "6e59b84bb8d19a1ad481fb492e53d2c3d24cbc152ad1e1b03ea5f91efd606851",
+      "no_restoration_needed": true,
+      "no_fallback": true
+    },
+    "taxonomy_semantic_sha256": "182d031030cd45cb01ec5d457178e202deca1a574730367f804a451a25620a1e"
+  }
+}

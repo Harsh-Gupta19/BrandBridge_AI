@@ -1,0 +1,48 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step7/final_evaluation_release_20261118T180543277714Z",
+  "bundle_version": "output01_internal_test_v1_1f22d24c6e9c",
+  "release_manifest_sha256": "373c29c87ca2885565fbac7ff90bf2b9ec657dbd0b2d94635b357ff04126517e",
+  "starter_zip": {
+    "bytes": 70015,
+    "sha256": "71e73deaae2ebe70a4f3c93d2ee88fad1737878211f752438618d76bc49a6646"
+  },
+  "metadata_only_source_spec": {
+    "snapshot_sha256": "208b44c99e0aeca7df080829fc605ced33e29d809269e87f6af4644e88228996",
+    "test_manifest_sha256": "e49606d99dc93a4a2b9e08604da8916c7371e45e4d4aa3ccd1d0dc96cb02c046",
+    "quarantine_manifest_sha256": "328187046629bf045e1da6298126174d42a32b24aa5b0b49b40c1cd17f9c7938",
+    "test_parquet_sha256": "2ddc11460759a9baf743610a1694c23ca32c9558e2266e55bdacacaffdc8ec88",
+    "test_rows": 9103,
+    "embedding_dependency_pins": {
+      "torch": "2.6.0",
+      "transformers": "4.48.3",
+      "tokenizers": "0.21.0",
+      "huggingface-hub": "0.28.1",
+      "safetensors": "0.5.3",
+      "numpy": "2.2.6",
+      "pyarrow": "26.0.1",
+      "regex": "2026.11.9",
+      "PyYAML": "6.0.3",
+      "psutil": "7.2.2"
+    }
+  },
+  "user_reported_selected_bundle": "/content/drive/MyDrive/BrandBridge_Output01_FrozenE5_v1/reports/output01_step6/selected_bundles/validation_selected_fb15d4ba69b75d2f04621ba5",
+  "actual_selected_cloud_bytes_independently_read": false,
+  "verification": {
+    "output01_tests_passed": 149,
+    "step7_tests_passed": 18,
+    "scoped_ruff_passed": true,
+    "exact_zip_module_hashes_passed": true,
+    "all_19_previous_Step6_code_files_unchanged": true,
+    "static_notebook_compile_and_disabled_flags_passed": true,
+    "isolated_launch_guard_without_torch_or_transformers_passed": true,
+    "synthetic_end_to_end_test_report_and_interruption_resume_passed": true,
+    "real_test_data_staged": false,
+    "real_test_parquet_opened_or_hashed": false,
+    "real_test_inference_or_scoring": false,
+    "external_unseen_fetched_or_executed": false,
+    "model_download_performed": false,
+    "training_or_threshold_fitting": false,
+    "real_colab_notebook_executed": false
+  },
+  "next_execution_requires": "Frozen selected/metric/reference/split policy, separately explicit Test staging and owner-launched RUN_FINAL_EVALUATION=True. No execution authorized by implementation success."
+}

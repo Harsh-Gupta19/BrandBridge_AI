@@ -1,0 +1,29 @@
+{
+  "release": {
+    "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/ablation_v12/training_release_20261119T094145443977Z/output01_ablation_v12_ba4595f0a57b",
+    "starter_zip": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/ablation_v12/training_release_20261119T094145443977Z/output01_ablation_v12_ba4595f0a57b_starter.zip",
+    "notebook": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/notebooks/model_experiments/BrandBridge_Output01_Intent_Diagnostics_and_Ablations_v12.ipynb",
+    "version": "output01_ablation_v12_ba4595f0a57b",
+    "sha256": "a483563f27ba78ba2ea3c1c684139e96aee740b62aa949dd15cf81d085ea8c89",
+    "training_executed": false,
+    "test_accessed": false
+  },
+  "starter_bytes": 93685,
+  "release_manifest_sha256": "9c2d780f61f19bd5dfb3e707ced8d8c03f2aa8e8a064e567551681aa7e7ab6db",
+  "read_only_findings": ".local/output_01/ablation_v12/intent_log_diagnostic_20261119/read_only_findings.json",
+  "tests": {
+    "output01_tests_passed": 232,
+    "focused_v12_tests_passed": 11,
+    "ruff": "passed",
+    "portable_imports": "passed",
+    "notebook_cells_compile": "passed"
+  },
+  "actual_execution": {
+    "saved_logs_and_LR_diagnostic_completed": true,
+    "real_per_epoch_recovery_completed": false,
+    "real_new_model_fitting_completed": false,
+    "internal_test_accessed": false
+  },
+  "new_training_default_enabled": false,
+  "data_reupload_required": false
+}

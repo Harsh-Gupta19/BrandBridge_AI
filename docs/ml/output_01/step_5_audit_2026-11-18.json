@@ -1,0 +1,73 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step5/heads_release_20261118T153208961676Z",
+  "release_manifest_sha256": "ab07b47a250de9b51b9d6cf0e48b400882d04921903f004c5d04b3cd1b74c012",
+  "starter_zip": {
+    "bytes": 29123,
+    "sha256": "0b8ffd27611bef2ee11e0c110fbf26b8b0cbc6aa4c04fe23a3c6d1d63cb3cdbd"
+  },
+  "bundle_version": "output01_heads_v1_e10c26681596",
+  "training_source_manifest_sha256": "968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf",
+  "verified_label_masks": {
+    "train": {
+      "rows": 75346,
+      "per_head_eligible": {
+        "category": 75346,
+        "subcategory": 50630,
+        "subject_tags": 69719,
+        "editorial_format": 59419,
+        "intent": 48075
+      },
+      "human_reviewed_eval_rows": {
+        "category": 0,
+        "subcategory": 0,
+        "subject_tags": 0,
+        "editorial_format": 0,
+        "intent": 0
+      },
+      "parent_and_observation_masks_validated": true
+    },
+    "validation": {
+      "rows": 9150,
+      "per_head_eligible": {
+        "category": 9150,
+        "subcategory": 6089,
+        "subject_tags": 8994,
+        "editorial_format": 7467,
+        "intent": 5854
+      },
+      "human_reviewed_eval_rows": {
+        "category": 0,
+        "subcategory": 0,
+        "subject_tags": 0,
+        "editorial_format": 0,
+        "intent": 0
+      },
+      "parent_and_observation_masks_validated": true
+    }
+  },
+  "verification": {
+    "tests_passed": 115,
+    "ruff_passed": true,
+    "release_hashes_and_zip_passed": true,
+    "notebook_static_compile_passed": true,
+    "canonical_custom_estimator_serialization_and_isolated_import_passed": true,
+    "encoder_imported": false,
+    "fixture_fit_rows": 12,
+    "fixture_epoch_resume_matches_uninterrupted_CPU": true,
+    "real_dataset_head_training_executed_locally": false,
+    "cloud_embedding_caches_independently_read_locally": false,
+    "colab_head_notebook_executed": false,
+    "test_inputs_accessed_or_scored": false
+  },
+  "dependency_target": {
+    "torch": "2.6.0",
+    "numpy": "2.2.6",
+    "pyarrow": "26.0.1",
+    "PyYAML": "6.0.3",
+    "scikit-learn": "1.6.1",
+    "scipy": "1.15.3",
+    "joblib": "1.4.2",
+    "threadpoolctl": "3.6.0"
+  },
+  "actual_colab_install_and_training_verified": false
+}

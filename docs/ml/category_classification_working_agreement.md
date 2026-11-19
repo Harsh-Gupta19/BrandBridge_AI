@@ -233,3 +233,30 @@ independent adjudication or inter-reviewer agreement. Preserve the earlier two-r
 option and sealed packages. The offline page supports private browser drafts, CSV/JSON
 export/import and optional user-permitted CSV autosave. All other protocol/data/
 exposure/approval gates remain in force; no model inference is authorised by annotation.
+
+### Exploratory AI annotation — 15 November 2026
+
+The user subsequently authorised direct Codex semantic annotation in small batches,
+including parallel AI assistants, for taxonomy discovery over eligible frozen-source
+pool captions. This explicitly permits AI draft labels for previously unlabelled
+captions in this separate exploratory workflow. It does not confer human-review
+status or authorise training, frozen-classifier inference, test exposure or database
+changes. The [direct annotation guide](caption_annotation_workflow.md) records the
+user-selected local Documents destination, source protections, versioned provisional
+taxonomy, calibration, progress and resumption. Preserve the earlier 2,000-caption
+draft under its original guide and keep it separate from current-guide completion.
+
+The user also explicitly requested continuous completion of all eligible snapshot
+captions without further per-batch approval. The current thread has an active
+persistent Goal with verified 139,416/139,416 coverage as its completion condition.
+Continue batching autonomously within the same protected-data and storage scope;
+save progress across turns and do not confuse runtime or account limits with a
+need for new task permission. No database changes, API spending or taxonomy
+adoption is authorised by this continuation instruction.
+
+The user's later speed request also authorises increasing scheduled batches to
+500 captions. Preserve any existing 200-row allocation, retain smaller internal
+annotation groups and the same caption-only semantic guide/QC. The combined
+checkpoint action may reuse verified unchanged inputs within one locked process
+session; hash/protected-data checks and immutable historical artifacts remain
+required. This is an operational scheduling/I/O change, not a taxonomy revision.

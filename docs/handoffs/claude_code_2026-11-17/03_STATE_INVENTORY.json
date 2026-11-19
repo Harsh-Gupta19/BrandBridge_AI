@@ -1,0 +1,87 @@
+{
+  "prepared_date_local": "2026-11-17",
+  "timezone": "Asia/Kolkata",
+  "goal_status": "paused_by_user",
+  "repository": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI",
+  "head": "65577489d12bb6bf2a7418a86e40a8711e5c4265",
+  "branch": "feature/mohit-work-2026-11-12",
+  "dirty_tree_before_handoff": [
+    " M docs/ml/category_classification_working_agreement.md",
+    " M notebooks/model_experiments/BrandBridge_Category_Batch_Prediction_Inspection.ipynb",
+    "?? backend/app/ml/training/caption_annotation/",
+    "?? backend/app/repositories/caption_annotation_repo.py",
+    "?? backend/tests/unit/test_caption_annotation_checkpoint.py",
+    "?? backend/tests/unit/test_caption_annotation_reporting.py",
+    "?? backend/tests/unit/test_caption_annotation_v2.py",
+    "?? backend/tests/unit/test_caption_annotation_verified_io_metadata.py",
+    "?? backend/tests/unit/test_caption_annotation_workflow.py",
+    "?? docs/handoffs/",
+    "?? docs/ml/caption_annotation_workflow.md",
+    "?? scripts/annotate_caption_batches.py",
+    "?? scripts/annotate_caption_v2.py"
+  ],
+  "annotation": {
+    "scope": 93205,
+    "rows_complete": 26694,
+    "remaining_rows": 66511,
+    "deferred_rows": 46211,
+    "pool_rows": 139416,
+    "v1_reuse_complete": 7694,
+    "new_v2_complete": 19000,
+    "batch009_primary_drafts": 7500,
+    "bound_reviews": 2971,
+    "proposals": 383,
+    "resolved_proposals": 289,
+    "unresolved_proposals": 94,
+    "pending_b_remaining": 30,
+    "pending_c_tail": 46,
+    "pending_carried": 18,
+    "current_batch": "20261117T085549Z_v2_7056103d",
+    "primary_indices": {
+      "a": [
+        0,
+        2499
+      ],
+      "b": [
+        2500,
+        4999
+      ],
+      "c": [
+        5000,
+        7499
+      ]
+    }
+  },
+  "artifact_hashes": {
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/policy.json": "306a0aaf30ec113632dd0c6cbbf337c1e91c0b85e96a694303b5a56df0b75289",
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/validate_and_assemble.py": "341550e8be836f3ddb3bfe41a70f4b116d29efd374d835d0c95a8016554b4236",
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/root_a_prefix_adjudication.json": "9436b976fe042d1fe5576227018a408d3e84d499421268d0e3d13999c6151990",
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/root_c_prefix_adjudication.json": "848f4a3a402cb2aeb0093660a3a2fb50c84c9827692e1f03acd3650399fc45e2",
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/root_a_tail_adjudication.json": "0774bacba5621ddded8d62a429ee37bbb5574a89052dc24bc2fd7c09cd593808",
+    "experiments/category_classification/outputs/v2_fill_missing/lightweight_v1/root_b_remaining_adjudication.json": "548088681f712f2aaa3af6011856fe9aca3efa5d995c52953218c25eb091dee6",
+    "experiments/category_classification/outputs/v2_fill_missing/batch_009/input.jsonl": "5938c4b269f3dbe6bfbff59548e108cb35d4f332095a512c63501ca930a51835",
+    "experiments/category_classification/outputs/v2_fill_missing/batch_009/part_a.jsonl": "87aa687b0425cf0126aefdd5cb8c87a2e72496c4876813c9af721fe01b076c65",
+    "experiments/category_classification/outputs/v2_fill_missing/batch_009/part_b.jsonl": "114cc87e8f5e3d05c80ae1533bf88427e80d32365e281c233f294178376de91d",
+    "experiments/category_classification/outputs/v2_fill_missing/batch_009/part_c.jsonl": "a062c6782dcfa8e2716097d882bb29e67fd7ad4ec8158f1b5c22885705a76a74",
+    "backend/app/ml/training/caption_annotation/assets/annotation_guide.json": "93897f3c4bced1ff805996f4e4b36e333a2b13a7d337e676af92296f47643f2d",
+    "backend/app/ml/training/caption_annotation/assets/taxonomy.json": "44799050750c6bfb20e47c4b8c45c1eddff210f69d171a59f2989ca1703c20d7"
+  },
+  "limitations": [
+    "This is a reconstruction, not a verbatim archive of unavailable previous chats.",
+    "Handoff contains no raw captions, secrets, protected evaluation content or model binaries.",
+    "Local current drafts may be newer than external finalized exports.",
+    "Semantic correctness is not proved by deterministic schema/hash validation."
+  ],
+  "external_report_sha256": "bde8cb02e7782227d66b4e85591bfc84b0430a52ad0fbca9eeafaf7316b2c9e7",
+  "external_v2_root": "/Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/Docker_image_Data_annotated_v1_me/v2_fill_missing",
+  "handoff_update": {
+    "date": "2026-11-17",
+    "authorization": "User authorized lighter-workflow resumption; no background worker started by document preparation",
+    "rows_complete_verified": 26694,
+    "remaining_rows": 66511,
+    "draft_batch_rows": 7500,
+    "c_tail_decisions": 12,
+    "c_tail_complete": false,
+    "supersedes": "Older paused status and older review-progress statements"
+  }
+}

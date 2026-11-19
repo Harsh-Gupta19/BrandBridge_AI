@@ -1,0 +1,138 @@
+{
+  "release": "output01_aligned_v13_a92c9d58ccea",
+  "workflow": "aligned_eaca8ad3c39d40f79733",
+  "bundle_id": "per_head_296798695764e72e7db7382c",
+  "bundle_manifest_sha256": "a9776878734bbe4c5ce6ad93dedb904b3a5fdce782b46b1418afad097a5ffe87",
+  "encoder_manifest_sha256": "a711c57d798f8a94b063e908a57096ef77568354247990cb21b356aae0664ab2",
+  "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+  "annotation_policy": "complete_within_detailed_finalized_v1.1",
+  "preprocessing_version": "output01_preprocess_v1",
+  "head_epochs_zero_based": {
+    "category": 18,
+    "editorial_format": 9,
+    "intent": 5,
+    "subcategory": 5,
+    "subject_tags": 15
+  },
+  "suppressed_tags": [
+    "healthy_food",
+    "festive_food",
+    "mindset",
+    "budget_phones",
+    "phone_settings_and_tricks",
+    "desk_and_gadget_setup",
+    "remix",
+    "bollywood",
+    "retro_and_classic_songs",
+    "road_trips",
+    "camping",
+    "beaches",
+    "sightseeing",
+    "home_cleaning_and_organising",
+    "village_life",
+    "blouse_and_neck_designs",
+    "seasonal_wear",
+    "budget_fashion_hauls",
+    "pigmentation_and_dark_spots",
+    "hair_growth_and_hair_fall",
+    "face_packs_and_masks",
+    "acne",
+    "alphabet_and_phonics",
+    "vocabulary",
+    "counting_and_numbers",
+    "cartoons",
+    "animals",
+    "baby_names",
+    "husband_wife_comedy",
+    "pranks",
+    "jokes",
+    "relatable_comedy",
+    "english_learning",
+    "science",
+    "maths",
+    "investing_and_markets",
+    "ghost_and_haunted",
+    "film_cast_and_releases",
+    "success_and_confidence",
+    "drawing_and_painting",
+    "mobile_games",
+    "cars_and_bikes",
+    "daily_life",
+    "storytelling",
+    "family_and_relationships",
+    "arts_and_crafts",
+    "community_and_social_causes"
+  ],
+  "source_code_sha256": {
+    "experiments/output_01/portable/brandbridge_output01/preprocessing.py": "b6434ba085a2314053b73031e3b3810eab7f6d860f30f51b72afd4945b5ffbb3",
+    "experiments/output_01/portable/brandbridge_output01/embedding_runtime.py": "89dfbacfd48a151ab814f02345c2bc57ec375347397c66607c32da672e0990f7",
+    "experiments/output_01/portable_v13/brandbridge_output01_v13/head_mlp.py": "79f94a85b2194a214632fd130efa6a2db9d5584e044d8cf35473168cc7f70264",
+    "experiments/output_01/portable_v13/brandbridge_output01_v13/head_hierarchy.py": "db16832d3467112e948e8dc5d3b102ac4a2ba6abbde15baabdc39c5a02b24d2d"
+  },
+  "transfer_files": {
+    "bundle": {
+      "bundle.json": {
+        "bytes": 113445,
+        "sha256": "cfbf83b239bdfef2964c80764b84a8eed1361f03de8e30ee5de1af7a287aa10f"
+      },
+      "models/epoch_005.pt": {
+        "bytes": 1209196,
+        "sha256": "b293fbd794ecafa6b8388167a52e7512b08de1f80bc15760785ace21ef6f5db7"
+      },
+      "models/epoch_009.pt": {
+        "bytes": 1209196,
+        "sha256": "b0fc18daa7e68d3e6f9667b49e4079161638f878aaf70373f8dd0d7e2eb89fd8"
+      },
+      "models/epoch_015.pt": {
+        "bytes": 1209196,
+        "sha256": "e1a4659804e127cc51fd7b543ccf67ab626ac9ed8c07289cd253a987535477ce"
+      },
+      "models/epoch_018.pt": {
+        "bytes": 1209196,
+        "sha256": "9d53a6e45b93e5da2bd83ea7ed86d17152dc199fb7162e3d30cb119a6ea55c2d"
+      },
+      "preprocessing.json": {
+        "bytes": 1916,
+        "sha256": "067fc6e19c470cb6d6b5ba0707665bc35339507731fcc994617680c8f0683ff3"
+      },
+      "taxonomy.json": {
+        "bytes": 103476,
+        "sha256": "9b4da40e27308c24bb3bfa1f5c480d293b14fa24eb465b353a186a6c0c73dc19"
+      },
+      "manifest.json": {
+        "sha256": "a9776878734bbe4c5ce6ad93dedb904b3a5fdce782b46b1418afad097a5ffe87",
+        "bytes": 1796
+      }
+    },
+    "encoder": {
+      "config.json": {
+        "bytes": 655,
+        "sha256": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959"
+      },
+      "encoder_reference.json": {
+        "bytes": 855,
+        "sha256": "5be443070657fdf0fea4ae1befb9eda4e821c62f7ade6e40868f5c98a3ead9ca"
+      },
+      "model.safetensors": {
+        "bytes": 470641600,
+        "sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477"
+      },
+      "special_tokens_map.json": {
+        "bytes": 167,
+        "sha256": "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7"
+      },
+      "tokenizer.json": {
+        "bytes": 17082730,
+        "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+      },
+      "tokenizer_config.json": {
+        "bytes": 443,
+        "sha256": "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b"
+      },
+      "manifest.json": {
+        "sha256": "a711c57d798f8a94b063e908a57096ef77568354247990cb21b356aae0664ab2",
+        "bytes": 787
+      }
+    }
+  }
+}

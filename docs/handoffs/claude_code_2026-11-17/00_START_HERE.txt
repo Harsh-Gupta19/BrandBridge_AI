@@ -1,0 +1,13 @@
+CURRENT HANDOFF UPDATE — 17 November 2026
+This note supersedes older pause and review-progress statements below. The user subsequently authorized resuming the lighter annotation workflow. This handoff request itself does not start a background worker.
+Verified saved totals: 26,694 finalized captions; 66,511 remaining in the 93,205 categorized-caption scope; 46,211 category-missing rows deferred. The current 7,500-caption batch is still draft work and must not be counted as finalized.
+Current saved root adjudications: A prefix 78 complete; A tail 20 complete; B remaining 84 complete; C prefix 127 complete; C tail 12 decisions, incomplete. Remaining C-tail and historical carry proposals need review before validation and batch completion. Preserve all previous drafts and finalized output. Recheck live files before acting; this is a point-in-time handoff.
+No database modifications or paid API use are authorized by this handoff. Keep protected/test captions out of inspection and exports. Existing v2 labels are assumed correct for this phase; that assumption is not evidence of human provenance.
+
+BRANDBRIDGE HANDOFF FOR CLAUDE CODE —17 November 2026
+
+1. Read01_DATABASE_CHAT_SUMMARY.txt for this thread and the exact paused annotation state.
+2. Read02_BRANDBRIDGE_FULL_HANDOFF.txt for broader project work, architecture, four frozen methods, source references and a Claude startup prompt.
+3. Use03_STATE_INVENTORY.json to revalidate counts, paths and exact local hashes.
+
+This is a documented reconstruction, not a verbatim export of unavailable chats. Annotation remains PAUSED. No credentials, raw captions, protected data or model binaries are included. Open the existing repository in Claude Code: a clone alone omits uncommitted and ignored local work.

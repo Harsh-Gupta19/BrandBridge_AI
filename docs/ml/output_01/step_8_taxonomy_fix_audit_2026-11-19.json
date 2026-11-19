@@ -1,0 +1,24 @@
+{
+  "release": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step8/inference_release_20261119T034526700131Z",
+  "bundle_version": "output01_inference_code_v1_7b5e80ae7ce4",
+  "release_manifest_sha256": "81bf27b0e98a7eb8f392a62b8a2f37028bc416eda37e5a3fa2875e8609185bdb",
+  "starter_zip": {
+    "bytes": 47761,
+    "sha256": "4e0a9148bed4e2d9b06444373e7514ab51b552208d87fdb5863fad4a29504926"
+  },
+  "fix": "Step6 atomic_json reserialization changes taxonomy file bytes. Verify both sealed files and full canonical JSON equality; record source/selected file hashes and canonical content hash separately.",
+  "verification": {
+    "output01_tests_passed": 171,
+    "step8_tests_passed": 22,
+    "scoped_ruff_passed": true,
+    "hash_and_zip_checks_passed": true,
+    "reserialization_accepted_and_definition_changes_rejected": true,
+    "unsealed_edits_still_rejected": true,
+    "real_cloud_packaging_retried_locally": false,
+    "frozen_models_taxonomy_or_thresholds_changed": false,
+    "test_data_or_DB_used": false
+  },
+  "previous_release_preserved": ".local/output_01/step8/inference_release_20261118T191056004355Z",
+  "install_required": false,
+  "dependencies_changed": false
+}

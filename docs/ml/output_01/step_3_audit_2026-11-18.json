@@ -1,0 +1,75 @@
+{
+  "export_directory": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step3/export_20261118T133211499071Z",
+  "local_export_manifest_sha256": "857bfe62ab6c5bab0353a2f0066689f027cc842bab46ee6c911190bcdaba3f51",
+  "audit": {
+    "passed": true,
+    "config_sha256": "7296d990a60aab740025a1f26615e8465d8f03233c486231c195947e8fe12694",
+    "export_code_sha256": "5f1d3a80b4eecc0aeb29254de86c5355feb1f4101ddc38cbd76b689d30478482",
+    "original_membership_counts": {
+      "train": 77524,
+      "validation": 9184,
+      "test": 9169
+    },
+    "exported_rows": {
+      "train": 75346,
+      "validation": 9150,
+      "test": 9103,
+      "quarantine": 2278
+    },
+    "source_rows": 95877,
+    "creators": 1437,
+    "components": 1122,
+    "no_creator_component_leaks": true,
+    "source_manifest_sha256": "208b44c99e0aeca7df080829fc605ced33e29d809269e87f6af4644e88228996",
+    "training_package_manifest_sha256": "968fd80822c4cbacf6f1855981137f212fd966cd88d89c48ff8bcb6b661065cf",
+    "protected_test_manifest_sha256": "e49606d99dc93a4a2b9e08604da8916c7371e45e4d4aa3ccd1d0dc96cb02c046",
+    "source_db_accessed": false,
+    "external_unseen_accessed": false,
+    "drive_write_performed": false,
+    "model_executed": false,
+    "bundle_isolated_import_passed": true,
+    "parquet_value_roundtrip_passed": true,
+    "dependency_pins": {
+      "pyarrow": "26.0.1",
+      "regex": "2026.11.9",
+      "PyYAML": "6.0.3"
+    },
+    "bundle": {
+      "bundle_version": "output01_data_interfaces_v1_4cc08e978efd",
+      "allowlist": [
+        "__init__.py",
+        "schema.py",
+        "reader.py",
+        "preprocessing.py"
+      ],
+      "source_hashes": {
+        "experiments/output_01/portable/brandbridge_output01/__init__.py": "31ed87f425d621b5c89ba912279692b60b5272b76bf7ee0a2ac5aceb1bd4a92a",
+        "experiments/output_01/portable/brandbridge_output01/schema.py": "ad4143828049f441554ce10525549859ef835dac885b9559c529407a2c4068cb",
+        "experiments/output_01/portable/brandbridge_output01/reader.py": "ab0aad26c1db76f542ef167531bc2084c9badc9c822526def0063cf9ec784a8e",
+        "experiments/output_01/portable/brandbridge_output01/preprocessing.py": "b6434ba085a2314053b73031e3b3810eab7f6d860f30f51b72afd4945b5ffbb3"
+      },
+      "git_revision": "65577489d12bb6bf2a7418a86e40a8711e5c4265",
+      "git_dirty": true,
+      "custom_sklearn_classes": [],
+      "implemented": "typed reader, checksum verification, schema/legacy adapter, exact preprocessing; no trained models or estimators exist at this stage"
+    }
+  },
+  "validation": {
+    "all_source_snapshot_artifacts_unchanged": true,
+    "all_export_checksums_passed": true,
+    "archive_bytes_match_allowlist_and_manifest": true,
+    "all_four_row_sets_disjoint_and_cover_frozen_snapshot": true,
+    "training_membership_matches_train_validation_only": true,
+    "creator_component_cross_split_leaks": 0,
+    "test_or_quarantine_rows_in_training_package": 0,
+    "parquet_schema_and_value_roundtrip_passed": true,
+    "isolated_code_import_passed": true
+  },
+  "training_archive": {
+    "path": "/Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step3/export_20261118T133211499071Z/training_upload.zip",
+    "bytes": 115228496,
+    "sha256": "14f76a3fdcea1437411747b0e00eb3c2a807f40c73433b3d93c756f365dadc9c"
+  },
+  "tests_passed": 81,
+  "ruff_passed": true
+}
