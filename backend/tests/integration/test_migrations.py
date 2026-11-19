@@ -31,8 +31,14 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0010_creator_setup"
+HEAD = "0014_output01_storage"
 EXPECTED_TABLES = {
+    "ml_model_versions",
+    "content_item_predictions",
+    "content_item_embeddings",
+    "content_item_human_labels",
+    "creator_content_analysis",
+    "content_item_review_queue",
     "users",
     "user_roles",
     "creator_profiles",

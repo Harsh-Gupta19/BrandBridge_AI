@@ -221,3 +221,19 @@ seeded with `backend/scripts/seed_review_data.py` (local hosts only). Supabase i
 Validation: 25 migration/contract/unit tests passed against a separate test
 database, which was removed afterwards. Project database contents were not used as
 test fixtures.
+
+## Output01 storage —0014 (19 November2026)
+
+Application head is now `0014_output01_storage`, after the existing
+`0012_creator_gender` and `0013_brand_vertical`. It adds only six Output01 tables,
+checks/indexes and history guard functions/triggers; existing content/profile
+columns and matching registry are unchanged. Vector384uses the already shared
+pgvector extension; no new ANN index and no extension drop on downgrade.
+
+The new revision was validated upgrade→downgrade-1→upgrade and ORM parity against
+PostgreSQL16.15/pgvector0.8.7 in a new disposable localhost55439container. It has
+**not** been applied to Supabase, frozen sources, training DB or the local app DB.
+See [the Phase2 guide](../ml/output_01/ac_integration_phase2.md) for the schema,
+exact guarded test command, storage estimate and Phase3 boundary. Earlier
+0010/0011 local/shared deployment observations above are historical, not a claim
+that0014has been deployed anywhere.

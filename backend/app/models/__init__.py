@@ -105,3 +105,12 @@ __all__ = [
     "WallPost",
     "WallReaction",
 ]
+
+from app.models.output01_storage import (  # noqa: F401
+    ContentItemEmbedding,
+    ContentItemHumanLabel,
+    ContentItemPrediction,
+    ContentItemReviewQueue,
+    CreatorContentAnalysis,
+    MLModelVersion,
+)
