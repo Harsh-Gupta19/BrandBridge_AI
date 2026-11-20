@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import UUID
 
+from app.core.output01_inputs import source_input_hash
 from app.core.output01_privacy import brand_hidden
 from app.ml.inference.output01_ac_assets import selection_lock
 from app.repositories.output01_storage_repo import Output01StorageRepository
@@ -100,6 +101,11 @@ class Output01StorageService:
             row = self.repo.model(model_version)
             if row is None:
                 raise ValueError("Unknown model version")
+            if (
+                row.task == "output02_commercial_intent"
+                and row.metrics_json.get("validation_status") == "not_human_reviewed"
+            ):
+                raise ValueError("Output02 activation refused: validation is not human reviewed")
             self.repo.lock_task(row.task)
             if row.status == "active":
                 return
@@ -118,6 +124,8 @@ class Output01StorageService:
             model = self.repo.model(model_version)
             if model is None:
                 raise ValueError("Register model explicitly before persistence")
+            pending = []
+            seen = set()
             for item in items:
                 row = item.prediction
                 if (
@@ -158,22 +166,30 @@ class Output01StorageService:
                     "review_flags": row.review_flags,
                     "input_hash": item.input_hash,
                 }
-                prediction_id = self.repo.insert_prediction(values)
-                if prediction_id is None:
+                key = (values["content_item_id"], item.input_hash)
+                if key in seen:
                     skipped.append(values["content_item_id"])
                     continue
-                inserted.append(prediction_id)
-                if item.embedding is not None:
-                    embedding_id = self.repo.insert_embedding(
+                seen.add(key)
+                pending.append((key, values, item.embedding))
+            stored = self.repo.insert_predictions_many([values for _, values, _ in pending])
+            vector_rows = []
+            for key, values, embedding in pending:
+                if key not in stored:
+                    skipped.append(values["content_item_id"])
+                    continue
+                inserted.append(stored[key])
+                if embedding is not None:
+                    vector_rows.append(
                         {
                             "content_item_id": values["content_item_id"],
                             "encoder_id": model.encoder_id,
                             "encoder_revision": model.encoder_revision,
-                            "input_hash": item.input_hash,
-                            "embedding": item.embedding,
+                            "input_hash": values["input_hash"],
+                            "embedding": embedding,
                         }
                     )
-                    embeddings += embedding_id is not None
+            embeddings = self.repo.insert_embeddings_many(vector_rows)
         return PersistBatchResult(
             inserted=len(inserted),
             skipped=len(skipped),
@@ -192,18 +208,70 @@ class Output01StorageService:
         if any(v not in catalog[request.head] for v in labels):
             raise ValueError("Human label must use the approved v1.0 vocabulary")
         with self.transaction():
-            self.repo.lock_task("human:" + str(request.content_item_id) + ":" + request.head)
-            previous = self.repo.latest_human(request.content_item_id, request.head)
+            reviewed = (
+                self.repo.prediction(request.prediction_id) if request.prediction_id else None
+            )
+            if reviewed is None and request.prediction_id is not None:
+                raise ValueError("Unknown reviewed prediction")
+            if reviewed is None:
+                current_hash = self.current_input_hash(request.content_item_id)
+                if current_hash is None:
+                    raise ValueError("No current input revision to review")
+                reviewed = (
+                    self.repo.current_prediction(
+                        request.content_item_id, request.model_version, current_hash
+                    )
+                    if request.model_version
+                    else self.repo.effective_prediction(request.content_item_id, current_hash)
+                )
+            if reviewed is None or reviewed.input_hash is None:
+                raise ValueError("Human review requires a scoped prediction")
+            if reviewed.content_item_id != request.content_item_id or (
+                request.input_hash is not None and request.input_hash != reviewed.input_hash
+            ):
+                raise ValueError("Human review revision mismatch")
+            self.repo.lock_task(
+                "human:"
+                + str(request.content_item_id)
+                + ":"
+                + request.head
+                + ":"
+                + reviewed.input_hash
+            )
+            previous = self.repo.latest_human(
+                request.content_item_id, request.head, reviewed.input_hash
+            )
             values = request.model_dump()
+            values.update(prediction_id=reviewed.id, input_hash=reviewed.input_hash)
             if request.supersedes_id is None and previous is not None:
                 values["supersedes_id"] = previous.id
             row = self.repo.append_human(values)
-            self.repo.resolve_queue(request.content_item_id, request.model_version, row.id)
+            self.repo.resolve_queue(reviewed.id, row.id)
             identifier = row.id
         return identifier
 
+    def current_input_hash(self, item_id):
+        item = self.repo.content(item_id)
+        if item is None:
+            return None
+        try:
+            return source_input_hash(item.caption, item.metrics_json)
+        except (ValueError, TypeError):
+            return None
+
+    def current_prediction(self, item_id, model_version):
+        current_hash = self.current_input_hash(item_id)
+        return (
+            self.repo.current_prediction(item_id, model_version, current_hash)
+            if current_hash is not None
+            else None
+        )
+
     def effective_label(self, item_id, head) -> EffectiveLabel:
-        human = self.repo.latest_human(item_id, head)
+        current_hash = self.current_input_hash(item_id)
+        if current_hash is None:
+            return EffectiveLabel(head=head, value=None, source="unknown")
+        human = self.repo.latest_human(item_id, head, current_hash)
         if human is not None:
             return EffectiveLabel(
                 head=head,
@@ -212,7 +280,7 @@ class Output01StorageService:
                 model_version=human.model_version,
                 human_label_id=human.id,
             )
-        prediction = self.repo.effective_prediction(item_id)
+        prediction = self.repo.effective_prediction(item_id, current_hash)
         if prediction is None or prediction.status == "failed":
             return EffectiveLabel(head=head, value=None, source="unknown")
         if prediction.status == "gated":
@@ -222,9 +290,11 @@ class Output01StorageService:
                 source="rule" if head == "category" else "unknown",
                 model_version=prediction.model_version,
             )
-        value = self._value(prediction, head)
         return EffectiveLabel(
-            head=head, value=value, source="model", model_version=prediction.model_version
+            head=head,
+            value=self._value(prediction, head),
+            source="model",
+            model_version=prediction.model_version,
         )
 
     @staticmethod
@@ -239,6 +309,12 @@ class Output01StorageService:
         with self.transaction():
             self.repo.lock_task("analysis:" + str(creator_id) + ":" + model_version)
             rows = self.repo.prediction_rows(creator_id, model_version)
+            rows = [
+                r
+                for r in rows
+                if r.input_hash is not None
+                and r.input_hash == self.current_input_hash(r.content_item_id)
+            ]
             counts = Counter(r.status for r in rows)
             cats = Counter()
             subs = Counter()
@@ -248,7 +324,7 @@ class Output01StorageService:
                     continue
                 values = {}
                 for head in ("category", "subcategory", "subject_tags"):
-                    human = self.repo.latest_human(row.content_item_id, head)
+                    human = self.repo.latest_human(row.content_item_id, head, row.input_hash)
                     values[head] = (
                         human.label_value if human is not None else self._value(row, head)
                     )
@@ -321,13 +397,28 @@ class Output01StorageService:
             },
         )
 
-    def populate_review_queue(self, model_version, *, score_threshold: float, seed: str):
+    def populate_review_queue(
+        self, model_version, *, score_threshold: float, seed: str, content_item_ids=None
+    ):
         if not 0 <= score_threshold <= 1 or not seed:
             raise ValueError("Explicit threshold0..1 and fixed seed required")
         inserted = 0
         with self.transaction():
-            for row in self.repo.pending_candidates(model_version):
+            rows = self.repo.pending_candidates(model_version, content_item_ids)
+            human_revisions = {}
+            for item_id, input_hash in self.repo.human_revisions(
+                [row.content_item_id for row in rows]
+            ):
+                human_revisions.setdefault(item_id, set()).add(input_hash)
+            queue_rows = []
+            for row in rows:
+                if row.input_hash is None or row.input_hash != self.current_input_hash(
+                    row.content_item_id
+                ):
+                    continue
                 reasons = []
+                if any(h != row.input_hash for h in human_revisions.get(row.content_item_id, ())):
+                    reasons.append("input_changed_after_human_label")
                 returned_scores = [row.category_score, row.subcategory_score, row.intent_score] + [
                     v["score"] for v in row.subject_tags + row.editorial_format
                 ]
@@ -338,15 +429,13 @@ class Output01StorageService:
                 if sampled_for_review(row.content_item_id, row.model_version, seed):
                     reasons.append("deterministic_5_percent")
                 if reasons:
-                    inserted += (
-                        self.repo.queue(
-                            {
-                                "prediction_id": row.id,
-                                "reasons": reasons,
-                                "sample_seed": seed,
-                                "score_threshold": score_threshold,
-                            }
-                        )
-                        is not None
+                    queue_rows.append(
+                        {
+                            "prediction_id": row.id,
+                            "reasons": reasons,
+                            "sample_seed": seed,
+                            "score_threshold": score_threshold,
+                        }
                     )
+            inserted = self.repo.queue_many(queue_rows)
         return inserted

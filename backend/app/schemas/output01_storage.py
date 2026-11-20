@@ -15,7 +15,9 @@ Head = Literal["category", "subcategory", "subject_tags", "editorial_format", "i
 class ModelRegistration(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model_version: str = Field(min_length=1, max_length=512)
-    task: Literal["output01_caption"] = "output01_caption"
+    task: Literal["output01_caption", "output02_commercial_intent", "output03_language"] = (
+        "output01_caption"
+    )
     taxonomy_version: str
     preprocessing_version: str
     output_schema_version: str
@@ -40,7 +42,9 @@ class PredictionStorageItem(BaseModel):
         UUID(self.prediction.content_item_id)
         if self.prediction.status == "completed":
             if self.input_hash is None or self.embedding is None:
-                raise ValueError("Completed storage requires preprocessed-text hash and embedding")
+                raise ValueError(
+                    "Completed storage requires source-input revision hash and embedding"
+                )
             if (
                 len(self.embedding) != 384
                 or not all(math.isfinite(v) for v in self.embedding)
@@ -69,6 +73,8 @@ class HumanLabelCreate(BaseModel):
     source: Literal["review_queue", "manual"]
     model_version: str | None = None
     supersedes_id: UUID | None = None
+    prediction_id: UUID | None = None
+    input_hash: str | None = Field(default=None, pattern="^[0-9a-f]{64}$")
 
     @model_validator(mode="after")
     def value_shape(self):

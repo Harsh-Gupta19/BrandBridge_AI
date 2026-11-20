@@ -1,4 +1,208 @@
 BRANDBRIDGE AI — UPDATED COMPLETE HANDOVER FOR CLAUDE CODE
+CURRENT UPDATE — 20 NOVEMBER 2026
+The filename is retained so existing links keep working. This section supersedes
+ALL older current/next-step statements in the historical sections below.
+
+START HERE
+Work in /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI.
+Read AGENTS.md, README.md and applicable nested instructions before editing.
+Preserve dirty/untracked files, source databases, frozen models and historical runs.
+Follow the user's next request; reading this handover authorizes no execution.
+No automatic retraining, Test scoring, production activation, deployment or cleanup.
+Observed branch: feature/mohit-work-2026-11-12.
+Observed HEAD: f40f69bf19ebf1504544c2ff1a3255bb518aef19. Recheck on arrival.
+Much current research/integration work is uncommitted; a clone alone is insufficient.
+Credentials exist only in private environment files; never print or commit them.
+
+WHAT IS COMPLETE
+Output01 A+C: offline runtime, additive storage, revision-aware reviews, local
+post-sync hook and full local backfill (Phases1-3).
+Output02 commercial intent: frozen rules + lr_full runtime, additive storage,
+local hook and backfill (Phases1-3). Candidate, NOT human-validated or activated.
+Output03 language/script: frozen v1 char TF-IDF + script features + LR runtime,
+additive storage, local hook and backfill (Phases1-3). Candidate, not activated.
+Combined local model viewer exists; consult tools/output01_viewer/README.md.
+Output04 open topics: Education pilot only; explicitly PAUSED. Do not resume it.
+Creator aggregate computation/activation (Phase4), production routes, hosted
+migration/deployment and source-column mapping are NOT implemented by this work.
+
+DATABASES — DO NOT CONFUSE THEM
+1. Original frozen v2: localhost:5435/brandbridge,155,607 posts. Source only.
+   It was NOT modified by Output01/02/03 integration. Do not migrate or write it.
+2. Separate annotation/training DB:127.0.0.1:5436/brandbridge_annotation_training.
+   Holder: /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder
+   It has95,877 categorized posts,67,276 database detailed-finalized. Historical
+   annotation populated it, but this integration did not modify its labels/schema.
+3. LOCAL SHADOW INTEGRATION DB — current model predictions are HERE:
+   127.0.0.1:55440 / bb_output01_phase3_dev; user bb_output01_dev.
+   Container: bb-output01-phase3-dev-20261119-c39b.
+   Persistent Docker volume: bb_output01_phase3_dev_20261119_c39b.
+   Explicit config: OUTPUT01_DEV_DATABASE_URL; no DATABASE_URL fallback.
+   Source is an allowlisted COPY of v2, not the original v2 image/database.
+   Pool120,940 posts;1,226 creators;2,203 accounts; IG30,010 / YT90,930.
+   Provenance92,873 public-observable /28,067 synthetic.
+   Original v2 exclusions34,667: primary disjoint reasons16,264 internal-Test
+   identity-component posts;16,191 source test-only;2,212 quarantine/gate posts.
+   External unseen was not fetched. Exclusion membership overlaps are documented
+   in docs/ml/output_01/ac_integration_phase3.md. Use the actual policy, not counts.
+4. Disposable migration test DB:127.0.0.1:55439, separate from all above.
+5. Shared Supabase is NOT a target of this integration. Never silently substitute
+   application DATABASE_URL when a guarded local script requires an explicit URL.
+
+SCHEMA / TABLES
+Local schema head:0016_output02_03_predictions (applied and verified).
+0014/0015 preserved;0016 extends storage, not raw source labels.
+- ml_model_versions: all3 registrations candidate,0 active.
+- content_item_predictions: Output01 labels/status/provenance/history.
+- content_item_embeddings: pinned E5 vectors; reused by Output02.
+- content_item_commercial_intent_predictions: Output02 class, band, rule/model,
+  compatibility candidate, dependency_prediction_id AND dependency_embedding_id.
+- content_item_language_predictions: Output03 language_group,script,ISO list,
+  rule/model,uncalibrated score and status.
+- content_item_human_labels: existing Output01 FK retained; nullable typed
+  commercial_prediction_id/language_prediction_id added for new heads.
+- content_item_review_queue: Output01 revision-aware queue preserved.
+- creator_content_analysis:0 computed; no language/commercial aggregate schema
+  has been added. Propose a separate design before changing this.
+Predictions/reviews are immutable. Uniqueness:(item,model_version,input_hash).
+Current=prediction hash matches current caption/stored-hashtag source revision.
+Caption/hashtag edit -> new prediction history; old human review no longer applies.
+Reprocessing same input/model skips existing rows, INCLUDING failed outcomes.
+No source organic_or_sponsored, language, content_formats, original_style or
+creator self-selected categories were overwritten.
+
+EXACT SELECTED MODELS
+Taxonomy v1.0; Output01 annotation policy complete_within_detailed_finalized_v1.1.
+Output01 AC:
+ bundle .local/output_01/runtime/AC/bundle
+ version output01_aligned_v13_a92c9d58ccea/aligned_eaca8ad3c39d40f79733/per_head_296798695764e72e7db7382c@sha256:a9776878734bbe4c5ce6ad93dedb904b3a5fdce782b46b1418afad097a5ffe87
+ manifest SHA256 a9776878734bbe4c5ce6ad93dedb904b3a5fdce782b46b1418afad097a5ffe87
+ encoder .local/output_01/runtime/AC/encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+ Frozen multilingual-e5-small384dim,max128,masked-mean/L2,query prefix once.
+ Per-head matching-trunk MLP checkpoints;47 suppressed tags. No encoder fitting.
+ Public-validation F1 cat/sub/tags/format/intent:
+ .752059/.418813/.550439/.377505/.607905;mean .541344.
+Output02:
+ bundle .local/output_02/runs/output02_20261120T052014625384Z_f8b957a0/lr_full/bundle
+ version output_02_method_01_RULES_CLASSIFIER/output02_20261120T052014625384Z_f8b957a0/lr_full@sha256:56b3132dd7ab979132c7561b99b9322cba865acb08e83a24f3f297c79315a37f
+ manifest SHA256 56b3132dd7ab979132c7561b99b9322cba865acb08e83a24f3f297c79315a37f
+ Rules + saved standardized LR on384 E5 +13 scalar features. Does NOT consume
+ Output01 predicted labels as features. Same-current-revision prediction/vector
+ references are enforced. Offline embedding fallback uses existing Output01
+ encoder only; never silently create a second loader or use fake zeros.
+ Frozen classifier thresholds/bands unchanged. Candidate mapping: SPONSORED only
+ high Brand-sponsored/Affiliate-marketplace; Organic -> ORGANIC; otherwise UNKNOWN.
+ Activation refused in service and DB while validation_status=not_human_reviewed.
+ Original392 Validation references were mostly AI-derived. Restricted reviewed
+ rescoring had only4 confirmed rows,0 mohit_gupta rows: inadequate human evidence.
+Output03:
+ bundle .local/output_03/runs/language_20261119T192059324396Z_a9baca6a/bundle
+ version language_20261119T192059324396Z_a9baca6a_C1@sha256:d2b3194a107edf31c1da92ebf372465b8a76a0e11343924abc16610da690a785
+ manifest SHA256 d2b3194a107edf31c1da92ebf372465b8a76a0e11343924abc16610da690a785
+ C1 charTF-IDF/script LR, no embedding dependency. Hinglish includes romanised
+ Hindi and/or Hindi-English mixing in any script. Devanagari disallows English
+ ONLY. ISO mappings are compatibility hints, not proof for campaign hard filters.
+Runtimes use isolated persistent pinned Python workers; imports lazy/offline.
+No asset download fallback, training/refit or Test scoring during integration.
+
+LAST VERIFIED LOCAL COUNTS — 20 NOVEMBER 2026
+Output01:120,940 current outcomes:120,783 completed /144 gated /13 failed.
+ 13 malformed-hashtag failures retained; no invented vectors. Total immutable
+ prediction rows121,445 (505 historical); embedding rows121,282 including history.
+Output02:120,783 eligible recorded outcomes:120,756 completed /27 failed.
+ 157 additional pool posts lack a matching current embedding and are ineligible.
+ 27 embedding_input_mismatch failures: commercial model_text differs from encoder
+ input; blocked rather than silently using the wrong vector. No overwrite/refit.
+ Classes:Organic96,063;Affiliate3,387;Self16,724;Brand4,582;failed27.
+ high5,930 /medium18,763 /low96,063 /failed27.
+ MODEL115,896 /RULE4,860 /failed27. SPONSORED candidates4,860 (4.024%).
+Output03:120,940 recorded outcomes:119,427 completed /1,500 gated /13 failed.
+ Frozen-model ValueError on those13, confirmed by read-only replay; remain failed.
+ English72,223;Hinglish19,710;Hindi17,907;Other Indian9,587;Unclear1,500;failed13.
+ Script Latin103,577;Devanagari9,090;Mixed5,073;Other Indic1,687;None1,500;failed13.
+Coverage100% means recorded typed outcome per eligible revision, NOT all successful.
+Source agreement (not accuracy): commercial82.43% /120,783 supplied source values;
+language85.37% /25,163 mapped source labels;95,777 missing/unmapped excluded.
+Raw post+creator fingerprints unchanged. Human-label rows0; creator analyses0;
+review queue42,066 unchanged. All3 model registrations candidate; activation0.
+
+EXECUTION / TEST EVIDENCE
+Output02 parity392 saved Validation decisions/bands/mappings/review flags passed;
+Output03 parity200 saved Validation rows passed. Float score tolerance1e-12.
+50 non-Test runtime fixtures/output checked row failures, missing assets,Unicode,
+gates,disclosures,Hinglish and malformed input; separate50-post storage pilots.
+Full resumed language pass120,890 new /565.714s=213.69/s; commercial120,733 new /
+480.442s=251.30/s. Commercial reused all120,733 vectors; fallback encoding0.
+Parent maxima114,032,640/131,678,208 bytes; max completed child247,611,392 bytes.
+These are separate process maxima, not summed concurrent memory.
+Disposable up/down/up, immutability/revisions/review/activation tests and ORM parity
+passed. Scoped327 tests plus7 focused runtime/audit tests (5 overlapping;2 added)
+passed; focused Ruff and git diff --check passed. NOT a full-backend-suite claim.
+Read-only verifier passed; resume dry run inferred/wrote0 and skipped all current
+rows. Source post/creator fingerprints and original Output01 counts unchanged.
+Backup before0016:.local/output02_03/backups/dev_before_0016.dump
+ SHA256 bf509c22d35858dfe4ef089b3ace15e44de84d8293d6828a03bb12c8dcb71432
+Populated immutable history is protected: do not force downgrade to discard it.
+
+AUTHORITATIVE DOCS / CODE / PRIVATE EVIDENCE
+Read docs/ml/output_01/ac_integration_phase1.md,ac_integration_phase2.md,
+ac_integration_phase3.md; docs/ml/output_02_03/integration.md.
+Output02/03 methods:docs/ml/output_02/method_01.md;
+docs/ml/output_03/method_01.md,improvement_round1.md,release_v1.md.
+Backend:app/ml/inference/output01_ac_runtime.py,output02_03.py (and workers/assets);
+app/schemas/output02_03.py;app/models/output02_03_storage.py;
+app/repositories/output02_03_repo.py;app/services/output02_03_storage.py,
+output02_03_shadow.py,output02_03_audit.py (under backend/).
+Migration:backend/alembic/versions/0016_output02_03_predictions.py.
+CLIs:scripts/output01_backfill.py,output02_03_backfill.py,output02_03_verify.py.
+Post-commit composite hook is called by Instagram/YouTube/Bluesky adapters.
+Private reports:.local/output02_03/reports/20261120T070421028225Z/
+ verification_and_summary.json,distribution_counts.csv,summary.md,delivery_manifest.json
+ output02_review_300.csv,output03_review_300.csv:300 unique eligible captions each,
+ stratified for manual review, NOT an unbiased accuracy estimate. Never commit them.
+Private run:.local/output02_03/runs/20261120T064443835932Z/.
+Resume proof:.local/output02_03/runs/20261120T070427942748Z/.
+Baseline/parity/migration/final verification:.local/output02_03/integration/.
+Private config:.local/output02_03/runtime.env (sources .local/output_01/viewer_runtime.env).
+Output01 flags/config:docs/ml/output_01/ac_integration_phase3.md.
+All automatic shadow flags default OFF. Nothing is activated by a backfill.
+
+NEW DATA — GUIDANCE ONLY, NOT AUTHORIZATION TO ENABLE ANYTHING
+For explicitly approved local inputs, save raw posts through existing adapters;
+then Output01 computes labels and a pinned vector, Output03 computes language/script,
+then Output02 uses the matching current vector and records commercial intent.
+The composite hook runs01 ->03 ->02 when their explicit flags are enabled. An
+explicit CLI can instead process existing unprocessed eligible rows in batches.
+Same input/model skips; edited caption/hashtags appends a new immutable revision.
+Verify coverage/current hashes/statuses, inspect failures and manually review.
+Existing allowlist is a frozen research/dev scope: arbitrary new creators are
+NOT automatically accepted. Define a separately approved ingestion/identity policy
+for genuinely new data, preserving Test/external exclusions. Do not disable guards.
+Flags are not production readiness. Hosted/production use needs separately approved
+migration,asset/config,access controls,monitoring and activation/product semantics.
+Never overwrite raw annotations or treat predictions/AI reviews as human truth.
+
+TEAM MIGRATION DESIGN BRIEF
+Read docs/handoffs/BrandBridge_Live_Database_Migration_Design_2026-11-20.txt
+for the additive v2-to-live table inventory,revision contracts,target-schema
+reconciliation and production gaps. Design only; not authorization to migrate.
+Language_mix and commercial_mix remain explicitly reserved for Phase4.
+
+OPEN BEFORE ACTIVATION
+Human assessment of Output02; inspect failure cohorts without altering frozen
+history; creator language/commercial aggregates (design only); candidate-to-source
+mapping; campaign language/commercial matching semantics; review access/retention;
+new-data allowlist policy. Output04 remains paused. No further experiments unless
+requested. Historical internal Test was examined earlier for another model; no
+claim that it is forever untouched. THIS integration never read Test captions or
+external unseen data. See old appendix for annotation/history/presentation assets.
+
+===============================================================================
+HISTORICAL SNAPSHOT — 19 NOVEMBER 2026 (SUPERSEDED STATUS, PRESERVED FOR CONTEXT)
+The old 'integration pending' and 'next: integrate' instructions below are historical.
+===============================================================================
+
+BRANDBRIDGE AI — UPDATED COMPLETE HANDOVER FOR CLAUDE CODE
 Updated after A+C selection on19 November2026 | Mohit Gupta
 
 AUTHORITATIVE CURRENT STATE — THIS SECTION OVERRIDES HISTORICAL APPENDIX

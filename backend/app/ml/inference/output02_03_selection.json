@@ -1,0 +1,47 @@
+{
+  "02": {
+    "bundle_manifest_sha256": "56b3132dd7ab979132c7561b99b9322cba865acb08e83a24f3f297c79315a37f",
+    "source_version": "output_02_method_01_RULES_CLASSIFIER/output02_20261120T052014625384Z_f8b957a0/lr_full",
+    "task": "output02_commercial_intent"
+  },
+  "03": {
+    "bundle_manifest_sha256": "d2b3194a107edf31c1da92ebf372465b8a76a0e11343924abc16610da690a785",
+    "source_version": "language_20261119T192059324396Z_a9baca6a_C1",
+    "task": "output03_language"
+  },
+  "source_hashes": {
+    "experiments/output_02/brandbridge_output02/config.py": "9df8fb0a895903e7465bfb4feb8163ffb2873e5b0ea51ea7605adaf68949aeff",
+    "experiments/output_02/brandbridge_output02/thresholds.py": "37dbb025a6a016d284214024e1de18a72d61653956d8361cd2be4348e07f4b29",
+    "experiments/output_02/brandbridge_output02/evaluation.py": "6ee8f6299aba0c4add2c8d9eaefc14455b055ac0b82b914363c24173caa490c0",
+    "experiments/output_02/brandbridge_output02/cache.py": "8556f665d363ffeff8b2f146743e69cefdd38676d3e254c3e3f95a7c3f6b599e",
+    "experiments/output_02/brandbridge_output02/__init__.py": "a0b1bc6a38fbf151ca76d9eb10efba9fd4f1198fce217f7a7602645a186ab953",
+    "experiments/output_02/brandbridge_output02/rules.py": "c3be71f599ce146a6bd8bc658e52e03c29396ddcfa1fe867ed9769fb44fce0d3",
+    "experiments/output_02/brandbridge_output02/features.py": "df32eabe481c6f48e1a2b23e04e5040962ee088b3b16f43530076f6fd5682247",
+    "experiments/output_02/brandbridge_output02/transfer.py": "ef6c0cd09f6ee5856cee9dd5b18319b15eae82f158ffb3fd786167fe19be5212",
+    "experiments/output_02/brandbridge_output02/cli.py": "76f403a0d8c8a44c44d519f0bc9317ec5fbc1589b8d68c93205685298a73016e",
+    "experiments/output_02/brandbridge_output02/extension.py": "0b20d11e37d8ce9f4f9d2f4ad48e026bd72d93024827a9029c1b23d971713097",
+    "experiments/output_02/brandbridge_output02/inference.py": "9f3a7cc2c884ad5974c9838520b4e4c2e42240e4de8572bd48f81b8eccec9ba9",
+    "experiments/output_02/brandbridge_output02/artifacts.py": "369ea714a6f28bee4e9cd12e6a910c070ca6f3ae3913370559a9d0724e9bcb8f",
+    "experiments/output_02/brandbridge_output02/workflow.py": "27784992941772478065f4110d89f0878758a0c7a93de2611b0bf364cd76629b",
+    "experiments/output_02/brandbridge_output02/training.py": "6d3bc8452fb478e8a3ce7154a0391522fdc28a0cb9dc64c4a6a18c6fb720c77e",
+    "experiments/output_02/brandbridge_output02/data.py": "ea9500cff89bc3a8af216b78ec97e48c4e9ea9b2bdfdc58f241038941ca484f5",
+    "experiments/output_02/brandbridge_output02/schema.py": "0259c7fe25bcfd3d59ff69fee0118dcba1f408267ac213186429e0d30598914a",
+    "experiments/output_02/brandbridge_output02/reporting.py": "04efdcc1031fcc35ee7c586962fa6194d405eaacba6292960418d7db1c87414b",
+    "experiments/output_03/brandbridge_output03/config.py": "686140891d69d3234ce6f0a75f4a96ba2a3bc1c62e3edfd5ab76565f0c5eeb5a",
+    "experiments/output_03/brandbridge_output03/improvement.py": "15715b0e096e0f74c638c222ed681d976b74991936b03e34a8447dfff01f8119",
+    "experiments/output_03/brandbridge_output03/baseline.py": "6f301ac1164f896b8e12fcd2a56c55066f91743d6f6f538b84220d5e531ab945",
+    "experiments/output_03/brandbridge_output03/evaluation.py": "8f822fcc358b2ddb9d4fbe7600b82c6780040558e7d6c97aaff76d5f62ca9d34",
+    "experiments/output_03/brandbridge_output03/__init__.py": "cb2cb2aab9ac039fcca6e19b90c1e7cd8f08e8aafeecf4331202de9d723fc4ae",
+    "experiments/output_03/brandbridge_output03/rules.py": "b0ef50c30d580270263673732e890b4f649513875390f1925148dd6ac768c4d5",
+    "experiments/output_03/brandbridge_output03/features.py": "08dfcaa388c752793709b30fb95c61ebbb254d8db5dffd9a6eb5a3c049438ae0",
+    "experiments/output_03/brandbridge_output03/cli.py": "fcd6ca6a9d18fd3c2aab3c667463ad6580004ed0c8ef21b90c27e57c3f230084",
+    "experiments/output_03/brandbridge_output03/text.py": "cb6d29532550094f98ba9dd4d851c232a15a0cc4ef8d6c84f83878b25f20100c",
+    "experiments/output_03/brandbridge_output03/inference.py": "cc0911f8998980048f06351105dfae481a87b68df2156a991be7af2d2786a834",
+    "experiments/output_03/brandbridge_output03/artifacts.py": "ce0565414bb76392e8904c05c73154ef74660b412c0cb1b9c90025aeb3544dc6",
+    "experiments/output_03/brandbridge_output03/workflow.py": "e12c46bb47c5e7a23e88d473b14d24aa6067767f38187c57cede6f343da4e4c4",
+    "experiments/output_03/brandbridge_output03/training.py": "e92802c83b15839fe1c194c4b3b549d3f94477dd19c8dc11e4ca6dad05abae7a",
+    "experiments/output_03/brandbridge_output03/data.py": "d712db8292f78eb2bf7bbfdc211e44f1b8aa2f9d6d2cd966fd8e09181a570b2e",
+    "experiments/output_03/brandbridge_output03/schema.py": "0832568adda35412956c3342148b3678fa3eb94e08796134ad880ce2921caee9",
+    "experiments/output_01/portable/brandbridge_output01/preprocessing.py": "b6434ba085a2314053b73031e3b3810eab7f6d860f30f51b72afd4945b5ffbb3"
+  }
+}

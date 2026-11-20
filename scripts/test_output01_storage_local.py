@@ -32,6 +32,11 @@ def main():
 
     args = [
         "backend/tests/integration/test_output01_storage.py",
+        "backend/tests/integration/test_output01_shadow.py",
+        "backend/tests/integration/test_output02_03_storage.py",
+        "backend/tests/integration/test_output02_03_shadow.py",
+        "backend/tests/unit/test_output02_03_runtime.py",
+        "backend/tests/unit/test_output02_03_audit.py",
         "backend/tests/integration/test_migrations.py",
         "backend/tests/unit/test_migration_contract.py",
         "-q",

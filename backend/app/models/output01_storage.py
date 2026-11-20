@@ -66,6 +66,10 @@ class MLModelVersion(Base):
         ),
         sa.CheckConstraint("manifest_hash ~ '^[0-9a-f]{64}$'", name="ck_ml_manifest_hash"),
         sa.CheckConstraint(
+            "NOT(task='output02_commercial_intent' AND status='active' AND metrics_json->>'validation_status'='not_human_reviewed')",
+            name="ck_ml_commercial_activation_review",
+        ),
+        sa.CheckConstraint(
             "jsonb_typeof(unavailable_tag_ids)='array'", name="ck_ml_unavailable_array"
         ),
         sa.Index(
@@ -100,7 +104,11 @@ class ContentItemPrediction(Base):
     predicted_at: Mapped[datetime] = created()
     __table_args__ = (
         sa.UniqueConstraint(
-            "content_item_id", "model_version", name="uq_content_prediction_version"
+            "content_item_id",
+            "model_version",
+            "input_hash",
+            name="uq_content_prediction_input",
+            postgresql_nulls_not_distinct=True,
         ),
         sa.CheckConstraint("status IN ('completed','gated','failed')", name="ck_prediction_status"),
         sa.CheckConstraint(
@@ -136,6 +144,29 @@ class ContentItemHumanLabel(Base):
     labelled_by: Mapped[UUID] = mapped_column(
         PGUUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
+    prediction_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        sa.ForeignKey(
+            "content_item_predictions.id", name="fk_human_prediction_revision", ondelete="RESTRICT"
+        ),
+    )
+    input_hash: Mapped[str | None] = mapped_column(sa.String(64))
+    commercial_prediction_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        sa.ForeignKey(
+            "content_item_commercial_intent_predictions.id",
+            name="fk_human_commercial_revision",
+            ondelete="RESTRICT",
+        ),
+    )
+    language_prediction_id: Mapped[UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        sa.ForeignKey(
+            "content_item_language_predictions.id",
+            name="fk_human_language_revision",
+            ondelete="RESTRICT",
+        ),
+    )
     labelled_at: Mapped[datetime] = created()
     source: Mapped[str] = mapped_column(sa.String(24), nullable=False)
     model_version: Mapped[str | None] = mapped_column(
@@ -146,19 +177,29 @@ class ContentItemHumanLabel(Base):
     )
     __table_args__ = (
         sa.CheckConstraint(
-            "head IN ('category','subcategory','subject_tags','editorial_format','intent')",
+            "head IN ('category','subcategory','subject_tags','editorial_format','intent','commercial_intent','language_group','script')",
             name="ck_human_head",
         ),
         sa.CheckConstraint("source IN ('review_queue','manual')", name="ck_human_source"),
         sa.CheckConstraint(
-            "(head IN ('category','subcategory','intent') AND jsonb_typeof(label_value)='string') OR (head IN ('subject_tags','editorial_format') AND jsonb_typeof(label_value)='array')",
+            "(head IN ('category','subcategory','intent','commercial_intent','language_group','script') AND jsonb_typeof(label_value)='string') OR (head IN ('subject_tags','editorial_format') AND jsonb_typeof(label_value)='array')",
             name="ck_human_value_type",
         ),
         sa.CheckConstraint(
             "head <> 'editorial_format' OR jsonb_array_length(label_value)<=2",
             name="ck_human_format_cap",
         ),
+        sa.CheckConstraint(
+            "input_hash IS NULL OR input_hash ~ '^[0-9a-f]{64}$'", name="ck_human_revision_hash"
+        ),
+        sa.Index(
+            "ix_human_item_head_input", "content_item_id", "head", "input_hash", "labelled_at"
+        ),
         sa.UniqueConstraint("supersedes_id", name="uq_human_supersedes"),
+        sa.CheckConstraint(
+            "(head IN ('category','subcategory','subject_tags','editorial_format','intent') AND commercial_prediction_id IS NULL AND language_prediction_id IS NULL) OR (head='commercial_intent' AND commercial_prediction_id IS NOT NULL AND prediction_id IS NULL AND language_prediction_id IS NULL) OR (head IN ('language_group','script') AND language_prediction_id IS NOT NULL AND prediction_id IS NULL AND commercial_prediction_id IS NULL)",
+            name="ck_human_target_family",
+        ),
         sa.Index("ix_human_item_head", "content_item_id", "head", "labelled_at"),
     )
 

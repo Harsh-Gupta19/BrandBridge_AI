@@ -17,7 +17,7 @@ def test_training_migration_is_separate_from_production():
     cfg = Config()
     cfg.set_main_option("path_separator", "os")
     cfg.set_main_option("script_location", str(ROOT / "backend/alembic"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0014_output01_storage"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["0016_output02_03_predictions"]
     cfg.set_main_option(
         "script_location", str(ROOT / "experiments/taxonomy_database/migration_env")
     )

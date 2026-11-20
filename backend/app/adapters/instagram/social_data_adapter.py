@@ -142,6 +142,10 @@ def persist_instagram_combined(
     db.commit()
     for row in (account, snapshot, sync_log):
         db.refresh(row)
+    # Optional local shadow classification runs independently after the provider write.
+    from app.services.output02_03_shadow import after_account_sync
+
+    after_account_sync(db, account.id)
     return InstagramImportResult(account.id, snapshot.id, content_count, sync_log.id)
 
 

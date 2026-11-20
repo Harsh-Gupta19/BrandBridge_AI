@@ -1,0 +1,188 @@
+method: output_03_method_01_SCRIPT_CHAR_TFIDF_LR
+classes:
+- English
+- Hinglish
+- Hindi
+- Other Indian languages & dialects
+- Unclear
+seed: 42
+taxonomy_version: v1.0
+preprocessing_version: output03_lang_text_v1
+script_rule_version: script_ranges_v1
+iso_mapping_version: compatibility_iso_v1
+majority_share: 0.6
+script_ranges:
+  Latin:
+  - - 65
+    - 90
+  - - 97
+    - 122
+  - - 192
+    - 591
+  Devanagari:
+  - - 2304
+    - 2431
+  - - 43232
+    - 43263
+  Bengali:
+  - - 2432
+    - 2559
+  Gurmukhi:
+  - - 2560
+    - 2687
+  Gujarati:
+  - - 2688
+    - 2815
+  Odia:
+  - - 2816
+    - 2943
+  Tamil:
+  - - 2944
+    - 3071
+  Telugu:
+  - - 3072
+    - 3199
+  Kannada:
+  - - 3200
+    - 3327
+  Malayalam:
+  - - 3328
+    - 3455
+  Arabic:
+  - - 1536
+    - 1791
+  - - 1872
+    - 1919
+other_indic:
+- Arabic
+- Bengali
+- Gujarati
+- Gurmukhi
+- Kannada
+- Malayalam
+- Odia
+- Tamil
+- Telugu
+hinglish_words:
+- hai
+- hain
+- ho
+- hota
+- hoti
+- hote
+- tha
+- thi
+- the
+- ka
+- ki
+- ke
+- ko
+- se
+- me
+- mein
+- par
+- pe
+- aur
+- ya
+- bhi
+- hi
+- to
+- toh
+- na
+- nahi
+- nahin
+- mat
+- kya
+- kyu
+- kyun
+- kaise
+- kaisa
+- kaisi
+- kab
+- kahan
+- yeh
+- ye
+- woh
+- wo
+- is
+- us
+- iss
+- uss
+- apna
+- apni
+- apne
+- mera
+- meri
+- mere
+- tera
+- teri
+- tumhara
+- bahut
+- bohot
+- bahot
+- thoda
+- zyada
+- sab
+- sabhi
+- kuch
+- koi
+- accha
+- acha
+- achha
+- theek
+- thik
+- kar
+- karo
+- karna
+- karke
+- kiya
+- raha
+- rahi
+- rahe
+- gaya
+- gayi
+- wala
+- wali
+- wale
+- dekho
+- chalo
+- aaj
+- kal
+- abhi
+- phir
+- fir
+- jab
+- tab
+- agar
+- lekin
+- matlab
+- yaar
+- bhai
+- didi
+- ji
+use_iso_labels: false
+review_threshold: 0.6
+C_candidates:
+- 0.3
+- 1
+- 3
+solver: lbfgs
+max_iter: 1000
+tol: 0.0001
+bootstrap_resamples: 1000
+inputs:
+  workbook: /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3
+  holder: /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder
+  membership: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/membership.csv
+  components: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/creator_component_assignments.csv
+  preprocessing_asset: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/preprocessing.json
+  sheet: Post Rows (mapped)
+  columns:
+    post_id: post_id
+    creator_id: creator_id
+    language_detail: language_detail
+    language_group: language_group
+    finalized: finalized
+baseline:
+  engine: auto
+  fasttext_model: null

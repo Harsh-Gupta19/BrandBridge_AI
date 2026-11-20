@@ -114,3 +114,4 @@ from app.models.output01_storage import (  # noqa: F401
     CreatorContentAnalysis,
     MLModelVersion,
 )
+from app.models.output02_03_storage import CommercialIntentPrediction, LanguagePredictionRecord  # noqa: F401

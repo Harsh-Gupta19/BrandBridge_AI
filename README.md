@@ -73,6 +73,16 @@ scripts/        Local development utility scripts
 
 For a beginner-friendly folder-by-folder explanation, read `docs/project-structure.md`.
 
+## Commercial-intent experiment (Output 02)
+
+Output 02 combines literal disclosure/affiliate rules with CPU-trained LR and
+LightGBM classifiers using existing frozen caption embeddings. It distinguishes
+Brand-sponsored, Affiliate / marketplace, Self-promotion and Organic. Routing
+bands do not prove payment and must not trigger automatic competitor exclusion.
+The [method and execution guide](docs/ml/output_02/method_01.md) explains manual
+label imports, retraining, threshold support, rule/band audits and reports.
+Experiments are separate from production APIs; normal execution never evaluates Test.
+
 ## Local Development
 
 Copy the example environment file before running services:

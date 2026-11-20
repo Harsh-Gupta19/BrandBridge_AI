@@ -15,6 +15,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
+from app.core.output01_inputs import prepare_input
 from app.database.base import Base
 from app.models.output01_storage import (
     ContentItemEmbedding,
@@ -32,7 +33,6 @@ from app.schemas.output01_storage import (
 from app.services.output01_storage import (
     Output01StorageService,
     ac_candidate_registration,
-    preprocessed_input_hash,
     sampled_for_review,
 )
 
@@ -99,9 +99,9 @@ def seed(db, count=12):
     for i in items:
         c.execute(
             sa.text(
-                "INSERT INTO creator_content_items(id,creator_id,data_provenance,metrics_json) VALUES(:id,:creator,'SYNTHETIC','{\"source_label\":\"preserve\"}')"
+                "INSERT INTO creator_content_items(id,creator_id,data_provenance,metrics_json,caption) VALUES(:id,:creator,'SYNTHETIC','{\"source_label\":\"preserve\"}',:caption)"
             ),
-            {"id": i, "creator": creator},
+            {"id": i, "creator": creator, "caption": "fixture " + str(i)},
         )
     service = Output01StorageService(session)
     reg = ac_candidate_registration("gdrive://fixture-bundle-master")
@@ -150,23 +150,27 @@ def storage(reg, item, index=0, status="completed", cat="food_and_cooking", scor
     row = CaptionPrediction.model_validate(values)
     return PredictionStorageItem(
         prediction=row,
-        input_hash=preprocessed_input_hash("query: fixture " + str(item))
-        if status == "completed"
-        else None,
+        input_hash=prepare_input("fixture " + str(item), {})["input_hash"],
         embedding=[1.0] + [0.0] * 383 if status == "completed" else None,
     )
 
 
 def test_up_down_up_and_metadata_parity(db):
     session, c, cfg = db
-    assert c.scalar(sa.text("SELECT version_num FROM alembic_version")) == "0014_output01_storage"
+    assert (
+        c.scalar(sa.text("SELECT version_num FROM alembic_version"))
+        == "0016_output02_03_predictions"
+    )
     context = MigrationContext.configure(
         c, opts={"compare_type": True, "compare_server_default": True}
     )
     diffs = compare_metadata(context, Base.metadata)
     assert diffs == []
-    command.downgrade(cfg, "-1")
-    assert not NEW_TABLES & set(sa.inspect(c).get_table_names())
+    command.downgrade(cfg, "0014_output01_storage")
+    assert NEW_TABLES <= set(sa.inspect(c).get_table_names())
+    assert "prediction_id" not in {
+        x["name"] for x in sa.inspect(c).get_columns("content_item_human_labels")
+    }
     assert c.scalar(sa.text("SELECT extversion FROM pg_extension WHERE extname='vector'"))
     command.upgrade(cfg, "head")
     assert NEW_TABLES <= set(sa.inspect(c).get_table_names())
@@ -425,7 +429,78 @@ def test_storage_estimate_from_synthetic_fixture_rows(db):
         "different tag cardinalities",
         "TOAST/bloat growth",
     ]
-    output = ROOT / ".local/output_01/storage_phase2"
+    output = ROOT / ".local/output_01/phase3_schema_tests"
     output.mkdir(parents=True, exist_ok=True)
     (output / "storage_estimate.json").write_text(json.dumps(result, indent=2) + "\n")
     assert result["tables"]["content_item_embeddings"]["average_row_payload_bytes"] >= 384 * 4
+
+
+def test_input_revisions_current_read_stale_human_and_requeue(db):
+    from app.models.creator_content_item import CreatorContentItem
+
+    service, reg, user, _, items = seed(db, 1)
+    item_id = items[0]
+    original = storage(reg, item_id)
+    service.persist_batch(reg.model_version, [original])
+    service.activate_model(reg.model_version)
+    reviewed = service.current_prediction(item_id, reg.model_version)
+    human_id = service.append_human_label(
+        HumanLabelCreate(
+            content_item_id=item_id,
+            prediction_id=reviewed.id,
+            input_hash=original.input_hash,
+            head="category",
+            label_value="fashion",
+            labelled_by=user,
+            source="review_queue",
+            model_version=reg.model_version,
+        )
+    )
+    assert service.effective_label(item_id, "category").source == "human"
+    item = db[0].get(CreatorContentItem, item_id)
+    item.caption = "A completely new cooking recipe caption"
+    db[0].commit()
+    assert service.current_prediction(item_id, reg.model_version) is None
+    assert service.effective_label(item_id, "category").source == "unknown"
+    changed = original.model_copy(
+        update={"input_hash": prepare_input(item.caption, item.metrics_json)["input_hash"]}
+    )
+    assert service.persist_batch(reg.model_version, [changed]).inserted == 1
+    assert service.persist_batch(reg.model_version, [changed]).skipped == 1
+    current = service.current_prediction(item_id, reg.model_version)
+    assert current.id != reviewed.id
+    assert service.effective_label(item_id, "category").source == "model"
+    service.populate_review_queue(reg.model_version, score_threshold=0, seed="revision-fixture")
+    queue = db[0].scalar(
+        sa.select(ContentItemReviewQueue).where(ContentItemReviewQueue.prediction_id == current.id)
+    )
+    assert "input_changed_after_human_label" in queue.reasons
+    second = service.append_human_label(
+        HumanLabelCreate(
+            content_item_id=item_id,
+            prediction_id=current.id,
+            input_hash=changed.input_hash,
+            head="category",
+            label_value="food_and_cooking",
+            labelled_by=user,
+            source="review_queue",
+            model_version=reg.model_version,
+        )
+    )
+    assert db[0].get(ContentItemHumanLabel, second).supersedes_id is None
+    assert db[0].get(ContentItemHumanLabel, human_id).input_hash == original.input_hash
+    assert service.effective_label(item_id, "category").human_label_id == second
+    assert db[0].scalar(sa.select(sa.func.count()).select_from(ContentItemPrediction)) == 2
+    # Hashtag changes that change the model input also require a new revision.
+    item.metrics_json = {"hashtags": ["#newrecipe"]}
+    db[0].commit()
+    assert service.current_prediction(item_id, reg.model_version) is None
+
+
+def test_revision_downgrade_refuses_history_loss(db):
+    service, reg, _, _, items = seed(db, 1)
+    first = storage(reg, items[0])
+    second = first.model_copy(update={"input_hash": "f" * 64})
+    service.persist_batch(reg.model_version, [first, second])
+    with pytest.raises(DBAPIError, match="Cannot downgrade"), db[0].begin_nested():
+        command.downgrade(db[2], "0014_output01_storage")

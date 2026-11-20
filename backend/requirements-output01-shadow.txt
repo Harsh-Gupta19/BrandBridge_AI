@@ -1,0 +1,9 @@
+# Optional isolated local shadow worker; no model downloads or base API changes.
+-r requirements-output01-ac.txt
+pydantic==2.14.3
+SQLAlchemy==2.0.44
+psycopg[binary]==3.2.12
+alembic==1.17.2
+pgvector==0.4.1
+python-dotenv==1.2.4
+Mako==1.4.3

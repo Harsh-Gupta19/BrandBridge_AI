@@ -102,6 +102,10 @@ def persist_youtube_combined(
     db.refresh(account)
     db.refresh(snapshot)
     db.refresh(sync_log)
+    # Optional local shadow classification runs independently after the provider write.
+    from app.services.output02_03_shadow import after_account_sync
+
+    after_account_sync(db, account.id)
     return YouTubeImportResult(
         social_account_id=account.id,
         snapshot_id=snapshot.id,

@@ -31,8 +31,10 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0014_output01_storage"
+HEAD = "0016_output02_03_predictions"
 EXPECTED_TABLES = {
+    "content_item_commercial_intent_predictions",
+    "content_item_language_predictions",
     "ml_model_versions",
     "content_item_predictions",
     "content_item_embeddings",

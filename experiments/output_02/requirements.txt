@@ -1,0 +1,10 @@
+# Classifier training is CPU-only; encoder dependencies remain optional for extension.
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.6.1
+lightgbm==4.6.0
+pyarrow==26.0.1
+regex==2024.11.6
+PyYAML==6.0.3
+joblib==1.4.2
+matplotlib==3.10.1

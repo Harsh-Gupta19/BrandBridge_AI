@@ -1,0 +1,285 @@
+BRANDBRIDGE — V2 TO LIVE DATABASE: MIGRATION DESIGN BRIEF
+20 November 2026 | Team handout | Design only, not deployment instructions
+
+1. THE DECISION
+
+Yes: a live database will receive new raw posts and store model predictions for
+Outputs01,02,03. Human annotations and model predictions must remain distinguishable.
+Use the existing modular-monolith/PostgreSQL design. Extend the application schema
+additively; do not replace historical annotations with predictions.
+
+Keep the original frozen v2 unchanged as a reproducible source. Build a separately
+provisioned live database with the agreed migration chain and approved data import.
+The local shadow DB is a reference implementation, not the production database.
+No source/live DB, code or configuration was changed to prepare this document.
+
+Database roles today:
+- Original frozen v2:127.0.0.1:5435/brandbridge.155,607 source posts/annotations.
+- Annotation/training DB:127.0.0.1:5436/brandbridge_annotation_training.
+ 95,877 categorized posts;67,276 detailed-finalized under the recorded policy.
+ Historical training annotations belong here; this is not live prediction storage.
+- Local shadow integration DB:127.0.0.1:55440/bb_output01_phase3_dev.
+ Allowlisted v2-derived copy:120,940 posts,1,226 creators; schema head0016.
+ Outputs01-03 stored here; models candidate-only, automatic hooks off.
+ These are local endpoints identifying existing environments, NOT production URLs.
+
+2. WHAT TO RETAIN FROM V2
+
+Retain the raw/source ownership and IDs of creator_content_items,creator_profiles,
+social_accounts and their related application tables. Preserve caption, original
+stored hashtags, platform identity, source provenance and existing annotation
+values exactly. Preserve creator self-selected categories as self-report.
+
+Do not overwrite organic_or_sponsored, existing language values, original_style,
+source category/topic labels or platform content_formats(reel/short/video).
+Output01 editorial_format(tutorial/review/etc.) is a separate meaning and field.
+
+V2 annotations and the newer5436 mapped annotations are different sources/versions.
+If the live DB needs both, import them as explicitly versioned annotation evidence
+with source IDs,source version,label mapping,taxonomy version and input hash.
+Do not silently replace v2 values with5436 labels. An annotation-import mapping
+must be approved separately; no such live import has been implemented here.
+Historical AI/rule origins remain recorded even where accepted as reviewed by
+project policy. Do not invent reviewer IDs or independently-reviewed provenance.
+
+3. TABLES TO ADD / REUSE — EXISTING LOCAL REFERENCE DESIGN
+
+All names below are actual application tables in the reference migrations.
+Their absence/presence in the target must be checked before preparing its migration.
+
+A. ml_model_versions — model registry
+ PK:model_version VARCHAR(512).
+ task,status(candidate/active/retired),taxonomy_version,preprocessing_version,
+ output_schema_version,encoder_id,encoder_revision,manifest_hash,storage_uri,
+ unavailable_tag_ids JSONB,metrics_json JSONB,created/activated/retired timestamps.
+ One active model per task via partial unique index. Assets live in explicit
+ versioned storage; DB stores identity/hash/URI, not model weights or credentials.
+ Output02 activation is refused while validation_status=not_human_reviewed.
+ Registering a candidate or running a backfill must not activate it.
+
+B. content_item_predictions — Output01 per-post prediction history
+ UUID PK; content_item_id FK ->creator_content_items;
+ model_version FK ->ml_model_versions; input_hash; input_index;
+ status(completed/gated/failed),error_code,gate_reason,head_execution_status JSONB;
+ category_id/category_score/category_top3 JSONB;
+ subcategory_id/subcategory_score; subject_tags JSONB; editorial_format JSONB;
+ intent_id/intent_score; truncated,original_token_count,review_flags JSONB,predicted_at.
+ Scored lists retain IDs and scores; editorial format has maximum2 outputs.
+ Gate-Unclear is a rule result, null confidence and unexecuted heads.
+ Failure is a typed error with no guessed Other/Unclear labels.
+
+C. content_item_embeddings — shared E5 vectors
+ UUID PK; content_item_id FK; encoder_id,encoder_revision,input_hash;
+ embedding vector(384);created_at.
+ UNIQUE(content_item_id,encoder_revision,input_hash).
+ Requires PostgreSQL pgvector extension. Output02 reuses the exact current vector.
+ Output03 does not depend on E5. No duplicate encoder loading path is needed.
+ A vector index is optional for a defined nearest-neighbour query; the current
+ dependency lookup uses item/encoder/hash, not a similarity-search requirement.
+
+D. content_item_commercial_intent_predictions — Output02
+ UUID PK;content_item_id FK;model_version FK;input_hash;input_index;status;
+ commercial_intent VARCHAR(32):Brand-sponsored/Affiliate-marketplace/
+ Self-promotion/Organic;
+ confidence_band(high/medium/low),score,decided_by(RULE/MODEL/GATE_DEFAULT),
+ rule_name,organic_or_sponsored_candidate,needs_review,error_code;
+ dependency_prediction_id FK ->content_item_predictions;
+ dependency_embedding_id FK ->content_item_embeddings;
+ taxonomy_version,preprocessing_version,output_schema_version,payload JSONB,
+ predicted_at.
+ Separate FKs avoid ambiguity between prediction and vector IDs. Validate matching
+ item,input revision,Output01 task and pinned encoder. MODEL requires a vector.
+ Rules/gate handling follow the saved runtime. The current bulk backfill is
+ deliberately limited to posts with both a current Output01 prediction and vector.
+
+ Compatibility candidate (does NOT update the source column):
+ -Organic ->ORGANIC
+ -Brand-sponsored or Affiliate-marketplace AND high band ->SPONSORED
+ -otherwise ->UNKNOWN
+ -failed ->NULL
+ Rule/gate confidence is NULL, not a fabricated probability1.0.
+
+E. content_item_language_predictions — Output03
+ UUID PK;content_item_id FK;model_version FK;input_hash;input_index;status;
+ language_group(English/Hinglish/Hindi/Other Indian languages & dialects/Unclear);
+ script(Latin/Devanagari/Mixed/Other Indic/None);
+ iso_languages JSONB array;score;label_source(RULE/MODEL);rule_name;
+ needs_review,error_code;taxonomy/preprocessing/output-schema versions;
+ payload JSONB;predicted_at.
+ Devanagari disallows English only. Hinglish can use any script.
+ ISO codes are compatibility hints: e.g.Hinglish->[hi,en]. The unresolved code
+ und and script-based guesses must not silently become verified ISO639-1 hard filters.
+
+F. content_item_human_labels — immutable corrections, separate from model output
+ UUID PK;content_item_id FK;head;label_value JSONB;labelled_by FK ->users;
+ labelled_at;source;model_version FK;input_hash;supersedes_id self-FK.
+ prediction_id FK ->Output01;commercial_prediction_id FK ->Output02;
+ language_prediction_id FK ->Output03. Use only the correct FK family per head.
+ Heads:category,subcategory,subject_tags,editorial_format,intent,
+ commercial_intent,language_group,script.
+ Human corrections bind to the exact reviewed revision. Only the latest valid
+ correction in an item/head/input-revision chain applies. Concurrent supersession
+ must be serialized; chain forks must be rejected. Source annotations without
+ a prediction are not fabricated into newly reviewed predictions.
+
+G. content_item_review_queue — existing queue is Output01-specific
+ UUID PK;prediction_id UNIQUE FK ->content_item_predictions;
+ status(pending/done/skipped);reasons JSONB;sample_seed;score_threshold;
+ created/resolved timestamps;resolved_by_label_id FK ->content_item_human_labels.
+ IMPORTANT:the current queue cannot reference Output02/03 predictions. Their
+ needs_review flags and private exports exist, and human-label linkage exists,
+ but a unified operational review queue requires a separately designed extension
+ (typed FKs with checks or separate queues). Do not call it already generalized.
+
+H. creator_content_analysis — Output01-shaped aggregate scaffold only
+ Existing columns:creator_profile_id,model_version,completed/gated/failed counts,
+ category_shares,subcategory_shares,top_tags,eligible_for_matching,computed_at.
+ No aggregates computed yet. It does NOT currently contain language_mix or
+ commercial_mix. See Phase4 below; do not overload category_shares with these.
+
+4. REQUIRED RELATIONAL / REVISION CONTRACT
+
+- UUID FKs retain original source identities. Ensure all referenced item/user/
+ creator IDs actually exist; do not regenerate IDs independently during imports.
+- Every new prediction has a non-null canonical source input hash.
+ UNIQUE(content_item_id,model_version,input_hash) on each prediction table.
+ Output01 allows NULL only for historical legacy compatibility; do not use NULL
+ for new live records. input_index is a batch position, not an identity.
+- Same item+model+hash ->skip, not duplicate. Caption/hashtag edit ->new immutable row.
+ input hash includes exact caption,stored hashtags and preprocessing version.
+ Additional future model inputs(e.g.paid-partnership flags) need a versioned hash
+ policy before they influence live predictions. Hash all inputs that affect output.
+- Preserve append-only UPDATE/DELETE rejection triggers for predictions/reviews.
+ Older revisions are history, not current truth. Existing FK delete restrictions
+ need an approved privacy/deletion/retention process before production use.
+- Current means matching current input hash AND the explicitly chosen model for
+ the task; never merely MAX(predicted_at) or latest row across arbitrary candidates.
+ Distinguish current shadow candidate from activated model used by the product.
+- Human review applies only to the same input revision. After edit, old review
+ remains history; queue for review again. No stale correction may override new text.
+- Effective labels should carry source(human/model/legacy),revision and version.
+ Proposed product precedence:valid current human correction, otherwise current
+ selected-model output. Legacy annotation precedence needs a separate explicit
+ product/import decision; this product read layer is not yet activated.
+- Preserve per-head execution states. [] in a failed/gated/not-executed payload is
+ NOT proof of a reviewed empty label set. Training masks do not follow automatically
+ from the existence of live prediction rows.
+- Keep database CHECKs for statuses/classes/bands/JSON shapes,score range and
+ mapping rules; FKs for model/item/dependencies; indexes for item,version/status,
+ current revision lookup and pending review queries. Preserve dependency triggers.
+- Failed outcomes remain immutable and idempotently skipped. To retry unchanged
+ inputs after a software/preprocessing fix, use an explicitly versioned corrected
+ runtime/model contract or approved attempt design; never mutate old failures.
+
+5. HOW TO PREPARE THE MIGRATION
+
+Reference files (repository-relative):
+ backend/alembic/versions/0014_output01_storage.py
+ backend/alembic/versions/0015_output01_input_revisions.py
+ backend/alembic/versions/0016_output02_03_predictions.py
+ backend/app/models/output01_storage.py
+ backend/app/models/output02_03_storage.py
+ docs/ml/output_01/ac_integration_phase2.md
+ docs/ml/output_01/ac_integration_phase3.md
+ docs/ml/output_02_03/integration.md
+
+0014 creates the Output01 registry/history/vector/review/aggregate scaffold.
+0015 introduces current-input revisions and revision-scoped human reviews.
+0016 adds Output02/03 storage,human-label FKs/heads,dependency checks and guard.
+
+These are a TESTED LOCAL REFERENCE, not proof that frozen v2 or another live
+schema has the same migration ancestry. The source v2 was PostgreSQL17.11;
+the local copy is PostgreSQL16+pgvector. The loader selected/mapped approved
+source entities into a freshly migrated application schema; it was not an
+in-place whole-v2 schema upgrade and did not copy the complete live application.
+
+Team sequence:
+1.Inventory target PostgreSQL/extensions/schema/Alembic version/tables/functions/
+ constraints/IDs against current application models; record schema diff. Preserve
+ existing schemas such as research splits without treating them as product tables.
+2.Choose a new application database plus explicit v2 import, or an approved
+ migration of a separately restored v2 copy. Never overwrite the frozen original.
+3.If actual ancestry/schema match0013,review sequential0014->0015->0016.
+ Otherwise prepare an explicit reconciled migration/import plan. Do not blindly
+ stamp a version or replay all foundation migrations onto existing tables.
+4.Review all required base tables/FKs,source annotation mappings,extension support,
+ ownership/permissions and canonical taxonomy assets. Taxonomy currently travels
+ as pinned JSON artifacts; normalized taxonomy catalog tables are optional future
+ design, not a requirement to invent a second conflicting vocabulary.
+5.Test up/down/up on a disposable representative DB and verify ORM/schema parity.
+ Test populated history safety separately:rollback must refuse data loss; use
+ backup/restore or a reviewed forward fix rather than force-dropping history.
+6.Verify IDs/counts/source hashes,duplicate joins,FKs,concurrency/idempotency,
+ changed-caption behavior,current-model reads,stale human labels,dependency order,
+ missing assets/failures,Test exclusions and candidate activation refusal.
+7.Back up,review migration SQL/lock impact,and obtain separate approval for live
+ execution. Register exact pinned artifacts as candidates. Controlled backfill
+ and smoke checks precede any product activation. Preserve prior predictions.
+
+Do not copy local placeholder login users or disabled synthetic accounts into
+production as genuine customers. The local120,940 pool is not an approved live
+user/data import. Synthetic/public/test provenance and account ownership need
+an explicit seed/import policy.
+
+6. NEW POST FLOW — STORAGE AND OPERATIONS ARE DIFFERENT
+
+Existing adapters own raw social-table writes. After commit, a shadow worker can
+run Output01 ->Output03 ->Output02 and append output rows. Output02 uses matching
+Output01 vectors; Output03 is independent. Heavy inference should not block sync.
+Current services own commits;repositories contain SQL and never commit.
+Current background hooks are default-off and local-DB-guarded. They are not a
+ready production scheduler merely because the database tables exist.
+
+For live operation, agree separately on durable pending work/retries/recovery,
+bounded batches,model asset staging,worker permissions and monitoring. The current
+local daemon can lose unstarted work on process exit;backfill repairs eligible
+missing rows locally. A small PostgreSQL job/outbox table is an option if reliable
+live scheduling is needed,not an implemented table or a requirement for a new
+microservice. Current research allowlists also need an approved new-data identity
+policy without weakening Test/external exclusions.
+
+A database migration stores outputs;it does not automatically enable inference,
+select models,connect social APIs,activate matching or deploy model assets.
+All three local model registrations remain candidates;Output02 still needs
+adequate independently reviewed evaluation before activation.
+
+7. PHASE4 — AGREED DEFERRED AGGREGATE DESIGN
+
+Remember:language_mix and commercial_mix belong to Phase4. No implementation now.
+Language mix:creator-level language-group distribution and ISO-code coverage.
+Commercial mix:creator-level class distribution,high-band sponsored count/share.
+Also plan category/subcategory/tag/style/intent summaries where needed.
+
+Phase4 must decide:
+-extend creator_content_analysis or use a dedicated versioned aggregate structure;
+-multi-model identity:Output01,02,03 can have different selected versions,so a single
+ model_version field is insufficient for a combined all-output snapshot without
+ an explicit composite identity;
+-model-only vs effective human-corrected labels,observation window,minimum support,
+ denominators,coverage,failed/gated handling,source/platform breakdown and freshness;
+-multi-valued ISO shares can overlap;do not assume they sum to100%;
+-use only current revisions and chosen model versions,not historical duplicates;
+-recompute after caption edits,model changes or human corrections;
+-product semantics for matching/language filters/competitor exclusion.
+Do not silently update profile languages/categories or organic_or_sponsored while
+computing mixes. Those mappings require their own approved activation policy.
+
+8. CURRENT REFERENCE EVIDENCE / WHAT THIS BRIEF DOES NOT CLAIM
+
+Local head0016;327 scoped tests plus7 focused runtime/audit tests passed (5 overlap),
+Ruff passed;source post/creator fingerprints unchanged by integration.
+Output01 current outcomes120,940:120,783 completed,144 gated,13 failed.
+Output02 recorded eligible120,783:120,756 completed,27 embedding-input mismatch
+ failures;157 pool posts have no matching vector and are dependency-ineligible.
+Output03 outcomes120,940:119,427 completed,1,500 gated,13 frozen-model failures.
+Coverage means a recorded typed outcome,not every row having successful labels.
+Source agreement and proxy validation are not independently reviewed accuracy.
+Private evidence:.local/output02_03/reports/20261120T070421028225Z/.
+No model weights,credentials,raw captions or protected IDs are in this handout.
+
+TEAM DELIVERABLE REQUEST
+Prepare a target-schema diff and additive migration/import proposal using the
+reference above. Explicitly identify implemented reuse vs new design decisions,
+annotation provenance/read precedence,new-data eligibility,review queue extension,
+retention and durable worker operation. Keep Phase4 mixes deferred. Do not execute
+against the frozen source or hosted/live database without separate authorization.

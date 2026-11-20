@@ -19,6 +19,35 @@ class Output01StorageRepository:
     def __init__(self, db: Session):
         self.db = db
 
+    def account_content_ids(self, account_id):
+        return list(
+            self.db.scalars(
+                sa.select(CreatorContentItem.id).where(
+                    CreatorContentItem.social_account_id == account_id
+                )
+            )
+        )
+
+    def items_with_platform(self, ids, *, allowed_creators, excluded_posts):
+        from app.models.social_account import SocialAccount
+
+        return list(
+            self.db.execute(
+                sa.select(CreatorContentItem, SocialAccount.platform)
+                .join(SocialAccount, CreatorContentItem.social_account_id == SocialAccount.id)
+                .where(
+                    CreatorContentItem.id.in_(ids),
+                    CreatorContentItem.creator_id.in_(allowed_creators),
+                    CreatorContentItem.id.not_in(excluded_posts),
+                    sa.func.coalesce(
+                        CreatorContentItem.metrics_json["output01_shadow_role"].astext, "pool"
+                    )
+                    == "pool",
+                )
+                .order_by(CreatorContentItem.id)
+            )
+        )
+
     def model(self, version):
         return self.db.get(MLModelVersion, version)
 
@@ -50,11 +79,82 @@ class Output01StorageRepository:
             .values(status="active", activated_at=sa.func.now(), retired_at=None)
         )
 
+    def saved_revisions(self, version, item_ids):
+        return set(
+            self.db.execute(
+                sa.select(
+                    ContentItemPrediction.content_item_id, ContentItemPrediction.input_hash
+                ).where(
+                    ContentItemPrediction.model_version == version,
+                    ContentItemPrediction.content_item_id.in_(item_ids),
+                )
+            ).all()
+        )
+
+    def human_revisions(self, item_ids):
+        return list(
+            self.db.execute(
+                sa.select(
+                    ContentItemHumanLabel.content_item_id, ContentItemHumanLabel.input_hash
+                ).where(ContentItemHumanLabel.content_item_id.in_(item_ids))
+            )
+        )
+
+    def insert_predictions_many(self, values):
+        if not values:
+            return {}
+        rows = self.db.execute(
+            insert(ContentItemPrediction)
+            .values(values)
+            .on_conflict_do_nothing(
+                index_elements=["content_item_id", "model_version", "input_hash"]
+            )
+            .returning(
+                ContentItemPrediction.id,
+                ContentItemPrediction.content_item_id,
+                ContentItemPrediction.input_hash,
+            )
+        )
+        return {(row.content_item_id, row.input_hash): row.id for row in rows}
+
+    def insert_embeddings_many(self, values):
+        if not values:
+            return 0
+        return len(
+            list(
+                self.db.scalars(
+                    insert(ContentItemEmbedding)
+                    .values(values)
+                    .on_conflict_do_nothing(
+                        index_elements=["content_item_id", "encoder_revision", "input_hash"]
+                    )
+                    .returning(ContentItemEmbedding.id)
+                )
+            )
+        )
+
+    def queue_many(self, values):
+        inserted = 0
+        for offset in range(0, len(values), 500):
+            inserted += len(
+                list(
+                    self.db.scalars(
+                        insert(ContentItemReviewQueue)
+                        .values(values[offset : offset + 500])
+                        .on_conflict_do_nothing(index_elements=["prediction_id"])
+                        .returning(ContentItemReviewQueue.id)
+                    )
+                )
+            )
+        return inserted
+
     def insert_prediction(self, values):
         return self.db.execute(
             insert(ContentItemPrediction)
             .values(**values)
-            .on_conflict_do_nothing(index_elements=["content_item_id", "model_version"])
+            .on_conflict_do_nothing(
+                index_elements=["content_item_id", "model_version", "input_hash"]
+            )
             .returning(ContentItemPrediction.id)
         ).scalar_one_or_none()
 
@@ -68,12 +168,38 @@ class Output01StorageRepository:
             .returning(ContentItemEmbedding.id)
         ).scalar_one_or_none()
 
-    def latest_human(self, item, head):
+    def content(self, item):
+        return self.db.get(CreatorContentItem, item)
+
+    def prediction(self, prediction_id):
+        return self.db.get(ContentItemPrediction, prediction_id)
+
+    def current_prediction(self, item, version, input_hash):
+        return self.db.execute(
+            sa.select(ContentItemPrediction).where(
+                ContentItemPrediction.content_item_id == item,
+                ContentItemPrediction.model_version == version,
+                ContentItemPrediction.input_hash == input_hash,
+            )
+        ).scalar_one_or_none()
+
+    def prior_human(self, item, input_hash):
+        return self.db.scalar(
+            sa.select(
+                sa.exists().where(
+                    ContentItemHumanLabel.content_item_id == item,
+                    ContentItemHumanLabel.input_hash.is_distinct_from(input_hash),
+                )
+            )
+        )
+
+    def latest_human(self, item, head, input_hash):
         h = sa.orm.aliased(ContentItemHumanLabel)
         return self.db.execute(
             sa.select(ContentItemHumanLabel).where(
                 ContentItemHumanLabel.content_item_id == item,
                 ContentItemHumanLabel.head == head,
+                ContentItemHumanLabel.input_hash == input_hash,
                 ~sa.exists(sa.select(h.id).where(h.supersedes_id == ContentItemHumanLabel.id)),
             )
         ).scalar_one_or_none()
@@ -84,7 +210,7 @@ class Output01StorageRepository:
         self.db.flush()
         return row
 
-    def effective_prediction(self, item, task="output01_caption"):
+    def effective_prediction(self, item, input_hash, task="output01_caption"):
         return self.db.execute(
             sa.select(ContentItemPrediction)
             .join(
@@ -92,6 +218,7 @@ class Output01StorageRepository:
             )
             .where(
                 ContentItemPrediction.content_item_id == item,
+                ContentItemPrediction.input_hash == input_hash,
                 MLModelVersion.task == task,
                 MLModelVersion.status == "active",
             )
@@ -140,11 +267,14 @@ class Output01StorageRepository:
             )
         ).scalar_one_or_none()
 
-    def pending_candidates(self, version):
+    def pending_candidates(self, version, item_ids=None):
         return list(
             self.db.execute(
                 sa.select(ContentItemPrediction).where(
                     ContentItemPrediction.model_version == version,
+                    sa.true()
+                    if item_ids is None
+                    else ContentItemPrediction.content_item_id.in_(item_ids),
                     ~sa.exists(
                         sa.select(ContentItemReviewQueue.id).where(
                             ContentItemReviewQueue.prediction_id == ContentItemPrediction.id
@@ -162,14 +292,11 @@ class Output01StorageRepository:
             .returning(ContentItemReviewQueue.id)
         ).scalar_one_or_none()
 
-    def resolve_queue(self, item, version, label_id):
-        q = sa.select(ContentItemPrediction.id).where(ContentItemPrediction.content_item_id == item)
-        if version is not None:
-            q = q.where(ContentItemPrediction.model_version == version)
+    def resolve_queue(self, prediction_id, label_id):
         self.db.execute(
             sa.update(ContentItemReviewQueue)
             .where(
-                ContentItemReviewQueue.prediction_id.in_(q),
+                ContentItemReviewQueue.prediction_id == prediction_id,
                 ContentItemReviewQueue.status == "pending",
             )
             .values(status="done", resolved_by_label_id=label_id, resolved_at=sa.func.now())

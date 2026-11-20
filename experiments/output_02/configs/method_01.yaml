@@ -1,0 +1,110 @@
+experiment_id: output_02_method_01_RULES_CLASSIFIER
+taxonomy_version: v1.0
+seed: 42
+rule_version: output02_rules_v1
+threshold_version: output02_precision_support_v1
+classes:
+  '0': Brand-sponsored
+  '1': Affiliate / marketplace
+  '2': Self-promotion
+  '3': Organic
+reference:
+  filename: Output02_commercial_intent_prompt_for_ChatGPT.md
+  sha256: dee58fbad943eb6dd74937140ae9ba2000968cc892d2007985a7b5267864567f
+  clarifications: User implementation instruction supersedes original all-post/Test
+    export and high-confidence payment interpretations.
+patterns:
+  DISCLOSURE: ^(ad|ads|advert|advertisement|sponsored|sponsor|sponsorship|paidpartnership|paidpromotion|paidpromo|partnership|collab|collaboration|gifted|prpackage|pr|affiliate|affiliatelink|commissionsearned|brandpartner|brandambassador|ambassador)$|^(collabwith|giftedby|inassociationwith|inpartnershipwith|brandpartner|brandambassador)
+  DISCLOSURE_PHRASES: \b(paid partnership( with)?|in association with|in partnership
+    with|in collaboration with|sponsored by|gifted by|thanks to @\w+ for (sending|gifting)|pr
+    package)\b
+  HAS_URL: \[URL\]
+  LINK_IN_BIO: link\s*(is\s*)?in\s*(my\s*|the\s*)?bio|bio\s*m(e|ein)\s*link
+  DISCOUNT_CODE: \b(use|apply)\s+(my\s+)?(code|coupon)\s*[:\-]?\s*[a-z0-9]{4,}\b|\b(code|coupon)\s*[:\-]\s*[a-z0-9]{4,}\b
+  PRICE: (₹|\brs\.?|\binr)\s?\d[\d,]*
+  DISCOUNT_WORDS: \b(\d{1,2}\s?%\s?off|flat\s?\d+|discount|sale|offer|deal of the
+    day|limited time)\b
+  SELF_PROMO: \b(subscribe|join (my|our) (class|classes|course|batch|workshop|channel|community)|admissions?
+    (are )?open|enrol+ now|register now|book (your|a) (slot|session|appointment|consultation)|order
+    (now|from (my|our))|dm (me|us) (to|for) (order|book|details)|new (song|video|episode|track)
+    (is )?(out|live)|my (store|shop|brand|course|app)|subscribe kar(o|ein|e)|order
+    kar(o|ein|e)|book kar(o|ein|e))\b
+  MARKETPLACE_TXT: \b(amazon|flipkart|meesho|myntra|nykaa|ajio|tata ?cliq|jiomart|blinkit|zepto|swiggy|zomato|bigbasket|purplle)\b
+affiliate_hashtags:
+- affiliate
+- affiliatelink
+- commissionsearned
+affiliate_phrase: affiliate link
+features:
+  counts:
+  - ht_total
+  - ht_reach
+  - ht_disclosure
+  - ht_marketplace
+  - ht_commercial
+  flags:
+  - HAS_URL
+  - LINK_IN_BIO
+  - DISCOUNT_CODE
+  - PRICE
+  - DISCOUNT_WORDS
+  - SELF_PROMO
+  - MARKETPLACE_TXT
+  mention_token: '@user'
+  dimensions:
+    embedding: 384
+    tabular: 13
+    full: 397
+weights:
+  hand_confident: 1.0
+  hand_unsure: 0.5
+  weak: 0.3
+  maximum_weak_organic: 10000
+lr:
+  C: 1.0
+  solver: lbfgs
+  max_iter: 1000
+  tol: 0.0001
+  class_weight: balanced
+lightgbm:
+  objective: multiclass
+  num_class: 4
+  num_leaves: 31
+  learning_rate: 0.05
+  n_estimators: 1000
+  early_stopping_rounds: 50
+  stopping_metric: multi_logloss
+  n_jobs: 2
+thresholds:
+  precision_high: 0.9
+  precision_medium: 0.6
+  minimum_predictions: 10
+  minimum_creators: 3
+  unattainable: 1.01
+  candidates: observed_top_probabilities
+metrics:
+  bootstrap_resamples: 1000
+  bootstrap_group: identity_component_id
+  ece_bins: 10
+  minimum_breakdown_rows: 30
+  pr_auc: average_precision_step_integral
+inputs:
+  training_package: null
+  membership_csv: null
+  hand_labels_csv: null
+  weak_labels_file: null
+  weak_labels_sheet: null
+  train_cache: null
+  validation_cache: null
+  preprocessing_asset: experiments/output_01/configs/preprocessing_v1.json
+outputs:
+  root: null
+embedding:
+  model_id: intfloat/multilingual-e5-small
+  revision: fd1525a9fd15316a2d503bf26ab031a61d056e98
+  dimension: 384
+  dtype: float32
+  max_length: 128
+  pooling: attention_mask_mean
+  normalization: l2
+  prefix: 'query: '

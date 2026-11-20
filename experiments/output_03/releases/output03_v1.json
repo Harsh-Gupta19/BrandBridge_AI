@@ -1,0 +1,39 @@
+{
+  "release": "Output 03 v1",
+  "release_id": "output03_v1",
+  "status": "frozen",
+  "frozen_at_utc": "2026-11-19T19:45:23.005685+00:00",
+  "source_run": "language_20261119T192059324396Z_a9baca6a",
+  "bundle_path": ".local/output_03/releases/output03_v1/bundle",
+  "model_version": "language_20261119T192059324396Z_a9baca6a_C1",
+  "taxonomy_version": "v1.0",
+  "routing_version": "devanagari_allow_hinglish_v2",
+  "feature_version": "cross_script_v2",
+  "numeric_features": 7,
+  "selected_C": 1,
+  "freeze_basis": "User-approved conformity to taxonomy v1.0: Hinglish includes romanised Hindi and Hindi-English code-mixing in any script; Devanagari disallows English only.",
+  "performance_claim": "No established statistical superiority. Validation point score improved; paired creator-bootstrap interval includes zero.",
+  "validation_reference": "original finalized-pipeline Validation labels",
+  "validation": {
+    "n_eval": 4456,
+    "macro_f1": 0.7416343668352272,
+    "accuracy": 0.8314631956912029,
+    "hinglish_f1": 0.5269784172661871,
+    "paired_macro_f1_difference_interval": [
+      -0.0014587208785968252,
+      0.01824117140214616
+    ]
+  },
+  "approved_overlay_rows": 0,
+  "bundle_manifest_sha256": "d2b3194a107edf31c1da92ebf372465b8a76a0e11343924abc16610da690a785",
+  "model_sha256": "d91bb3581ecf7f3a219386fbfa7b1a5087dc66a78472cbdbcecc989b6df64eea",
+  "source_selection_sha256": "eeef32f1b0f829d0c3b43bbf6bb00c7afbbf4e89c7873cf44fafc4cc0e947fcb",
+  "source_comparison_sha256": "1fa9213ce37bf9cf70200e2d4b1c1cd9c3ea47c299b31a9ddaf28e7d2bdc13a7",
+  "historical_reference_run": "language_20261119T173801486605Z_fbbf4c8e",
+  "historical_reference_status": "preserved; superseded as release choice because its Devanagari restriction excludes Hinglish",
+  "test_accessed": false,
+  "external_unseen_accessed": false,
+  "database_writes": false,
+  "production_activation": false,
+  "release_manifest_sha256": "5d73697ee2ae09b83115eb2669b07a303bef876d9d3cd024dfcd231142441909"
+}

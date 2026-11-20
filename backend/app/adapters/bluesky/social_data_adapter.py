@@ -120,6 +120,10 @@ def persist_bluesky_combined(
     db.commit()
     for row in (account, snapshot, import_log):
         db.refresh(row)
+    # Optional local shadow classification runs independently after the provider write.
+    from app.services.output02_03_shadow import after_account_sync
+
+    after_account_sync(db, account.id)
     return BlueskyImportResult(account.id, snapshot.id, content_count, import_log.id)
 
 
