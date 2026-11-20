@@ -13,6 +13,7 @@ import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session, configure_mappers
 
@@ -31,8 +32,18 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0017_creator_output_aggregates"
+
+
+def _script_head() -> str:
+    cfg = Config()
+    cfg.set_main_option("script_location", str(BACKEND / "alembic"))
+    return ScriptDirectory.from_config(cfg).get_current_head()
+
+
+HEAD = _script_head()
 EXPECTED_TABLES = {
+    "brand_representations",
+    "campaign_representations",
     "creator_output_snapshots",
     "content_processing_jobs",
     "content_item_commercial_intent_predictions",
@@ -191,6 +202,24 @@ def test_fresh_upgrade_metadata_and_full_round_trip(db):
     assert sa.inspect(db).get_table_names() == ["alembic_version"]
     command.upgrade(cfg, "head")
     assert set(sa.inspect(db).get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
+
+
+@pytest.mark.parametrize(
+    "parent", ["0017_creator_output_aggregates", "0014_search_representations"]
+)
+def test_merge_upgrade_from_either_published_branch_preserves_rows(db, parent):
+    cfg = config(db)
+    command.upgrade(cfg, FOUNDATION)
+    ids = seed_foundation(db)
+    command.upgrade(cfg, parent)
+    before = db.execute(sa.text("SELECT id, email FROM users ORDER BY id")).all()
+    command.upgrade(cfg, "head")
+    assert db.execute(sa.text("SELECT id, email FROM users ORDER BY id")).all() == before
+    assert scalar(db, "SELECT count(*) FROM creator_profiles WHERE id=:creator", **ids) == 1
+    assert scalar(db, "SELECT version_num FROM alembic_version") == HEAD
+    assert {"brand_representations", "content_item_predictions"}.issubset(
+        sa.inspect(db).get_table_names()
+    )
 
 
 def test_existing_rows_survive_forward_and_backward_migration(populated):

@@ -1,6 +1,6 @@
 """Password hashing and JWT issuing / verification.
 
-The password helpers are unchanged. The JWT helpers are new.
+New passwords use PBKDF2; legacy bcrypt records remain verifiable without database writes.
 
 Design notes
 ------------
@@ -26,6 +26,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import bcrypt
 import jwt
 from jwt import InvalidTokenError
 
@@ -52,6 +53,13 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    if password_hash.startswith(("$2a$", "$2b$", "$2y$")):
+        # Legacy Supabase seed accounts; successful login never rewrites their hashes.
+        try:
+            encoded = password.encode("utf-8")
+            return len(encoded) <= 72 and bcrypt.checkpw(encoded, password_hash.encode("ascii"))
+        except (ValueError, UnicodeError):
+            return False
     try:
         algorithm, iterations_raw, salt, expected = password_hash.split("$", 3)
     except ValueError:
@@ -91,7 +99,8 @@ def _create_token(
     }
     if extra_claims:
         payload.update(extra_claims)
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    secret = settings.jwt_secret.get_secret_value()
+    return jwt.encode(payload, secret, algorithm=settings.jwt_algorithm)
 
 
 def create_access_token(subject: str, *, email: str, roles: Iterable[str]) -> str:
@@ -124,7 +133,8 @@ def decode_token(token: str, *, expected_type: TokenType) -> dict[str, Any]:
     Raises ``InvalidTokenError`` when the signature is bad, the token has
     expired, or the ``typ`` claim does not match ``expected_type``.
     """
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
+    secret = settings.jwt_secret.get_secret_value()
+    payload = jwt.decode(token, secret, algorithms=[settings.jwt_algorithm])
     if payload.get("typ") != expected_type:
         raise InvalidTokenError(f"expected a {expected_type} token")
     if not payload.get("sub"):

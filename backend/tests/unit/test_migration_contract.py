@@ -17,8 +17,12 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0017_creator_output_aggregates"]
-    assert len(list(script.walk_revisions())) == 17
+    heads = script.get_heads()
+    assert len(heads) == 1, f"migration graph has several heads: {heads}"
+    head = heads[0]
+    version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
+    assert len(list(script.walk_revisions())) == len(version_files)
+    assert head == "0018_merge_search_and_content"
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -44,8 +48,12 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE ml_model_versions" in sql
     assert "CREATE TABLE content_item_embeddings" in sql
     assert "CREATE TRIGGER trg_content_item_human_labels_immutable" in sql
+    # 0014_search_representations: brand/campaign vectors and creator provenance.
+    assert "CREATE TABLE brand_representations" in sql
+    assert "CREATE TABLE campaign_representations" in sql
+    assert "ADD COLUMN encoder_revision" in sql
     output.truncate(0)
     output.seek(0)
-    command.downgrade(cfg, "0017_creator_output_aggregates:base", sql=True)
+    command.downgrade(cfg, f"{head}:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()

@@ -7,6 +7,7 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -65,7 +66,58 @@ class SocialRepository:
         )
         return {row.social_account_id: row for row in self._db.execute(stmt).scalars()}
 
+    def creator_followers(self, creator_ids: Sequence[UUID]) -> dict[UUID, dict[str, int]]:
+        """creator -> platform -> followers, from each creator account's latest snapshot
+        (rule R8). Several accounts on one platform keep the largest count; NULL is skipped."""
+        if not creator_ids:
+            return {}
+        newest = (
+            select(
+                SocialMetricSnapshot.social_account_id,
+                func.max(SocialMetricSnapshot.captured_at).label("captured_at"),
+            )
+            .join(SocialAccount, SocialAccount.id == SocialMetricSnapshot.social_account_id)
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+            )
+            .group_by(SocialMetricSnapshot.social_account_id)
+            .subquery()
+        )
+        stmt = (
+            select(SocialAccount.profile_id, SocialAccount.platform, SocialMetricSnapshot.followers)
+            .join(SocialMetricSnapshot, SocialMetricSnapshot.social_account_id == SocialAccount.id)
+            .join(
+                newest,
+                (SocialMetricSnapshot.social_account_id == newest.c.social_account_id)
+                & (SocialMetricSnapshot.captured_at == newest.c.captured_at),
+            )
+            .where(SocialMetricSnapshot.followers.is_not(None))
+        )
+        out: dict[UUID, dict[str, int]] = {}
+        for creator_id, platform, n in self._db.execute(stmt).all():
+            key = str(getattr(platform, "value", platform)).upper()
+            counts = out.setdefault(creator_id, {})
+            counts[key] = max(int(n), counts.get(key, 0))
+        return out
+
     # ---- creator_content_items ----------------------------------------------
+
+    def brand_mentions(
+        self, creator_ids: Sequence[UUID], since: datetime
+    ) -> dict[UUID, list[CreatorContentItem]]:
+        """Posts with a resolved brand_entity published on or after ``since`` (rule R9)."""
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorContentItem).where(
+            CreatorContentItem.creator_id.in_(creator_ids),
+            CreatorContentItem.brand_entity.is_not(None),
+            CreatorContentItem.published_at >= since,
+        )
+        mentions: dict[UUID, list[CreatorContentItem]] = {}
+        for item in self._db.execute(stmt).scalars():
+            mentions.setdefault(item.creator_id, []).append(item)
+        return mentions
 
     def content_counts(self, account_ids: Sequence[UUID]) -> dict[UUID, int]:
         if not account_ids:

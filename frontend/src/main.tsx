@@ -1,6 +1,6 @@
-import "@fontsource-variable/geist";
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource-variable/geist";
 
 import { readOAuthReturn } from "./features/creators/setup/readOAuthReturn";
 

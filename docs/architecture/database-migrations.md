@@ -237,3 +237,22 @@ See [the Phase2 guide](../ml/output_01/ac_integration_phase2.md) for the schema,
 exact guarded test command, storage estimate and Phase3 boundary. Earlier
 0010/0011 local/shared deployment observations above are historical, not a claim
 that0014has been deployed anywhere.
+
+## Combined search and content-understanding history (PR #43 integration)
+
+The combined head is `0018_merge_search_and_content`. Its parents are
+`0017_creator_output_aggregates` and `0014_search_representations`. Both branches
+retain their existing revision IDs and migration files. The merge revision itself
+performs no SQL; upgrading from either branch applies the other missing branch.
+It does not copy embeddings or application data between databases.
+
+Pulling or merging Git does not upgrade a database. No existing local or shared
+database was migrated during this integration. Review generated upgrade SQL and
+back up the intended database before a separately scheduled upgrade. Never use
+the frozen databases as a migration target. In particular, the search encoder
+needs an explicit local `SEARCH_MODEL_PATH` and populated search representations
+in the application's configured database; caption embeddings are separate assets.
+
+Rollback of the merge revision alone is a no-op, but downgrading its parent
+branches removes their feature tables. Exercise that only on a disposable test
+database; it is not a data-preserving rollback for a populated installation.

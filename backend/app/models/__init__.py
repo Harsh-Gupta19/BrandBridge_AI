@@ -43,6 +43,7 @@ from app.models.proposal import Proposal
 from app.models.proposal_version import ProposalVersion
 from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
+from app.models.search_representation import BrandRepresentation, CampaignRepresentation
 from app.models.social_account import SocialAccount
 from app.models.social_connection import SocialConnection
 from app.models.social_metric_snapshot import SocialMetricSnapshot
@@ -66,10 +67,12 @@ __all__ = [
     "Agreement",
     "BrandProduct",
     "BrandProfile",
+    "BrandRepresentation",
     "Campaign",
     "CampaignCompetitorPolicy",
     "CampaignDiscoveryPolicy",
     "CampaignRequirement",
+    "CampaignRepresentation",
     "Collaboration",
     "CollaborationOutcome",
     "CompetitorRegistry",
@@ -106,6 +109,7 @@ __all__ = [
     "WallReaction",
 ]
 
+from app.models.content_analysis import ContentProcessingJob, CreatorOutputSnapshot  # noqa: F401
 from app.models.output01_storage import (  # noqa: F401
     ContentItemEmbedding,
     ContentItemHumanLabel,
@@ -115,4 +119,3 @@ from app.models.output01_storage import (  # noqa: F401
     MLModelVersion,
 )
 from app.models.output02_03_storage import CommercialIntentPrediction, LanguagePredictionRecord  # noqa: F401
-from app.models.content_analysis import ContentProcessingJob, CreatorOutputSnapshot  # noqa: F401

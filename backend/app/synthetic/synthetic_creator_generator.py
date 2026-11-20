@@ -117,10 +117,10 @@ def build_plan_overrides(files: list[Path], out: Path) -> bool:
             md = json.loads(f.read_text(encoding="utf-8")).get("metadata") or {}
         except (OSError, json.JSONDecodeError):
             return False
-        c, b, l = md.get("brandbridge_category"), md.get("subscriber_tier"), md.get("main_language")
-        if not (c and b and l):
+        c, b, lang = md.get("brandbridge_category"), md.get("subscriber_tier"), md.get("main_language")
+        if not (c and b and lang):
             return False
-        plans[f.stem] = dict(category=c, reach_band=b, main_language=l, source=f"collector {md.get('collector_version', '?')}")
+        plans[f.stem] = dict(category=c, reach_band=b, main_language=lang, source=f"collector {md.get('collector_version', '?')}")
     if not plans:
         return False
     out.parent.mkdir(parents=True, exist_ok=True)
