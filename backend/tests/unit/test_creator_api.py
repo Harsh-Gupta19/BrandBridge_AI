@@ -36,6 +36,7 @@ from app.database.session import get_db
 from app.integrations.social_oauth import bluesky as bluesky_collector
 from app.integrations.social_oauth import youtube as youtube_collector
 from app.integrations.social_oauth.router import router as social_oauth_router
+from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_item import CreatorContentItem
 from app.models.rate_card_item import RateCardItem
 from app.models.social_connection import SocialConnection
@@ -255,6 +256,26 @@ def test_registered_creator_profile_starts_not_started(client: TestClient) -> No
     assert profile["status"] == "NOT_STARTED"
     assert profile["setup_step"] == "CONNECT_ACCOUNTS"
     assert profile["completeness"]["score"] == 0
+
+
+def test_legacy_busy_and_away_ranges_are_presented_without_changing_source_data(
+    client: TestClient, session_factory: sessionmaker[Session],
+) -> None:
+    headers = sign_up(client, roles=["CREATOR"], creator_profile={"display_name": "Legacy creator"})
+    creator_id = UUID(client.get("/api/v1/creators/me", headers=headers).json()["id"])
+    today = datetime.now(UTC).date()
+    with session_factory() as db:
+        db.add_all([CreatorAvailability(creator_id=creator_id, start_date=today,
+                                       end_date=today, status=status)
+                    for status in ["BUSY", "AWAY", "AVAILABLE"]])
+        db.commit()
+    response = client.get("/api/v1/creators/me", headers=headers)
+    assert response.status_code == 200
+    assert sorted(row["status"] for row in response.json()["availability"]) == [
+        "AVAILABLE", "UNAVAILABLE", "UNAVAILABLE",
+    ]
+    with session_factory() as db:
+        assert set(db.scalars(select(CreatorAvailability.status))) == {"BUSY", "AWAY", "AVAILABLE"}
 
 
 def test_another_creators_profile_is_forbidden(client: TestClient) -> None:

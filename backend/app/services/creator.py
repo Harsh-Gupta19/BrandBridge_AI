@@ -40,6 +40,7 @@ from app.repositories.social_repo import SocialRepository
 from app.schemas.creator import (
     ApiPlatform,
     AvailabilityRangeModel,
+    AvailabilityStatus,
     CompletenessOut,
     ContentAnalysisOut,
     ContentAnalysisStatus,
@@ -556,7 +557,8 @@ class CreatorService:
                 AvailabilityRangeModel(
                     start_date=entry.start_date,
                     end_date=entry.end_date,
-                    status=entry.status,
+                    status=AvailabilityStatus.UNAVAILABLE
+                    if entry.status in {"BUSY", "AWAY"} else entry.status,
                     notes=entry.notes,
                 )
                 for entry in self._creators.list_availability(profile.id)

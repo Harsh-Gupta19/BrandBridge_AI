@@ -1,0 +1,40 @@
+// Creator opportunity feed and its status/actions.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+.actions {
+  @apply flex flex-wrap items-center gap-3;
+}
+.results {
+  @apply grid gap-4;
+}
+
+// Campaign summary, eligibility and preference warnings.
+.campaign {
+  @apply grid justify-items-start gap-3 py-5;
+  ul {
+    @apply list-disc space-y-1 pl-5 text-sm text-muted-foreground;
+  }
+}
+
+// Overall and directional suitability scores.
+.scores {
+  @apply flex flex-wrap gap-6 text-sm;
+  dt {
+    @apply text-muted-foreground;
+  }
+  dd {
+    @apply font-semibold tabular-nums;
+  }
+}
+
+// Expandable explanations for omitted public campaigns.
+.exclusions {
+  @apply rounded-lg border p-4 text-sm;
+  summary {
+    @apply cursor-pointer font-semibold;
+  }
+  ul {
+    @apply mt-3 list-disc space-y-2 pl-5 text-muted-foreground;
+  }
+}

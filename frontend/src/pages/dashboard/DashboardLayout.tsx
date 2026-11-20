@@ -13,6 +13,7 @@ import styles from "./DashboardLayout.module.scss";
 
 export function DashboardLayout() {
   const user = useAuthStore((state) => state.user);
+  const activeRole = useAuthStore((state) => state.activeRole);
   return (
     <div className={styles.root}>
       <NavigationLoader />
@@ -21,18 +22,26 @@ export function DashboardLayout() {
           <BrandLogo />
         </NavLink>
         <nav className={styles.nav} aria-label={trans("nav.label")}>
-          {dashboardNavItems.map(({ to, labelKey, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                buttonVariants({ variant: isActive ? "secondary" : "ghost", size: "sm" })
-              }
-            >
-              <Icon />
-              {trans(labelKey)}
-            </NavLink>
-          ))}
+          {dashboardNavItems
+            .filter(
+              ({ roles }) =>
+                !roles ||
+                roles.some((role) =>
+                  activeRole ? role === activeRole : user?.roles.includes(role),
+                ),
+            )
+            .map(({ to, labelKey, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  buttonVariants({ variant: isActive ? "secondary" : "ghost", size: "sm" })
+                }
+              >
+                <Icon />
+                {trans(labelKey)}
+              </NavLink>
+            ))}
         </nav>
         <div className={styles.account}>
           <span className={styles.email}>{user?.email}</span>

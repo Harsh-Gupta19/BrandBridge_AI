@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import bcrypt
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
@@ -23,6 +24,7 @@ import app.models  # noqa: F401  (registers every mapper so relationships resolv
 from app.api.deps import CurrentUser, require_role
 from app.api.v1.endpoints import auth as auth_endpoints
 from app.core.config import settings
+from app.core.security import hash_password, verify_password
 from app.database.base import Base
 from app.database.session import get_db
 from app.models.brand_profile import BrandProfile
@@ -109,6 +111,39 @@ def test_register_returns_user_and_tokens(client: TestClient) -> None:
     assert body["tokens"]["expires_in"] == 30 * 60
     # The hash must never leave the server.
     assert "hashed_password" not in body["user"]
+
+
+def test_legacy_bcrypt_login_accepts_only_correct_password_without_rewriting_hash(
+    client: TestClient, session_factory: sessionmaker[Session],
+) -> None:
+    original = bcrypt.hashpw(b"legacy-test-password", bcrypt.gensalt(rounds=4)).decode()
+    with session_factory() as db:
+        user = User(email="legacy@example.com", hashed_password=original, is_active=True,
+                    roles=[UserRoleRow(role=UserRole.CREATOR)])
+        db.add(user)
+        db.commit()
+    wrong = client.post("/api/v1/auth/login", json={
+        "email": "legacy@example.com", "password": "wrong-password",
+    })
+    assert wrong.status_code == 401
+    right = client.post("/api/v1/auth/login", json={
+        "email": "legacy@example.com", "password": "legacy-test-password",
+    })
+    assert right.status_code == 200
+    assert right.json()["tokens"]["access_token"]
+    assert "hashed_password" not in right.json()["user"]
+    with session_factory() as db:
+        assert db.scalar(select(User.hashed_password).where(User.email == "legacy@example.com")) == original
+
+
+def test_password_compatibility_rejects_invalid_hashes_and_keeps_new_hash_format():
+    assert not verify_password("password", "$2b$not-a-valid-hash")
+    hashed = bcrypt.hashpw(b"a" * 72, bcrypt.gensalt(rounds=4)).decode()
+    assert not verify_password("a" * 73, hashed)
+    modern = hash_password("new-test-password")
+    assert modern.startswith("pbkdf2_sha256$")
+    assert verify_password("new-test-password", modern)
+    assert not verify_password("wrong-password", modern)
 
 
 def test_refresh_token_is_an_httponly_cookie_not_in_the_body(client: TestClient) -> None:
