@@ -35,3 +35,18 @@
 .loading {
   @apply h-20 w-full;
 }
+// One model's findings within the combined recent-post section.
+.outputGroup {
+  @apply grid gap-2 border-t pt-4;
+}
+// Content, language and commercial section labels.
+.groupHeading {
+  @apply font-heading text-lg font-semibold;
+}
+// Provider metadata and hashtags, kept separate from predicted subject tags.
+.postDetails {
+  @apply border-t pt-4;
+  summary {
+    @apply cursor-pointer font-medium;
+  }
+}

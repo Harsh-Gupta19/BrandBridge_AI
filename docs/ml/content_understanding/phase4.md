@@ -230,3 +230,21 @@ The backup before0017 is361,157,674 bytes, SHA256
 `bbd364c6cd701d5c2b8e776c613ede4425c4efd23ff19b5c33d9588d6e6af507`.
 No commit,push or deployment was performed. Existing annotations, source database
 volumes and frozen model/experiment artifacts were preserved.
+
+### Combined creator findings display
+
+The Content setup page now shows one "What we found in your recent posts" card
+when the model integration is enabled, replacing the duplicate legacy findings
+and Content insights cards. It includes category/subcategory/tag/format/intent
+mixes,language/script/ISO coverage,commercial mix/bands/high-band candidates,
+per-output coverage and pending/gated/failed counts. Existing hashtag,platform-post
+format and provider-language metadata are retained in an expandable details area
+when present,explicitly separated from model subject tags and language. Legacy
+analysis progress alerts are not shown as model progress in this card; it polls
+the stored model summary pending/stale status. The old card remains the flag-off
+fallback. No predictions,source labels or profile form choices were changed.
+
+Creator-screen display preferences:subcategory,subject tags,script mix,ISO language-code
+coverage,editorial format and intent are hidden. Category,language and commercial
+activity show percentage bars. Full model outputs remain stored and available to
+the API;this is solely a display preference,not a model/storage change.

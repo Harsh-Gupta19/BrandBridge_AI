@@ -16,6 +16,14 @@ export interface CreatorAnalysisSnapshot {
         completed_posts: number;
         status_counts: Record<string, number>;
         category?: LabelMix;
+        subcategory?: LabelMix;
+        subject_tags?: LabelMix;
+        editorial_format?: LabelMix;
+        intent?: LabelMix;
+        script?: LabelMix;
+        iso_languages?: LabelMix;
+        confidence_bands?: Record<string, number>;
+        high_band_sponsored?: { count: number; denominator: number; percentage: number | null };
         language_group?: LabelMix;
         commercial_intent?: LabelMix;
       }
