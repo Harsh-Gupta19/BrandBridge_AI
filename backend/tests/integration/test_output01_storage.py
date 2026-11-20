@@ -159,7 +159,7 @@ def test_up_down_up_and_metadata_parity(db):
     session, c, cfg = db
     assert (
         c.scalar(sa.text("SELECT version_num FROM alembic_version"))
-        == "0017_creator_output_aggregates"
+        == "0018_merge_search_and_content"
     )
     context = MigrationContext.configure(
         c, opts={"compare_type": True, "compare_server_default": True}

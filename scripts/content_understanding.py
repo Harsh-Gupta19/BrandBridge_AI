@@ -39,9 +39,9 @@ def main():
         with Session(engine, expire_on_commit=False) as db:
             if (
                 db.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                != "0017_creator_output_aggregates"
+                not in ("0017_creator_output_aggregates", "0018_merge_search_and_content")
             ):
-                raise ValueError("Explicit migration0017 required")
+                raise ValueError("Explicit migration0017 or combined0018 required")
             db.rollback()
             if a.command == "refresh":
                 policy = processing_policy(db)

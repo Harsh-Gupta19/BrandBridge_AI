@@ -767,3 +767,40 @@ def test_exposure_identity_alias_is_not_mistaken_for_unseen():
     )
     assert not result[0]["primary_eligible"]
     assert "previous_exploratory_exposure" in result[0]["inclusion_reasons"]
+
+
+POSTGRES_SOURCE = {
+    "transport": "postgres",
+    "database": "brandbridge",
+    "user": "trainer",
+    "host": "127.0.0.1",
+    "port": 5433,
+}
+
+
+def test_postgres_export_without_injected_reader_is_unavailable(tmp_path):
+    # app.ml never imports the database layer; the caller must supply the pool reader.
+    result = export(dict(POSTGRES_SOURCE), tmp_path)
+    assert result["status"] == "unavailable"
+    assert not (tmp_path / "source_records.jsonl").exists()
+
+
+def test_postgres_export_uses_injected_reader(tmp_path):
+    import pandas as pd
+
+    seen = []
+
+    def reader(source):
+        seen.append((source.host, source.port, source.database, source.user))
+        frame = pd.DataFrame(
+            [{"post_id": "p1", "caption": "नमस्ते", "category": "food", "data_provenance": "SYNTHETIC"}]
+        )
+        return frame, {"source_identity": "fixture"}
+
+    result = export(dict(POSTGRES_SOURCE), tmp_path, pool_reader=reader)
+    assert seen == [("127.0.0.1", 5433, "brandbridge", "trainer")]
+    assert result["status"] == "exported" and result["records"] == 1
+    assert result["source_identity"] == "fixture"
+    row = json.loads((tmp_path / "source_records.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert row["sampling_category"] == "food" and row["provenance"] == "SYNTHETIC"
+    assert row["caption"] == "नमस्ते"

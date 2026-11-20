@@ -78,7 +78,7 @@ def test_auxiliary_migration_roundtrip_parity(db):
     _, c, cfg = db
     assert (
         c.scalar(sa.text("SELECT version_num FROM alembic_version"))
-        == "0017_creator_output_aggregates"
+        == "0018_merge_search_and_content"
     )
     assert (
         compare_metadata(

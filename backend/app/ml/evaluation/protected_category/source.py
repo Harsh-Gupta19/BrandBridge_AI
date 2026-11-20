@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 from .common import digest, json_verified, now, write_verified
@@ -58,7 +59,10 @@ def validate_source(config):
     return roles
 
 
-def export(config: dict, target: Path):
+def export(config: dict, target: Path, *, pool_reader: Callable | None = None):
+    """Export the explicit source. The postgres transport needs ``pool_reader`` (normally
+    ``app.repositories.category_dataset_repo.read_frozen_pool``) supplied by the caller, so
+    this ML module never imports the database layer."""
     roles = validate_source(config)
     metadata = {
         "query_version": QUERY_VERSION,
@@ -74,10 +78,11 @@ def export(config: dict, target: Path):
                 raise ValueError(
                     "Existing postgres reader supports pool only; use explicit protected Docker export after role decision"
                 )
+            if pool_reader is None:
+                raise ValueError("The postgres transport needs a pool_reader from the caller")
             from app.ml.training.category_classification.config import SourceConfig
-            from app.repositories.category_dataset_repo import read_frozen_pool
 
-            frame, identity = read_frozen_pool(
+            frame, identity = pool_reader(
                 SourceConfig(
                     host=config["host"],
                     port=config["port"],

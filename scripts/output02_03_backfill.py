@@ -65,7 +65,7 @@ def run(
     reports = {}
     try:
         with Session(engine, expire_on_commit=False) as db:
-            if AuxiliaryRepository(db).schema_head() not in ("0016_output02_03_predictions", "0017_creator_output_aggregates"):
+            if AuxiliaryRepository(db).schema_head() not in ("0016_output02_03_predictions", "0017_creator_output_aggregates", "0018_merge_search_and_content"):
                 raise ValueError(
                     "Local dev migration0016 is required; never migrate implicitly"
                 )

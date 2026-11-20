@@ -60,9 +60,10 @@ def main():
             result["output"] = str(target)
         elif args.action == "inventory":
             from app.ml.evaluation.protected_category.source import export
+            from app.repositories.category_dataset_repo import read_frozen_pool
 
             target = directory(Path(config["output_root"]), "source")
-            result = export(config["source"], target)
+            result = export(config["source"], target, pool_reader=read_frozen_pool)
             result["output"] = str(target)
         elif args.action == "audit":
             from app.ml.evaluation.protected_category.audit import audit
