@@ -22,7 +22,9 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     head = heads[0]
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
-    assert head == "0018_merge_search_and_content"
+    # alembic_version.version_num is VARCHAR(32).
+    assert all(len(rev.revision) <= 32 for rev in script.walk_revisions())
+    assert head == "0019_content_access_hardening"
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -52,6 +54,16 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE brand_representations" in sql
     assert "CREATE TABLE campaign_representations" in sql
     assert "ADD COLUMN encoder_revision" in sql
+    # 0019_content_access_hardening: content tables hidden from Supabase browser roles.
+    for table in (
+        "ml_model_versions", "content_item_predictions", "content_item_embeddings",
+        "content_item_human_labels", "content_item_review_queue", "creator_content_analysis",
+        "content_item_commercial_intent_predictions", "content_item_language_predictions",
+        "creator_output_snapshots", "content_processing_jobs",
+    ):
+        assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY" in sql
+    assert "ARRAY['anon', 'authenticated']" in sql
+    assert "GRANT" not in sql.split("0019_content_access_hardening")[-1]
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

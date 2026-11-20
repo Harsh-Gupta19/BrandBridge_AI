@@ -85,7 +85,7 @@ class ReadRepository:
                 raise RuntimeError("Wrong local database")
             if (
                 c.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                not in ("0015_output01_input_revisions", "0016_output02_03_predictions", "0017_creator_output_aggregates", "0018_merge_search_and_content")
+                not in ("0015_output01_input_revisions", "0016_output02_03_predictions", "0017_creator_output_aggregates", "0018_merge_search_and_content", "0019_content_access_hardening")
             ):
                 raise RuntimeError(
                     "Expected local schema 0015/0016/0017/0018; no migration is performed"

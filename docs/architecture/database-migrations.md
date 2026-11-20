@@ -256,3 +256,33 @@ in the application's configured database; caption embeddings are separate assets
 Rollback of the merge revision alone is a no-op, but downgrading its parent
 branches removes their feature tables. Exercise that only on a disposable test
 database; it is not a data-preserving rollback for a populated installation.
+
+## `0019_content_access_hardening` and the Supabase upgrade
+
+`0019_content_access_hardening` (parent `0018_merge_search_and_content`) changes no tables,
+columns or rows. It enables row-level security, with no policies, on the ten
+content-understanding tables from 0014–0017: `ml_model_versions`, `content_item_predictions`,
+`content_item_embeddings`, `content_item_human_labels`, `content_item_review_queue`,
+`creator_content_analysis`, `content_item_commercial_intent_predictions`,
+`content_item_language_predictions`, `creator_output_snapshots` and `content_processing_jobs`.
+It revokes their privileges, and EXECUTE on `output01_scored_labels_valid`, from `PUBLIC` and,
+when those roles exist (Supabase), from `anon` and `authenticated`. This matches the search
+tables' hardening in `docs/search/SUPABASE_HANDOVER.md`. FastAPI uses the owning server-side
+connection, which bypasses RLS, so the application is unaffected. Downgrade disables RLS but
+re-grants nothing.
+
+Supabase was at `0014_search_representations`. Upgrading it applies `0014_output01_storage`
+through `0019_content_access_hardening` and creates the ten tables **empty**: migrations
+never copy predictions, embeddings or other local data. Use the guarded runner, which reads
+only `SUPABASE_DATABASE_URL` (root `.env`, git-ignored) and never `DATABASE_URL`:
+
+```bash
+python scripts/upgrade_supabase.py preflight          # read-only: revision, pending, conflicts
+python scripts/upgrade_supabase.py backup             # pg_dump via postgres:17 into .local/supabase/backups
+python scripts/upgrade_supabase.py apply --backup .local/supabase/backups/<file>.dump
+```
+
+`apply` refuses an unexpected starting revision or pre-existing target tables, runs all
+migrations in one transaction, then checks the head, RLS on all ten tables and that the
+schema matches the models. Generate the SQL for review with
+`alembic upgrade 0014_search_representations:head --sql` from `backend/`.

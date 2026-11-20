@@ -440,3 +440,54 @@ def test_existing_models_can_insert_and_read_at_head(db):
         assert creator.audience_summary == {}
         assert user.status == "ACTIVE"
         assert campaign.status == "DRAFT"
+
+
+HARDENED = (
+    "ml_model_versions", "content_item_predictions", "content_item_embeddings",
+    "content_item_human_labels", "content_item_review_queue", "creator_content_analysis",
+    "content_item_commercial_intent_predictions", "content_item_language_predictions",
+    "creator_output_snapshots", "content_processing_jobs",
+)
+
+
+def _rls(db, table):
+    return scalar(
+        db,
+        "SELECT relrowsecurity FROM pg_class WHERE oid = to_regclass(:t)",
+        t=table,
+    )
+
+
+def test_content_tables_hidden_from_supabase_browser_roles(db):
+    # Supabase-like setup: browser roles exist and receive default privileges on new tables.
+    # Roles are rolled back with the test transaction.
+    for role in ("anon", "authenticated"):
+        if not scalar(db, "SELECT count(*) FROM pg_roles WHERE rolname=:r", r=role):
+            db.execute(sa.text(f"CREATE ROLE {role} NOLOGIN"))
+        db.execute(sa.text(f"ALTER DEFAULT PRIVILEGES GRANT ALL ON TABLES TO {role}"))
+        db.execute(sa.text(f"GRANT USAGE ON SCHEMA public TO {role}"))
+    schema = db.dialect.default_schema_name
+    db.execute(sa.text(f'GRANT USAGE ON SCHEMA "{schema}" TO anon, authenticated'))
+    cfg = config(db)
+    command.upgrade(cfg, "0018_merge_search_and_content")
+    assert scalar(db, "SELECT has_table_privilege('anon', 'content_item_predictions', 'SELECT')")
+    command.upgrade(cfg, "head")
+    for table in HARDENED:
+        assert _rls(db, table) is True
+        for role in ("anon", "authenticated"):
+            assert not scalar(db, f"SELECT has_table_privilege('{role}', '{table}', 'SELECT')")
+    assert not scalar(
+        db,
+        "SELECT has_function_privilege('anon', "
+        "'output01_scored_labels_valid(jsonb, integer)', 'EXECUTE')",
+    )
+    # The owning (server-side) connection is unaffected: it can still read and write.
+    assert scalar(db, "SELECT count(*) FROM ml_model_versions") == 0
+    # Other application tables keep their existing privileges.
+    assert scalar(db, "SELECT has_table_privilege('anon', 'users', 'SELECT')")
+    command.downgrade(cfg, "0018_merge_search_and_content")
+    for table in HARDENED:
+        assert _rls(db, table) is False
+        assert not scalar(db, f"SELECT has_table_privilege('anon', '{table}', 'SELECT')")
+    command.upgrade(cfg, "head")
+    assert all(_rls(db, table) for table in HARDENED)

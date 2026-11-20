@@ -1,0 +1,122 @@
+source_list,concept,value,count,suggested_content_categories,mapping_type,confidence,note
+X01,brand_vertical,beauty,,beauty_and_personal_care,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,fashion,,fashion,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,food,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,tech,,tech_and_gadgets,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,travel,,travel,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,fitness,,health_and_wellness,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,kids,,kids_and_parenting,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,lifestyle,,lifestyle_and_daily_life,relevance hint,medium,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,entertainment,,comedy;film_and_tv;music_and_dance,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,education,,education_and_finance,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,finance,,education_and_finance,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X01,brand_vertical,auto,,other,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,food_beverage,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,beauty_personal_care,,beauty_and_personal_care,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,fashion_apparel,,fashion,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,health_fitness,,health_and_wellness,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,consumer_electronics,,tech_and_gadgets,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,home_kitchen,,lifestyle_and_daily_life;food_and_cooking;tech_and_gadgets,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,finance,,education_and_finance,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,education,,education_and_finance,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,travel_hospitality,,travel,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,gaming_entertainment,,other;comedy;film_and_tv;music_and_dance,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X02,brand_industry,other,,,no match,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,snacks,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,beverages,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,skincare,,beauty_and_personal_care,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,apparel,,fashion,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,supplements,,health_and_wellness,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,gadgets,,tech_and_gadgets,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,app_service,,tech_and_gadgets;education_and_finance,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X03,product_category,other,,,no match,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,snacks,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,beverages,,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,skincare,,beauty_and_personal_care,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,apparel,,fashion,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,supplements,,health_and_wellness,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,gadgets,,tech_and_gadgets,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X04,product_category,app_service,,tech_and_gadgets;education_and_finance,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,beauty,59,beauty_and_personal_care,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,tech,53,tech_and_gadgets,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,fashion,52,fashion,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,fitness,48,health_and_wellness,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,entertainment,40,comedy;film_and_tv;music_and_dance,one-to-many,low,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,lifestyle,25,lifestyle_and_daily_life,relevance hint,medium,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,travel,21,travel,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,food,19,food_and_cooking,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X05,brand_vertical,kids,9,kids_and_parenting,relevance hint,high,content categories that usually suit this brand; not a taxonomy term
+X06,product_category,wellness,72,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,services,68,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,accessories,60,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,membership,58,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,courses,56,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,events,55,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,makeup,38,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,consultation,36,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,ethnicwear,34,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,serum,32,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,ayurveda,32,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,cleanser,29,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,audio,29,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,merchandise,29,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,music,28,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,sunscreen,27,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,sponsorship,26,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,coaching,26,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,haircare,25,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,footwear,25,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,books,25,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,toys,24,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,menswear,23,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,wearables,23,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,womenswear,22,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,computers,21,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,night care,21,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,snacks,20,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,lip care,17,,not mapped,,"different concept (product/brand type); suitability, not content"
+X06,product_category,occasion wear,16,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Consumer Electronics,571,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Food & Beverages,547,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Fashion & Accessories,480,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Entertainment & OTT,366,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Apps & Software,349,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Beauty & Personal Care,289,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Home & Living,249,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Sportswear,247,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Music & Audio,220,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Health & Fitness,198,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Gadgets & Technology,182,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Kitchen & Appliances,179,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,E-commerce,170,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Skincare,169,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Grocery & Delivery,165,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Jewellery,159,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Haircare,157,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Footwear,154,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Wellness,152,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Education,149,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Nutrition & Supplements,146,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Travel & Hospitality,139,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Telecom,135,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Airlines,133,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Restaurants & Cafes,128,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Luggage & Travel Gear,127,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Baby & Kids Products,114,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Toys & Games,105,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Wearables,98,,not mapped,,"different concept (product/brand type); suitability, not content"
+X07,product_category,Gaming,94,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Alcohol,548,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Adult content,532,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Tobacco,502,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Gambling,501,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Betting apps,430,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Crypto,421,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Real-money gaming,417,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Loan apps,409,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Political campaigns,409,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Junk food,206,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Weight-loss pills,204,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Fairness creams,101,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Non-vegetarian food,59,,not mapped,,"different concept (product/brand type); suitability, not content"
+X08,restricted_product,Fast fashion,34,,not mapped,,"different concept (product/brand type); suitability, not content"
