@@ -248,6 +248,9 @@ class Output01StorageService:
             row = self.repo.append_human(values)
             self.repo.resolve_queue(reviewed.id, row.id)
             identifier = row.id
+        from app.services.content_pipeline import after_human_review
+
+        after_human_review(self.db, request.content_item_id)
         return identifier
 
     def current_input_hash(self, item_id):

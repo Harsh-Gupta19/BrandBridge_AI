@@ -150,6 +150,11 @@ def classify_batch(
 
 def after_account_sync(db, account_id, *, submit=None):
     """One post-commit job preserves Output01→Output02 dependency ordering."""
+    from app.services.content_pipeline import enabled as pipeline_enabled
+    from app.services.content_pipeline import enqueue_after_sync
+
+    if pipeline_enabled():
+        return enqueue_after_sync(db, account_id)
     if not (shadow_enabled() or enabled("02") or enabled("03")):
         return {"status": "disabled"}
     try:

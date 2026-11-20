@@ -5,6 +5,21 @@
 //   <tag>text</tag>   -> wrapped by a renderer in <Trans>      <Trans k="auth.login.noAccount" values={{ link: (text) => <Link>{text}</Link> }} />
 //   <tag/>            -> replaced by values.tag (text or node)
 export const en = {
+  creatorModelSummary: {
+    title: "Content insights",
+    note: "Predicted from your connected posts. These insights do not change your profile choices.",
+    pending: "Your post insights are waiting to be processed.",
+    stale: "Showing the last summary while your latest posts or corrections are processed.",
+    category: "Category mix",
+    language: "Language mix",
+    commercial: "Commercial mix",
+    coverage: "$completed of $total posts completed",
+    unavailable: "No completed predictions yet.",
+    count: "$count posts · $percent%",
+    refresh: "Refresh insights",
+    denominator:
+      "Percentages use completed predictions for each output. Failed, gated and pending posts are excluded from the mix.",
+  },
   oauthReturn: {
     waiting: "Finishing account connection…",
     forwarding: "Taking you back to where you started connecting…",

@@ -31,8 +31,10 @@ from app.models import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
-HEAD = "0016_output02_03_predictions"
+HEAD = "0017_creator_output_aggregates"
 EXPECTED_TABLES = {
+    "creator_output_snapshots",
+    "content_processing_jobs",
     "content_item_commercial_intent_predictions",
     "content_item_language_predictions",
     "ml_model_versions",

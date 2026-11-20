@@ -1,6 +1,6 @@
 # BrandBridge Content Model Review — Outputs 01, 02 and 03
 
-Private, read-only development tool. Phase 4 remains on hold. No production routes,
+Private, read-only development tool. Stored Phase4 summaries are separate from its loaded-post charts. No production routes,
 schema changes, model activation, training, DB writes, Test access or deployment.
 
 Open **http://127.0.0.1:8765** while the server is running.
@@ -216,5 +216,4 @@ its own completed-result denominator; missing, gated, failed and unavailable
 components are counted separately. Rule-Unclear language results returned as
 completed by the existing viewer adapter remain visible as Unclear. These are
 sample summaries, not saved creator aggregates or claims about unobserved posts.
-HTML exports include the same distributions and denominator notes. Phase4 database
-language_mix/commercial_mix remain deferred; no storage or model changes are made.
+HTML exports include the same distributions and denominator notes. The viewer does not write the separate Phase4 database summaries; see docs/ml/content_understanding/phase4.md.

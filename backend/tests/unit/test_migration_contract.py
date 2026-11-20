@@ -17,8 +17,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     cfg = Config(output_buffer=output)
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["0016_output02_03_predictions"]
-    assert len(list(script.walk_revisions())) == 16
+    assert script.get_heads() == ["0017_creator_output_aggregates"]
+    assert len(list(script.walk_revisions())) == 17
     command.upgrade(cfg, "head", sql=True)
     sql = output.getvalue()
     assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
@@ -46,6 +46,6 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TRIGGER trg_content_item_human_labels_immutable" in sql
     output.truncate(0)
     output.seek(0)
-    command.downgrade(cfg, "0016_output02_03_predictions:base", sql=True)
+    command.downgrade(cfg, "0017_creator_output_aggregates:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()

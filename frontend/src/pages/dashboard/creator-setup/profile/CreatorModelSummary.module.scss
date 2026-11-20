@@ -1,0 +1,37 @@
+// Private connected-post summary, separate from creator-editable fields.
+.root {
+  @apply mb-6 text-foreground;
+}
+// Summary copy and distributions.
+.body {
+  @apply grid gap-4;
+}
+// Explanations and denominator notes.
+.note {
+  @apply text-sm text-muted-foreground;
+}
+// Independent output distributions, stacking on small screens.
+.mixes {
+  @apply grid gap-6;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+// Name of each distribution.
+.heading {
+  @apply font-heading font-semibold;
+}
+// One predicted label and its count/share.
+.labelRow {
+  @apply grid gap-1 py-2 text-sm;
+}
+// Percentage bar background.
+.track {
+  @apply h-2 overflow-hidden rounded bg-muted;
+}
+// Percentage of completed posts for this output.
+.fill {
+  @apply h-full rounded bg-primary;
+}
+// Placeholder while the API request is pending.
+.loading {
+  @apply h-20 w-full;
+}

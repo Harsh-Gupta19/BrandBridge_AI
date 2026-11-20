@@ -18,12 +18,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
 from app.models.user import User
+from app.schemas.content_analysis import CreatorContentAnalysisOut
 from app.schemas.creator import (
     ApiPlatform,
     ContentItemPage,
     CreatorProfileOut,
     CreatorProfileWrite,
 )
+from app.services.content_aggregate import ContentAggregateService
 from app.services.creator import (
     AccountRequiredError,
     CreatorForbiddenError,
@@ -123,5 +125,19 @@ def list_content(
 ) -> ContentItemPage:
     try:
         return service.content_page(user, creator_id, platform=platform, limit=limit, offset=offset)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.get(
+    "/{creator_id}/content-analysis",
+    response_model=CreatorContentAnalysisOut,
+    summary="Private creator content summaries",
+)
+def read_content_analysis(
+    creator_id: UUID, user: Creator, db: DbSession
+) -> CreatorContentAnalysisOut:
+    try:
+        return ContentAggregateService(db, None).read(user, creator_id)
     except Exception as error:
         raise _translate(error) from error

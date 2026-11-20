@@ -1,6 +1,7 @@
 import { isAxiosError, type AxiosResponse } from "axios";
 
 import { api } from "@/services/apiClient";
+import type { CreatorAnalysisSnapshot } from "@/types/creatorAnalysis";
 
 import type {
   ContentItemPage,
@@ -11,6 +12,8 @@ import type {
 
 // Creator profile calls. Paths are relative to /api/v1.
 export const creatorService = {
+  getAnalysis: (signal: AbortSignal, creatorId: string) =>
+    api.get<CreatorAnalysisSnapshot>(`/creators/${creatorId}/content-analysis`, { signal }),
   /** The signed-in creator's profile, or `null` while they haven't started (the API answers 404). */
   getMine: async (signal: AbortSignal): Promise<AxiosResponse<CreatorProfile | null>> => {
     try {

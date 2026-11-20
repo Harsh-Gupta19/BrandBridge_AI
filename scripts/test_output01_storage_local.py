@@ -31,6 +31,8 @@ def main():
     import pytest
 
     args = [
+        "backend/tests/integration/test_content_analysis.py",
+        "backend/tests/unit/test_content_aggregate.py",
         "backend/tests/integration/test_output01_storage.py",
         "backend/tests/integration/test_output01_shadow.py",
         "backend/tests/integration/test_output02_03_storage.py",

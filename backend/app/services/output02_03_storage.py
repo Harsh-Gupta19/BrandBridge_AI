@@ -155,6 +155,9 @@ class AuxiliaryStorageService:
             )
             label = self.repo.append_human(value)
             self.db.commit()
+            from app.services.content_pipeline import after_human_review
+
+            after_human_review(self.db, request.content_item_id)
             return label
         except Exception:
             self.db.rollback()

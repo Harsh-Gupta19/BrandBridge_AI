@@ -1,5 +1,20 @@
 BRANDBRIDGE AI — UPDATED COMPLETE HANDOVER FOR CLAUDE CODE
 CURRENT UPDATE — 20 NOVEMBER 2026
+PHASE4 FOLLOW-UP — LATEST, OVERRIDES DEFERRED-AGGREGATE STATEMENTS BELOW
+Local head is now0017_creator_output_aggregates. creator_output_snapshots stores
+1,226 all-output current-revision creator summaries for120,940 posts. Legacy
+creator_content_analysis/profile fields are preserved. content_processing_jobs
+provides durable post-sync processing,leases/recovery and refresh after reviews.
+New active OAuth-verified local creators can enter only after protected creator/
+user/account identity checks using a pinned caption-free exclusion snapshot.
+Owner-only GET /creators/{id}/content-analysis and optional creator Content insights
+panel are implemented. Private local config:.local/content_phase4/runtime.env.
+A local worker was started;restart it after a session/machine restart. Real OAuth
+was not performed;start the actual local API with the same local environment for
+its post-sync hooks to enqueue. Models remain candidates;hosted/matching activation
+not done. Read docs/ml/content_understanding/phase4.md for commands and evidence.
+This update supersedes all earlier statements that aggregates are not implemented.
+
 The filename is retained so existing links keep working. This section supersedes
 ALL older current/next-step statements in the historical sections below.
 

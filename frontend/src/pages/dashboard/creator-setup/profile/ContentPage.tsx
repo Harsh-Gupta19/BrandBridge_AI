@@ -55,6 +55,7 @@ import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
+import { CreatorModelSummary } from "./CreatorModelSummary";
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
 import { SetupFooter } from "../SetupFooter";
@@ -199,6 +200,9 @@ export function ContentPage() {
 
   return (
     <div className={styles.root}>
+      {import.meta.env.VITE_CONTENT_ANALYSIS_ENABLED === "true" && (
+        <CreatorModelSummary creatorId={profile.id} />
+      )}
       <SetupColumns
         aside={
           running ? (
