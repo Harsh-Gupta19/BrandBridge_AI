@@ -37,6 +37,7 @@ brandbridge_data/
 *.tar
 *.tar.gz
 *.pt
+*.safetensors
 experiments/**/artifacts/
 mlruns/
 

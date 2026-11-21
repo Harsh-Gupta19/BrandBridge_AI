@@ -259,9 +259,70 @@ const creatorHandlers = [
   }),
 ];
 
+// The real taxonomy lives in backend/app/core/taxonomy/brandbridge_taxonomy.json (GET /taxonomy).
+// The mock sends no terms, so screens show readable term ids instead of display names.
+const taxonomyHandlers = [
+  http.get(url("/taxonomy"), async () => {
+    await delay(100);
+    return HttpResponse.json({ taxonomy_version: "mock", terms: [] });
+  }),
+];
+
+// GET /creators/{id}/content-analysis (shape of backend/app/schemas/content_analysis.py).
+// Labels are taxonomy ids. Pick a scenario in the browser console for screenshots:
+//   localStorage.setItem("mock.contentAnalysis", "ready" | "preview" | "stale" | "few")
+const contentAnalysisScenario = () => {
+  try {
+    return window.localStorage.getItem("mock.contentAnalysis") ?? "preview";
+  } catch {
+    return "preview";
+  }
+};
+const contentAnalysisHandlers = [
+  http.get(url("/creators/:creatorId/content-analysis"), async ({ params }) => {
+    await delay(200);
+    const scenario = contentAnalysisScenario();
+    const status = scenario === "preview" ? "candidate" : "active";
+    const model = (output_type: string, n: number) => ({
+      output_type,
+      model_version_id: `00000000-0000-4000-8000-00000000000${n}`,
+      model_version: `mock/${output_type.toLowerCase()}`,
+      status,
+    });
+    const few = scenario === "few";
+    return HttpResponse.json({
+      creator_id: String(params.creatorId),
+      status: scenario === "stale" ? "stale" : "ready",
+      is_stale: scenario === "stale",
+      stale_reasons: scenario === "stale" ? ["waiting_for_reprocessing"] : [],
+      usable_for_matching: status === "active" && !few,
+      models: [model("OUTPUT01", 1), model("COMMERCIAL_INTENT", 2), model("LANGUAGE", 3)],
+      summary: {
+        posts: few
+          ? { total: 6, completed: 5, gated: 1, failed: 0, pending: 0 }
+          : { total: 24, completed: 22, gated: 1, failed: 1, pending: 0 },
+        category_shares: few
+          ? { food_and_cooking: 0.6, travel: 0.4 }
+          : { food_and_cooking: 0.6364, health_and_wellness: 0.2727, travel: 0.0909 },
+        content_areas: few ? ["food_and_cooking"] : ["food_and_cooking", "health_and_wellness"],
+        subcategory_shares: { food_and_cooking__recipes: 0.5 },
+        top_subject_tags: [{ id: "paneer", share: 0.3182 }],
+        language_shares: { english: 0.5833, hinglish: 0.25, hindi: 0.1667 },
+        commercial_shares: { organic: 0.9167, brand_sponsored: 0.0833 },
+        sponsored_share: 0.0833,
+        human_corrected: 0,
+        sufficient_support: !few,
+        computed_at: "2026-11-21T10:00:00+00:00",
+      },
+    });
+  }),
+];
+
 export const handlers = [
   ...brandHandlers,
   ...brandConnectionHandlers,
   ...campaignHandlers,
   ...creatorHandlers,
+  ...taxonomyHandlers,
+  ...contentAnalysisHandlers,
 ];

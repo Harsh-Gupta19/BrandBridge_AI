@@ -1,0 +1,3735 @@
+{
+  "taxonomy_version": "1.1-draft",
+  "taxonomy_id": "brandbridge_taxonomy_v1_1_draft",
+  "display_version": "v1.1-draft (non-structural; derived from user_taxonomy_zip_v1_0_20261118)",
+  "source_sha256": "6e59b84bb8d19a1ad481fb492e53d2c3d24cbc152ad1e1b03ea5f91efd606851",
+  "source_taxonomy_json_sha256": "9155539088bb0988948d83fb7695dc81a75524f6ae26c25083b1482b51e5c5c2",
+  "label_indexes": {
+    "category": [
+      {
+        "index": 0,
+        "requested": "Food & cooking",
+        "id": "food_and_cooking"
+      },
+      {
+        "index": 1,
+        "requested": "Health & wellness",
+        "id": "health_and_wellness"
+      },
+      {
+        "index": 2,
+        "requested": "Tech & gadgets",
+        "id": "tech_and_gadgets"
+      },
+      {
+        "index": 3,
+        "requested": "Music & dance",
+        "id": "music_and_dance"
+      },
+      {
+        "index": 4,
+        "requested": "Travel",
+        "id": "travel"
+      },
+      {
+        "index": 5,
+        "requested": "Lifestyle & daily life",
+        "id": "lifestyle_and_daily_life"
+      },
+      {
+        "index": 6,
+        "requested": "Fashion",
+        "id": "fashion"
+      },
+      {
+        "index": 7,
+        "requested": "Beauty & personal care",
+        "id": "beauty_and_personal_care"
+      },
+      {
+        "index": 8,
+        "requested": "Kids & parenting",
+        "id": "kids_and_parenting"
+      },
+      {
+        "index": 9,
+        "requested": "Comedy",
+        "id": "comedy"
+      },
+      {
+        "index": 10,
+        "requested": "Education & finance",
+        "id": "education_and_finance"
+      },
+      {
+        "index": 11,
+        "requested": "Film & TV",
+        "id": "film_and_tv"
+      },
+      {
+        "index": 12,
+        "requested": "Spirituality & motivation",
+        "id": "spirituality_and_motivation"
+      },
+      {
+        "index": 13,
+        "requested": "Other",
+        "id": "other"
+      }
+    ],
+    "subcategory": [
+      {
+        "index": 0,
+        "requested": "Cooking techniques & kitchen",
+        "id": "food_and_cooking__cooking_techniques_and_kitchen"
+      },
+      {
+        "index": 1,
+        "requested": "Food experiences & challenges",
+        "id": "food_and_cooking__food_experiences_and_challenges"
+      },
+      {
+        "index": 2,
+        "requested": "Recipes",
+        "id": "food_and_cooking__recipes"
+      },
+      {
+        "index": 3,
+        "requested": "Restaurants & eating out",
+        "id": "food_and_cooking__restaurants_and_eating_out"
+      },
+      {
+        "index": 4,
+        "requested": "Food & cooking: other",
+        "id": "food_and_cooking__food_and_cooking_other"
+      },
+      {
+        "index": 5,
+        "requested": "Fitness & workouts",
+        "id": "health_and_wellness__fitness_and_workouts"
+      },
+      {
+        "index": 6,
+        "requested": "Health & fitness products",
+        "id": "health_and_wellness__health_and_fitness_products"
+      },
+      {
+        "index": 7,
+        "requested": "Mental wellbeing",
+        "id": "health_and_wellness__mental_wellbeing"
+      },
+      {
+        "index": 8,
+        "requested": "Nutrition & healthy eating",
+        "id": "health_and_wellness__nutrition_and_healthy_eating"
+      },
+      {
+        "index": 9,
+        "requested": "Remedies & medical information",
+        "id": "health_and_wellness__remedies_and_medical_information"
+      },
+      {
+        "index": 10,
+        "requested": "Weight management",
+        "id": "health_and_wellness__weight_management"
+      },
+      {
+        "index": 11,
+        "requested": "Yoga & meditation",
+        "id": "health_and_wellness__yoga_and_meditation"
+      },
+      {
+        "index": 12,
+        "requested": "Health & wellness: other",
+        "id": "health_and_wellness__health_and_wellness_other"
+      },
+      {
+        "index": 13,
+        "requested": "Home appliances & products",
+        "id": "tech_and_gadgets__home_appliances_and_products"
+      },
+      {
+        "index": 14,
+        "requested": "Smartphones & gadgets",
+        "id": "tech_and_gadgets__smartphones_and_gadgets"
+      },
+      {
+        "index": 15,
+        "requested": "Software & AI",
+        "id": "tech_and_gadgets__software_and_ai"
+      },
+      {
+        "index": 16,
+        "requested": "Tech help & troubleshooting",
+        "id": "tech_and_gadgets__tech_help_and_troubleshooting"
+      },
+      {
+        "index": 17,
+        "requested": "Tech news",
+        "id": "tech_and_gadgets__tech_news"
+      },
+      {
+        "index": 18,
+        "requested": "Tech & gadgets: other",
+        "id": "tech_and_gadgets__tech_and_gadgets_other"
+      },
+      {
+        "index": 19,
+        "requested": "Dance",
+        "id": "music_and_dance__dance"
+      },
+      {
+        "index": 20,
+        "requested": "Devotional music",
+        "id": "music_and_dance__devotional_music"
+      },
+      {
+        "index": 21,
+        "requested": "Regional & folk music",
+        "id": "music_and_dance__regional_and_folk_music"
+      },
+      {
+        "index": 22,
+        "requested": "Songs & music (general)",
+        "id": "music_and_dance__songs_and_music_general"
+      },
+      {
+        "index": 23,
+        "requested": "Theatre & stage",
+        "id": "music_and_dance__theatre_and_stage"
+      },
+      {
+        "index": 24,
+        "requested": "Music & dance: other",
+        "id": "music_and_dance__music_and_dance_other"
+      },
+      {
+        "index": 25,
+        "requested": "Accommodation",
+        "id": "travel__accommodation"
+      },
+      {
+        "index": 26,
+        "requested": "Destinations & travel vlogs",
+        "id": "travel__destinations_and_travel_vlogs"
+      },
+      {
+        "index": 27,
+        "requested": "Heritage & culture",
+        "id": "travel__heritage_and_culture"
+      },
+      {
+        "index": 28,
+        "requested": "Itineraries & travel advice",
+        "id": "travel__itineraries_and_travel_advice"
+      },
+      {
+        "index": 29,
+        "requested": "Nature & adventure",
+        "id": "travel__nature_and_adventure"
+      },
+      {
+        "index": 30,
+        "requested": "Travel: other",
+        "id": "travel__travel_other"
+      },
+      {
+        "index": 31,
+        "requested": "Daily life & vlogs",
+        "id": "lifestyle_and_daily_life__daily_life_and_vlogs"
+      },
+      {
+        "index": 32,
+        "requested": "Family & relationships",
+        "id": "lifestyle_and_daily_life__family_and_relationships"
+      },
+      {
+        "index": 33,
+        "requested": "Festivals, culture & religion",
+        "id": "lifestyle_and_daily_life__festivals_culture_and_religion"
+      },
+      {
+        "index": 34,
+        "requested": "Home & interiors",
+        "id": "lifestyle_and_daily_life__home_and_interiors"
+      },
+      {
+        "index": 35,
+        "requested": "Shopping & products",
+        "id": "lifestyle_and_daily_life__shopping_and_products"
+      },
+      {
+        "index": 36,
+        "requested": "Lifestyle & daily life: other",
+        "id": "lifestyle_and_daily_life__lifestyle_and_daily_life_other"
+      },
+      {
+        "index": 37,
+        "requested": "Accessories & jewellery",
+        "id": "fashion__accessories_and_jewellery"
+      },
+      {
+        "index": 38,
+        "requested": "Clothing & styling",
+        "id": "fashion__clothing_and_styling"
+      },
+      {
+        "index": 39,
+        "requested": "Fashion shopping",
+        "id": "fashion__fashion_shopping"
+      },
+      {
+        "index": 40,
+        "requested": "Tailoring & sewing",
+        "id": "fashion__tailoring_and_sewing"
+      },
+      {
+        "index": 41,
+        "requested": "Fashion: other",
+        "id": "fashion__fashion_other"
+      },
+      {
+        "index": 42,
+        "requested": "Beauty products & fragrances",
+        "id": "beauty_and_personal_care__beauty_products_and_fragrances"
+      },
+      {
+        "index": 43,
+        "requested": "Grooming",
+        "id": "beauty_and_personal_care__grooming"
+      },
+      {
+        "index": 44,
+        "requested": "Haircare",
+        "id": "beauty_and_personal_care__haircare"
+      },
+      {
+        "index": 45,
+        "requested": "Makeup",
+        "id": "beauty_and_personal_care__makeup"
+      },
+      {
+        "index": 46,
+        "requested": "Skincare",
+        "id": "beauty_and_personal_care__skincare"
+      },
+      {
+        "index": 47,
+        "requested": "Beauty & personal care: other",
+        "id": "beauty_and_personal_care__beauty_and_personal_care_other"
+      },
+      {
+        "index": 48,
+        "requested": "Kids learning",
+        "id": "kids_and_parenting__kids_learning"
+      },
+      {
+        "index": 49,
+        "requested": "Kids stories & animation",
+        "id": "kids_and_parenting__kids_stories_and_animation"
+      },
+      {
+        "index": 50,
+        "requested": "Parenting & baby care",
+        "id": "kids_and_parenting__parenting_and_baby_care"
+      },
+      {
+        "index": 51,
+        "requested": "Rhymes & kids music",
+        "id": "kids_and_parenting__rhymes_and_kids_music"
+      },
+      {
+        "index": 52,
+        "requested": "Toys & play",
+        "id": "kids_and_parenting__toys_and_play"
+      },
+      {
+        "index": 53,
+        "requested": "Kids & parenting: other",
+        "id": "kids_and_parenting__kids_and_parenting_other"
+      },
+      {
+        "index": 54,
+        "requested": "Family & relationship comedy",
+        "id": "comedy__family_and_relationship_comedy"
+      },
+      {
+        "index": 55,
+        "requested": "Sketches & skits",
+        "id": "comedy__sketches_and_skits"
+      },
+      {
+        "index": 56,
+        "requested": "Comedy: other",
+        "id": "comedy__comedy_other"
+      },
+      {
+        "index": 57,
+        "requested": "Academic subjects & GK",
+        "id": "education_and_finance__academic_subjects_and_gk"
+      },
+      {
+        "index": 58,
+        "requested": "Business & entrepreneurship",
+        "id": "education_and_finance__business_and_entrepreneurship"
+      },
+      {
+        "index": 59,
+        "requested": "Exam preparation",
+        "id": "education_and_finance__exam_preparation"
+      },
+      {
+        "index": 60,
+        "requested": "Language learning",
+        "id": "education_and_finance__language_learning"
+      },
+      {
+        "index": 61,
+        "requested": "Personal finance & investing",
+        "id": "education_and_finance__personal_finance_and_investing"
+      },
+      {
+        "index": 62,
+        "requested": "Education & finance: other",
+        "id": "education_and_finance__education_and_finance_other"
+      },
+      {
+        "index": 63,
+        "requested": "Film & TV content",
+        "id": "film_and_tv__film_and_tv_content"
+      },
+      {
+        "index": 64,
+        "requested": "Horror & story narration",
+        "id": "film_and_tv__horror_and_story_narration"
+      },
+      {
+        "index": 65,
+        "requested": "Film & TV: other",
+        "id": "film_and_tv__film_and_tv_other"
+      },
+      {
+        "index": 66,
+        "requested": "Religion & devotion",
+        "id": "spirituality_and_motivation__religion_and_devotion"
+      },
+      {
+        "index": 67,
+        "requested": "Self-development & motivation",
+        "id": "spirituality_and_motivation__self_development_and_motivation"
+      },
+      {
+        "index": 68,
+        "requested": "Spiritual practice & philosophy",
+        "id": "spirituality_and_motivation__spiritual_practice_and_philosophy"
+      },
+      {
+        "index": 69,
+        "requested": "Spirituality & motivation: other",
+        "id": "spirituality_and_motivation__spirituality_and_motivation_other"
+      },
+      {
+        "index": 70,
+        "requested": "Art & crafts",
+        "id": "other__art_and_crafts"
+      },
+      {
+        "index": 71,
+        "requested": "Auto & vehicles",
+        "id": "other__auto_and_vehicles"
+      },
+      {
+        "index": 72,
+        "requested": "Gaming",
+        "id": "other__gaming"
+      },
+      {
+        "index": 73,
+        "requested": "Other: other",
+        "id": "other__other_other"
+      }
+    ],
+    "subject_tag": [
+      {
+        "index": 0,
+        "requested": "street food",
+        "id": "street_food"
+      },
+      {
+        "index": 1,
+        "requested": "baking & desserts",
+        "id": "baking_and_desserts"
+      },
+      {
+        "index": 2,
+        "requested": "snacks",
+        "id": "snacks"
+      },
+      {
+        "index": 3,
+        "requested": "breakfast",
+        "id": "breakfast"
+      },
+      {
+        "index": 4,
+        "requested": "curries & dal",
+        "id": "curries_and_dal"
+      },
+      {
+        "index": 5,
+        "requested": "chicken & non-veg",
+        "id": "chicken_and_non_veg"
+      },
+      {
+        "index": 6,
+        "requested": "paneer",
+        "id": "paneer"
+      },
+      {
+        "index": 7,
+        "requested": "rice & biryani",
+        "id": "rice_and_biryani"
+      },
+      {
+        "index": 8,
+        "requested": "chutney & pickles",
+        "id": "chutney_and_pickles"
+      },
+      {
+        "index": 9,
+        "requested": "healthy food",
+        "id": "healthy_food"
+      },
+      {
+        "index": 10,
+        "requested": "festive food",
+        "id": "festive_food"
+      },
+      {
+        "index": 11,
+        "requested": "asana",
+        "id": "asana"
+      },
+      {
+        "index": 12,
+        "requested": "breathwork",
+        "id": "breathwork"
+      },
+      {
+        "index": 13,
+        "requested": "weight loss",
+        "id": "weight_loss"
+      },
+      {
+        "index": 14,
+        "requested": "pain relief",
+        "id": "pain_relief"
+      },
+      {
+        "index": 15,
+        "requested": "mobility & flexibility",
+        "id": "mobility_and_flexibility"
+      },
+      {
+        "index": 16,
+        "requested": "strength training",
+        "id": "strength_training"
+      },
+      {
+        "index": 17,
+        "requested": "diet",
+        "id": "diet"
+      },
+      {
+        "index": 18,
+        "requested": "mindset",
+        "id": "mindset"
+      },
+      {
+        "index": 19,
+        "requested": "health claims",
+        "id": "health_claims"
+      },
+      {
+        "index": 20,
+        "requested": "camera",
+        "id": "camera"
+      },
+      {
+        "index": 21,
+        "requested": "battery & charging",
+        "id": "battery_and_charging"
+      },
+      {
+        "index": 22,
+        "requested": "budget phones",
+        "id": "budget_phones"
+      },
+      {
+        "index": 23,
+        "requested": "apps",
+        "id": "apps"
+      },
+      {
+        "index": 24,
+        "requested": "phone settings & tricks",
+        "id": "phone_settings_and_tricks"
+      },
+      {
+        "index": 25,
+        "requested": "repair",
+        "id": "repair"
+      },
+      {
+        "index": 26,
+        "requested": "specifications",
+        "id": "specifications"
+      },
+      {
+        "index": 27,
+        "requested": "desk & gadget setup",
+        "id": "desk_and_gadget_setup"
+      },
+      {
+        "index": 28,
+        "requested": "remix",
+        "id": "remix"
+      },
+      {
+        "index": 29,
+        "requested": "romantic songs",
+        "id": "romantic_songs"
+      },
+      {
+        "index": 30,
+        "requested": "bollywood",
+        "id": "bollywood"
+      },
+      {
+        "index": 31,
+        "requested": "choreography",
+        "id": "choreography"
+      },
+      {
+        "index": 32,
+        "requested": "retro & classic songs",
+        "id": "retro_and_classic_songs"
+      },
+      {
+        "index": 33,
+        "requested": "budget travel",
+        "id": "budget_travel"
+      },
+      {
+        "index": 34,
+        "requested": "pilgrimage & temples",
+        "id": "pilgrimage_and_temples"
+      },
+      {
+        "index": 35,
+        "requested": "train & bus journeys",
+        "id": "train_and_bus_journeys"
+      },
+      {
+        "index": 36,
+        "requested": "road trips",
+        "id": "road_trips"
+      },
+      {
+        "index": 37,
+        "requested": "camping",
+        "id": "camping"
+      },
+      {
+        "index": 38,
+        "requested": "beaches",
+        "id": "beaches"
+      },
+      {
+        "index": 39,
+        "requested": "mountains & valleys",
+        "id": "mountains_and_valleys"
+      },
+      {
+        "index": 40,
+        "requested": "sightseeing",
+        "id": "sightseeing"
+      },
+      {
+        "index": 41,
+        "requested": "birthdays & celebrations",
+        "id": "birthdays_and_celebrations"
+      },
+      {
+        "index": 42,
+        "requested": "weddings",
+        "id": "weddings"
+      },
+      {
+        "index": 43,
+        "requested": "puja & rituals",
+        "id": "puja_and_rituals"
+      },
+      {
+        "index": 44,
+        "requested": "home cleaning & organising",
+        "id": "home_cleaning_and_organising"
+      },
+      {
+        "index": 45,
+        "requested": "morning & daily routine",
+        "id": "morning_and_daily_routine"
+      },
+      {
+        "index": 46,
+        "requested": "gifts",
+        "id": "gifts"
+      },
+      {
+        "index": 47,
+        "requested": "village life",
+        "id": "village_life"
+      },
+      {
+        "index": 48,
+        "requested": "ethnic wear",
+        "id": "ethnic_wear"
+      },
+      {
+        "index": 49,
+        "requested": "blouse & neck designs",
+        "id": "blouse_and_neck_designs"
+      },
+      {
+        "index": 50,
+        "requested": "western wear",
+        "id": "western_wear"
+      },
+      {
+        "index": 51,
+        "requested": "seasonal wear",
+        "id": "seasonal_wear"
+      },
+      {
+        "index": 52,
+        "requested": "budget fashion hauls",
+        "id": "budget_fashion_hauls"
+      },
+      {
+        "index": 53,
+        "requested": "pigmentation & dark spots",
+        "id": "pigmentation_and_dark_spots"
+      },
+      {
+        "index": 54,
+        "requested": "hair growth & hair fall",
+        "id": "hair_growth_and_hair_fall"
+      },
+      {
+        "index": 55,
+        "requested": "face packs & masks",
+        "id": "face_packs_and_masks"
+      },
+      {
+        "index": 56,
+        "requested": "serums & creams",
+        "id": "serums_and_creams"
+      },
+      {
+        "index": 57,
+        "requested": "lip care",
+        "id": "lip_care"
+      },
+      {
+        "index": 58,
+        "requested": "glow & brightening",
+        "id": "glow_and_brightening"
+      },
+      {
+        "index": 59,
+        "requested": "acne",
+        "id": "acne"
+      },
+      {
+        "index": 60,
+        "requested": "alphabet & phonics",
+        "id": "alphabet_and_phonics"
+      },
+      {
+        "index": 61,
+        "requested": "vocabulary",
+        "id": "vocabulary"
+      },
+      {
+        "index": 62,
+        "requested": "counting & numbers",
+        "id": "counting_and_numbers"
+      },
+      {
+        "index": 63,
+        "requested": "cartoons",
+        "id": "cartoons"
+      },
+      {
+        "index": 64,
+        "requested": "vehicle play",
+        "id": "vehicle_play"
+      },
+      {
+        "index": 65,
+        "requested": "animals",
+        "id": "animals"
+      },
+      {
+        "index": 66,
+        "requested": "baby names",
+        "id": "baby_names"
+      },
+      {
+        "index": 67,
+        "requested": "husband–wife comedy",
+        "id": "husband_wife_comedy"
+      },
+      {
+        "index": 68,
+        "requested": "pranks",
+        "id": "pranks"
+      },
+      {
+        "index": 69,
+        "requested": "jokes",
+        "id": "jokes"
+      },
+      {
+        "index": 70,
+        "requested": "relatable comedy",
+        "id": "relatable_comedy"
+      },
+      {
+        "index": 71,
+        "requested": "english learning",
+        "id": "english_learning"
+      },
+      {
+        "index": 72,
+        "requested": "science",
+        "id": "science"
+      },
+      {
+        "index": 73,
+        "requested": "maths",
+        "id": "maths"
+      },
+      {
+        "index": 74,
+        "requested": "investing & markets",
+        "id": "investing_and_markets"
+      },
+      {
+        "index": 75,
+        "requested": "ghost & haunted",
+        "id": "ghost_and_haunted"
+      },
+      {
+        "index": 76,
+        "requested": "film cast & releases",
+        "id": "film_cast_and_releases"
+      },
+      {
+        "index": 77,
+        "requested": "success & confidence",
+        "id": "success_and_confidence"
+      },
+      {
+        "index": 78,
+        "requested": "drawing & painting",
+        "id": "drawing_and_painting"
+      },
+      {
+        "index": 79,
+        "requested": "mobile games",
+        "id": "mobile_games"
+      },
+      {
+        "index": 80,
+        "requested": "cars & bikes",
+        "id": "cars_and_bikes"
+      },
+      {
+        "index": 81,
+        "requested": "daily life",
+        "id": "daily_life"
+      },
+      {
+        "index": 82,
+        "requested": "storytelling",
+        "id": "storytelling"
+      },
+      {
+        "index": 83,
+        "requested": "festivals",
+        "id": "festivals"
+      },
+      {
+        "index": 84,
+        "requested": "family & relationships",
+        "id": "family_and_relationships"
+      },
+      {
+        "index": 85,
+        "requested": "nutrition",
+        "id": "nutrition"
+      },
+      {
+        "index": 86,
+        "requested": "religion & devotion",
+        "id": "religion_and_devotion"
+      },
+      {
+        "index": 87,
+        "requested": "shopping",
+        "id": "shopping"
+      },
+      {
+        "index": 88,
+        "requested": "arts & crafts",
+        "id": "arts_and_crafts"
+      },
+      {
+        "index": 89,
+        "requested": "community & social causes",
+        "id": "community_and_social_causes"
+      }
+    ],
+    "editorial_format": [
+      {
+        "index": 0,
+        "requested": "Tutorial & how-to",
+        "id": "tutorial_and_how_to"
+      },
+      {
+        "index": 1,
+        "requested": "Tips & hacks",
+        "id": "tips_and_hacks"
+      },
+      {
+        "index": 2,
+        "requested": "Review",
+        "id": "review"
+      },
+      {
+        "index": 3,
+        "requested": "Unboxing & setup",
+        "id": "unboxing_and_setup"
+      },
+      {
+        "index": 4,
+        "requested": "Comparison",
+        "id": "comparison"
+      },
+      {
+        "index": 5,
+        "requested": "Haul & try-on",
+        "id": "haul_and_try_on"
+      },
+      {
+        "index": 6,
+        "requested": "Explainer & Q&A",
+        "id": "explainer_and_q_and_a"
+      },
+      {
+        "index": 7,
+        "requested": "Vlog & personal experience",
+        "id": "vlog_and_personal_experience"
+      },
+      {
+        "index": 8,
+        "requested": "Skit",
+        "id": "skit"
+      },
+      {
+        "index": 9,
+        "requested": "Performance",
+        "id": "performance"
+      },
+      {
+        "index": 10,
+        "requested": "Story narration",
+        "id": "story_narration"
+      },
+      {
+        "index": 11,
+        "requested": "Transformation (before/after)",
+        "id": "transformation_before_after"
+      },
+      {
+        "index": 12,
+        "requested": "News & announcements",
+        "id": "news_and_announcements"
+      },
+      {
+        "index": 13,
+        "requested": "Behind the scenes",
+        "id": "behind_the_scenes"
+      },
+      {
+        "index": 14,
+        "requested": "Challenge",
+        "id": "challenge"
+      },
+      {
+        "index": 15,
+        "requested": "Poetry & shayari",
+        "id": "poetry_and_shayari"
+      }
+    ],
+    "intent": [
+      {
+        "index": 0,
+        "requested": "Teach",
+        "id": "teach"
+      },
+      {
+        "index": 1,
+        "requested": "Inform",
+        "id": "inform"
+      },
+      {
+        "index": 2,
+        "requested": "Entertain",
+        "id": "entertain"
+      },
+      {
+        "index": 3,
+        "requested": "Share experience",
+        "id": "share_experience"
+      },
+      {
+        "index": 4,
+        "requested": "Inspire",
+        "id": "inspire"
+      },
+      {
+        "index": 5,
+        "requested": "Engage",
+        "id": "engage"
+      },
+      {
+        "index": 6,
+        "requested": "Unclear",
+        "id": "unclear"
+      }
+    ]
+  },
+  "terms": [
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "food_and_cooking",
+      "name": "Food & cooking",
+      "parent_id": null,
+      "definition": "Recipes, cooking, food tasting, restaurants and food vlogs.",
+      "rules": {
+        "source_categories": "food",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "health_and_wellness",
+      "name": "Health & wellness",
+      "parent_id": null,
+      "definition": "Fitness and workouts, yoga and meditation, nutrition and healthy eating, remedies, medical and mental-health information. Healthy recipes belong here when the health benefit is the point; otherwise Food & cooking.",
+      "rules": {
+        "source_categories": "nutrition, fitness, yoga, health",
+        "decision": "Merged: fitness + yoga + nutrition (overlapping profiles, same wellness brand pool)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "beauty_and_personal_care",
+      "name": "Beauty & personal care",
+      "parent_id": null,
+      "definition": "Skincare, makeup, haircare, grooming and beauty products.",
+      "rules": {
+        "source_categories": "beauty",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "fashion",
+      "name": "Fashion",
+      "parent_id": null,
+      "definition": "Clothing, styling, ethnic wear, tailoring, accessories, jewellery and hauls.",
+      "rules": {
+        "source_categories": "fashion",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "travel",
+      "name": "Travel",
+      "parent_id": null,
+      "definition": "Destinations, travel vlogs, itineraries, stays, heritage and nature trips.",
+      "rules": {
+        "source_categories": "travel",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "tech_and_gadgets",
+      "name": "Tech & gadgets",
+      "parent_id": null,
+      "definition": "Smartphones, gadgets, appliances, software, AI and tech how-tos.",
+      "rules": {
+        "source_categories": "tech",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "music_and_dance",
+      "name": "Music & dance",
+      "parent_id": null,
+      "definition": "Songs, music releases, covers, devotional and regional music, instrument practice and lessons, dance performances and tutorials, theatre and stage acts.",
+      "rules": {
+        "source_categories": "music, dance",
+        "decision": "Merged: music + dance (song-promotion campaigns hire both)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "comedy",
+      "name": "Comedy",
+      "parent_id": null,
+      "definition": "Sketches, skits, stand-up, pranks, relatable memes and humour-first content.",
+      "rules": {
+        "source_categories": "comedy",
+        "decision": "Kept",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "film_and_tv",
+      "name": "Film & TV",
+      "parent_id": null,
+      "definition": "Films, TV, web series, reviews, horror/story narration and fan edits.",
+      "rules": {
+        "source_categories": "film",
+        "decision": "Kept; receives 160 film-like posts from abstract",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "kids_and_parenting",
+      "name": "Kids & parenting",
+      "parent_id": null,
+      "definition": "Content for children (stories, rhymes, learning, toys) and for parents (parenting, baby care).",
+      "rules": {
+        "source_categories": "kids, parenting",
+        "decision": "Merged: kids + parenting (parenting <1% of posts; same brand pool)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "education_and_finance",
+      "name": "Education & finance",
+      "parent_id": null,
+      "definition": "Academic subjects, exam prep, general knowledge, personal finance, investing and business.",
+      "rules": {
+        "source_categories": "education, finance",
+        "decision": "Merged: education + finance (finance: 382 posts, top 3 creators = 55%)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "lifestyle_and_daily_life",
+      "name": "Lifestyle & daily life",
+      "parent_id": null,
+      "definition": "Daily vlogs, family, relationships, festivals, home, shopping and personal experiences.",
+      "rules": {
+        "source_categories": "lifestyle, personal",
+        "decision": "Merged: lifestyle + personal (most similar pair, 0.47)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "spirituality_and_motivation",
+      "name": "Spirituality & motivation",
+      "parent_id": null,
+      "definition": "Religion, devotion, spiritual practice and philosophy, self-development and motivation.",
+      "rules": {
+        "source_categories": "abstract",
+        "decision": "Renamed from abstract; film/TV-like posts moved to Film & TV",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "other",
+      "name": "Other",
+      "parent_id": null,
+      "definition": "Clear content that fits no category above: auto, gaming, art, sports, pets, sustainability, news and civic affairs. Use Other only when the topic is clear; use Unclear when the text is too thin.",
+      "rules": {
+        "source_categories": "gaming, auto, art, sports, pets, sustainability",
+        "decision": "Catch-all: auto, gaming, art, sports, pets, sustainability (each too small to train as a category)",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "category",
+      "id": "unclear",
+      "name": "Unclear",
+      "parent_id": null,
+      "definition": "Too little signal to decide: emoji-only, hashtag-only, very short or generic captions. Rule-only gate; not a learned or selectable category. Missing work is never Unclear.",
+      "rules": {
+        "source_categories": "(new)",
+        "decision": "New: needs labelled examples (no posts carry it yet)",
+        "selectable": false
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "food_and_cooking__cooking_techniques_and_kitchen",
+      "name": "Cooking techniques & kitchen",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "food_and_cooking__food_experiences_and_challenges",
+      "name": "Food experiences & challenges",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "food_and_cooking__recipes",
+      "name": "Recipes",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "food_and_cooking__restaurants_and_eating_out",
+      "name": "Restaurants & eating out",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "food_and_cooking__food_and_cooking_other",
+      "name": "Food & cooking: other",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__fitness_and_workouts",
+      "name": "Fitness & workouts",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__health_and_fitness_products",
+      "name": "Health & fitness products",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__mental_wellbeing",
+      "name": "Mental wellbeing",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__nutrition_and_healthy_eating",
+      "name": "Nutrition & healthy eating",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__remedies_and_medical_information",
+      "name": "Remedies & medical information",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__weight_management",
+      "name": "Weight management",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__yoga_and_meditation",
+      "name": "Yoga & meditation",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "health_and_wellness__health_and_wellness_other",
+      "name": "Health & wellness: other",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__beauty_products_and_fragrances",
+      "name": "Beauty products & fragrances",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__grooming",
+      "name": "Grooming",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__haircare",
+      "name": "Haircare",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__makeup",
+      "name": "Makeup",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__skincare",
+      "name": "Skincare",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "beauty_and_personal_care__beauty_and_personal_care_other",
+      "name": "Beauty & personal care: other",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "fashion__accessories_and_jewellery",
+      "name": "Accessories & jewellery",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "fashion__clothing_and_styling",
+      "name": "Clothing & styling",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "fashion__fashion_shopping",
+      "name": "Fashion shopping",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "fashion__tailoring_and_sewing",
+      "name": "Tailoring & sewing",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "fashion__fashion_other",
+      "name": "Fashion: other",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__accommodation",
+      "name": "Accommodation",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__destinations_and_travel_vlogs",
+      "name": "Destinations & travel vlogs",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__heritage_and_culture",
+      "name": "Heritage & culture",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__itineraries_and_travel_advice",
+      "name": "Itineraries & travel advice",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__nature_and_adventure",
+      "name": "Nature & adventure",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "travel__travel_other",
+      "name": "Travel: other",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__home_appliances_and_products",
+      "name": "Home appliances & products",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__smartphones_and_gadgets",
+      "name": "Smartphones & gadgets",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__software_and_ai",
+      "name": "Software & AI",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__tech_help_and_troubleshooting",
+      "name": "Tech help & troubleshooting",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__tech_news",
+      "name": "Tech news",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "tech_and_gadgets__tech_and_gadgets_other",
+      "name": "Tech & gadgets: other",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__dance",
+      "name": "Dance",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__devotional_music",
+      "name": "Devotional music",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__regional_and_folk_music",
+      "name": "Regional & folk music",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__songs_and_music_general",
+      "name": "Songs & music (general)",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__theatre_and_stage",
+      "name": "Theatre & stage",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "music_and_dance__music_and_dance_other",
+      "name": "Music & dance: other",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "comedy__family_and_relationship_comedy",
+      "name": "Family & relationship comedy",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "comedy__sketches_and_skits",
+      "name": "Sketches & skits",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "comedy__comedy_other",
+      "name": "Comedy: other",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "film_and_tv__film_and_tv_content",
+      "name": "Film & TV content",
+      "parent_id": "film_and_tv",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "film_and_tv__horror_and_story_narration",
+      "name": "Horror & story narration",
+      "parent_id": "film_and_tv",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "film_and_tv__film_and_tv_other",
+      "name": "Film & TV: other",
+      "parent_id": "film_and_tv",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__kids_learning",
+      "name": "Kids learning",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__kids_stories_and_animation",
+      "name": "Kids stories & animation",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__parenting_and_baby_care",
+      "name": "Parenting & baby care",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__rhymes_and_kids_music",
+      "name": "Rhymes & kids music",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__toys_and_play",
+      "name": "Toys & play",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "kids_and_parenting__kids_and_parenting_other",
+      "name": "Kids & parenting: other",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__academic_subjects_and_gk",
+      "name": "Academic subjects & GK",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__business_and_entrepreneurship",
+      "name": "Business & entrepreneurship",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__exam_preparation",
+      "name": "Exam preparation",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__language_learning",
+      "name": "Language learning",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__personal_finance_and_investing",
+      "name": "Personal finance & investing",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "education_and_finance__education_and_finance_other",
+      "name": "Education & finance: other",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__daily_life_and_vlogs",
+      "name": "Daily life & vlogs",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__family_and_relationships",
+      "name": "Family & relationships",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__festivals_culture_and_religion",
+      "name": "Festivals, culture & religion",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__home_and_interiors",
+      "name": "Home & interiors",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__shopping_and_products",
+      "name": "Shopping & products",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "lifestyle_and_daily_life__lifestyle_and_daily_life_other",
+      "name": "Lifestyle & daily life: other",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "spirituality_and_motivation__religion_and_devotion",
+      "name": "Religion & devotion",
+      "parent_id": "spirituality_and_motivation",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "spirituality_and_motivation__self_development_and_motivation",
+      "name": "Self-development & motivation",
+      "parent_id": "spirituality_and_motivation",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "spirituality_and_motivation__spiritual_practice_and_philosophy",
+      "name": "Spiritual practice & philosophy",
+      "parent_id": "spirituality_and_motivation",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "spirituality_and_motivation__spirituality_and_motivation_other",
+      "name": "Spirituality & motivation: other",
+      "parent_id": "spirituality_and_motivation",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "other__art_and_crafts",
+      "name": "Art & crafts",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "other__auto_and_vehicles",
+      "name": "Auto & vehicles",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "other__gaming",
+      "name": "Gaming",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "training_status": "Trainable",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subcategory",
+      "id": "other__other_other",
+      "name": "Other: other",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "training_status": "Catch-all",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "baking_and_desserts",
+      "name": "baking & desserts",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "baking|cake|cookie|chocolate|dessert|sweet|halwa|ladoo|kheer",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "breakfast",
+      "name": "breakfast",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "breakfast|paratha|poha|upma|idli|dosa",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "chicken_and_non_veg",
+      "name": "chicken & non-veg",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "chicken|mutton|fish|egg\\b|eggs|non ?veg|prawn",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "chutney_and_pickles",
+      "name": "chutney & pickles",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "chutney|pickle|achar",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "curries_and_dal",
+      "name": "curries & dal",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "curry|dal\\b|sabzi|gravy|masala",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "festive_food",
+      "name": "festive food",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "^festive$|festival (food|recipe|sweet)",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "healthy_food",
+      "name": "healthy food",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "^healthy$|healthy (recipe|food|snack|breakfast)",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "paneer",
+      "name": "paneer",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "paneer",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "rice_and_biryani",
+      "name": "rice & biryani",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "rice|biryani|pulao|khichdi",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "snacks",
+      "name": "snacks",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "snack|crispy|pakora|samosa|namkeen",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "street_food",
+      "name": "street food",
+      "parent_id": "food_and_cooking",
+      "definition": "",
+      "rules": {
+        "regex": "street ?food|chaat|pani ?puri|golgappa",
+        "home_category": "Food & cooking",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "asana",
+      "name": "asana",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "asana|surya namaskar|sun salutation|yoga pose",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "breathwork",
+      "name": "breathwork",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "breathwork|breathing|pranayam",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "diet",
+      "name": "diet",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "^diet$|diet plan|meal plan|protein|calorie",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "health_claims",
+      "name": "health claims",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "claim",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "mindset",
+      "name": "mindset",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "^mindset$",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "mobility_and_flexibility",
+      "name": "mobility & flexibility",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "mobility|flexib|stretch",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "pain_relief",
+      "name": "pain relief",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "pain|back relief|joint|knee|neck relief|sciatica",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "strength_training",
+      "name": "strength training",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "strength|muscle|gym|dumbbell|bodybuild",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "weight_loss",
+      "name": "weight loss",
+      "parent_id": "health_and_wellness",
+      "definition": "",
+      "rules": {
+        "regex": "weight loss|fat loss|belly fat|lose weight|^transformation$",
+        "home_category": "Health & wellness",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "acne",
+      "name": "acne",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "acne|pimple|breakout",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "face_packs_and_masks",
+      "name": "face packs & masks",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "face pack|mask|ubtan",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "glow_and_brightening",
+      "name": "glow & brightening",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "glow|brighten|whiten|fair",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "hair_growth_and_hair_fall",
+      "name": "hair growth & hair fall",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "hair (growth|fall|loss|oil)|hairfall",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "lip_care",
+      "name": "lip care",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "\\blip",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "pigmentation_and_dark_spots",
+      "name": "pigmentation & dark spots",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "pigment|dark spot|dark circle|tan\\b|tanning",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "serums_and_creams",
+      "name": "serums & creams",
+      "parent_id": "beauty_and_personal_care",
+      "definition": "",
+      "rules": {
+        "regex": "serum|cream|moisturi|sunscreen",
+        "home_category": "Beauty & personal care",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "blouse_and_neck_designs",
+      "name": "blouse & neck designs",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "regex": "blouse|neck design|sleeve design",
+        "home_category": "Fashion",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "budget_fashion_hauls",
+      "name": "budget fashion hauls",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "regex": "haul|meesho|under \\d+|budget",
+        "home_category": "Fashion",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "ethnic_wear",
+      "name": "ethnic wear",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "regex": "^ethnic$|ethnic wear|saree|sari\\b|lehenga|kurti|kurta|salwar|suit\\b",
+        "home_category": "Fashion",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "seasonal_wear",
+      "name": "seasonal wear",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "regex": "summer|winter|monsoon",
+        "home_category": "Fashion",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "western_wear",
+      "name": "western wear",
+      "parent_id": "fashion",
+      "definition": "",
+      "rules": {
+        "regex": "jeans|shirt|dress\\b|dresses|top\\b|tops\\b|western",
+        "home_category": "Fashion",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "beaches",
+      "name": "beaches",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "beach",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "budget_travel",
+      "name": "budget travel",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "budget",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "camping",
+      "name": "camping",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "camping|camp\\b",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "mountains_and_valleys",
+      "name": "mountains & valleys",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "mountain|valley|hill|himalaya|trek",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "pilgrimage_and_temples",
+      "name": "pilgrimage & temples",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "pilgrim|temple|dham|yatra",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "road_trips",
+      "name": "road trips",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "road trip|road\\b|drive|bike trip",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "sightseeing",
+      "name": "sightseeing",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "sightseeing|places to visit|tourist",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "train_and_bus_journeys",
+      "name": "train & bus journeys",
+      "parent_id": "travel",
+      "definition": "",
+      "rules": {
+        "regex": "train|bus\\b|railway",
+        "home_category": "Travel",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "apps",
+      "name": "apps",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "^apps?$|\\bapp\\b|application",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "battery_and_charging",
+      "name": "battery & charging",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "battery|charging|charger",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "budget_phones",
+      "name": "budget phones",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "phone.*under|under \\d+|budget phone|budget smartphone",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "camera",
+      "name": "camera",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "camera",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "desk_and_gadget_setup",
+      "name": "desk & gadget setup",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "^setup$|desk setup|gaming setup",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "phone_settings_and_tricks",
+      "name": "phone settings & tricks",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "setting|trick|hidden feature",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "repair",
+      "name": "repair",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "repair|fix\\b|replacement",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "specifications",
+      "name": "specifications",
+      "parent_id": "tech_and_gadgets",
+      "definition": "",
+      "rules": {
+        "regex": "specification|specs|display|processor",
+        "home_category": "Tech & gadgets",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "bollywood",
+      "name": "bollywood",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "regex": "bollywood",
+        "home_category": "Music & dance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "choreography",
+      "name": "choreography",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "regex": "choreo",
+        "home_category": "Music & dance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "remix",
+      "name": "remix",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "regex": "remix",
+        "home_category": "Music & dance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "retro_and_classic_songs",
+      "name": "retro & classic songs",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "regex": "classic|retro|old song|purane",
+        "home_category": "Music & dance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "romantic_songs",
+      "name": "romantic songs",
+      "parent_id": "music_and_dance",
+      "definition": "",
+      "rules": {
+        "regex": "romantic|love song",
+        "home_category": "Music & dance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "husband_wife_comedy",
+      "name": "husband–wife comedy",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "regex": "husband|wife|couple|marriage",
+        "home_category": "Comedy",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "jokes",
+      "name": "jokes",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "regex": "joke",
+        "home_category": "Comedy",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "pranks",
+      "name": "pranks",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "regex": "prank",
+        "home_category": "Comedy",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "relatable_comedy",
+      "name": "relatable comedy",
+      "parent_id": "comedy",
+      "definition": "",
+      "rules": {
+        "regex": "^relatable$",
+        "home_category": "Comedy",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "film_cast_and_releases",
+      "name": "film cast & releases",
+      "parent_id": "film_and_tv",
+      "definition": "",
+      "rules": {
+        "regex": "^cast$|trailer|teaser|^release$",
+        "home_category": "Film & TV",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "ghost_and_haunted",
+      "name": "ghost & haunted",
+      "parent_id": "film_and_tv",
+      "definition": "",
+      "rules": {
+        "regex": "ghost|haunted|bhoot",
+        "home_category": "Film & TV",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "alphabet_and_phonics",
+      "name": "alphabet & phonics",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "alphabet|phonics|abc|varnamala",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "animals",
+      "name": "animals",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "animal",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "baby_names",
+      "name": "baby names",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "names",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "cartoons",
+      "name": "cartoons",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "cartoon",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "counting_and_numbers",
+      "name": "counting & numbers",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "counting|numbers",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "vehicle_play",
+      "name": "vehicle play",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "tractor|vehicle|rescue|car\\b|jcb|truck",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "vocabulary",
+      "name": "vocabulary",
+      "parent_id": "kids_and_parenting",
+      "definition": "",
+      "rules": {
+        "regex": "vocabulary|words",
+        "home_category": "Kids & parenting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "english_learning",
+      "name": "english learning",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "regex": "english",
+        "home_category": "Education & finance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "investing_and_markets",
+      "name": "investing & markets",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "regex": "invest|stock|market|mutual fund|sip\\b",
+        "home_category": "Education & finance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "maths",
+      "name": "maths",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "regex": "math",
+        "home_category": "Education & finance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "science",
+      "name": "science",
+      "parent_id": "education_and_finance",
+      "definition": "",
+      "rules": {
+        "regex": "science|physics|chemistry|biology",
+        "home_category": "Education & finance",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "birthdays_and_celebrations",
+      "name": "birthdays & celebrations",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "birthday|celebration|anniversary|surprise",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "gifts",
+      "name": "gifts",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "gift",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "home_cleaning_and_organising",
+      "name": "home cleaning & organising",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "clean|organi[sz]",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "morning_and_daily_routine",
+      "name": "morning & daily routine",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "routine|morning",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "puja_and_rituals",
+      "name": "puja & rituals",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "puja|pooja|ritual|aarti",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "village_life",
+      "name": "village life",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "village|rural|gaon",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "weddings",
+      "name": "weddings",
+      "parent_id": "lifestyle_and_daily_life",
+      "definition": "",
+      "rules": {
+        "regex": "wedding|marriage|shaadi",
+        "home_category": "Lifestyle & daily life",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "success_and_confidence",
+      "name": "success & confidence",
+      "parent_id": "spirituality_and_motivation",
+      "definition": "",
+      "rules": {
+        "regex": "success|confidence|discipline|positive",
+        "home_category": "Spirituality & motivation",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "cars_and_bikes",
+      "name": "cars & bikes",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "regex": "\\bcar\\b|cars|bike|motorcycle|scooter|electric vehicle|\\bev\\b|^ride$",
+        "home_category": "Other",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "drawing_and_painting",
+      "name": "drawing & painting",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "regex": "drawing|painting|sketch|art\\b",
+        "home_category": "Other",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "mobile_games",
+      "name": "mobile games",
+      "parent_id": "other",
+      "definition": "",
+      "rules": {
+        "regex": "free fire|bgmi|pubg|gta|minecraft|mobile game",
+        "home_category": "Other",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "arts_and_crafts",
+      "name": "arts & crafts",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "visual arts|crafts?$",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "community_and_social_causes",
+      "name": "community & social causes",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "community|social issues|public safety|charity",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "daily_life",
+      "name": "daily life",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "^daily life|daily life vlog|personal experiences?$",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "family_and_relationships",
+      "name": "family & relationships",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "^family$|family (life|experiences|moments|relationships)|relationships?$",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "festivals",
+      "name": "festivals",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "festival|cultural customs|diwali|holi|navratri|durga|eid|ganesh",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "nutrition",
+      "name": "nutrition",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "^nutrition|^diet$",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "religion_and_devotion",
+      "name": "religion & devotion",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "religion|devotion",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "shopping",
+      "name": "shopping",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "shopping|consumer interests",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "subject_tag",
+      "id": "storytelling",
+      "name": "storytelling",
+      "parent_id": null,
+      "definition": "",
+      "rules": {
+        "regex": "storytelling|^stor(y|ies)$|moral stor|mytholog",
+        "home_category": "Cross-cutting",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "tutorial_and_how_to",
+      "name": "Tutorial & how-to",
+      "parent_id": null,
+      "definition": "Step-by-step or method.",
+      "rules": {
+        "from_style": "instructional",
+        "topic_regex": "^tutorial$|tutorial|how to|step by step|^flow$|yoga flow|^process$|recipe method|diy guide",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "tips_and_hacks",
+      "name": "Tips & hacks",
+      "parent_id": null,
+      "definition": "Tips or shortcuts.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^tips$|\\btips\\b|hacks?\\b|tricks?\\b",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "review",
+      "name": "Review",
+      "parent_id": null,
+      "definition": "Judges a product, place or work.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^review$|\\breviews?\\b",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "unboxing_and_setup",
+      "name": "Unboxing & setup",
+      "parent_id": null,
+      "definition": "First look or setting up.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^unboxing$|unboxing|^setup$|setup tour|first look|first impressions?",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "comparison",
+      "name": "Comparison",
+      "parent_id": null,
+      "definition": "A versus B.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^comparison$|comparison|\\bvs\\b|versus",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "haul_and_try_on",
+      "name": "Haul & try-on",
+      "parent_id": null,
+      "definition": "Purchases shown or tried on.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "\\bhaul\\b|try ?on",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "explainer_and_q_and_a",
+      "name": "Explainer & Q&A",
+      "parent_id": null,
+      "definition": "Explains facts, answers questions, interview or podcast.",
+      "rules": {
+        "from_style": "analytical",
+        "topic_regex": "^explainer$|explain|^facts$|\\bfacts\\b|^qna$|q&a|questions? and answers?|interview|podcast",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "vlog_and_personal_experience",
+      "name": "Vlog & personal experience",
+      "parent_id": null,
+      "definition": "The creator's own day, trip or experience.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^experience$|\\bvlog\\b|day in (my|the) life|my experience",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "skit",
+      "name": "Skit",
+      "parent_id": null,
+      "definition": "Scripted comedy scene.",
+      "rules": {
+        "from_style": "humorous",
+        "topic_regex": "^skit$|\\bskit\\b|sketch comedy|^relatable$",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "performance",
+      "name": "Performance",
+      "parent_id": null,
+      "definition": "Singing, dancing, playing an instrument, covers (instrument practice included).",
+      "rules": {
+        "from_style": "performance",
+        "topic_regex": "^cover$|\\bcover\\b|^practice$|^original$|live performance|\\blive\\b|dance performance|singing",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "story_narration",
+      "name": "Story narration",
+      "parent_id": null,
+      "definition": "Tells a story.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^story$|storytelling|story narration|kahani",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "transformation_before_after",
+      "name": "Transformation (before/after)",
+      "parent_id": null,
+      "definition": "Before/after or makeover.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^transformation$|transformation|before (and|&) after|makeover",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "news_and_announcements",
+      "name": "News & announcements",
+      "parent_id": null,
+      "definition": "Launch, release, update or news.",
+      "rules": {
+        "from_style": "news_report",
+        "topic_regex": "^release$|^cast$|announcement|launch|news\\b|update",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "behind_the_scenes",
+      "name": "Behind the scenes",
+      "parent_id": null,
+      "definition": "Behind the scenes (BTS).",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "^bts$|behind the scenes",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "challenge",
+      "name": "Challenge",
+      "parent_id": null,
+      "definition": "A named challenge.",
+      "rules": {
+        "from_style": "",
+        "topic_regex": "\\bchallenge\\b",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "editorial_format",
+      "id": "poetry_and_shayari",
+      "name": "Poetry & shayari",
+      "parent_id": null,
+      "definition": "Poem, shayari or verse.",
+      "rules": {
+        "from_style": "poetic",
+        "topic_regex": "poem|poetry|shayari|kavita",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "teach",
+      "name": "Teach",
+      "parent_id": null,
+      "definition": "The viewer can do something afterwards (recipe with method, workout, how-to, lesson).",
+      "rules": {
+        "mapping": "teach, EDUCATIONAL",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "inform",
+      "name": "Inform",
+      "parent_id": null,
+      "definition": "The viewer knows something afterwards (facts, news, specs, product information). A post whose main purpose is to judge a product (review) is Inform and also carries the review editorial format.",
+      "rules": {
+        "mapping": "inform, EVENT, review",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "entertain",
+      "name": "Entertain",
+      "parent_id": null,
+      "definition": "Amuses or performs.",
+      "rules": {
+        "mapping": "entertain",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "share_experience",
+      "name": "Share experience",
+      "parent_id": null,
+      "definition": "The creator's own life, trip or moment.",
+      "rules": {
+        "mapping": "share_experience, UGC_REPOST",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "inspire",
+      "name": "Inspire",
+      "parent_id": null,
+      "definition": "Motivates or uplifts.",
+      "rules": {
+        "mapping": "inspire",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "engage",
+      "name": "Engage",
+      "parent_id": null,
+      "definition": "Invites the audience to respond: questions, polls, greetings, invitations to comment.",
+      "rules": {
+        "mapping": "engage, ENGAGEMENT, FESTIVE",
+        "weak_label": false,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "intent",
+      "id": "unclear",
+      "name": "Unclear",
+      "parent_id": null,
+      "definition": "Purpose cannot be judged.",
+      "rules": {
+        "mapping": "unclear",
+        "weak_label": false,
+        "selectable": false
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "commercial_intent",
+      "id": "brand_sponsored",
+      "name": "Brand-sponsored",
+      "parent_id": null,
+      "definition": "A brand paid, partnered with, hosted or sent the product to the creator, including gifted/PR (#ad, #sponsored, #collab, paid partnership, #gifted, #hosted, 'thanks to <brand> for sending').",
+      "rules": {
+        "mapping": "promotional + disclosure or #gifted tags, or purpose CREATOR_COLLAB",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "commercial_intent",
+      "id": "affiliate_marketplace",
+      "name": "Affiliate / marketplace",
+      "parent_id": null,
+      "definition": "The creator earns per sale through links or codes, or posts marketplace finds (shop links, discount codes, 'link in bio to buy').",
+      "rules": {
+        "mapping": "promotional + marketplace tags, no disclosure tags",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "commercial_intent",
+      "id": "self_promotion",
+      "name": "Self-promotion",
+      "parent_id": null,
+      "definition": "The creator promotes their own channel, class, course, product, shop, service or release, including 'our new ...' with #ad, and own-link teasers whose main point is driving traffic.",
+      "rules": {
+        "mapping": "promotional + own class / course / release / service in topics or subcategory",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "commercial_intent",
+      "id": "organic",
+      "name": "Organic",
+      "parent_id": null,
+      "definition": "No commercial push. Brand mentions without a pitch, and unnamed recommendations without disclosure, are organic. Absence of a disclosure alone does not prove organic.",
+      "rules": {
+        "mapping": "not promotional and no disclosure, marketplace or gifted tags",
+        "weak_label": true,
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "language",
+      "id": "english",
+      "name": "English",
+      "parent_id": null,
+      "definition": "The caption's natural-language prose is English. Indian dish, place, person or festival names and single foreign words inside English prose stay English.",
+      "rules": {
+        "mapping": "english, en",
+        "weak_label": false,
+        "iso_codes": [
+          "en"
+        ],
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "language",
+      "id": "hinglish",
+      "name": "Hinglish",
+      "parent_id": null,
+      "definition": "Romanised Hindi and/or Hindi-English code-mixed text, in any script. A meaningful Hindi line or sentence (Latin or Devanagari) inside English prose makes the caption Hinglish.",
+      "rules": {
+        "mapping": "hinglish, hi-latn",
+        "weak_label": false,
+        "iso_codes": [
+          "hi",
+          "en"
+        ],
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "language",
+      "id": "hindi",
+      "name": "Hindi",
+      "parent_id": null,
+      "definition": "Primarily Hindi prose in Devanagari without substantive English code-mixing.",
+      "rules": {
+        "mapping": "hindi, hi",
+        "weak_label": false,
+        "iso_codes": [
+          "hi"
+        ],
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "language",
+      "id": "other_indian_languages_and_dialects",
+      "name": "Other Indian languages & dialects",
+      "parent_id": null,
+      "definition": "Bengali, Telugu, Tamil, Malayalam, Kannada, Punjabi, Urdu, Gujarati, Marathi, Odia and Hindi-belt dialects (Chhattisgarhi, Rajasthani, Bhojpuri, ...), alone or code-mixed with English.",
+      "rules": {
+        "mapping": "other, bn, te, ta, ml, kn, pa, ur, gu",
+        "weak_label": false,
+        "iso_codes": [
+          "bn",
+          "te",
+          "ta",
+          "ml",
+          "kn",
+          "pa",
+          "ur",
+          "gu",
+          "mr",
+          "or"
+        ],
+        "iso_codes_note": "Group-level eligibility list. Output03 can currently emit only script-detectable codes (bn, pa, gu, or, ta, te, kn, ml, ur) or 'und'; mr and Hindi-belt dialects are listed, not detectable.",
+        "selectable": true
+      }
+    },
+    {
+      "taxonomy_id": "user_taxonomy_zip_v1_0_20261118",
+      "kind": "language",
+      "id": "unclear",
+      "name": "Unclear",
+      "parent_id": null,
+      "definition": "No judgeable prose: emoji-only, hashtag-only, a name only or too short. Rule-only.",
+      "rules": {
+        "mapping": "unclear",
+        "weak_label": false,
+        "iso_codes": [],
+        "selectable": false
+      }
+    }
+  ]
+}

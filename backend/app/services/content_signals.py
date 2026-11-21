@@ -17,9 +17,24 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.core.output01_inputs import source_input_hash
 from app.ml.content.signals import ItemSignals, input_digest, resolve_item, summarise_creator
 from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
+from app.repositories.content_worker_repo import ContentWorkerRepository
 from app.repositories.creator_repo import CreatorRepository
+
+# Platforms Output01 reads; posts elsewhere never get an Output01 row, so they are never "new".
+OUTPUT01_PLATFORMS = {"INSTAGRAM", "YOUTUBE"}
+
+
+def usable_for_matching(summary: dict | None, active_model_ids: set[str]) -> bool:
+    """A summary may feed matching only if every model it was computed from is active.
+
+    Summaries built from candidate models (experiments, the creator card before activation)
+    stay visible to the creator, but matching treats such a creator as having no summary.
+    """
+    recorded = [v for v in ((summary or {}).get("model_versions") or {}).values() if v]
+    return bool(recorded) and all(str(v) in active_model_ids for v in recorded)
 
 
 class ContentSignalsService:
@@ -43,11 +58,47 @@ class ContentSignalsService:
         digest = input_digest([s for _, s in pairs], [m.id for m in models.values()], labels)
         return pairs, digest, models
 
-    def is_stale(self, creator_id: UUID) -> bool:
+    def matching_summary(self, creator_id: UUID) -> dict | None:
+        """The stored summary if matching may use it (all its models active), else None.
+        Matching must read creator summaries only through this method."""
+        profile = self.creators.get(creator_id)
+        summary = ((profile.content_analysis or {}).get("output01") if profile else None) or None
+        active = {str(m.id) for m in self.repo.active_models().values()}
+        return summary if usable_for_matching(summary, active) else None
+
+    def stale_reasons(self, creator_id: UUID) -> list[str]:
+        """Why the stored summary no longer describes the creator's posts (empty = up to date).
+
+        * ``new_posts``: an Instagram/YouTube post has no current Output01 row yet;
+        * ``waiting_for_reprocessing``: a post's caption revision (source_input_revision_v1 of
+          its caption and hashtags) differs from its current Output01 row's input_hash;
+        * ``correction_not_applied``: otherwise the stored digest differs from the current
+          predictions and human labels (a correction, or new rows, not yet in the summary).
+
+        Hashes only; no model is loaded.
+        """
         profile = self.creators.get(creator_id)
         stored = ((profile.content_analysis or {}).get("output01") or {}) if profile else {}
-        _, digest, _ = self.signals(creator_id)
-        return stored.get("input_digest") != digest
+        _, digest, models = self.signals(creator_id)
+        reasons: list[str] = []
+        output01 = models.get("OUTPUT01")
+        if output01 is not None:
+            current = self.repo.current_predictions(creator_id, [output01.id])
+            new = waiting = False
+            for item, platform in ContentWorkerRepository(self.db).items_with_platform(creator_id):
+                row = next((p for p in current.get(item.id, []) if p.output_type == "OUTPUT01"),
+                           None)
+                if row is None:
+                    new = new or (platform or "").upper() in OUTPUT01_PLATFORMS
+                elif row.input_hash != source_input_hash(item.caption, item.metrics_json):
+                    waiting = True
+            reasons += ["new_posts"] * new + ["waiting_for_reprocessing"] * waiting
+        if not reasons and stored.get("input_digest") != digest:
+            reasons.append("correction_not_applied")
+        return reasons
+
+    def is_stale(self, creator_id: UUID) -> bool:
+        return bool(self.stale_reasons(creator_id))
 
     def refresh_creator(self, creator_id: UUID, *, now: datetime | None = None) -> dict:
         profile = self.creators.get(creator_id)

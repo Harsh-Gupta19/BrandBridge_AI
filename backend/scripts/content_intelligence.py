@@ -1,0 +1,270 @@
+"""Content intelligence CLI: register models, run the worker, refresh summaries, build clusters,
+prune history.
+
+    cd backend
+    set -a; source ../.local/runtime.env; set +a      # OUTPUT0x_* paths (git-ignored)
+    python -m scripts.content_intelligence register-models
+    ../.local/venvs/output01/bin/python -m scripts.content_intelligence worker [--creator ID]
+    python -m scripts.content_intelligence refresh-summaries [--model-ids ID ...] [--creator ID]
+    python -m scripts.content_intelligence build-clusters --role passage|query [--model-ids ...]
+    python -m scripts.content_intelligence prune --older-than 90d [--apply]
+
+The database is the app setting DATABASE_URL; the URL is never printed. The worker runs on the
+worker environment (.local/venvs/output01, backend/requirements-worker.txt); build-clusters needs
+sentence-transformers (backend/requirements-ml.txt). Every command prints one JSON report.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+import app.models  # noqa: F401  (registers every mapper)
+
+SessionFactory = Callable[..., Any]
+
+
+@contextmanager
+def connection_session(isolation_level: str | None = None) -> Iterator[Session]:
+    """One session bound to one connection, so a session-level advisory lock stays with it."""
+    from app.core.config import get_settings
+
+    options = {"isolation_level": isolation_level} if isolation_level else {}
+    engine = create_engine(get_settings().database_url, hide_parameters=True, **options)
+    try:
+        with engine.connect() as connection, Session(bind=connection) as session:
+            yield session
+    finally:
+        engine.dispose()
+
+
+def _runtimes():
+    from app.services.content_worker import EnvironmentRuntimes
+
+    return EnvironmentRuntimes()
+
+
+def _encoder():
+    from app.ml.inference.content_encoder import PinnedContentEncoder
+
+    return PinnedContentEncoder.from_env()
+
+
+@dataclass
+class Deps:
+    session: SessionFactory = connection_session
+    runtimes: Callable[[], Any] = _runtimes
+    encoder: Callable[[], Any] = _encoder
+    env: dict[str, str] = field(default_factory=lambda: dict(os.environ))
+    input: Callable[[str], str] = input
+    isatty: Callable[[], bool] = lambda: sys.stdin.isatty()
+    out: Callable[[str], None] = print
+
+
+def _duration(text: str) -> timedelta:
+    match = re.fullmatch(r"(\d+)([dh])", text.strip())
+    if not match:
+        raise argparse.ArgumentTypeError("use e.g. 90d or 12h")
+    value = int(match.group(1))
+    return timedelta(days=value) if match.group(2) == "d" else timedelta(hours=value)
+
+
+def _creators(session, creator_ids: list[UUID] | None) -> list[UUID]:
+    from app.repositories.content_worker_repo import ContentWorkerRepository
+
+    return ContentWorkerRepository(session).creators_with_content(creator_ids)
+
+
+def _require(env: dict[str, str], *keys: str) -> list[Path]:
+    missing = [k for k in keys if not env.get(k)]
+    if missing:
+        raise SystemExit("Set " + ", ".join(missing) + " (see docs/content_intelligence/README.md)")
+    return [Path(env[k]) for k in keys]
+
+
+# ---- commands ---------------------------------------------------------------------------------
+
+def register_models(args, deps: Deps) -> dict[str, Any]:
+    from app.services import content_models as cm
+
+    if "01" in args.outputs and args.trained_at_01 is None:
+        raise SystemExit("Output01 needs its training date: pass --trained-at-01 YYYY-MM-DD "
+                         "(its release name carries none).")
+    registrations = []
+    base = args.artifact_base.rstrip("/") if args.artifact_base else None
+    for output in args.outputs:
+        uri = f"{base}/output{output}/bundle" if base else None
+        when = getattr(args, f"trained_at_{output}")
+        if output == "01":
+            bundle, encoder = _require(deps.env, "OUTPUT01_BUNDLE_DIR", "OUTPUT01_ENCODER_DIR")
+            registrations.append(cm.output01(bundle, encoder, artifact_uri=uri, trained_at=when,
+                                             trained_at_source=args.trained_at_01_source))
+        else:
+            (bundle,) = _require(deps.env, f"OUTPUT{output}_BUNDLE_DIR")
+            registrations.append(cm.auxiliary(output, bundle, artifact_uri=uri, trained_at=when))
+    with deps.session() as session:
+        return {"models": cm.ContentModelRegistry(session).register(registrations)}
+
+
+def worker(args, deps: Deps) -> dict[str, Any]:
+    from app.core.config import get_settings
+    from app.services.content_worker import ContentWorker
+
+    runtimes = deps.runtimes()
+    try:
+        with deps.session() as session:
+            run_models = ContentWorker(session, runtimes, store_vectors=False,
+                                       model_ids=args.model_ids).select_models(_Report())
+            summary_ids = ([m.id for m in run_models.values()] if args.summaries == "run"
+                           else None)
+            store = (args.store_vectors if args.store_vectors is not None
+                     else get_settings().content_store_post_vectors)
+            return ContentWorker(
+                session, runtimes, store_vectors=store, model_ids=args.model_ids,
+                summary_model_ids=summary_ids, batch_size=args.batch_size,
+                retry_failed=args.retry_failed,
+            ).run(args.creator or None)
+    finally:
+        getattr(runtimes, "close", lambda: None)()
+
+
+class _Report:
+    """Throw-away report for selecting the models before the run."""
+
+    def __init__(self) -> None:
+        self.models: dict[str, str] = {}
+        self.skipped_outputs: dict[str, str] = {}
+
+
+def refresh_summaries(args, deps: Deps) -> dict[str, Any]:
+    from app.services.content_signals import ContentSignalsService
+
+    results: dict[str, int] = {}
+    with deps.session() as session:
+        service = ContentSignalsService(session, model_ids=args.model_ids)
+        for creator_id in _creators(session, args.creator or None):
+            status = service.refresh_creator(creator_id)["status"]
+            results[status] = results.get(status, 0) + 1
+    return {"summaries": results, "models": "given" if args.model_ids else "active"}
+
+
+def build_clusters(args, deps: Deps) -> dict[str, Any]:
+    from app.services.content_clusters import ContentClusterService
+
+    encoder = deps.encoder()
+    results: dict[str, int] = {}
+    clusters = 0
+    with deps.session() as session:
+        service = ContentClusterService(session, encoder, role=args.role, model_ids=args.model_ids)
+        for creator_id in _creators(session, args.creator or None):
+            outcome = service.rebuild(creator_id)
+            results[str(outcome.get("status"))] = results.get(str(outcome.get("status")), 0) + 1
+            clusters += int(outcome.get("clusters", 0) or 0)
+    return {"role": args.role, "creators": results, "clusters": clusters,
+            "encoder_revision": encoder.revision}
+
+
+def prune(args, deps: Deps) -> dict[str, Any]:
+    from app.services.content_retention import ContentRetentionService
+
+    with deps.session("READ COMMITTED") as session:
+        dry = ContentRetentionService(session).prune(args.older_than)
+    report: dict[str, Any] = {"older_than": str(args.older_than), "dry_run": dry,
+                              "applied": False}
+    total = sum(dry.values())
+    if not args.apply or total == 0:
+        return report
+    if not deps.isatty():
+        report["refused"] = "--apply needs an interactive terminal for the typed confirmation"
+        return report
+    expected = f"prune {total} rows"
+    deps.out(json.dumps({"dry_run": dry}, indent=2))
+    if deps.input(f"Type '{expected}' to delete them: ").strip() != expected:
+        report["refused"] = "confirmation did not match; nothing deleted"
+        return report
+    with deps.session("READ COMMITTED") as session:
+        try:
+            report["deleted"] = ContentRetentionService(session).prune(args.older_than,
+                                                                        apply=True)
+        except RuntimeError as error:
+            report["refused"] = str(error)
+            return report
+    report["applied"] = True
+    return report
+
+
+# ---- entry point ------------------------------------------------------------------------------
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="content_intelligence", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    ids = {"type": UUID, "nargs": "+", "default": None}
+
+    r = sub.add_parser("register-models", help="register the staged bundles as candidates")
+    r.add_argument("--outputs", nargs="+", choices=["01", "02", "03"], default=["01", "02", "03"])
+    r.add_argument("--artifact-base", help="where the bundles live, e.g. an Azure Blob URL "
+                   "(no SAS token); default: the local bundle folders")
+    r.add_argument("--trained-at-01", type=datetime.fromisoformat, default=None,
+                   help="Output01 training date (ISO, required for Output01: its release name "
+                   "carries none)")
+    r.add_argument("--trained-at-01-source", default=None,
+                   help='where the Output01 date comes from (default "given"), e.g. '
+                   '"git_first_commit_upper_bound:<commit>"')
+    for output in ("02", "03"):
+        r.add_argument(f"--trained-at-{output}", type=datetime.fromisoformat, default=None,
+                       help="override the timestamp in the model version")
+
+    w = sub.add_parser("worker", help="run Output01/02/03 over posts that need it")
+    w.add_argument("--creator", type=UUID, action="append")
+    w.add_argument("--model-ids", **ids)
+    w.add_argument("--batch-size", type=int, default=64)
+    w.add_argument("--retry-failed", action="store_true")
+    w.add_argument("--summaries", choices=["run", "active"], default="run",
+                   help="summaries from the models this run used (default) or the active ones")
+    w.add_argument("--store-vectors", dest="store_vectors", action="store_true", default=None)
+    w.add_argument("--no-store-vectors", dest="store_vectors", action="store_false")
+
+    s = sub.add_parser("refresh-summaries", help="recompute creator summaries")
+    s.add_argument("--creator", type=UUID, action="append")
+    s.add_argument("--model-ids", **ids)
+
+    c = sub.add_parser("build-clusters", help="rebuild creator content clusters")
+    c.add_argument("--role", choices=["passage", "query"], required=True)
+    c.add_argument("--model-ids", **ids)
+    c.add_argument("--creator", type=UUID, action="append")
+
+    q = sub.add_parser("prune", help="delete content history nobody needs (dry run by default)")
+    q.add_argument("--older-than", type=_duration, required=True)
+    q.add_argument("--apply", action="store_true")
+    return p
+
+
+COMMANDS = {"register-models": register_models, "worker": worker,
+            "refresh-summaries": refresh_summaries, "build-clusters": build_clusters,
+            "prune": prune}
+
+
+def main(argv: list[str] | None = None, deps: Deps | None = None) -> dict[str, Any]:
+    deps = deps or Deps()
+    args = parser().parse_args(argv)
+    result = COMMANDS[args.command](args, deps)
+    deps.out(json.dumps(result, indent=2, default=str))
+    return result
+
+
+if __name__ == "__main__":
+    main()
