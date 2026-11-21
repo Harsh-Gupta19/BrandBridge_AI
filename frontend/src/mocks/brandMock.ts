@@ -256,7 +256,7 @@ export function addDocument(
   const document: StoredDocument = {
     id: newId(),
     filename: file.name,
-    document_type: "BRAND_GUIDELINES",
+    document_type: "GUIDELINE",
     page_count: null,
     ingest_status: DocumentIngestStatus.Processing,
     sections: null,
