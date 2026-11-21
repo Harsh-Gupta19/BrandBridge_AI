@@ -4,21 +4,26 @@ import {
   Eye,
   FileText,
   Film,
+  Flag,
   IndianRupee,
   Info,
   Lock,
+  Sparkles,
   Star,
   Target,
   TrendingUp,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi } from "@/hooks/useApi";
@@ -44,16 +49,28 @@ function shortDate(iso: string | null) {
 export function DeliveredView({
   c,
   other,
+  busy,
+  onPaid,
   onUpdate,
   onShowAgreement,
+  onSeed,
 }: {
   c: CollaborationDetail;
   other: string;
+  busy: boolean;
+  /** Brand only: record that the fee was paid. */
+  onPaid: () => void;
   onUpdate: (next: CollaborationDetail) => void;
   onShowAgreement: () => void;
+  /** Starts a message in the thread ("Raise an issue"). */
+  onSeed: (text: string) => void;
 }) {
   const o = c.outcome;
   const isBrand = c.my_side === "BRAND";
+  // Brand side: the campaign's own cost per 1k views, to compare this creator against.
+  const campaign = useApi((signal) => proposalService.campaignResults(signal, c.campaign.id), {
+    immediate: isBrand,
+  });
   const [stars, setStars] = useState(o?.my_rating ?? 0);
   const [note, setNote] = useState(o?.my_note ?? "");
   const [again, setAgain] = useState<Again | null>(o?.my_again ?? null);
@@ -77,6 +94,10 @@ export function DeliveredView({
   const costPer1k = c.agreed_amount && o?.views ? (c.agreed_amount / o.views) * 1000 : null;
   const match = c.context?.match ?? null;
   const top = Math.max(o?.views_per_post ?? 0, o?.median_views ?? 0, 1);
+  // Posts are counted until a week after the end date; before that the numbers can still move.
+  const settling = Boolean(o?.window_end && Date.now() < Date.parse(`${o.window_end}T00:00:00`));
+  const pending = settling ? <Skeleton className={styles.statPending} /> : "—";
+  const average = campaign.data?.cost_per_1k ?? null;
 
   return (
     <>
@@ -85,7 +106,7 @@ export function DeliveredView({
           <Breadcrumb
             items={[
               { label: trans("collaborations.title"), to: paths.dashboard.collaborations },
-              { label: c.campaign.title },
+              { label: c.campaign.title, to: paths.dashboard.collaborationsFor(c.campaign.id) },
               { label: trans("collaborations.delivered.crumb") },
             ]}
           />
@@ -104,13 +125,42 @@ export function DeliveredView({
                 })}
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={onShowAgreement}>
-          <FileText data-icon="inline-start" />
-          {trans("collaborations.workspace.viewAgreement")}
-        </Button>
+        <div className={common.rowWrap}>
+          {isBrand ? (
+            <Link
+              to={paths.dashboard.campaignResults(c.campaign.id)}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              <Target data-icon="inline-start" />
+              {trans("collaborations.delivered.campaignResults")}
+            </Link>
+          ) : (
+            <Link
+              to={paths.dashboard.opportunities}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              <Sparkles data-icon="inline-start" />
+              {trans("collaborations.delivered.opportunities")}
+            </Link>
+          )}
+          <Button type="button" variant="outline" onClick={onShowAgreement}>
+            <FileText data-icon="inline-start" />
+            {trans("collaborations.workspace.viewAgreement")}
+          </Button>
+        </div>
       </header>
 
-      <h2 className={styles.sectionTitle}>{trans("collaborations.delivered.performed")}</h2>
+      <h2 className={styles.sectionTitle}>
+        {trans("collaborations.delivered.performed")}
+        {settling ? (
+          <Badge variant="outline">
+            <Clock data-icon="inline-start" />
+            {trans("collaborations.delivered.provisional", {
+              date: shortDate(o?.window_end ?? null),
+            })}
+          </Badge>
+        ) : null}
+      </h2>
       <div className={styles.stats}>
         <Stat
           icon={<Film className={common.iconMuted} aria-hidden />}
@@ -128,13 +178,21 @@ export function DeliveredView({
         <Stat
           icon={<Eye className={common.iconMuted} aria-hidden />}
           label={trans("collaborations.delivered.views")}
-          value={o?.views != null ? compactNumber(o.views) : "—"}
-          note={o?.views == null ? trans("collaborations.delivered.noViews") : ""}
+          value={o?.views != null ? compactNumber(o.views) : pending}
+          note={
+            o?.views != null
+              ? ""
+              : trans(
+                  o?.posts
+                    ? "collaborations.delivered.noViews"
+                    : "collaborations.delivered.noPostsYet",
+                )
+          }
         />
         <Stat
           icon={<TrendingUp className={common.iconMuted} aria-hidden />}
           label={trans("collaborations.delivered.perPost")}
-          value={o?.views_per_post != null ? compactNumber(Math.round(o.views_per_post)) : "—"}
+          value={o?.views_per_post != null ? compactNumber(Math.round(o.views_per_post)) : pending}
           note={
             o?.median_views != null
               ? trans("collaborations.delivered.vsMedian", {
@@ -147,15 +205,23 @@ export function DeliveredView({
         <Stat
           icon={<IndianRupee className={common.iconMuted} aria-hidden />}
           label={trans("collaborations.delivered.cost1k")}
-          value={costPer1k !== null ? formatCurrency(Math.round(costPer1k)) : "—"}
-          note={
+          value={costPer1k !== null ? formatCurrency(Math.round(costPer1k)) : pending}
+          note={[
             costPer1k !== null && c.agreed_amount !== null && o?.views
               ? trans("collaborations.delivered.costNote", {
                   amount: formatCurrency(c.agreed_amount),
                   views: compactNumber(o.views),
                 })
-              : ""
-          }
+              : null,
+            isBrand && average !== null
+              ? trans("collaborations.delivered.campaignAverage", {
+                  amount: formatCurrency(Math.round(average)),
+                })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          good={costPer1k !== null && average !== null && costPer1k <= average}
         />
       </div>
 
@@ -173,6 +239,16 @@ export function DeliveredView({
             )}
           </AlertTitle>
           <AlertDescription>{trans("collaborations.delivered.beatBody")}</AlertDescription>
+        </Alert>
+      ) : settling ? (
+        <Alert>
+          <Clock />
+          <AlertTitle>{trans("collaborations.delivered.settlingTitle")}</AlertTitle>
+          <AlertDescription>
+            {trans("collaborations.delivered.settlingBody", {
+              date: shortDate(o?.window_end ?? null),
+            })}
+          </AlertDescription>
         </Alert>
       ) : o && o.posts === 0 ? (
         <Alert>
@@ -361,33 +437,69 @@ export function DeliveredView({
                 {trans("collaborations.delivered.payment")}
               </CardTitle>
             </CardHeader>
-            <CardContent className={styles.payment}>
-              <span className={common.textColumn}>
-                <strong>
-                  {trans("collaborations.delivered.from", {
-                    amount:
-                      c.agreed_amount !== null ? formatCurrency(c.agreed_amount, c.currency) : "—",
-                    name: c.brand.name,
-                  })}
-                </strong>
-                <span className={common.hint}>
-                  {c.paid_at
-                    ? trans("collaborations.workspace.paidOn", { date: shortDate(c.paid_at) })
-                    : trans("collaborations.delivered.dueAfter", {
-                        days: c.context?.payment_terms_days ?? 14,
-                      })}
+            <CardContent className={common.stackSmall}>
+              <div className={styles.payment}>
+                <span className={common.textColumn}>
+                  <strong>
+                    {trans("collaborations.delivered.from", {
+                      amount:
+                        c.agreed_amount !== null
+                          ? formatCurrency(c.agreed_amount, c.currency)
+                          : "—",
+                      name: c.brand.name,
+                    })}
+                  </strong>
+                  <span className={common.hint}>
+                    {c.paid_at
+                      ? trans("collaborations.workspace.paidOn", { date: shortDate(c.paid_at) })
+                      : trans("collaborations.delivered.dueAfter", {
+                          days: c.context?.payment_terms_days ?? 14,
+                        })}
+                  </span>
                 </span>
-              </span>
-              <Badge className={c.paid_at ? common.badgeSuccess : common.badgeWarning}>
-                {c.paid_at ? (
-                  <Check data-icon="inline-start" />
-                ) : (
-                  <Clock data-icon="inline-start" />
-                )}
-                {c.paid_at
-                  ? trans("collaborations.delivered.paid")
-                  : trans("collaborations.delivered.pending")}
-              </Badge>
+                <Badge className={c.paid_at ? common.badgeSuccess : common.badgeWarning}>
+                  {c.paid_at ? (
+                    <Check data-icon="inline-start" />
+                  ) : (
+                    <Clock data-icon="inline-start" />
+                  )}
+                  {c.paid_at
+                    ? trans("collaborations.delivered.paid")
+                    : trans("collaborations.delivered.pending")}
+                </Badge>
+              </div>
+              {c.paid_at ? null : (
+                <>
+                  <p className={common.hint}>
+                    {trans(
+                      isBrand
+                        ? "collaborations.delivered.payNoteBrand"
+                        : "collaborations.delivered.payNoteCreator",
+                      { name: other },
+                    )}
+                  </p>
+                  {isBrand && c.permissions.can_mark_paid ? (
+                    <Button type="button" onClick={onPaid} disabled={busy}>
+                      {busy ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : (
+                        <Wallet data-icon="inline-start" />
+                      )}
+                      {trans("collaborations.workspace.markPaid")}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className={styles.issueAction}
+                      onClick={() => onSeed(trans("collaborations.delivered.paymentSeed"))}
+                    >
+                      <Flag data-icon="inline-start" />
+                      {trans("collaborations.workspace.raiseIssue")}
+                    </Button>
+                  )}
+                </>
+              )}
             </CardContent>
           </Card>
         </aside>
@@ -405,7 +517,7 @@ function Stat({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: React.ReactNode;
   note: string;
   good?: boolean;
 }) {

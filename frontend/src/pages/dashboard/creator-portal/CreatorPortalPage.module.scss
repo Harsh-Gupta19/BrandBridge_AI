@@ -8,10 +8,6 @@
   @apply flex flex-wrap items-end justify-between gap-3;
 }
 
-.unpublished {
-  @apply grid justify-items-start gap-3;
-}
-
 // Needs your reply, active, new matches, booked this month.
 .stats {
   @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
@@ -55,6 +51,11 @@
   @apply bg-primary/10 text-primary;
 }
 
+// "You're all caught up": nothing is waiting for a reply.
+.caughtUp {
+  @apply flex items-center gap-2 py-3 text-sm text-muted-foreground;
+}
+
 .right {
   @apply text-right;
 }
@@ -79,10 +80,6 @@
   @apply grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2 text-sm;
 }
 
-.meterBar {
-  @apply h-2;
-}
-
 .accounts {
   @apply grid gap-2 border-t pt-3;
 }
@@ -91,8 +88,14 @@
   @apply flex items-center justify-between gap-2 text-sm;
 }
 
-.warn {
-  @apply text-warning;
+// A connection that ended or couldn't be read: the red health row.
+.bad {
+  @apply text-destructive;
+}
+
+// "Connect Bluesky": a platform not connected yet, opening its connect dialog.
+.connect {
+  @apply text-muted-foreground hover:text-foreground hover:underline;
 }
 
 .reconnect {

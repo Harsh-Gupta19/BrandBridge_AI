@@ -29,9 +29,12 @@ export const recommendationService = {
   /** E03: who the rules left out, and why. */
   exclusions: (signal: AbortSignal, campaignId: string) =>
     api.get<Exclusions>(`/campaigns/${campaignId}/exclusions`, { signal }),
-  /** B11: the signed-in creator's opportunity feed (computed on first open). */
+  /**
+   * B11: the signed-in creator's opportunity feed (computed on first open). Its own path:
+   * `/creators/me/opportunities` is the search module's suggestions list, a different shape.
+   */
   opportunities: (signal: AbortSignal, topK = 10) =>
-    api.get<Opportunities>("/creators/me/opportunities", { signal, params: { top_k: topK } }),
+    api.get<Opportunities>("/creators/me/opportunity-feed", { signal, params: { top_k: topK } }),
   /** F9: the grounded explanation for one pair, brand side (E02). */
   brandExplanation: (signal: AbortSignal, campaignId: string, creatorId: string, force = false) =>
     api.get<Explanation>(`/campaigns/${campaignId}/recommendations/${creatorId}/explanation`, {

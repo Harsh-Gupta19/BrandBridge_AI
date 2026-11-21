@@ -8,17 +8,30 @@
 }
 
 .columns {
-  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem];
 }
 
-// Who and how much: one grid row per creator (creator, deliverables, their card, you offer, badge).
+// The cards on the left, and the side cards: each keeps its own height.
+.main,
+.side {
+  @apply grid content-start gap-4;
+}
+
+// ---- Who, and how much ------------------------------------------------------------------
+
+// The card title on the left, "Add creator" on the right.
+.whoHeader {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+// One grid row per creator: creator, deliverables, their card, you offer, status.
 .head,
 .row {
-  @apply grid grid-cols-[minmax(0,1.4fr)_1fr_6rem_8rem_6rem] items-center gap-3;
+  @apply grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_6.5rem_8.5rem_8.5rem] items-center gap-3;
 }
 
 .head {
-  @apply border-b pb-2 text-xs uppercase tracking-wide text-muted-foreground;
+  @apply border-b pb-2 text-xs font-medium text-muted-foreground;
 }
 
 .row {
@@ -26,28 +39,57 @@
 }
 
 .creator {
-  @apply flex items-center gap-2;
+  @apply flex min-w-0 items-center gap-3;
 }
 
 .avatar {
-  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
 }
 
+.name {
+  @apply truncate font-medium hover:underline;
+}
+
+.number {
+  @apply text-right;
+}
+
+// The offer field with its rupee sign.
 .amount {
-  @apply w-28;
+  @apply w-full;
+}
+
+// At card / below card / over the cap / already open, at the end of the row.
+.status {
+  @apply flex justify-end;
+}
+
+// A status that needs two lines ("Already has an open proposal").
+.statusLong {
+  @apply h-auto py-1 text-center whitespace-normal;
 }
 
 // The committed total under the table.
 .total {
-  @apply flex items-center justify-between py-3 text-sm font-medium;
+  @apply flex flex-wrap items-center justify-between gap-2 pt-4 text-sm font-medium;
 }
 
-// Below-card warning with the "Offer her card rate" action.
+.totalValue {
+  @apply inline-flex items-baseline gap-2;
+}
+
+.totalAmount {
+  @apply font-heading text-xl font-semibold tabular-nums;
+}
+
+// Below-card warning with the "Offer their card rate" action, on an amber tint.
 .nudge {
-  @apply flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm;
+  @apply border-warning/40 bg-warning/10;
 }
 
-// Message tabs, the editor and its footer.
+// ---- Message ------------------------------------------------------------------------------
+
+// Creator tabs on the left, where the draft came from on the right.
 .tabs {
   @apply flex flex-wrap items-center justify-between gap-2;
 }
@@ -56,11 +98,39 @@
   @apply min-h-40 leading-6;
 }
 
-.editorFooter {
-  @apply flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground;
+// "412 / 2,000" under the editor.
+.count {
+  @apply text-right text-xs text-muted-foreground tabular-nums;
 }
 
-// Send card: the budget bar and the facts.
+.editorFooter {
+  @apply flex flex-wrap items-start justify-between gap-3 text-xs text-muted-foreground;
+}
+
+.editorHint {
+  @apply flex min-w-0 flex-1 items-start gap-2;
+}
+
+// The soft nudge while the draft is still exactly as it arrived.
+.untouched {
+  @apply font-medium text-warning;
+}
+
+// ---- Send card ------------------------------------------------------------------------------
+
+// The invited creators' initials and "2 invitations".
+.invitations {
+  @apply flex items-center gap-2 font-medium;
+}
+
+.avatars {
+  @apply flex gap-1;
+}
+
+.avatarSmall {
+  @apply inline-flex size-7 items-center justify-center rounded-full bg-success/15 text-[10px] font-semibold text-success;
+}
+
 .budgetBar {
   @apply h-2 overflow-hidden rounded-full bg-muted;
 }
@@ -69,18 +139,21 @@
   @apply block h-full rounded-full bg-primary;
 }
 
+.result {
+  @apply grid justify-items-start gap-1 text-sm;
+}
+
+// One creator's invitation that could not be sent.
+.failure {
+  @apply text-sm text-destructive;
+}
+
+// ---- What each invitation creates ----------------------------------------------------------
+
 .facts {
   @apply grid gap-3;
 }
 
 .fact {
-  @apply grid grid-cols-[5rem_1fr] gap-2 text-sm;
-}
-
-.factLabel {
-  @apply text-xs uppercase tracking-wide text-muted-foreground;
-}
-
-.result {
-  @apply grid gap-1 text-sm;
+  @apply grid grid-cols-[5rem_minmax(0,1fr)] gap-3 border-b pb-3 text-sm last:border-b-0 last:pb-0;
 }

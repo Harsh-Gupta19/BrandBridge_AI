@@ -47,44 +47,64 @@ export const router = createBrowserRouter([
                 errorElement: <RouteErrorScreen />,
                 children: [
                   { index: true, element: <Navigate to={paths.dashboard.home} replace /> },
-                  { path: "home", lazy: () => import("@/pages/dashboard/home/HomePage") },
+                  { path: "home", lazy: () => import("@/pages/dashboard/home/HomeRoute") },
+                  {
+                    element: <RequireAuth roles={["CREATOR"]} />,
+                    children: [
+                      {
+                        path: "opportunities",
+                        lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
+                      },
+                    ],
+                  },
                   {
                     path: "profile",
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
                   {
-                    path: "campaigns",
-                    lazy: () => import("@/pages/dashboard/campaigns/CampaignsPage"),
-                  },
-                  {
-                    path: "campaigns/:id",
-                    lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
-                  },
-                  {
-                    path: "campaigns/:id/recommendations",
-                    lazy: () =>
-                      import("@/pages/dashboard/campaigns/discovery/CampaignRecommendationsPage"),
-                  },
-                  {
-                    path: "campaigns/:id/recommendations/:creatorId",
-                    lazy: () => import("@/pages/dashboard/campaigns/discovery/WhyCreatorPage"),
-                  },
-                  {
-                    path: "campaigns/:id/invite",
-                    lazy: () => import("@/pages/dashboard/campaigns/discovery/InvitePage"),
-                  },
-                  {
-                    path: "campaigns/:id/results",
-                    lazy: () => import("@/pages/dashboard/campaigns/results/CampaignResultsPage"),
-                  },
-                  {
-                    path: "campaigns/:id/approve",
-                    lazy: () => import("@/pages/dashboard/campaigns/discovery/ApprovalPage"),
-                  },
-                  {
-                    path: "campaigns/:id/excluded",
-                    lazy: () =>
-                      import("@/pages/dashboard/campaigns/discovery/ExcludedCreatorsPage"),
+                    // Brand pages: the campaign list, a campaign and its discovery pages, and
+                    // "Discover". A creator-only account is sent Home instead of meeting a 403.
+                    element: <RequireAuth roles={["BRAND"]} />,
+                    children: [
+                      {
+                        path: "campaigns",
+                        lazy: () => import("@/pages/dashboard/campaigns/CampaignsPage"),
+                      },
+                      {
+                        path: "campaigns/:id",
+                        lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
+                      },
+                      {
+                        path: "campaigns/:id/recommendations",
+                        lazy: () =>
+                          import("@/pages/dashboard/campaigns/discovery/CampaignRecommendationsPage"),
+                      },
+                      {
+                        path: "campaigns/:id/recommendations/:creatorId",
+                        lazy: () => import("@/pages/dashboard/campaigns/discovery/WhyCreatorPage"),
+                      },
+                      {
+                        path: "campaigns/:id/invite",
+                        lazy: () => import("@/pages/dashboard/campaigns/discovery/InvitePage"),
+                      },
+                      {
+                        path: "campaigns/:id/results",
+                        lazy: () => import("@/pages/dashboard/campaigns/results/CampaignResultsPage"),
+                      },
+                      {
+                        path: "campaigns/:id/approve",
+                        lazy: () => import("@/pages/dashboard/campaigns/discovery/ApprovalPage"),
+                      },
+                      {
+                        path: "campaigns/:id/excluded",
+                        lazy: () =>
+                          import("@/pages/dashboard/campaigns/discovery/ExcludedCreatorsPage"),
+                      },
+                      {
+                        path: "recommendations",
+                        lazy: () => import("@/pages/dashboard/recommendations/RecommendationsPage"),
+                      },
+                    ],
                   },
                   {
                     path: "creators",
@@ -93,10 +113,6 @@ export const router = createBrowserRouter([
                   {
                     path: "creators/:id",
                     lazy: () => import("@/pages/dashboard/creators/CreatorProfilePage"),
-                  },
-                  {
-                    path: "recommendations",
-                    lazy: () => import("@/pages/dashboard/recommendations/RecommendationsPage"),
                   },
                   {
                     path: "proposals",
@@ -170,6 +186,10 @@ export const router = createBrowserRouter([
                       {
                         path: "creator-portal/brands/:id",
                         lazy: () => import("@/pages/dashboard/creator-portal/BrandViewPage"),
+                      },
+                      {
+                        path: "creator-portal/knowledge",
+                        lazy: () => import("@/pages/dashboard/creator-portal/KnowledgeIndexPage"),
                       },
                       {
                         path: "creator-portal/profile",

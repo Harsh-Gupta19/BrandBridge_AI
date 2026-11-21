@@ -35,9 +35,14 @@
   @apply rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground;
 }
 
+// No collaborations at all: what starts one and where to go.
+.emptyBoard {
+  @apply rounded-xl border border-dashed;
+}
+
 // One collaboration on the board.
 .card {
-  @apply grid gap-2 rounded-lg border bg-card p-3 text-sm transition-colors hover:border-primary/50;
+  @apply grid gap-2.5 rounded-lg border bg-card p-3 text-sm;
 }
 
 // Waiting on the brand's review: outlined in the primary colour.
@@ -45,8 +50,46 @@
   @apply border-2 border-primary/60;
 }
 
+// Who, what is due and the fee: the link into the collaboration.
 .cardHead {
-  @apply grid grid-cols-[auto_1fr_auto] items-start gap-2;
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-2 rounded-md transition-colors hover:text-primary;
+}
+
+// A date that has passed.
+.overdue {
+  @apply font-medium text-destructive;
+}
+
+// "0/3" beside the deliverables.
+.count {
+  @apply text-xs font-semibold tabular-nums;
+}
+
+// Approve and Changes on a draft in review.
+.cardActions {
+  @apply grid grid-cols-[1fr_auto] gap-2;
+}
+
+// Live: views and views per post, side by side.
+.metrics {
+  @apply grid grid-cols-2 gap-2;
+}
+
+.metric {
+  @apply grid rounded-md bg-muted/60 px-2.5 py-2;
+}
+
+.metricValue {
+  @apply font-heading text-lg font-semibold tabular-nums;
+}
+
+// "2.2x their median views": green at or above the median, amber below.
+.ratio {
+  @apply inline-flex items-center gap-1 text-xs font-medium text-success;
+}
+
+.ratioBelow {
+  @apply text-warning;
 }
 
 .avatar {
@@ -84,7 +127,7 @@
 }
 
 .dateRow {
-  @apply grid min-w-[36rem] grid-cols-[6rem_minmax(10rem,1.4fr)_7rem_minmax(10rem,1.4fr)] items-center gap-3 border-b py-2.5 text-sm last:border-b-0;
+  @apply grid min-w-[36rem] grid-cols-[7.5rem_minmax(10rem,1.4fr)_7rem_minmax(10rem,1.4fr)] items-center gap-3 border-b py-2.5 text-sm last:border-b-0;
 }
 
 .dateHead {
@@ -93,6 +136,15 @@
 
 .dateWhen {
   @apply font-medium tabular-nums;
+}
+
+.dateOverdue {
+  @apply text-destructive;
+}
+
+// "since 21 Nov": something waiting, not a deadline.
+.dateSince {
+  @apply font-normal text-muted-foreground;
 }
 
 .bigNumber {

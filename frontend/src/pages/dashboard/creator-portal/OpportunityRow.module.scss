@@ -20,11 +20,21 @@
   @apply col-span-2 grid content-start justify-items-end gap-2 md:col-span-1;
 }
 
+// The two bars need the column's full width (the match badge above stays right-aligned).
+.sides {
+  @apply w-full;
+}
+
 // The plain reason, in a tinted strip with Open.
 .why {
-  @apply grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-lg bg-muted/60 px-3 py-2;
+  @apply grid grid-cols-[auto_1fr] items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 sm:grid-cols-[auto_1fr_auto];
 }
 
 .whyText {
   @apply text-sm leading-6;
+}
+
+// Save and Open at the end of the reason strip.
+.actions {
+  @apply col-span-2 flex items-center justify-end gap-1 sm:col-span-1;
 }

@@ -1,4 +1,4 @@
-"""E04: the creator as a brand sees them. Visibility (published and discoverable, or the
+"""E04: the creator as a brand sees them. Visibility (discoverable, as discovery ranks, or the
 owner), gender only when shown, private preference fields left out, rates and accounts in.
 
     pytest tests/unit/test_creator_public_view.py
@@ -99,8 +99,10 @@ def world(session_factory):
         priya = _creator(db, _user(db, "priya@example.com", UserRole.CREATOR), "Priya")
         hidden = _creator(db, _user(db, "hidden@example.com", UserRole.CREATOR), "Hidden", discoverable=False)  # fmt: skip
         shown = _creator(db, _user(db, "shown@example.com", UserRole.CREATOR), "Shown", gender_visible=True)  # fmt: skip
+        # Discoverable but not yet PUBLISHED: discovery ranks it, so its profile must open.
+        ranked = _creator(db, _user(db, "ranked@example.com", UserRole.CREATOR), "Ranked", status="DRAFT")  # fmt: skip
         db.commit()
-        return {"priya": priya.id, "hidden": hidden.id, "shown": shown.id}
+        return {"priya": priya.id, "hidden": hidden.id, "shown": shown.id, "ranked": ranked.id}
 
 
 @pytest.fixture()
@@ -142,6 +144,9 @@ def test_brand_sees_the_public_card_and_nothing_private(client, world):
 
     shown = client.get(f"/api/v1/creators/{world['shown']}", headers=brand).json()
     assert shown["gender"] == "FEMALE"  # the creator chose "show it on my card"
+
+    # Every creator discovery can rank opens, whatever their profile status.
+    assert client.get(f"/api/v1/creators/{world['ranked']}", headers=brand).status_code == 200
 
     assert client.get(f"/api/v1/creators/{world['hidden']}", headers=brand).status_code == 404
     assert client.get(f"/api/v1/creators/{uuid4()}", headers=brand).status_code == 404

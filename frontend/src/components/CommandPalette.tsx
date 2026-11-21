@@ -2,6 +2,9 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Bell,
+  BookOpen,
+  Building2,
   CalendarX2,
   CircleUserRound,
   CornerDownLeft,
@@ -15,6 +18,7 @@ import {
   MessagesSquare,
   Plus,
   Search,
+  Settings,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -28,17 +32,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/features/auth/authStore";
 import { Highlight } from "@/features/search/Highlight";
 import {
+  type Hit,
   hitLink,
   kindIcon,
   kindOrder,
+  proposalHits,
+  rankedGroups,
   queryWords,
   readRecent,
   rememberSearch,
 } from "@/features/search/searchHits";
+import { useShellStore } from "@/features/shell/shellStore";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans, type TranslationKey } from "@/i18n";
 import type { UserRole } from "@/services/Auth/types";
+import { proposalService } from "@/services/Proposals/proposalService";
 import { searchService } from "@/services/Search/searchService";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 import common from "@/common.module.scss";
@@ -84,35 +93,45 @@ const act = (key: string, Icon: LucideIcon, to: string): Shortcut => ({
   to,
 });
 
-// Pages each role can jump to, and the actions it can start.
+// Pages each role can jump to (its menu, then the pages behind the bell and the role
+// switcher), and the actions it can start.
 function shortcutsFor(role: UserRole | null): { pages: Shortcut[]; actions: Shortcut[] } {
+  const d = paths.dashboard;
+  const shared = [
+    jump("notifications", Bell, d.notifications),
+    jump("settings", Settings, d.settings),
+  ];
   if (role === "CREATOR") {
     return {
       pages: [
-        jump("home", House, paths.dashboard.home),
-        jump("opportunities", Sparkles, paths.dashboard.opportunities),
-        jump("proposals", FileText, paths.dashboard.proposals),
-        jump("collaborations", Handshake, paths.dashboard.collaborations),
-        jump("wall", MessagesSquare, paths.dashboard.wall),
-        jump("myProfile", CircleUserRound, paths.dashboard.myProfile),
+        jump("home", House, d.home),
+        jump("opportunities", Sparkles, d.opportunities),
+        jump("proposals", FileText, d.proposals),
+        jump("collaborations", Handshake, d.collaborations),
+        jump("knowledge", BookOpen, d.knowledge),
+        jump("wall", MessagesSquare, d.wall),
+        jump("myProfile", CircleUserRound, d.myProfile),
+        ...shared,
       ],
       actions: [
-        act("editRates", IndianRupee, paths.dashboard.creatorSetup.ratesAvailability),
-        act("blockDates", CalendarX2, paths.dashboard.myAvailability),
+        act("editRates", IndianRupee, d.creatorSetup.ratesAvailability),
+        act("blockDates", CalendarX2, d.myAvailability),
       ],
     };
   }
   return {
     pages: [
-      jump("home", House, paths.dashboard.home),
-      jump("campaigns", Megaphone, paths.dashboard.campaigns),
-      jump("creators", Users, paths.dashboard.creators),
-      jump("recommendations", Sparkles, paths.dashboard.recommendations),
-      jump("proposals", FileText, paths.dashboard.proposals),
-      jump("collaborations", Handshake, paths.dashboard.collaborations),
-      jump("wall", MessagesSquare, paths.dashboard.wall),
+      jump("home", House, d.home),
+      jump("campaigns", Megaphone, d.campaigns),
+      jump("recommendations", Users, d.recommendations),
+      jump("proposals", FileText, d.proposals),
+      jump("collaborations", Handshake, d.collaborations),
+      jump("brandKnowledge", BookOpen, d.brandSetup.products),
+      jump("wall", MessagesSquare, d.wall),
+      jump("brandProfile", Building2, d.brandSetup.company),
+      ...shared,
     ],
-    actions: [act("newCampaign", Plus, paths.dashboard.newCampaign.root)],
+    actions: [act("newCampaign", Plus, d.newCampaign.root)],
   };
 }
 
@@ -125,6 +144,13 @@ export function CommandPalette({ className }: { className?: string }) {
   const [active, setActive] = useState(0);
   const results = useApi((signal, q: string) => searchService.search(signal, q));
   const { execute, reset } = results;
+  // The user's own proposals, read once each time the palette opens and matched here.
+  const proposals = useApi((signal) => proposalService.list(signal));
+  const loadProposals = proposals.execute;
+  const profile = useShellStore((state) =>
+    role === "CREATOR" || role === "BRAND" ? state.profiles[role] : undefined,
+  );
+  const ownBrandId = useShellStore((state) => state.profiles.BRAND?.id ?? null);
   const term = query.trim();
   const searching = term.length >= MIN_QUERY;
 
@@ -139,6 +165,10 @@ export function CommandPalette({ className }: { className?: string }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  useEffect(() => {
+    if (open) void loadProposals();
+  }, [loadProposals, open, role]);
 
   // Search a moment after typing stops; useApi cancels the previous request.
   useEffect(() => {
@@ -189,10 +219,13 @@ export function CommandPalette({ className }: { className?: string }) {
 
     const hits: Entry[] = [];
     const data = results.data?.query === term ? results.data : undefined;
+    const groups = data ? rankedGroups(data) : {};
+    const mine = proposalHits(proposals.data?.items ?? [], term).slice(0, 5);
     for (const kind of kindOrder(role)) {
-      for (const hit of data?.groups[kind] ?? []) {
-        const to = hitLink(hit, role);
-        if (!to) continue; // no page this role can open yet
+      const group: Hit[] = kind === "proposals" ? mine : (groups[kind] ?? []);
+      for (const hit of group) {
+        const to = hitLink(hit, role, ownBrandId);
+        if (!to) continue; // no page this role can open
         hits.push({
           id: `${kind}-${hit.id}`,
           group: trans(`palette.groups.${kind}`),
@@ -201,7 +234,9 @@ export function CommandPalette({ className }: { className?: string }) {
           title: <Highlight text={hit.title} words={words} />,
           hint: hit.subtitle ? <Highlight text={hit.subtitle} words={words} /> : undefined,
           right:
-            hit.reason === "name" ? (
+            hit.status ? (
+              <Badge variant="outline">{trans(`proposals.statuses.${hit.status}`)}</Badge>
+            ) : hit.reason === "name" ? (
               <Badge variant="secondary">{trans("palette.nameMatch")}</Badge>
             ) : (
               <span
@@ -222,7 +257,7 @@ export function CommandPalette({ className }: { className?: string }) {
       ...pages.filter(matching).map((s) => shortcut(s, trans("palette.jumpTo"))),
       ...actions.filter(matching).map((s) => shortcut(s, trans("palette.actions"))),
     ];
-  }, [navigateTo, results.data, role, searching, term]);
+  }, [navigateTo, ownBrandId, proposals.data, results.data, role, searching, term]);
 
   useEffect(() => setActive(0), [entries]);
 
@@ -300,13 +335,21 @@ export function CommandPalette({ className }: { className?: string }) {
 
           {searching ? (
             <div className={styles.status}>
-              <span>
+              <span className={styles.statusCount}>
+                <Search className={common.iconSmall} aria-hidden />
                 {trans("palette.resultsFor", { count: loading ? "…" : hitCount })}{" "}
                 <strong className={styles.statusQuery}>{term}</strong>
               </span>
               {role ? (
-                <span>
-                  {trans("palette.searchingAs", { role: trans(`palette.roles.${role}`) })}
+                <span className={styles.statusRole}>
+                  {trans("palette.searchingAs", {
+                    role: profile?.name
+                      ? trans("shell.roleWithName", {
+                          role: trans(`palette.roles.${role}`),
+                          name: profile.name,
+                        })
+                      : trans(`palette.roles.${role}`),
+                  })}
                 </span>
               ) : null}
             </div>

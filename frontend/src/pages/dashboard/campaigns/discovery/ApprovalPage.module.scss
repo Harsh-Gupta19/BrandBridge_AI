@@ -41,3 +41,8 @@
 .draft {
   @apply mt-2 rounded-r-lg border-l-4 border-primary bg-muted/60 px-4 py-3 text-sm leading-6;
 }
+
+// The creator's name opens their profile for this campaign.
+.nameLink {
+  @apply hover:underline;
+}

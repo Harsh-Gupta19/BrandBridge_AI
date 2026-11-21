@@ -1,0 +1,53 @@
+// F04 · The brand's own open call on its Wall.
+.card {
+  @apply grid gap-3 rounded-xl border bg-card p-4;
+}
+
+// Avatar, name with role and kind, when and for whom; Live or Closed on the right.
+.head {
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-3;
+}
+
+.avatar {
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-warning/20 text-xs font-semibold text-warning;
+}
+
+.authorLine {
+  @apply flex flex-wrap items-center gap-1.5 text-sm;
+}
+
+.kind {
+  @apply bg-destructive/10 font-normal text-destructive;
+}
+
+// The text of the open call; opens the post.
+.body {
+  @apply text-sm leading-6 whitespace-pre-wrap hover:text-foreground/80;
+}
+
+// Reactions, comments, applications: one cell each.
+.stats {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+
+.stat {
+  @apply grid gap-1 rounded-lg border px-3 py-2;
+}
+
+// The applications cell is tinted: it is the number the open call exists for.
+.statApplied {
+  @apply border-success/30 bg-success/10;
+}
+
+.statValue {
+  @apply flex items-baseline gap-2 font-heading text-lg font-semibold tabular-nums;
+}
+
+.statNote {
+  @apply font-sans text-xs font-normal text-success;
+}
+
+// Open post and Close on the left; View campaign on the right.
+.actions {
+  @apply flex flex-wrap items-center justify-between gap-2 border-t pt-2;
+}

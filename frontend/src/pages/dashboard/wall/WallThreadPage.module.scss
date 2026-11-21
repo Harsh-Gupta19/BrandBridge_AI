@@ -115,3 +115,38 @@
 .responseHead {
   @apply py-1.5 text-xs text-muted-foreground;
 }
+
+// ---- Notices and the linked campaign's terms ----
+
+// "This post was removed": what is left of a post its author deleted.
+.tombstone {
+  @apply flex items-center gap-3 py-6;
+}
+
+// A notice with its action at the end of the line.
+.noticeRow {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.linkedBadge {
+  @apply bg-primary/10 font-normal text-primary;
+}
+
+// Window, pay, deliverables, who, claims, exclusivity, payment: up to four columns.
+.terms {
+  @apply grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.term {
+  @apply grid content-start gap-0.5;
+}
+
+// Follow and the profile button, side by side under the About card.
+.aboutActions {
+  @apply grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2;
+}
+
+// "See all open calls" under the list.
+.seeAll {
+  @apply flex items-center gap-1 pt-3 text-sm font-medium text-primary hover:underline;
+}

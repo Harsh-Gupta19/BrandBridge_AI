@@ -9,8 +9,14 @@
   @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
 }
 
+// "How it performed", with "Provisional" beside it while the window is still open.
 .sectionTitle {
-  @apply font-heading text-base font-semibold;
+  @apply flex flex-wrap items-center gap-3 font-heading text-base font-semibold;
+}
+
+// A number that is still being counted.
+.statPending {
+  @apply my-1 h-6 w-20;
 }
 
 // Four stat cards: posts, views, views per post, cost per 1k.
@@ -83,4 +89,9 @@
 
 .payment {
   @apply flex items-start justify-between gap-3;
+}
+
+// "Raise an issue" under an unpaid fee.
+.issueAction {
+  @apply justify-start text-destructive;
 }

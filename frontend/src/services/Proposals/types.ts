@@ -228,6 +228,15 @@ export interface CollaborationSummary {
   paid_at: string | null;
   created_at: string | null;
   agreement_status: string | null;
+  /** E07 cards: who approved the latest agreement and what is to be delivered. */
+  agreement_version?: number | null;
+  brand_approved_at?: string | null;
+  creator_approved_at?: string | null;
+  deliverables?: Deliverable[];
+  /** Completed collaborations only: the posts in the window against the median before. */
+  views?: number | null;
+  views_per_post?: number | null;
+  median_views?: number | null;
 }
 
 export interface CollaborationDetail extends CollaborationSummary {

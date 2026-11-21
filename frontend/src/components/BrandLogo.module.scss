@@ -1,16 +1,27 @@
-// The BrandBridge mark (a dot on a dark tile) and the product name.
+// The BrandBridge AI logo (gradient mark + wordmark), in the header and on the sign-in pages.
 .root {
-  @apply inline-flex items-center gap-3;
+  @apply inline-flex shrink-0 items-center;
 }
 
-.mark {
-  @apply flex size-7 items-center justify-center rounded-lg bg-panel ring-1 ring-border;
+// The logo artwork: 40 px tall, width follows its shape.
+.image {
+  @apply h-10 w-auto;
 }
 
-.markDot {
-  @apply size-2.5 rounded-full bg-primary;
+// Black wordmark, for the light theme.
+.imageLight {
+  @apply block;
+
+  :global(.dark) & {
+    @apply hidden;
+  }
 }
 
-.name {
-  @apply font-heading text-base font-bold whitespace-nowrap text-foreground;
+// White wordmark, for the dark theme.
+.imageDark {
+  @apply hidden;
+
+  :global(.dark) & {
+    @apply block;
+  }
 }

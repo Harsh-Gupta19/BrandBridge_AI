@@ -1,6 +1,9 @@
 // Mirrors backend/app/schemas/wall.py (the Wall: posts, threads, follows).
 
-export type PostKind = "IDEA" | "OPEN_CALL" | "RESULT" | "QUESTION";
+export type PostKind = "IDEA" | "OPEN_CALL" | "RESULT" | "QUESTION" | "TIP";
+
+/** DRAFT: only its author reads it. CLOSED: an open call its author closed. */
+export type PostStatus = "DRAFT" | "PUBLISHED" | "CLOSED" | "REMOVED";
 
 export interface WallAuthor {
   profile_id: string;
@@ -34,7 +37,7 @@ export interface WallPost {
   body: string;
   topics: string[];
   linked_campaign: LinkedCampaign | null;
-  status: string;
+  status: PostStatus;
   reply_count: number;
   reaction_count: number;
   reacted_by_me: boolean;
@@ -43,6 +46,10 @@ export interface WallPost {
   audience: Audience;
   created_at: string | null;
   edited_at: string | null;
+  /** My own proposal on the linked campaign (creator viewers). */
+  my_proposal_id?: string | null;
+  /** The first comment of an open call, shown under the card in the feed. */
+  top_comment?: WallComment | null;
 }
 
 export interface WallComment {
@@ -104,6 +111,19 @@ export interface PostCreate {
   topics: string[];
   linked_campaign_id?: string | null;
   audience?: Audience;
+  /** Saved for me only until I publish it. */
+  draft?: boolean;
+}
+
+/** Changes to my own post: edit or publish a draft, close or reopen an open call. */
+export interface PostUpdate {
+  kind?: PostKind;
+  body?: string;
+  topics?: string[];
+  linked_campaign_id?: string | null;
+  audience?: Audience;
+  publish?: boolean;
+  closed?: boolean;
 }
 
 export interface FollowOut {
@@ -136,6 +156,8 @@ export interface WallResponse {
   match: number | null;
   latest_at: string | null;
   proposal_id: string | null;
+  /** The brand user's own creator profile: no Invite. */
+  is_me?: boolean;
 }
 
 /** F04: creators who applied via, or commented on, my open call. */

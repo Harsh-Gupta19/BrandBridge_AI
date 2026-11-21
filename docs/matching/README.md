@@ -1,5 +1,11 @@
 # Matching stage 1: eligibility rules and creator representations
 
+For the local creator-ID recommendation test command, see
+[manual opportunities testing](../search/README.md#manually-test-creator-opportunities). It adds
+rule-based brand/creator fit scores, harmonic ranking and a creator-side gate after these rules.
+The creator Opportunities API/page uses the signed-in creator's profile. The learned scoring
+model and brand-side publishing/shortlist integration remain pending.
+
 Implementation guide for the first two steps of discovery: the deterministic **eligibility
 rules** that decide which creators a campaign may consider (part A, PR #37), and the
 **creator representations**: one multilingual text embedding plus a language profile per
@@ -312,7 +318,7 @@ by a later rule (mostly followers) before their flag could be stored.
 
 | # | Gap | Plan |
 |---|---|---|
-| 1 | No API or screen shows the results; D09 shows a placeholder and D06 "Matched" stays "—" (it counts `match_scores`). | Next PR: run eligibility in the background on Publish, scoring into `match_scores` (with `budget_fit` in `components`), shortlist screen with a "needs review" badge. |
+| 1 | Creator Opportunities now shows live rule/scoring results, but D09 still shows a placeholder and D06 "Matched" stays "—" (it counts persisted `match_scores`). | Next PR: run eligibility in the background on Publish, persist scoring into `match_scores`, and wire the brand shortlist screen. |
 | 2 | The script writes to the database in the root `.env` (Supabase) unless `DATABASE_URL` is overridden. | Print the target database and ask for `--yes` on non-local databases. |
 | 3 | `places.CITY_STATE` knows 56 cities; a city outside it is a REVIEW, and a brief naming only unknown places skips R1. | Grow the list, or add a state field to creator setup. |
 | 4 | `BUDGET_TOLERANCE` is the same for every campaign; some brands' caps are strict. | Per-campaign strict / flexible switch on `campaign_discovery_policy` (needs a migration). |
@@ -636,5 +642,5 @@ versions, penalty, evidence, re-run replaces, policy re-rank, the API with 403 /
 
 For one pair the semantic score and the versions are identical in both directions
 (`test_direction_b_feed_matches_direction_a_for_the_same_pair`). API:
-`GET /api/v1/creators/me/opportunities` (computed on first open) and
+`GET /api/v1/creators/me/opportunity-feed` (computed on first open) and
 `POST /api/v1/creators/me/opportunities/refresh`.

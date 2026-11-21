@@ -116,6 +116,8 @@ export function AvailabilityPage() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [pickStart, setPickStart] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  // Ranges that have ended are ignored by matching; they stay out of the way until asked for.
+  const [showPast, setShowPast] = useState(false);
 
   const save = useApi(
     (signal, creatorId: string, ranges: AvailabilityRange[]) =>
@@ -141,6 +143,7 @@ export function AvailabilityPage() {
   const rows = useMemo(() => drafts ?? [], [drafts]);
   const savedRanges = useMemo(() => toWrite(toDrafts(p?.availability ?? [])), [p]);
   const dirty = JSON.stringify(toWrite(rows)) !== JSON.stringify(savedRanges);
+  const pastCount = rows.filter((r) => r.end_date < today).length;
 
   // New blocks that still matter: added here, not yet saved, and not wholly in the past.
   const newBlocks = rows.filter(
@@ -346,7 +349,7 @@ export function AvailabilityPage() {
                 {trans("availabilityPage.ranges.title")}
               </CardTitle>
             </CardHeader>
-            {rows.length ? (
+            {rows.length > (showPast ? 0 : pastCount) ? (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -363,6 +366,7 @@ export function AvailabilityPage() {
                   {rows.map((r) => {
                     const blocked = r.status === AvailabilityStatus.Unavailable;
                     const past = r.end_date < today;
+                    if (past && !showPast) return null;
                     return (
                       <TableRow key={r.key} className={mergeClassProp(past && styles.pastRow)}>
                         <TableCell className={mergeClassProp(styles.firstCell, styles.dates)}>
@@ -432,6 +436,13 @@ export function AvailabilityPage() {
                 <Plus data-icon="inline-start" />
                 {trans("availabilityPage.ranges.add")}
               </Button>
+              {pastCount ? (
+                <Button variant="ghost" size="sm" onClick={() => setShowPast(!showPast)}>
+                  {showPast
+                    ? trans("availabilityPage.ranges.hidePast")
+                    : trans("availabilityPage.ranges.showPast", { n: pastCount })}
+                </Button>
+              ) : null}
             </div>
           </Card>
         </div>

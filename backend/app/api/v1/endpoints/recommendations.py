@@ -3,7 +3,7 @@
 POST /api/v1/campaigns/{campaign_id}/recommendations/generate   run the pipeline, persist, return
 GET  /api/v1/campaigns/{campaign_id}/recommendations             the stored ranking
 GET  /api/v1/campaigns/{campaign_id}/exclusions                  who was left out, and why
-GET  /api/v1/creators/me/opportunities                           Direction B: my feed
+GET  /api/v1/creators/me/opportunity-feed                        Direction B: my feed (B11)
 POST /api/v1/creators/me/opportunities/refresh                   recompute my feed
 GET  /api/v1/creators/me/opportunities/{campaign_id}             one feed item (B12)
 GET  /api/v1/campaigns/{campaign_id}/recommendations/{creator_id}/explanation   grounded text (E02)
@@ -137,8 +137,10 @@ def _my_creator_id(db: DbSession, user: User) -> UUID:
     return profile.id
 
 
+# Not "/creators/me/opportunities": the search module serves its own suggestions list on that
+# path and is registered first, so this handler would never be reached.
 @router.get(
-    "/creators/me/opportunities",
+    "/creators/me/opportunity-feed",
     response_model=OpportunitiesOut,
     summary="My opportunity feed (Direction B), computed on first open",
     responses={

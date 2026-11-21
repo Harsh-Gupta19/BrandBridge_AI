@@ -13,7 +13,7 @@ import {
   Package,
   ShieldCheck,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -53,11 +53,28 @@ import styles from "./BrandViewPage.module.scss";
 const MAIN_PLATFORMS: Platform[] = [Platform.Instagram, Platform.YouTube];
 const CAMPAIGNS_ANCHOR = "open-campaigns";
 
+// The brand's logo, or its initials when it has none or the image can't be loaded.
+function BrandMark({ name, logo }: { name: string; logo: string | null }) {
+  const [broken, setBroken] = useState(false);
+  return logo && !broken ? (
+    <img src={logo} alt="" className={styles.logo} onError={() => setBroken(true)} />
+  ) : (
+    <span className={styles.logo} aria-hidden>
+      {initials(name)}
+    </span>
+  );
+}
+
 // B16 · Brand page (creator view): who the brand is, what it sells, its open campaigns with my
 // match, a track record from real deals, where to find them and whether I can ask their rules.
 // Reached from one of the brand's campaigns, so the id is a campaign id.
 export function BrandViewPage() {
   const { id = "" } = useParams();
+  // Keyed by the id, so going from one brand to another loads the new one.
+  return <BrandPageView key={id} id={id} />;
+}
+
+function BrandPageView({ id }: { id: string }) {
   const view = useApi((signal) => recommendationService.brandView(signal, id), {
     immediate: true,
   });
@@ -73,6 +90,12 @@ export function BrandViewPage() {
           <CardContent className={styles.notTaking}>
             <Building2 className={common.iconLarge} aria-hidden />
             <p>{trans("brandViewPage.notTaking")}</p>
+            <Link
+              to={paths.dashboard.opportunities}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {trans("brandViewPage.backToOpportunities")}
+            </Link>
           </CardContent>
         </Card>
       </section>
@@ -92,13 +115,7 @@ export function BrandViewPage() {
       />
 
       <header className={styles.header}>
-        {b.logo_uri ? (
-          <img src={b.logo_uri} alt="" className={styles.logo} />
-        ) : (
-          <span className={styles.logo} aria-hidden>
-            {initials(b.brand_name)}
-          </span>
-        )}
+        <BrandMark name={b.brand_name} logo={b.logo_uri} />
         <div className={styles.identity}>
           <div className={common.rowWrap}>
             <h1 className={styles.name}>{b.brand_name}</h1>

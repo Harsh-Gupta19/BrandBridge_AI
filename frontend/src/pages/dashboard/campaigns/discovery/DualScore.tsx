@@ -1,3 +1,4 @@
+import { trans } from "@/i18n";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
@@ -54,7 +55,7 @@ export function MatchBadge({ value, large }: { value: number | null; large?: boo
   return (
     <span className={mergeClassProp(styles.match, large && styles.matchLarge)}>
       <span className={styles.matchValue}>{percent(value)}</span>
-      <span className={styles.matchLabel}>match</span>
+      <span className={styles.matchLabel}>{trans("discovery.matchLabel")}</span>
     </span>
   );
 }

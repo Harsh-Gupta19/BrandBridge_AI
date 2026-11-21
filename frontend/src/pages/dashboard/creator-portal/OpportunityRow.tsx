@@ -1,9 +1,10 @@
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Bookmark, BookmarkCheck, RotateCcw, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import type { HideReason } from "@/features/creators/feedMarks";
 import { trans } from "@/i18n";
 import type { OpportunityItem } from "@/services/Recommendations/types";
 import common from "@/common.module.scss";
@@ -19,15 +20,24 @@ function shortDate(iso: string | null) {
 }
 
 // B11 · One campaign in the creator's feed: who and when, the match with both sides, what my
-// own card charges for their ask against their cap, and the plain reason it is here.
+// own card charges for their ask against their cap, and the plain reason it is here. Save keeps
+// it under the Saved tab; a campaign put aside with "Not for me" shows why and can be restored.
 export function OpportunityRow({
   item,
   cardTotal,
   invited,
+  saved,
+  onToggleSaved,
+  hiddenReason,
+  onRestore,
 }: {
   item: OpportunityItem;
   cardTotal: number | null;
   invited: boolean;
+  saved: boolean;
+  onToggleSaved: () => void;
+  hiddenReason?: HideReason;
+  onRestore: () => void;
 }) {
   const c = item.campaign;
   const headroom =
@@ -39,7 +49,7 @@ export function OpportunityRow({
           {initials(c.brand_name)}
         </span>
         <div className={common.stackSmall}>
-          <span className={common.row}>
+          <span className={common.rowWrap}>
             <Link to={paths.dashboard.opportunityDetail(c.id)} className={styles.title}>
               {c.title}
             </Link>
@@ -50,6 +60,13 @@ export function OpportunityRow({
             ) : null}
             {item.eligibility_status !== "PASS" ? (
               <Badge className={common.badgeWarning}>{trans("discovery.status.review")}</Badge>
+            ) : null}
+            {hiddenReason ? (
+              <Badge variant="secondary">
+                {trans("opportunities.feed.hiddenBecause", {
+                  reason: trans(`opportunityDetail.notForMe.reasons.${hiddenReason}`),
+                })}
+              </Badge>
             ) : null}
           </span>
           <span className={common.hint}>
@@ -89,26 +106,51 @@ export function OpportunityRow({
         </div>
         <div className={styles.score}>
           <MatchBadge value={item.scores.reciprocal} />
-          <DualScore
-            brand={item.scores.creator_side}
-            creator={item.scores.brand_side}
-            brandLabel={trans("opportunities.feed.forYou")}
-            creatorLabel={trans("opportunities.feed.forThem")}
-          />
+          <div className={styles.sides}>
+            <DualScore
+              brand={item.scores.creator_side}
+              creator={item.scores.brand_side}
+              brandLabel={trans("opportunities.feed.forYou")}
+              creatorLabel={trans("opportunities.feed.forThem")}
+            />
+          </div>
         </div>
       </div>
       <div className={styles.why}>
-        <Sparkles className={common.iconMuted} aria-hidden />
+        <Sparkles className={common.iconSuccess} aria-hidden />
         <p className={styles.whyText}>
           {item.why.slice(0, 2).join(" ") || trans("opportunities.whyEmpty")}
         </p>
-        <Link
-          to={paths.dashboard.opportunityDetail(c.id)}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          {trans("opportunities.feed.open")}
-          <ArrowRight data-icon="inline-end" />
-        </Link>
+        <span className={styles.actions}>
+          {hiddenReason ? (
+            <Button type="button" variant="ghost" size="sm" onClick={onRestore}>
+              <RotateCcw data-icon="inline-start" />
+              {trans("opportunities.feed.restore")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-pressed={saved}
+              onClick={onToggleSaved}
+            >
+              {saved ? (
+                <BookmarkCheck data-icon="inline-start" />
+              ) : (
+                <Bookmark data-icon="inline-start" />
+              )}
+              {trans(saved ? "opportunities.feed.saved" : "opportunities.feed.save")}
+            </Button>
+          )}
+          <Link
+            to={paths.dashboard.opportunityDetail(c.id)}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {trans("opportunities.feed.open")}
+            <ArrowRight data-icon="inline-end" />
+          </Link>
+        </span>
       </div>
     </article>
   );

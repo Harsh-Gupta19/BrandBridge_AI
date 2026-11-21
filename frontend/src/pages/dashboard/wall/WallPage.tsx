@@ -2,52 +2,72 @@ import {
   Activity,
   BarChart3,
   Check,
+  CircleCheck,
+  Eye,
   FileText,
   Hash,
   Info,
+  LayoutList,
   Lightbulb,
   Plus,
   Scale,
   ShieldCheck,
   UserPlus,
-  Eye,
+  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { wallService } from "@/services/Wall/wallService";
-import type { PostKind, ProfileCard, WallPost } from "@/services/Wall/types";
+import type { PostKind, ProfileCard, WallPost, WallResponses } from "@/services/Wall/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { initials } from "../campaigns/discovery/format";
+import { MyOpenCallCard } from "./MyOpenCallCard";
 import { NewPostDialog } from "./NewPostDialog";
 import { PostCard } from "./PostCard";
+import { ResponsesCard } from "./ResponsesCard";
+import { WallComposer } from "./WallComposer";
 import styles from "./WallPage.module.scss";
-import { KIND_ICON } from "./wallFormat";
 
-type Tab = "ALL" | PostKind | "FOLLOWING";
-const TABS: Tab[] = ["ALL", "OPEN_CALL", "RESULT", "IDEA", "QUESTION", "FOLLOWING"];
+// The filter tabs of the mockup. Questions and tips have no tab of their own: they are in All.
+type Tab = "ALL" | "OPEN_CALL" | "RESULT" | "IDEA" | "FOLLOWING";
+const TABS: Tab[] = ["ALL", "OPEN_CALL", "RESULT", "IDEA", "FOLLOWING"];
 type Action = "react" | "follow" | "remove";
+interface DialogState {
+  kind: PostKind;
+  body?: string;
+  draft?: WallPost;
+}
 
-// F01 · Wall feed (creator) and F04 · Wall (brand): filter tabs with counts, a composer that
-// opens the full post dialog, the posts, and a side column on how the Wall works, who I follow,
-// topics this week and people to follow. A brand's composer starts at "Open call".
+// F01 · Wall feed (creator) and F04 · Wall (brand). Both have the quick composer, the filter
+// tabs and the posts. A creator's side column explains the Wall and lists who they follow,
+// topics this week and people to follow. A brand also gets its live open call with who
+// responded, and the numbers for it at a glance.
+//
+// The URL carries what other screens link to: ?tab= opens a filter, ?new=1 opens the full
+// composer (F03) and ?draft={id} opens it on one of my drafts.
 export function WallPage() {
-  const [tab, setTab] = useState<Tab>("ALL");
+  const { navigateTo } = useAppNavigate();
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("tab");
+  const tab: Tab = TABS.includes(wanted as Tab) ? (wanted as Tab) : "ALL";
   const [topic, setTopic] = useState<string | null>(null);
   const [items, setItems] = useState<WallPost[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [dialogKind, setDialogKind] = useState<PostKind | null>(null);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
 
   const kind = tab === "ALL" || tab === "FOLLOWING" ? undefined : tab;
   const following = tab === "FOLLOWING";
@@ -67,6 +87,66 @@ export function WallPage() {
   useEffect(() => {
     void loadFeed();
   }, [loadFeed, tab, topic]);
+
+  const me = feed.data?.me ?? null;
+  const isBrand = me?.role === "BRAND";
+  const myProfileId = me?.profile_id;
+
+  // F04: the brand's newest open call (a live one first) and who responded to it.
+  const [myCall, setMyCall] = useState<WallPost | null>(null);
+  const [responses, setResponses] = useState<WallResponses>();
+  const mine = useApi(
+    async (signal) => {
+      const activity = await wallService.activity(signal);
+      const calls = activity.data.posts.filter(
+        (p) =>
+          p.kind === "OPEN_CALL" && p.status !== "DRAFT" && p.author.profile_id === myProfileId,
+      );
+      const call = calls.find((p) => p.status === "PUBLISHED") ?? calls[0] ?? null;
+      setMyCall(call);
+      setResponses(call ? (await wallService.responses(signal, call.id)).data : undefined);
+      return activity;
+    },
+    { immediate: false },
+  );
+  const { execute: loadMine } = mine;
+  useEffect(() => {
+    if (isBrand) void loadMine();
+  }, [isBrand, loadMine, myProfileId]);
+
+  // ?new=1 and ?draft={id}: open the full composer, then tidy the URL.
+  const draftId = params.get("draft");
+  const wantsNew = params.has("new");
+  const clearParam = useCallback(
+    (name: string) => {
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete(name);
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setParams],
+  );
+  const draft = useApi((signal, id: string) => wallService.thread(signal, id), {
+    onSuccess: (thread) => {
+      if (thread.post.status === "DRAFT" && thread.post.is_mine)
+        setDialog({ kind: thread.post.kind, draft: thread.post });
+      clearParam("draft");
+    },
+    onError: () => clearParam("draft"),
+  });
+  const { execute: loadDraft } = draft;
+  useEffect(() => {
+    if (!me) return;
+    if (draftId) void loadDraft(draftId);
+    else if (wantsNew) {
+      setDialog({ kind: me.role === "BRAND" ? "OPEN_CALL" : "IDEA" });
+      clearParam("new");
+    }
+  }, [me, draftId, wantsNew, loadDraft, clearParam]);
 
   const replace = useCallback(
     (post: WallPost) => setItems((prev) => prev.map((p) => (p.id === post.id ? post : p))),
@@ -93,19 +173,41 @@ export function WallPage() {
     }
     const removed = await wallService.remove(signal, post.id);
     setItems((prev) => prev.filter((p) => p.id !== post.id));
+    if (myCall?.id === post.id) void loadMine();
     return removed;
   });
   const followCard = useApi<unknown, [ProfileCard]>(async (signal, card) => {
     const result = await wallService.follow(signal, card.profile_id, card.role, !card.following);
+    setItems((prev) =>
+      prev.map((p) =>
+        p.author.profile_id === card.profile_id
+          ? { ...p, following_author: result.data.following }
+          : p,
+      ),
+    );
     void sidebar.execute();
     return result;
   });
+  const close = useApi<unknown, [WallPost, boolean]>(async (signal, post, closed) => {
+    const updated = await wallService.update(signal, post.id, { closed });
+    setMyCall(updated.data);
+    replace(updated.data);
+    return updated;
+  });
 
-  const me = feed.data?.me ?? null;
-  const isBrand = me?.role === "BRAND";
+  const onCreated = (post: WallPost) => {
+    if (post.status === "DRAFT") {
+      navigateTo(paths.dashboard.wallMe);
+      return;
+    }
+    // Reload so the post is on top (newest first) and the tab counts are the server's.
+    void loadFeed();
+    if (post.kind === "OPEN_CALL") void loadMine();
+  };
+
   const counts = useMemo(() => feed.data?.counts ?? {}, [feed.data]);
-  const total = useMemo(() => Object.values(counts).reduce((a, b) => a + (b ?? 0), 0), [counts]);
-  const myOpenCall = items.find((p) => p.is_mine && p.kind === "OPEN_CALL") ?? null;
+  const setTab = (next: string) =>
+    setParams(next === "ALL" ? {} : { tab: next }, { replace: true });
 
   if (feed.error && !items.length)
     return <ErrorScreen error={feed.error} onRetry={() => void feed.execute()} />;
@@ -122,11 +224,18 @@ export function WallPage() {
         </div>
         <div className={common.rowWrap}>
           <Link to={paths.dashboard.wallMe} className={buttonVariants({ variant: "outline" })}>
-            <Activity data-icon="inline-start" />
+            {isBrand ? (
+              <LayoutList data-icon="inline-start" />
+            ) : (
+              <Activity data-icon="inline-start" />
+            )}
             {trans(isBrand ? "wall.myPosts" : "wall.myActivity")}
           </Link>
           {me ? (
-            <Button type="button" onClick={() => setDialogKind(isBrand ? "OPEN_CALL" : "IDEA")}>
+            <Button
+              type="button"
+              onClick={() => setDialog({ kind: isBrand ? "OPEN_CALL" : "IDEA" })}
+            >
               <Plus data-icon="inline-start" />
               {trans("wall.newPost")}
             </Button>
@@ -136,71 +245,58 @@ export function WallPage() {
 
       <div className={styles.columns}>
         <div className={common.stack}>
-          <div className={styles.toolbar}>
-            <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-              <TabsList className={styles.tabs}>
-                {TABS.map((t) => (
-                  <TabsTrigger key={t} value={t}>
-                    {trans(`wall.tabs.${t}`)}
-                    {t !== "FOLLOWING" ? (
-                      <span className={styles.tabCount}>
-                        {t === "ALL" ? total : (counts[t] ?? 0)}
-                      </span>
-                    ) : null}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-            {topic ? (
-              <Button type="button" size="sm" variant="secondary" onClick={() => setTopic(null)}>
-                #{topic} ×
-              </Button>
-            ) : null}
-          </div>
+          {!isBrand ? (
+            <FeedTabs
+              tab={tab}
+              counts={counts}
+              topic={topic}
+              onTab={setTab}
+              onClearTopic={() => setTopic(null)}
+            />
+          ) : null}
 
           {me ? (
-            <Card className={common.cardCompact}>
-              <CardContent className={styles.composer}>
-                <span
-                  className={mergeClassProp(styles.avatar, isBrand && styles.avatarBrand)}
-                  aria-hidden
-                >
-                  {initials(me.name)}
-                </span>
-                <div className={common.stackSmall}>
-                  <button
-                    type="button"
-                    className={styles.composerInput}
-                    onClick={() => setDialogKind(isBrand ? "OPEN_CALL" : "IDEA")}
-                  >
-                    {trans(isBrand ? "wall.composerBrand" : "wall.composer")}
-                  </button>
-                  <span className={common.rowWrap}>
-                    {(isBrand
-                      ? (["OPEN_CALL", "IDEA", "RESULT", "QUESTION"] as const)
-                      : (["IDEA", "RESULT", "QUESTION"] as const)
-                    ).map((k) => {
-                      const Icon = KIND_ICON[k];
-                      return (
-                        <Button
-                          key={k}
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setDialogKind(k)}
-                        >
-                          <Icon data-icon="inline-start" />
-                          {trans(`wall.kinds.${k}`)}
-                        </Button>
-                      );
-                    })}
-                  </span>
-                </div>
-              </CardContent>
-            </Card>
+            <WallComposer
+              me={me}
+              onCreated={onCreated}
+              onOpenDialog={(k, body) => setDialog({ kind: k, body })}
+            />
           ) : (
             <p className={common.hint}>{trans("wall.noProfile")}</p>
           )}
+
+          {isBrand ? (
+            <>
+              {myCall ? (
+                <>
+                  <MyOpenCallCard
+                    post={myCall}
+                    responses={responses}
+                    busy={close.isLoading}
+                    error={close.error?.message}
+                    onClose={(closed) => void close.execute(myCall, closed)}
+                  />
+                  <ResponsesCard responses={responses} />
+                </>
+              ) : mine.isLoading ? (
+                <Skeleton className={styles.loadingCard} />
+              ) : (
+                <Card className={common.cardRoomy}>
+                  <CardContent className={styles.empty}>
+                    <p className={common.mutedText}>{trans("wall.noOpenCall")}</p>
+                  </CardContent>
+                </Card>
+              )}
+              <h2 className={styles.sectionTitle}>{trans("wall.feedTitle")}</h2>
+              <FeedTabs
+                tab={tab}
+                counts={counts}
+                topic={topic}
+                onTab={setTab}
+                onClearTopic={() => setTopic(null)}
+              />
+            </>
+          ) : null}
 
           {items.length ? (
             items.map((p) => (
@@ -219,6 +315,16 @@ export function WallPage() {
                 <p className={common.mutedText}>
                   {trans(following ? "wall.emptyFollowing" : "wall.empty")}
                 </p>
+                {tab !== "OPEN_CALL" ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setTab("OPEN_CALL")}
+                  >
+                    {trans("wall.emptyAction")}
+                  </Button>
+                ) : null}
               </CardContent>
             </Card>
           )}
@@ -236,9 +342,9 @@ export function WallPage() {
         </div>
 
         <aside className={common.stack}>
-          {isBrand && myOpenCall ? <AtAGlance post={myOpenCall} /> : null}
+          {isBrand && myCall ? <AtAGlance post={myCall} responses={responses} /> : null}
           {isBrand ? <GoodOpenCalls /> : null}
-          <HowItWorks />
+          <HowItWorks brand={isBrand} />
           {!isBrand && sidebar.data ? (
             <>
               <PeopleCard
@@ -249,6 +355,18 @@ export function WallPage() {
                 empty={trans("wall.side.followingEmpty")}
                 busy={followCard.isLoading}
                 onToggle={(card) => void followCard.execute(card)}
+                action={
+                  sidebar.data.following.length ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setTab("FOLLOWING")}
+                    >
+                      {trans("wall.side.seeAll")}
+                    </Button>
+                  ) : null
+                }
               />
               <Card className={common.cardRoomy}>
                 <CardHeader>
@@ -269,7 +387,10 @@ export function WallPage() {
                       >
                         <strong>#{t.topic}</strong>
                         <span className={common.hint}>
-                          {trans("wall.side.postsThisWeek", { n: t.posts })}
+                          {trans(
+                            t.posts === 1 ? "wall.side.postThisWeek" : "wall.side.postsThisWeek",
+                            { n: t.posts },
+                          )}
                         </span>
                       </button>
                     ))
@@ -291,20 +412,62 @@ export function WallPage() {
         </aside>
       </div>
 
-      {me && dialogKind ? (
+      {me && dialog ? (
         <NewPostDialog
           open
-          onOpenChange={(open) => !open && setDialogKind(null)}
+          onOpenChange={(open) => !open && setDialog(null)}
           me={me}
-          initialKind={dialogKind}
-          onCreated={(post) => setItems((prev) => [post, ...prev])}
+          initialKind={dialog.kind}
+          initialBody={dialog.body}
+          draft={dialog.draft}
+          onCreated={onCreated}
         />
       ) : null}
     </section>
   );
 }
 
-function HowItWorks() {
+// All · Open calls n · Results n · Ideas n · Following, and the topic picked from Trending.
+function FeedTabs({
+  tab,
+  counts,
+  topic,
+  onTab,
+  onClearTopic,
+}: {
+  tab: Tab;
+  counts: Partial<Record<PostKind, number>>;
+  topic: string | null;
+  onTab: (tab: string) => void;
+  onClearTopic: () => void;
+}) {
+  return (
+    <div className={styles.toolbar}>
+      <Tabs value={tab} onValueChange={onTab}>
+        <TabsList className={styles.tabs}>
+          {TABS.map((t) => (
+            <TabsTrigger key={t} value={t}>
+              {trans(`wall.tabs.${t}`)}
+              {t !== "ALL" && t !== "FOLLOWING" ? (
+                <span className={styles.tabCount}>{counts[t] ?? 0}</span>
+              ) : null}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      {topic ? (
+        <Button type="button" size="sm" variant="secondary" onClick={onClearTopic}>
+          #{topic}
+          <X data-icon="inline-end" aria-label={trans("wall.clearTopic")} />
+        </Button>
+      ) : (
+        <span className={common.hint}>{trans("wall.newestFirst")}</span>
+      )}
+    </div>
+  );
+}
+
+function HowItWorks({ brand }: { brand: boolean }) {
   const rows = [
     { key: "match", icon: Scale },
     { key: "proposal", icon: FileText },
@@ -325,7 +488,11 @@ function HowItWorks() {
             <Icon className={mergeClassProp(common.iconSmall, styles.howIcon)} aria-hidden />
             <span className={common.textColumn}>
               <strong>{trans(`wall.how.${key}.title`)}</strong>
-              <span className={common.hint}>{trans(`wall.how.${key}.body`)}</span>
+              <span className={common.hint}>
+                {trans(
+                  key === "match" && brand ? "wall.how.match.bodyBrand" : `wall.how.${key}.body`,
+                )}
+              </span>
             </span>
           </div>
         ))}
@@ -345,20 +512,24 @@ function GoodOpenCalls() {
       </CardHeader>
       <CardContent className={styles.howRows}>
         {(["answer", "fees", "close"] as const).map((k) => (
-          <p key={k} className={mergeClassProp(common.row, common.hint)}>
-            <Check className={mergeClassProp(common.iconSmall, styles.howIcon)} aria-hidden />
-            {trans(`wall.good.${k}`)}
-          </p>
+          <div key={k} className={styles.howRow}>
+            <CircleCheck className={mergeClassProp(common.iconSmall, styles.howIcon)} aria-hidden />
+            <span className={common.mutedText}>{trans(`wall.good.${k}`)}</span>
+          </div>
         ))}
       </CardContent>
     </Card>
   );
 }
 
-// F04 · "At a glance" for the brand's newest open call.
-function AtAGlance({ post }: { post: WallPost }) {
-  const responses = useApi((signal) => wallService.responses(signal, post.id), { immediate: true });
-  const r = responses.data;
+// F04 · "At a glance" for the brand's open call: the same numbers as the Responses table.
+function AtAGlance({
+  post,
+  responses: r,
+}: {
+  post: WallPost;
+  responses: WallResponses | undefined;
+}) {
   return (
     <Card className={common.cardRoomy}>
       <CardHeader>
@@ -373,27 +544,21 @@ function AtAGlance({ post }: { post: WallPost }) {
           <dl className={styles.glance}>
             <div className={common.rowBetween}>
               <dt className={common.mutedText}>{trans("wall.glance.applied")}</dt>
-              <dd className={common.numeric}>{r.applied}</dd>
+              <dd className={styles.glanceValue}>{r.applied}</dd>
             </div>
             <div className={common.rowBetween}>
               <dt className={common.mutedText}>{trans("wall.glance.strong")}</dt>
-              <dd className={mergeClassProp(common.numeric, styles.good)}>{r.strong}</dd>
+              <dd className={mergeClassProp(styles.glanceValue, styles.good)}>{r.strong}</dd>
             </div>
             <div className={common.rowBetween}>
               <dt className={common.mutedText}>{trans("wall.glance.commented")}</dt>
-              <dd className={common.numeric}>{r.commented_only}</dd>
-            </div>
-            <div className={common.rowBetween}>
-              <dt className={common.mutedText}>{trans("wall.glance.reactions")}</dt>
-              <dd className={common.numeric}>{post.reaction_count}</dd>
+              <dd className={styles.glanceValue}>{r.commented_only}</dd>
             </div>
           </dl>
         ) : (
-          <Spinner />
+          <Skeleton className={styles.loadingGlance} />
         )}
-        <Link to={paths.dashboard.wallPost(post.id)} className={common.link}>
-          {trans("wall.seeResponses")}
-        </Link>
+        <p className={common.hint}>{trans("wall.glance.note")}</p>
       </CardContent>
     </Card>
   );
@@ -407,6 +572,7 @@ function PeopleCard({
   empty,
   busy,
   onToggle,
+  action,
 }: {
   title: string;
   subtitle?: string;
@@ -415,11 +581,15 @@ function PeopleCard({
   empty: string;
   busy: boolean;
   onToggle: (card: ProfileCard) => void;
+  action?: React.ReactNode;
 }) {
   return (
     <Card className={common.cardRoomy}>
       <CardHeader>
-        <CardTitle className={common.cardTitle}>{title}</CardTitle>
+        <div className={common.rowBetween}>
+          <CardTitle className={common.cardTitle}>{title}</CardTitle>
+          {action}
+        </div>
         {subtitle ? <CardDescription>{subtitle}</CardDescription> : null}
       </CardHeader>
       <CardContent className={common.stackSmall}>
@@ -444,8 +614,9 @@ function PeopleCard({
               <Button
                 type="button"
                 size="sm"
-                variant={p.following ? "secondary" : "outline"}
+                variant="outline"
                 disabled={busy}
+                aria-pressed={p.following}
                 onClick={() => onToggle(p)}
               >
                 {p.following ? (

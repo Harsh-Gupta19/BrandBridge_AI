@@ -8,8 +8,13 @@
   @apply flex flex-wrap items-end justify-between gap-3;
 }
 
+// The page title with its badges beside it.
 .titleLine {
-  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+  @apply flex flex-wrap items-center gap-3 font-heading text-3xl font-bold tracking-tight;
+
+  > span {
+    @apply tracking-normal;
+  }
 }
 
 .columns {
@@ -170,10 +175,30 @@
   @apply grid gap-1.5;
 }
 
+// The accept dialog is wide enough for the terms and scrolls when the screen is short.
 .dialog {
-  @apply sm:max-w-lg;
+  @apply max-h-[90vh] overflow-y-auto sm:max-w-xl;
+}
+
+// "You're agreeing to": the terms in a bordered box.
+.agreed {
+  @apply rounded-lg border p-4;
+}
+
+// "Accepting can't be undone by one side".
+.undoAlert {
+  @apply border-warning/40 bg-warning/10;
 }
 
 .nextSteps {
-  @apply grid gap-1.5 text-sm;
+  @apply grid gap-2 text-sm;
+}
+
+// One thing the click does: an icon and a sentence that starts in bold.
+.nextStep {
+  @apply grid grid-cols-[auto_1fr] items-start gap-2;
+
+  > svg {
+    @apply mt-0.5;
+  }
 }

@@ -1,218 +1,213 @@
-"""Repository for global search: name matches with ILIKE, meaning matches with pgvector.
+"""Search source text, actor lookups and vector storage SQL. No commits or encoding."""
 
-Every query here applies the visibility rules in SQL: creators must be discoverable and
-published, campaigns PUBLISHED, brands discoverable, products ACTIVE and of a discoverable
-brand. The vector queries use the same HNSW indexes as discovery, with ``hnsw.ef_search`` set
-for the transaction.
-
-Layer rule: repositories own SQL; they do not commit or call other layers.
-"""
-
-from __future__ import annotations
-
-from collections.abc import Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy import or_, select, text
+import numpy as np
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.brand_product import BrandProduct
-from app.models.brand_product_representation import BrandProductRepresentation
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
-from app.models.campaign_representation import QUERY_ROLE, CampaignRepresentation
+from app.models.campaign_representation import CampaignRepresentation
+from app.models.campaign_requirement import CampaignRequirement
+from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.creator_representation import CreatorRepresentation
-from app.models.enums import CampaignStatus
+from app.models.enums import BrandProductStatus, CampaignStatus
 from app.models.search_representation import BrandRepresentation
-from app.models.social_account import SocialAccount
-
-PUBLISHED = "PUBLISHED"
-ACTIVE = "ACTIVE"
+from app.schemas.search import SearchDocument, SearchKind
 
 
-def _like(term: str) -> str:
-    escaped = term.replace("%", r"\%").replace("_", r"\_")
-    return f"%{escaped}%"
+def _text(*parts: object) -> str:
+    """Readable field values, not raw JSON or empty placeholders."""
+    lines = []
+    for part in parts:
+        if isinstance(part, (list, tuple)):
+            part = ", ".join(str(item) for item in part if item)
+        if part:
+            lines.append(" ".join(str(part).split()))
+    return "\n".join(dict.fromkeys(lines))
 
 
 class SearchRepository:
-    def __init__(self, db: Session) -> None:
-        self._db = db
+    def __init__(self, db: Session):
+        self.db = db
 
-    # ---- visibility-filtered loaders ---------------------------------------------------
-
-    def creators(self, ids: Sequence[UUID]) -> dict[UUID, CreatorProfile]:
-        if not ids:
-            return {}
-        stmt = select(CreatorProfile).where(
-            CreatorProfile.id.in_(list(ids)),
-            CreatorProfile.is_discoverable.is_(True),
-            CreatorProfile.status == PUBLISHED,
-        )
-        return {row.id: row for row in self._db.execute(stmt).scalars()}
-
-    def campaigns(self, ids: Sequence[UUID]) -> dict[UUID, Campaign]:
-        if not ids:
-            return {}
-        stmt = select(Campaign).where(
-            Campaign.id.in_(list(ids)), Campaign.status == CampaignStatus.PUBLISHED
-        )
-        return {row.id: row for row in self._db.execute(stmt).scalars()}
-
-    def brands(self, ids: Sequence[UUID]) -> dict[UUID, BrandProfile]:
-        if not ids:
-            return {}
-        stmt = select(BrandProfile).where(
-            BrandProfile.id.in_(list(ids)), BrandProfile.is_discoverable.is_(True)
-        )
-        return {row.id: row for row in self._db.execute(stmt).scalars()}
-
-    def products(self, ids: Sequence[UUID]) -> dict[UUID, BrandProduct]:
-        if not ids:
-            return {}
-        stmt = (
-            select(BrandProduct)
-            .join(BrandProfile, BrandProfile.id == BrandProduct.brand_id)
-            .where(
-                BrandProduct.id.in_(list(ids)),
-                BrandProduct.status == ACTIVE,
-                BrandProfile.is_discoverable.is_(True),
+    def actor_user_id(self, kind: SearchKind, entity_id: UUID) -> UUID | None:
+        model = BrandProfile if kind == SearchKind.BRAND else CreatorProfile
+        if kind == SearchKind.CAMPAIGN:
+            return self.db.scalar(
+                select(BrandProfile.user_id)
+                .join(Campaign, Campaign.brand_profile_id == BrandProfile.id)
+                .where(Campaign.id == entity_id)
             )
-        )
-        return {row.id: row for row in self._db.execute(stmt).scalars()}
+        return self.db.scalar(select(model.user_id).where(model.id == entity_id))
 
-    def published_campaign_per_brand(self, brand_ids: Sequence[UUID]) -> dict[UUID, UUID]:
-        """brand_id -> one published campaign id (the newest), to open a brand view through."""
-        if not brand_ids:
-            return {}
-        stmt = (
-            select(Campaign.brand_profile_id, Campaign.id)
+    def documents(
+        self, *, kinds: set[SearchKind] | None = None,
+        entity_ids: set[tuple[SearchKind, UUID]] | None = None,
+    ) -> list[SearchDocument]:
+        def scope(kind, column):
+            if kinds is not None and kind not in kinds:
+                return False
+            if entity_ids is None:
+                return True
+            return column.in_([entity_id for item_kind, entity_id in entity_ids
+                               if item_kind == kind])
+
+        docs = []
+        # Brand private contact/billing fields are never selected or embedded.
+        brands = self.db.execute(
+            select(
+                BrandProfile.id, BrandProfile.brand_name, BrandProfile.description,
+                BrandProfile.industry, BrandProfile.vertical,
+            ).where(BrandProfile.is_discoverable.is_(True),
+                    scope(SearchKind.BRAND, BrandProfile.id))
+        ).all()
+        brand_ids = [row.id for row in brands]
+        products = self.db.execute(
+            select(BrandProduct).where(
+                BrandProduct.brand_id.in_(brand_ids),
+                BrandProduct.status == BrandProductStatus.ACTIVE,
+            ).order_by(BrandProduct.id)
+        ).scalars().all()
+        product_text: dict[UUID, list[str]] = {}
+        for product in products:
+            product_text.setdefault(product.brand_id, []).append(
+                _text(product.name, product.description, product.category)
+            )
+        for row in brands:
+            docs.append(SearchDocument(
+                kind=SearchKind.BRAND, id=row.id, title=row.brand_name,
+                # Keep the brand name in the display/keyword title, not the embedding input.
+                text=_text(row.description, row.industry, row.vertical,
+                           *product_text.get(row.id, [])),
+            ))
+
+        campaigns = self.db.execute(
+            select(Campaign, CampaignRequirement, BrandProfile.brand_name, BrandProduct)
+            .join(BrandProfile, Campaign.brand_profile_id == BrandProfile.id)
+            .outerjoin(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+            .outerjoin(BrandProduct, BrandProduct.id == Campaign.product_id)
             .where(
-                Campaign.brand_profile_id.in_(list(brand_ids)),
                 Campaign.status == CampaignStatus.PUBLISHED,
-            )
-            .order_by(Campaign.published_at.desc().nulls_last())
-        )
-        out: dict[UUID, UUID] = {}
-        for brand_id, campaign_id in self._db.execute(stmt):
-            out.setdefault(brand_id, campaign_id)
-        return out
-
-    # ---- name matches ----------------------------------------------------------------
-
-    def creators_by_name(self, term: str, limit: int) -> list[UUID]:
-        like = _like(term)
-        by_handle = select(SocialAccount.profile_id).where(SocialAccount.handle.ilike(like))
-        stmt = (
-            select(CreatorProfile.id)
-            .where(
-                CreatorProfile.is_discoverable.is_(True),
-                CreatorProfile.status == PUBLISHED,
-                or_(
-                    CreatorProfile.display_name.ilike(like),
-                    CreatorProfile.headline.ilike(like),
-                    CreatorProfile.id.in_(by_handle),
+                Campaign.is_discoverable.is_(True),
+                BrandProfile.is_discoverable.is_(True),
+                CampaignRequirement.confirmed_at.is_not(None),
+                scope(SearchKind.CAMPAIGN, Campaign.id),
+            ).order_by(Campaign.id)
+        ).all()
+        for campaign, requirements, brand_name, product in campaigns:
+            docs.append(SearchDocument(
+                kind=SearchKind.CAMPAIGN, id=campaign.id, title=campaign.title,
+                brand_id=campaign.brand_profile_id,
+                text=_text(
+                    campaign.title, campaign.brief or campaign.raw_brief, campaign.objective,
+                    requirements.category, requirements.preferred_categories, brand_name,
+                    product.name if product else None,
+                    product.description if product else None,
+                    product.category if product else None,
                 ),
-            )
-            .order_by(CreatorProfile.display_name)
-            .limit(limit)
-        )
-        return [row[0] for row in self._db.execute(stmt)]
+            ))
 
-    def campaigns_by_name(self, term: str, limit: int) -> list[UUID]:
-        stmt = (
-            select(Campaign.id)
-            .where(Campaign.status == CampaignStatus.PUBLISHED, Campaign.title.ilike(_like(term)))
-            .order_by(Campaign.published_at.desc().nulls_last())
-            .limit(limit)
-        )
-        return [row[0] for row in self._db.execute(stmt)]
+        profiles = self.db.execute(
+            select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(True),
+                                         scope(SearchKind.CREATOR, CreatorProfile.id))
+            .order_by(CreatorProfile.id)
+        ).scalars().all()
+        ids = [profile.id for profile in profiles]
+        # A bounded sample per creator, not a LIMIT over the whole content table.
+        ranked = select(
+            CreatorContentItem.creator_id, CreatorContentItem.caption,
+            func.row_number().over(
+                partition_by=CreatorContentItem.creator_id,
+                order_by=(CreatorContentItem.published_at.desc().nulls_last(),
+                          CreatorContentItem.id),
+            ).label("position"),
+        ).where(
+            CreatorContentItem.creator_id.in_(ids),
+            CreatorContentItem.caption.is_not(None),
+            CreatorContentItem.caption != "",
+        ).subquery()
+        captions: dict[UUID, list[str]] = {}
+        for creator_id, caption in self.db.execute(
+            # Preserve the exact 400-character input while avoiding full-caption network payloads.
+            select(ranked.c.creator_id, func.substr(ranked.c.caption, 1, 400))
+            .where(ranked.c.position <= 10)
+            .order_by(ranked.c.creator_id, ranked.c.position)
+        ):
+            captions.setdefault(creator_id, []).append(caption[:400])
+        for profile in profiles:
+            docs.append(SearchDocument(
+                kind=SearchKind.CREATOR, id=profile.id, title=profile.display_name,
+                text=_text(
+                    profile.display_name, profile.headline, profile.bio,
+                    profile.categories, profile.content_topics,
+                    *captions.get(profile.id, []),
+                ),
+            ))
+        return sorted(docs, key=lambda doc: (doc.kind.value, str(doc.id)))
 
-    def brands_by_name(self, term: str, limit: int) -> list[UUID]:
-        like = _like(term)
-        stmt = (
-            select(BrandProfile.id)
-            .where(
-                BrandProfile.is_discoverable.is_(True),
-                or_(BrandProfile.brand_name.ilike(like), BrandProfile.industry.ilike(like)),
-            )
-            .order_by(BrandProfile.brand_name)
-            .limit(limit)
-        )
-        return [row[0] for row in self._db.execute(stmt)]
 
-    def products_by_name(self, term: str, limit: int) -> list[UUID]:
-        like = _like(term)
-        stmt = (
-            select(BrandProduct.id)
-            .join(BrandProfile, BrandProfile.id == BrandProduct.brand_id)
-            .where(
-                BrandProduct.status == ACTIVE,
-                BrandProfile.is_discoverable.is_(True),
-                or_(BrandProduct.name.ilike(like), BrandProduct.category.ilike(like)),
-            )
-            .order_by(BrandProduct.name)
-            .limit(limit)
-        )
-        return [row[0] for row in self._db.execute(stmt)]
+# ---- Stored representation versions and vectors -------------------------------
 
-    # ---- meaning matches (pgvector) ---------------------------------------------------
+TABLES = {
+    SearchKind.CREATOR: (CreatorRepresentation, "creator_id", "overall_embedding", CreatorProfile),
+    SearchKind.BRAND: (BrandRepresentation, "brand_id", "embedding", BrandProfile),
+    SearchKind.CAMPAIGN: (CampaignRepresentation, "campaign_id", "embedding", Campaign),
+}
 
-    def nearest(
-        self, kind: str, vector: list[float], *, limit: int, ef_search: int = 100
-    ) -> list[tuple[UUID, float]]:
-        """(owner id, cosine similarity) for the ``limit`` nearest current vectors of ``kind``
-        (creators, campaigns, brands, products), visibility applied."""
-        self._db.execute(
-            text("SELECT set_config('hnsw.ef_search', :value, true)"),
-            {"value": str(int(ef_search))},
-        )
-        if kind == "creators":
-            distance = CreatorRepresentation.overall_embedding.cosine_distance(vector)
-            stmt = (
-                select(CreatorRepresentation.creator_id, distance.label("d"))
-                .join(CreatorProfile, CreatorProfile.id == CreatorRepresentation.creator_id)
-                .where(
-                    CreatorRepresentation.is_current.is_(True),
-                    CreatorProfile.is_discoverable.is_(True),
-                    CreatorProfile.status == PUBLISHED,
+
+@dataclass(frozen=True)
+class StoredRepresentation:
+    version: str
+    vector: np.ndarray
+
+
+class SearchRepresentationRepository:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def current(self, docs: list[SearchDocument], role: str = "passage") -> dict:
+        result = {}
+        for kind, (model, field, vector, _) in TABLES.items():
+            ids = [doc.id for doc in docs if doc.kind == kind]
+            if not ids:
+                continue
+            rows = self.db.scalars(select(model).where(
+                getattr(model, field).in_(ids), model.is_current.is_(True),
+                model.embedding_role == role,
+            ))
+            for row in rows:
+                result[(kind, getattr(row, field))] = StoredRepresentation(
+                    row.representation_version, np.asarray(getattr(row, vector), dtype=np.float32)
                 )
-            )
-        elif kind == "campaigns":
-            distance = CampaignRepresentation.embedding.cosine_distance(vector)
-            stmt = (
-                select(CampaignRepresentation.campaign_id, distance.label("d"))
-                .join(Campaign, Campaign.id == CampaignRepresentation.campaign_id)
-                .where(
-                    CampaignRepresentation.is_current.is_(True),
-                    CampaignRepresentation.embedding_role == QUERY_ROLE,
-                    Campaign.status == CampaignStatus.PUBLISHED,
-                )
-            )
-        elif kind == "brands":
-            distance = BrandRepresentation.embedding.cosine_distance(vector)
-            stmt = (
-                select(BrandRepresentation.brand_id, distance.label("d"))
-                .join(BrandProfile, BrandProfile.id == BrandRepresentation.brand_id)
-                .where(
-                    BrandRepresentation.is_current.is_(True),
-                    BrandProfile.is_discoverable.is_(True),
-                )
-            )
-        elif kind == "products":
-            distance = BrandProductRepresentation.embedding.cosine_distance(vector)
-            stmt = (
-                select(BrandProductRepresentation.product_id, distance.label("d"))
-                .join(BrandProduct, BrandProduct.id == BrandProductRepresentation.product_id)
-                .join(BrandProfile, BrandProfile.id == BrandProduct.brand_id)
-                .where(
-                    BrandProductRepresentation.is_current.is_(True),
-                    BrandProduct.status == ACTIVE,
-                    BrandProfile.is_discoverable.is_(True),
-                )
-            )
-        else:
-            return []
-        stmt = stmt.order_by(distance).limit(limit)
-        return [(owner_id, 1.0 - float(d)) for owner_id, d in self._db.execute(stmt)]
+        return result
+
+    def save(
+        self, doc: SearchDocument, *, vector: np.ndarray, version: str, source_hash: str,
+        encoder_name: str, encoder_revision: str, recipe: str, role: str = "passage",
+    ) -> bool:
+        model, field, vector_field, parent = TABLES[doc.kind]
+        # Serialize rebuilds for this entity before swapping the partial unique current row.
+        self.db.execute(select(parent.id).where(parent.id == doc.id).with_for_update())
+        old = self.db.scalar(select(model).where(
+            getattr(model, field) == doc.id, model.is_current.is_(True),
+            model.embedding_role == role,
+        ))
+        if old and old.representation_version == version:
+            return False
+        if old:
+            old.is_current = False
+            self.db.flush()
+        self.db.add(model(**{
+            field: doc.id, vector_field: vector.tolist(),
+            "source_text": doc.text, "source_hash": source_hash,
+            "encoder_name": encoder_name, "encoder_revision": encoder_revision,
+            "recipe_version": recipe, "embedding_role": role,
+            "representation_version": version, "is_current": True,
+        }))
+        self.db.flush()
+        return True

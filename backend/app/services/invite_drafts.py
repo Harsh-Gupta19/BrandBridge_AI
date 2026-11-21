@@ -51,6 +51,22 @@ def card_total(rates, content_types: list[str]) -> float | None:
     return total
 
 
+PLATFORM_NAMES = {
+    "INSTAGRAM": "Instagram",
+    "YOUTUBE": "YouTube",
+    "BLUESKY": "Bluesky",
+    "FACEBOOK": "Facebook",
+}
+
+
+def deliverable_name(content_type: str) -> str:
+    """INSTAGRAM_REEL -> "Instagram reel": a draft message never shows the stored code."""
+    platform, _, kind = content_type.upper().partition("_")
+    if platform in PLATFORM_NAMES and kind:
+        return f"{PLATFORM_NAMES[platform]} {kind.replace('_', ' ').lower()}"
+    return content_type.replace("_", " ").lower()
+
+
 class InviteDraftService:
     def __init__(self, db: Session, *, use_configured_provider: bool = True) -> None:
         self._db = db
@@ -77,7 +93,7 @@ class InviteDraftService:
             "id": str(campaign.id),
             "title": campaign.title,
             "objective": campaign.objective,
-            "content_types": content_types,
+            "content_types": [deliverable_name(c) for c in content_types],
             "max_rate_inr": cap,
             "brand_name": brand.brand_name,
         }

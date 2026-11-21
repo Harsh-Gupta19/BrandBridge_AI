@@ -8,16 +8,12 @@ import { formatCurrency } from "@/utils/formatCurrency";
 
 import { deliverableLabel } from "../proposals/deliverables";
 import styles from "./LinkedCampaignCard.module.scss";
-import { shortDate } from "./wallFormat";
+import { campaignLanguages, campaignWindow, shortDate } from "./wallFormat";
 
 // The campaign an open call links to: window, pay, deliverables, where, and its rules as chips.
 export function LinkedCampaignCard({ campaign: c }: { campaign: LinkedCampaign }) {
   const facts: [string, string][] = [];
-  if (c.starts_on || c.ends_on)
-    facts.push([
-      trans("wall.linked.window"),
-      `${shortDate(c.starts_on)} – ${shortDate(c.ends_on)}`,
-    ]);
+  if (c.starts_on || c.ends_on) facts.push([trans("wall.linked.window"), campaignWindow(c)]);
   if (c.max_rate_inr !== null)
     facts.push([
       trans("wall.linked.pay"),
@@ -64,7 +60,7 @@ export function LinkedCampaignCard({ campaign: c }: { campaign: LinkedCampaign }
           {c.languages.length ? (
             <Badge variant="secondary">
               <Languages data-icon="inline-start" />
-              {c.languages.join(" or ")}
+              {campaignLanguages(c)}
             </Badge>
           ) : null}
           {c.constraints.map((rule) => (

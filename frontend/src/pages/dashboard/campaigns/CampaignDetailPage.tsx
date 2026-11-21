@@ -1,4 +1,4 @@
-import { FileSearch, Pencil, Sparkles, UserRoundX } from "lucide-react";
+import { BarChart3, FileSearch, Handshake, Pencil, Sparkles, UserRoundX } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -54,6 +54,24 @@ export function CampaignDetailPage() {
               <Pencil data-icon="inline-start" />
               {trans("campaign.detail.continue")}
             </Link>
+          ) : null}
+          {published ? (
+            <>
+              <Link
+                to={paths.dashboard.collaborationsFor(id)}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <Handshake data-icon="inline-start" />
+                {trans("campaign.detail.board")}
+              </Link>
+              <Link
+                to={paths.dashboard.campaignResults(id)}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                <BarChart3 data-icon="inline-start" />
+                {trans("campaign.detail.results")}
+              </Link>
+            </>
           ) : null}
           <Link
             to={paths.dashboard.campaignExclusions(id)}

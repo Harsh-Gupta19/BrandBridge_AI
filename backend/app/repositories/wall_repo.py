@@ -22,6 +22,8 @@ from app.models.wall_post import WallPost
 from app.models.wall_reaction import WallReaction
 
 PUBLISHED = "PUBLISHED"
+CLOSED = "CLOSED"  # an open call its author closed: still readable, no longer taking replies
+LIVE = (PUBLISHED, CLOSED)  # what other people can read
 FOLLOWERS = "FOLLOWERS"
 
 
@@ -52,7 +54,7 @@ class WallRepository:
     ) -> list[WallPost]:
         """``limit`` PUBLISHED posts older than ``before`` (created_at, id), newest first.
         ``author_profile_ids`` narrows to followed profiles; an empty list means nothing."""
-        stmt = select(WallPost).where(WallPost.status == PUBLISHED)
+        stmt = select(WallPost).where(WallPost.status.in_(LIVE))
         stmt = stmt.where(self._audience_clause(viewer_user_id, viewer_follows))
         if kind:
             stmt = stmt.where(WallPost.post_kind == kind)
@@ -90,7 +92,7 @@ class WallRepository:
     ) -> dict[str, int]:
         stmt = (
             select(WallPost.post_kind, func.count())
-            .where(WallPost.status == PUBLISHED)
+            .where(WallPost.status.in_(LIVE))
             .where(self._audience_clause(viewer_user_id, viewer_follows))
             .group_by(WallPost.post_kind)
         )
@@ -159,6 +161,15 @@ class WallRepository:
         return list(self._db.execute(stmt).scalars())
 
     # ---- comments --------------------------------------------------------------------
+
+    def first_comment(self, post_id: UUID) -> WallComment | None:
+        stmt = (
+            select(WallComment)
+            .where(WallComment.post_id == post_id, WallComment.status == PUBLISHED)
+            .order_by(WallComment.created_at, WallComment.id)
+            .limit(1)
+        )
+        return self._db.execute(stmt).scalars().first()
 
     def comments(self, post_id: UUID) -> list[WallComment]:
         stmt = (

@@ -12,7 +12,7 @@
 
 // The list of sections; sticks while the cards scroll.
 .sideNav {
-  @apply grid gap-0.5 md:sticky md:top-4;
+  @apply grid gap-0.5 md:sticky md:top-32;
 }
 
 // One section link.
@@ -33,6 +33,15 @@
   @apply text-destructive;
 }
 
+// The section last picked.
+.sideLinkCurrent {
+  @apply bg-muted font-medium;
+
+  &:not(.sideLinkDanger) {
+    @apply text-foreground;
+  }
+}
+
 // "Role-specific settings live inside each profile."
 .sideNote {
   @apply mt-3 px-2;
@@ -44,9 +53,9 @@
   @apply grid gap-5;
 }
 
-// A section card; leaves room above it when scrolled to.
+// A section card; when scrolled to, it stops below the fixed two-row header.
 .card {
-  @apply scroll-mt-4;
+  @apply scroll-mt-32;
 }
 
 // Rows inside a card, divided by lines.

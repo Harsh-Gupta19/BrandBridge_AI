@@ -155,3 +155,25 @@
 .brandLinks {
   @apply flex flex-wrap items-center gap-2 border-t pt-3;
 }
+
+// ---- States and decisions ----
+
+// The brand invited me: the banner with their offer.
+.invited {
+  @apply border-primary/40 bg-primary/5;
+}
+
+// A note with its action at the end of the line (review the invitation, put the campaign back).
+.noteRow {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+// "Not for me" and Apply side by side under the side cards.
+.decide {
+  @apply flex gap-2;
+}
+
+// One reason in the "Not for me" picker.
+.reason {
+  @apply flex items-center gap-2 text-sm;
+}

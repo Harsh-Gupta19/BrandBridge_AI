@@ -9,8 +9,8 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { type ReactNode, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { CompletenessBar } from "@/components/CompletenessBar";
@@ -72,6 +72,21 @@ export function SettingsPage() {
   const creator = useApi((signal) => creatorService.getMine(signal), { immediate: hasCreator });
   const brand = useApi((signal) => brandService.getMine(signal), { immediate: hasBrand });
 
+  // The side menu marks the section last picked; a link such as the bell's "Notification
+  // settings" (…/settings#settings-notifications) opens the page on that section.
+  const { hash } = useLocation();
+  const [section, setSection] = useState(SECTIONS[0].id);
+  const ready =
+    Boolean(user) &&
+    (!hasCreator || creator.response !== undefined || Boolean(creator.error)) &&
+    (!hasBrand || brand.response !== undefined || Boolean(brand.error));
+  useEffect(() => {
+    const id = hash.replace("#", "");
+    if (!ready || !SECTIONS.some((s) => s.id === id)) return;
+    setSection(id);
+    document.getElementById(id)?.scrollIntoView();
+  }, [hash, ready]);
+
   const error = creator.error ?? brand.error;
   if (error)
     return (
@@ -123,7 +138,7 @@ export function SettingsPage() {
         <Breadcrumb
           items={[
             { label: trans("settings.crumbHome"), to: paths.dashboard.home },
-            { label: trans("settings.crumb") },
+            { label: trans("settings.crumb"), to: paths.dashboard.settings },
             { label: trans("settings.crumbAccount") },
           ]}
         />
@@ -137,11 +152,16 @@ export function SettingsPage() {
             <button
               key={id}
               type="button"
+              aria-current={section === id ? "true" : undefined}
               className={mergeClassProp(
                 styles.sideLink,
                 id === "settings-danger" && styles.sideLinkDanger,
+                section === id && styles.sideLinkCurrent,
               )}
-              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => {
+                setSection(id);
+                document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+              }}
             >
               <Icon className={common.iconSmall} aria-hidden />
               {trans(labelKey)}

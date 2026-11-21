@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { paths } from "@/app/paths";
@@ -137,6 +137,18 @@ function sectionHint(p: CreatorProfile, section: CreatorSetupSection) {
   }
 }
 
+/** "MEDIA_CREATOR" -> "Media creator": the platform's own account type, readable. */
+function accountTypeLabel(value: string | null) {
+  if (!value) return null;
+  const text = value.replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The permission as stored; "public_data" (an account added by handle) gets plain words. */
+function permissionLabel(value: string) {
+  return value === "public_data" ? trans("myProfilePage.accounts.publicOnly") : value;
+}
+
 type Health = "ok" | "expiring" | "expired" | "failed";
 
 function accountHealth(a: SocialAccount, now: number): Health {
@@ -150,7 +162,13 @@ function accountHealth(a: SocialAccount, now: number): Health {
 // B13 · My profile: whether brands can find me, completeness by section, a summary of each
 // setup section with Edit, and the connected accounts with their connection status.
 export function MyProfilePage() {
-  const [tab, setTab] = useState<Tab>("overview");
+  // The open tab lives in the URL (?tab=accounts), so "Reconnect" on the home page and
+  // "Review my floor" on Opportunities land on the right one, and Back returns to it.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("tab");
+  const tab: Tab = TABS.includes(wanted as Tab) ? (wanted as Tab) : "overview";
+  const setTab = (next: Tab) =>
+    setParams(next === "overview" ? {} : { tab: next }, { replace: true });
   const [toDisconnect, setToDisconnect] = useState<SocialAccount | null>(null);
   const profile = useApi(creatorService.getMine, { immediate: true });
 
@@ -580,7 +598,7 @@ function AccountRow({
     : 0;
   const line = dotted([
     `@${a.handle}`,
-    a.account_type,
+    accountTypeLabel(a.account_type),
     audienceText(a.platform, a.metrics?.followers ?? null),
     synced,
   ]);
@@ -613,7 +631,11 @@ function AccountRow({
             })}
           >
             <RefreshCw data-icon="inline-start" />
-            {trans("myProfilePage.accounts.reconnect")}
+            {trans(
+              health === "ok"
+                ? "myProfilePage.accounts.syncNow"
+                : "myProfilePage.accounts.reconnect",
+            )}
           </Link>
           <Button variant="ghost" size="sm" className={styles.disconnect} onClick={onDisconnect}>
             <Unplug data-icon="inline-start" />
@@ -651,7 +673,7 @@ function AccountRow({
           {a.permissions.map((permission) => (
             <Badge key={permission} variant="outline">
               <Check aria-hidden />
-              {permission}
+              {permissionLabel(permission)}
             </Badge>
           ))}
         </div>

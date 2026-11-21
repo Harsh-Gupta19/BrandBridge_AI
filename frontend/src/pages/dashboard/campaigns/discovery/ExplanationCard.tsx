@@ -16,8 +16,11 @@ import styles from "./ExplanationCard.module.scss";
 // evidence, or the deterministic fallback when no provider is configured.
 export function ExplanationCard({
   request,
+  title,
 }: {
   request: (signal: AbortSignal, force: boolean) => Promise<AxiosResponse<Explanation>>;
+  /** The card's heading; "In plain words" unless the screen names it differently (E02). */
+  title?: string;
 }) {
   const explanation = useApi((signal, force: boolean = false) => request(signal, force), {
     immediate: true,
@@ -28,7 +31,7 @@ export function ExplanationCard({
       <CardHeader>
         <CardTitle className={common.cardTitleWithIcon}>
           <MessageSquareText className={common.iconMuted} aria-hidden />
-          {trans("explanation.title")}
+          {title ?? trans("explanation.title")}
         </CardTitle>
         <CardDescription>{trans("explanation.body")}</CardDescription>
       </CardHeader>

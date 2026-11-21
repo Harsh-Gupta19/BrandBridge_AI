@@ -217,6 +217,9 @@ def test_invite_counter_accept_then_collaboration_agreement_and_kanban(client, w
     card = board["columns"]["ACTIVE"][0]
     assert card["id"] == cid and card["agreed_amount"] == 22000.0 and card["my_side"] == "BRAND"
     assert card["starts_on"] == "2026-12-01" and card["creator"]["name"] == "Priya"
+    # E07 card: what is to be delivered, and no agreement signatures yet.
+    assert card["deliverables"] == body["deliverables"] and card["agreement_version"] is None
+    assert card["brand_approved_at"] is None and card["views"] is None
     assert client.get("/api/v1/collaborations", headers=creator).json()["columns"]["ACTIVE"][0]["my_side"] == "CREATOR"  # fmt: skip
     assert client.get(f"/api/v1/collaborations/{cid}", headers=rival).status_code == 403
 
@@ -243,6 +246,9 @@ def test_invite_counter_accept_then_collaboration_agreement_and_kanban(client, w
     both = client.post(f"/api/v1/collaborations/{cid}/agreement/approve", headers=brand).json()
     assert both["agreement"]["status"] == "APPROVED" and both["agreement"]["brand_approved_at"]
     assert both["permissions"]["can_approve_agreement"] is False
+    signed = client.get("/api/v1/collaborations", headers=brand).json()["columns"]["ACTIVE"][0]
+    assert signed["agreement_version"] == 1 and signed["agreement_status"] == "APPROVED"
+    assert signed["brand_approved_at"] and signed["creator_approved_at"]
     assert client.post(f"/api/v1/collaborations/{cid}/agreement/draft", headers=creator).json()["agreement"]["version"] == 2  # fmt: skip
 
     # Kanban: the creator delivers, the brand completes and records the payment.
@@ -265,6 +271,9 @@ def test_invite_counter_accept_then_collaboration_agreement_and_kanban(client, w
     assert client.post(f"/api/v1/collaborations/{cid}/agreement/draft", headers=brand).status_code == 409  # fmt: skip
     noted = client.post(f"/api/v1/collaborations/{cid}/messages", json={"body": "Paid, thank you!"}, headers=brand).json()  # fmt: skip
     assert noted["messages"][-1]["body"] == "Paid, thank you!"
+    # C07: the thread continues from the proposal, so its messages come first.
+    assert [m["body"] for m in noted["messages"]] == ["Can you do 2 reels + 1 story?", "Paid, thank you!"]  # fmt: skip
+    assert noted["deliverables"] == body["deliverables"]
 
     # C08: each side rates privately; the other side only learns that a rating exists.
     assert done["outcome"]["posts"] == 0 and done["outcome"]["my_rating"] is None

@@ -66,3 +66,36 @@
     @apply fill-current;
   }
 }
+
+.kindTIP {
+  @apply bg-success/10 text-success;
+}
+
+// ---- The "…" menu ----
+
+.menu {
+  @apply min-w-60;
+}
+
+// The line at the bottom of the menu on what these actions do not touch.
+.menuNote {
+  @apply max-w-60 px-1.5 py-1;
+}
+
+// ---- The first comment under an open call in the feed ----
+
+.topComment {
+  @apply flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm transition-colors hover:bg-muted;
+}
+
+.avatarTiny {
+  @apply inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-success/15 text-[0.625rem] font-semibold text-success;
+}
+
+.topCommentText {
+  @apply min-w-0 flex-1 truncate text-muted-foreground;
+}
+
+.topCommentMore {
+  @apply shrink-0;
+}

@@ -341,7 +341,7 @@ UNION ALL SELECT 'products', count(*) FROM brand_product_representations WHERE i
 UNION ALL SELECT 'brands', count(*) FROM brand_representations WHERE is_current;
 ```
 
-API: `GET /api/v1/search?q=millet%20snacks&types=creators,campaigns&limit=5`.
+API: `GET /api/v1/search?q=millet%20snacks&kind=campaign&limit=5` (main's ranked search; this branch's own grouped search was removed on 21 Nov 2026). It answers 503 until main's search index is built (`docs/search/README.md`).
 
 ## 8e. E04: a creator as a brand sees them
 

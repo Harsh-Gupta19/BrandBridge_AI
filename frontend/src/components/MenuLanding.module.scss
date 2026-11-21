@@ -1,0 +1,14 @@
+// A menu item's landing when its real page does not exist yet: page header, then an empty state.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// The empty-state panel under the header.
+.empty {
+  @apply rounded-xl border bg-card;
+}
+
+// The links under the explanation, side by side.
+.actions {
+  @apply flex-row flex-wrap justify-center;
+}

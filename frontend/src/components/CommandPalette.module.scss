@@ -24,9 +24,10 @@
 
 // ---- Dialog ----
 
-// The palette itself: wide, near the top of the screen, no inner padding.
+// The palette itself: 560 px wide and centred like the header box it opens from, starting at
+// the height of that box, no inner padding.
 .dialog {
-  @apply top-[12vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl;
+  @apply top-3 max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[35rem];
 }
 
 // The search field at the top of the palette.
@@ -47,6 +48,16 @@
 // "12 results for millet" on the left, "Searching as Creator" on the right.
 .status {
   @apply flex items-center justify-between gap-3 border-b px-3 py-1.5 text-xs text-muted-foreground;
+}
+
+// "12 results for millet", after a small magnifier.
+.statusCount {
+  @apply flex min-w-0 items-center gap-1.5;
+}
+
+// "Searching as Creator · Priya Nair"; a long name is cut.
+.statusRole {
+  @apply min-w-0 truncate;
 }
 
 // The searched words in the status line.

@@ -1,0 +1,96 @@
+// A06 · The bell in the header and the list it opens.
+
+// ---- The bell ----
+
+// The bell button; the unread dot sits on its top-right corner.
+.trigger {
+  @apply relative;
+}
+
+// The dot shown while something is unread.
+.dot {
+  @apply absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-background;
+}
+
+// ---- The list ----
+
+// The panel under the bell: fixed width, no inner padding, the rows scroll.
+.panel {
+  @apply flex max-h-[min(40rem,80vh)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0;
+}
+
+// "Notifications" on the left, "Mark all as read" on the right.
+.head {
+  @apply flex items-center justify-between gap-3 px-4 pt-3;
+}
+
+.title {
+  @apply font-heading text-base font-semibold text-foreground;
+}
+
+// "Mark all as read", in the accent colour.
+.markAll {
+  @apply cursor-pointer text-sm font-medium text-primary;
+}
+
+// All / Unread: a small segmented control.
+.tabs {
+  @apply mx-4 mt-2 mb-3 flex w-fit gap-1 rounded-lg bg-muted p-1;
+}
+
+// One of the two tabs.
+.tab {
+  @apply cursor-pointer rounded-md px-3 py-1 text-sm font-medium text-muted-foreground;
+}
+
+// The tab being shown.
+.tabCurrent {
+  @apply bg-background text-foreground shadow-sm;
+}
+
+// The number after "Unread".
+.tabCount {
+  @apply text-xs text-muted-foreground tabular-nums;
+}
+
+// The scrolling part: the groups and their rows.
+.list {
+  @apply min-h-0 flex-1 overflow-y-auto border-t;
+}
+
+// "Today" / "Earlier".
+.groupLabel {
+  @apply px-4 py-1.5 text-xs font-medium text-muted-foreground;
+}
+
+// Placeholder rows while the inbox loads.
+.loading {
+  @apply grid gap-2 p-4;
+}
+
+.skeletonRow {
+  @apply h-12 w-full;
+}
+
+// "You are up to date", centred.
+.empty {
+  @apply grid justify-items-center gap-1.5 px-6 py-10 text-center text-muted-foreground;
+}
+
+.emptyTitle {
+  @apply font-heading text-sm font-semibold text-foreground;
+}
+
+// Notification settings on the left, View all on the right.
+.foot {
+  @apply flex items-center justify-between gap-3 border-t px-2.5 py-2;
+}
+
+.footLink {
+  @apply cursor-pointer text-sm;
+}
+
+// "View all", in the accent colour.
+.viewAll {
+  @apply font-medium text-primary;
+}

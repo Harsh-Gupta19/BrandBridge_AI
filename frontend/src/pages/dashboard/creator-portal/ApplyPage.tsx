@@ -72,6 +72,11 @@ function platformOf(value: string | null): Platform | null {
 // say whether it fits my floor, my dates, my monthly slots and the brief's exclusivity.
 export function ApplyPage() {
   const { id = "" } = useParams();
+  // A different campaign is a different proposal: start from its own ask and suggestion.
+  return <ApplyView key={id} id={id} />;
+}
+
+function ApplyView({ id }: { id: string }) {
   const { navigateTo } = useAppNavigate();
   const [lines, setLines] = useState<Line[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -105,7 +110,8 @@ export function ApplyPage() {
         })),
         match_score_id: ctx.data?.match_score_id ?? null,
       }),
-    { onSuccess: (p) => navigateTo(paths.dashboard.proposalDetail(p.id)) },
+    // C01 "Send proposal → C03": back to the list, where the new row reads "Waiting on them".
+    { onSuccess: () => navigateTo(paths.dashboard.proposals) },
   );
 
   if (ctx.error) return <ErrorScreen error={ctx.error} onRetry={() => void ctx.execute()} />;
@@ -350,21 +356,23 @@ export function ApplyPage() {
             </CardHeader>
             <CardContent>
               <ol className={styles.steps}>
-                {(["sent", "version", "linked"] as const).map((k, i) => (
-                  <li key={k} className={styles.step}>
-                    <span className={styles.stepNumber}>{i + 1}</span>
-                    <span className={common.textColumn}>
-                      <strong>
-                        {trans(`apply.sending.${k}.title`, {
-                          brand: c.brand_name,
-                          amount: formatCurrency(asking),
-                          match: percent(c.reciprocal),
-                        })}
-                      </strong>
-                      <span className={common.hint}>{trans(`apply.sending.${k}.body`)}</span>
-                    </span>
-                  </li>
-                ))}
+                {(["sent", "version", c.reciprocal !== null ? "linked" : "unlinked"] as const).map(
+                  (k, i) => (
+                    <li key={k} className={styles.step}>
+                      <span className={styles.stepNumber}>{i + 1}</span>
+                      <span className={common.textColumn}>
+                        <strong>
+                          {trans(`apply.sending.${k}.title`, {
+                            brand: c.brand_name,
+                            amount: formatCurrency(asking),
+                            match: percent(c.reciprocal),
+                          })}
+                        </strong>
+                        <span className={common.hint}>{trans(`apply.sending.${k}.body`)}</span>
+                      </span>
+                    </li>
+                  ),
+                )}
               </ol>
             </CardContent>
           </Card>

@@ -30,7 +30,10 @@ export interface CreatorCard {
   languages: string[];
   verified: boolean;
   as_of: string | null;
+  /** The cheapest matching rate the score read. */
   quote: number | null;
+  /** Card total for all the campaign's deliverables; null when one has no rate on the card. */
+  bundle_total?: number | null;
 }
 
 export interface Scores {

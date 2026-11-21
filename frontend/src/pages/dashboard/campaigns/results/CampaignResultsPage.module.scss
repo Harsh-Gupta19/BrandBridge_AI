@@ -12,7 +12,7 @@
   @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
 }
 
-// Reach, cost per 1k, delivered, paid.
+// Reach, link clicks, cost per 1k, delivered.
 .stats {
   @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
 }
@@ -37,7 +37,7 @@
 
 // One creator: name, rank, match, paid, expected, actual, cost per 1k, rating.
 .tr {
-  @apply grid min-w-[44rem] grid-cols-[minmax(10rem,1.6fr)_3rem_4rem_6rem_5rem_5rem_5rem_6rem] items-center gap-3 border-b py-2.5 text-sm last:border-b-0;
+  @apply grid min-w-[42rem] grid-cols-[minmax(8rem,1.6fr)_2.5rem_3.5rem_5rem_4rem_4rem_4rem_5.5rem] items-center gap-3 border-b py-2.5 text-sm last:border-b-0;
 }
 
 a.tr {
@@ -82,7 +82,12 @@ a.tr {
 
 // The note under the table about the best performer.
 .callout {
-  @apply mt-3 rounded-md bg-primary/10 px-3 py-2 text-sm;
+  @apply mt-3 grid grid-cols-[auto_1fr] items-start gap-2 rounded-md bg-primary/10 px-3 py-2 text-sm;
+}
+
+// A stat note that beat the forecast.
+.good {
+  @apply text-success;
 }
 
 // ---- Did rank predict performance? ----

@@ -95,11 +95,7 @@ function KnowledgeView({ id }: { id: string }) {
   return (
     <section className={styles.root}>
       <Breadcrumb
-        items={[
-          { label: trans("knowledgePage.crumbOpportunities"), to: paths.dashboard.opportunities },
-          { label: b.brand_name, to: paths.dashboard.brandView(id) },
-          { label: trans("knowledgePage.crumbKnowledge") },
-        ]}
+        items={[{ label: trans("knowledgePage.crumbKnowledge") }, { label: b.brand_name }]}
       />
 
       <header className={styles.header}>
@@ -109,30 +105,38 @@ function KnowledgeView({ id }: { id: string }) {
           </h1>
           <p className={common.pageDescription}>{trans("knowledgePage.description")}</p>
         </div>
-        {brands.length > 1 ? (
-          <Select
-            value={current}
-            onValueChange={(name) => {
-              const campaignId = brands.find(([n]) => n === name)?.[1];
-              if (campaignId) navigateTo(paths.dashboard.opportunityKnowledge(campaignId));
-            }}
+        <div className={common.rowWrap}>
+          <Link
+            to={paths.dashboard.brandView(id)}
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
-            <SelectTrigger
-              className={styles.switch}
-              aria-label={trans("knowledgePage.switchBrand")}
+            {trans("knowledgePage.brandPage")}
+          </Link>
+          {brands.length > 1 ? (
+            <Select
+              value={current}
+              onValueChange={(name) => {
+                const campaignId = brands.find(([n]) => n === name)?.[1];
+                if (campaignId) navigateTo(paths.dashboard.opportunityKnowledge(campaignId));
+              }}
             >
-              <Building2 className={common.iconMuted} aria-hidden />
-              <SelectValue placeholder={trans("knowledgePage.switchBrand")} />
-            </SelectTrigger>
-            <SelectContent>
-              {brands.map(([name]) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : null}
+              <SelectTrigger
+                className={styles.switch}
+                aria-label={trans("knowledgePage.switchBrand")}
+              >
+                <Building2 className={common.iconMuted} aria-hidden />
+                <SelectValue placeholder={trans("knowledgePage.switchBrand")} />
+              </SelectTrigger>
+              <SelectContent>
+                {brands.map(([name]) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
+        </div>
       </header>
 
       <div className={styles.columns}>
@@ -356,6 +360,7 @@ function Answer({
           <div className={common.rowWrap}>
             <Link
               to={paths.dashboard.opportunityApply(campaignId)}
+              state={{ draftQuestion: draft }}
               className={buttonVariants({ variant: "outline", size: "sm" })}
             >
               <SquareArrowOutUpRight data-icon="inline-start" />

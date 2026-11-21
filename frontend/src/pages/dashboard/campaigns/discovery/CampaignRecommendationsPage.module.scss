@@ -23,14 +23,34 @@
   @apply h-9 rounded-md border border-input bg-background px-3 text-sm;
 }
 
+// The thin line between search / sort and the filter chips.
+.divider {
+  @apply mx-1 hidden h-6 w-px bg-border sm:block;
+}
+
+// A filter chip: a pill that fills when it is on.
+.chip {
+  @apply rounded-full;
+}
+
+// "Give newer creators a fair chance" with its switch, pushed to the right end.
 .fairness {
-  @apply ml-auto inline-flex items-center gap-2;
+  @apply ml-auto inline-flex items-center gap-2 text-sm;
+}
+
+.fairnessText {
+  @apply grid justify-items-end;
 }
 
 // ---- Two columns: the list and the side cards ---------------------------------------------
 
 .columns {
-  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+// The side cards keep their own height instead of stretching down the list.
+.side {
+  @apply grid content-start gap-4;
 }
 
 .tableCard {
@@ -41,22 +61,27 @@
   @apply px-0;
 }
 
+.skeletons {
+  @apply grid gap-3 py-4;
+}
+
 .skeletonRow {
-  @apply mx-4 h-16;
+  @apply mx-4 h-20;
 }
 
-.emptyNote {
-  @apply p-4 text-sm text-muted-foreground;
-}
-
-// Column heads and rows share one grid: check, rank, creator, bundle, fit, match.
+// Column heads and rows share one grid: check, rank, avatar, creator, bundle, fit, match.
 .head,
 .row {
-  @apply grid grid-cols-[2rem_2rem_minmax(0,1fr)_8rem_12rem_4.5rem] items-start gap-3 px-4;
+  @apply grid grid-cols-[1.5rem_1.75rem_2.5rem_minmax(0,1fr)_9.5rem_12.5rem_4.5rem] items-start gap-x-3 px-4;
 }
 
 .head {
-  @apply border-b py-2 text-xs uppercase tracking-wide text-muted-foreground;
+  @apply border-b py-3 text-xs font-medium text-muted-foreground;
+}
+
+// "Creator · evidence" sits over the avatar and the name.
+.headCreator {
+  @apply col-span-2;
 }
 
 .list {
@@ -64,7 +89,7 @@
 }
 
 .row {
-  @apply py-3;
+  @apply gap-y-2 py-4;
 }
 
 // A selected row sits on a faint primary tint.
@@ -72,21 +97,26 @@
   @apply bg-primary/5;
 }
 
+// A creator who left the list after scoring: kept, greyed.
+.rowUnlisted {
+  @apply opacity-60;
+}
+
 .check {
-  @apply pt-1;
+  @apply pt-2.5;
 }
 
 .rank {
-  @apply pt-1 text-sm font-semibold tabular-nums;
-}
-
-.creator {
-  @apply flex min-w-0 items-start gap-3;
+  @apply pt-2 font-heading text-base font-semibold tabular-nums;
 }
 
 // Initials in a round tint, standing in for a photo.
 .avatar {
-  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+  @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.creator {
+  @apply grid min-w-0 gap-0.5;
 }
 
 .nameLine {
@@ -94,7 +124,12 @@
 }
 
 .name {
-  @apply font-medium hover:underline;
+  @apply font-heading font-semibold hover:underline;
+}
+
+// Under the columns, from the name to the right edge: evidence, notes, the why link.
+.details {
+  @apply col-start-4 col-end-[-1] grid gap-2;
 }
 
 // Headline · followers · engagement as of date · categories.
@@ -102,13 +137,22 @@
   @apply text-sm leading-6;
 }
 
+// The fairness note: why this creator sits higher than relevance alone would put them.
+.fairNote {
+  @apply flex items-start gap-2 rounded-md border bg-muted/60 px-3 py-2 text-sm;
+}
+
 // A review flag: the warning text and the link to the reasons, on an amber tint.
 .flagNote {
-  @apply mt-1 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm;
+  @apply flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm;
+}
+
+.flagText {
+  @apply min-w-48 flex-1;
 }
 
 .whyLink {
-  @apply text-sm text-primary hover:underline;
+  @apply inline-flex items-center gap-1 justify-self-start text-sm font-medium text-primary hover:underline;
 }
 
 // The creator's card total against the cap.
@@ -117,33 +161,43 @@
 }
 
 .price {
-  @apply font-semibold tabular-nums;
+  @apply font-heading font-semibold tabular-nums;
+}
+
+.overCap {
+  @apply text-warning;
 }
 
 .fit {
-  @apply pt-0.5;
+  @apply pt-1;
 }
 
 .right {
   @apply justify-self-end;
 }
 
+// "Showing 1–10 of 70 · 2 selected" with Previous / Next.
 .footer {
-  @apply border-t px-4 py-3 text-sm text-muted-foreground;
+  @apply flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm text-muted-foreground;
 }
 
 // ---- Side cards ----------------------------------------------------------------------------
 
 .numbers {
-  @apply mb-3 grid gap-3;
+  @apply mb-4 grid gap-3;
 }
 
 .fact {
-  @apply grid gap-0.5;
+  @apply grid gap-0.5 border-b pb-3 last:border-b-0 last:pb-0;
 }
 
 .factValue {
   @apply text-sm font-medium;
+}
+
+// "Shortlist" with the selected count at the far end.
+.shortlistTitle {
+  @apply flex items-center justify-between gap-2 text-lg leading-7;
 }
 
 .shortlist {
@@ -151,13 +205,13 @@
 }
 
 .shortlistRow {
-  @apply grid grid-cols-[auto_1fr_auto] items-center gap-2 py-2 text-sm;
+  @apply grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 py-2 text-sm;
 }
 
 .total {
-  @apply flex items-center justify-between border-t pt-2 text-sm font-medium;
+  @apply flex items-center justify-between border-t pt-3 text-sm font-medium;
 }
 
 .versions {
-  @apply break-all text-xs leading-5 text-muted-foreground;
+  @apply text-xs leading-5 break-all text-muted-foreground;
 }

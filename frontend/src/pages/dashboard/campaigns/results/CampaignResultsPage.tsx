@@ -1,10 +1,14 @@
 import {
   CheckCircle2,
+  Clock,
   Download,
   Eye,
+  Handshake,
   IndianRupee,
+  MousePointerClick,
   RefreshCw,
   Repeat,
+  Scale,
   Star,
   Target,
   Users,
@@ -15,18 +19,25 @@ import { Link, useParams } from "react-router-dom";
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { statusLabel, storeImportedBrief } from "@/features/campaigns/campaignDisplay";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
+import { campaignService } from "@/services/Campaigns/campaignService";
+import type { CampaignStatus } from "@/services/Campaigns/types";
 import { proposalService } from "@/services/Proposals/proposalService";
 import type { CampaignResultRow } from "@/services/Proposals/types";
 import common from "@/common.module.scss";
 import { downloadCsv } from "@/utils/downloadCsv";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { mergeClassProp } from "@/utils/mergeClassProp";
+import { plural } from "@/utils/plural";
 
 import { Breadcrumb } from "../discovery/Breadcrumb";
 import { compactNumber, initials, percent } from "../discovery/format";
@@ -40,8 +51,17 @@ function ratio(r: CampaignResultRow): number | null {
 // the honest check that matters for matching: did the highest-ranked creators do best?
 export function CampaignResultsPage() {
   const { id = "" } = useParams();
+  const { navigateTo } = useAppNavigate();
   const results = useApi((signal) => proposalService.campaignResults(signal, id), {
     immediate: true,
+  });
+  // "Run it again": the brief is carried into a new draft through the same door D06's
+  // "Import brief" uses, so the brand lands on D07 with the text filled in.
+  const again = useApi((signal) => campaignService.get(signal, id), {
+    onSuccess: (campaign) => {
+      storeImportedBrief(campaign.raw_brief ?? "");
+      navigateTo(paths.dashboard.newCampaign.root);
+    },
   });
 
   if (results.error)
@@ -54,6 +74,17 @@ export function CampaignResultsPage() {
   const maxRatio = Math.max(2, ...measured.map((row) => ratio(row) ?? 0));
   const unrated = r.rows.filter((row) => row.status === "COMPLETED" && row.my_rating === null);
   const usedShare = r.budget_max ? r.committed / r.budget_max : null;
+  // What the creators' own medians predicted for the posts that were counted.
+  const forecast = measured.reduce(
+    (sum, row) => sum + (row.median_views ?? 0) * (row.posts ?? 0),
+    0,
+  );
+  const closed = Boolean(r.ends_on && Date.parse(r.ends_on) < Date.now());
+  // Posts are counted until a week after the campaign ends; until then the totals can move.
+  const settleDay = r.ends_on
+    ? new Date(Date.parse(`${r.ends_on}T00:00:00`) + 7 * 86_400_000)
+    : null;
+  const provisional = Boolean(settleDay && settleDay.getTime() > Date.now());
 
   const exportCsv = () =>
     downloadCsv(
@@ -96,7 +127,7 @@ export function CampaignResultsPage() {
             ]}
           />
           <h1 className={styles.titleLine}>
-            {r.ends_on && Date.parse(r.ends_on) < Date.now()
+            {closed && r.ends_on
               ? trans("results.titleClosed", {
                   date: new Date(r.ends_on).toLocaleDateString(undefined, {
                     day: "numeric",
@@ -104,12 +135,18 @@ export function CampaignResultsPage() {
                   }),
                 })
               : trans("results.title")}
-            <Badge variant="outline">{r.status}</Badge>
+            <Badge variant="outline">{statusLabel(r.status as CampaignStatus)}</Badge>
+            {provisional && r.rows.length ? (
+              <Badge className={common.badgeWarning}>
+                <Clock data-icon="inline-start" />
+                {trans("results.provisional")}
+              </Badge>
+            ) : null}
           </h1>
           <p className={common.pageDescription}>
             {[
               r.title,
-              trans("results.creators", { n: r.total }),
+              plural(r.total, "results.creatorsOne", "results.creators"),
               r.budget_max
                 ? trans("results.spentOf", {
                     spent: formatCurrency(r.committed),
@@ -118,25 +155,62 @@ export function CampaignResultsPage() {
                 : formatCurrency(r.committed),
             ].join(" · ")}
           </p>
+          {provisional && r.rows.length && settleDay ? (
+            <p className={common.hint}>
+              {trans("results.provisionalNote", {
+                date: settleDay.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+              })}
+            </p>
+          ) : null}
         </div>
         <div className={common.rowWrap}>
           <Button type="button" variant="outline" onClick={exportCsv} disabled={!r.rows.length}>
             <Download data-icon="inline-start" />
             {trans("results.export")}
           </Button>
-          <Link to={paths.dashboard.newCampaign.root} className={buttonVariants()}>
-            <Repeat data-icon="inline-start" />
-            {trans("results.newCampaign")}
+          <Link
+            to={paths.dashboard.collaborationsFor(r.campaign_id)}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Handshake data-icon="inline-start" />
+            {trans("results.board")}
           </Link>
+          <Button type="button" onClick={() => void again.execute()} disabled={again.isLoading}>
+            {again.isLoading ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Repeat data-icon="inline-start" />
+            )}
+            {trans("results.runAgain")}
+          </Button>
         </div>
       </header>
+      {again.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{trans("results.runAgainFailed")}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <div className={styles.stats}>
         <Stat
           icon={<Eye className={common.iconMuted} aria-hidden />}
           label={trans("results.reach")}
           value={r.views !== null ? compactNumber(r.views) : "—"}
-          note={trans("results.reachNote")}
+          note={
+            r.views !== null && forecast > 0
+              ? trans("results.reachVsForecast", {
+                  forecast: compactNumber(Math.round(forecast)),
+                  x: (r.views / forecast).toFixed(1),
+                })
+              : trans("results.reachNote")
+          }
+          good={r.views !== null && forecast > 0 && r.views >= forecast}
+        />
+        <Stat
+          icon={<MousePointerClick className={common.iconMuted} aria-hidden />}
+          label={trans("results.clicks")}
+          value="—"
+          note={trans("results.clicksNote")}
         />
         <Stat
           icon={<IndianRupee className={common.iconMuted} aria-hidden />}
@@ -149,12 +223,6 @@ export function CampaignResultsPage() {
           label={trans("results.delivered")}
           value={`${r.completed}/${r.total}`}
           note={trans("results.deliveredNote")}
-        />
-        <Stat
-          icon={<Wallet className={common.iconMuted} aria-hidden />}
-          label={trans("results.paid")}
-          value={formatCurrency(r.paid_total)}
-          note={trans("results.paidNote", { amount: formatCurrency(r.committed - r.paid_total) })}
         />
       </div>
 
@@ -257,7 +325,11 @@ export function CampaignResultsPage() {
                             ))}
                           </span>
                         ) : (
-                          <Badge variant="outline">{trans("results.notRated")}</Badge>
+                          <Badge variant="outline">
+                            {row.status === "COMPLETED"
+                              ? trans("results.notRated")
+                              : trans(`collaborations.columns.${row.status}` as never)}
+                          </Badge>
                         )}
                       </span>
                     </Link>
@@ -268,11 +340,14 @@ export function CampaignResultsPage() {
               )}
               {best && best.rank !== null ? (
                 <p className={styles.callout}>
-                  {trans("results.bestNote", {
-                    name: best.creator_name,
-                    x: (ratio(best) ?? 0).toFixed(1),
-                    rank: best.rank,
-                  })}
+                  <Scale className={common.iconSmall} aria-hidden />
+                  <span>
+                    {trans("results.bestNote", {
+                      name: best.creator_name,
+                      x: (ratio(best) ?? 0).toFixed(1),
+                      rank: best.rank,
+                    })}
+                  </span>
                 </p>
               ) : null}
             </CardContent>
@@ -291,7 +366,7 @@ export function CampaignResultsPage() {
                     : trans("results.predictNone")}
                 </CardDescription>
               </div>
-              <Badge variant="outline">{trans("results.creators", { n: measured.length })}</Badge>
+              <Badge variant="outline">{plural(measured.length, "results.creatorsOne", "results.creators")}</Badge>
             </CardHeader>
             <CardContent className={common.stackSmall}>
               <p className={common.mutedText}>{trans("results.predictBody")}</p>
@@ -355,6 +430,16 @@ export function CampaignResultsPage() {
                     </dd>
                   </div>
                 ) : null}
+                <div className={common.rowBetween}>
+                  <dt className={common.mutedText}>{trans("results.paid")}</dt>
+                  <dd className={common.numeric}>{formatCurrency(r.paid_total)}</dd>
+                </div>
+                <div className={common.rowBetween}>
+                  <dt className={common.mutedText}>{trans("results.toPay")}</dt>
+                  <dd className={common.numeric}>
+                    {formatCurrency(Math.max(0, r.committed - r.paid_total))}
+                  </dd>
+                </div>
               </dl>
             </CardContent>
           </Card>
@@ -396,14 +481,37 @@ export function CampaignResultsPage() {
                     </span>
                     <span className={common.textColumn}>
                       <strong>{row.creator_name}</strong>
-                      <span className={common.hint}>{trans("results.ratingPending")}</span>
+                      <span className={common.hint}>
+                        {[
+                          trans("results.ratingPending"),
+                          row.views !== null && row.amount !== null
+                            ? trans("results.viewsFor", {
+                                views: compactNumber(row.views),
+                                amount: formatCurrency(row.amount),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     </span>
                   </Link>
                 ))
               ) : (
-                <p className={common.hint}>{trans("results.allRated")}</p>
+                <p className={common.hint}>
+                  {trans(r.completed ? "results.allRated" : "results.nothingToRate")}
+                </p>
               )}
               <p className={common.hint}>{trans("results.rateNote")}</p>
+              {unrated.length ? (
+                <Link
+                  to={paths.dashboard.collaborationDetail(unrated[0].collaboration_id)}
+                  className={buttonVariants()}
+                >
+                  <Star data-icon="inline-start" />
+                  {trans("results.rateTitle")}
+                </Link>
+              ) : null}
             </CardContent>
           </Card>
         </aside>
@@ -417,11 +525,13 @@ function Stat({
   label,
   value,
   note,
+  good,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   note: string;
+  good?: boolean;
 }) {
   return (
     <div className={styles.stat}>
@@ -430,7 +540,7 @@ function Stat({
         {label}
       </span>
       <span className={styles.statValue}>{value}</span>
-      <span className={common.hint}>{note}</span>
+      <span className={mergeClassProp(common.hint, good && styles.good)}>{note}</span>
     </div>
   );
 }

@@ -6,12 +6,18 @@ import {
   CircleCheck,
   CircleDot,
   Info,
+  MailOpen,
   Quote,
+  RotateCcw,
+  SearchX,
   Send,
   Sparkles,
+  ThumbsDown,
   XCircle,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -19,16 +25,36 @@ import { PageLoader } from "@/components/PageLoader";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { HIDE_REASONS, useFeedMarks, type HideReason } from "@/features/creators/feedMarks";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { api } from "@/services/apiClient";
+import { creatorService } from "@/services/Creators/creatorService";
 import { Platform } from "@/services/Creators/types";
 import { proposalService } from "@/services/Proposals/proposalService";
-import type { ApplyContext } from "@/services/Proposals/types";
+import type { ApplyContext, ProposalSummary } from "@/services/Proposals/types";
 import { recommendationService } from "@/services/Recommendations/recommendationService";
-import type { OpportunityItem } from "@/services/Recommendations/types";
+import type { BrandView, OpportunityItem } from "@/services/Recommendations/types";
 import common from "@/common.module.scss";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -56,30 +82,94 @@ function platformOf(value: string | null): Platform | null {
 // B12 · One campaign as the creator sees it, to decide whether to apply: the brief word for
 // word, the ask priced at my own card against their cap, the rules I'd agree to, why it suits
 // me from both sides, and anything worth weighing (dates, slots, exclusivity, floor).
+// The page is keyed by the campaign id, so opening another campaign from here (search, a brand
+// page) loads it afresh instead of showing the previous one.
 export function OpportunityDetailPage() {
   const { id = "" } = useParams();
+  return <OpportunityDetailView key={id} id={id} />;
+}
+
+function OpportunityDetailView({ id }: { id: string }) {
+  const { navigateTo } = useAppNavigate();
+  const [asking, setAsking] = useState(false);
+  // My stored match for this campaign. A 404 means it isn't in my feed (reached from search, a
+  // brand page or a proposal): the campaign still shows, without a match.
   const item = useApi(
     (signal) => api.get<OpportunityItem>(`/creators/me/opportunities/${id}`, { signal }),
     { immediate: true },
   );
   // A 404 here means the campaign isn't open for applications; the rest of the page still shows.
   const ctx = useApi((signal) => proposalService.applyContext(signal, id), { immediate: true });
-  const explanation = useApi((signal) => recommendationService.creatorExplanation(signal, id), {
+  // The grounded "why" needs a stored score, so it is asked for only once the feed item exists.
+  const explanation = useApi((signal) => recommendationService.creatorExplanation(signal, id));
+  const explain = explanation.execute;
+  const scored = Boolean(item.data);
+  useEffect(() => {
+    if (scored) void explain();
+  }, [scored, explain]);
+  // The brand's track record (real deals) for the About card; the card works without it.
+  const brandView = useApi((signal) => recommendationService.brandView(signal, id), {
     immediate: true,
   });
+  const proposals = useApi((signal) => proposalService.list(signal, "all"), { immediate: true });
+  const me = useApi(creatorService.getMine, { immediate: true });
+  const { marks, hide, unhide } = useFeedMarks(me.data?.id);
 
-  if (item.error) return <ErrorScreen error={item.error} onRetry={() => void item.execute()} />;
+  const notInFeed = item.errorResponse?.status === 404;
   const closed = ctx.errorResponse?.status === 404;
+  if (item.error && !notInFeed)
+    return <ErrorScreen error={item.error} onRetry={() => void item.execute()} />;
   if (ctx.error && !closed)
     return <ErrorScreen error={ctx.error} onRetry={() => void ctx.execute()} />;
-  if (!item.data || (!ctx.data && !closed)) return <PageLoader />;
+  if ((!item.data && !notInFeed) || (!ctx.data && !closed)) return <PageLoader />;
 
-  const o = item.data;
+  const o = item.data ?? null;
   const c = ctx.data ?? null;
-  const brand = c?.brand_name || o.campaign.brand_name;
-  const from = c?.starts_on ?? o.campaign.starts_on;
-  const to = c?.ends_on ?? o.campaign.ends_on;
-  const applied = Boolean(c?.open_proposal_id);
+  // Neither my feed nor the open campaigns know it: it was closed, removed or never published.
+  if (!o && !c)
+    return (
+      <section className={styles.root}>
+        <Breadcrumb
+          items={[
+            { label: trans("opportunityDetail.crumb"), to: paths.dashboard.opportunities },
+            { label: trans("opportunityDetail.gone.crumb") },
+          ]}
+        />
+        <Card className={common.cardRoomy}>
+          <CardContent>
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchX />
+                </EmptyMedia>
+                <EmptyTitle>{trans("opportunityDetail.gone.title")}</EmptyTitle>
+                <EmptyDescription>{trans("opportunityDetail.gone.body")}</EmptyDescription>
+              </EmptyHeader>
+              <EmptyContent>
+                <Link to={paths.dashboard.opportunities} className={buttonVariants()}>
+                  {trans("opportunityDetail.gone.back")}
+                </Link>
+              </EmptyContent>
+            </Empty>
+          </CardContent>
+        </Card>
+      </section>
+    );
+
+  const title = o?.campaign.title ?? c?.title ?? "";
+  const brand = c?.brand_name || o?.campaign.brand_name || "";
+  const from = c?.starts_on ?? o?.campaign.starts_on ?? null;
+  const to = c?.ends_on ?? o?.campaign.ends_on ?? null;
+  const reciprocal = o?.scores.reciprocal ?? c?.reciprocal ?? null;
+  const open = c?.open_proposal_id
+    ? (proposals.data?.items.find((x) => x.id === c.open_proposal_id) ?? null)
+    : null;
+  // An open proposal the brand started is an invitation; one I started is my application.
+  const invitation = open?.initiated_by === "BRAND" ? open : null;
+  const applied = Boolean(c?.open_proposal_id) && !invitation;
+  const record = brandView.data?.track_record ?? null;
+  const hiddenReason = marks.hidden[id];
+  const canHide = Boolean(me.data) && !c?.open_proposal_id;
 
   return (
     <section className={styles.root}>
@@ -88,7 +178,7 @@ export function OpportunityDetailPage() {
           <Breadcrumb
             items={[
               { label: trans("opportunityDetail.crumb"), to: paths.dashboard.opportunities },
-              { label: o.campaign.title },
+              { label: title },
             ]}
           />
           <div className={styles.identity}>
@@ -97,36 +187,76 @@ export function OpportunityDetailPage() {
             </span>
             <div className={common.textColumn}>
               <h1 className={styles.titleLine}>
-                {o.campaign.title}
+                {title}
                 <Badge
                   variant="outline"
                   className={mergeClassProp(
                     applied && common.badgeSuccess,
+                    Boolean(invitation) && common.badgeDestructive,
                     closed && common.badgeWarning,
                   )}
                 >
                   {trans(
                     closed
                       ? "opportunityDetail.status.closed"
-                      : applied
-                        ? "opportunityDetail.status.applied"
-                        : "opportunityDetail.status.open",
+                      : invitation
+                        ? "opportunityDetail.status.invited"
+                        : applied
+                          ? "opportunityDetail.status.applied"
+                          : "opportunityDetail.status.open",
                   )}
                 </Badge>
               </h1>
               <p className={common.hint}>
-                {[brand, c?.brand_city, windowText(from, to)].filter(Boolean).join(" · ")}
+                {[
+                  brand,
+                  c?.brand_city,
+                  windowText(from, to),
+                  record?.completed
+                    ? trans(
+                        record.completed === 1
+                          ? "opportunityDetail.pastOne"
+                          : "opportunityDetail.past",
+                        { n: record.completed },
+                      )
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
           </div>
         </div>
         <div className={common.rowWrap}>
-          <MatchBadge value={o.scores.reciprocal} large />
-          <ApplyButton c={c} id={id} />
+          {reciprocal !== null ? <MatchBadge value={reciprocal} large /> : null}
+          {canHide && !hiddenReason ? (
+            <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+              <ThumbsDown data-icon="inline-start" />
+              {trans("opportunityDetail.notForMe.button")}
+            </Button>
+          ) : null}
+          <ApplyButton c={c} id={id} invitation={invitation} />
         </div>
       </header>
 
-      {closed ? (
+      {invitation ? (
+        <Alert className={styles.invited}>
+          <MailOpen />
+          <AlertDescription className={styles.noteRow}>
+            <span>
+              {invitation.amount !== null
+                ? trans("opportunityDetail.invitedNoteAmount", {
+                    brand,
+                    amount: formatCurrency(invitation.amount, invitation.currency),
+                  })
+                : trans("opportunityDetail.invitedNote", { brand })}
+            </span>
+            <Link to={paths.dashboard.proposalDetail(invitation.id)} className={common.link}>
+              {trans("opportunityDetail.reviewInvitation")}
+            </Link>
+          </AlertDescription>
+        </Alert>
+      ) : closed ? (
         <Alert>
           <Info />
           <AlertDescription>{trans("opportunityDetail.closedNote")}</AlertDescription>
@@ -135,6 +265,23 @@ export function OpportunityDetailPage() {
         <Alert>
           <CircleCheck />
           <AlertDescription>{trans("opportunityDetail.appliedNote", { brand })}</AlertDescription>
+        </Alert>
+      ) : null}
+
+      {hiddenReason ? (
+        <Alert>
+          <ThumbsDown />
+          <AlertDescription className={styles.noteRow}>
+            <span>
+              {trans("opportunityDetail.notForMe.hiddenNote", {
+                reason: trans(`opportunityDetail.notForMe.reasons.${hiddenReason}`),
+              })}
+            </span>
+            <Button type="button" variant="outline" size="sm" onClick={() => unhide(id)}>
+              <RotateCcw data-icon="inline-start" />
+              {trans("opportunityDetail.notForMe.restore")}
+            </Button>
+          </AlertDescription>
         </Alert>
       ) : null}
 
@@ -170,27 +317,40 @@ export function OpportunityDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className={common.stackSmall}>
-              <div className={styles.scoreRow}>
-                <span className={styles.bigMatch}>{percent(o.scores.reciprocal)}</span>
-                <DualScore
-                  brand={o.scores.creator_side}
-                  creator={o.scores.brand_side}
-                  brandLabel={trans("opportunityDetail.forYou")}
-                  creatorLabel={trans("opportunityDetail.forThem")}
-                />
-              </div>
-              <p className={common.hint}>
-                {explanation.data?.text ??
-                  trans("opportunityDetail.bothSides", {
-                    match: percent(o.scores.reciprocal),
-                    you: percent(o.scores.creator_side),
-                    them: percent(o.scores.brand_side),
-                    brand,
-                  })}
-              </p>
-              {o.eligibility_status !== "PASS" ? (
-                <Badge className={common.badgeWarning}>{trans("opportunities.reviewNote")}</Badge>
-              ) : null}
+              {o ? (
+                <>
+                  <div className={styles.scoreRow}>
+                    <span className={styles.bigMatch}>{percent(o.scores.reciprocal)}</span>
+                    <DualScore
+                      brand={o.scores.creator_side}
+                      creator={o.scores.brand_side}
+                      brandLabel={trans("opportunityDetail.forYou")}
+                      creatorLabel={trans("opportunityDetail.forThem")}
+                    />
+                  </div>
+                  <p className={common.hint}>
+                    {explanation.data?.text ??
+                      trans("opportunityDetail.bothSides", {
+                        match: percent(o.scores.reciprocal),
+                        you: percent(o.scores.creator_side),
+                        them: percent(o.scores.brand_side),
+                        brand,
+                      })}
+                  </p>
+                  {o.eligibility_status !== "PASS" ? (
+                    <Badge className={common.badgeWarning}>
+                      {trans("opportunities.reviewNote")}
+                    </Badge>
+                  ) : null}
+                </>
+              ) : (
+                <p className={common.mutedText}>
+                  {trans("opportunityDetail.notInFeed")}{" "}
+                  <Link to={`${paths.dashboard.opportunities}#left-out`} className={common.link}>
+                    {trans("opportunityDetail.notInFeedLink")}
+                  </Link>
+                </p>
+              )}
               <dl className={styles.facts}>
                 {c ? (
                   <>
@@ -198,8 +358,10 @@ export function OpportunityDetailPage() {
                     <Fact label={trans("opportunityDetail.facts.timing")} value={timingText(c)} />
                   </>
                 ) : null}
-                <Fact label={trans("opportunityDetail.facts.values")} value={valuesText(o)} />
-                {typeof o.components.sc_accepted === "number" ? (
+                {o ? (
+                  <Fact label={trans("opportunityDetail.facts.values")} value={valuesText(o)} />
+                ) : null}
+                {o && typeof o.components.sc_accepted === "number" ? (
                   <Fact
                     label={trans("opportunityDetail.facts.topic")}
                     value={trans(
@@ -215,64 +377,205 @@ export function OpportunityDetailPage() {
 
           {c ? <WeighCard c={c} /> : null}
 
-          <Card className={common.cardRoomy}>
-            <CardHeader>
-              <CardTitle className={common.cardTitleWithIcon}>
-                <Building2 className={common.iconMuted} aria-hidden />
-                {trans("opportunityDetail.aboutTitle", { brand })}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className={common.stackSmall}>
-              <dl className={styles.facts}>
-                {c?.brand_industry ? (
-                  <Fact
-                    label={trans("opportunityDetail.about.industry")}
-                    value={c.brand_industry}
-                  />
-                ) : null}
-                {c?.brand_city ? (
-                  <Fact label={trans("opportunityDetail.about.basedIn")} value={c.brand_city} />
-                ) : null}
-                {from || to ? (
-                  <Fact
-                    label={trans("opportunityDetail.about.window")}
-                    value={windowText(from, to)}
-                  />
-                ) : null}
-              </dl>
-              <div className={styles.brandLinks}>
-                <Link
-                  to={paths.dashboard.opportunityKnowledge(id)}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  <BookOpen data-icon="inline-start" />
-                  {trans("opportunityDetail.askRules")}
-                </Link>
-                <Link
-                  to={paths.dashboard.brandView(id)}
-                  className={buttonVariants({ variant: "ghost", size: "sm" })}
-                >
-                  {trans("opportunityDetail.brandPage")}
-                  <ChevronRight data-icon="inline-end" />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+          <AboutCard
+            id={id}
+            brand={brand}
+            c={c}
+            record={record}
+            from={from}
+            to={to}
+            canOpenBrand={!brandView.error}
+          />
 
-          <ApplyButton c={c} id={id} wide />
+          <div className={styles.decide}>
+            {canHide && !hiddenReason ? (
+              <Button type="button" variant="outline" onClick={() => setAsking(true)}>
+                {trans("opportunityDetail.notForMe.button")}
+              </Button>
+            ) : null}
+            <ApplyButton c={c} id={id} invitation={invitation} wide />
+          </div>
         </aside>
       </div>
+
+      <NotForMeDialog
+        open={asking}
+        title={title}
+        onClose={() => setAsking(false)}
+        onConfirm={(reason) => {
+          hide(id, reason);
+          setAsking(false);
+          toast.success(trans("opportunityDetail.notForMe.done"));
+          navigateTo(paths.dashboard.opportunities);
+        }}
+      />
     </section>
   );
 }
 
-// Apply (to C01), or "View application" once a proposal is open; nothing when closed.
-function ApplyButton({ c, id, wide }: { c: ApplyContext | null; id: string; wide?: boolean }) {
+// "Not for me": pick a reason, and the campaign leaves my feed (it can be put back).
+function NotForMeDialog({
+  open,
+  title,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  onConfirm: (reason: HideReason) => void;
+}) {
+  const [reason, setReason] = useState<HideReason>("pay");
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{trans("opportunityDetail.notForMe.title")}</DialogTitle>
+          <DialogDescription>
+            {trans("opportunityDetail.notForMe.body", { title })}
+          </DialogDescription>
+        </DialogHeader>
+        <RadioGroup
+          value={reason}
+          onValueChange={(value) => setReason(value as HideReason)}
+          aria-label={trans("opportunityDetail.notForMe.title")}
+        >
+          {HIDE_REASONS.map((r) => (
+            <label key={r} className={styles.reason}>
+              <RadioGroupItem value={r} />
+              {trans(`opportunityDetail.notForMe.reasons.${r}`)}
+            </label>
+          ))}
+        </RadioGroup>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {trans("opportunityDetail.notForMe.cancel")}
+          </Button>
+          <Button type="button" onClick={() => onConfirm(reason)}>
+            {trans("opportunityDetail.notForMe.confirm")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// About the brand: how it has actually paid, rated and replied on BrandBridge, where it is
+// based, then the way to its documents (B15) and its page (B16).
+function AboutCard({
+  id,
+  brand,
+  c,
+  record,
+  from,
+  to,
+  canOpenBrand,
+}: {
+  id: string;
+  brand: string;
+  c: ApplyContext | null;
+  record: BrandView["track_record"] | null;
+  from: string | null;
+  to: string | null;
+  canOpenBrand: boolean;
+}) {
+  return (
+    <Card className={common.cardRoomy}>
+      <CardHeader>
+        <CardTitle className={common.cardTitleWithIcon}>
+          <Building2 className={common.iconMuted} aria-hidden />
+          {trans("opportunityDetail.aboutTitle", { brand })}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className={common.stackSmall}>
+        <dl className={styles.facts}>
+          {record ? (
+            <>
+              <Fact
+                label={trans("opportunityDetail.about.paysIn")}
+                value={
+                  record.pays_within_days !== null
+                    ? trans("opportunityDetail.about.paysInValue", {
+                        days: Math.round(record.pays_within_days),
+                        n: record.paid,
+                      })
+                    : trans("opportunityDetail.about.unknown")
+                }
+              />
+              <Fact
+                label={trans("opportunityDetail.about.rating")}
+                value={
+                  record.rating !== null
+                    ? trans("opportunityDetail.about.ratingValue", { rating: record.rating })
+                    : trans("opportunityDetail.about.unknown")
+                }
+              />
+              <Fact
+                label={trans("opportunityDetail.about.replies")}
+                value={
+                  record.reply_hours !== null
+                    ? trans("opportunityDetail.about.repliesValue", {
+                        hours: Math.round(record.reply_hours),
+                      })
+                    : trans("opportunityDetail.about.unknown")
+                }
+              />
+            </>
+          ) : null}
+          {c?.brand_city ? (
+            <Fact label={trans("opportunityDetail.about.basedIn")} value={c.brand_city} />
+          ) : null}
+          {c?.brand_industry ? (
+            <Fact label={trans("opportunityDetail.about.industry")} value={c.brand_industry} />
+          ) : null}
+          {from || to ? (
+            <Fact label={trans("opportunityDetail.about.window")} value={windowText(from, to)} />
+          ) : null}
+        </dl>
+        {record ? <p className={common.hint}>{trans("opportunityDetail.about.note")}</p> : null}
+        {canOpenBrand ? (
+          <div className={styles.brandLinks}>
+            <Link
+              to={paths.dashboard.opportunityKnowledge(id)}
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              <BookOpen data-icon="inline-start" />
+              {trans("opportunityDetail.askRules")}
+            </Link>
+            <Link
+              to={paths.dashboard.brandView(id)}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              {trans("opportunityDetail.brandPage")}
+              <ChevronRight data-icon="inline-end" />
+            </Link>
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Apply (to C01); "View application" once my proposal is open; "Review invitation" when the
+// brand's offer is the open proposal; nothing when the campaign is closed.
+function ApplyButton({
+  c,
+  id,
+  invitation,
+  wide,
+}: {
+  c: ApplyContext | null;
+  id: string;
+  invitation: ProposalSummary | null;
+  wide?: boolean;
+}) {
   if (!c) return null;
-  const className = mergeClassProp(buttonVariants(), wide && common.fullWidth);
+  const className = mergeClassProp(buttonVariants(), wide && common.grow);
   return c.open_proposal_id ? (
     <Link to={paths.dashboard.proposalDetail(c.open_proposal_id)} className={className}>
-      {trans("opportunityDetail.viewApplication")}
+      {trans(
+        invitation ? "opportunityDetail.reviewInvitation" : "opportunityDetail.viewApplication",
+      )}
     </Link>
   ) : (
     <Link to={paths.dashboard.opportunityApply(id)} className={className}>

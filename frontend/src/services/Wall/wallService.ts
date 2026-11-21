@@ -5,6 +5,7 @@ import type {
   FollowOut,
   PostCreate,
   PostKind,
+  PostUpdate,
   WallActivity,
   WallFeed,
   WallPost,
@@ -29,6 +30,9 @@ export const wallService = {
   /** F04: who applied via, or commented on, my open call (author only). */
   responses: (signal: AbortSignal, id: string) =>
     api.get<WallResponses>(`/wall/posts/${id}/responses`, { signal }),
+  /** Edit or publish my draft; close or reopen my open call. */
+  update: (signal: AbortSignal, id: string, body: PostUpdate) =>
+    api.patch<WallPost>(`/wall/posts/${id}`, body, { signal }),
   remove: (signal: AbortSignal, id: string) => api.delete<void>(`/wall/posts/${id}`, { signal }),
   comment: (signal: AbortSignal, id: string, body: string) =>
     api.post<WallThread>(`/wall/posts/${id}/comments`, { body }, { signal }),

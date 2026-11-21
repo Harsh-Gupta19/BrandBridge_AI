@@ -1,0 +1,79 @@
+// The role switcher beside the logo: which profile you are acting as, and the account menu.
+
+// ---- The button in the header ----
+
+// Role dot, "Brand · Aurum Foods", up/down chevrons.
+.trigger {
+  @apply max-w-52 gap-2 font-semibold;
+}
+
+// The label; a long brand name is cut with an ellipsis.
+.label {
+  @apply min-w-0 truncate;
+}
+
+// The coloured dot before the role: coral for the brand side.
+.dot {
+  @apply size-2 shrink-0 rounded-full bg-primary;
+}
+
+// Teal marks the creator side.
+.dotCreator {
+  @apply bg-success;
+}
+
+// The up/down chevrons at the right of the button.
+.chevron {
+  @apply size-3.5 shrink-0 text-muted-foreground;
+}
+
+// ---- The menu ----
+
+// The menu that opens below the button.
+.menu {
+  @apply w-auto min-w-72;
+}
+
+// One profile: initials, name, and "BRAND · active · 45% set up".
+.roleItem {
+  @apply cursor-pointer gap-3 px-2 py-2;
+}
+
+// The profile in use.
+.roleItemCurrent {
+  @apply bg-muted;
+}
+
+// The profile's initials: a coral square for the brand.
+.avatar {
+  @apply grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground;
+}
+
+// A teal circle for the creator.
+.avatarCreator {
+  @apply rounded-full bg-success;
+}
+
+// Name over the status line.
+.roleText {
+  @apply grid min-w-0 flex-1;
+}
+
+.roleName {
+  @apply truncate text-sm font-semibold;
+}
+
+// "BRAND · active · 45% set up".
+.roleLine {
+  @apply truncate text-xs text-muted-foreground;
+}
+
+// The tick on the role in use.
+.currentMark {
+  @apply ml-auto size-4 text-primary;
+}
+
+// A small note at the right of an item ("both held").
+.itemNote {
+  @apply ml-auto text-xs text-muted-foreground;
+}

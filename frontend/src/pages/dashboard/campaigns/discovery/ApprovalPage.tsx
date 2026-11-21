@@ -5,20 +5,24 @@ import { Link, useParams } from "react-router-dom";
 import { paths } from "@/app/paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
+import { campaignService } from "@/services/Campaigns/campaignService";
 import { proposalService } from "@/services/Proposals/proposalService";
 import { recommendationService } from "@/services/Recommendations/recommendationService";
 import type { WorkflowRun } from "@/services/Recommendations/types";
 import common from "@/common.module.scss";
 
 import styles from "./ApprovalPage.module.scss";
+import { Breadcrumb } from "./Breadcrumb";
+import { percent } from "./format";
 
-// E05 · Invite the shortlist: the LangGraph run stops here until a person approves.
+// The human-approval step of the match workflow: the LangGraph run stops here until a person
+// approves; nothing is drafted before that and nothing is sent by the system.
 export function ApprovalPage() {
   const { id = "" } = useParams();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -31,6 +35,7 @@ export function ApprovalPage() {
       creator_ids: approved ? [...selected] : [],
     }),
   );
+  const campaign = useApi((signal) => campaignService.get(signal, id), { immediate: true });
   const run: WorkflowRun | undefined = decide.data ?? start.data;
   const send = useApi((signal) => proposalService.inviteFromDrafts(signal, id));
 
@@ -44,15 +49,27 @@ export function ApprovalPage() {
 
   return (
     <section className={styles.root}>
+      <Breadcrumb
+        items={[
+          { label: trans("nav.campaigns"), to: paths.dashboard.campaigns },
+          { label: campaign.data?.title ?? "…", to: paths.dashboard.campaignDetail(id) },
+          { label: trans("discovery.list.crumb"), to: paths.dashboard.campaignRecommendations(id) },
+          { label: trans("approval.crumb") },
+        ]}
+      />
       <header className={styles.header}>
         <div className={common.pageHeader}>
-          <Link to={paths.dashboard.campaignRecommendations(id)} className={styles.back}>
-            <ArrowLeft className={common.iconSmall} aria-hidden />
-            {trans("approval.back")}
-          </Link>
           <h1 className={common.pageTitle}>{trans("approval.title")}</h1>
           <p className={common.pageDescription}>{trans("approval.description")}</p>
         </div>
+        <div className={common.rowWrap}>
+          <Link
+            to={paths.dashboard.campaignRecommendations(id)}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <ArrowLeft data-icon="inline-start" />
+            {trans("approval.back")}
+          </Link>
         {!run ? (
           <Button
             type="button"
@@ -68,6 +85,7 @@ export function ApprovalPage() {
             {trans("approval.start")}
           </Button>
         ) : null}
+        </div>
       </header>
 
       {start.error ? (
@@ -126,8 +144,20 @@ export function ApprovalPage() {
                       ) : null}
                       <div className={common.textColumn}>
                         <span className={styles.name}>
-                          {String(s.rank)}. {String(s.display_name)}{" "}
-                          <Badge variant="secondary">Sr {Number(s.reciprocal).toFixed(2)}</Badge>
+                          {String(s.rank)}.{" "}
+                          <Link
+                            to={paths.dashboard.creatorDetailFor(creatorId, id)}
+                            className={styles.nameLink}
+                          >
+                            {String(s.display_name)}
+                          </Link>
+                          <Badge variant="secondary">
+                            {trans("approval.match", {
+                              value: percent(
+                                s.reciprocal == null ? null : Number(s.reciprocal),
+                              ),
+                            })}
+                          </Badge>
                         </span>
                         <span className={common.hint}>{run.explanations[creatorId]}</span>
                         {run.drafts[creatorId] ? (

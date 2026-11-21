@@ -56,3 +56,23 @@
 .note {
   @apply flex items-start gap-2 rounded-lg bg-muted/60 p-3;
 }
+
+// ---- A draft ----
+
+// A draft has a dashed border: it is not on the Wall yet.
+.draft {
+  @apply grid gap-3 rounded-xl border border-dashed bg-card p-4;
+}
+
+// Draft and kind badges with when it was saved; Delete and Continue editing on the right.
+.draftHead {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.draftDelete {
+  @apply text-destructive hover:text-destructive;
+}
+
+.draftBody {
+  @apply line-clamp-3 text-sm leading-6 whitespace-pre-wrap text-muted-foreground;
+}

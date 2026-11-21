@@ -13,41 +13,54 @@
 }
 
 .stat {
-  @apply grid gap-1 rounded-lg border bg-card p-4;
+  @apply grid gap-1 rounded-xl border bg-card p-5;
+}
+
+.statLabel {
+  @apply inline-flex items-center gap-2 text-sm text-muted-foreground;
 }
 
 .statValue {
-  @apply font-heading text-2xl font-semibold tabular-nums;
+  @apply font-heading text-3xl font-semibold tabular-nums;
 }
 
 .columns {
-  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
 }
+
+// The cards on the left, and the side cards: each keeps its own height.
+.main,
+.side {
+  @apply grid content-start gap-4;
+}
+
+// ---- By rule ----------------------------------------------------------------------------
 
 // The by-rule table: rule, count with bar, what would change it, open.
 .ruleHead,
 .ruleRow {
-  @apply grid grid-cols-[11rem_9rem_minmax(0,1fr)_auto] items-center gap-3;
+  @apply grid grid-cols-[minmax(0,12rem)_9rem_minmax(0,1fr)_6.5rem] items-center gap-3;
 }
 
 .ruleHead {
-  @apply border-b pb-2 text-xs uppercase tracking-wide text-muted-foreground;
+  @apply border-b pb-2 text-xs font-medium text-muted-foreground;
 }
 
 .ruleRow {
-  @apply border-b py-3 text-sm;
+  @apply border-b py-3 text-sm last:border-b-0;
 }
 
+// The rule whose creators are listed below.
 .ruleRowOpen {
   @apply bg-primary/5;
 }
 
 .ruleName {
-  @apply font-medium;
+  @apply inline-flex items-center gap-2 font-medium;
 }
 
 .ruleCount {
-  @apply grid grid-cols-[2rem_1fr] items-center gap-2;
+  @apply grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-2;
 }
 
 .ruleBar {
@@ -58,14 +71,15 @@
   @apply block h-full rounded-full bg-warning;
 }
 
-// The creators under one rule.
+// ---- The creators under one rule ---------------------------------------------------------
+
 .creatorHead,
 .creatorRow {
-  @apply grid grid-cols-[minmax(0,1.4fr)_7rem_5rem_minmax(0,1fr)] items-center gap-3;
+  @apply grid grid-cols-[minmax(0,1.3fr)_6rem_5rem_minmax(0,1.4fr)] items-center gap-3;
 }
 
 .creatorHead {
-  @apply border-b pb-2 text-xs uppercase tracking-wide text-muted-foreground;
+  @apply border-b pb-2 text-xs font-medium text-muted-foreground;
 }
 
 .creators {
@@ -77,29 +91,40 @@
 }
 
 .creator {
-  @apply flex items-center gap-2;
+  @apply flex min-w-0 items-center gap-3;
 }
 
 .avatar {
-  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
 }
 
 .name {
-  @apply font-medium hover:underline;
+  @apply truncate font-medium;
+
+  &:is(a) {
+    @apply hover:underline;
+  }
 }
 
 .right {
   @apply text-right;
 }
 
+// "Show 8 more" at the start of the line.
+.more {
+  @apply justify-self-start text-primary;
+}
+
+// ---- Side cards ---------------------------------------------------------------------------
+
 .why {
   @apply grid gap-3;
 }
 
 .whyRow {
-  @apply grid grid-cols-[4.5rem_1fr] gap-2;
+  @apply grid grid-cols-[4.5rem_minmax(0,1fr)] gap-3 border-b pb-3 last:border-b-0 last:pb-0;
 }
 
-.noteTitle {
-  @apply mb-1 inline-flex items-center gap-2 text-sm font-medium;
+.whyText {
+  @apply text-sm;
 }

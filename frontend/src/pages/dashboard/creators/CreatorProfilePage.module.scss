@@ -30,7 +30,7 @@
 }
 
 .chips {
-  @apply flex flex-wrap gap-1 pt-2;
+  @apply flex flex-wrap gap-1;
 }
 
 // Four stat cards: followers, median views, engagement, posts / 30 d.
@@ -47,7 +47,18 @@
 }
 
 .columns {
-  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem];
+}
+
+// The cards on the left, and the side cards: each keeps its own height.
+.main,
+.side {
+  @apply grid content-start gap-4;
+}
+
+// Category and topic chips on the left, the formats they make on the right.
+.makesFooter {
+  @apply flex flex-wrap items-start justify-between gap-3;
 }
 
 // What they actually make: one bar per cluster.
@@ -73,7 +84,16 @@
 }
 
 .post {
-  @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm;
+  @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm;
+}
+
+// Stands in for the post's picture.
+.postThumb {
+  @apply inline-flex size-11 items-center justify-center rounded-md bg-muted;
+}
+
+.postBody {
+  @apply grid min-w-0 gap-1;
 }
 
 .postMeta {
@@ -94,7 +114,12 @@
 }
 
 .rate {
-  @apply flex items-center justify-between gap-3 py-2 text-sm;
+  @apply flex items-start justify-between gap-3 py-2 text-sm;
+}
+
+// The format's name, with "Negotiable" after it; long names wrap under themselves.
+.rateName {
+  @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1;
 }
 
 // "Your bundle" against the cap, tinted.
@@ -107,7 +132,7 @@
 }
 
 .fact {
-  @apply grid grid-cols-[5rem_1fr] gap-2 text-sm;
+  @apply grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 border-b pb-3 text-sm last:border-b-0 last:pb-0;
 }
 
 .factLabel {
@@ -150,12 +175,22 @@
   @apply font-heading text-lg font-semibold;
 }
 
-.dateRange {
-  @apply block;
+// "Show all 12" under the first few open stretches.
+.moreDates {
+  @apply justify-self-start text-xs;
 }
 
-.yourWindow {
-  @apply block text-success;
+// How the open dates sit against the campaign's window.
+.windowClear {
+  @apply text-xs font-medium text-success;
+}
+
+.windowPartly {
+  @apply text-xs font-medium text-warning;
+}
+
+.windowClosed {
+  @apply text-xs font-medium text-destructive;
 }
 
 .capacityBar {

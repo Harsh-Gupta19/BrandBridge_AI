@@ -3,28 +3,35 @@ import {
   ArrowRight,
   ArrowUpRight,
   BadgeCheck,
+  Bell,
   CalendarClock,
   Check,
   CircleHelp,
+  Clock,
   ExternalLink,
+  FileCheck,
+  FilePen,
   Handshake,
   History,
   Lightbulb,
   Lock,
+  type LucideIcon,
   Pencil,
   Repeat,
   Sparkles,
+  TriangleAlert,
   Undo2,
   User,
   X,
 } from "lucide-react";
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PlatformIcon } from "@/components/PlatformIcon";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -41,7 +48,9 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi } from "@/hooks/useApi";
-import { trans } from "@/i18n";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
+import { Trans, trans } from "@/i18n";
+import { Platform } from "@/services/Creators/types";
 import { proposalService } from "@/services/Proposals/proposalService";
 import type { ProposalDetail, ProposalVersion, Side } from "@/services/Proposals/types";
 import common from "@/common.module.scss";
@@ -95,42 +104,110 @@ function replyHours(versions: ProposalVersion[], mySide: Side): number | null {
   return gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : null;
 }
 
-// C02 · An invitation (or application) arrives, and C04 · the negotiation thread, with the
-// C05 accept dialog. The first offer, still waiting on me, reads as an invitation: the offer
-// next to the creator's own card, the message, the brief and why they were picked. After the
-// first counter it reads as a thread: every version kept, the messages, the current terms and
-// only the moves open to me.
+function platformOf(value: string | null | undefined): Platform | null {
+  return value && (Object.values(Platform) as string[]).includes(value)
+    ? (value as Platform)
+    : null;
+}
+
+// "2 versions · 1 round" under "Offer history".
+function historyCount(versions: number) {
+  const rounds = Math.max(0, versions - 1);
+  return [
+    versions === 1
+      ? trans("proposals.detail.versionsOne")
+      : trans("proposals.detail.versions", { n: versions }),
+    rounds === 0
+      ? trans("proposals.detail.roundsNone")
+      : rounds === 1
+        ? trans("proposals.detail.roundsOne")
+        : trans("proposals.detail.roundsMany", { rounds }),
+  ].join(" · ");
+}
+
+// The page for one proposal. A different id is a different proposal, so the view starts again
+// instead of showing the one that was open before (links from notifications and search).
 export function ProposalDetailPage() {
   const { id = "" } = useParams();
+  return <ProposalDetailView key={id} id={id} />;
+}
+
+// C02 · An invitation (or application) arrives, and C04 · the negotiation thread, with the
+// C05 accept dialog. The first offer, not yet answered, reads as an invitation: the offer next
+// to the creator's own card, the message, the brief and why they were picked; whoever received
+// it can accept, counter or decline, whoever sent it can withdraw. After the first counter it
+// reads as a thread: every version kept, the messages, the current terms and only the moves
+// open to me.
+function ProposalDetailView({ id }: { id: string }) {
+  const { navigateTo } = useAppNavigate();
+  const [params, setParams] = useSearchParams();
   const [composer, setComposer] = useState(false);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [changed, setChanged] = useState(false);
   const [data, setData] = useState<ProposalDetail>();
+  const composerRef = useRef<HTMLDivElement>(null);
   const load = useApi((signal) => proposalService.get(signal, id), {
     immediate: true,
     onSuccess: setData,
   });
   const act = useApi(
-    (signal, action: Action, body?: string) => {
+    async (signal, action: Action, body?: string) => {
       if (action === "counter")
         return proposalService.counter(signal, id, {
           amount: amount ? Number(amount) : null,
-          message: note || null,
+          // Always this counter's own note; an empty one must not repeat the earlier message.
+          message: note.trim(),
         });
       if (action === "message") return proposalService.message(signal, id, body ?? "");
-      return proposalService[action](signal, id);
+      const response = await proposalService[action](signal, id);
+      // C05: accepting also drafts agreement v1, so the next screen is the agreement (C06).
+      // If drafting fails the collaboration is still there and its page offers to draft again.
+      if (action === "accept" && response.data.collaboration_id)
+        await proposalService
+          .draftAgreement(signal, response.data.collaboration_id)
+          .catch(() => undefined);
+      return response;
     },
     {
       onSuccess: (next) => {
+        if (confirm === "accept" && next.collaboration_id) {
+          navigateTo(paths.dashboard.collaborationDetail(next.collaboration_id));
+          return;
+        }
         setData(next);
         setComposer(false);
         setConfirm(null);
+        setChanged(false);
         setAmount("");
         setNote("");
       },
+      // 409: the other side moved first (or a second click). Show what is true now.
+      onError: (error) => {
+        if (error.status !== 409) return;
+        setChanged(true);
+        void load.execute();
+      },
     },
   );
+
+  // E06 "Accept / Counter / Decline" open this page straight on that move (?move=…).
+  const move = params.get("move");
+  useEffect(() => {
+    if (!data || !move) return;
+    if (move === "accept" && data.permissions.can_accept) setConfirm("accept");
+    else if (move === "decline" && data.permissions.can_reject) setConfirm("reject");
+    else if (move === "counter" && data.permissions.can_counter) {
+      setAmount(data.amount !== null ? String(data.amount) : "");
+      setComposer(true);
+    }
+    setParams({}, { replace: true });
+  }, [data, move, setParams]);
+
+  useEffect(() => {
+    if (composer) composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [composer]);
 
   if (load.error) return <ErrorScreen error={load.error} onRetry={() => void load.execute()} />;
   if (!data) return <PageLoader />;
@@ -141,10 +218,16 @@ export function ProposalDetailPage() {
   const other = isBrand ? p.creator.name : p.brand.name;
   const open = perms.can_counter;
   const state = proposalState(p);
-  const invitation = open && p.versions.length <= 1 && p.waiting_on === "ME";
+  // The first offer, not yet answered: C02 for whoever received it, its mirror for the sender.
+  const invitation = open && p.versions.length <= 1;
+  const sentByMe = invitation && p.waiting_on === "THEM";
   const latest = p.versions[p.versions.length - 1];
   const first = p.versions[0];
   const card = ctx.card_total;
+  const counterAtCard = !isBrand && card !== null && (p.amount === null || card > p.amount);
+  const campaignPath = isBrand
+    ? paths.dashboard.campaignDetail(p.campaign.id)
+    : paths.dashboard.opportunityDetail(p.campaign.id);
 
   const openCounter = (prefill: number | null) => {
     setAmount(prefill !== null ? String(prefill) : "");
@@ -158,7 +241,9 @@ export function ProposalDetailPage() {
     ? [p.campaign.title, trans("proposals.detail.sentAt", { when: stamp(p.created_at) })]
     : [
         trans(`proposals.detail.kind.${p.initiated_by}`),
-        trans("proposals.detail.versions", { n: p.versions.length }),
+        p.versions.length === 1
+          ? trans("proposals.detail.versionsOne")
+          : trans("proposals.detail.versions", { n: p.versions.length }),
         trans("proposals.detail.updated", { when: timeAgo(p.updated_at) }),
       ];
 
@@ -167,39 +252,55 @@ export function ProposalDetailPage() {
       <header className={styles.header}>
         <div className={common.pageHeader}>
           <Breadcrumb
-            items={[
-              { label: trans("proposals.title"), to: paths.dashboard.proposals },
-              {
-                label: invitation
-                  ? trans(`proposals.detail.crumb.${p.initiated_by}`)
-                  : p.campaign.title,
-              },
-            ]}
+            items={
+              invitation
+                ? [
+                    { label: trans("proposals.title"), to: paths.dashboard.proposals },
+                    {
+                      label: sentByMe
+                        ? trans(`proposals.detail.crumbSent.${p.initiated_by}`)
+                        : trans(`proposals.detail.crumb.${p.initiated_by}`),
+                    },
+                  ]
+                : isBrand
+                  ? [
+                      { label: trans("proposals.title"), to: paths.dashboard.proposals },
+                      {
+                        label: p.campaign.title,
+                        to: paths.dashboard.proposalsFor(p.campaign.id),
+                      },
+                      { label: other },
+                    ]
+                  : [
+                      { label: trans("proposals.title"), to: paths.dashboard.proposals },
+                      { label: p.campaign.title },
+                    ]
+            }
           />
           <h1 className={styles.titleLine}>
             {title}
-            <Badge
-              variant={stateBadgeClass(state) ? undefined : "outline"}
-              className={stateBadgeClass(state)}
-            >
-              {p.box === "incoming" ? (
-                <ArrowDownLeft data-icon="inline-start" />
-              ) : (
-                <ArrowUpRight data-icon="inline-start" />
-              )}
-              {trans(`proposals.state.${state}`)}
-            </Badge>
+            {invitation ? (
+              <Badge variant="secondary">
+                {p.box === "incoming" ? (
+                  <ArrowDownLeft data-icon="inline-start" />
+                ) : (
+                  <ArrowUpRight data-icon="inline-start" />
+                )}
+                {trans(`proposals.detail.kind.${p.initiated_by}`)}
+              </Badge>
+            ) : null}
+            {!invitation || sentByMe ? (
+              <Badge
+                variant={stateBadgeClass(state) ? undefined : "outline"}
+                className={stateBadgeClass(state)}
+              >
+                {trans(`proposals.state.${state}`)}
+              </Badge>
+            ) : null}
           </h1>
           <p className={common.pageDescription}>{subtitle.join(" · ")}</p>
         </div>
-        <Link
-          to={
-            isBrand
-              ? paths.dashboard.campaignDetail(p.campaign.id)
-              : paths.dashboard.opportunityDetail(p.campaign.id)
-          }
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <Link to={campaignPath} className={buttonVariants({ variant: "outline" })}>
           <ExternalLink data-icon="inline-start" />
           {trans("proposals.detail.openCampaign")}
         </Link>
@@ -214,31 +315,41 @@ export function ProposalDetailPage() {
                 <Card className={common.cardRoomy}>
                   <CardHeader>
                     <CardTitle className={common.cardTitle}>
-                      {trans("proposals.detail.theirMessage")}
+                      {trans(
+                        sentByMe ? "proposals.detail.yourMessage" : "proposals.detail.theirMessage",
+                      )}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className={styles.messageBlock}>
                     <span className={styles.avatar} aria-hidden>
-                      {initials(other)}
+                      {initials(sentByMe ? (isBrand ? p.brand.name : p.creator.name) : other)}
                     </span>
                     <div className={common.stackSmall}>
-                      <span className={common.row}>
-                        <strong>{isBrand ? other : ctx.brand_contact || other}</strong>
+                      <span className={common.rowWrap}>
+                        <strong>
+                          {sentByMe
+                            ? trans("proposals.you")
+                            : isBrand
+                              ? other
+                              : ctx.brand_contact || other}
+                        </strong>
                         <span className={common.hint}>
-                          {isBrand ? "" : `${other} · `}
+                          {isBrand || sentByMe ? "" : `${other} · `}
                           {stamp(p.created_at)}
                         </span>
                       </span>
                       <blockquote className={styles.messageQuote}>{p.message}</blockquote>
                       {p.ai_assisted ? (
-                        <span className={common.row}>
+                        <span className={common.rowWrap}>
                           <Badge variant="secondary">
                             <Sparkles data-icon="inline-start" />
                             {trans("proposals.detail.aiDraft")}
                           </Badge>
-                          <span className={common.hint}>
-                            {trans("proposals.detail.aiDisclosed", { name: other })}
-                          </span>
+                          {sentByMe ? null : (
+                            <span className={common.hint}>
+                              {trans("proposals.detail.aiDisclosed", { name: other })}
+                            </span>
+                          )}
                         </span>
                       ) : null}
                     </div>
@@ -246,55 +357,76 @@ export function ProposalDetailPage() {
                 </Card>
               ) : null}
               <BriefCard p={p} />
-              <div className={styles.actionBar}>
-                {perms.can_reject ? (
-                  <Button type="button" variant="ghost" onClick={() => setConfirm("reject")}>
-                    <X data-icon="inline-start" />
-                    {trans("proposals.detail.decline")}
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <div className={common.rowWrap}>
-                  {perms.can_accept ? (
-                    <Button type="button" variant="outline" onClick={() => setConfirm("accept")}>
-                      {trans("proposals.detail.acceptAmount", {
-                        amount: money(p.amount, p.currency),
-                      })}
+              {sentByMe ? (
+                <div className={styles.actionBar}>
+                  {perms.can_withdraw ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className={styles.dangerAction}
+                      onClick={() => setConfirm("withdraw")}
+                    >
+                      <Undo2 data-icon="inline-start" />
+                      {trans(`proposals.detail.withdrawFirst.${p.my_side}`)}
                     </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    onClick={() =>
-                      openCounter(
-                        !isBrand && card !== null && (p.amount === null || card > p.amount)
-                          ? card
-                          : p.amount,
-                      )
-                    }
-                  >
-                    <Repeat data-icon="inline-start" />
-                    {!isBrand && card !== null && (p.amount === null || card > p.amount)
-                      ? trans("proposals.detail.counterAt", { amount: money(card, p.currency) })
-                      : trans("proposals.detail.counter")}
-                  </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className={common.rowWrap}>
+                    <span className={mergeClassProp(common.hint, common.row)}>
+                      <Clock className={common.iconSmall} aria-hidden />
+                      {trans("proposals.detail.waitingTitle", { name: other })}
+                    </span>
+                    <Button type="button" variant="outline" onClick={() => openCounter(p.amount)}>
+                      <Pencil data-icon="inline-start" />
+                      {trans("proposals.detail.reviseFirst")}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className={styles.actionBar}>
+                  {perms.can_reject ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className={styles.dangerAction}
+                      onClick={() => setConfirm("reject")}
+                    >
+                      <X data-icon="inline-start" />
+                      {trans("proposals.detail.decline")}
+                    </Button>
+                  ) : (
+                    <span />
+                  )}
+                  <div className={common.rowWrap}>
+                    {perms.can_accept ? (
+                      <Button type="button" variant="outline" onClick={() => setConfirm("accept")}>
+                        {trans("proposals.detail.acceptAmount", {
+                          amount: money(p.amount, p.currency),
+                        })}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      onClick={() => openCounter(counterAtCard ? card : p.amount)}
+                    >
+                      <Repeat data-icon="inline-start" />
+                      {counterAtCard
+                        ? trans("proposals.detail.counterAt", { amount: money(card, p.currency) })
+                        : trans("proposals.detail.counter")}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <>
               <Card className={common.cardRoomy}>
                 <CardHeader>
-                  <CardTitle className={common.cardTitleWithIcon}>
-                    <History className={common.iconMuted} aria-hidden />
+                  <CardTitle className={common.cardTitle}>
                     {trans("proposals.detail.history")}
                   </CardTitle>
-                  <CardDescription>
-                    {trans("proposals.detail.historyCount", {
-                      n: p.versions.length,
-                      rounds: Math.max(0, p.versions.length - 1),
-                    })}
-                  </CardDescription>
+                  <CardDescription>{historyCount(p.versions.length)}</CardDescription>
                 </CardHeader>
                 <CardContent className={common.stackSmall}>
                   <ol className={styles.versions}>
@@ -306,6 +438,7 @@ export function ProposalDetailPage() {
                         latest={v === latest}
                         mine={v.created_by_role === p.my_side}
                         name={v.created_by_role === "BRAND" ? p.brand.name : p.creator.name}
+                        contact={v.created_by_role === "BRAND" ? ctx.brand_contact : null}
                       />
                     ))}
                   </ol>
@@ -326,61 +459,69 @@ export function ProposalDetailPage() {
             </>
           )}
 
-          {composer ? (
-            <Card className={common.cardRoomy}>
-              <CardHeader>
-                <CardTitle className={common.cardTitle}>
-                  {trans("proposals.detail.counterTitle")}
-                </CardTitle>
-                <CardDescription>{trans("proposals.detail.counterBody")}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form
-                  className={styles.counterForm}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void act.execute("counter");
-                  }}
-                >
-                  <label className={styles.field}>
-                    <span className={common.eyebrow}>
-                      {trans("proposals.detail.counterAmount")}
-                    </span>
-                    <Input
-                      type="number"
-                      min={0}
-                      step={100}
-                      value={amount}
-                      onChange={(event) => setAmount(event.target.value)}
-                      placeholder={p.amount !== null ? String(p.amount) : "0"}
-                    />
-                  </label>
-                  <label className={styles.field}>
-                    <span className={common.eyebrow}>
-                      {trans("proposals.detail.counterMessage")}
-                    </span>
-                    <Textarea
-                      value={note}
-                      onChange={(event) => setNote(event.target.value)}
-                      maxLength={2000}
-                      rows={3}
-                      placeholder={trans("proposals.detail.counterPlaceholder")}
-                    />
-                  </label>
-                  <div className={common.rowWrap}>
-                    <Button type="submit" disabled={act.isLoading || (!amount && !note)}>
-                      {act.isLoading ? <Spinner data-icon="inline-start" /> : null}
-                      {trans("proposals.detail.sendCounter")}
-                    </Button>
-                    <Button type="button" variant="ghost" onClick={() => setComposer(false)}>
-                      {trans("proposals.detail.cancel")}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+          {changed && confirm === null ? (
+            <Alert>
+              <TriangleAlert />
+              <AlertDescription>{trans("proposals.detail.changed")}</AlertDescription>
+            </Alert>
           ) : null}
-          {act.error ? (
+          {composer ? (
+            <div ref={composerRef}>
+              <Card className={common.cardRoomy}>
+                <CardHeader>
+                  <CardTitle className={common.cardTitle}>
+                    {trans("proposals.detail.counterTitle")}
+                  </CardTitle>
+                  <CardDescription>{trans("proposals.detail.counterBody")}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    className={styles.counterForm}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void act.execute("counter");
+                    }}
+                  >
+                    <label className={styles.field}>
+                      <span className={common.eyebrow}>
+                        {trans("proposals.detail.counterAmount")}
+                      </span>
+                      <Input
+                        type="number"
+                        min={0}
+                        step={100}
+                        value={amount}
+                        onChange={(event) => setAmount(event.target.value)}
+                        placeholder={p.amount !== null ? String(p.amount) : "0"}
+                      />
+                    </label>
+                    <label className={styles.field}>
+                      <span className={common.eyebrow}>
+                        {trans("proposals.detail.counterMessage")}
+                      </span>
+                      <Textarea
+                        value={note}
+                        onChange={(event) => setNote(event.target.value)}
+                        maxLength={2000}
+                        rows={3}
+                        placeholder={trans("proposals.detail.counterPlaceholder")}
+                      />
+                    </label>
+                    <div className={common.rowWrap}>
+                      <Button type="submit" disabled={act.isLoading || (!amount && !note)}>
+                        {act.isLoading ? <Spinner data-icon="inline-start" /> : null}
+                        {trans("proposals.detail.sendCounter")}
+                      </Button>
+                      <Button type="button" variant="ghost" onClick={() => setComposer(false)}>
+                        {trans("proposals.detail.cancel")}
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+          ) : null}
+          {act.error && confirm === null ? (
             <Alert variant="destructive">
               <AlertDescription>{act.error.message}</AlertDescription>
             </Alert>
@@ -392,6 +533,19 @@ export function ProposalDetailPage() {
             <>
               <PartyCard p={p} other={other} />
               <WhyCard p={p} other={other} />
+              {sentByMe ? (
+                <Card className={common.cardCompact}>
+                  <CardContent className={styles.note}>
+                    <Clock className={common.iconMuted} aria-hidden />
+                    <span className={common.stackSmall}>
+                      <strong>{trans("proposals.detail.waitingTitle", { name: other })}</strong>
+                      <span className={common.hint}>
+                        {trans(`proposals.detail.waitingBody.${p.my_side}`, { name: other })}
+                      </span>
+                    </span>
+                  </CardContent>
+                </Card>
+              ) : null}
               {perms.can_reject ? (
                 <Card className={common.cardCompact}>
                   <CardContent className={styles.note}>
@@ -466,7 +620,9 @@ export function ProposalDetailPage() {
                   <CardTitle className={common.cardTitle}>
                     {open
                       ? trans("proposals.detail.whatYouCanDo")
-                      : trans("proposals.detail.closedTitle")}
+                      : p.status === "ACCEPTED"
+                        ? trans("proposals.detail.acceptedTitle")
+                        : trans("proposals.detail.closedTitle")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className={styles.moves}>
@@ -525,7 +681,11 @@ export function ProposalDetailPage() {
                     </>
                   ) : (
                     <>
-                      <p className={common.hint}>{trans("proposals.detail.closed")}</p>
+                      <p className={common.hint}>
+                        {p.status === "ACCEPTED" && p.collaboration_id
+                          ? trans("proposals.detail.acceptedBody")
+                          : trans("proposals.detail.closed")}
+                      </p>
                       {p.collaboration_id ? (
                         <Link
                           to={paths.dashboard.collaborationDetail(p.collaboration_id)}
@@ -559,6 +719,11 @@ export function ProposalDetailPage() {
                     value={(() => {
                       const h = replyHours(p.versions, p.my_side);
                       if (h === null) return "—";
+                      if (h >= 48)
+                        return trans("proposals.detail.daysHours", {
+                          d: Math.floor(h / 24),
+                          h: Math.round(h % 24),
+                        });
                       return trans("proposals.detail.hoursMinutes", {
                         h: Math.floor(h),
                         m: Math.round((h % 1) * 60),
@@ -575,7 +740,7 @@ export function ProposalDetailPage() {
       <AlertDialog open={confirm !== null} onOpenChange={(value) => !value && setConfirm(null)}>
         <AlertDialogContent className={styles.dialog}>
           {confirm === "accept" ? (
-            <AcceptBody p={p} other={other} />
+            <AcceptBody p={p} other={other} changed={changed} />
           ) : (
             <AlertDialogHeader>
               <AlertDialogTitle>
@@ -596,14 +761,27 @@ export function ProposalDetailPage() {
             </Alert>
           ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel>{trans("proposals.detail.back")}</AlertDialogCancel>
+            <AlertDialogCancel>
+              {confirm === "accept"
+                ? trans("proposals.detail.backToThread")
+                : trans("proposals.detail.back")}
+            </AlertDialogCancel>
             <Button
               type="button"
               variant={confirm === "accept" ? "default" : "destructive"}
-              disabled={act.isLoading}
+              disabled={
+                act.isLoading ||
+                (confirm === "accept" && (!perms.can_accept || overBudget(p))) ||
+                (confirm === "reject" && !perms.can_reject) ||
+                (confirm === "withdraw" && !perms.can_withdraw)
+              }
               onClick={() => confirm && void act.execute(confirm)}
             >
-              {act.isLoading ? <Spinner data-icon="inline-start" /> : null}
+              {act.isLoading ? (
+                <Spinner data-icon="inline-start" />
+              ) : confirm === "accept" ? (
+                <Check data-icon="inline-start" />
+              ) : null}
               {confirm === "accept"
                 ? trans("proposals.detail.acceptConfirm")
                 : confirm === "withdraw"
@@ -633,7 +811,13 @@ function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
     <Card className={common.cardRoomy}>
       <CardHeader>
         <CardTitle className={common.cardTitle}>
-          {trans(isBrand ? "proposals.detail.offerTitleBrand" : "proposals.detail.offerTitle")}
+          {trans(
+            p.last_actor === p.my_side
+              ? "proposals.detail.offerTitleMine"
+              : isBrand
+                ? "proposals.detail.offerTitleBrand"
+                : "proposals.detail.offerTitle",
+          )}
         </CardTitle>
         <CardDescription>
           {[
@@ -651,34 +835,44 @@ function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className={common.stack}>
-        <div className={styles.lines} role="table">
-          <div className={mergeClassProp(styles.line, styles.lineHead)} role="row">
-            <span role="columnheader">{trans("proposals.detail.deliverable")}</span>
-            <span role="columnheader">{trans("proposals.detail.qty")}</span>
-            <span role="columnheader" className={styles.right}>
-              {trans(isBrand ? "proposals.detail.theirCard" : "proposals.detail.yourCard")}
-            </span>
-          </div>
-          {ctx.card_lines.map((line, i) => (
-            <div key={`${line.content_type}-${i}`} className={styles.line} role="row">
-              <span role="cell">{deliverableLabel(line.content_type)}</span>
-              <span role="cell" className={common.numeric}>
-                {line.quantity}
-              </span>
-              <span role="cell" className={mergeClassProp(common.numeric, styles.right)}>
-                {line.line_total !== null
-                  ? formatCurrency(line.line_total)
-                  : trans("proposals.detail.notOnCard")}
-                {line.quantity > 1 && line.unit_rate !== null ? (
-                  <span className={common.hint}>
-                    {" "}
-                    ({line.quantity} × {formatCurrency(line.unit_rate)})
-                  </span>
-                ) : null}
+        {ctx.card_lines.length ? (
+          <div className={styles.lines} role="table">
+            <div className={mergeClassProp(styles.line, styles.lineHead)} role="row">
+              <span role="columnheader">{trans("proposals.detail.deliverable")}</span>
+              <span role="columnheader">{trans("proposals.detail.qty")}</span>
+              <span role="columnheader" className={styles.right}>
+                {trans(isBrand ? "proposals.detail.theirCard" : "proposals.detail.yourCard")}
               </span>
             </div>
-          ))}
-        </div>
+            {ctx.card_lines.map((line, i) => {
+              const platform = platformOf(line.platform ?? line.content_type.split("_")[0]);
+              return (
+                <div key={`${line.content_type}-${i}`} className={styles.line} role="row">
+                  <span role="cell" className={common.row}>
+                    {platform ? (
+                      <PlatformIcon platform={platform} variant="tile" size="sm" />
+                    ) : null}
+                    <strong>{deliverableLabel(line.content_type)}</strong>
+                  </span>
+                  <span role="cell" className={common.numeric}>
+                    {line.quantity}
+                  </span>
+                  <span role="cell" className={mergeClassProp(common.numeric, styles.right)}>
+                    {line.line_total !== null
+                      ? formatCurrency(line.line_total)
+                      : trans("proposals.detail.notOnCard")}
+                    {line.quantity > 1 && line.unit_rate !== null ? (
+                      <span className={common.hint}>
+                        {" "}
+                        ({line.quantity} × {formatCurrency(line.unit_rate)})
+                      </span>
+                    ) : null}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
         <div className={styles.compare}>
           <div className={styles.compareBox}>
             <span className={common.hint}>
@@ -698,9 +892,9 @@ function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
                   {Math.round((Math.abs(gap) / (ctx.card_total ?? 1)) * 100)}%
                 </Badge>
                 <span className={common.hint}>
-                  {gap < 0
-                    ? trans("proposals.detail.belowCard")
-                    : trans("proposals.detail.aboveCard")}
+                  {trans(
+                    `proposals.detail.${gap < 0 ? "below" : "above"}${isBrand ? "Card" : "YourCard"}`,
+                  )}
                 </span>
               </span>
             ) : null}
@@ -846,11 +1040,48 @@ function PartyCard({ p, other }: { p: ProposalDetail; other: string }) {
   );
 }
 
+// One stored reason in words: "Budget · Budget headroom · quote ₹25,000" instead of the
+// feature's code name. Names come from the discovery screens' own list.
+function evidenceRow(e: { kind: string; label: string; value_text: string | null }) {
+  const kind =
+    e.kind === "METRIC"
+      ? "audience"
+      : e.kind === "SEMANTIC"
+        ? "topics"
+        : e.label === "budget_headroom"
+          ? "budget"
+          : "profile";
+  const key = `discovery.features.${e.label}`;
+  const named = trans(key as never);
+  const quote = Number((e.value_text ?? "").replace(/^quote\s*/, ""));
+  return {
+    kind: trans(`discovery.why.evidenceKind.${kind}`),
+    label: named && named !== key ? named : e.label.replace(/_/g, " "),
+    detail:
+      e.label === "budget_headroom" && Number.isFinite(quote) && quote > 0
+        ? formatCurrency(quote)
+        : e.value_text,
+  };
+}
+
 // "Why they picked you": the stored match for this pair, both sides and the evidence rows.
 function WhyCard({ p, other }: { p: ProposalDetail; other: string }) {
   const m = p.context.match;
   const isBrand = p.my_side === "BRAND";
-  if (!m) return null;
+  if (!m)
+    return (
+      <Card className={common.cardRoomy}>
+        <CardHeader>
+          <CardTitle className={common.cardTitleWithIcon}>
+            <Sparkles className={common.iconMuted} aria-hidden />
+            {trans(isBrand ? "proposals.detail.whyTitleBrand" : "proposals.detail.whyTitle")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className={common.hint}>{trans("proposals.detail.whyNone")}</p>
+        </CardContent>
+      </Card>
+    );
   return (
     <Card className={common.cardRoomy}>
       <CardHeader>
@@ -879,15 +1110,18 @@ function WhyCard({ p, other }: { p: ProposalDetail; other: string }) {
           })}
         </p>
         <ul className={styles.evidence}>
-          {m.evidence.map((e) => (
-            <li key={`${e.kind}-${e.label}`} className={styles.evidenceRow}>
-              <Badge variant="outline">{e.kind}</Badge>
-              <span className={common.textColumn}>
-                <span>{e.label}</span>
-                {e.value_text ? <span className={common.hint}>{e.value_text}</span> : null}
-              </span>
-            </li>
-          ))}
+          {m.evidence.map((e) => {
+            const row = evidenceRow(e);
+            return (
+              <li key={`${e.kind}-${e.label}`} className={styles.evidenceRow}>
+                <Badge variant="outline">{row.kind}</Badge>
+                <span className={common.textColumn}>
+                  <span>{row.label}</span>
+                  {row.detail ? <span className={common.hint}>{row.detail}</span> : null}
+                </span>
+              </li>
+            );
+          })}
           {m.rank ? (
             <li className={styles.evidenceRow}>
               <Badge variant="outline">{trans("proposals.detail.rank")}</Badge>
@@ -914,18 +1148,29 @@ function VersionCard({
   latest,
   mine,
   name,
+  contact,
 }: {
   v: ProposalVersion;
   prev: ProposalVersion | null;
   latest: boolean;
   mine: boolean;
   name: string;
+  /** The person behind a brand's version, when the brand profile names one. */
+  contact: string | null;
 }) {
   const delta = prev && prev.amount !== null && v.amount !== null ? v.amount - prev.amount : null;
   const sameDeliverables =
     prev !== null &&
     describeDeliverables(prev.deliverables) === describeDeliverables(v.deliverables);
   const verb = prev ? "countered" : v.created_by_role === "BRAND" ? "offered" : "applied";
+  const summary = [
+    sameDeliverables
+      ? trans("proposals.detail.sameDeliverables")
+      : describeDeliverables(v.deliverables),
+    v.message ? `“${v.message}”` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className={mergeClassProp(styles.version, latest && styles.versionLatest)}>
       <div className={styles.versionHead}>
@@ -933,7 +1178,7 @@ function VersionCard({
           {initials(name)}
         </span>
         <span className={common.textColumn}>
-          <span className={common.row}>
+          <span className={common.rowWrap}>
             <strong>
               {trans(`proposals.detail.versionLabel.${verb}` as never, {
                 n: v.version_no,
@@ -943,16 +1188,13 @@ function VersionCard({
             <Badge variant="outline">{trans(`proposals.side.${v.created_by_role}`)}</Badge>
             {latest ? <Badge>{trans("proposals.detail.latest")}</Badge> : null}
           </span>
-          <span className={common.hint}>{stamp(v.created_at)}</span>
+          <span className={common.hint}>
+            {[stamp(v.created_at), contact].filter(Boolean).join(" · ")}
+          </span>
         </span>
         <span className={styles.versionAmount}>{money(v.amount, v.currency)}</span>
       </div>
-      <p className={common.mutedText}>
-        {sameDeliverables
-          ? trans("proposals.detail.sameDeliverables")
-          : describeDeliverables(v.deliverables)}
-        {v.message ? ` · “${v.message}”` : ""}
-      </p>
+      {summary ? <p className={common.mutedText}>{summary}</p> : null}
       {delta !== null && delta !== 0 ? (
         <span className={common.row}>
           <Badge className={delta > 0 ? common.badgeDestructive : common.badgeSuccess}>
@@ -968,68 +1210,147 @@ function VersionCard({
   );
 }
 
-// C05 · What accepting commits to, and what happens next.
-function AcceptBody({ p, other }: { p: ProposalDetail; other: string }) {
+// More than the whole campaign budget: the brand cannot accept it (C05 "budget exceeded").
+function overBudget(p: ProposalDetail) {
+  const budget = p.context.budget_max;
+  return p.my_side === "BRAND" && budget !== null && p.amount !== null && p.amount > budget;
+}
+
+type NextStep = "accepted" | "collaboration" | "agreement" | "notified";
+const NEXT_STEPS: [key: NextStep, icon: LucideIcon][] = [
+  ["accepted", FileCheck],
+  ["collaboration", Handshake],
+  ["agreement", FilePen],
+  ["notified", Bell],
+];
+
+// C05 · What accepting commits to, and what this one click does.
+function AcceptBody({ p, other, changed }: { p: ProposalDetail; other: string; changed: boolean }) {
   const ctx = p.context;
   const isBrand = p.my_side === "BRAND";
-  const overBudget =
-    isBrand && ctx.budget_max !== null && p.amount !== null && p.amount > ctx.budget_max;
+  const amount = money(p.amount, p.currency);
+  const scope = ctx.exclusivity_scope || trans("proposals.detail.competitors");
   return (
     <>
       <AlertDialogHeader>
         <AlertDialogTitle>
-          {trans("proposals.detail.acceptTitle", {
-            amount: money(p.amount, p.currency),
-            name: other,
-          })}
+          {trans("proposals.detail.acceptTitle", { amount, name: other })}
         </AlertDialogTitle>
-        <AlertDialogDescription>{trans("proposals.detail.acceptBody")}</AlertDialogDescription>
+        <AlertDialogDescription>
+          {trans("proposals.detail.acceptBody", {
+            campaign: p.campaign.title,
+            n: p.current_version,
+          })}
+        </AlertDialogDescription>
       </AlertDialogHeader>
-      <dl className={styles.facts}>
-        <Fact label={trans("proposals.detail.amount")} value={money(p.amount, p.currency)} />
-        <Fact
-          label={trans("proposals.detail.deliverables")}
-          value={describeDeliverables(p.deliverables) || "—"}
-        />
-        {ctx.starts_on || ctx.ends_on ? (
-          <Fact
-            label={trans("proposals.detail.window")}
-            value={`${shortDate(ctx.starts_on)} – ${shortDate(ctx.ends_on)}`}
-          />
-        ) : null}
-        {ctx.exclusivity_days ? (
-          <Fact
-            label={trans("proposals.detail.exclusivity")}
-            value={trans("proposals.detail.exclusivityValue", {
-              days: ctx.exclusivity_days,
-              scope: ctx.exclusivity_scope || trans("proposals.detail.competitors"),
-            })}
-          />
-        ) : null}
-        {ctx.constraints.length ? (
-          <Fact label={trans("proposals.detail.briefClaims")} value={ctx.constraints.join("; ")} />
-        ) : null}
-        {ctx.payment_terms_days ? (
-          <Fact
-            label={trans("proposals.detail.payment")}
-            value={trans("proposals.detail.paysIn", { days: ctx.payment_terms_days })}
-          />
-        ) : null}
-      </dl>
-      {overBudget ? (
+      {changed ? (
         <Alert>
+          <TriangleAlert />
+          <AlertDescription>{trans("proposals.detail.changed")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <div className={common.stackSmall}>
+        <span className={common.eyebrow}>{trans("proposals.detail.agreeingTo")}</span>
+        <dl className={mergeClassProp(styles.facts, styles.agreed)}>
+          <Fact
+            label={trans("proposals.detail.deliverables")}
+            value={describeDeliverables(p.deliverables) || "—"}
+          />
+          <Fact
+            label={trans("proposals.detail.amount")}
+            value={
+              p.amount === null
+                ? "—"
+                : trans("proposals.detail.amountLine", {
+                    amount,
+                    model: p.collaboration_model.toLowerCase(),
+                    currency: p.currency,
+                  })
+            }
+          />
+          {ctx.starts_on || ctx.ends_on ? (
+            <Fact
+              label={trans("proposals.detail.window")}
+              value={`${shortDate(ctx.starts_on)} – ${shortDate(ctx.ends_on)}`}
+            />
+          ) : null}
+          {ctx.exclusivity_days ? (
+            <Fact
+              label={trans("proposals.detail.exclusivity")}
+              value={trans("proposals.detail.exclusivityAfter", {
+                days: ctx.exclusivity_days,
+                scope,
+              })}
+            />
+          ) : null}
+          {ctx.constraints.length ? (
+            <Fact
+              label={trans("proposals.detail.briefClaims")}
+              value={ctx.constraints.join("; ")}
+            />
+          ) : null}
+          {ctx.payment_terms_days ? (
+            <Fact
+              label={trans("proposals.detail.payment")}
+              value={trans(`proposals.detail.paymentValue.${p.my_side}`, {
+                days: ctx.payment_terms_days,
+                name: other,
+              })}
+            />
+          ) : null}
+        </dl>
+      </div>
+      {overBudget(p) ? (
+        <Alert variant="destructive">
+          <TriangleAlert />
           <AlertDescription>
             {trans("proposals.detail.overBudget", { budget: formatCurrency(ctx.budget_max ?? 0) })}
           </AlertDescription>
         </Alert>
-      ) : null}
+      ) : (
+        <Alert className={styles.undoAlert}>
+          <TriangleAlert />
+          <AlertTitle>{trans("proposals.detail.undoTitle")}</AlertTitle>
+          <AlertDescription>
+            {[
+              isBrand
+                ? ctx.budget_max !== null
+                  ? trans("proposals.detail.commit.brandBudget", {
+                      amount,
+                      budget: formatCurrency(ctx.budget_max),
+                    })
+                  : trans("proposals.detail.commit.brand", { amount })
+                : trans("proposals.detail.commit.creator", { amount }),
+              ctx.exclusivity_days
+                ? trans(`proposals.detail.hold.${p.my_side}`, {
+                    name: other,
+                    days: ctx.exclusivity_days,
+                  })
+                : "",
+              trans("proposals.detail.undoTail"),
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </AlertDescription>
+        </Alert>
+      )}
       <div className={common.stackSmall}>
         <span className={common.eyebrow}>{trans("proposals.detail.next")}</span>
         <ol className={styles.nextSteps}>
-          {(["accepted", "collaboration", "agreement", "notified"] as const).map((k) => (
-            <li key={k} className={common.row}>
-              <Check className={mergeClassProp(common.iconSmall, common.iconSuccess)} aria-hidden />
-              {trans(`proposals.detail.nextSteps.${k}`, { name: other })}
+          {NEXT_STEPS.map(([key, Icon]) => (
+            <li key={key} className={styles.nextStep}>
+              <Icon className={mergeClassProp(common.iconSmall, common.iconSuccess)} aria-hidden />
+              <span>
+                <Trans
+                  k={`proposals.detail.nextSteps.${key}`}
+                  values={{
+                    name: other,
+                    n: p.current_version,
+                    amount,
+                    b: (text) => <strong>{text}</strong>,
+                  }}
+                />
+              </span>
             </li>
           ))}
         </ol>

@@ -14,6 +14,11 @@ Rules kept here:
 - The bridge: ``to_proposal`` creates an ordinary proposal through ``ProposalService`` and the
   F10 state machine takes over. The thread id goes into the message as context.
 - Post text is untrusted content: stored and returned as text, never sent to a model here.
+- A post can be saved as a DRAFT (only its author reads it) and published later; publishing
+  stamps ``created_at`` so it enters the feed at the top. The author of an open call can close
+  it (CLOSED): it stays readable, the campaign is untouched, the thread no longer bridges to a
+  proposal.
+- An open call is a brand's post and always links one of that brand's campaigns.
 - Moderation (report / HIDDEN) needs a report count the schema does not have yet; it is left
   out rather than faked.
 
@@ -56,6 +61,7 @@ from app.schemas.wall import (
     PairMatchOut,
     PostCreate,
     PostOut,
+    PostUpdate,
     ProfileCardOut,
     ResponseOut,
     ResponsesOut,
@@ -70,6 +76,10 @@ BRAND = InitiatedBy.BRAND.value
 CREATOR = InitiatedBy.CREATOR.value
 REMOVED = "REMOVED"
 PUBLISHED = "PUBLISHED"
+DRAFT = "DRAFT"
+CLOSED = "CLOSED"
+LIVE = (PUBLISHED, CLOSED)
+OPEN_CALL = "OPEN_CALL"
 FOLLOWERS = "FOLLOWERS"
 EVERYONE_VISIBILITY = "MEMBERS"
 STRONG_MATCH = 0.7
@@ -113,6 +123,7 @@ class WallService:
         self._campaigns = CampaignRepository(db)
         self._matches = MatchRepository(db)
         self._proposals = ProposalRepository(db)
+        self._me_creator_id: UUID | None = None
 
     # ---- who am I posting as -----------------------------------------------------------
 
@@ -144,17 +155,10 @@ class WallService:
         role, profile_id, _name = self._require_actor(user, active_role)
         if body.kind not in POST_KINDS:
             raise WallError("Unknown post kind.")
-        if body.linked_campaign_id is not None:
-            campaign = self._campaigns.get(body.linked_campaign_id)
-            if campaign is None:
-                raise WallError("Linked campaign not found.")
-            if role == BRAND and campaign.brand_profile_id != profile_id:
-                raise WallForbiddenError("You can only link your own campaign.")
-        topics = []
-        for raw in body.topics:
-            topic = raw.strip().lower()[:40]
-            if topic and topic not in topics:
-                topics.append(topic)
+        self._check_link(role, profile_id, body.linked_campaign_id)
+        if not body.draft:
+            self._check_publishable(role, body.kind, body.linked_campaign_id)
+        topics = _clean_topics(body.topics)
         row = self._wall.add(
             WallPost(
                 author_user_id=user.id,
@@ -166,11 +170,64 @@ class WallService:
                 media_uri=body.media_uri,
                 linked_campaign_id=body.linked_campaign_id,
                 visibility=FOLLOWERS if body.audience == "FOLLOWERS" else EVERYONE_VISIBILITY,
+                status=DRAFT if body.draft else PUBLISHED,
             )
         )
         self._db.commit()
         self._db.refresh(row)
         return self._post_out(row, user)
+
+    def update(self, user: User, post_id: UUID, body: PostUpdate) -> PostOut:
+        """Edit or publish my draft; close or reopen my published open call."""
+        post = self._wall.get(post_id)
+        if post is None or post.status == REMOVED:
+            raise WallError("Post not found.")
+        if post.author_user_id != user.id:
+            raise WallForbiddenError("Only the author can change a post.")
+        role = _status(post.author_role)
+        if post.status == DRAFT:
+            if body.kind is not None:
+                post.post_kind = body.kind
+            if body.body is not None:
+                post.body = body.body.strip()
+            if body.topics is not None:
+                post.topics = _clean_topics(body.topics)
+            if body.audience is not None:
+                post.visibility = FOLLOWERS if body.audience == "FOLLOWERS" else EVERYONE_VISIBILITY
+            if "linked_campaign_id" in body.model_fields_set:
+                self._check_link(role, post.author_profile_id, body.linked_campaign_id)
+                post.linked_campaign_id = body.linked_campaign_id
+            if body.publish:
+                self._check_publishable(role, post.post_kind, post.linked_campaign_id)
+                post.status = PUBLISHED
+                post.created_at = datetime.now(UTC)
+            else:
+                post.edited_at = datetime.now(UTC)
+        elif body.closed is not None and post.post_kind == OPEN_CALL:
+            post.status = CLOSED if body.closed else PUBLISHED
+        else:
+            raise WallConflictError("Only a draft can be edited after it is saved.")
+        self._db.commit()
+        self._db.refresh(post)
+        return self._post_out(post, user)
+
+    def _check_link(self, role: str, profile_id: UUID, campaign_id: UUID | None) -> None:
+        if campaign_id is None:
+            return
+        campaign = self._campaigns.get(campaign_id)
+        if campaign is None:
+            raise WallError("Linked campaign not found.")
+        if role == BRAND and campaign.brand_profile_id != profile_id:
+            raise WallForbiddenError("You can only link your own campaign.")
+
+    @staticmethod
+    def _check_publishable(role: str, kind: str, campaign_id: UUID | None) -> None:
+        if kind != OPEN_CALL:
+            return
+        if role != BRAND:
+            raise WallForbiddenError("Open calls are posted by brands.")
+        if campaign_id is None:
+            raise WallConflictError("An open call needs one of your campaigns linked.")
 
     def feed(
         self,
@@ -302,6 +359,8 @@ class WallService:
         post = self._visible_post(user, post_id)
         if post.author_user_id != user.id:
             raise WallForbiddenError("Only the author sees who responded.")
+        own = self._creators.get_by_user(user.id)
+        self._me_creator_id = own.id if own is not None else None
         campaign_id = post.linked_campaign_id
         rows: dict[UUID, ResponseOut] = {}
         if campaign_id is not None:
@@ -336,13 +395,14 @@ class WallService:
         )
 
     def activity(self, user: User) -> ActivityOut:
-        posts = [p for p in self._wall.posts_by_user(user.id) if p.status != REMOVED]
+        mine = [p for p in self._wall.posts_by_user(user.id) if p.status != REMOVED]
+        posts = [p for p in mine if p.status in LIVE]
         profiles = [self._brands.get_by_user(user.id), self._creators.get_by_user(user.id)]
         followers = sum(self._wall.follower_count(p.id) for p in profiles if p is not None)
         comments = []
         for c in self._wall.comments_by_user(user.id):
             parent = self._wall.get(c.post_id)
-            if parent is None or parent.status != PUBLISHED:
+            if parent is None or parent.status not in LIVE:
                 continue
             comments.append(
                 MyCommentOut(
@@ -359,7 +419,7 @@ class WallService:
             comments_received=sum(int(p.reply_count or 0) for p in posts),
             followers=followers,
             following=len(self._wall.follows_of(user.id)),
-            posts=self._posts_out(posts, user),
+            posts=self._posts_out(mine, user),
             comments=comments,
         )
 
@@ -378,6 +438,7 @@ class WallService:
             match=_f(score.reciprocal_score) if score is not None else None,
             latest_at=at,
             proposal_id=proposal_id,
+            is_me=self._me_creator_id == creator_id,
         )
 
     def _pair_score(self, campaign_id: UUID, creator_id: UUID):
@@ -460,7 +521,7 @@ class WallService:
         self, user: User, active_role: str | None, post_id: UUID, body: CommentCreate
     ) -> ThreadOut:
         role, _profile_id, _name = self._require_actor(user, active_role)
-        post = self._visible_post(user, post_id)
+        post = self._live_post(user, post_id)
         self._wall.add_comment(
             WallComment(
                 post_id=post.id,
@@ -474,7 +535,7 @@ class WallService:
         return self.thread(user, post_id)
 
     def react(self, user: User, post_id: UUID) -> PostOut:
-        post = self._visible_post(user, post_id)
+        post = self._live_post(user, post_id)
         if self._wall.add_reaction(post.id, user.id):
             post.reaction_count = int(post.reaction_count or 0) + 1
         self._db.commit()
@@ -511,7 +572,9 @@ class WallService:
         self, user: User, active_role: str | None, post_id: UUID, body: ToProposalIn
     ) -> ProposalDetailOut:
         role, profile_id, _name = self._require_actor(user, active_role)
-        post = self._visible_post(user, post_id)
+        post = self._live_post(user, post_id)
+        if post.status == CLOSED:
+            raise WallConflictError("This open call is closed.")
         context = f"From the Wall thread {post.id}."
         message = f"{body.message.strip()}\n\n{context}" if body.message else context
         proposals = ProposalService(self._db)
@@ -531,12 +594,19 @@ class WallService:
 
     def _visible_post(self, user: User, post_id: UUID) -> WallPost:
         post = self._wall.get(post_id)
-        if post is None or (post.status != PUBLISHED and post.author_user_id != user.id):
+        if post is None or (post.status not in LIVE and post.author_user_id != user.id):
             raise WallError("Post not found.")
         if post.visibility == FOLLOWERS and post.author_user_id != user.id:
             followed = {f.followed_profile_id for f in self._wall.follows_of(user.id)}
             if post.author_profile_id not in followed:
                 raise WallError("Post not found.")
+        return post
+
+    def _live_post(self, user: User, post_id: UUID) -> WallPost:
+        """A post people can act on (comment, react, bridge): not a draft, not removed."""
+        post = self._visible_post(user, post_id)
+        if post.status not in LIVE:
+            raise WallError("Post not found.")
         return post
 
     def _author(self, role: str, key: UUID, *, by_user: bool = False) -> AuthorOut:
@@ -553,7 +623,12 @@ class WallService:
     def _posts_out(self, rows: list[WallPost], user: User) -> list[PostOut]:
         reacted = self._wall.reacted_post_ids(user.id, [p.id for p in rows])
         followed = {f.followed_profile_id for f in self._wall.follows_of(user.id)}
-        return [self._post_out(p, user, reacted=reacted, followed=followed) for p in rows]
+        creator = self._creators.get_by_user(user.id)
+        viewer = creator.id if creator is not None else False
+        return [
+            self._post_out(p, user, reacted=reacted, followed=followed, viewer_creator=viewer)
+            for p in rows
+        ]
 
     def _post_out(
         self,
@@ -562,12 +637,41 @@ class WallService:
         *,
         reacted: set[UUID] | None = None,
         followed: set[UUID] | None = None,
+        viewer_creator: UUID | bool | None = None,
     ) -> PostOut:
         if reacted is None:
             reacted = self._wall.reacted_post_ids(user.id, [post.id])
         if followed is None:
             followed = {f.followed_profile_id for f in self._wall.follows_of(user.id)}
+        if viewer_creator is None:
+            creator = self._creators.get_by_user(user.id)
+            viewer_creator = creator.id if creator is not None else False
         linked = self._linked(post.linked_campaign_id)
+        my_proposal_id = None
+        top_comment = None
+        if post.linked_campaign_id is not None:
+            proposals = self._proposals.list_for_campaign(post.linked_campaign_id)
+            if viewer_creator:
+                my_proposal_id = next(
+                    (p.id for p in proposals if p.creator_profile_id == viewer_creator), None
+                )
+            first = (
+                self._wall.first_comment(post.id)
+                if post.post_kind == OPEN_CALL and int(post.reply_count or 0) > 0
+                else None
+            )
+            if first is not None:
+                author = self._author(
+                    _status(first.author_role), first.author_user_id, by_user=True
+                )
+                top_comment = CommentOut(
+                    id=first.id,
+                    author=author,
+                    body=first.body,
+                    created_at=first.created_at,
+                    applied=author.role == CREATOR
+                    and author.profile_id in {p.creator_profile_id for p in proposals},
+                )
         return PostOut(
             id=post.id,
             author=self._author(_status(post.author_role), post.author_profile_id),
@@ -584,7 +688,18 @@ class WallService:
             audience="FOLLOWERS" if post.visibility == FOLLOWERS else "EVERYONE",
             created_at=post.created_at,
             edited_at=post.edited_at,
+            my_proposal_id=my_proposal_id,
+            top_comment=top_comment,
         )
+
+
+def _clean_topics(raw_topics: list[str]) -> list[str]:
+    topics: list[str] = []
+    for raw in raw_topics:
+        topic = raw.strip().lstrip("#").lower()[:40]
+        if topic and topic not in topics:
+            topics.append(topic)
+    return topics
 
 
 def _f(value) -> float | None:

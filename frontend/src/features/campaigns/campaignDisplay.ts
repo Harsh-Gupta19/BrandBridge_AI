@@ -1,3 +1,4 @@
+import { paths } from "@/app/paths";
 import common from "@/common.module.scss";
 import { trans, type TranslationKey } from "@/i18n";
 import { CampaignStatus, CampaignStep, type CampaignSummary } from "@/services/Campaigns/types";
@@ -47,7 +48,8 @@ export function campaignAction(campaign: Pick<CampaignSummary, "id" | "status" |
     return { label: trans("campaign.list.continue"), path: pathForCampaignStep(campaign.step, campaign.id), quiet: false };
   }
   if (CLOSED_STATUSES.includes(campaign.status)) {
-    return { label: trans("campaign.list.results"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: true };
+    // A closed campaign's action is its results (E08), not the shortlist step.
+    return { label: trans("campaign.list.results"), path: paths.dashboard.campaignResults(campaign.id), quiet: true };
   }
   return { label: trans("campaign.list.open"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: false };
 }

@@ -99,7 +99,12 @@
 
 // Draft → Sent → Countered → Accepted / Declined / Withdrawn.
 .flow {
-  @apply grid gap-3 sm:grid-cols-4;
+  @apply grid gap-3 sm:grid-cols-[auto_auto_auto_1fr];
+}
+
+// "A move that isn't allowed is refused…", under a rule.
+.flowNote {
+  @apply border-t pt-3;
 }
 
 .flowStep {
@@ -118,12 +123,60 @@
 }
 
 .campaignSelect {
-  @apply w-52;
+  @apply w-56;
 }
 
-// A brand row has one more column: the match.
+.sortSelect {
+  @apply w-48;
+}
+
+// A brand row: creator, direction, state, amount, match, when the last move happened.
 .trBrand {
-  @apply min-w-[58rem] grid-cols-[minmax(13rem,1.5fr)_8rem_minmax(10rem,1fr)_9rem_4.5rem_minmax(8rem,1fr)_5rem];
+  @apply min-w-[44rem] grid-cols-[minmax(7.5rem,1fr)_7rem_minmax(11rem,1.1fr)_8.5rem_3.25rem_5.75rem] gap-2;
+}
+
+// The whole brand row opens the thread.
+.trLink {
+  @apply transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none;
+
+  &:hover .title {
+    @apply underline;
+  }
+}
+
+.lastMove {
+  @apply text-muted-foreground;
+}
+
+// The campaign under a creator's name: one line, cut with an ellipsis.
+.campaignHint {
+  @apply block max-w-full truncate text-xs text-muted-foreground;
+}
+
+.whoText {
+  @apply grid min-w-0;
+}
+
+.dangerAction {
+  @apply text-destructive;
+}
+
+// Why "Accept" is switched off.
+.warnText {
+  @apply text-warning;
+}
+
+// "Accepted" with a bar and the percentage.
+.rateRow {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm;
+}
+
+.rateBar {
+  @apply block h-2 overflow-hidden rounded-full bg-muted;
+}
+
+.rateFill {
+  @apply block h-full rounded-full bg-success;
 }
 
 .openingAmount {

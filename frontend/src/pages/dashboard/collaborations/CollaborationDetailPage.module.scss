@@ -16,7 +16,8 @@
   @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
 }
 
-// The thread sits under the main column, same width.
+// C06 and C08: the thread sits under the main column, same width. On C07 it is inside the
+// main column, right under the deliverables.
 .threadRow {
   @apply lg:max-w-[calc(100%-21.25rem)];
 }
@@ -136,6 +137,11 @@
 // The one move open to me now, with a line saying what it means.
 .nextAction {
   @apply flex flex-wrap items-center justify-between gap-3 pt-3;
+}
+
+// Brand only: "Record the payment", under the terms.
+.payAction {
+  @apply mt-3 w-full;
 }
 
 .cardHeadRow {

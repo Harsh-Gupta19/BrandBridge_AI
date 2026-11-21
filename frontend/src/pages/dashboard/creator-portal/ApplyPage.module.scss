@@ -8,8 +8,13 @@
   @apply flex flex-wrap items-end justify-between gap-3;
 }
 
+// The page title with the "Draft" badge beside it.
 .titleLine {
-  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+  @apply flex flex-wrap items-center gap-3 font-heading text-3xl font-bold tracking-tight;
+
+  > span {
+    @apply tracking-normal;
+  }
 }
 
 .columns {

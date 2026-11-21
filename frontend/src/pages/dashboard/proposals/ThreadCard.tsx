@@ -23,6 +23,10 @@ interface Props {
   inputId?: string;
   /** Text the reply box starts with ("Change a deadline", "Raise an issue"). */
   initialBody?: string;
+  /** C07 names the card "Thread" and says it continues from the proposal. */
+  title?: string;
+  description?: string;
+  placeholder?: string;
 }
 
 function when(iso: string | null) {
@@ -46,14 +50,20 @@ export function ThreadCard({
   onSend,
   inputId,
   initialBody,
+  title,
+  description,
+  placeholder,
 }: Props) {
   const [body, setBody] = useState(initialBody ?? "");
   const other = otherName ?? trans("proposals.side.OTHER");
+  const hint = placeholder ?? trans("proposals.thread.replyTo", { name: other });
   return (
     <Card className={common.cardRoomy}>
       <CardHeader>
-        <CardTitle className={common.cardTitle}>{trans("proposals.thread.title")}</CardTitle>
-        <CardDescription>{trans("proposals.thread.body")}</CardDescription>
+        <CardTitle className={common.cardTitle}>
+          {title ?? trans("proposals.thread.title")}
+        </CardTitle>
+        <CardDescription>{description ?? trans("proposals.thread.body")}</CardDescription>
       </CardHeader>
       <CardContent className={common.stack}>
         {messages.length ? (
@@ -98,8 +108,8 @@ export function ThreadCard({
             id={inputId}
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder={trans("proposals.thread.replyTo", { name: other })}
-            aria-label={trans("proposals.thread.replyTo", { name: other })}
+            placeholder={hint}
+            aria-label={hint}
             maxLength={2000}
           />
           <Button type="submit" disabled={sending || !body.trim()}>

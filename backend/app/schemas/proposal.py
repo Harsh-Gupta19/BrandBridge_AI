@@ -252,6 +252,15 @@ class CollaborationSummaryOut(BaseModel):
     paid_at: datetime | None
     created_at: datetime | None
     agreement_status: str | None  # latest agreement's status, if any
+    # E07 board cards: who has approved the latest agreement, what is to be delivered, and
+    # (completed collaborations only) what the posts in the window did.
+    agreement_version: int | None = None
+    brand_approved_at: datetime | None = None
+    creator_approved_at: datetime | None = None
+    deliverables: list[dict] = Field(default_factory=list)
+    views: int | None = None
+    views_per_post: float | None = None
+    median_views: float | None = None
 
 
 class OutcomeOut(BaseModel):

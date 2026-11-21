@@ -523,12 +523,25 @@ class CollaborationService:
         parties = Parties(campaign=campaign, brand=brand, creator=creator, my_side=side)
         return collaboration, parties
 
-    def _summary(self, collaboration: Collaboration, side: str) -> CollaborationSummaryOut:
+    def _summary(
+        self,
+        collaboration: Collaboration,
+        side: str,
+        *,
+        outcome: OutcomeOut | None = None,
+        with_outcome: bool = True,
+    ) -> CollaborationSummaryOut:
+        """One board card. ``outcome`` is passed by the detail, which has it already;
+        otherwise a completed collaboration's posts are read here for the Live column."""
         campaign = self._campaigns.get(collaboration.campaign_id)
         brand = self._brands.get(collaboration.brand_id)
         creator = self._creators.get(collaboration.creator_id)
         agreement = self._collaborations.latest_agreement(collaboration.id)
+        proposal = self._proposals.get(collaboration.accepted_proposal_id)
         amount = collaboration.agreed_amount
+        if outcome is None and with_outcome and campaign and brand and creator:
+            parties = Parties(campaign=campaign, brand=brand, creator=creator, my_side=side)
+            outcome = self._outcome(collaboration, parties)
         return CollaborationSummaryOut(
             id=collaboration.id,
             campaign=CampaignRefOut(
@@ -549,10 +562,20 @@ class CollaborationService:
             paid_at=collaboration.paid_at,
             created_at=collaboration.created_at,
             agreement_status=agreement.status if agreement else None,
+            agreement_version=agreement.version if agreement else None,
+            brand_approved_at=agreement.brand_approved_at if agreement else None,
+            creator_approved_at=agreement.creator_approved_at if agreement else None,
+            deliverables=list((proposal.deliverables if proposal else None) or []),
+            views=outcome.views if outcome else None,
+            views_per_post=outcome.views_per_post if outcome else None,
+            median_views=outcome.median_views if outcome else None,
         )
 
     def _detail(self, collaboration: Collaboration, parties: Parties) -> CollaborationDetailOut:
-        summary = self._summary(collaboration, parties.my_side)
+        outcome = self._outcome(collaboration, parties)
+        summary = self._summary(
+            collaboration, parties.my_side, outcome=outcome, with_outcome=False
+        )
         proposal = self._proposals.get(collaboration.accepted_proposal_id)
         agreement = self._collaborations.latest_agreement(collaboration.id)
         status = summary.status
@@ -576,7 +599,7 @@ class CollaborationService:
                 body=m.body,
                 created_at=m.created_at,
             )
-            for m in self._proposals.list_messages(collaboration_id=collaboration.id)
+            for m in self._thread(collaboration)
         ]
         agreement_out = (
             AgreementOut(
@@ -599,12 +622,22 @@ class CollaborationService:
         return CollaborationDetailOut(
             **summary.model_dump(),
             proposal_id=collaboration.accepted_proposal_id,
-            deliverables=list((proposal.deliverables if proposal else None) or []),
             context=ProposalService(self._db).context(proposal) if proposal else None,
-            outcome=self._outcome(collaboration, parties),
+            outcome=outcome,
             messages=messages,
             agreement=agreement_out,
             permissions=permissions,
+        )
+
+    def _thread(self, collaboration: Collaboration) -> list[Message]:
+        """C07: the thread continues from the proposal, so the proposal's messages come
+        first and the collaboration's own follow, oldest first."""
+        before = self._proposals.list_messages(proposal_id=collaboration.accepted_proposal_id)
+        after = self._proposals.list_messages(collaboration_id=collaboration.id)
+        seen = {m.id for m in after}
+        return sorted(
+            [m for m in before if m.id not in seen] + after,
+            key=lambda m: (m.created_at.timestamp() if m.created_at else 0.0, str(m.id)),
         )
 
     @staticmethod

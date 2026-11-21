@@ -7,39 +7,67 @@
   @apply flex flex-wrap items-end justify-between gap-4;
 }
 
-// "Why ranked 2nd" with the match badge beside it.
+// "Why they're ranked 2nd" with the match badge beside it.
 .title {
-  @apply inline-flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+  @apply inline-flex flex-wrap items-center gap-3 font-heading text-3xl font-bold tracking-tight;
+}
+
+// The way back when the creator is not in the stored ranking.
+.backLink {
+  @apply justify-self-center;
 }
 
 .columns {
-  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem];
 }
 
-// Evidence lines: source badge, the fact, where it came from.
+// The cards on the left, and the side cards: each keeps its own height.
+.main,
+.side {
+  @apply grid content-start gap-4;
+}
+
+// ---- Evidence ---------------------------------------------------------------------------
+
+// Evidence lines: what kind of fact, the fact, where it came from.
 .evidence {
-  @apply divide-y;
+  @apply divide-y border-t;
 }
 
 .evidenceRow {
-  @apply grid grid-cols-[6rem_1fr] items-start gap-3 py-3 text-sm;
+  @apply grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-4 py-3 text-sm;
 }
 
-// The two sides, side by side.
+// The kind badge fills its column so the facts line up.
+.kind {
+  @apply w-full justify-center;
+}
+
+.evidenceText {
+  @apply font-medium;
+}
+
+// A number read more than 30 days ago: the date turns amber.
+.stale {
+  @apply font-medium text-warning;
+}
+
+// ---- The two sides ----------------------------------------------------------------------
+
 .sides {
-  @apply grid gap-6 md:grid-cols-2;
+  @apply grid gap-8 md:grid-cols-2;
 }
 
 .sideHead {
-  @apply mb-2 flex items-center justify-between font-medium;
+  @apply flex items-center justify-between font-medium;
 }
 
 .sideValueBrand {
-  @apply text-lg font-semibold tabular-nums text-primary;
+  @apply font-heading text-xl font-semibold text-primary tabular-nums;
 }
 
 .sideValueCreator {
-  @apply text-lg font-semibold tabular-nums text-success;
+  @apply font-heading text-xl font-semibold text-success tabular-nums;
 }
 
 .parts {
@@ -48,7 +76,7 @@
 
 // One component: label, bar, percentage.
 .part {
-  @apply grid grid-cols-[7rem_1fr_3rem] items-center gap-2 text-sm;
+  @apply grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3;
 }
 
 .partBar {
@@ -63,6 +91,39 @@
   @apply block h-full rounded-full bg-success;
 }
 
-.noteTitle {
-  @apply mb-1 inline-flex items-center gap-2 text-sm font-medium;
+.partValue {
+  @apply text-right text-sm font-medium tabular-nums;
+}
+
+// ---- "Why not just the average?" table ----------------------------------------------------
+
+.number {
+  @apply text-right tabular-nums;
+}
+
+// The creator this page is about, tinted.
+.currentRow {
+  @apply bg-primary/5;
+}
+
+.creatorCell {
+  @apply grid gap-0.5 whitespace-normal;
+}
+
+.creatorName {
+  @apply font-medium;
+}
+
+.matchCell {
+  @apply font-semibold;
+}
+
+// The other creator's match, lower than their average.
+.matchCellLow {
+  @apply text-destructive;
+}
+
+// One side: its heading, its parts and the hint, packed from the top.
+.sideBlock {
+  @apply grid content-start gap-2;
 }

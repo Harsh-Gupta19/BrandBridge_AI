@@ -46,6 +46,8 @@ class CreatorCardOut(BaseModel):
     verified: bool = False  # at least one OAuth-verified account
     as_of: datetime | None = None  # the newest metric snapshot the score read
     quote: float | None = None  # cheapest matching rate for the campaign's deliverables
+    # card total for all the campaign's deliverables; None when one has no rate on the card
+    bundle_total: float | None = None
 
 
 class ScoresOut(BaseModel):

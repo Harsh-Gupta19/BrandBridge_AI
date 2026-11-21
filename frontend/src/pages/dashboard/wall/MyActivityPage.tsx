@@ -1,11 +1,34 @@
-import { ArrowLeft, Heart, MessageCircle, Plus, Scale, UserPlus, FileText } from "lucide-react";
+import {
+  ArrowLeft,
+  FilePen,
+  FileText,
+  Heart,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Scale,
+  Trash2,
+  UserPlus,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
-import { buttonVariants } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApi } from "@/hooks/useApi";
@@ -19,13 +42,17 @@ import { timeAgo } from "@/utils/timeAgo";
 import { Breadcrumb } from "../campaigns/discovery/Breadcrumb";
 import { PostCard } from "./PostCard";
 import styles from "./MyActivityPage.module.scss";
+import { KIND_ICON } from "./wallFormat";
 
 type Tab = "posts" | "comments";
 
-// F05 · My Wall activity: what my posts got, my posts and my comments, and my Wall profile.
+// F05 · My Wall activity: what my posts got, my drafts and posts, my comments, and my Wall
+// profile. A draft is only mine: Continue editing opens it in the composer (F03), Delete asks
+// first.
 export function MyActivityPage() {
   const [tab, setTab] = useState<Tab>("posts");
   const [posts, setPosts] = useState<WallPost[] | null>(null);
+  const [toDelete, setToDelete] = useState<WallPost | null>(null);
   const activity = useApi((signal) => wallService.activity(signal), {
     immediate: true,
     onSuccess: (data) => setPosts(data.posts),
@@ -47,6 +74,7 @@ export function MyActivityPage() {
     return <ErrorScreen error={activity.error} onRetry={() => void activity.execute()} />;
   if (!activity.data || posts === null) return <PageLoader />;
   const a = activity.data;
+  const published = posts.filter((p) => p.status !== "DRAFT");
 
   return (
     <section className={styles.root}>
@@ -66,7 +94,7 @@ export function MyActivityPage() {
             <ArrowLeft data-icon="inline-start" />
             {trans("wall.back")}
           </Link>
-          <Link to={paths.dashboard.wall} className={buttonVariants()}>
+          <Link to={paths.dashboard.wallNewPost()} className={buttonVariants()}>
             <Plus data-icon="inline-start" />
             {trans("wall.newPost")}
           </Link>
@@ -77,7 +105,7 @@ export function MyActivityPage() {
         <Stat
           icon={<FileText className={common.iconMuted} aria-hidden />}
           label={trans("wall.activity.posts")}
-          value={a.posts_count}
+          value={published.length}
         />
         <Stat
           icon={<Heart className={common.iconMuted} aria-hidden />}
@@ -85,14 +113,14 @@ export function MyActivityPage() {
           value={a.reactions}
         />
         <Stat
-          icon={<MessageCircle className={common.iconMuted} aria-hidden />}
-          label={trans("wall.activity.comments")}
-          value={a.comments_received}
-        />
-        <Stat
           icon={<UserPlus className={common.iconMuted} aria-hidden />}
           label={trans("wall.activity.followers")}
           value={a.followers}
+        />
+        <Stat
+          icon={<MessageCircle className={common.iconMuted} aria-hidden />}
+          label={trans("wall.activity.comments")}
+          value={a.comments_received}
         />
       </div>
 
@@ -110,23 +138,36 @@ export function MyActivityPage() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          {act.error ? (
+            <Alert variant="destructive">
+              <AlertDescription>{act.error.message}</AlertDescription>
+            </Alert>
+          ) : null}
           {tab === "posts" ? (
             posts.length ? (
-              posts.map((p) => (
-                <PostCard
-                  key={p.id}
-                  post={p}
-                  busy={act.isLoading}
-                  onReact={(post, on) => void act.execute("react", post, on)}
-                  onFollow={() => undefined}
-                  onRemove={(post) => void act.execute("remove", post)}
-                />
-              ))
+              posts.map((p) =>
+                p.status === "DRAFT" ? (
+                  <DraftCard key={p.id} post={p} busy={act.isLoading} onDelete={setToDelete} />
+                ) : (
+                  <PostCard
+                    key={p.id}
+                    post={p}
+                    busy={act.isLoading}
+                    onReact={(post, on) => void act.execute("react", post, on)}
+                    onFollow={() => undefined}
+                    onRemove={(post) => void act.execute("remove", post)}
+                  />
+                ),
+              )
             ) : (
               <Card className={common.cardRoomy}>
                 <CardContent className={styles.empty}>
                   <p className={common.mutedText}>{trans("wall.activity.noPosts")}</p>
-                  <Link to={paths.dashboard.wall} className={buttonVariants({ size: "sm" })}>
+                  <Link
+                    to={paths.dashboard.wallNewPost()}
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    <Plus data-icon="inline-start" />
                     {trans("wall.newPost")}
                   </Link>
                 </CardContent>
@@ -147,7 +188,11 @@ export function MyActivityPage() {
               ))}
             </ul>
           ) : (
-            <p className={common.hint}>{trans("wall.activity.noComments")}</p>
+            <Card className={common.cardRoomy}>
+              <CardContent className={styles.empty}>
+                <p className={common.mutedText}>{trans("wall.activity.noComments")}</p>
+              </CardContent>
+            </Card>
           )}
         </div>
 
@@ -161,7 +206,7 @@ export function MyActivityPage() {
             <CardContent className={styles.profileStats}>
               <MiniStat label={trans("wall.activity.followers")} value={a.followers} />
               <MiniStat label={trans("wall.activity.following")} value={a.following} />
-              <MiniStat label={trans("wall.activity.posts")} value={a.posts_count} />
+              <MiniStat label={trans("wall.activity.posts")} value={published.length} />
             </CardContent>
           </Card>
           <p className={mergeClassProp(common.hint, styles.note)}>
@@ -170,7 +215,80 @@ export function MyActivityPage() {
           </p>
         </aside>
       </div>
+
+      <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{trans("wall.activity.deleteDraft.title")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {trans("wall.activity.deleteDraft.body")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{trans("wall.delete.keep")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => toDelete && void act.execute("remove", toDelete)}
+            >
+              {trans("wall.delete.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
+  );
+}
+
+// A draft: only I see it. Delete, or continue editing in the composer.
+function DraftCard({
+  post: p,
+  busy,
+  onDelete,
+}: {
+  post: WallPost;
+  busy: boolean;
+  onDelete: (post: WallPost) => void;
+}) {
+  const Kind = KIND_ICON[p.kind];
+  return (
+    <article className={styles.draft}>
+      <header className={styles.draftHead}>
+        <span className={common.rowWrap}>
+          <Badge variant="secondary">
+            <FilePen data-icon="inline-start" />
+            {trans("wall.activity.draft")}
+          </Badge>
+          <Badge variant="outline">
+            <Kind data-icon="inline-start" />
+            {trans(`wall.kinds.${p.kind}`)}
+          </Badge>
+          <span className={common.hint}>
+            {trans("wall.activity.draftSaved", { when: timeAgo(p.edited_at ?? p.created_at) })}
+          </span>
+        </span>
+        <span className={common.rowWrap}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            className={styles.draftDelete}
+            onClick={() => onDelete(p)}
+          >
+            <Trash2 data-icon="inline-start" />
+            {trans("wall.activity.delete")}
+          </Button>
+          <Link
+            to={paths.dashboard.wallNewPost(p.id)}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Pencil data-icon="inline-start" />
+            {trans("wall.activity.continueEditing")}
+          </Link>
+        </span>
+      </header>
+      <p className={styles.draftBody}>{p.body}</p>
+    </article>
   );
 }
 

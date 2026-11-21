@@ -5,10 +5,12 @@ import {
   EyeOff,
   Eye,
   Film,
+  Flag,
   Heart,
   Layers,
   Lock,
   MessageSquareQuote,
+  Play,
   Quote,
   ReceiptText,
   Send,
@@ -22,6 +24,7 @@ import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { PlatformIcon } from "@/components/PlatformIcon";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +32,7 @@ import { useAuthStore } from "@/features/auth/authStore";
 import { bundleTotal } from "@/features/creators/cardTotal";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
+import { type TranslationKey, lookup } from "@/i18n/translate";
 import { campaignService } from "@/services/Campaigns/campaignService";
 import { CampaignStatus } from "@/services/Campaigns/types";
 import { creatorService } from "@/services/Creators/creatorService";
@@ -42,11 +46,21 @@ import {
 import common from "@/common.module.scss";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { mergeClassProp } from "@/utils/mergeClassProp";
+import { plural } from "@/utils/plural";
 
 import { Breadcrumb, type Crumb } from "../campaigns/discovery/Breadcrumb";
 import { MatchBadge } from "../campaigns/discovery/DualScore";
 import { OfferCard } from "../campaigns/discovery/OfferCard";
-import { compactNumber, initials, percent } from "../campaigns/discovery/format";
+import {
+  compactNumber,
+  deliverableLabel,
+  initials,
+  ordinal,
+  percent,
+  platformLabel,
+  shortDate,
+} from "../campaigns/discovery/format";
+import { useShortlist } from "../campaigns/discovery/useShortlist";
 import styles from "./CreatorProfilePage.module.scss";
 
 const PLATFORM_ORDER: Platform[] = [
@@ -63,9 +77,55 @@ function primaryAccount(accounts: SocialAccount[]): SocialAccount | null {
   );
 }
 
-function shortDate(iso: string | null): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const DAY = 86_400_000;
+const DATES_SHOWN = 3;
+
+interface DateRange {
+  start: string;
+  end: string;
+}
+
+/** Open ranges that have not ended, with back-to-back ones joined into one stretch. */
+function openStretches(ranges: { start_date: string; end_date: string }[]): DateRange[] {
+  const today = new Date().toISOString().slice(0, 10);
+  const sorted = ranges
+    .filter((r) => r.end_date >= today)
+    .map((r) => ({ start: r.start_date, end: r.end_date }))
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const out: DateRange[] = [];
+  for (const r of sorted) {
+    const last = out[out.length - 1];
+    if (last && new Date(r.start).getTime() - new Date(last.end).getTime() <= DAY) {
+      if (r.end > last.end) last.end = r.end;
+    } else out.push({ ...r });
+  }
+  return out;
+}
+
+/** How the creator's open dates sit against the campaign's window. */
+function windowFit(
+  stretches: DateRange[],
+  from: string | null,
+  to: string | null,
+): "clear" | "partly" | "closed" | null {
+  if (!from && !to) return null;
+  const start = from ?? to ?? "";
+  const end = to ?? from ?? "";
+  if (stretches.some((s) => s.start <= start && s.end >= end)) return "clear";
+  if (stretches.some((s) => s.start <= end && s.end >= start)) return "partly";
+  return "closed";
+}
+
+/** Clusters that carry the same label are one topic to a brand: their shares add up. */
+function mergeClusters(clusters: { label: string; share: number }[]) {
+  const byLabel = new Map<string, number>();
+  for (const c of clusters) {
+    const label = c.label.trim();
+    byLabel.set(label, (byLabel.get(label) ?? 0) + c.share);
+  }
+  return [...byLabel.entries()]
+    .map(([label, share]) => ({ label, share }))
+    .sort((a, b) => b.share - a.share);
 }
 
 // E04 · A creator as a brand sees them: verified numbers with dates, what they actually make,
@@ -76,7 +136,8 @@ export function CreatorProfilePage() {
   const [params] = useSearchParams();
   const campaignId = params.get("campaign_id") ?? "";
   const role = useAuthStore((state) => state.activeRole);
-  const [shortlisted, setShortlisted] = useState(false);
+  const shortlist = useShortlist(campaignId);
+  const [allDates, setAllDates] = useState(false);
   const [pickedCampaign, setPickedCampaign] = useState("");
 
   const profile = useApi(
@@ -111,9 +172,17 @@ export function CreatorProfilePage() {
   const connected = new Set(c.social_accounts.map((a) => a.platform));
   const notConnected = PLATFORM_ORDER.filter((p) => p !== Platform.FACEBOOK && !connected.has(p));
   const offered = c.rate_card.filter((r) => r.offered);
-  const available = c.availability.filter((a) => a.status === AvailabilityStatus.Available);
+  const stretches = openStretches(
+    c.availability.filter((a) => a.status === AvailabilityStatus.Available),
+  );
+  const fit = windowFit(stretches, campaignData?.starts_on ?? null, campaignData?.ends_on ?? null);
   const slotsUsed = c.collaborations.active;
+  const atCapacity = Boolean(c.max_campaigns_month) && slotsUsed >= (c.max_campaigns_month ?? 0);
   const match = c.match;
+  const clusters = mergeClusters(c.clusters);
+  const topics = [...new Set(c.content_topics)].slice(0, 6);
+  const shortlisted = shortlist.has(c.id);
+  const flagged = Boolean(match && match.eligibility_status !== "PASS");
 
   const crumbs: Crumb[] = campaignId
     ? [
@@ -129,7 +198,7 @@ export function CreatorProfilePage() {
         { label: c.display_name },
       ]
     : [
-        { label: trans("creatorView.back"), to: paths.dashboard.creators },
+        { label: trans("creatorView.back"), to: paths.dashboard.recommendations },
         { label: c.display_name },
       ];
 
@@ -146,24 +215,31 @@ export function CreatorProfilePage() {
               >
                 <Sparkles data-icon="inline-start" />
                 {match.rank
-                  ? trans("creatorView.whyRanked", { rank: match.rank })
+                  ? trans("creatorView.whyRanked", { rank: ordinal(match.rank) })
                   : trans("creatorView.whyThis")}
               </Link>
             ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setShortlisted((v) => !v)}
-              aria-pressed={shortlisted}
-            >
-              {shortlisted ? (
-                <BookmarkCheck data-icon="inline-start" />
-              ) : (
-                <Bookmark data-icon="inline-start" />
-              )}
-              {shortlisted ? trans("creatorView.shortlisted") : trans("creatorView.shortlist")}
-            </Button>
             {campaignId ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => shortlist.toggle(c.id)}
+                aria-pressed={shortlisted}
+              >
+                {shortlisted ? (
+                  <BookmarkCheck data-icon="inline-start" />
+                ) : (
+                  <Bookmark data-icon="inline-start" />
+                )}
+                {shortlisted ? trans("creatorView.shortlisted") : trans("creatorView.shortlist")}
+              </Button>
+            ) : null}
+            {campaignId && atCapacity ? (
+              <Button type="button" disabled>
+                <Send data-icon="inline-start" />
+                {trans("creatorView.invite")}
+              </Button>
+            ) : campaignId ? (
               <Link
                 to={paths.dashboard.campaignInvite(campaignId, [c.id])}
                 className={buttonVariants({ variant: "default" })}
@@ -175,6 +251,12 @@ export function CreatorProfilePage() {
           </div>
         ) : null}
       </div>
+
+      {role === "BRAND" && !c.is_me && campaignId && atCapacity ? (
+        <Alert className={common.calloutMuted}>
+          <AlertDescription>{trans("creatorView.atCapacity")}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <header className={styles.identity}>
         <div className={styles.who}>
@@ -189,12 +271,18 @@ export function CreatorProfilePage() {
               ) : (
                 <Badge variant="outline">{trans("creatorView.selfReported")}</Badge>
               )}
+              {flagged ? (
+                <Badge className={common.badgeWarning}>
+                  <Flag aria-hidden />
+                  {trans("creatorView.flagged")}
+                </Badge>
+              ) : null}
             </h1>
             <p className={common.mutedText}>
               {[
                 primary ? `@${primary.handle}` : null,
                 c.city,
-                c.languages.join(", ") || null,
+                c.languages.join(", ").toUpperCase() || null,
                 c.responds_within_hours
                   ? trans("creatorView.repliesIn", { h: c.responds_within_hours })
                   : null,
@@ -204,13 +292,6 @@ export function CreatorProfilePage() {
                 .join(" · ")}
             </p>
             {c.headline ? <p>{c.headline}</p> : null}
-            <p className={styles.chips}>
-              {c.categories.map((cat) => (
-                <Badge key={cat} variant="secondary">
-                  {cat}
-                </Badge>
-              ))}
-            </p>
           </div>
         </div>
         <div className={styles.matchBox}>
@@ -228,7 +309,7 @@ export function CreatorProfilePage() {
               <span className={common.hint}>
                 {trans("creatorView.notConnected", {
                   list: notConnected
-                    .map((p) => trans(`creatorView.platformName.${p}` as never) || p)
+                    .map(platformLabel)
                     .join(", "),
                 })}
               </span>
@@ -248,15 +329,11 @@ export function CreatorProfilePage() {
             primary
               ? primary.verified_by_oauth
                 ? trans("creatorView.stats.verifiedVia", {
-                    platform:
-                      trans(`creatorView.platformName.${primary.platform}` as never) ||
-                      primary.platform,
+                    platform: platformLabel(primary.platform),
                     date: shortDate(primary.metrics?.captured_at ?? primary.last_synced_at),
                   })
                 : trans("creatorView.stats.publicVia", {
-                    platform:
-                      trans(`creatorView.platformName.${primary.platform}` as never) ||
-                      primary.platform,
+                    platform: platformLabel(primary.platform),
                   })
               : trans("creatorView.noAccounts")
           }
@@ -303,7 +380,7 @@ export function CreatorProfilePage() {
             .filter((a) => a !== primary && a.metrics?.followers != null)
             .map((a) =>
               trans("creatorView.stats.alsoOn", {
-                platform: trans(`creatorView.platformName.${a.platform}` as never) || a.platform,
+                platform: platformLabel(a.platform),
                 n: compactNumber(a.metrics?.followers ?? 0),
               }),
             )
@@ -312,7 +389,7 @@ export function CreatorProfilePage() {
       </div>
 
       <div className={styles.columns}>
-        <div className={common.stack}>
+        <div className={styles.main}>
           <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>
@@ -321,9 +398,9 @@ export function CreatorProfilePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className={common.stackSmall}>
-              {c.clusters.length ? (
+              {clusters.length ? (
                 <ul className={styles.clusters}>
-                  {c.clusters.map((cl) => (
+                  {clusters.map((cl) => (
                     <li key={cl.label} className={styles.cluster}>
                       <span className={common.mutedText}>{cl.label}</span>
                       <span className={styles.clusterBar} aria-hidden>
@@ -341,13 +418,21 @@ export function CreatorProfilePage() {
               ) : (
                 <p className={common.hint}>{trans("creatorView.noClusters")}</p>
               )}
-              <div className={common.rowBetween}>
+              <div className={styles.makesFooter}>
                 <span className={styles.chips}>
-                  {c.content_topics.slice(0, 6).map((t) => (
-                    <Badge key={t} variant="outline">
+                  {[...new Set(c.categories)].map((cat) => (
+                    <Badge key={`category-${cat}`} variant="secondary">
+                      {cat}
+                    </Badge>
+                  ))}
+                  {topics.map((t) => (
+                    <Badge key={`topic-${t}`} variant="outline">
                       {t}
                     </Badge>
                   ))}
+                  {!c.categories.length && !topics.length ? (
+                    <span className={common.hint}>{trans("creatorView.noTopics")}</span>
+                  ) : null}
                 </span>
                 {c.content_formats.length ? (
                   <span className={common.hint}>
@@ -360,7 +445,7 @@ export function CreatorProfilePage() {
                 ) : null}
               </div>
               <p className={styles.note}>
-                {c.clusters.length
+                {clusters.length
                   ? trans("creatorView.makesNote")
                   : trans("creatorView.makesNoteTags")}
                 {match?.semantic != null
@@ -383,11 +468,14 @@ export function CreatorProfilePage() {
                 <ul className={styles.posts}>
                   {c.recent_content.map((p) => (
                     <li key={p.id} className={styles.post}>
-                      <div className={common.stackSmall}>
+                      <span className={styles.postThumb} aria-hidden>
+                        <Play className={common.iconMuted} />
+                      </span>
+                      <div className={styles.postBody}>
                         <p className={styles.postMeta}>
                           <span>{shortDate(p.published_at)}</span>
                           {p.platform ? <PlatformIcon platform={p.platform} /> : null}
-                          {p.media_type ? <span>{p.media_type}</span> : null}
+                          {p.media_type ? <span>{mediaLabel(p.media_type)}</span> : null}
                           <Badge
                             variant="outline"
                             className={
@@ -460,7 +548,7 @@ export function CreatorProfilePage() {
           </Card>
         </div>
 
-        <div className={common.stack}>
+        <div className={styles.side}>
           <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>
@@ -474,13 +562,13 @@ export function CreatorProfilePage() {
                   <div key={p}>
                     <p className={styles.platformHead}>
                       <PlatformIcon platform={p} />
-                      {trans(`creatorView.platformName.${p}` as never) || p}
+                      {platformLabel(p)}
                     </p>
                     <ul className={styles.rates}>
                       {offered
                         .filter((r) => r.platform === p)
-                        .map((r) => (
-                          <RateRow key={`${r.format}-${r.label ?? ""}`} rate={r} />
+                        .map((r, i) => (
+                          <RateRow key={`${r.format}-${i}`} rate={r} />
                         ))}
                     </ul>
                   </div>
@@ -492,8 +580,8 @@ export function CreatorProfilePage() {
                 <ul className={styles.rates}>
                   {offered
                     .filter((r) => !r.platform)
-                    .map((r) => (
-                      <RateRow key={`${r.format}-${r.label ?? ""}`} rate={r} />
+                    .map((r, i) => (
+                      <RateRow key={`${r.format}-${i}`} rate={r} />
                     ))}
                 </ul>
               ) : null}
@@ -503,8 +591,8 @@ export function CreatorProfilePage() {
                   <ul className={styles.rates}>
                     {c.bundles
                       .filter((b) => b.active)
-                      .map((b) => (
-                        <li key={b.id ?? b.name} className={styles.rate}>
+                      .map((b, i) => (
+                        <li key={b.id ?? `${b.name}-${i}`} className={styles.rate}>
                           <span>{b.name}</span>
                           <span className={common.numeric}>{formatCurrency(b.price_inr)}</span>
                         </li>
@@ -518,7 +606,7 @@ export function CreatorProfilePage() {
                     <span className={common.eyebrow}>{trans("creatorView.yourBundle")}</span>
                     <span className={common.hint}>
                       {deliverables
-                        .map((d) => trans(`creatorView.deliverable.${d}` as never) || d)
+                        .map(deliverableLabel)
                         .join(" + ") || trans("creatorView.noDeliverables")}
                     </span>
                   </span>
@@ -551,29 +639,57 @@ export function CreatorProfilePage() {
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>
                 <CalendarCheck className={common.iconMuted} aria-hidden />
-                {trans("creatorView.availableTitle")}
+                {stretches.length
+                  ? trans("creatorView.availableTitle")
+                  : trans("creatorView.availabilityTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent className={styles.facts}>
               <div className={styles.fact}>
                 <span className={styles.factLabel}>{trans("creatorView.dates")}</span>
-                <span>
-                  {available.length
-                    ? available.map((a) => (
-                        <span key={a.start_date} className={styles.dateRange}>
+                <span className={common.stackTight}>
+                  {stretches.length
+                    ? (allDates ? stretches : stretches.slice(0, DATES_SHOWN)).map((a) => (
+                        <span key={a.start}>
                           {trans("creatorView.openRange", {
-                            from: shortDate(a.start_date),
-                            to: shortDate(a.end_date),
+                            from: shortDate(a.start),
+                            to: shortDate(a.end),
                           })}
                         </span>
                       ))
                     : trans("creatorView.noDates")}
-                  {campaign.data?.starts_on || campaign.data?.ends_on ? (
-                    <span className={mergeClassProp(common.hint, styles.yourWindow)}>
-                      {trans("creatorView.yourWindow", {
-                        from: shortDate(campaign.data.starts_on),
-                        to: shortDate(campaign.data.ends_on),
-                      })}
+                  {stretches.length > DATES_SHOWN ? (
+                    <button
+                      type="button"
+                      className={mergeClassProp(common.link, styles.moreDates)}
+                      onClick={() => setAllDates((v) => !v)}
+                    >
+                      {allDates
+                        ? trans("creatorView.showFewerDates")
+                        : trans("creatorView.showAllDates", { count: stretches.length })}
+                    </button>
+                  ) : null}
+                  {fit ? (
+                    <span
+                      className={
+                        fit === "clear"
+                          ? styles.windowClear
+                          : fit === "partly"
+                            ? styles.windowPartly
+                            : styles.windowClosed
+                      }
+                    >
+                      {trans(
+                        fit === "clear"
+                          ? "creatorView.windowClear"
+                          : fit === "partly"
+                            ? "creatorView.windowPartly"
+                            : "creatorView.windowClosed",
+                        {
+                          from: shortDate(campaignData?.starts_on) || "…",
+                          to: shortDate(campaignData?.ends_on) || "…",
+                        },
+                      )}
                     </span>
                   ) : null}
                 </span>
@@ -587,7 +703,7 @@ export function CreatorProfilePage() {
                           used: slotsUsed,
                           total: c.max_campaigns_month,
                         })
-                      : trans("creatorView.slotsUnset", { used: slotsUsed })}
+                      : plural(slotsUsed, "creatorView.slotsUnsetOne", "creatorView.slotsUnset")}
                   </span>
                   {c.max_campaigns_month ? (
                     <span className={styles.capacityBar} aria-hidden>
@@ -697,11 +813,18 @@ function Stat({
   );
 }
 
+/** REEL -> "Reel"; an unknown type in plain lower case. */
+function mediaLabel(code: string): string {
+  const key = `creatorView.mediaType.${code.toUpperCase()}` as TranslationKey;
+  return lookup(key) ?? code.replace(/_/g, " ").toLowerCase();
+}
+
 function RateRow({ rate }: { rate: RateCardItem }) {
+  const key = `creatorView.rateFormat.${rate.format}` as TranslationKey;
   return (
     <li className={styles.rate}>
-      <span className={common.row}>
-        {rate.label ?? trans(`creatorView.rateFormat.${rate.format}` as never) ?? rate.format}
+      <span className={styles.rateName}>
+        {rate.label ?? lookup(key) ?? rate.format.replace(/_/g, " ").toLowerCase()}
         {rate.is_negotiable ? (
           <Badge variant="outline">{trans("creatorView.negotiable")}</Badge>
         ) : null}

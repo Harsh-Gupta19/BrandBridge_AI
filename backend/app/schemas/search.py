@@ -1,39 +1,115 @@
-"""Pydantic models for global search (step 13).
+"""Global search and creator opportunity contracts; no ORM dependencies."""
 
-One query, four groups (creators, campaigns, brands, products). Each hit says why it is there:
-``name`` (the words matched a name, title or handle) or ``similar`` (the meaning matched, by
-cosine similarity between the query vector and the stored representation). Scores are only
-comparable within a group, so the groups are ranked separately and never merged.
-
-Layer rule: must not import SQLAlchemy models.
-"""
-
-from __future__ import annotations
-
-from typing import Literal
+from datetime import date
+from enum import StrEnum
 from uuid import UUID
 
-from pydantic import BaseModel
-
-SearchKind = Literal["creators", "campaigns", "brands", "products"]
-SEARCH_KINDS: tuple[str, ...] = ("creators", "campaigns", "brands", "products")
+from pydantic import BaseModel, Field
 
 
-class SearchHitOut(BaseModel):
-    kind: str
+class SearchKind(StrEnum):
+    BRAND = "brand"
+    CAMPAIGN = "campaign"
+    CREATOR = "creator"
+
+
+class SearchDocument(BaseModel):
+    """Public text assembled by the repository for indexing."""
+
+    kind: SearchKind
     id: UUID
     title: str
-    subtitle: str | None
-    reason: Literal["name", "similar"]
-    similarity: float | None  # cosine, for "similar" hits
-    tags: list[str]  # categories, platforms or topics worth showing on the row
-    brand_id: UUID | None  # campaigns and products: their brand
-    campaign_id: UUID | None  # brands: a published campaign to open the brand view through
+    text: str
+    brand_id: UUID | None = None
 
 
-class SearchOut(BaseModel):
+class SearchRequest(BaseModel):
+    q: str = Field(min_length=2, max_length=500)
+    kind: SearchKind | None = None
+    limit: int = Field(default=10, ge=1, le=50)
+    offset: int = Field(default=0, ge=0, le=1000)
+
+
+class SearchHit(BaseModel):
+    kind: SearchKind
+    id: UUID
+    title: str
+    snippet: str
+    brand_id: UUID | None = None
+    semantic_similarity: float
+    lexical_score: float
+    rank_score: float
+    reason: str
+
+
+class SearchResponse(BaseModel):
     query: str
-    groups: dict[str, list[SearchHitOut]]
-    semantic: bool  # False when the encoder is not installed: name matches only
-    encoder: str | None
-    latency_ms: int
+    items: list[SearchHit]
+    counts: dict[SearchKind, int]
+    total: int
+    encoder: str
+    encoder_revision: str
+    corpus_version: str
+    ranking_version: str = "rrf-v1"
+    scope: str = "Public brands, published campaigns and discoverable creators"
+
+
+# ---- Creator opportunities ---------------------------------------------------
+
+class OpportunityRequest(BaseModel):
+    creator_id: UUID
+    as_of: date
+    limit: int = Field(default=10, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=1000)
+    min_similarity: float = Field(default=0.0, ge=-1, le=1)
+    min_creator_score: float = Field(default=0.5, ge=0, le=1)
+
+
+class OpportunityDecision(BaseModel):
+    campaign_id: UUID
+    title: str
+    reasons: list[str]
+
+
+class OpportunitySideScore(BaseModel):
+    score: float = Field(ge=0, le=1)
+    components: dict[str, float | None]
+    effective_weights: dict[str, float]
+    observed_weight: float = Field(ge=0, le=1)
+
+
+class OpportunityHit(OpportunityDecision):
+    brand_id: UUID
+    semantic_similarity: float
+    eligibility: str
+    review_flags: list[str]
+    brand_side_score: float = Field(ge=0, le=1)
+    creator_side_score: float = Field(ge=0, le=1)
+    reciprocal_score: float = Field(ge=0, le=1)
+    brand_components: OpportunitySideScore
+    creator_components: OpportunitySideScore
+    brief_excerpt: str = ""
+
+
+class OpportunityResponse(BaseModel):
+    creator_id: UUID
+    creator_name: str
+    categories: list[str]
+    topics: list[str]
+    as_of: date
+    candidates_evaluated: int
+    eligible_count: int
+    below_similarity_count: int
+    below_creator_score_count: int
+    min_creator_score: float
+    creator_gate_excluded: list[OpportunityDecision]
+    total: int
+    items: list[OpportunityHit]
+    excluded: list[OpportunityDecision]
+    ranking_version: str = "opportunity-reciprocal-rules-v1"
+    scoring_note: str = (
+        "Uncalibrated rule-based fit scores, not probabilities. Final ranking uses the "
+        "harmonic mean of brand-side and creator-side fit, with a creator-side gate. "
+        "Missing signals are omitted and available weights renormalized. "
+        "Budget feasibility compares a per-deliverable rate with the cap, not an offered payment."
+    )

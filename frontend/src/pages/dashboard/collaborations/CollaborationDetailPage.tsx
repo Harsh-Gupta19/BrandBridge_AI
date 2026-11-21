@@ -33,7 +33,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -50,6 +50,7 @@ import type {
 import common from "@/common.module.scss";
 import { formatCurrency } from "@/utils/formatCurrency";
 import { mergeClassProp } from "@/utils/mergeClassProp";
+import { plural } from "@/utils/plural";
 
 import { Breadcrumb } from "../campaigns/discovery/Breadcrumb";
 import { initials } from "../campaigns/discovery/format";
@@ -103,6 +104,11 @@ function platformOf(platform: string | null | undefined): Platform | null {
 // came from. After that it is the workspace: deliverables, the thread, the terms that bind.
 export function CollaborationDetailPage() {
   const { id = "" } = useParams();
+  // Keyed by the id: opening another collaboration from here loads it, not the one before.
+  return <CollaborationDetail key={id} id={id} />;
+}
+
+function CollaborationDetail({ id }: { id: string }) {
   const [data, setData] = useState<CollaborationDetail>();
   const [showAgreement, setShowAgreement] = useState(false);
   const [seed, setSeed] = useState({ text: "", n: 0 });
@@ -162,8 +168,17 @@ export function CollaborationDetailPage() {
       onSend={(body) => act.execute("message", body)}
       inputId={THREAD_INPUT}
       initialBody={seed.text}
+      title={trans("collaborations.thread.title")}
+      description={trans("collaborations.thread.body")}
+      placeholder={trans("collaborations.thread.message", { name: other })}
     />
   );
+  const failed = act.error ? (
+    <Alert variant="destructive">
+      <AlertDescription>{act.error.message}</AlertDescription>
+    </Alert>
+  ) : null;
+  const workspaceView = !agreementView && c.status !== "COMPLETED";
 
   return (
     <section className={styles.root}>
@@ -182,8 +197,11 @@ export function CollaborationDetailPage() {
         <DeliveredView
           c={c}
           other={other}
+          busy={act.isLoading}
+          onPaid={() => void act.execute("paid")}
           onUpdate={setData}
           onShowAgreement={() => setShowAgreement(true)}
+          onSeed={seedThread}
         />
       ) : (
         <Workspace
@@ -195,14 +213,20 @@ export function CollaborationDetailPage() {
           onCancel={() => setConfirmCancel(true)}
           onShowAgreement={() => setShowAgreement(true)}
           onSeed={seedThread}
+          thread={
+            <>
+              {failed}
+              {thread}
+            </>
+          }
         />
       )}
-      {act.error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{act.error.message}</AlertDescription>
-        </Alert>
-      ) : null}
-      <div className={styles.threadRow}>{thread}</div>
+      {workspaceView ? null : (
+        <>
+          {failed}
+          <div className={styles.threadRow}>{thread}</div>
+        </>
+      )}
 
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <AlertDialogContent>
@@ -480,7 +504,7 @@ function AgreementView({
                         }}
                       />
                       <span className={common.numeric}>
-                        {trans("collaborations.agreement.clauseCount", { n: counts[k] })}
+                        {plural(counts[k], "collaborations.agreement.clauseCountOne", "collaborations.agreement.clauseCount")}
                       </span>
                     </p>
                   ))}
@@ -555,6 +579,7 @@ function Workspace({
   onCancel,
   onShowAgreement,
   onSeed,
+  thread,
 }: {
   c: CollaborationDetail;
   other: string;
@@ -564,6 +589,8 @@ function Workspace({
   onCancel: () => void;
   onShowAgreement: () => void;
   onSeed: (text: string) => void;
+  /** The thread card, shown under the deliverables as on the mockup. */
+  thread: React.ReactNode;
 }) {
   const isBrand = c.my_side === "BRAND";
   const perms = c.permissions;
@@ -614,7 +641,11 @@ function Workspace({
           </p>
         </div>
         <div className={common.rowWrap}>
-          <Link to={paths.dashboard.proposalDetail(c.proposal_id)} className={common.link}>
+          <Link
+            to={paths.dashboard.proposalDetail(c.proposal_id)}
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            <GitBranch data-icon="inline-start" />
             {trans("collaborations.workspace.proposal")}
           </Link>
           <Button type="button" variant="outline" onClick={onShowAgreement}>
@@ -625,114 +656,138 @@ function Workspace({
       </header>
 
       <div className={styles.columns}>
-        <Card className={common.cardRoomy}>
-          <CardHeader>
-            <CardTitle className={common.cardTitle}>
-              {trans("collaborations.workspace.deliverables")}
-            </CardTitle>
-            <div className={styles.progressLine}>
-              <span className={common.hint}>
-                {trans("collaborations.workspace.stageOf", {
-                  done,
-                  total: STAGES.length,
-                })}
-              </span>
-              <Progress value={pct} className={styles.progress} />
-              <span className={mergeClassProp(common.numeric, common.hint)}>{pct}%</span>
-            </div>
-          </CardHeader>
-          <CardContent className={styles.deliverables}>
-            {c.deliverables.length ? (
-              c.deliverables.map((d, i) => {
-                const platform = platformOf(d.platform);
-                return (
-                  <div key={`${d.content_type}-${i}`} className={styles.deliverable}>
-                    <span className={styles.platformMark}>
-                      {platform ? (
-                        <PlatformIcon platform={platform} />
-                      ) : (
-                        <FileText className={common.iconMuted} aria-hidden />
-                      )}
-                    </span>
-                    <div className={common.stackSmall}>
-                      <span className={common.row}>
-                        <strong>
-                          {deliverableLabel(d.content_type)}
-                          {d.quantity > 1 ? ` × ${d.quantity}` : ""}
-                        </strong>
-                        <Badge
-                          variant={done === 0 ? "outline" : undefined}
-                          className={
-                            done >= 3
-                              ? common.badgeSuccess
-                              : done > 0
-                                ? common.badgeWarning
-                                : undefined
-                          }
-                        >
-                          {trans(
-                            `collaborations.workspace.itemState.${done >= 3 ? "live" : done > 0 ? "inReview" : c.status === "IN_PRODUCTION" ? "inProduction" : "notStarted"}`,
-                          )}
-                        </Badge>
-                      </span>
-                      <span className={styles.stages}>
-                        {STAGES.map((s, k) => (
-                          <span
-                            key={s}
-                            className={mergeClassProp(styles.stage, k < done && styles.stageDone)}
-                          >
-                            {k < done ? (
-                              <Check className={common.iconSmall} aria-hidden />
-                            ) : (
-                              <CircleDot className={common.iconSmall} aria-hidden />
-                            )}
-                            {trans(`collaborations.workspace.stages.${s}`)}
-                          </span>
-                        ))}
-                      </span>
-                      {done < 3 && c.ends_on ? (
-                        <span
-                          className={mergeClassProp(
-                            common.hint,
-                            common.row,
-                            left !== null && left < 0 && styles.overdue,
-                          )}
-                        >
-                          <CalendarDays className={common.iconSmall} aria-hidden />
-                          {left !== null && left < 0
-                            ? trans("collaborations.workspace.overdue", {
-                                date: shortDate(c.ends_on),
-                              })
-                            : trans("collaborations.workspace.dueBy", {
-                                date: shortDate(c.ends_on),
-                                n: left ?? 0,
-                              })}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <p className={common.hint}>{trans("collaborations.workspace.noDeliverables")}</p>
-            )}
-            {perms.next_status ? (
-              <div className={styles.nextAction}>
+        <div className={common.stack}>
+          <Card className={common.cardRoomy}>
+            <CardHeader>
+              <CardTitle className={common.cardTitle}>
+                {trans("collaborations.workspace.deliverables")}
+              </CardTitle>
+              <div className={styles.progressLine}>
                 <span className={common.hint}>
-                  {trans(`collaborations.workspace.nextHint.${perms.next_status}` as never)}
+                  {trans("collaborations.workspace.stageOf", {
+                    done,
+                    total: STAGES.length,
+                  })}
                 </span>
-                <Button type="button" onClick={onAdvance} disabled={busy}>
-                  {busy ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <ArrowRight data-icon="inline-start" />
-                  )}
-                  {trans(`collaborations.workspace.next.${perms.next_status}` as never)}
-                </Button>
+                <Progress value={pct} className={styles.progress} />
+                <span className={mergeClassProp(common.numeric, common.hint)}>{pct}%</span>
               </div>
-            ) : null}
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className={styles.deliverables}>
+              {c.deliverables.length ? (
+                c.deliverables.map((d, i) => {
+                  const platform = platformOf(d.platform);
+                  return (
+                    <div key={`${d.content_type}-${i}`} className={styles.deliverable}>
+                      <span className={styles.platformMark}>
+                        {platform ? (
+                          <PlatformIcon platform={platform} />
+                        ) : (
+                          <FileText className={common.iconMuted} aria-hidden />
+                        )}
+                      </span>
+                      <div className={common.stackSmall}>
+                        <span className={common.row}>
+                          <strong>
+                            {deliverableLabel(d.content_type)}
+                            {d.quantity > 1 ? ` × ${d.quantity}` : ""}
+                          </strong>
+                          <Badge
+                            variant={done === 0 ? "outline" : undefined}
+                            className={
+                              done >= 3
+                                ? common.badgeSuccess
+                                : done > 0
+                                  ? common.badgeWarning
+                                  : undefined
+                            }
+                          >
+                            {trans(
+                              `collaborations.workspace.itemState.${done >= 3 ? "live" : done > 0 ? "inReview" : c.status === "IN_PRODUCTION" ? "inProduction" : "notStarted"}`,
+                            )}
+                          </Badge>
+                        </span>
+                        <span className={styles.stages}>
+                          {STAGES.map((s, k) => (
+                            <span
+                              key={s}
+                              className={mergeClassProp(styles.stage, k < done && styles.stageDone)}
+                            >
+                              {k < done ? (
+                                <Check className={common.iconSmall} aria-hidden />
+                              ) : (
+                                <CircleDot className={common.iconSmall} aria-hidden />
+                              )}
+                              {trans(`collaborations.workspace.stages.${s}`)}
+                            </span>
+                          ))}
+                        </span>
+                        {done < 3 && c.ends_on ? (
+                          <span
+                            className={mergeClassProp(
+                              common.hint,
+                              common.row,
+                              left !== null && left < 0 && styles.overdue,
+                            )}
+                          >
+                            <CalendarDays className={common.iconSmall} aria-hidden />
+                            {left !== null && left < 0
+                              ? trans("collaborations.workspace.overdue", {
+                                  date: shortDate(c.ends_on),
+                                })
+                              : trans("collaborations.workspace.dueBy", {
+                                  date: shortDate(c.ends_on),
+                                  n: left ?? 0,
+                                })}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })
+              ) : (
+                <p className={common.hint}>{trans("collaborations.workspace.noDeliverables")}</p>
+              )}
+              {perms.next_status ? (
+                <div className={styles.nextAction}>
+                  <span className={common.hint}>
+                    {trans(`collaborations.workspace.nextHint.${perms.next_status}` as never)}
+                  </span>
+                  <span className={common.rowWrap}>
+                    {isBrand && c.status === "IN_REVIEW" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => onSeed(trans("collaborations.workspace.changesSeed"))}
+                      >
+                        <Pencil data-icon="inline-start" />
+                        {trans("collaborations.workspace.requestChanges")}
+                      </Button>
+                    ) : null}
+                    <Button type="button" onClick={onAdvance} disabled={busy}>
+                      {busy ? (
+                        <Spinner data-icon="inline-start" />
+                      ) : perms.next_status === "COMPLETED" ? (
+                        <Check data-icon="inline-start" />
+                      ) : (
+                        <ArrowRight data-icon="inline-start" />
+                      )}
+                      {trans(`collaborations.workspace.next.${perms.next_status}` as never)}
+                    </Button>
+                  </span>
+                </div>
+              ) : c.status !== "CANCELLED" ? (
+                <p className={mergeClassProp(common.hint, styles.nextAction)}>
+                  {trans(
+                    `collaborations.workspace.waiting.${isBrand ? "BRAND" : "CREATOR"}.${c.status}` as never,
+                    { name: other },
+                  )}
+                </p>
+              ) : null}
+            </CardContent>
+          </Card>
+          {thread}
+        </div>
 
         <aside className={common.stack}>
           <Card className={common.cardRoomy}>
@@ -786,6 +841,19 @@ function Workspace({
                   }
                 />
               </dl>
+              {perms.can_mark_paid && c.status !== "CANCELLED" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.payAction}
+                  onClick={onPaid}
+                  disabled={busy}
+                >
+                  <Wallet data-icon="inline-start" />
+                  {trans("collaborations.workspace.markPaid")}
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
 
@@ -843,13 +911,6 @@ function Workspace({
                 ) : null}
               </CardContent>
             </Card>
-          ) : null}
-
-          {perms.can_mark_paid ? (
-            <Button type="button" onClick={onPaid} disabled={busy}>
-              <Wallet data-icon="inline-start" />
-              {trans("collaborations.workspace.markPaid")}
-            </Button>
           ) : null}
         </aside>
       </div>

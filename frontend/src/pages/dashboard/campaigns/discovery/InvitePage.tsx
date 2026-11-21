@@ -1,17 +1,46 @@
-import { ArrowLeft, RefreshCw, Send, Sparkles } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  CircleAlert,
+  FileText,
+  Info,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Send,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { proposalService } from "@/services/Proposals/proposalService";
 import { recommendationService } from "@/services/Recommendations/recommendationService";
@@ -21,13 +50,18 @@ import { formatCurrency } from "@/utils/formatCurrency";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { Breadcrumb } from "./Breadcrumb";
-import { initials, percent } from "./format";
+import { bundleLabel, initials, percent, shortDate } from "./format";
 import styles from "./InvitePage.module.scss";
+import { useShortlist } from "./useShortlist";
+
+const MESSAGE_LIMIT = 2000;
 
 interface Row {
   item: InviteDraftItem;
   amount: string;
   message: string;
+  /** The draft as it arrived, to tell an untouched message from an edited one. */
+  draft: string;
   result?: { ok: true; id: string } | { ok: false; error: string };
 }
 
@@ -36,6 +70,8 @@ interface Row {
 export function InvitePage() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
+  const { navigateTo } = useAppNavigate();
+  const shortlist = useShortlist(id);
   const creatorIds = useMemo(
     () => (params.get("creators") ?? "").split(",").filter(Boolean),
     [params],
@@ -43,19 +79,46 @@ export function InvitePage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [active, setActive] = useState(0);
   const drafts = useApi((signal) => recommendationService.inviteDrafts(signal, id, creatorIds), {
-    onSuccess: (data) =>
+    onSuccess: (data) => {
+      // The message editor opens on the first creator who can still be invited.
+      setActive(Math.max(0, data.items.findIndex((item) => !item.open_proposal)));
       setRows(
         data.items.map((item) => ({
           item,
           amount: item.quote !== null ? String(Math.round(item.quote)) : "",
           message: item.draft,
+          draft: item.draft,
         })),
-      ),
+      );
+    },
   });
   const { execute: loadDrafts } = drafts;
   useEffect(() => {
     if (creatorIds.length) void loadDrafts();
   }, [loadDrafts, creatorIds]);
+
+  // Regenerate asks for one creator's draft again and leaves every amount and other message.
+  const redraft = useApi(
+    (signal, creatorId: string) => recommendationService.inviteDrafts(signal, id, [creatorId]),
+    {
+      onSuccess: (data) => {
+        const fresh = data.items[0];
+        if (!fresh) return;
+        setRows((prev) =>
+          prev.map((r) =>
+            r.item.creator_id === fresh.creator_id
+              ? {
+                  ...r,
+                  item: { ...r.item, draft_source: fresh.draft_source },
+                  message: fresh.draft,
+                  draft: fresh.draft,
+                }
+              : r,
+          ),
+        );
+      },
+    },
+  );
 
   const send = useApi(async (signal) => {
     const next: Row[] = [];
@@ -80,33 +143,68 @@ export function InvitePage() {
       }
     }
     setRows(next);
+    const sent = next.filter((r) => r.result?.ok).map((r) => r.item.creator_id);
+    shortlist.remove(sent);
+    // Every invitation went out: on to the proposals inbox (E06). A failure keeps the brand here.
+    if (sent.length && !next.some((r) => r.result && !r.result.ok))
+      navigateTo(paths.dashboard.proposals);
     return { data: next } as never;
   });
 
   if (!creatorIds.length)
     return (
       <section className={styles.root}>
-        <p className={common.hint}>{trans("invite.empty")}</p>
-        <Link to={paths.dashboard.campaignRecommendations(id)} className={buttonVariants()}>
-          {trans("invite.backToList")}
-        </Link>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>{trans("invite.emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{trans("invite.empty")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Link to={paths.dashboard.campaignRecommendations(id)} className={buttonVariants()}>
+              <ArrowLeft data-icon="inline-start" />
+              {trans("invite.backToList")}
+            </Link>
+          </EmptyContent>
+        </Empty>
       </section>
     );
   if (drafts.error)
     return <ErrorScreen error={drafts.error} onRetry={() => void drafts.execute()} />;
-  if (!drafts.data || !rows.length) return <PageLoader />;
+  if (!drafts.data || (drafts.isLoading && !rows.length)) return <PageLoader />;
   const d = drafts.data;
+  if (!rows.length)
+    return (
+      <section className={styles.root}>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>{trans("invite.emptyTitle")}</EmptyTitle>
+            <EmptyDescription>{trans("invite.empty")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Link to={paths.dashboard.campaignRecommendations(id)} className={buttonVariants()}>
+              <ArrowLeft data-icon="inline-start" />
+              {trans("invite.backToList")}
+            </Link>
+          </EmptyContent>
+        </Empty>
+      </section>
+    );
+
   const cap = d.max_rate_inr;
   const budget = d.budget_max;
   const sendable = rows.filter((r) => !r.item.open_proposal && !r.result?.ok);
-  const committed = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  const committed = sendable.reduce((s, r) => s + (Number(r.amount) || 0), 0);
   const current = rows[Math.min(active, rows.length - 1)];
-  const belowCard = rows.filter(
+  const currentLocked = current.item.open_proposal || current.result?.ok === true;
+  const belowCard = sendable.filter(
     (r) => r.item.quote !== null && Number(r.amount) > 0 && Number(r.amount) < r.item.quote,
   );
+  const overCap = cap !== null ? sendable.filter((r) => Number(r.amount) > cap) : [];
   const sentCount = rows.filter((r) => r.result?.ok).length;
+  const failed = rows.filter((r) => r.result && !r.result.ok);
   const update = (index: number, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  const sendableCount = sendable.length;
 
   return (
     <section className={styles.root}>
@@ -120,13 +218,27 @@ export function InvitePage() {
       />
       <header className={styles.header}>
         <div className={common.pageHeader}>
-          <h1 className={common.pageTitle}>{trans("invite.title", { count: rows.length })}</h1>
+          <h1 className={common.pageTitle}>
+            {rows.length === 1
+              ? trans("invite.titleOne")
+              : trans("invite.title", { count: rows.length })}
+          </h1>
           <p className={common.pageDescription}>
-            {trans("invite.subtitle", {
-              deliverables: d.content_types.join(" + ") || "—",
-              window: [d.starts_on, d.ends_on].filter(Boolean).join(" → ") || "—",
-              cap: cap !== null ? formatCurrency(cap) : trans("invite.noCap"),
-            })}
+            {[
+              d.title,
+              bundleLabel(d.content_types),
+              d.starts_on || d.ends_on
+                ? trans("invite.windowPart", {
+                    from: shortDate(d.starts_on) || "…",
+                    to: shortDate(d.ends_on) || "…",
+                  })
+                : null,
+              cap !== null
+                ? trans("invite.capPart", { cap: formatCurrency(cap) })
+                : trans("invite.noCap"),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <Link
@@ -139,17 +251,26 @@ export function InvitePage() {
       </header>
 
       <div className={styles.columns}>
-        <div className={common.stack}>
+        <div className={styles.main}>
           <Card className={common.cardRoomy}>
-            <CardHeader>
-              <CardTitle className={common.cardTitle}>{trans("invite.whoTitle")}</CardTitle>
-              <CardDescription>{trans("invite.whoBody")}</CardDescription>
+            <CardHeader className={styles.whoHeader}>
+              <div className={common.stackTight}>
+                <CardTitle className={common.cardTitle}>{trans("invite.whoTitle")}</CardTitle>
+                <CardDescription>{trans("invite.whoBody")}</CardDescription>
+              </div>
+              <Link
+                to={paths.dashboard.campaignRecommendations(id)}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <Plus data-icon="inline-start" />
+                {trans("invite.addCreator")}
+              </Link>
             </CardHeader>
             <CardContent>
               <div className={styles.head}>
                 <span>{trans("invite.columns.creator")}</span>
                 <span>{trans("invite.columns.deliverables")}</span>
-                <span>{trans("invite.columns.card")}</span>
+                <span className={styles.number}>{trans("invite.columns.card")}</span>
                 <span>{trans("invite.columns.offer")}</span>
                 <span />
               </div>
@@ -157,55 +278,76 @@ export function InvitePage() {
                 const amount = Number(row.amount) || 0;
                 const quote = row.item.quote;
                 const diff = quote ? Math.round(((amount - quote) / quote) * 100) : null;
+                const locked = row.item.open_proposal || row.result?.ok === true;
                 return (
                   <div key={row.item.creator_id} className={styles.row}>
                     <span className={styles.creator}>
-                      <span className={styles.avatar}>{initials(row.item.display_name)}</span>
+                      <span className={styles.avatar} aria-hidden>
+                        {initials(row.item.display_name)}
+                      </span>
                       <span className={common.textColumn}>
-                        <span>{row.item.display_name}</span>
-                        <span className={common.hint}>
-                          {row.item.rank !== null
-                            ? trans("invite.rankMatch", {
-                                rank: row.item.rank,
-                                match: percent(row.item.reciprocal),
-                              })
-                            : ""}
-                        </span>
+                        <Link
+                          to={paths.dashboard.creatorDetailFor(row.item.creator_id, id)}
+                          className={styles.name}
+                        >
+                          {row.item.display_name}
+                        </Link>
+                        {row.item.rank !== null ? (
+                          <span className={common.hint}>
+                            {trans("invite.rankMatch", {
+                              rank: row.item.rank,
+                              match: percent(row.item.reciprocal),
+                            })}
+                          </span>
+                        ) : null}
                       </span>
                     </span>
-                    <span>{row.item.deliverables.join(" + ") || "—"}</span>
-                    <span className={common.numeric}>
+                    <span>{bundleLabel(row.item.deliverables) || "—"}</span>
+                    <span className={mergeClassProp(common.numeric, styles.number)}>
                       {quote !== null ? formatCurrency(quote) : trans("invite.noCard")}
                     </span>
-                    <Input
-                      className={styles.amount}
-                      type="number"
-                      min={0}
-                      step={500}
-                      value={row.amount}
-                      onChange={(e) => update(i, { amount: e.target.value })}
-                      disabled={row.item.open_proposal || row.result?.ok === true}
-                      aria-label={trans("invite.columns.offer")}
-                    />
-                    <span>
+                    <InputGroup className={styles.amount}>
+                      <InputGroupAddon>
+                        <InputGroupText>{trans("invite.rupee")}</InputGroupText>
+                      </InputGroupAddon>
+                      <InputGroupInput
+                        type="number"
+                        min={0}
+                        step={500}
+                        value={row.amount}
+                        onChange={(e) => update(i, { amount: e.target.value })}
+                        disabled={locked}
+                        aria-label={`${trans("invite.columns.offer")}: ${row.item.display_name}`}
+                        aria-invalid={!locked && cap !== null && amount > cap}
+                      />
+                    </InputGroup>
+                    <span className={styles.status}>
                       {row.item.open_proposal ? (
-                        <Badge variant="secondary">{trans("invite.alreadyOpen")}</Badge>
+                        <Badge variant="secondary" className={styles.statusLong}>
+                          {trans("invite.alreadyOpen")}
+                        </Badge>
                       ) : row.result?.ok ? (
                         <Badge className={common.badgeSuccess}>
-                          {trans("invite.draft.AI") && "✓"}
+                          <Check aria-hidden />
+                          {trans("invite.sentBadge")}
                         </Badge>
                       ) : cap !== null && amount > cap ? (
                         <Badge className={common.badgeDestructive}>
                           {trans("invite.aboveCap")}
                         </Badge>
-                      ) : diff === null ? null : diff === 0 ? (
-                        <Badge className={common.badgeSuccess}>{trans("invite.atCard")}</Badge>
+                      ) : diff === null || !amount ? null : diff === 0 ? (
+                        <Badge className={common.badgeSuccess}>
+                          <Check aria-hidden />
+                          {trans("invite.atCard")}
+                        </Badge>
                       ) : diff < 0 ? (
                         <Badge className={common.badgeWarning}>
+                          <ArrowDown aria-hidden />
                           {trans("invite.belowCard", { pct: diff })}
                         </Badge>
                       ) : (
                         <Badge variant="secondary">
+                          <ArrowUp aria-hidden />
                           {trans("invite.aboveCard", { pct: diff })}
                         </Badge>
                       )}
@@ -214,104 +356,141 @@ export function InvitePage() {
                 );
               })}
               <p className={styles.total}>
-                <span>{trans("invite.committed")}</span>
-                <span className={common.numeric}>
-                  {formatCurrency(committed)}
-                  {budget ? ` ${trans("invite.ofBudget", { budget: formatCurrency(budget) })}` : ""}
+                <span>
+                  {sendableCount === 1 ? trans("invite.committedOne") : trans("invite.committed")}
+                </span>
+                <span className={styles.totalValue}>
+                  <span className={styles.totalAmount}>{formatCurrency(committed)}</span>
+                  {budget ? (
+                    <span className={common.mutedText}>
+                      {trans("invite.ofBudget", { budget: formatCurrency(budget) })}
+                    </span>
+                  ) : null}
                 </span>
               </p>
             </CardContent>
           </Card>
 
+          {overCap.length && cap !== null ? (
+            <Alert variant="destructive">
+              <CircleAlert aria-hidden />
+              <AlertTitle>
+                {trans("invite.aboveCapTitle", { name: overCap[0].item.display_name })}
+              </AlertTitle>
+              <AlertDescription>
+                {trans("invite.aboveCapBody", { cap: formatCurrency(cap) })}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
           {belowCard.length ? (
-            <div className={styles.nudge}>
-              <span>
-                <strong>
-                  {trans("invite.nudge", {
-                    name: belowCard[0].item.display_name,
-                    pct: Math.round(
-                      ((belowCard[0].item.quote! - Number(belowCard[0].amount)) /
-                        belowCard[0].item.quote!) *
-                        100,
-                    ),
-                  })}
-                </strong>
-                <br />
+            <Alert className={styles.nudge}>
+              <TriangleAlert aria-hidden />
+              <AlertTitle>
+                {trans("invite.nudge", {
+                  name: belowCard[0].item.display_name,
+                  pct: Math.round(
+                    (((belowCard[0].item.quote ?? 0) - Number(belowCard[0].amount)) /
+                      (belowCard[0].item.quote ?? 1)) *
+                      100,
+                  ),
+                })}
+              </AlertTitle>
+              <AlertDescription>
                 {trans("invite.nudgeBody", { cap: cap !== null ? formatCurrency(cap) : "—" })}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  setRows((prev) =>
-                    prev.map((r) =>
-                      r.item.quote !== null
-                        ? { ...r, amount: String(Math.round(r.item.quote)) }
-                        : r,
-                    ),
-                  )
-                }
-              >
-                {trans("invite.offerCard")}
-              </Button>
-            </div>
+              </AlertDescription>
+              <AlertAction>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setRows((prev) =>
+                      prev.map((r) =>
+                        belowCard.includes(r) && r.item.quote !== null
+                          ? { ...r, amount: String(Math.round(r.item.quote)) }
+                          : r,
+                      ),
+                    )
+                  }
+                >
+                  {trans("invite.offerCard")}
+                </Button>
+              </AlertAction>
+            </Alert>
           ) : null}
 
           <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className={common.cardTitle}>{trans("invite.messageTitle")}</CardTitle>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <MessageSquare className={common.iconMuted} aria-hidden />
+                {trans("invite.messageTitle")}
+              </CardTitle>
               <CardDescription>{trans("invite.messageBody")}</CardDescription>
             </CardHeader>
             <CardContent className={common.stack}>
               <div className={styles.tabs}>
-                <div className={common.rowWrap}>
-                  {rows.map((row, i) => (
-                    <Button
-                      key={row.item.creator_id}
-                      type="button"
-                      size="sm"
-                      variant={i === active ? "default" : "outline"}
-                      onClick={() => setActive(i)}
-                    >
-                      {row.item.display_name}
-                    </Button>
-                  ))}
-                </div>
+                <Tabs
+                  value={String(Math.min(active, rows.length - 1))}
+                  onValueChange={(v) => setActive(Number(v))}
+                >
+                  <TabsList>
+                    {rows.map((row, i) => (
+                      <TabsTrigger key={row.item.creator_id} value={String(i)}>
+                        {row.item.display_name}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
                 <Badge variant="outline">
-                  <Sparkles className={common.iconSmall} aria-hidden />{" "}
-                  {trans(`invite.draft.${current.item.draft_source}` as never)}
+                  <Sparkles aria-hidden />
+                  {trans(`invite.draft.${current.item.draft_source}`)}
                 </Badge>
               </div>
               <Textarea
                 className={styles.editor}
                 value={current.message}
                 onChange={(e) => update(rows.indexOf(current), { message: e.target.value })}
-                maxLength={2000}
+                maxLength={MESSAGE_LIMIT}
                 rows={7}
-                disabled={current.item.open_proposal || current.result?.ok === true}
+                disabled={currentLocked}
+                aria-label={trans("invite.messageFor", { name: current.item.display_name })}
               />
+              <p className={styles.count}>
+                {current.message.length.toLocaleString("en-IN")} /{" "}
+                {MESSAGE_LIMIT.toLocaleString("en-IN")}
+              </p>
               <div className={styles.editorFooter}>
-                <span>{trans("invite.editHint")}</span>
-                <span className={common.row}>
-                  {current.message.length} / 2000
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void drafts.execute()}
-                    disabled={drafts.isLoading}
-                  >
-                    <RefreshCw data-icon="inline-start" />
-                    {trans("invite.regenerate")}
-                  </Button>
+                <span className={styles.editorHint}>
+                  <Info className={common.iconSmall} aria-hidden />
+                  <span>
+                    {!currentLocked && current.message === current.draft ? (
+                      <strong className={styles.untouched}>{trans("invite.untouched")} </strong>
+                    ) : null}
+                    {trans("invite.editHint")}
+                  </span>
                 </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void redraft.execute(current.item.creator_id)}
+                  disabled={redraft.isLoading || currentLocked}
+                >
+                  {redraft.isLoading ? (
+                    <Spinner data-icon="inline-start" />
+                  ) : (
+                    <RefreshCw data-icon="inline-start" />
+                  )}
+                  {trans("invite.regenerate")}
+                </Button>
               </div>
+              {redraft.error ? <p className={common.hint}>{redraft.error.message}</p> : null}
             </CardContent>
           </Card>
         </div>
 
-        <aside className={common.stack}>
+        <aside className={styles.side}>
           <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>
@@ -320,11 +499,21 @@ export function InvitePage() {
               </CardTitle>
             </CardHeader>
             <CardContent className={common.stack}>
-              <p className={mergeClassProp(common.row, styles.total)}>
-                <span>{trans("invite.invitations", { count: sendable.length })}</span>
-                <span className={common.numeric}>{formatCurrency(committed)}</span>
+              <p className={styles.invitations}>
+                <span className={styles.avatars} aria-hidden>
+                  {sendable.slice(0, 4).map((r) => (
+                    <span key={r.item.creator_id} className={styles.avatarSmall}>
+                      {initials(r.item.display_name)}
+                    </span>
+                  ))}
+                </span>
+                <span>
+                  {sendableCount === 1
+                    ? trans("invite.invitationsOne")
+                    : trans("invite.invitations", { count: sendableCount })}
+                </span>
               </p>
-              {budget ? (
+              {budget && sendableCount ? (
                 <>
                   <span className={styles.budgetBar} aria-hidden>
                     <span
@@ -340,56 +529,68 @@ export function InvitePage() {
                   </p>
                 </>
               ) : null}
+              {!sendableCount && !sentCount ? (
+                <Alert className={common.calloutMuted}>
+                  <AlertTitle>{trans("invite.allOpenTitle")}</AlertTitle>
+                  <AlertDescription>{trans("invite.allOpenBody")}</AlertDescription>
+                </Alert>
+              ) : null}
               <Button
                 type="button"
                 size="lg"
                 onClick={() => void send.execute()}
-                disabled={send.isLoading || sendable.length === 0}
+                disabled={send.isLoading || sendableCount === 0 || overCap.length > 0}
               >
                 {send.isLoading ? (
                   <Spinner data-icon="inline-start" />
                 ) : (
                   <Send data-icon="inline-start" />
                 )}
-                {trans("invite.send", { count: sendable.length })}
+                {sendableCount === 1
+                  ? trans("invite.sendOne")
+                  : trans("invite.send", { count: sendableCount })}
               </Button>
-              {sentCount || rows.some((r) => r.result && !r.result.ok) ? (
+              {sentCount || failed.length ? (
                 <div className={styles.result}>
                   {sentCount ? (
-                    <span>
-                      <Badge className={common.badgeSuccess}>
-                        {trans("invite.sent", { count: sentCount })}
-                      </Badge>{" "}
-                      <Link to={paths.dashboard.proposals} className={common.link}>
-                        {trans("invite.openProposals")}
-                      </Link>
-                    </span>
+                    <Badge className={common.badgeSuccess}>
+                      {sentCount === 1
+                        ? trans("invite.sentOne")
+                        : trans("invite.sent", { count: sentCount })}
+                    </Badge>
                   ) : null}
-                  {rows
-                    .filter((r) => r.result && !r.result.ok)
-                    .map((r) => (
-                      <span key={r.item.creator_id} className={common.hint}>
-                        {trans("invite.failed", {
-                          name: r.item.display_name,
-                          error: r.result && !r.result.ok ? r.result.error : "",
-                        })}
-                      </span>
-                    ))}
+                  {failed.map((r) => (
+                    <span key={r.item.creator_id} className={styles.failure}>
+                      {trans("invite.failed", {
+                        name: r.item.display_name,
+                        error: r.result && !r.result.ok ? r.result.error : "",
+                      })}
+                    </span>
+                  ))}
                 </div>
               ) : null}
+              <Link
+                to={paths.dashboard.proposals}
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
+                {trans("invite.openProposals")}
+              </Link>
             </CardContent>
           </Card>
 
           <Card className={common.cardRoomy}>
             <CardHeader>
-              <CardTitle className={common.cardTitle}>{trans("invite.createsTitle")}</CardTitle>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <FileText className={common.iconMuted} aria-hidden />
+                {trans("invite.createsTitle")}
+              </CardTitle>
             </CardHeader>
             <CardContent className={common.stackSmall}>
               <dl className={styles.facts}>
                 {(["proposal", "version", "rank", "ai"] as const).map((k) => (
                   <div key={k} className={styles.fact}>
-                    <dt className={styles.factLabel}>{k}</dt>
-                    <dd>{trans(`invite.creates.${k}` as never)}</dd>
+                    <dt className={common.eyebrow}>{trans(`invite.createsLabel.${k}`)}</dt>
+                    <dd>{trans(`invite.creates.${k}`)}</dd>
                   </div>
                 ))}
               </dl>

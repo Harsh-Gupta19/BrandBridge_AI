@@ -28,6 +28,28 @@ type AuthState = {
   setActiveRole: (role: UserRole) => void;
 };
 
+// The role a dual-role account last switched to. It is a display preference, not a credential,
+// so it may live in web storage: a reload then comes back on the same side instead of the
+// account's first role. Written only when the user switches role.
+const ROLE_KEY = "brandbridge.activeRole";
+
+function rememberedRole(user: AuthUser): UserRole | null {
+  try {
+    const stored = localStorage.getItem(ROLE_KEY) as UserRole | null;
+    return stored && user.roles.includes(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberRole(role: UserRole) {
+  try {
+    localStorage.setItem(ROLE_KEY, role);
+  } catch {
+    // Storage blocked: the choice lasts until the page is reloaded.
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: "loading",
   user: null,
@@ -39,7 +61,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       status: "authenticated",
       user,
       accessToken: tokens.access_token,
-      activeRole: user.roles[0] ?? null,
+      activeRole: rememberedRole(user) ?? user.roles[0] ?? null,
     }),
 
   confirmUser: (user) => {
@@ -47,7 +69,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       status: "authenticated",
       user,
-      activeRole: activeRole && user.roles.includes(activeRole) ? activeRole : user.roles[0],
+      activeRole:
+        activeRole && user.roles.includes(activeRole)
+          ? activeRole
+          : (rememberedRole(user) ?? user.roles[0]),
     });
   },
 
@@ -55,5 +80,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   clearSession: () => set({ status: "anonymous", user: null, accessToken: null, activeRole: null }),
 
-  setActiveRole: (role) => set({ activeRole: role }),
+  setActiveRole: (role) => {
+    rememberRole(role);
+    set({ activeRole: role });
+  },
 }));

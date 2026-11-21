@@ -292,3 +292,60 @@ def test_followers_only_posts_reach_followers(client, world):
     client.put(f"/api/v1/wall/follows/{world['brand']}", json={"kind": "BRAND"}, headers=creator)
     assert [x["id"] for x in client.get("/api/v1/wall", headers=creator).json()["items"]] == [quiet["id"]]  # fmt: skip
     assert client.get("/api/v1/wall", headers=brand).json()["counts"] == {"IDEA": 1}
+
+
+def test_draft_is_private_until_published(client, world):
+    creator = login(client, "priya@example.com")
+    brand = login(client, "aarav@aurumfoods.in")
+    draft = client.post("/api/v1/wall/posts", json={"kind": "TIP", "body": "Half a tip", "draft": True}, headers=creator).json()  # fmt: skip
+    assert draft["status"] == "DRAFT" and draft["kind"] == "TIP"
+    # Nobody else reads it, it is not in the feed or the counts, and it takes no comments.
+    assert client.get("/api/v1/wall", headers=brand).json()["items"] == []
+    assert client.get("/api/v1/wall", headers=creator).json()["counts"] == {}
+    assert client.get(f"/api/v1/wall/posts/{draft['id']}", headers=brand).status_code == 404
+    assert client.post(f"/api/v1/wall/posts/{draft['id']}/comments", json={"body": "x"}, headers=creator).status_code == 404  # fmt: skip
+    # The author finds it in My activity; it is not counted as a post yet.
+    mine = client.get("/api/v1/wall/me", headers=creator).json()
+    assert mine["posts_count"] == 0 and [p["status"] for p in mine["posts"]] == ["DRAFT"]
+    # Only the author edits it.
+    url = f"/api/v1/wall/posts/{draft['id']}"
+    assert client.patch(url, json={"body": "Not mine"}, headers=brand).status_code == 403
+    edited = client.patch(url, json={"body": "A whole tip", "topics": ["#Rates"], "audience": "FOLLOWERS"}, headers=creator).json()  # fmt: skip
+    assert edited["status"] == "DRAFT" and edited["body"] == "A whole tip"
+    assert edited["topics"] == ["rates"] and edited["audience"] == "FOLLOWERS"
+    # A creator cannot turn it into an open call.
+    assert client.patch(url, json={"kind": "OPEN_CALL", "publish": True}, headers=creator).status_code == 403  # fmt: skip
+    live = client.patch(url, json={"kind": "TIP", "audience": "EVERYONE", "publish": True}, headers=creator).json()  # fmt: skip
+    assert live["status"] == "PUBLISHED"
+    assert [p["id"] for p in client.get("/api/v1/wall", headers=brand).json()["items"]] == [draft["id"]]  # fmt: skip
+    # Once published the text is fixed.
+    assert client.patch(url, json={"body": "Changed"}, headers=creator).status_code == 409
+
+
+def test_open_call_rules_close_and_feed_extras(client, world):
+    brand = login(client, "aarav@aurumfoods.in")
+    creator = login(client, "priya@example.com")
+    # An open call is a brand's post and needs a campaign.
+    assert client.post("/api/v1/wall/posts", json={"kind": "OPEN_CALL", "body": "x"}, headers=creator).status_code == 403  # fmt: skip
+    assert client.post("/api/v1/wall/posts", json={"kind": "OPEN_CALL", "body": "x"}, headers=brand).status_code == 409  # fmt: skip
+    call = client.post("/api/v1/wall/posts", json={"kind": "OPEN_CALL", "body": "Millet creators", "linked_campaign_id": str(world["launch"])}, headers=brand).json()  # fmt: skip
+    url = f"/api/v1/wall/posts/{call['id']}"
+    client.post(f"{url}/comments", json={"body": "Pune based, interested."}, headers=creator)
+    seen = client.get("/api/v1/wall", headers=creator).json()["items"][0]
+    assert seen["my_proposal_id"] is None
+    assert seen["top_comment"]["body"] == "Pune based, interested."
+    assert seen["top_comment"]["applied"] is False
+    # After applying through the thread the card knows my proposal and the comment says Applied.
+    proposal = client.post(f"{url}/to-proposal", json={"message": "Count me in"}, headers=creator)
+    assert proposal.status_code == 201, proposal.text
+    seen = client.get("/api/v1/wall", headers=creator).json()["items"][0]
+    assert seen["my_proposal_id"] == proposal.json()["id"] and seen["top_comment"]["applied"]
+    assert client.get(f"{url}/responses", headers=brand).json()["items"][0]["is_me"] is False
+    # Only the author closes it; it stays readable, and no longer bridges to a proposal.
+    assert client.patch(url, json={"closed": True}, headers=creator).status_code == 403
+    assert client.patch(url, json={"closed": True}, headers=brand).json()["status"] == "CLOSED"
+    assert client.get("/api/v1/wall", headers=creator).json()["items"][0]["status"] == "CLOSED"
+    assert client.get(url, headers=creator).status_code == 200
+    dual = login(client, "dual@example.com", "CREATOR")
+    assert client.post(f"{url}/to-proposal", json={}, headers=dual).status_code == 409
+    assert client.patch(url, json={"closed": False}, headers=brand).json()["status"] == "PUBLISHED"
