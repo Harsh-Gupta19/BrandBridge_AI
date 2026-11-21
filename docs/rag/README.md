@@ -1,6 +1,6 @@
 # Grounded document assistant (RAG) — scope and decisions
 
-Status: v1 scope, agreed <date>. Owner: <name>. Feature: F11 (architecture).
+Status: v1 scope, agreed 21 Nov 2026. Owner: Harshit Gupta. Feature: F11 (architecture).
 Changes to this file need a team note in the PR description.
 
 ## 1. Purpose
