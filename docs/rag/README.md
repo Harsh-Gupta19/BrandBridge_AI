@@ -14,6 +14,10 @@ not a marketplace search.
 | Brand (BRAND role) | Documents owned by that brand_profile_id |
 | Creator (CREATOR role) | Documents attached to a campaign the creator can see, with visibility = SHARED_WITH_CREATORS |
 
+- "Attached to a campaign" means `campaigns.product_id = documents.product_id` (a product
+  sheet reaches every campaign about that product). `documents.campaign_id` is set only for
+  campaign-specific documents.
+
 - Each document has `visibility`: `INTERNAL` (default for guidelines) or
   `SHARED_WITH_CREATORS` (default for product sheets).
 - Retrieval always filters by owner first. A caller never sees another brand's chunks.
@@ -62,9 +66,11 @@ Response: { "status": "ANSWERED"|"NOT_COVERED"|"OUT_OF_SCOPE",
 ## 6. Models and configuration
 - Encoder (fixed): intfloat/multilingual-e5-small @ fd1525a9; "passage: " for chunks,
   "query: " for questions; 384-d; max 512 tokens per input.
-- Chat model: through LangChain `init_chat_model`, configured by environment variables:
-  RAG_LLM_PROVIDER=<decide>  RAG_LLM_MODEL=<decide>  RAG_LLM_TEMPERATURE=0
-  RAG_LLM_TIMEOUT_S=8  RAG_LLM_MAX_TOKENS=400   (key in LLM_API_KEY; never committed)
+- Chat model: Gemini through LangChain `init_chat_model` (package `langchain-google-genai`,
+  `model_provider="google_genai"`), configured by environment variables:
+  RAG_LLM_PROVIDER=google_genai  RAG_LLM_MODEL=<stable Flash-Lite ID>  RAG_LLM_TEMPERATURE=0
+  RAG_LLM_TIMEOUT_S=8  RAG_LLM_MAX_TOKENS=400   (key in GOOGLE_API_KEY; never committed)
+  - TODO: set RAG_LLM_MODEL to the exact stable Flash-Lite model ID shown in Google AI Studio.
 - Alternate configuration: self-hosted Qwen2.5-7B-Instruct (HPC track), same interface.
 - Data sent to the provider: retrieved excerpts and the question only. Product sheets
   are synthetic; guidelines are team-written.
@@ -98,9 +104,41 @@ cross-brand search, answering from campaign briefs (briefs are structured data).
 Development questions are used for tuning; the held-out test questions are used once.
 
 ## 11. Open decisions
-- [ ] Chat model provider and model name
+- [x] Chat model provider: Gemini via `langchain-google-genai` (Flash-Lite; exact model ID
+  still TODO, see §6)
 - [ ] Owner of the guideline documents (3–5, written by people in the Data Studio)
 - [ ] Confirm the targets in §10
+
+## 12. Uploads and ingestion
+- Upload endpoint (`POST /api/v1/brands/{id}/documents`): PDF only, at most 5 MB in v1.
+  A PDF with no extractable text (a scan) is kept but marked FAILED.
+- Text guidelines written in the Data Studio don't go through the upload endpoint; they
+  enter through the importer.
+
+## 13. Schema (migration `0015_rag_documents`)
+`documents` gains: `brand_profile_id` (FK brand_profiles, CASCADE; backfilled from
+`owner_id`), `product_id` (FK brand_products, SET NULL), `campaign_id` (FK campaigns,
+SET NULL), `visibility` (INTERNAL | SHARED_WITH_CREATORS, default INTERNAL), `title`
+(backfilled from `filename`), `language`, `ingest_error`, `updated_at`. Checks:
+`document_type` IN (PRODUCT_SHEET, GUIDELINE, OTHER) (CREATOR_GUIDELINES becomes
+GUIDELINE), `ingest_status` IN (PENDING, PROCESSING, READY, FAILED). Unique
+(`brand_profile_id`, `checksum`): `checksum` is the file's sha256; older duplicates are
+removed first, keeping the oldest copy. Indexes: (brand_profile_id, ingest_status),
+campaign_id, product_id.
+
+`document_chunks` gains: `page_from`, `page_to` (backfilled from `page_number`),
+`section_title`, `text_sha256`, `tsv` (generated `to_tsvector('simple', chunk_text)`, GIN
+index `ix_chunk_tsv`), `encoder_revision`, `embedding_role` ('passage'), `created_at`.
+`embedding` (vector(384), HNSW `vector_cosine_ops`) becomes nullable for the full-text
+fallback.
+
+Kept for compatibility: `owner_type`/`owner_id`, `storage_uri` (the source path),
+`chunk_text` (the text), `page_number`. No row-level security (none of the earlier
+migrations enable it).
+
+Numbering: `0015_rag_documents` and `0015_content_intelligence` both follow
+`0014_search_representations`. Whichever merges second renumbers to `0016` and points its
+`down_revision` at the other, so there is a single head.
 
 ## Previous notes
 
