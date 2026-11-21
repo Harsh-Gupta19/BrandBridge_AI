@@ -477,6 +477,30 @@ def test_guidelines_upload_checks_type_size_and_duplicates(client):
     assert again.status_code == 409
 
 
+def test_guidelines_upload_saves_rag_ownership_and_title(client, session_factory):
+    from app.models.document import Document
+
+    headers = sign_up_brand(client, "aarav@aurumfoods.in", "Aurum Foods")
+    brand_id = start(client, headers)["id"]
+    response = client.post(
+        f"/api/v1/brands/{brand_id}/documents",
+        files={"file": ("Creator guide.pdf", _pdf_bytes(), "application/pdf")},
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["document_type"] == "GUIDELINE"
+
+    with session_factory() as db:
+        document = db.scalars(select(Document)).one()
+    assert document.document_type == "GUIDELINE"
+    assert document.title == "Creator guide.pdf"
+    assert document.filename == "Creator guide.pdf"
+    assert str(document.brand_profile_id) == brand_id
+    assert str(document.owner_id) == brand_id
+    assert document.visibility == "INTERNAL"
+    assert document.updated_at is not None
+
+
 def test_a_failed_save_leaves_no_uploaded_file_behind(client, monkeypatch, tmp_path):
     headers = sign_up_brand(client, "aarav@aurumfoods.in", "Aurum Foods")
     brand_id = start(client, headers)["id"]

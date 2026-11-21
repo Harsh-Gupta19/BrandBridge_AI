@@ -48,6 +48,33 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE brand_representations" in sql
     assert "CREATE TABLE campaign_representations" in sql
     assert "ADD COLUMN encoder_revision" in sql
+    # 0015_rag_documents: RAG v1 ownership, statuses, full-text and nullable vectors.
+    rag = sql[sql.index("-- Running upgrade 0014_search_representations -> 0015_rag_documents"):]
+    for column in (
+        "brand_profile_id UUID", "product_id UUID", "campaign_id UUID",
+        "visibility VARCHAR(24) DEFAULT 'INTERNAL' NOT NULL", "title VARCHAR(255)",
+        "language VARCHAR(8)", "ingest_error TEXT", "updated_at TIMESTAMP WITH TIME ZONE",
+        "page_from SMALLINT", "page_to SMALLINT", "section_title VARCHAR(255)",
+        "text_sha256 VARCHAR(64)", "encoder_revision VARCHAR(64)",
+        "embedding_role VARCHAR(8) DEFAULT 'passage' NOT NULL",
+        "created_at TIMESTAMP WITH TIME ZONE",
+    ):
+        assert f"ADD COLUMN {column}" in rag, column
+    assert "fk_documents_brand_profile FOREIGN KEY(brand_profile_id) REFERENCES " \
+        "brand_profiles (id) ON DELETE CASCADE" in rag
+    for check in ("ck_document_type", "ck_document_visibility", "ck_document_ingest_status",
+                  "ck_chunk_embedding_role", "ck_chunk_pages"):
+        assert f"CONSTRAINT {check} CHECK" in rag, check
+    assert "'PRODUCT_SHEET', 'GUIDELINE', 'OTHER'" in rag
+    assert "uq_document_brand_sha256 UNIQUE (brand_profile_id, checksum)" in rag
+    assert "RAISE NOTICE '0015_rag_documents: removed % duplicate document(s)'" in rag
+    assert "SET document_type = 'GUIDELINE' WHERE document_type = 'CREATOR_GUIDELINES'" in rag
+    assert "ADD COLUMN tsv TSVECTOR GENERATED ALWAYS AS " \
+        "(to_tsvector('simple', coalesce(chunk_text, ''))) STORED" in rag
+    assert "CREATE INDEX ix_chunk_tsv ON document_chunks USING gin (tsv)" in rag
+    assert "ALTER TABLE document_chunks ALTER COLUMN embedding DROP NOT NULL" in rag
+    # 0014 enables no row-level security, so 0015 doesn't either.
+    assert "ROW LEVEL SECURITY" not in rag
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

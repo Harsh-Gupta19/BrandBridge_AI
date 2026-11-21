@@ -71,7 +71,8 @@ logger = logging.getLogger(__name__)
 
 # D04 guidelines: PDF only, up to 5 MB.
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
-GUIDELINES_TYPE = "CREATOR_GUIDELINES"
+GUIDELINES_TYPE = "GUIDELINE"
+INTERNAL_VISIBILITY = "INTERNAL"
 SCANNED_PDF_ERROR = "This PDF is a scan with no text we can read. Upload a text PDF instead."
 
 
@@ -312,6 +313,7 @@ class BrandService:
             logger.info("Could not read PDF %s: %s", filename, exc)
 
         document_id = uuid4()
+        name = Path(filename).name[:255] or "guidelines.pdf"
         folder = Path(settings.uploads_dir) / "brands" / str(profile.id)
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{document_id}.pdf"
@@ -323,7 +325,10 @@ class BrandService:
                     owner_type=BRAND_OWNER,
                     owner_id=profile.id,
                     document_type=GUIDELINES_TYPE,
-                    filename=Path(filename).name[:255] or "guidelines.pdf",
+                    filename=name,
+                    title=name,
+                    brand_profile_id=profile.id,
+                    visibility=INTERNAL_VISIBILITY,
                     storage_uri=path.as_uri(),
                     mime_type="application/pdf",
                     checksum=checksum,
