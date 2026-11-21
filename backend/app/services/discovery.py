@@ -19,8 +19,9 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -72,6 +73,7 @@ from app.services.eligibility import (
     EligibilityError,
     EligibilityResult,
     EligibilityService,
+    Rule,
     evaluate,
     exclusion_rows,
 )
@@ -387,13 +389,20 @@ class DiscoveryService:
         profiles = {p.id: p for p in self._creators.list_profiles([r.creator_id for r in rows])}
         followers = self._social.creator_followers([r.creator_id for r in rows])
         counts = self._matches.score_counts(campaign_id, DIRECTION_BRAND)
-        exclusions = self._matches.exclusion_counts(campaign_id)
         first = all_rows[0] if all_rows else None
         representation = self._representations.current_campaign(campaign_id)
+        # The card total for the campaign's deliverables (the E05 "their card" figure), so the
+        # list, the profile and the invite screen quote one price for the same ask.
+        from app.services.invite_drafts import card_total  # noqa: PLC0415 (import cycle)
+
+        requirements = self._campaigns.get_requirements(campaign_id)
+        content_types = [str(c) for c in (requirements.content_types or [])] if requirements else []
+        rates = self._creators.active_rates_for([r.creator_id for r in rows])
         items = []
         for r in rows:
             p = profiles.get(r.creator_id)
             by_platform = followers.get(r.creator_id, {})
+            row_evidence = evidence.get(r.id, [])
             items.append(
                 RecommendationItemOut(
                     rank=r.final_rank,
@@ -408,8 +417,9 @@ class DiscoveryService:
                         platforms=sorted(by_platform),
                         languages=list(p.languages or []) if p else [],
                         verified=bool((r.components or {}).get("verified")),
-                        as_of=(r.components or {}).get("as_of"),
-                        quote=_f((r.components or {}).get("quote")),
+                        as_of=_stored_as_of(r),
+                        quote=_stored_quote(r, row_evidence),
+                        bundle_total=card_total(rates.get(r.creator_id, []), content_types),
                     ),
                     eligibility_status=str(
                         getattr(r.eligibility_status, "value", r.eligibility_status)
@@ -431,18 +441,30 @@ class DiscoveryService:
                             value_text=e.value_text,
                             value_numeric=_f(e.value_numeric),
                         )
-                        for e in evidence.get(r.id, [])
+                        for e in row_evidence
                     ],
                 )
             )
         review = counts.get("REVIEW_REQUIRED", 0)
-        passing = counts.get("PASS", 0)
+        if pool is not None:
+            in_reach, left_out = pool.searched, pool.excluded
+        else:
+            # A stored read counts creators the way the run and E03 do: people, not reasons
+            # (one creator can fail several rules; a review flag is not an exclusion).
+            in_reach = self._representations.count_current()
+            left_out = len(
+                {
+                    x.creator_id
+                    for x in self._matches.list_exclusions(campaign_id)
+                    if float(x.confidence or 1) >= 1.0
+                }
+            )
         return RecommendationsOut(
             campaign_id=campaign_id,
             generated_at=first.computed_at if first else None,
             pipeline=PipelineOut(
-                eligible=(pool.searched - pool.excluded) if pool else passing + review,
-                excluded=pool.excluded if pool else sum(exclusions.values()),
+                eligible=max(0, in_reach - left_out),
+                excluded=left_out,
                 review_required=review,
                 retrieved=len(pool.candidates) if pool else len(all_rows),
                 scored=len(all_rows),
@@ -496,7 +518,8 @@ class DiscoveryService:
                 confidence=_f(r.confidence),
                 review=float(r.confidence or 1) < 1.0,
             )
-            for r in rows[:limit]
+            # A creator who blocked the brand is counted (in ``counts``), never named.
+            for r in [x for x in rows if x.rule_code != Rule.CREATOR_BLOCK.value][:limit]
         ]
         review_ids = {r.creator_id for r in rows if float(r.confidence or 1) < 1.0}
         excluded_ids = {r.creator_id for r in rows if float(r.confidence or 1) >= 1.0}
@@ -1026,6 +1049,37 @@ def _dec(value: float | None) -> Decimal | None:
 
 def _f(value: Decimal | float | None) -> float | None:
     return None if value is None else float(value)
+
+
+def _stored_as_of(row: MatchScore) -> datetime | str | None:
+    """The date of the metric snapshot a stored score read. Rows written before ``as_of`` was
+    kept carry only the snapshot's age at scoring time (``metric_age_days``), which gives the
+    same date back; an unknown age (no snapshot) stays unknown."""
+    components = row.components or {}
+    if components.get("as_of"):
+        return components["as_of"]
+    age = components.get("metric_age_days")
+    if age is None or row.computed_at is None or not components.get("has_api_metrics"):
+        return None
+    try:
+        return row.computed_at - timedelta(days=float(age))
+    except (TypeError, ValueError):
+        return None
+
+
+def _stored_quote(row: MatchScore, evidence: Sequence[MatchEvidence]) -> float | None:
+    """The cheapest matching rate the score read; older rows keep it only in the budget
+    evidence line ("quote 20000")."""
+    stored = _f((row.components or {}).get("quote"))
+    if stored is not None:
+        return stored
+    for e in evidence:
+        if e.label == "budget_headroom" and (e.value_text or "").startswith("quote "):
+            try:
+                return float(e.value_text.split()[1])
+            except (IndexError, ValueError):
+                return None
+    return None
 
 
 def _age_band(value: Any) -> tuple[int, int] | None:

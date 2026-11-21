@@ -46,6 +46,7 @@ from app.schemas.creator import (
     ApiPlatform,
     AvailabilityRangeModel,
     AvailabilityStatus,
+    CollaborationType,
     CompletenessOut,
     ContentAnalysisOut,
     ContentAnalysisStatus,
@@ -105,6 +106,9 @@ _LEGACY_RATE_FORMATS: dict[tuple[Platform, ContentType], RateFormat] = {
 
 _VALID_STEPS = {step.value for step in CreatorSetupStep}
 _VALID_FORMATS = {fmt.value for fmt in ContentFormat}
+# Stored values this API does not know (older seeds wrote e.g. BARTER_PLUS_FEE) are left out
+# of the answer instead of failing the whole profile read.
+_VALID_COLLABORATION_TYPES = {kind.value for kind in CollaborationType}
 _API_PLATFORMS = {platform.value for platform in ApiPlatform}
 
 
@@ -201,15 +205,14 @@ class CreatorService:
     def public_view(
         self, viewer: User, creator_id: UUID, *, campaign_id: UUID | None = None
     ) -> CreatorPublicOut:
-        """E04: the creator as a brand sees them. Only discoverable, published profiles are
-        visible to others; the owner always sees their own."""
+        """E04: the creator as a brand sees them. Discoverable profiles are visible to others;
+        the owner always sees their own. The rule is the one discovery ranks by
+        (``CreatorRepository.list_discoverable``), so every creator on a ranked list opens."""
         profile = self._creators.get(creator_id)
         if profile is None:
             raise CreatorNotFoundError(creator_id)
         is_me = profile.user_id == viewer.id
-        if not is_me and not (
-            profile.is_discoverable and profile.status == CreatorProfileStatus.PUBLISHED.value
-        ):
+        if not is_me and not profile.is_discoverable:
             raise CreatorNotFoundError(creator_id)
         full = self._present(profile)
         rows, _total = self._social.content_page(creator_id, platform=None, limit=8, offset=0)
@@ -628,7 +631,10 @@ class CreatorService:
                 min_rate_inr=_float(preferences.min_rate_inr),
                 max_campaigns_month=preferences.max_campaigns_month,
                 responds_within_hours=preferences.responds_within_hours,
-                collaboration_types=list(preferences.preferred_models or []),
+                collaboration_types=[
+                    m for m in preferences.preferred_models or []
+                    if m in _VALID_COLLABORATION_TYPES
+                ],
                 excluded_categories=list(preferences.excluded_categories or []),
                 values_statement=preferences.values_statement,
                 is_paused=bool(preferences.is_paused),

@@ -8,7 +8,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.collaboration import Collaboration
@@ -17,6 +17,7 @@ from app.models.enums import CollaborationStatus
 from app.models.match_evidence import MatchEvidence
 from app.models.match_score import MatchScore
 from app.models.model_version import ModelVersion
+from app.models.proposal import Proposal
 
 
 class MatchRepository:
@@ -64,12 +65,14 @@ class MatchRepository:
                 )
             ).scalars()
         )
+        linked = self._detach_proposals(old_ids)
         if old_ids:
             self._db.execute(delete(MatchEvidence).where(MatchEvidence.match_score_id.in_(old_ids)))
             self._db.execute(delete(MatchScore).where(MatchScore.id.in_(old_ids)))
         if rows:
             self._db.add_all(rows)
         self._db.flush()
+        self._relink_proposals(linked, rows)
         return list(rows)
 
     def replace_creator_scores(
@@ -83,13 +86,59 @@ class MatchRepository:
                 )
             ).scalars()
         )
+        linked = self._detach_proposals(old_ids)
         if old_ids:
             self._db.execute(delete(MatchEvidence).where(MatchEvidence.match_score_id.in_(old_ids)))
             self._db.execute(delete(MatchScore).where(MatchScore.id.in_(old_ids)))
         if rows:
             self._db.add_all(rows)
         self._db.flush()
+        self._relink_proposals(linked, rows)
         return list(rows)
+
+    def _detach_proposals(self, score_ids: Sequence[UUID]) -> dict[UUID, tuple[UUID, UUID]]:
+        """Proposals remember the score they came from (``proposals.match_score_id``). Before a
+        re-run deletes those scores, unhook the proposals and return, per proposal, the
+        (campaign, creator) pair its score was for, so the new score of that pair can be linked."""
+        if not score_ids:
+            return {}
+        pairs = {
+            score_id: (campaign_id, creator_id)
+            for score_id, campaign_id, creator_id in self._db.execute(
+                select(MatchScore.id, MatchScore.campaign_id, MatchScore.creator_id).where(
+                    MatchScore.id.in_(score_ids)
+                )
+            )
+        }
+        linked = {
+            proposal_id: pairs[score_id]
+            for proposal_id, score_id in self._db.execute(
+                select(Proposal.id, Proposal.match_score_id).where(
+                    Proposal.match_score_id.in_(score_ids)
+                )
+            )
+        }
+        if linked:
+            self._db.execute(
+                update(Proposal).where(Proposal.id.in_(linked)).values(match_score_id=None)
+            )
+        return linked
+
+    def _relink_proposals(
+        self, linked: dict[UUID, tuple[UUID, UUID]], rows: Sequence[MatchScore]
+    ) -> None:
+        """Point each unhooked proposal at the new score of the same pair; a pair the re-run no
+        longer scores leaves the proposal without one."""
+        if not linked:
+            return
+        new_ids = {(r.campaign_id, r.creator_id): r.id for r in rows}
+        for proposal_id, pair in linked.items():
+            if pair in new_ids:
+                self._db.execute(
+                    update(Proposal)
+                    .where(Proposal.id == proposal_id)
+                    .values(match_score_id=new_ids[pair])
+                )
 
     def list_creator_scores(
         self, creator_id: UUID, direction: str, limit: int | None = None

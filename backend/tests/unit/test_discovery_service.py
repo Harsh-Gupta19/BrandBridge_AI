@@ -369,12 +369,22 @@ def test_opportunities_api(session_factory, world):
         email = owner.email
     login = client.post("/api/v1/auth/login", json={"email": email, "password": "millet2026"})
     headers = {"Authorization": f"Bearer {login.json()['tokens']['access_token']}"}
-    first = client.get("/api/v1/creators/me/opportunities", headers=headers)
+    first = client.get("/api/v1/creators/me/opportunity-feed", headers=headers)
     assert first.status_code == 200, first.text
     assert first.json()["pipeline"]["returned"] == 1  # computed on first open
     again = client.post("/api/v1/creators/me/opportunities/refresh?top_k=5", headers=headers)
     assert again.status_code == 200
     assert again.json()["items"][0]["campaign"]["title"] == "Ragi chips launch"
+
+
+def test_feed_routes_do_not_collide_with_search_routes():
+    """Search is registered first: a shared method + path would hide the discovery handler."""
+    from app.api.v1.endpoints import search as search_endpoints
+
+    def keys(router):
+        return {(m, r.path) for r in router.routes for m in r.methods}
+
+    assert keys(rec_endpoints.router) & keys(search_endpoints.router) == set()
 
 
 # ---- F9: grounded explanations ---------------------------------------------------------------
@@ -491,7 +501,7 @@ def test_explanation_api_both_sides(session_factory, world, monkeypatch):
         "/api/v1/auth/login", json={"email": creator_email, "password": "millet2026"}
     ).json()
     ch = {"Authorization": f"Bearer {creator['tokens']['access_token']}"}
-    client.get("/api/v1/creators/me/opportunities", headers=ch)
+    client.get("/api/v1/creators/me/opportunity-feed", headers=ch)
     mine = client.get(f"/api/v1/creators/me/opportunities/{campaign_id}/explanation", headers=ch)
     assert mine.status_code == 200, mine.text
     assert mine.json()["audience"] == "CREATOR" and "feed" in mine.json()["text"]

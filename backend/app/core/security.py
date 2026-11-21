@@ -1,6 +1,6 @@
 """Password hashing and JWT issuing / verification.
 
-The password helpers are unchanged. The JWT helpers are new.
+New passwords use PBKDF2; legacy bcrypt records remain verifiable without database writes.
 
 Design notes
 ------------
@@ -26,6 +26,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import bcrypt
 import jwt
 from jwt import InvalidTokenError
 
@@ -52,6 +53,13 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, password_hash: str) -> bool:
+    if password_hash.startswith(("$2a$", "$2b$", "$2y$")):
+        # Legacy Supabase seed accounts; successful login never rewrites their hashes.
+        try:
+            encoded = password.encode("utf-8")
+            return len(encoded) <= 72 and bcrypt.checkpw(encoded, password_hash.encode("ascii"))
+        except (ValueError, UnicodeError):
+            return False
     try:
         algorithm, iterations_raw, salt, expected = password_hash.split("$", 3)
     except ValueError:

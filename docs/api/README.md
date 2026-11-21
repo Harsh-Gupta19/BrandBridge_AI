@@ -35,6 +35,19 @@ mapped to HTTP status codes in the route; messages are plain language.
 
 Testing notes: [auth-testing.md](auth-testing.md).
 
+### Search and creator opportunities — `endpoints/search.py`
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/search?q=&kind=&limit=&offset=` | Authenticated semantic/keyword search. Optional `X-Active-Role` must be an activated user role. Creator mode returns brands/campaigns only. |
+| GET | `/creators/me/opportunities?limit=&offset=` | CREATOR role; uses only the authenticated user's creator profile. Read-only eligibility and reciprocal suggestions, paginated after ranking. |
+
+Opportunities returns 404 if the creator profile is absent, 409 if unpublished, and 503 if
+required embeddings are not ready. Its response includes the complete post-gate `total`,
+campaign excerpts, side/reciprocal scores, review flags and omission reasons. The caller
+cannot select another creator ID. Frontend routes: `/dashboard/search` and
+`/dashboard/opportunities`. See [search implementation](../search/README.md).
+
 ### Creator setup (A03 → B09) — `endpoints/creators.py`, CREATOR role
 
 | Method | Path | Notes |

@@ -3,6 +3,7 @@
 GET    /api/v1/wall?kind=&topic=&following=&cursor=&limit=   the feed, newest first
 POST   /api/v1/wall/posts                                      post as the active profile
 GET    /api/v1/wall/posts/{id}                                 the thread
+PATCH  /api/v1/wall/posts/{id}                                 edit / publish my draft; close my open call
 DELETE /api/v1/wall/posts/{id}                                 author soft-deletes (REMOVED)
 POST   /api/v1/wall/posts/{id}/comments
 PUT    /api/v1/wall/posts/{id}/reaction  · DELETE               idempotent
@@ -31,6 +32,7 @@ from app.schemas.wall import (
     FollowOut,
     PostCreate,
     PostOut,
+    PostUpdate,
     ResponsesOut,
     SidebarOut,
     ThreadOut,
@@ -107,6 +109,18 @@ def create_post(
 def read_thread(post_id: UUID, user: CurrentUser, service: ServiceDep) -> ThreadOut:
     try:
         return service.thread(user, post_id)
+    except Exception as error:
+        raise translate(error) from error
+
+
+@router.patch(
+    "/wall/posts/{post_id}",
+    response_model=PostOut,
+    summary="Edit or publish my draft; close or reopen my open call",
+)
+def update_post(post_id: UUID, body: PostUpdate, user: CurrentUser, service: ServiceDep) -> PostOut:
+    try:
+        return service.update(user, post_id, body)
     except Exception as error:
         raise translate(error) from error
 

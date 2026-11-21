@@ -15,8 +15,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-PostKind = Literal["IDEA", "OPEN_CALL", "RESULT", "QUESTION"]
-POST_KINDS: tuple[str, ...] = ("IDEA", "OPEN_CALL", "RESULT", "QUESTION")
+PostKind = Literal["IDEA", "OPEN_CALL", "RESULT", "QUESTION", "TIP"]
+POST_KINDS: tuple[str, ...] = ("IDEA", "OPEN_CALL", "RESULT", "QUESTION", "TIP")
 Audience = Literal["EVERYONE", "FOLLOWERS"]
 
 
@@ -27,6 +27,20 @@ class PostCreate(BaseModel):
     linked_campaign_id: UUID | None = None
     media_uri: str | None = Field(default=None, max_length=500)
     audience: Audience = "EVERYONE"  # FOLLOWERS: only people who follow me (and me) see it
+    draft: bool = False  # saved for me only (status DRAFT) until I publish it
+
+
+class PostUpdate(BaseModel):
+    """Changes to my own post. A draft can change its kind, text, tags, audience and linked
+    campaign, and be published. A published open call can be closed and reopened."""
+
+    kind: PostKind | None = None
+    body: str | None = Field(default=None, min_length=1, max_length=2000)
+    topics: list[str] | None = Field(default=None, max_length=10)
+    linked_campaign_id: UUID | None = None
+    audience: Audience | None = None
+    publish: bool = False
+    closed: bool | None = None
 
 
 class CommentCreate(BaseModel):
@@ -68,6 +82,14 @@ class LinkedCampaignOut(BaseModel):
     exclusivity_scope: str | None = None
 
 
+class CommentOut(BaseModel):
+    id: UUID
+    author: AuthorOut
+    body: str
+    created_at: datetime | None
+    applied: bool = False  # a creator with a proposal on the post's linked campaign
+
+
 class PostOut(BaseModel):
     id: UUID
     author: AuthorOut
@@ -84,14 +106,11 @@ class PostOut(BaseModel):
     audience: str = "EVERYONE"
     created_at: datetime | None
     edited_at: datetime | None
-
-
-class CommentOut(BaseModel):
-    id: UUID
-    author: AuthorOut
-    body: str
-    created_at: datetime | None
-    applied: bool = False  # a creator with a proposal on the post's linked campaign
+    # My own proposal on the linked campaign (creator viewers), so the card can say
+    # "View your proposal" instead of "Apply".
+    my_proposal_id: UUID | None = None
+    # The first comment of an open call, shown under the card in the feed.
+    top_comment: CommentOut | None = None
 
 
 class PairMatchOut(BaseModel):
@@ -177,6 +196,7 @@ class ResponseOut(BaseModel):
     match: float | None
     latest_at: datetime | None
     proposal_id: UUID | None
+    is_me: bool = False  # the brand user's own creator profile: no Invite
 
 
 class ResponsesOut(BaseModel):
@@ -201,7 +221,7 @@ class MyCommentOut(BaseModel):
 class ActivityOut(BaseModel):
     """F05: my posts and comments, and how people responded."""
 
-    posts_count: int
+    posts_count: int  # published (or closed) posts; drafts are in ``posts`` with status DRAFT
     reactions: int
     comments_received: int
     followers: int

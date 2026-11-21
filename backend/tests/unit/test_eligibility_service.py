@@ -35,7 +35,7 @@ from app.models.social_account import SocialAccount
 from app.models.social_metric_snapshot import SocialMetricSnapshot
 from app.models.user import User
 from app.repositories.social_repo import SocialRepository
-from app.services.eligibility import RULE_VERSION, EligibilityError, EligibilityService
+from app.services.eligibility import RULE_VERSION, EligibilityError, EligibilityService, evaluate
 
 TABLES = {
     "users",
@@ -427,3 +427,34 @@ def test_brand_accounts_are_not_creator_followers(db: Session) -> None:
     followers = SocialRepository(db).creator_followers([profile.id])
 
     assert followers == {}
+
+
+def test_shared_creator_evidence_preserves_each_campaign_rules(db: Session) -> None:
+    profile = creator(db, "shared", followers=30000)
+    rows = [campaign(db) for _ in range(3)]
+    rival = CompetitorRegistry(parent_entity="Rival", brand="Rival", aliases=[], handles=[])
+    db.add(rival)
+    db.flush()
+    # The same 20-day-old paid post blocks a 180-day rule, but not a 7-day rule.
+    for row, lookback in zip(rows[:2], [180, 7], strict=True):
+        db.add(CampaignCompetitorPolicy(campaign_id=row.id, competitor_id=rival.id,
+                                       association_type="PAID_ONLY", lookback_days=lookback,
+                                       action="EXCLUDE"))
+    db.add(CreatorContentItem(creator_id=profile.id, external_content_id="shared-post",
+                             published_at=datetime.now(UTC) - timedelta(days=20),
+                             organic_or_sponsored="SPONSORED", brand_entity="Rival",
+                             data_provenance=DataProvenance.PUBLIC_OBSERVABLE))
+    db.get(CampaignRequirement, rows[2].id).min_followers = 100000
+    db.commit()
+    service = EligibilityService(db)
+    batch = service.campaign_facts_many(rows)
+    assert batch == {row.id: service.campaign_facts(row.id) for row in rows}
+    shared = service.creator_facts_for_campaigns(list(batch.values()), creator_id=profile.id)[0]
+    decisions = []
+    for facts in batch.values():
+        individual = service.creator_facts(facts, creator_id=profile.id)[0]
+        assert evaluate(shared, facts) == evaluate(individual, facts)
+        decisions.append(evaluate(shared, facts))
+    assert decisions[0][0].rule.value == "COMPETITOR"
+    assert decisions[1] == []
+    assert decisions[2][0].rule.value == "FOLLOWERS"
