@@ -1,5 +1,8 @@
 # Machine Learning Roadmap
 
+**Content models (Output01 / Output02 / Output03, Mohit's):** what they predict, how they run
+and how they are activated: [content-models.md](content-models.md).
+
 The future recommendation system will compare:
 
 - Logistic Regression

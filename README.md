@@ -28,6 +28,9 @@ Planned capabilities include:
 - RAG over brand guidelines, briefs, documents, and portfolios
 - LangGraph-based assisted workflows
 - Optional YouTube and Instagram integrations
+- Content intelligence: three content models (Output01 caption labels, Output02 commercial intent,
+  Output03 language) label each creator's posts, giving a creator summary and content clusters for
+  matching ([docs/content_intelligence/](docs/content_intelligence/README.md))
 
 ## Architecture
 
@@ -65,6 +68,7 @@ frontend/       React + TypeScript application
 backend/        FastAPI modular monolith
 notebooks/      Exploratory analysis and experiments
 data/           Development-only sample and synthetic data
+experiments/    Frozen model code the content-model runtimes load (no weights; models are downloaded, see docs/content_intelligence/RUNBOOK.md)
 docs/           Architecture, API, ML, RAG, ADRs, and demo docs
 infra/          Deployment and infrastructure notes
 scripts/        Local development utility scripts
@@ -179,6 +183,12 @@ The AI/ML modules are placeholders in Phase 1. Planned work includes:
 - LangGraph workflows with human approval steps
 - Explainable ranking outputs for marketplace users
 
+Content intelligence (migration `0015_content_intelligence`) runs three trained content models
+(Mohit's, unchanged) as candidates: per-post labels, creator summaries and content clusters are
+stored; matching will use them only after the models are approved. Models:
+[docs/ml/content-models.md](docs/ml/content-models.md); scoring:
+[docs/matching/content-clusters-and-reciprocal-scoring.md](docs/matching/content-clusters-and-reciprocal-scoring.md).
+
 ## Testing
 
 Current test foundation:
@@ -186,6 +196,9 @@ Current test foundation:
 - Backend pytest tests for health endpoints
 - Frontend Vitest smoke test for the home page
 - CI workflow for linting, building, and tests
+- Content intelligence: unit tests with stubbed model runtimes and PostgreSQL integration tests
+  (`TEST_DATABASE_URL`); commands in [TESTING.md](TESTING.md#content-intelligence), results in
+  [docs/content_intelligence/TEST_REPORT.md](docs/content_intelligence/TEST_REPORT.md)
 
 Test scope should grow with implemented behavior.
 
@@ -207,6 +220,12 @@ Phase 1 establishes:
 - Docker Compose for local development
 - Documentation and ADRs
 - CI foundation
+
+Content intelligence (branch `Harshit21-11-2026`): migration `0015_content_intelligence`, the
+content-model worker and CLI, the creator content-analysis endpoint and card, the review CSV
+loop and the Output01 → app category crosswalk. The models are registered as candidates; the
+Supabase upgrade, model approval, cluster role choice and search re-index follow
+([docs/content_intelligence/RUNBOOK.md](docs/content_intelligence/RUNBOOK.md)).
 
 ## Future Work
 
