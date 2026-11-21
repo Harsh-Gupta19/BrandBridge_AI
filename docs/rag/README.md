@@ -122,7 +122,7 @@ SET NULL), `visibility` (INTERNAL | SHARED_WITH_CREATORS, default INTERNAL), `ti
 (backfilled from `filename`), `language`, `ingest_error`, `updated_at`. Checks:
 `document_type` IN (PRODUCT_SHEET, GUIDELINE, OTHER) (CREATOR_GUIDELINES becomes
 GUIDELINE), `ingest_status` IN (PENDING, PROCESSING, READY, FAILED). Unique
-(`brand_profile_id`, `checksum`): `checksum` is the file's sha256; older duplicates are
+(`brand_profile_id`, `checksum`): `checksum` is the file's sha256; existing duplicates are
 removed first, keeping the oldest copy. Indexes: (brand_profile_id, ingest_status),
 campaign_id, product_id.
 
