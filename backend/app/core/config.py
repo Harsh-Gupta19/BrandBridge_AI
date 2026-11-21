@@ -27,6 +27,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
 
+    # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
+    search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.
