@@ -1,0 +1,560 @@
+method: output_03_method_01_SCRIPT_CHAR_TFIDF_LR
+classes:
+- English
+- Hinglish
+- Hindi
+- Other Indian languages & dialects
+- Unclear
+seed: 42
+taxonomy_version: v1.0
+preprocessing_version: output03_lang_text_v1
+script_rule_version: script_ranges_v1_routing_v2
+iso_mapping_version: compatibility_iso_v1
+majority_share: 0.6
+script_ranges:
+  Latin:
+  - - 65
+    - 90
+  - - 97
+    - 122
+  - - 192
+    - 591
+  Devanagari:
+  - - 2304
+    - 2431
+  - - 43232
+    - 43263
+  Bengali:
+  - - 2432
+    - 2559
+  Gurmukhi:
+  - - 2560
+    - 2687
+  Gujarati:
+  - - 2688
+    - 2815
+  Odia:
+  - - 2816
+    - 2943
+  Tamil:
+  - - 2944
+    - 3071
+  Telugu:
+  - - 3072
+    - 3199
+  Kannada:
+  - - 3200
+    - 3327
+  Malayalam:
+  - - 3328
+    - 3455
+  Arabic:
+  - - 1536
+    - 1791
+  - - 1872
+    - 1919
+other_indic:
+- Arabic
+- Bengali
+- Gujarati
+- Gurmukhi
+- Kannada
+- Malayalam
+- Odia
+- Tamil
+- Telugu
+hinglish_words:
+- hai
+- hain
+- ho
+- hota
+- hoti
+- hote
+- tha
+- thi
+- the
+- ka
+- ki
+- ke
+- ko
+- se
+- me
+- mein
+- par
+- pe
+- aur
+- ya
+- bhi
+- hi
+- to
+- toh
+- na
+- nahi
+- nahin
+- mat
+- kya
+- kyu
+- kyun
+- kaise
+- kaisa
+- kaisi
+- kab
+- kahan
+- yeh
+- ye
+- woh
+- wo
+- is
+- us
+- iss
+- uss
+- apna
+- apni
+- apne
+- mera
+- meri
+- mere
+- tera
+- teri
+- tumhara
+- bahut
+- bohot
+- bahot
+- thoda
+- zyada
+- sab
+- sabhi
+- kuch
+- koi
+- accha
+- acha
+- achha
+- theek
+- thik
+- kar
+- karo
+- karna
+- karke
+- kiya
+- raha
+- rahi
+- rahe
+- gaya
+- gayi
+- wala
+- wali
+- wale
+- dekho
+- chalo
+- aaj
+- kal
+- abhi
+- phir
+- fir
+- jab
+- tab
+- agar
+- lekin
+- matlab
+- yaar
+- bhai
+- didi
+- ji
+use_iso_labels: false
+review_threshold: 0.6
+C_candidates:
+- 0.3
+- 1
+- 3
+solver: lbfgs
+max_iter: 1000
+tol: 0.0001
+bootstrap_resamples: 1000
+inputs:
+  workbook: /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_taxonomy_v1-3
+  holder: /Users/mohitgupta1989/Documents/00. ePGD AI and DS/06. AI in Practise/BrandBridge_Taxonomy_Database_v1_Final_Holder
+  membership: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/membership.csv
+  components: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/creator_component_assignments.csv
+  preprocessing_asset: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_01/step2/snapshot_20261118T131611050618Z/preprocessing.json
+  sheet: Post Rows (mapped)
+  columns:
+    post_id: post_id
+    creator_id: creator_id
+    language_detail: language_detail
+    language_group: language_group
+    finalized: finalized
+baseline:
+  engine: auto
+  fasttext_model: null
+improvement_round: 1
+routing_version: devanagari_allow_hinglish_v2
+feature_version: cross_script_v2
+selection_reference: original
+reference_run: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_03/runs/language_20261119T173801486605Z_fbbf4c8e
+corrections_overlay: /Users/mohitgupta1989/local_projects/GITHUB_BBAI/BrandBridge_AI/.local/output_03/reviews/hinglish_validation_review_v1/label_corrections_v1.csv
+english_word_lexicon:
+- a
+- about
+- above
+- across
+- after
+- afterwards
+- again
+- against
+- all
+- almost
+- alone
+- along
+- already
+- also
+- although
+- always
+- am
+- among
+- amongst
+- amoungst
+- amount
+- an
+- and
+- another
+- any
+- anyhow
+- anyone
+- anything
+- anyway
+- anywhere
+- are
+- around
+- as
+- at
+- back
+- be
+- beautiful
+- became
+- because
+- become
+- becomes
+- becoming
+- been
+- before
+- beforehand
+- beginner
+- beginners
+- behind
+- being
+- below
+- beside
+- besides
+- between
+- beyond
+- bill
+- body
+- both
+- bottom
+- breakfast
+- but
+- by
+- call
+- can
+- cannot
+- cant
+- channel
+- class
+- co
+- comment
+- complete
+- con
+- could
+- couldnt
+- cry
+- daily
+- de
+- delicious
+- describe
+- detail
+- dinner
+- do
+- done
+- down
+- due
+- during
+- each
+- easy
+- eg
+- eight
+- either
+- eleven
+- else
+- elsewhere
+- empty
+- enjoy
+- enough
+- etc
+- even
+- ever
+- every
+- everyone
+- everything
+- everywhere
+- except
+- exercise
+- exercises
+- few
+- fifteen
+- fifty
+- fill
+- find
+- fire
+- first
+- five
+- follow
+- food
+- for
+- former
+- formerly
+- forty
+- found
+- four
+- from
+- front
+- full
+- further
+- get
+- give
+- go
+- guide
+- had
+- has
+- hasnt
+- have
+- he
+- healthy
+- hence
+- her
+- here
+- hereafter
+- hereby
+- herein
+- hereupon
+- hers
+- herself
+- him
+- himself
+- his
+- home
+- how
+- however
+- hundred
+- i
+- ie
+- if
+- in
+- inc
+- indeed
+- interest
+- into
+- it
+- its
+- itself
+- keep
+- last
+- latter
+- latterly
+- learn
+- least
+- less
+- lifestyle
+- like
+- ltd
+- lunch
+- made
+- make
+- many
+- may
+- meanwhile
+- might
+- mill
+- mine
+- more
+- moreover
+- most
+- mostly
+- move
+- much
+- must
+- my
+- myself
+- name
+- namely
+- neither
+- never
+- nevertheless
+- next
+- nine
+- 'no'
+- nobody
+- none
+- noone
+- nor
+- not
+- nothing
+- now
+- nowhere
+- of
+- 'off'
+- often
+- 'on'
+- once
+- one
+- only
+- onto
+- or
+- other
+- others
+- otherwise
+- our
+- ours
+- ourselves
+- out
+- over
+- own
+- part
+- per
+- perfect
+- perhaps
+- please
+- protein
+- put
+- quick
+- rather
+- re
+- recipe
+- recipes
+- review
+- routine
+- same
+- see
+- seem
+- seemed
+- seeming
+- seems
+- serious
+- several
+- share
+- she
+- should
+- show
+- side
+- simple
+- since
+- sincere
+- six
+- sixty
+- so
+- some
+- somehow
+- someone
+- something
+- sometime
+- sometimes
+- somewhere
+- steps
+- still
+- subscribe
+- such
+- system
+- take
+- ten
+- than
+- thank
+- thanks
+- that
+- their
+- them
+- themselves
+- then
+- thence
+- there
+- thereafter
+- thereby
+- therefore
+- therein
+- thereupon
+- these
+- they
+- thick
+- thin
+- third
+- this
+- those
+- though
+- three
+- through
+- throughout
+- thru
+- thus
+- today
+- together
+- too
+- top
+- toward
+- towards
+- training
+- tutorial
+- twelve
+- twenty
+- two
+- un
+- under
+- until
+- up
+- upon
+- very
+- via
+- video
+- was
+- watch
+- watching
+- we
+- welcome
+- well
+- were
+- what
+- whatever
+- when
+- whence
+- whenever
+- where
+- whereafter
+- whereas
+- whereby
+- wherein
+- whereupon
+- wherever
+- whether
+- which
+- while
+- whither
+- who
+- whoever
+- whole
+- whom
+- whose
+- why
+- will
+- with
+- within
+- without
+- workout
+- would
+- yet
+- yoga
+- you
+- your
+- yours
+- yourself
+- yourselves
+english_lexicon_version: english_function_content_v1
+english_lexicon_source: Frozen sklearn ENGLISH_STOP_WORDS plus declared common content
+  words; ambiguous Hinglish entries removed. Conservative English-token proxy, not
+  exhaustive language identification.
