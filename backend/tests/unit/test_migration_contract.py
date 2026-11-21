@@ -20,6 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
+    assert head == "0015_content_intelligence"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -48,6 +49,19 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE brand_representations" in sql
     assert "CREATE TABLE campaign_representations" in sql
     assert "ADD COLUMN encoder_revision" in sql
+    # 0015_content_intelligence: three content tables, main's registry and clusters extended.
+    assert "CREATE TABLE content_item_predictions" in sql
+    assert "CREATE TABLE content_item_embeddings" in sql
+    assert "CREATE TABLE content_item_human_labels" in sql
+    for absent in ("content_model_versions", "ml_model_versions", "taxonomy_terms",
+                   "creator_content_snapshots", "content_processing_jobs",
+                   "creator_content_analysis", "content_item_review_queue",
+                   "creator_output_snapshots"):
+        assert f"CREATE TABLE {absent}" not in sql
+    assert "ALTER TABLE model_versions ALTER COLUMN model_version TYPE VARCHAR(512)" in sql
+    assert "uq_content_item_creator" in sql
+    assert "CREATE TRIGGER trg_content_item_predictions_history" in sql
+    assert "CREATE INDEX ix_item_emb_vec ON content_item_embeddings USING hnsw" in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

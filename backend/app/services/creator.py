@@ -304,7 +304,11 @@ class CreatorService:
             for item, platform in rows
         ]
         analysis = analyse_content(samples, analysed_at=_now())
-        analysis["decision"] = (profile.content_analysis or {}).get("decision")
+        previous = profile.content_analysis or {}
+        analysis["decision"] = previous.get("decision")
+        # The Output01 summary is written by ContentSignalsService; keep it across re-analysis.
+        if "output01" in previous:
+            analysis["output01"] = previous["output01"]
         profile.content_analysis = analysis
 
         # Until the creator picks formats on B04, show the formats their posts are in.

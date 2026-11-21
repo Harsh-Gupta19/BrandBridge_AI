@@ -11,6 +11,11 @@ from app.models.campaign_requirement import CampaignRequirement
 from app.models.collaboration import Collaboration
 from app.models.collaboration_outcome import CollaborationOutcome
 from app.models.competitor_registry import CompetitorRegistry
+from app.models.content_intelligence import (
+    ContentItemEmbedding,
+    ContentItemHumanLabel,
+    ContentItemPrediction,
+)
 from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_cluster import CreatorContentCluster
 from app.models.creator_content_item import CreatorContentItem
@@ -77,6 +82,9 @@ __all__ = [
     "CollaborationOutcome",
     "CompetitorRegistry",
     "CreatorAvailability",
+    "ContentItemEmbedding",
+    "ContentItemHumanLabel",
+    "ContentItemPrediction",
     "CreatorContentCluster",
     "CreatorContentItem",
     "CreatorPreference",

@@ -1,0 +1,7 @@
+{
+  "taxonomy_version": null,
+  "app_categories": ["food", "fitness", "health", "beauty", "fashion", "travel", "parenting",
+                     "tech", "finance", "gaming", "education", "lifestyle"],
+  "output01_to_app": {},
+  "note": "Fill from docs/taxonomy_audit/crosswalk.csv for taxonomy 1.1-draft: one entry per Output01 category id (except unclear); value = a list of app_categories, [] when there is no app equivalent yet."
+}

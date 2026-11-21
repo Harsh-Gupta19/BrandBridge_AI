@@ -1,0 +1,75 @@
+"""Creator summary from the stored model outputs: creator_profiles.content_analysis["output01"].
+
+Reads the current rows of the ACTIVE content models (product) or of named models
+(experiments), applies human corrections for the same caption revision, and stores one summary
+with an input digest. Nothing is written to creator_content_items (repository rule 5), and the
+self-reported profile fields (categories, languages, topics) are never changed: the setup
+screen offers the summary as suggestions the creator confirms.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from app.ml.content.signals import ItemSignals, input_digest, resolve_item, summarise_creator
+from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
+from app.repositories.creator_repo import CreatorRepository
+
+
+class ContentSignalsService:
+    def __init__(self, db: Session, *, model_ids: Sequence[UUID] | None = None) -> None:
+        self.db = db
+        self.repo = ContentIntelligenceRepository(db)
+        self.creators = CreatorRepository(db)
+        self.model_ids = list(model_ids) if model_ids else None
+
+    def models(self) -> dict[str, Any]:
+        return self.repo.models(self.model_ids) if self.model_ids else self.repo.active_models()
+
+    def signals(self, creator_id: UUID) -> tuple[list[tuple[Any, ItemSignals]], str, dict]:
+        models = self.models()
+        predictions = self.repo.current_predictions(creator_id, [m.id for m in models.values()])
+        labels = self.repo.current_labels(creator_id)
+        pairs = [
+            (item, resolve_item(item.id, predictions.get(item.id, []), labels.get(item.id)))
+            for item in self.repo.items(creator_id)
+        ]
+        digest = input_digest([s for _, s in pairs], [m.id for m in models.values()], labels)
+        return pairs, digest, models
+
+    def is_stale(self, creator_id: UUID) -> bool:
+        profile = self.creators.get(creator_id)
+        stored = ((profile.content_analysis or {}).get("output01") or {}) if profile else {}
+        _, digest, _ = self.signals(creator_id)
+        return stored.get("input_digest") != digest
+
+    def refresh_creator(self, creator_id: UUID, *, now: datetime | None = None) -> dict:
+        profile = self.creators.get(creator_id)
+        if profile is None:
+            raise ValueError("Creator not found.")
+        pairs, digest, models = self.signals(creator_id)
+        current = (profile.content_analysis or {}).get("output01") or {}
+        if current.get("input_digest") == digest:
+            return {"status": "unchanged", "items": len(pairs)}
+        summary = summarise_creator(
+            [s for _, s in pairs], computed_at=now or datetime.now(UTC),
+            model_versions={t: m.id for t, m in models.items()}, digest=digest,
+        )
+        analysis = dict(profile.content_analysis or {})
+        analysis["output01"] = summary
+        profile.content_analysis = analysis
+        flag_modified(profile, "content_analysis")
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        return {"status": "refreshed", "items": len(pairs),
+                "completed": summary["posts"]["completed"],
+                "sufficient_support": summary["sufficient_support"]}
