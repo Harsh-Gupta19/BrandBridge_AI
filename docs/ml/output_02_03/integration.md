@@ -1,5 +1,13 @@
 # Outputs 02 and 03 — local candidate shadow integration
 
+> **Current storage (updated 21 November 2026).** After the storage squash
+> (`docs/storage_review/PHASE1_RESULT.md`), Output02 and Output03 are stored by the single
+> migration `cu_0001_content_understanding`; `0016_output02_03_predictions` and the other
+> branch revisions 0014–0019 no longer exist. Stored labels are taxonomy ids, the registry is
+> `content_model_versions` (UUID), and the full diagnostic payload is no longer stored. "Phase2
+> storage", "Code by phase" and the notes in "Frozen identities" describe the current design;
+> the measured results below are the 20 November record (display names shown with their ids).
+
 Scope: the dedicated local Phase3 DB at127.0.0.1:55440 only. No hosted/frozen/
 training database, production routes, deployment, activation, retraining or
 threshold refitting. Output04 remains paused. Both background flags default off.
@@ -18,11 +26,12 @@ Registry/runtime versions are the source version plus `@sha256:<manifest hash>`:
 
 Output02 is rules plus the existing standardized LR on384 E5 +13 tabular features.
 It does not consume Output01 category/tags/intent predictions as features. The
-Output01 prediction ID records revision/provenance dependency, and a separate
-embedding ID provides an unambiguous foreign key for the actual vector used.
-Only vectors for the same current source hash and pinned encoder revision qualify.
-Fallback encoding uses only the existing Output01 `runtime_once` encoder path;
-there is no second encoder loader. Gated/failed parent rows without a vector are
+Output01 prediction ID records the revision/provenance dependency (same post and
+caption hash, enforced by a trigger). No embedding is stored or referenced in the
+product: the vector comes, in order, from the in-memory hand-off of the same job
+(`app/services/content_vectors.py`), the local research table
+`research.content_item_embeddings` when present, or a re-encode with the existing
+Output01 `runtime_once` encoder path; there is no second encoder loader. Gated/failed parent rows without a vector are
 explicitly dependency-ineligible for this backfill, rather than receiving zeros.
 The standalone rules runtime still handles #ad/affiliate/gate defaults without a
 vector, exactly as in the saved model. A normal missing vector produces a typed
@@ -31,9 +40,12 @@ failure, never a guessed commercial label.
 Output03 uses the saved C1 char TF-IDF/script-feature model and frozen rules,
 including Devanagari disallowing English only. It needs no E5 or Output01 heads.
 
-Pydantic DTOs preserve input ID/index and completed/gated/failed state. Output02
-maps the saved `Affiliate / marketplace` spelling explicitly to public
-`Affiliate-marketplace`; raw probability keys retain the frozen label names.
+Pydantic DTOs preserve input ID/index and completed/gated/failed state. The frozen
+runtimes still emit display names (`Brand-sponsored`, `Affiliate / marketplace`,
+`Hinglish`, `Other Indian languages & dialects` …). The worker maps them once to
+taxonomy ids with `app.core.taxonomy.to_id` (`brand_sponsored`,
+`affiliate_marketplace`, `hinglish`, `other_indian_languages_and_dialects` …),
+including the probability keys; see `docs/taxonomy_audit/id_renames.csv`.
 Its score is the uncalibrated raw-top probability, which may belong to a suppressed
 non-Organic class; inspect evidence.raw_top_class and decision_reason. Rule and
 gate-default scores are null, and rules have no fabricated probability map.
@@ -66,36 +78,37 @@ mismatches. The wrapper now uses the saved classifier's batch prediction path;
 all392 decisions match without changing thresholds or weights. This is numerical
 parity work, not threshold fitting or a new model experiment.
 
-## Phase2 storage
+## Phase2 storage (current)
 
-Migration:`0016_output02_03_predictions`, after untouched0014/0015. Additions:
+Migration: `cu_0001_content_understanding` (replaces `0016_output02_03_predictions`).
 
--`content_item_commercial_intent_predictions`: typed commercial class/band/score,
-decider/rule, candidate compatibility value, review/error state, both dependency
-FKs, schema versions and diagnostic payload.
--`content_item_language_predictions`: group/script/ISO array, rule/model source,
-score, review/error state, schema versions and diagnostic payload.
--Both have immutable UPDATE/DELETE triggers, revision uniqueness on
-(item,model_version,input_hash), status/score/state checks and model-task guards.
-Commercial dependency triggers enforce item/hash/encoder agreement.
--Registry task VARCHAR64 already supports both new task names. Both registrations
-remain candidates. Output02 metrics_json.validation_status=`not_human_reviewed`.
-A DB constraint and service guard refuse its activation while that marker is set.
--Existing human labels gain nullable commercial_prediction_id/language_prediction_id
-FKs. Original prediction_id remains the Output01 FK. New logical heads are
-commercial_intent,language_group,script. Target-family/type checks and the
-supersede trigger validate reviewed item/hash/model, preserving old labels and
-per-item/head/input-revision chains. The new review DTO's prediction_id is mapped
-to its correct typed FK, avoiding ambiguous polymorphic IDs. Stale human labels
-never override a changed input revision.
--Downgrade refuses to discard populated new prediction/review history. Do not
-force a rollback after backfill; the pre-migration backup is preserved.
+- `content_item_commercial_predictions`: `commercial_intent_id` (taxonomy id), confidence
+  band, score, decider/rule, `sponsored_candidate` (SPONSORED/ORGANIC/UNKNOWN),
+  `dependency_prediction_id` (the Output01 row), review/error state and `evidence`. Evidence
+  keeps only the four class probabilities keyed by id; rule-decided rows have `{}`.
+- `content_item_language_predictions`: `language_group_id` (taxonomy id), script, `iso_codes`
+  text[], rule/model source, score, review/error state and `evidence` (script shares, review
+  reason, ISO warning).
+- Both reference `content_model_versions` by UUID and store the input hash as 32-byte `bytea`.
+  Per-row taxonomy/preprocessing/output-schema versions were dropped; they live on the registry
+  row. Unique key (item, model_version_id, input_sha256); history is immutable; a trigger
+  checks that the model's task matches the table and that labels are taxonomy terms; the
+  commercial dependency must be the same post and hash; a completed commercial row needs it.
+- Registry: both models remain candidates. Output02 `metrics.validation_status` is
+  `not_human_reviewed`; a database check and the service refuse its activation while it is set.
+  Activation also records `approved_by`, `approved_at` and a validation report.
+- Human labels use one polymorphic reference `(prediction_table, prediction_id)` with
+  `prediction_table` in output01/output02/output03, plus the reviewed hash. Heads
+  `commercial_intent`, `language_group` and `script`; values are taxonomy ids (scripts keep
+  their names). A trigger checks the target exists for the same post and hash. Stale labels
+  never override a changed caption revision.
+- The original full payloads (120,783 Output02 and 120,940 Output03 rows) were exported to
+  Parquet with SHA-256 manifests before the squash:
+  `.local/storage_squash/payloads/20261120T205146Z/`.
+- Downgrade refuses while content data exists.
 
-Disposable up/down/up and ORM/Alembic comparisons passed. Local dev upgrade also
-returned an empty metadata diff and unchanged source fingerprints. Verified backup:
-`.local/output02_03/backups/dev_before_0016.dump`,318,384,171 bytes,
-SHA256`bf509c22d35858dfe4ef089b3ace15e44de84d8293d6828a03bb12c8dcb71432`.
-It contains only the already allowlisted local copy, not frozen/training DBs.
+Verified on the rebuilt local database: counts, label distributions, 20 random posts and all
+dependencies match the pre-squash data (`docs/storage_review/PHASE1_RESULT.md`).
 
 ## Phase3 hooks and execution
 
@@ -151,9 +164,11 @@ strata rather than representative accuracy samples. All outputs stay under
 |`backend/app/ml/inference/output02_03.py`|Optional offline persistent-worker runtime|
 |`backend/app/ml/inference/output02_03_worker.py`|Frozen prediction calls and typed row isolation|
 |`backend/app/ml/inference/output02_03_assets.py` + selection JSON|Pinned model/source checks|
-|`backend/app/models/output02_03_storage.py`|Two additive prediction mappings|
-|`backend/alembic/versions/0016_output02_03_predictions.py`|Schema, triggers, human links and guarded downgrade|
-|`backend/app/models/output01_storage.py`|Registry activation check and additive review links|
+|`backend/app/models/output02_03_storage.py`|The two prediction mappings (ids, UUID registry, bytea hash, evidence)|
+|`backend/alembic/versions/cu_0001_content_understanding.py`|Schema, triggers, polymorphic human labels, RLS and guarded downgrade|
+|`backend/app/models/output01_storage.py`|Registry (`ContentModelVersion`) and human labels|
+|`backend/app/core/taxonomy/`|Taxonomy JSON and `to_id` mapping of runtime display names|
+|`backend/app/services/content_vectors.py`|In-memory Output01 → Output02 vector hand-off|
 |`backend/app/schemas/output02_03_review.py`|New-head human-review DTO|
 |`backend/app/repositories/output02_03_repo.py`|SQL only, no commits|
 |`backend/app/services/output02_03_storage.py`|Atomic persistence, registration and revision-aware reviews|
@@ -186,7 +201,9 @@ No backend-wide suite claim or provider API call is made.
 creator_content_analysis is Output01-shaped and has no dedicated mix fields.
 Propose a separately approved additive JSON extension or an explicit generic
 analysis structure; do not overload category_shares/top_tags. No aggregate table
-or schema change is made in this task.
+or schema change is made in this task. *Resolved: per-creator mixes are in
+`creator_content_snapshots` (see `docs/ml/content_understanding/phase4.md`), and
+`creator_content_analysis` was dropped.*
 2. How/when to map candidate sponsored values and language into existing source
 columns requires explicit activation, provenance and product decisions. No
 competitor exclusion or language hard filter is activated.
@@ -230,7 +247,7 @@ Focused lint command:
  backend/app/services/output02_03_storage.py \
  backend/app/services/output02_03_shadow.py \
  backend/app/services/output02_03_audit.py \
- backend/alembic/versions/0016_output02_03_predictions.py \
+ backend/alembic/versions/cu_0001_content_understanding.py \
  scripts/output02_03_backfill.py scripts/output02_03_verify.py \
  backend/tests/unit/test_output02_03_runtime.py \
  backend/tests/unit/test_output02_03_audit.py \
@@ -268,14 +285,18 @@ Full pass, excluding the separate successful 50-post pilot per output:
 
 Memory values are separate process maxima, not summed simultaneous memory.
 All 120,733 new commercial rows reused stored embeddings; fallback encoding=0.
+(Since the squash, stored embeddings exist only in the local research schema; new posts
+use the in-memory hand-off, e.g. 4 of 4 in the 21 November end-to-end run.)
 
-Commercial distribution: Organic96,063; Affiliate-marketplace3,387;
+Commercial distribution (stored ids since the squash: organic, affiliate_marketplace,
+self_promotion, brand_sponsored): Organic96,063; Affiliate-marketplace3,387;
 Self-promotion16,724; Brand-sponsored4,582; failed27. Bands: high5,930 /
 medium18,763 / low96,063 / failed27. Deciders: MODEL115,896 / RULE4,860 /
 failed27. SPONSORED candidates4,860 (4.024% of120,783 outcomes), ORGANIC96,063,
 UNKNOWN19,833; failed27 have no candidate.
 
-Language distribution: English72,223; Hinglish19,710; Hindi17,907;
+Language distribution (stored ids: english, hinglish, hindi,
+other_indian_languages_and_dialects, unclear): English72,223; Hinglish19,710; Hindi17,907;
 Other Indian languages & dialects9,587; rule-Unclear1,500; failed13. Scripts:
 Latin103,577; Devanagari9,090; Mixed5,073; Other Indic1,687; None1,500; failed13.
 
@@ -289,7 +310,8 @@ dependency or typed mapping mismatches. Resume dry run skipped all120,940 langua
 rows and120,783 commercial rows, reported157 missing embeddings, and inferred/wrote
 zero new rows. Original post/creator whole-row fingerprints are unchanged.
 Output01 predictions121,445; embeddings121,282; human labels0; creator analyses0;
-review queue42,066: unchanged. Registry has three candidates, none active.
+review queue42,066: unchanged. (Embeddings and the review queue are now in the local
+`research` schema; `creator_content_analysis` was dropped.) Registry has three candidates, none active.
 
 Private outputs:
 

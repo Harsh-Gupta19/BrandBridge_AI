@@ -132,8 +132,11 @@ evidence, `/taxonomy` service) and `test_content_storage_copy.py` (copy mappings
   `SUPABASE_DATABASE_URL` in the root `.env`.
 - The branch history was rewritten. Push with `git push --force-with-lease` after review. Anyone
   who applied the old 0014–0019 locally must rebuild.
-- Older design notes (`docs/ml/output_01/ac_integration_phase2.md`, `docs/ml/output_02_03/integration.md`,
-  `docs/ml/content_understanding/phase4.md`) still describe the old tables. They are historical;
-  `docs/architecture/database-migrations.md` is current.
+- The design notes `docs/ml/output_01/ac_integration_phase2.md`, `docs/ml/output_02_03/integration.md`
+  and `docs/ml/content_understanding/phase4.md` now describe the current schema; their measured
+  results are kept as the dated record. `docs/architecture/database-migrations.md` is the
+  migration reference.
+- `backend/app/core/output01_privacy.py` was used only by the dropped brand-facing analysis and
+  is now unreferenced. Remove it or reuse it when brand-facing summaries are built.
 - Two incomplete demo runs left a registered user without posts and a second demo creator with
   4 synthetic posts in the local database. Predictions are immutable, so they stay.

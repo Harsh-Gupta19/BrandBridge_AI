@@ -1,5 +1,14 @@
 # Phase 4 — local creator summaries and connected-account processing
 
+> **Current storage (updated 21 November 2026).** After the storage squash
+> (`docs/storage_review/PHASE1_RESULT.md`), snapshots and jobs are created by the single
+> migration `cu_0001_content_understanding`; `0017_creator_output_aggregates` and the other
+> branch revisions 0014–0019 no longer exist. `creator_output_snapshots` is now
+> `creator_content_snapshots` with typed evidence columns, summary labels are taxonomy ids, and
+> `creator_content_analysis` was dropped. "Storage and policy", the Output02 vector paragraph
+> and "API and creator display" describe the current design; "Measured execution" is the
+> 20 November record.
+
 Implemented 20 November 2026. This is local shadow integration, not hosted
 activation. The selected Output01 A+C, Output02 rules+LR and Output03 v1 models
 are unchanged candidates. No new training, threshold tuning, external social call,
@@ -7,22 +16,29 @@ Test inference or source-annotation update was performed.
 
 ## Storage and policy
 
-Migration `0017_creator_output_aggregates` follows unchanged0016 and adds:
+Migration `cu_0001_content_understanding` (replaces `0017_creator_output_aggregates`) creates:
 
-- `creator_output_snapshots`: append-only creator snapshots, unique by creator,
+- `creator_content_snapshots`: append-only creator snapshots, unique by creator,
   composite model/policy contract hash and source/prediction/review input digest.
-  Contains all three model versions, policy, JSON summary and computation time.
-  Repeated identical refreshes do not create duplicates. Existing snapshots stay
+  It stores the three models as `model_version_ids` (UUIDs from `content_model_versions`),
+  the policy, the JSON summary (labels as taxonomy ids) and the computation time, plus typed
+  evidence for matching: `posts_analysed`, `evidence_category_ids` and `evidence_iso_codes`
+  (labels at 20% or more of completed posts, excluding `unclear` and `und`),
+  `sponsored_share` (high-band sponsored candidates / completed Output02 posts),
+  `sufficient_support` (10 or more completed Output01 posts) and `data_provenance`
+  `AI_DERIVED`. Repeated identical refreshes do not create duplicates. Existing snapshots stay
   history. Reads choose a matching current digest where available; otherwise mark
   the previous snapshot stale. A new model contract is pending until refreshed.
+- View `creator_content_evidence_current`: the latest snapshot's typed evidence per creator.
+  View `content_item_outputs_current`: the latest Output01/02/03 labels per post.
 - `content_processing_jobs`: one durable mutable job per social account, requested
   and processed generations, status, attempts, lease/token, safe error and results.
   Generation changes during processing remain pending. Claim uses SKIP LOCKED;
   expired leases recover, three failed attempts require a new enqueue/retry.
 
-The old `creator_content_analysis` scaffold is preserved. Profiles' self-selected
-categories, languages and existing content_analysis JSON are not overwritten.
-There is no automatic matching eligibility/competitor-filter activation.
+The old `creator_content_analysis` table was dropped in the squash (it never held rows).
+Profiles' self-selected categories, languages and existing content_analysis JSON are not
+overwritten. There is no automatic matching eligibility/competitor-filter activation.
 
 Policy `creator_all_outputs_v1` uses all allowed current posts, all time and all
 supported connected accounts. It uses explicitly pinned candidate models, not
@@ -36,6 +52,10 @@ Language and commercial mix locations in snapshot.summary are:
 - `outputs.03.language_group` (language mix), `.script`, `.iso_languages`;
 - `outputs.02.commercial_intent` (commercial mix), `.confidence_bands`,
   `.high_band_sponsored` (a candidate, not proof of payment).
+
+All label `id` values in the summary are taxonomy ids (for example `food_and_cooking`,
+`hinglish`, `brand_sponsored`); display names come from `GET /api/v1/taxonomy`. Scripts and
+ISO codes keep their own values.
 
 Current same-model/same-prediction/same-input human corrections take precedence per
 head. Stale reviews do not apply. A changed reviewed category invalidates unreviewed
@@ -66,8 +86,10 @@ gap needs the next sync or an explicit enqueue. The queue is durable once insert
 this is not a transactionally coupled provider outbox. Failed model rows stay immutable;
 a versioned fix is needed to reclassify the same failed input/model revision.
 
-Output02 model inference needs the matching Output01 vector. Existing gated/failed
-parent rows without embeddings remain dependency-ineligible under this pipeline;
+Output02 model inference needs the matching Output01 vector. In the same job it is handed
+over in memory; otherwise it comes from the local research table when present, or is
+re-encoded. No vector is stored in the product. Gated/failed Output01 parent rows have no
+vector and remain dependency-ineligible under this pipeline;
 the standalone rule runtime can support additional rule-only cases but this flow
 does not silently change the saved bulk dependency policy.
 
@@ -92,12 +114,16 @@ these models' supported local pool and is not silently admitted.
 
 `GET /api/v1/creators/{creator_id}/content-analysis` is CREATOR-authenticated and
 owner-only (403 for another creator). Pydantic response includes pending/ready/stale/
-disabled, computation time, model versions and summary. It does not run inference or
+disabled, computation time, model versions (text, resolved from the registry UUIDs), the
+summary and the typed evidence fields (`posts_analysed`, `evidence_category_ids`,
+`evidence_iso_codes`, `sponsored_share`, `sufficient_support`). It does not run inference or
 write. It returns disabled with the feature off without requiring private ML assets.
 
 The creator setup Content page can show a read-only Content insights card with
 category/language/commercial mixes, coverage, refresh and stale/pending messaging.
-Set VITE_CONTENT_ANALYSIS_ENABLED=true in the local frontend process. It uses shared
+Set VITE_CONTENT_ANALYSIS_ENABLED=true in the local frontend process. The card shows
+taxonomy display names from `GET /api/v1/taxonomy` and falls back to readable ids if that
+request fails. It uses shared
 API/useApi, request cancellation, theme tokens and i18n; no form choices are changed.
 The earlier private model viewer remains sample-based; it does not silently change
 to stored profile aggregates or show protected posts.
@@ -136,7 +162,11 @@ For the local frontend, launch with VITE_CONTENT_ANALYSIS_ENABLED=true and its
 normal API base configured to this local backend. Do not enable this flag against
 an older hosted backend. All hosted migration/activation is separate.
 
-## Measured execution
+## Measured execution (20 November record)
+
+After the squash the same 1,226 snapshots were copied to `creator_content_snapshots` with
+labels mapped to ids and typed evidence computed; all matched, and 20 sampled creators read
+as current with identical recomputed summaries (`docs/storage_review/PHASE1_RESULT.md`).
 
 - Dedicated disposable migration up/down/up and ORM/schema parity passed; local
   upgrade also returned no metadata diff. Backup before0017 is
@@ -177,7 +207,8 @@ npm run build
 
 Backend additions:models/content_analysis.py;schemas/content_analysis.py;
 repositories/content_analysis_repo.py;services/content_aggregate.py,
-content_pipeline.py,content_scope.py;0017 migration;content_understanding.py CLI.
+content_pipeline.py,content_scope.py;0017 migration (now part of
+cu_0001_content_understanding);content_understanding.py CLI.
 Existing review services schedule invalidated summaries;composite hook dispatches
 new jobs;creator routes expose owner-only summaries;viewer/backfill head guards and
 migration tests recognize0017. Existing social adapters already call this hook.
@@ -203,7 +234,7 @@ Focused backend lint command:
  backend/app/models/content_analysis.py backend/app/repositories/content_analysis_repo.py \
  backend/app/schemas/content_analysis.py backend/app/services/content_aggregate.py \
  backend/app/services/content_pipeline.py backend/app/services/content_scope.py \
- backend/alembic/versions/0017_creator_output_aggregates.py scripts/content_understanding.py \
+ backend/alembic/versions/cu_0001_content_understanding.py scripts/content_understanding.py \
  backend/app/api/v1/endpoints/creators.py backend/app/services/output01_storage.py \
  backend/app/services/output02_03_storage.py backend/app/services/output02_03_shadow.py \
  backend/tests/unit/test_content_aggregate.py backend/tests/integration/test_content_analysis.py
