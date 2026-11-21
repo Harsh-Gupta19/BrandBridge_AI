@@ -1,7 +1,22 @@
 {
-  "taxonomy_version": null,
+  "taxonomy_version": "1.1-draft",
   "app_categories": ["food", "fitness", "health", "beauty", "fashion", "travel", "parenting",
                      "tech", "finance", "gaming", "education", "lifestyle"],
-  "output01_to_app": {},
-  "note": "Fill from docs/taxonomy_audit/crosswalk.csv for taxonomy 1.1-draft: one entry per Output01 category id (except unclear); value = a list of app_categories, [] when there is no app equivalent yet."
+  "output01_to_app": {
+    "food_and_cooking": ["food"],
+    "health_and_wellness": ["fitness", "health"],
+    "beauty_and_personal_care": ["beauty"],
+    "fashion": ["fashion"],
+    "travel": ["travel"],
+    "tech_and_gadgets": ["tech"],
+    "music_and_dance": [],
+    "comedy": [],
+    "film_and_tv": [],
+    "kids_and_parenting": ["parenting"],
+    "education_and_finance": ["education", "finance"],
+    "lifestyle_and_daily_life": ["lifestyle"],
+    "spirituality_and_motivation": [],
+    "other": []
+  },
+  "note": "From docs/taxonomy_audit/crosswalk.csv (source M01, the app catalog). 'other' stays [] although the CSV maps app 'gaming' to it: gaming is only the subcategory other__gaming, so mapping the catch-all category would count every 'other' post as gaming (decision for Mohit). 'unclear' is never mapped."
 }
