@@ -44,16 +44,14 @@ HEAD = _script_head()
 EXPECTED_TABLES = {
     "brand_representations",
     "campaign_representations",
-    "creator_output_snapshots",
-    "content_processing_jobs",
-    "content_item_commercial_intent_predictions",
-    "content_item_language_predictions",
-    "ml_model_versions",
+    "taxonomy_terms",
+    "content_model_versions",
     "content_item_predictions",
-    "content_item_embeddings",
+    "content_item_commercial_predictions",
+    "content_item_language_predictions",
     "content_item_human_labels",
-    "creator_content_analysis",
-    "content_item_review_queue",
+    "creator_content_snapshots",
+    "content_processing_jobs",
     "users",
     "user_roles",
     "creator_profiles",
@@ -204,16 +202,15 @@ def test_fresh_upgrade_metadata_and_full_round_trip(db):
     assert set(sa.inspect(db).get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
 
 
-@pytest.mark.parametrize(
-    "parent", ["0017_creator_output_aggregates", "0014_search_representations"]
-)
-def test_merge_upgrade_from_either_published_branch_preserves_rows(db, parent):
+def test_content_upgrade_from_main_head_preserves_rows(db):
+    # The squashed content migration sits directly on main's head.
     cfg = config(db)
     command.upgrade(cfg, FOUNDATION)
     ids = seed_foundation(db)
-    command.upgrade(cfg, parent)
+    command.upgrade(cfg, "0014_search_representations")
     before = db.execute(sa.text("SELECT id, email FROM users ORDER BY id")).all()
     command.upgrade(cfg, "head")
+    assert HEAD == "cu_0001_content_understanding"
     assert db.execute(sa.text("SELECT id, email FROM users ORDER BY id")).all() == before
     assert scalar(db, "SELECT count(*) FROM creator_profiles WHERE id=:creator", **ids) == 1
     assert scalar(db, "SELECT version_num FROM alembic_version") == HEAD
@@ -443,11 +440,11 @@ def test_existing_models_can_insert_and_read_at_head(db):
 
 
 HARDENED = (
-    "ml_model_versions", "content_item_predictions", "content_item_embeddings",
-    "content_item_human_labels", "content_item_review_queue", "creator_content_analysis",
-    "content_item_commercial_intent_predictions", "content_item_language_predictions",
-    "creator_output_snapshots", "content_processing_jobs",
+    "taxonomy_terms", "content_model_versions", "content_item_predictions",
+    "content_item_commercial_predictions", "content_item_language_predictions",
+    "content_item_human_labels", "creator_content_snapshots", "content_processing_jobs",
 )
+VIEWS = ("creator_content_evidence_current", "content_item_outputs_current")
 
 
 def _rls(db, table):
@@ -469,25 +466,27 @@ def test_content_tables_hidden_from_supabase_browser_roles(db):
     schema = db.dialect.default_schema_name
     db.execute(sa.text(f'GRANT USAGE ON SCHEMA "{schema}" TO anon, authenticated'))
     cfg = config(db)
-    command.upgrade(cfg, "0018_merge_search_and_content")
-    assert scalar(db, "SELECT has_table_privilege('anon', 'content_item_predictions', 'SELECT')")
+    command.upgrade(cfg, "0014_search_representations")
     command.upgrade(cfg, "head")
     for table in HARDENED:
         assert _rls(db, table) is True
         for role in ("anon", "authenticated"):
             assert not scalar(db, f"SELECT has_table_privilege('{role}', '{table}', 'SELECT')")
+    for view in VIEWS:
+        for role in ("anon", "authenticated"):
+            assert not scalar(db, f"SELECT has_table_privilege('{role}', '{view}', 'SELECT')")
     assert not scalar(
         db,
         "SELECT has_function_privilege('anon', "
-        "'output01_scored_labels_valid(jsonb, integer)', 'EXECUTE')",
+        "'content_scored_labels_valid(jsonb, integer)', 'EXECUTE')",
     )
     # The owning (server-side) connection is unaffected: it can still read and write.
-    assert scalar(db, "SELECT count(*) FROM ml_model_versions") == 0
+    assert scalar(db, "SELECT count(*) FROM content_model_versions") == 0
+    assert scalar(db, "SELECT count(*) FROM taxonomy_terms") == 211
     # Other application tables keep their existing privileges.
     assert scalar(db, "SELECT has_table_privilege('anon', 'users', 'SELECT')")
-    command.downgrade(cfg, "0018_merge_search_and_content")
+    command.downgrade(cfg, "0014_search_representations")
     for table in HARDENED:
-        assert _rls(db, table) is False
-        assert not scalar(db, f"SELECT has_table_privilege('anon', '{table}', 'SELECT')")
+        assert _rls(db, table) is None  # the content tables are gone
     command.upgrade(cfg, "head")
     assert all(_rls(db, table) for table in HARDENED)

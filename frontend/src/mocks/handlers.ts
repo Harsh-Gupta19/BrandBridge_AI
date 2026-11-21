@@ -259,9 +259,19 @@ const creatorHandlers = [
   }),
 ];
 
+// The real taxonomy lives in backend/app/core/taxonomy/brandbridge_taxonomy.json (GET /taxonomy).
+// The mock sends no terms, so screens show readable term ids instead of display names.
+const taxonomyHandlers = [
+  http.get(url("/taxonomy"), async () => {
+    await delay(100);
+    return HttpResponse.json({ taxonomy_version: "mock", terms: [] });
+  }),
+];
+
 export const handlers = [
   ...brandHandlers,
   ...brandConnectionHandlers,
   ...campaignHandlers,
   ...creatorHandlers,
+  ...taxonomyHandlers,
 ];

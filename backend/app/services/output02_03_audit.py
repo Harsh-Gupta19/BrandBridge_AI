@@ -9,24 +9,22 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from app.core.output01_inputs import source_input_hash
-from app.ml.inference.output01_ac_assets import selection_lock
 from app.ml.inference.output02_03_assets import version
 from app.repositories.output02_03_repo import AuxiliaryRepository
-from app.schemas.output02_03 import CommercialPrediction, LanguagePrediction
 from app.services.output01_storage import ac_candidate_registration
 
 
 def source_language(metrics):
     raw = metrics.get("language_group") or metrics.get("caption_language")
     mapping = {
-        "english": "English",
-        "en": "English",
-        "hindi": "Hindi",
-        "hi": "Hindi",
-        "hinglish": "Hinglish",
-        "other_indian_languages_and_dialects": "Other Indian languages & dialects",
-        "other indian languages & dialects": "Other Indian languages & dialects",
-        "unclear": "Unclear",
+        "english": "english",
+        "en": "english",
+        "hindi": "hindi",
+        "hi": "hindi",
+        "hinglish": "hinglish",
+        "other_indian_languages_and_dialects": "other_indian_languages_and_dialects",
+        "other indian languages & dialects": "other_indian_languages_and_dialects",
+        "unclear": "unclear",
     }
     return mapping.get(raw.strip().lower()) if isinstance(raw, str) else None
 
@@ -87,15 +85,13 @@ def audit(db, policy, root, *, review_size=300):
     for offset in range(0, len(allowed), 512):
         ids = allowed[offset : offset + 512]
         maps = {o: repo.rows_for_ids(o, version(o), ids) for o in reports}
-        pmap, emap = repo.dependencies(
-            ids,
-            ac_candidate_registration("local://existing-ac").model_version,
-            selection_lock()["encoder_revision"],
+        pmap = repo.dependencies(
+            ids, ac_candidate_registration("local://existing-ac").model_version
         )
         for item, platform in repo.source_rows(ids):
             h = source_input_hash(item.caption, item.metrics_json)
             key = (item.id, h)
-            parent, embedding = pmap.get(key), emap.get(key)
+            parent = pmap.get(key)
             category = (
                 parent.category_id
                 if parent is not None and parent.category_id
@@ -103,19 +99,18 @@ def audit(db, policy, root, *, review_size=300):
             )
             platform = str(platform.value if hasattr(platform, "value") else platform or "unknown")
             for output, report in reports.items():
-                eligible = output == "03" or (parent is not None and embedding is not None)
+                # Output02 needs a completed Output01 revision (its vector comes from that run).
+                eligible = output == "03" or (parent is not None and parent.status == "completed")
                 p = maps[output].get(key)
                 if eligible:
                     report["eligible"] += 1
                     report["covered" if p is not None else "missing_current"] += 1
                 elif output == "02":
                     report.setdefault("dependency_ineligible", Counter())[
-                        "no_current_prediction" if parent is None else "no_current_embedding"
+                        "no_current_prediction" if parent is None else "output01_not_completed"
                     ] += 1
                 if p is None:
                     continue
-                schema = CommercialPrediction if output == "02" else LanguagePrediction
-                schema.model_validate(p.payload)
                 report["status_counts"][p.status] += 1
                 if p.error_code:
                     report.setdefault("error_code_counts", Counter())[p.error_code] += 1
@@ -124,21 +119,21 @@ def audit(db, policy, root, *, review_size=300):
                 report["by_platform"][platform][label or "failed_no_label"] += 1
                 report["by_output01_category"][category][label or "failed_no_label"] += 1
                 if output == "02":
-                    if p.dependency_prediction_id != (
+                    if p.status != "failed" and p.dependency_prediction_id != (
                         parent.id if parent else None
-                    ) or p.dependency_embedding_id != (embedding.id if embedding else None):
+                    ):
                         counts["dependency_mismatches"] += 1
                     report.setdefault("band_counts", Counter())[p.confidence_band or "none"] += 1
                     report.setdefault("decided_by_counts", Counter())[p.decided_by or "none"] += 1
                     report.setdefault("candidate_mapping_counts", Counter())[
-                        p.organic_or_sponsored_candidate or "none"
+                        p.sponsored_candidate or "none"
                     ] += 1
                     prior = (item.organic_or_sponsored or "UNKNOWN").upper()
                     if prior in ("SPONSORED", "ORGANIC"):
                         report["agreement"]["known_source"] += 1
-                        report["agreement"]["matches"] += prior == p.organic_or_sponsored_candidate
+                        report["agreement"]["matches"] += prior == p.sponsored_candidate
                         report["agreement"]["unresolved_prediction"] += (
-                            p.organic_or_sponsored_candidate == "UNKNOWN"
+                            p.sponsored_candidate == "UNKNOWN"
                         )
                     else:
                         report["agreement"]["unknown_source_excluded"] += 1

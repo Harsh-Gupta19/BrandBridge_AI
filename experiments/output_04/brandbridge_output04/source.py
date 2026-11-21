@@ -25,10 +25,10 @@ from .config import REVISION
 TABLES = [
     "creator_content_items",
     "content_item_predictions",
-    "content_item_embeddings",
+    "research.content_item_embeddings",
     "content_item_human_labels",
-    "content_item_review_queue",
-    "ml_model_versions",
+    "research.content_item_review_queue",
+    "content_model_versions",
 ]
 
 
@@ -54,13 +54,16 @@ def snapshot(config, url, bundle, encoder):
                 if i not in policy["excluded"]
             ]
             sql = sa.text("""SELECT i.id::text,i.creator_id::text,i.caption,i.metrics_json,
-                i.data_provenance,s.platform,p.input_hash,p.status,p.category_id,
+                i.data_provenance,s.platform,encode(p.input_sha256,'hex') AS input_hash,p.status,p.category_id,
                 p.subcategory_id,p.subject_tags,p.gate_reason,p.error_code,p.truncated,p.original_token_count,
-                CASE WHEN p.category_id=ANY(CAST(:categories AS text[])) THEN e.embedding::text END AS embedding,e.encoder_id,e.encoder_revision
+                CASE WHEN p.category_id=ANY(CAST(:categories AS text[])) THEN e.embedding::text END AS embedding,
+                CASE WHEN e.id IS NOT NULL THEN m.encoder_id END AS encoder_id,
+                CASE WHEN e.id IS NOT NULL THEN m.encoder_revision END AS encoder_revision
                 FROM creator_content_items i
                 LEFT JOIN social_accounts s ON s.id=i.social_account_id
-                LEFT JOIN content_item_predictions p ON p.content_item_id=i.id AND p.model_version=:version
-                LEFT JOIN content_item_embeddings e ON e.content_item_id=i.id AND e.input_hash=p.input_hash AND e.encoder_revision=:revision
+                LEFT JOIN content_model_versions m ON m.model_version=:version AND m.encoder_revision=:revision
+                LEFT JOIN content_item_predictions p ON p.content_item_id=i.id AND p.model_version_id=m.id
+                LEFT JOIN research.content_item_embeddings e ON e.content_item_id=i.id AND e.input_sha256=p.input_sha256 AND e.model_version_id=m.id
                 WHERE i.creator_id=ANY(CAST(:creators AS uuid[])) AND i.id=ANY(CAST(:ids AS uuid[]))
                 ORDER BY i.id,p.id""")
             result = c.execution_options(stream_results=True).execute(

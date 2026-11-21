@@ -6,10 +6,14 @@ from uuid import uuid4
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import insert
 
-from app.models.content_analysis import ContentProcessingJob, CreatorOutputSnapshot
+from app.models.content_analysis import ContentProcessingJob, CreatorContentSnapshot
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
-from app.models.output01_storage import ContentItemHumanLabel, ContentItemPrediction
+from app.models.output01_storage import (
+    ContentItemHumanLabel,
+    ContentItemPrediction,
+    ContentModelVersion,
+)
 from app.models.output02_03_storage import CommercialIntentPrediction, LanguagePredictionRecord
 from app.models.social_account import SocialAccount
 from app.models.user import User
@@ -84,6 +88,19 @@ class ContentAnalysisRepository:
             )
         )
 
+    def model_id(self, version):
+        return self.db.scalar(
+            sa.select(ContentModelVersion.id).where(ContentModelVersion.model_version == version)
+        )
+
+    def model_versions(self, ids):
+        rows = self.db.execute(
+            sa.select(ContentModelVersion.id, ContentModelVersion.model_version).where(
+                ContentModelVersion.id.in_(ids)
+            )
+        )
+        return dict(rows.all())
+
     def predictions(self, ids, versions):
         result = {}
         for output, table in [
@@ -95,7 +112,8 @@ class ContentAnalysisRepository:
                 (r.content_item_id, r.input_hash): r
                 for r in self.db.scalars(
                     sa.select(table).where(
-                        table.content_item_id.in_(ids), table.model_version == versions[output]
+                        table.content_item_id.in_(ids),
+                        table.model_version_id == self.model_id(versions[output]),
                     )
                 )
             }
@@ -114,21 +132,21 @@ class ContentAnalysisRepository:
 
     def latest(self, creator_id, contract):
         return self.db.scalar(
-            sa.select(CreatorOutputSnapshot)
+            sa.select(CreatorContentSnapshot)
             .where(
-                CreatorOutputSnapshot.creator_id == creator_id,
-                CreatorOutputSnapshot.contract_hash == contract,
+                CreatorContentSnapshot.creator_id == creator_id,
+                CreatorContentSnapshot.contract_hash == contract,
             )
-            .order_by(CreatorOutputSnapshot.computed_at.desc(), CreatorOutputSnapshot.id.desc())
+            .order_by(CreatorContentSnapshot.computed_at.desc(), CreatorContentSnapshot.id.desc())
             .limit(1)
         )
 
     def matching_snapshot(self, creator_id, contract, input_digest):
         return self.db.scalar(
-            sa.select(CreatorOutputSnapshot).where(
-                CreatorOutputSnapshot.creator_id == creator_id,
-                CreatorOutputSnapshot.contract_hash == contract,
-                CreatorOutputSnapshot.input_digest == input_digest,
+            sa.select(CreatorContentSnapshot).where(
+                CreatorContentSnapshot.creator_id == creator_id,
+                CreatorContentSnapshot.contract_hash == contract,
+                CreatorContentSnapshot.input_digest == input_digest,
             )
         )
 
@@ -140,10 +158,10 @@ class ContentAnalysisRepository:
 
     def save_snapshot(self, values):
         identity = self.db.scalar(
-            insert(CreatorOutputSnapshot)
+            insert(CreatorContentSnapshot)
             .values(id=uuid4(), **values)
             .on_conflict_do_nothing(index_elements=["creator_id", "contract_hash", "input_digest"])
-            .returning(CreatorOutputSnapshot.id)
+            .returning(CreatorContentSnapshot.id)
         )
         return identity
 

@@ -3,6 +3,7 @@
 import json
 import sys
 
+from app.core import taxonomy
 from app.ml.inference.output02_03_assets import selection, verify, version
 from app.schemas.output02_03 import (
     AuxiliaryInput,
@@ -125,9 +126,7 @@ def predict_commercial(model, inputs):
         results[int(i)] = CommercialPrediction(
             **bases[i],
             status="gated" if decided == "GATE_DEFAULT" else "completed",
-            commercial_intent=prediction["commercial_intent"].replace(
-                "Affiliate / marketplace", "Affiliate-marketplace"
-            ),
+            commercial_intent=taxonomy.to_id("commercial_intent", prediction["commercial_intent"]),
             confidence_band=prediction["confidence_band"],
             score=prediction["raw_top_probability"],
             decided_by=decided,
@@ -135,7 +134,9 @@ def predict_commercial(model, inputs):
             organic_or_sponsored_candidate=prediction["organic_or_sponsored"],
             needs_review=prediction["needs_review"],
             evidence=evidence,
-            probabilities=prediction["ci_probs"],
+            probabilities={
+                taxonomy.to_id("commercial_intent", k): v for k, v in prediction["ci_probs"].items()
+            },
         ).model_dump(mode="json")
     return results
 
@@ -155,10 +156,11 @@ def predict(output, model, inputs):
                 "hashtags": parsed.stored_hashtags,
             }
             p = model.predict_batch([row])[0]
+            group = taxonomy.to_id("language", p["language_group"])
             value = LanguagePrediction(
                 **base,
-                status="gated" if p["language_group"] == "Unclear" else "completed",
-                language_group=p["language_group"],
+                status="gated" if group == "unclear" else "completed",
+                language_group=group,
                 script=p["script"],
                 iso_languages=p["iso_languages"],
                 score=p["language_confidence"],

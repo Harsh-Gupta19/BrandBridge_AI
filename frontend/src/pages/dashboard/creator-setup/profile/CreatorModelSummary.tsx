@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,10 @@ import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import type { TranslationKey } from "@/i18n";
 import { creatorService } from "@/services/Creators/creatorService";
+import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
 import type { ContentAnalysis } from "@/services/Creators/types";
 import type { LabelMix } from "@/types/creatorAnalysis";
+import { taxonomyNames, type TaxonomyKind } from "@/types/taxonomy";
 
 import { ShareBar } from "../ShareBar";
 
@@ -19,6 +21,16 @@ import styles from "./CreatorModelSummary.module.scss";
 
 type Output = "01" | "02" | "03";
 type MixField = "category" | "language_group" | "commercial_intent";
+// Stored labels are taxonomy ids; names come from GET /taxonomy.
+const FIELD_KIND: Record<MixField, TaxonomyKind> = {
+  category: "category",
+  language_group: "language",
+  commercial_intent: "commercial_intent",
+};
+
+function readable(id: string) {
+  return id.replace(/__/g, " › ").replace(/_/g, " ");
+}
 const groups: {
   output: Output;
   title: TranslationKey;
@@ -46,11 +58,13 @@ function Mix({
   title,
   multiple,
   bars,
+  names,
 }: {
   mix?: LabelMix;
   title: TranslationKey;
   multiple?: boolean;
   bars?: boolean;
+  names?: Record<string, string>;
 }) {
   return (
     <section>
@@ -63,7 +77,7 @@ function Mix({
       {mix?.labels.length ? (
         mix.labels.map((label) => (
           <div key={label.id} className={styles.labelRow}>
-            <span>{label.id.replace(/__/g, " › ").replace(/_/g, " ")}</span>
+            <span>{names?.[label.id] ?? readable(label.id)}</span>
             <small>
               {trans("creatorModelSummary.count", {
                 count: label.count,
@@ -74,7 +88,7 @@ function Mix({
               <div
                 className={styles.track}
                 role="progressbar"
-                aria-label={label.id.replace(/_/g, " ")}
+                aria-label={names?.[label.id] ?? readable(label.id)}
                 aria-valuenow={label.percentage ?? 0}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -109,6 +123,8 @@ export function CreatorModelSummary({
   legacyAnalysis?: ContentAnalysis;
 }) {
   const request = useApi((signal) => creatorService.getAnalysis(signal, creatorId));
+  const taxonomy = useApi((signal) => taxonomyService.get(signal), { immediate: true });
+  const names = useMemo(() => taxonomyNames(taxonomy.data), [taxonomy.data]);
   const { execute, reset } = request;
   useEffect(() => {
     reset();
@@ -177,6 +193,7 @@ export function CreatorModelSummary({
                         title={title}
                         multiple={multiple}
                         bars={bars}
+                        names={names[FIELD_KIND[field]]}
                       />
                     ))}
                   </div>

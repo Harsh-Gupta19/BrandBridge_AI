@@ -16,3 +16,9 @@ class CreatorContentAnalysisOut(BaseModel):
     policy_version: str | None = None
     model_versions: dict[str, str] | None = None
     summary: dict | None = None
+    # Typed evidence (taxonomy ids / ISO codes); AI-derived, never a self-declared value.
+    posts_analysed: int | None = None
+    evidence_category_ids: list[str] | None = None
+    evidence_iso_codes: list[str] | None = None
+    sponsored_share: float | None = None
+    sufficient_support: bool | None = None

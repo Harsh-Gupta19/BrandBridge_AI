@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
 
 import sqlalchemy as sa
+from app.core.content_schema import CONTENT_HEAD
 from app.core.output01_shadow_config import dev_url
 from app.repositories.content_analysis_repo import ContentAnalysisRepository
 from app.services.content_aggregate import ContentAggregateService
@@ -38,10 +39,9 @@ def main():
     try:
         with Session(engine, expire_on_commit=False) as db:
             if (
-                db.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                not in ("0017_creator_output_aggregates", "0018_merge_search_and_content", "0019_content_access_hardening")
+                db.scalar(sa.text("SELECT version_num FROM alembic_version")) != CONTENT_HEAD
             ):
-                raise ValueError("Explicit migration0017 or later (0018, 0019) required")
+                raise ValueError("Content schema " + CONTENT_HEAD + " required; never migrates")
             db.rollback()
             if a.command == "refresh":
                 policy = processing_policy(db)

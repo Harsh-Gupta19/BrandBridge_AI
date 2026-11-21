@@ -86,7 +86,7 @@ def run(
                 if (
                     previous is not None
                     and not resume
-                    and service.repo.pending_candidates(model_version)
+                    and service.repo.has_predictions(model_version)
                 ):
                     raise ValueError(
                         "Existing predictions: use --resume; no blind overwrite"

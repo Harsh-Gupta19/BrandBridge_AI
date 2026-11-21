@@ -266,18 +266,22 @@ def main():
     tables = [
         "creator_content_items",
         "content_item_predictions",
-        "content_item_embeddings",
+        "research.content_item_embeddings",
         "content_item_human_labels",
-        "content_item_review_queue",
+        "research.content_item_review_queue",
     ]
     try:
         with repository.read() as c:
             before = {t: c.scalar(sa.text("SELECT count(*) FROM " + t)) for t in tables}
             for start in range(0, len(missing), 250):
                 chunk = {r["post_id"]: r for r in missing[start : start + 250]}
-                query = sa.text("""SELECT i.id::text,i.caption,i.metrics_json,e.input_hash,e.embedding::text,e.encoder_id,e.encoder_revision
-                    FROM creator_content_items i JOIN content_item_embeddings e ON e.content_item_id=i.id
-                    WHERE i.id=ANY(CAST(:ids AS uuid[])) AND e.encoder_revision=:revision""")
+                # Vectors live in the local research schema; encoder provenance is on the model registry.
+                query = sa.text("""SELECT i.id::text,i.caption,i.metrics_json,encode(e.input_sha256,'hex') AS input_hash,
+                    e.embedding::text,m.encoder_id,m.encoder_revision
+                    FROM creator_content_items i
+                    JOIN research.content_item_embeddings e ON e.content_item_id=i.id
+                    JOIN content_model_versions m ON m.id=e.model_version_id
+                    WHERE i.id=ANY(CAST(:ids AS uuid[])) AND m.encoder_revision=:revision""")
                 for item in c.execute(
                     query,
                     {"ids": list(chunk), "revision": config["embedding"]["revision"]},

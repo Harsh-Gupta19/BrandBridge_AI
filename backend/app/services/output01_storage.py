@@ -2,18 +2,15 @@
 
 import hashlib
 import json
-from collections import Counter
 from contextlib import contextmanager
-from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.core.output01_inputs import source_input_hash
-from app.core.output01_privacy import brand_hidden
 from app.ml.inference.output01_ac_assets import selection_lock
+from app.models.output01_storage import hash_bytes
 from app.repositories.output01_storage_repo import Output01StorageRepository
+from app.repositories.research_repo import ResearchRepository
 from app.schemas.output01_storage import (
-    CreatorAnalysisBrand,
-    CreatorAnalysisInternal,
     EffectiveLabel,
     HumanLabelCreate,
     ModelRegistration,
@@ -53,10 +50,10 @@ def ac_candidate_registration(storage_uri: str) -> ModelRegistration:
         output_schema_version="output01_ac_runtime_v1",
         encoder_id="intfloat/multilingual-e5-small",
         encoder_revision=lock["encoder_revision"],
-        manifest_hash=lock["bundle_manifest_sha256"],
+        manifest_sha256=lock["bundle_manifest_sha256"],
         storage_uri=storage_uri,
-        unavailable_tag_ids=lock["suppressed_tags"],
-        metrics_json={
+        unavailable_label_ids=lock["suppressed_tags"],
+        metrics={
             "population": "public_observable_reference",
             "reference": "proxy; not independently reviewed gold",
             "category_macro_f1": 0.7520594130531816,
@@ -75,6 +72,7 @@ class Output01StorageService:
     def __init__(self, db):
         self.db = db
         self.repo = Output01StorageRepository(db)
+        self.research = ResearchRepository(db)
 
     @contextmanager
     def transaction(self):
@@ -96,26 +94,35 @@ class Output01StorageService:
                 return False
             return self.repo.add_model(request.model_dump()) is not None
 
-    def activate_model(self, model_version):
+    def activate_model(self, model_version, *, approved_by: UUID, validation_report_uri: str):
+        """Activation needs a recorded human approval and a validation report."""
+        if not validation_report_uri:
+            raise ValueError("Activation requires a validation report")
         with self.transaction():
             row = self.repo.model(model_version)
             if row is None:
                 raise ValueError("Unknown model version")
             if (
                 row.task == "output02_commercial_intent"
-                and row.metrics_json.get("validation_status") == "not_human_reviewed"
+                and row.metrics.get("validation_status") == "not_human_reviewed"
             ):
                 raise ValueError("Output02 activation refused: validation is not human reviewed")
             self.repo.lock_task(row.task)
             if row.status == "active":
                 return
             self.repo.retire_active(row.task)
-            self.repo.activate(model_version)
+            self.repo.activate(
+                model_version,
+                approved_by=approved_by,
+                validation_report_uri=validation_report_uri,
+            )
 
     def persist_batch(
         self, model_version: str, items: list[PredictionStorageItem]
     ) -> PersistBatchResult:
         # Validate all rows before any insert. FK failures also roll back the entire batch.
+        from app.services import content_vectors
+
         items = [PredictionStorageItem.model_validate(i) for i in items]
         inserted = []
         skipped = []
@@ -140,11 +147,12 @@ class Output01StorageService:
                     model.output_schema_version,
                 ):
                     raise ValueError("Prediction/model version contract mismatch")
-                if set(row.unavailable_tags) != set(model.unavailable_tag_ids):
+                if set(row.unavailable_tags) != set(model.unavailable_label_ids):
                     raise ValueError("Suppressed-tag metadata mismatch")
                 values = {
+                    "id": uuid4(),
                     "content_item_id": UUID(row.content_item_id),
-                    "model_version": model_version,
+                    "model_version_id": model.id,
                     "input_index": row.input_index,
                     "status": row.status,
                     "error_code": row.error_code,
@@ -156,7 +164,7 @@ class Output01StorageService:
                     "subcategory_id": row.subcategory.id if row.subcategory else None,
                     "subcategory_score": row.subcategory.score if row.subcategory else None,
                     "subject_tags": [{"id": v.id, "score": v.score} for v in row.subject_tags],
-                    "editorial_format": [
+                    "editorial_formats": [
                         {"id": v.id, "score": v.score} for v in row.editorial_format
                     ],
                     "intent_id": row.intent.id if row.intent else None,
@@ -164,7 +172,7 @@ class Output01StorageService:
                     "truncated": row.truncated,
                     "original_token_count": row.original_token_count,
                     "review_flags": row.review_flags,
-                    "input_hash": item.input_hash,
+                    "input_sha256": hash_bytes(item.input_hash),
                 }
                 key = (values["content_item_id"], item.input_hash)
                 if key in seen:
@@ -175,6 +183,9 @@ class Output01StorageService:
             stored = self.repo.insert_predictions_many([values for _, values, _ in pending])
             vector_rows = []
             for key, values, embedding in pending:
+                if embedding is not None:
+                    # Output02 in the same job takes the vector from memory.
+                    content_vectors.remember(key[0], key[1], embedding)
                 if key not in stored:
                     skipped.append(values["content_item_id"])
                     continue
@@ -182,14 +193,15 @@ class Output01StorageService:
                 if embedding is not None:
                     vector_rows.append(
                         {
+                            "id": uuid4(),
                             "content_item_id": values["content_item_id"],
-                            "encoder_id": model.encoder_id,
-                            "encoder_revision": model.encoder_revision,
-                            "input_hash": values["input_hash"],
+                            "model_version_id": model.id,
+                            "input_hash": key[1],
                             "embedding": embedding,
                         }
                     )
-            embeddings = self.repo.insert_embeddings_many(vector_rows)
+            # Research corpus only: absent in the product schema, so nothing is stored there.
+            embeddings = self.research.insert_embeddings_many(vector_rows)
         return PersistBatchResult(
             inserted=len(inserted),
             skipped=len(skipped),
@@ -199,14 +211,14 @@ class Output01StorageService:
         )
 
     def append_human_label(self, request: HumanLabelCreate):
-        catalog = json.loads(
-            (Path(__file__).resolve().parents[1] / "core/output01_label_catalog.json").read_text()
-        )
+        from app.core import taxonomy
+
+        kind = {"subject_tags": "subject_tag"}.get(request.head, request.head)
         labels = (
             request.label_value if isinstance(request.label_value, list) else [request.label_value]
         )
-        if any(v not in catalog[request.head] for v in labels):
-            raise ValueError("Human label must use the approved v1.0 vocabulary")
+        if any(v not in taxonomy.ids(kind) for v in labels):
+            raise ValueError("Human label must use taxonomy term ids")
         with self.transaction():
             reviewed = (
                 self.repo.prediction(request.prediction_id) if request.prediction_id else None
@@ -230,6 +242,8 @@ class Output01StorageService:
                 request.input_hash is not None and request.input_hash != reviewed.input_hash
             ):
                 raise ValueError("Human review revision mismatch")
+            if request.model_version is not None and request.model_version != reviewed.model_version:
+                raise ValueError("Human review revision mismatch")
             self.repo.lock_task(
                 "human:"
                 + str(request.content_item_id)
@@ -241,12 +255,16 @@ class Output01StorageService:
             previous = self.repo.latest_human(
                 request.content_item_id, request.head, reviewed.input_hash
             )
-            values = request.model_dump()
-            values.update(prediction_id=reviewed.id, input_hash=reviewed.input_hash)
+            values = request.model_dump(exclude={"model_version"})
+            values.update(
+                prediction_table="output01",
+                prediction_id=reviewed.id,
+                input_hash=reviewed.input_hash,
+            )
             if request.supersedes_id is None and previous is not None:
                 values["supersedes_id"] = previous.id
             row = self.repo.append_human(values)
-            self.repo.resolve_queue(reviewed.id, row.id)
+            self.research.resolve_queue(reviewed.id, row.id)
             identifier = row.id
         from app.services.content_pipeline import after_human_review
 
@@ -276,11 +294,12 @@ class Output01StorageService:
             return EffectiveLabel(head=head, value=None, source="unknown")
         human = self.repo.latest_human(item_id, head, current_hash)
         if human is not None:
+            reviewed = self.repo.prediction(human.prediction_id)
             return EffectiveLabel(
                 head=head,
                 value=human.label_value,
                 source="human",
-                model_version=human.model_version,
+                model_version=reviewed.model_version if reviewed is not None else None,
                 human_label_id=human.id,
             )
         prediction = self.repo.effective_prediction(item_id, current_hash)
@@ -302,112 +321,24 @@ class Output01StorageService:
 
     @staticmethod
     def _value(row, head):
-        return (
-            [v["id"] for v in getattr(row, head)]
-            if head in ("subject_tags", "editorial_format")
-            else getattr(row, head + "_id")
-        )
-
-    def recompute_analysis(self, creator_id, model_version) -> CreatorAnalysisInternal:
-        with self.transaction():
-            self.repo.lock_task("analysis:" + str(creator_id) + ":" + model_version)
-            rows = self.repo.prediction_rows(creator_id, model_version)
-            rows = [
-                r
-                for r in rows
-                if r.input_hash is not None
-                and r.input_hash == self.current_input_hash(r.content_item_id)
-            ]
-            counts = Counter(r.status for r in rows)
-            cats = Counter()
-            subs = Counter()
-            tags = Counter()
-            for row in rows:
-                if row.status != "completed":
-                    continue
-                values = {}
-                for head in ("category", "subcategory", "subject_tags"):
-                    human = self.repo.latest_human(row.content_item_id, head, row.input_hash)
-                    values[head] = (
-                        human.label_value if human is not None else self._value(row, head)
-                    )
-                cats[values["category"]] += 1
-                if values["subcategory"].startswith(values["category"] + "__"):
-                    subs[values["subcategory"]] += 1
-                tags.update(set(values["subject_tags"]))
-            denominator = counts["completed"]
-
-            def share(tally):
-                return (
-                    {
-                        k: {"share": n / denominator, "brand_hidden": brand_hidden(k)}
-                        for k, n in sorted(tally.items())
-                    }
-                    if denominator
-                    else {}
-                )
-
-            tag_values = (
-                [
-                    {"id": k, "share": n / denominator, "brand_hidden": brand_hidden(k)}
-                    for k, n in sorted(tags.items(), key=lambda x: (-x[1], x[0]))
-                ]
-                if denominator
-                else []
-            )
-            row = self.repo.save_analysis(
-                {
-                    "creator_profile_id": creator_id,
-                    "model_version": model_version,
-                    "completed_count": denominator,
-                    "gated_count": counts["gated"],
-                    "failed_count": counts["failed"],
-                    "category_shares": share(cats),
-                    "subcategory_shares": share(subs),
-                    "top_tags": tag_values,
-                    "eligible_for_matching": denominator >= 10,
-                }
-            )
-            result = CreatorAnalysisInternal.model_validate(
-                {k: getattr(row, k) for k in CreatorAnalysisInternal.model_fields}
-            )
-        return result
-
-    def brand_analysis(self, creator_id, model_version) -> CreatorAnalysisBrand | None:
-        row = self.repo.analysis(creator_id, model_version)
-        if row is None:
-            return None
-        # Filter both the stored flag and authoritative privacy policy before constructing DTO.
-        return CreatorAnalysisBrand(
-            creator_profile_id=creator_id,
-            model_version=model_version,
-            completed_count=row.completed_count,
-            eligible_for_matching=row.eligible_for_matching,
-            category_shares={
-                k: v["share"]
-                for k, v in row.category_shares.items()
-                if not v["brand_hidden"] and not brand_hidden(k)
-            },
-            subcategory_shares={
-                k: v["share"]
-                for k, v in row.subcategory_shares.items()
-                if not v["brand_hidden"] and not brand_hidden(k)
-            },
-            top_tags={
-                v["id"]: v["share"]
-                for v in row.top_tags
-                if not v["brand_hidden"] and not brand_hidden(v["id"])
-            },
-        )
+        if head == "subject_tags":
+            return [v["id"] for v in row.subject_tags]
+        if head == "editorial_format":
+            return [v["id"] for v in row.editorial_formats]
+        return getattr(row, head + "_id")
 
     def populate_review_queue(
         self, model_version, *, score_threshold: float, seed: str, content_item_ids=None
     ):
+        """Research only: a no-op when the local research schema is absent."""
         if not 0 <= score_threshold <= 1 or not seed:
             raise ValueError("Explicit threshold0..1 and fixed seed required")
+        if not self.research.available():
+            return 0
         inserted = 0
         with self.transaction():
-            rows = self.repo.pending_candidates(model_version, content_item_ids)
+            model_id = self.repo.model_id(model_version)
+            rows = self.research.pending_candidates(model_id, content_item_ids)
             human_revisions = {}
             for item_id, input_hash in self.repo.human_revisions(
                 [row.content_item_id for row in rows]
@@ -423,22 +354,23 @@ class Output01StorageService:
                 if any(h != row.input_hash for h in human_revisions.get(row.content_item_id, ())):
                     reasons.append("input_changed_after_human_label")
                 returned_scores = [row.category_score, row.subcategory_score, row.intent_score] + [
-                    v["score"] for v in row.subject_tags + row.editorial_format
+                    v["score"] for v in row.subject_tags + row.editorial_formats
                 ]
                 if row.status == "completed" and any(
                     v is not None and v < score_threshold for v in returned_scores
                 ):
                     reasons.append("low_score")
-                if sampled_for_review(row.content_item_id, row.model_version, seed):
+                if sampled_for_review(row.content_item_id, model_version, seed):
                     reasons.append("deterministic_5_percent")
                 if reasons:
                     queue_rows.append(
                         {
+                            "id": uuid4(),
                             "prediction_id": row.id,
                             "reasons": reasons,
                             "sample_seed": seed,
                             "score_threshold": score_threshold,
                         }
                     )
-            inserted = self.repo.queue_many(queue_rows)
+            inserted = self.research.queue_many(queue_rows)
         return inserted

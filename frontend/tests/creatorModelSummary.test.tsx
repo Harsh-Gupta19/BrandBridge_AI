@@ -1,10 +1,33 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { AxiosResponse } from "axios";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreatorModelSummary } from "@/pages/dashboard/creator-setup/profile/CreatorModelSummary";
 import { creatorService } from "@/services/Creators/creatorService";
+import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
 import type { CreatorAnalysisSnapshot } from "@/types/creatorAnalysis";
+import type { Taxonomy, TaxonomyKind } from "@/types/taxonomy";
+
+// Stored labels are taxonomy ids; GET /taxonomy supplies the display names.
+const term = (kind: TaxonomyKind, term_id: string, name: string) => ({
+  kind,
+  term_id,
+  name,
+  parent_id: null,
+  definition: null,
+  iso_codes: [],
+  selectable: true,
+  sort_order: 0,
+});
+const taxonomy: Taxonomy = {
+  taxonomy_version: "1.1-draft",
+  terms: [
+    term("category", "food_and_cooking", "Food & cooking"),
+    term("language", "english", "English"),
+    term("language", "hindi", "Hindi"),
+    term("commercial_intent", "organic", "Organic"),
+  ],
+};
 
 const snapshot: CreatorAnalysisSnapshot = {
   creator_id: "fixture",
@@ -29,8 +52,8 @@ const snapshot: CreatorAnalysisSnapshot = {
         language_group: {
           denominator: 18,
           labels: [
-            { id: "English", count: 12, percentage: 66.6667 },
-            { id: "Hindi", count: 6, percentage: 33.3333 },
+            { id: "english", count: 12, percentage: 66.6667 },
+            { id: "hindi", count: 6, percentage: 33.3333 },
           ],
         },
       },
@@ -40,12 +63,17 @@ const snapshot: CreatorAnalysisSnapshot = {
         status_counts: { completed: 10, pending: 10 },
         commercial_intent: {
           denominator: 10,
-          labels: [{ id: "Organic", count: 10, percentage: 100 }],
+          labels: [{ id: "organic", count: 10, percentage: 100 }],
         },
       },
     },
   },
 };
+beforeEach(() => {
+  vi.spyOn(taxonomyService, "get").mockResolvedValue({
+    data: taxonomy,
+  } as AxiosResponse<Taxonomy>);
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("creator content insights", () => {
@@ -59,8 +87,19 @@ describe("creator content insights", () => {
     expect(screen.getByText("18 of 20 posts completed")).toBeInTheDocument();
     expect(screen.getByText("10 of 20 posts completed")).toBeInTheDocument();
     expect(screen.getByText("12 posts · 66.7%")).toBeInTheDocument();
+    expect(screen.getByText("Food & cooking")).toBeInTheDocument();
+    expect(screen.getByText("English")).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
     expect(update).not.toHaveBeenCalled();
+  });
+  it("falls back to readable ids when the taxonomy cannot be loaded", async () => {
+    vi.spyOn(taxonomyService, "get").mockRejectedValue(new Error("offline"));
+    vi.spyOn(creatorService, "getAnalysis").mockResolvedValue({
+      data: snapshot,
+    } as AxiosResponse<CreatorAnalysisSnapshot>);
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText("food and cooking")).toBeInTheDocument();
+    expect(screen.getByText("organic")).toBeInTheDocument();
   });
   it("hides a disabled integration", async () => {
     vi.spyOn(creatorService, "getAnalysis").mockResolvedValue({

@@ -1,7 +1,6 @@
 """Storage DTOs; no ORM imports. Phase1 inference schema remains unchanged."""
 
 import math
-from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -23,10 +22,10 @@ class ModelRegistration(BaseModel):
     output_schema_version: str
     encoder_id: str
     encoder_revision: str
-    manifest_hash: str = Field(pattern="^[0-9a-f]{64}$")
+    manifest_sha256: str = Field(pattern="^[0-9a-f]{64}$")
     storage_uri: str = Field(min_length=1)
-    unavailable_tag_ids: list[str]
-    metrics_json: dict[str, Any] = Field(default_factory=dict)
+    unavailable_label_ids: list[str]
+    metrics: dict[str, Any] = Field(default_factory=dict)
 
 
 class PredictionStorageItem(BaseModel):
@@ -96,53 +95,3 @@ class EffectiveLabel(BaseModel):
     source: Literal["human", "model", "rule", "unknown"]
     model_version: str | None = None
     human_label_id: UUID | None = None
-
-
-class ShareValue(BaseModel):
-    share: float = Field(ge=0, le=1)
-    brand_hidden: bool
-
-
-class TagShare(BaseModel):
-    id: str
-    share: float = Field(ge=0, le=1)
-    brand_hidden: bool
-
-
-class CreatorAnalysisInternal(BaseModel):
-    creator_profile_id: UUID
-    model_version: str
-    completed_count: int
-    gated_count: int
-    failed_count: int
-    category_shares: dict[str, ShareValue]
-    subcategory_shares: dict[str, ShareValue]
-    top_tags: list[TagShare]
-    eligible_for_matching: bool
-    computed_at: datetime
-
-
-class CreatorAnalysisBrand(BaseModel):
-    """Only permitted labels; filtering here is independent of caller/UI behavior."""
-
-    model_config = ConfigDict(extra="forbid")
-    creator_profile_id: UUID
-    model_version: str
-    completed_count: int
-    eligible_for_matching: bool
-    category_shares: dict[str, float]
-    subcategory_shares: dict[str, float]
-    top_tags: dict[str, float]
-
-    @model_validator(mode="after")
-    def brand_safe(self):
-        from app.core.output01_privacy import brand_hidden
-
-        self.category_shares = {
-            k: v for k, v in self.category_shares.items() if not brand_hidden(k)
-        }
-        self.subcategory_shares = {
-            k: v for k, v in self.subcategory_shares.items() if not brand_hidden(k)
-        }
-        self.top_tags = {k: v for k, v in self.top_tags.items() if not brand_hidden(k)}
-        return self

@@ -2,11 +2,12 @@
 
 import json
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from app.core.output01_inputs import source_input_hash
 from app.core.output01_shadow_config import guard_database
 from app.ml.inference.output02_03_assets import selection, verify, version
+from app.models.output01_storage import hash_bytes
 from app.repositories.output02_03_repo import AuxiliaryRepository
 from app.schemas.output01_storage import ModelRegistration
 from app.schemas.output02_03 import CommercialPrediction, LanguagePrediction
@@ -36,10 +37,10 @@ def registration(output, bundle):
         output_schema_version="output" + output + "_shadow_v1",
         encoder_id=encoder,
         encoder_revision=revision,
-        manifest_hash=lock["bundle_manifest_sha256"],
+        manifest_sha256=lock["bundle_manifest_sha256"],
         storage_uri=Path(bundle).resolve().as_uri(),
-        unavailable_tag_ids=[],
-        metrics_json={
+        unavailable_label_ids=[],
+        metrics={
             "validation_status": "not_human_reviewed" if output == "02" else "frozen_v1",
             "source_model_version": lock["source_version"],
             "activation_authorized": False,
@@ -94,29 +95,41 @@ class AuxiliaryStorageService:
                     model.output_schema_version,
                 ):
                     raise ValueError("Registered runtime schema/version mismatch")
-                value = (
-                    row.model_dump(exclude={"evidence", "probabilities"})
-                    if output == "02"
-                    else row.model_dump(exclude={"evidence"})
-                )
-                value.update(
-                    content_item_id=identity,
-                    input_hash=hashes[identity],
-                    payload=row.model_dump(mode="json"),
-                )
+                value = {
+                    "id": uuid4(),
+                    "content_item_id": identity,
+                    "model_version_id": model.id,
+                    "input_sha256": hash_bytes(hashes[identity]),
+                    "input_index": row.input_index,
+                    "status": row.status,
+                    "error_code": row.error_code,
+                    "needs_review": row.needs_review,
+                    "score": row.score,
+                }
                 if output == "02":
-                    p, e = dependencies.get(identity, (None, None))
+                    p = dependencies.get(identity)
                     if p is not None and (
                         p.content_item_id != identity or p.input_hash != hashes[identity]
                     ):
                         raise ValueError("Prediction dependency revision mismatch")
-                    if e is not None and (
-                        e.content_item_id != identity or e.input_hash != hashes[identity]
-                    ):
-                        raise ValueError("Embedding dependency revision mismatch")
                     value.update(
+                        commercial_intent_id=row.commercial_intent,
+                        confidence_band=row.confidence_band,
+                        decided_by=row.decided_by,
+                        rule_name=row.rule_name,
+                        sponsored_candidate=row.organic_or_sponsored_candidate,
                         dependency_prediction_id=p.id if p else None,
-                        dependency_embedding_id=e.id if e else None,
+                        # Approved: Output02 keeps only its four class probabilities.
+                        evidence={"probabilities": row.probabilities} if row.probabilities else {},
+                    )
+                else:
+                    value.update(
+                        language_group_id=row.language_group,
+                        script=row.script,
+                        iso_codes=list(row.iso_languages),
+                        label_source=row.label_source,
+                        rule_name=row.rule_name,
+                        evidence=row.evidence,
                     )
                 values.append(value)
             inserted = self.repo.insert_many(output, values)
@@ -144,15 +157,8 @@ class AuxiliaryStorageService:
             )
             if request.supersedes_id != (latest.id if latest else None):
                 raise ValueError("Supersedes must link latest reviewed revision")
-            value = request.model_dump(exclude={"prediction_id"})
-            value.update(
-                model_version=prediction.model_version,
-                **{
-                    (
-                        "commercial_prediction_id" if output == "02" else "language_prediction_id"
-                    ): request.prediction_id
-                },
-            )
+            value = request.model_dump()
+            value.update(prediction_table="output" + output)
             label = self.repo.append_human(value)
             self.db.commit()
             from app.services.content_pipeline import after_human_review

@@ -1,12 +1,14 @@
-"""Shadow inference DTOs only; no ML or ORM imports."""
+"""Shadow inference DTOs only; no ML or ORM imports. Labels are taxonomy term ids."""
 
 import math
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, model_validator
 
-COMMERCIAL = Literal["Brand-sponsored", "Affiliate-marketplace", "Self-promotion", "Organic"]
-LANGUAGE = Literal["English", "Hinglish", "Hindi", "Other Indian languages & dialects", "Unclear"]
+COMMERCIAL = Literal["brand_sponsored", "affiliate_marketplace", "self_promotion", "organic"]
+LANGUAGE = Literal[
+    "english", "hinglish", "hindi", "other_indian_languages_and_dialects", "unclear"
+]
 SCRIPT = Literal["Latin", "Devanagari", "Mixed", "Other Indic", "None"]
 
 
@@ -52,6 +54,10 @@ class CommercialPrediction(AuxiliaryOutput):
 
     @model_validator(mode="after")
     def valid_decision(self):
+        if set(self.probabilities) - {
+            "brand_sponsored", "affiliate_marketplace", "self_promotion", "organic"
+        }:
+            raise ValueError("Probability keys must be commercial-intent term ids")
         if self.status == "failed":
             if self.commercial_intent is not None or self.score is not None:
                 raise ValueError("Failed rows have no inferred label or score")
@@ -64,9 +70,9 @@ class CommercialPrediction(AuxiliaryOutput):
             raise ValueError("Successful commercial decision is required")
         expected = (
             "ORGANIC"
-            if self.commercial_intent == "Organic"
+            if self.commercial_intent == "organic"
             else "SPONSORED"
-            if self.commercial_intent in ("Brand-sponsored", "Affiliate-marketplace")
+            if self.commercial_intent in ("brand_sponsored", "affiliate_marketplace")
             and self.confidence_band == "high"
             else "UNKNOWN"
         )
@@ -76,7 +82,7 @@ class CommercialPrediction(AuxiliaryOutput):
             raise ValueError("Rules have no probability")
         if self.status == "gated" and (
             self.decided_by != "GATE_DEFAULT"
-            or self.commercial_intent != "Organic"
+            or self.commercial_intent != "organic"
             or self.confidence_band != "low"
             or not self.needs_review
         ):

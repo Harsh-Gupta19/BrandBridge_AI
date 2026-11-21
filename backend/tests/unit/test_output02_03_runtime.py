@@ -44,7 +44,7 @@ def test_rules_have_no_scores_and_mapping_is_checked():
     base = dict(
         common("02"),
         status="gated",
-        commercial_intent="Organic",
+        commercial_intent="organic",
         confidence_band="low",
         decided_by="GATE_DEFAULT",
         organic_or_sponsored_candidate="ORGANIC",
@@ -57,8 +57,10 @@ def test_rules_have_no_scores_and_mapping_is_checked():
         CommercialPrediction(**dict(base, organic_or_sponsored_candidate="SPONSORED"))
     with pytest.raises(ValidationError):
         CommercialPrediction(**dict(base, status="failed"))
+    with pytest.raises(ValidationError):
+        CommercialPrediction(**dict(base, commercial_intent="Organic"))  # display names refused
     p = LanguagePrediction(
-        **common("03"), status="gated", language_group="Unclear", script="None", label_source="RULE"
+        **common("03"), status="gated", language_group="unclear", script="None", label_source="RULE"
     )
     assert p.score is None and p.iso_languages == []
 

@@ -17,7 +17,7 @@ def test_training_migration_is_separate_from_production():
     cfg = Config()
     cfg.set_main_option("path_separator", "os")
     cfg.set_main_option("script_location", str(ROOT / "backend/alembic"))
-    assert ScriptDirectory.from_config(cfg).get_heads() == ["0019_content_access_hardening"]
+    assert ScriptDirectory.from_config(cfg).get_heads() == ["cu_0001_content_understanding"]
     cfg.set_main_option(
         "script_location", str(ROOT / "experiments/taxonomy_database/migration_env")
     )

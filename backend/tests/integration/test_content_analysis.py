@@ -13,9 +13,11 @@ from test_output01_storage import db as shared_db
 from test_output01_storage import seed, storage
 
 from alembic import command
+from app import research_migrations
 from app.core.output01_inputs import source_input_hash
 from app.database.base import Base
-from app.models.content_analysis import ContentProcessingJob, CreatorOutputSnapshot
+from app.ml.inference.output02_03_assets import version
+from app.models.content_analysis import ContentProcessingJob, CreatorContentSnapshot
 from app.models.creator_content_item import CreatorContentItem
 from app.models.social_account import SocialAccount
 from app.services.content_aggregate import ContentAggregateService
@@ -24,6 +26,21 @@ from app.services.creator import CreatorForbiddenError
 from app.services.output01_shadow import ScopePolicy
 
 db = shared_db
+
+
+def register_aux(service, reg):
+    """Fixture registrations of the exact Output02/03 versions the summary reads."""
+    for output, task in (("02", "output02_commercial_intent"), ("03", "output03_language")):
+        service.register_model(
+            reg.model_copy(
+                update={
+                    "model_version": version(output),
+                    "task": task,
+                    "output_schema_version": "output" + output + "_shadow_v1",
+                    "unavailable_label_ids": [],
+                }
+            )
+        )
 
 
 def test_phase4_migration_empty_roundtrip_and_parity(db):
@@ -37,8 +54,9 @@ def test_phase4_migration_empty_roundtrip_and_parity(db):
         )
         == []
     )
-    command.downgrade(cfg, "0016_output02_03_predictions")
-    assert "creator_output_snapshots" not in sa.inspect(c).get_table_names()
+    research_migrations.downgrade(c)
+    command.downgrade(cfg, "0014_search_representations")
+    assert "creator_content_snapshots" not in sa.inspect(c).get_table_names()
     command.upgrade(cfg, "head")
     assert (
         compare_metadata(
@@ -63,6 +81,7 @@ def test_snapshot_idempotency_stale_read_exclusion_and_immutability(db, monkeypa
             )
         )
     old.persist_batch(reg.model_version, records)
+    register_aux(old, reg)
     policy = ScopePolicy(
         {"allowed_creator_ids": [str(creator)], "excluded_post_ids": [str(items[1])]}
     )
@@ -70,11 +89,24 @@ def test_snapshot_idempotency_stale_read_exclusion_and_immutability(db, monkeypa
     result = service.refresh(creator)
     assert result["posts"] == 1 and result["inserted"]
     assert not service.refresh(creator)["inserted"]
-    snapshot = session.scalar(sa.select(CreatorOutputSnapshot))
+    snapshot = session.scalar(sa.select(CreatorContentSnapshot))
     assert snapshot.summary["outputs"]["01"]["completed_posts"] == 1
     assert snapshot.summary["outputs"]["02"]["status_counts"] == {"pending": 1}
+    assert snapshot.posts_analysed == 1 and snapshot.evidence_category_ids == ["food_and_cooking"]
+    assert snapshot.sufficient_support is False and snapshot.data_provenance == "AI_DERIVED"
+    assert len(snapshot.model_version_ids) == 3
+    evidence = c.execute(
+        sa.text(
+            "SELECT posts_analysed, evidence_category_ids FROM creator_content_evidence_current "
+            "WHERE creator_id=:c"
+        ),
+        {"c": creator},
+    ).one()
+    assert tuple(evidence) == (1, ["food_and_cooking"])
     monkeypatch.setenv("CONTENT_AGGREGATES_ENABLED", "true")
-    assert service.read(NS(id=user), creator).status == "ready"
+    out = service.read(NS(id=user), creator)
+    assert out.status == "ready" and out.model_versions["01"] == reg.model_version
+    assert out.posts_analysed == 1 and out.evidence_category_ids == ["food_and_cooking"]
     with pytest.raises(CreatorForbiddenError):
         service.read(NS(id=uuid4()), creator)
     session.get(CreatorContentItem, items[0]).caption = "An edited caption"
@@ -86,7 +118,7 @@ def test_snapshot_idempotency_stale_read_exclusion_and_immutability(db, monkeypa
     }
     with pytest.raises(DBAPIError):
         with c.begin_nested():
-            c.execute(sa.text("UPDATE creator_output_snapshots SET policy_version='wrong'"))
+            c.execute(sa.text("UPDATE creator_content_snapshots SET policy_version='wrong'"))
     session.rollback()
 
 
@@ -140,7 +172,8 @@ def test_pipeline_order_failure_is_durable_and_sync_can_retry(db, monkeypatch):
     from app.services import content_pipeline as module
 
     session, _, _ = db
-    _, _, _, creator, _ = seed(db, count=2)
+    service, reg, _, creator, _ = seed(db, count=2)
+    register_aux(service, reg)
     aid = account(db, creator)
     policy = ScopePolicy({"allowed_creator_ids": [str(creator)]})
     monkeypatch.setattr(module, "processing_policy", lambda db: policy)

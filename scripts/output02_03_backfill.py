@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
 
 import sqlalchemy as sa
+from app.core.content_schema import CONTENT_HEAD
 from app.core.output01_inputs import source_input_hash
 from app.core.output01_shadow_config import dev_url
 from app.ml.inference.output02_03_assets import version
@@ -65,9 +66,9 @@ def run(
     reports = {}
     try:
         with Session(engine, expire_on_commit=False) as db:
-            if AuxiliaryRepository(db).schema_head() not in ("0016_output02_03_predictions", "0017_creator_output_aggregates", "0018_merge_search_and_content", "0019_content_access_hardening"):
+            if AuxiliaryRepository(db).schema_head() != CONTENT_HEAD:
                 raise ValueError(
-                    "Local dev migration0016 is required; never migrate implicitly"
+                    "Content schema " + CONTENT_HEAD + " is required; never migrate implicitly"
                 )
             for code in outputs:
                 start = time.monotonic()
@@ -124,19 +125,15 @@ def run(
                         if dry_run:
                             # Determine dependency eligibility without loading either model.
                             if code == "02":
-                                from app.ml.inference.output01_ac_assets import (
-                                    selection_lock,
-                                )
                                 from app.services.output01_storage import (
                                     ac_candidate_registration,
                                 )
 
-                                pmap, emap = repo.dependencies(
+                                pmap = repo.dependencies(
                                     [r.id for r in candidates],
                                     ac_candidate_registration(
                                         "local://existing-ac"
                                     ).model_version,
-                                    selection_lock()["encoder_revision"],
                                 )
                                 for item in candidates:
                                     key = (
@@ -149,7 +146,7 @@ def run(
                                         counts[
                                             "missing_current_output01_prediction"
                                         ] += 1
-                                    elif key not in emap:
+                                    elif pmap[key].status != "completed":
                                         counts["missing_current_embedding"] += 1
                                     else:
                                         counts["processed"] += 1

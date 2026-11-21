@@ -6,9 +6,9 @@ from pathlib import Path
 from uuid import UUID
 
 import sqlalchemy as sa
+from app.core.content_schema import CONTENT_HEAD
 from app.core.output01_inputs import source_input_hash
 from app.core.output01_shadow_config import DEV_ROOT, guard_database
-from app.ml.inference.output01_ac_assets import selection_lock
 
 SOURCE_DEFINITION = (
     "No non-empty metrics_json.content_category or content_categories on any post "
@@ -84,16 +84,15 @@ class ReadRepository:
             ):
                 raise RuntimeError("Wrong local database")
             if (
-                c.scalar(sa.text("SELECT version_num FROM alembic_version"))
-                not in ("0015_output01_input_revisions", "0016_output02_03_predictions", "0017_creator_output_aggregates", "0018_merge_search_and_content", "0019_content_access_hardening")
+                c.scalar(sa.text("SELECT version_num FROM alembic_version")) != CONTENT_HEAD
             ):
                 raise RuntimeError(
-                    "Expected local schema 0015/0016/0017/0018; no migration is performed"
+                    "Expected local schema " + CONTENT_HEAD + "; no migration is performed"
                 )
             if (
                 c.scalar(
                     sa.text(
-                        "SELECT count(*) FROM ml_model_versions WHERE model_version=:v"
+                        "SELECT count(*) FROM content_model_versions WHERE model_version=:v"
                     ),
                     {"v": version},
                 )
@@ -177,9 +176,12 @@ class ReadRepository:
             )
             predictions = list(
                 c.execute(
-                    sa.text("""SELECT p.* FROM content_item_predictions p
+                    sa.text("""SELECT p.*, encode(p.input_sha256,'hex') AS input_hash,
+                p.editorial_formats AS editorial_format, m.model_version
+                FROM content_item_predictions p
+                JOIN content_model_versions m ON m.id=p.model_version_id
                 JOIN creator_content_items i ON i.id=p.content_item_id
-                WHERE i.creator_id=CAST(:creator AS uuid) AND p.model_version=:version"""),
+                WHERE i.creator_id=CAST(:creator AS uuid) AND m.model_version=:version"""),
                     {"creator": creator, "version": version},
                 ).mappings()
             )
@@ -187,17 +189,24 @@ class ReadRepository:
                 (str(p["content_item_id"]), p["input_hash"]): dict(p)
                 for p in predictions
             }
-            embeddings = list(
-                c.execute(
-                    sa.text("""SELECT e.content_item_id::text,e.input_hash,e.embedding::text
-                FROM content_item_embeddings e JOIN creator_content_items i ON i.id=e.content_item_id
-                WHERE i.creator_id=CAST(:creator AS uuid) AND e.encoder_revision=:revision
-                AND e.encoder_id='intfloat/multilingual-e5-small'"""),
-                    {
-                        "creator": creator,
-                        "revision": selection_lock()["encoder_revision"],
-                    },
-                ).mappings()
+            # Corpus vectors live only in the local research schema.
+            has_research = c.scalar(
+                sa.text("SELECT to_regclass('research.content_item_embeddings') IS NOT NULL")
+            )
+            embeddings = (
+                list(
+                    c.execute(
+                        sa.text("""SELECT e.content_item_id::text,
+                encode(e.input_sha256,'hex') AS input_hash, e.embedding::text
+                FROM research.content_item_embeddings e
+                JOIN content_model_versions m ON m.id=e.model_version_id
+                JOIN creator_content_items i ON i.id=e.content_item_id
+                WHERE i.creator_id=CAST(:creator AS uuid) AND m.model_version=:version"""),
+                        {"creator": creator, "version": version},
+                    ).mappings()
+                )
+                if has_research
+                else []
             )
             vectors = {
                 (r["content_item_id"], r["input_hash"]): r["embedding"]

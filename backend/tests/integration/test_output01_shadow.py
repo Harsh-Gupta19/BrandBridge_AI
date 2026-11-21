@@ -10,7 +10,7 @@ import sqlalchemy as sa
 from app.core.output01_inputs import prepare_input
 from app.core.output01_shadow_config import guard_database
 from app.models.creator_content_item import CreatorContentItem
-from app.models.output01_storage import ContentItemPrediction, MLModelVersion
+from app.models.output01_storage import ContentItemPrediction
 from app.services.output01_shadow import ScopePolicy, after_sync, classify_batch
 from tests.integration import test_output01_storage as fixtures
 
@@ -107,7 +107,7 @@ def test_shadow_all_statuses_idempotency_exclusion_and_changed_input(db):
     )
     assert session.scalar(sa.select(sa.func.count()).select_from(ContentItemPrediction)) == 4
     assert service.repo.model(reg.model_version).status == "candidate"
-    assert service.repo.prediction_rows(creator, reg.model_version)
+    assert service.repo.predictions_for(reg.model_version)
 
 
 def test_runtime_init_failure_writes_nothing(db):
@@ -165,7 +165,7 @@ def test_review_csv_import_revision_scope(db, tmp_path, monkeypatch):
     session.commit()
     with pytest.raises(ValueError, match="Stale review"):
         output01_review.import_corrections(session, path, user)
-    assert session.get(MLModelVersion, reg.model_version).status == "candidate"
+    assert service.repo.model(reg.model_version).status == "candidate"
 
 
 def test_metadata_exclusion_no_caption_read():

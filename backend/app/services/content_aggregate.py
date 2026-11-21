@@ -5,6 +5,7 @@ import json
 from collections import Counter
 from types import SimpleNamespace
 
+from app.core import taxonomy
 from app.core.output01_inputs import source_input_hash
 from app.core.output01_shadow_config import guard_database
 from app.ml.inference.output02_03_assets import version
@@ -13,6 +14,8 @@ from app.schemas.content_analysis import CreatorContentAnalysisOut
 from app.services.output01_storage import ac_candidate_registration
 
 POLICY = "creator_all_outputs_v1"
+EVIDENCE_SHARE_PERCENT = 20  # a category/ISO code counts as evidence at >= 20% of completed posts
+OUTPUTS = ("01", "02", "03")
 
 
 def digest(value):
@@ -75,7 +78,7 @@ def summarize(records):
         if output == "02":
             n = sum(
                 r.get("confidence_band") == "high"
-                and r.get("commercial_intent") in ("Brand-sponsored", "Affiliate-marketplace")
+                and r.get("commercial_intent") in ("brand_sponsored", "affiliate_marketplace")
                 for r in completed
             )
             mix["high_band_sponsored"] = {
@@ -100,6 +103,31 @@ def summarize(records):
     }
 
 
+def typed_evidence(summary):
+    """Typed matching evidence derived from a summary (also used by the storage copy)."""
+    outputs = summary["outputs"]
+    first, commercial, language = outputs["01"], outputs["02"], outputs["03"]
+
+    def strong(mix, *, drop=()):
+        return [
+            label["id"]
+            for label in mix["labels"]
+            if label["id"] not in drop
+            and label["percentage"] is not None
+            and label["percentage"] >= EVIDENCE_SHARE_PERCENT
+        ]
+
+    band = commercial.get("high_band_sponsored") or {}
+    percentage = band.get("percentage")
+    return {
+        "posts_analysed": first["completed_posts"],
+        "evidence_category_ids": strong(first["category"], drop=("unclear",)),
+        "evidence_iso_codes": strong(language["iso_languages"], drop=("und",)),
+        "sponsored_share": round(percentage / 100, 4) if percentage is not None else None,
+        "sufficient_support": bool(summary["sufficient_support"]["01"]),
+    }
+
+
 def materialize(item, maps, reviews):
     h = source_input_hash(item.caption, item.metrics_json)
     result = {}
@@ -118,26 +146,19 @@ def materialize(item, maps, reviews):
                 subcategory=p.subcategory_id,
                 intent=p.intent_id,
                 subject_tags=[v["id"] for v in p.subject_tags],
-                editorial_format=[v["id"] for v in p.editorial_format],
+                editorial_format=[v["id"] for v in p.editorial_formats],
             )
         elif output == "02":
-            row.update(commercial_intent=p.commercial_intent, confidence_band=p.confidence_band)
+            row.update(commercial_intent=p.commercial_intent_id, confidence_band=p.confidence_band)
         else:
             row.update(
-                language_group=p.language_group, script=p.script, iso_languages=p.iso_languages
+                language_group=p.language_group_id, script=p.script, iso_languages=list(p.iso_codes)
             )
         for review in sorted(reviews.get(item.id, []), key=lambda r: str(r.id)):
-            target = (
-                review.prediction_id
-                if output == "01"
-                else review.commercial_prediction_id
-                if output == "02"
-                else review.language_prediction_id
-            )
             if (
-                target == p.id
+                review.prediction_table == "output" + output
+                and review.prediction_id == p.id
                 and review.input_hash == h
-                and review.model_version == p.model_version
             ):
                 field = {
                     "category": "category",
@@ -151,12 +172,11 @@ def materialize(item, maps, reviews):
                     evidence.append(str(review.id))
                     if field == "language_group":
                         # Preserve original codes as evidence, never contradict a reviewed group.
-                        row["iso_languages"] = {
-                            "English": ["en"],
-                            "Hindi": ["hi"],
-                            "Hinglish": ["hi", "en"],
-                            "Unclear": [],
-                        }.get(review.label_value)
+                        row["iso_languages"] = (
+                            None
+                            if review.label_value == "other_indian_languages_and_dialects"
+                            else taxonomy.iso_codes(review.label_value)
+                        )
         if output == "01" and row.get("category") != p.category_id:
             # A parent correction cannot certify the old model's dependent labels.
             for field in ("subcategory", "subject_tags"):
@@ -216,14 +236,18 @@ class ContentAggregateService:
         # An externally managed transaction (e.g. test fixture) owns its isolation.
         self.repo.lock_creator(creator_id)
         summary, input_digest = self.collect(creator_id)
+        model_ids = [self.repo.model_id(self.versions[o]) for o in OUTPUTS]
+        if any(m is None for m in model_ids):
+            raise ValueError("Register all three models before summarising")
         identity = self.repo.save_snapshot(
             {
                 "creator_id": creator_id,
                 "contract_hash": self.contract,
                 "input_digest": input_digest,
                 "policy_version": POLICY,
-                "model_versions": self.versions,
+                "model_version_ids": model_ids,
                 "summary": summary,
+                **typed_evidence(summary),
             }
         )
         self.db.commit()
@@ -260,6 +284,7 @@ class ContentAggregateService:
         if matching is not None:
             snapshot = matching
         stale = current != snapshot.input_digest
+        names = self.repo.model_versions(snapshot.model_version_ids)
         return CreatorContentAnalysisOut(
             creator_id=creator_id,
             status="stale" if stale else "ready",
@@ -267,6 +292,15 @@ class ContentAggregateService:
             computed_at=snapshot.computed_at,
             stale=stale,
             policy_version=snapshot.policy_version,
-            model_versions=snapshot.model_versions,
+            model_versions={
+                o: names[m] for o, m in zip(OUTPUTS, snapshot.model_version_ids, strict=True)
+            },
             summary=snapshot.summary,
+            posts_analysed=snapshot.posts_analysed,
+            evidence_category_ids=list(snapshot.evidence_category_ids),
+            evidence_iso_codes=list(snapshot.evidence_iso_codes),
+            sponsored_share=float(snapshot.sponsored_share)
+            if snapshot.sponsored_share is not None
+            else None,
+            sufficient_support=snapshot.sufficient_support,
         )

@@ -30,15 +30,13 @@ sys.path.insert(0, str(ROOT / "backend"))
 # Revisions Supabase may be at before this upgrade (the shared project was at the search head).
 STARTING_POINTS = {"0014_search_representations"}
 NEW_TABLES = (
-    "ml_model_versions",
+    "taxonomy_terms",
+    "content_model_versions",
     "content_item_predictions",
-    "content_item_embeddings",
-    "content_item_human_labels",
-    "content_item_review_queue",
-    "creator_content_analysis",
-    "content_item_commercial_intent_predictions",
+    "content_item_commercial_predictions",
     "content_item_language_predictions",
-    "creator_output_snapshots",
+    "content_item_human_labels",
+    "creator_content_snapshots",
     "content_processing_jobs",
 )
 

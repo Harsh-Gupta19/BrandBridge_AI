@@ -222,59 +222,59 @@ Validation: 25 migration/contract/unit tests passed against a separate test
 database, which was removed afterwards. Project database contents were not used as
 test fixtures.
 
-## Output01 storage —0014 (19 November2026)
+## Content understanding: `cu_0001_content_understanding` (21 November 2026)
 
-Application head is now `0014_output01_storage`, after the existing
-`0012_creator_gender` and `0013_brand_vertical`. It adds only six Output01 tables,
-checks/indexes and history guard functions/triggers; existing content/profile
-columns and matching registry are unchanged. Vector384uses the already shared
-pgvector extension; no new ANN index and no extension drop on downgrade.
+The Output01/02/03 storage is one migration, `cu_0001_content_understanding`, directly on
+main's head `0014_search_representations`. It replaces the branch-only revisions 0014–0019
+(`0014_output01_storage` … `0019_content_access_hardening`), which were never applied to
+Supabase or main. The revision id is deliberately not a plain number, so it cannot clash with
+another branch's numbering. Design and decisions: `docs/storage_review/STORAGE_PROPOSAL.md`;
+what was built and verified: `docs/storage_review/PHASE1_RESULT.md`.
 
-The new revision was validated upgrade→downgrade-1→upgrade and ORM parity against
-PostgreSQL16.15/pgvector0.8.7 in a new disposable localhost55439container. It has
-**not** been applied to Supabase, frozen sources, training DB or the local app DB.
-See [the Phase2 guide](../ml/output_01/ac_integration_phase2.md) for the schema,
-exact guarded test command, storage estimate and Phase3 boundary. Earlier
-0010/0011 local/shared deployment observations above are historical, not a claim
-that0014has been deployed anywhere.
+It creates eight product tables, two views and the check functions and triggers:
 
-## Combined search and content-understanding history (PR #43 integration)
+| Table / view | Holds |
+|---|---|
+| `taxonomy_terms` | The content taxonomy, seeded idempotently from `backend/app/core/taxonomy/brandbridge_taxonomy.json` (the source of truth; upsert on `taxonomy_version, kind, term_id`). Served by `GET /taxonomy`. |
+| `content_model_versions` | Model registry (Output01/02/03); predictions reference it by UUID. Activation needs `approved_by`, `approved_at` and a validation report. |
+| `content_item_predictions` | Output01 history (category, subcategory, tags, formats, intent as taxonomy ids) |
+| `content_item_commercial_predictions` | Output02 history; `evidence` keeps only the four class probabilities |
+| `content_item_language_predictions` | Output03 history; `evidence` keeps script shares, review reason and ISO warning |
+| `content_item_human_labels` | Append-only corrections; `(prediction_table, prediction_id)` points at any of the three |
+| `creator_content_snapshots` | Per-creator summaries with typed evidence (`posts_analysed`, `evidence_category_ids`, `evidence_iso_codes`, `sponsored_share`, `sufficient_support`) |
+| `content_processing_jobs` | Durable post-sync job queue |
+| `creator_content_evidence_current`, `content_item_outputs_current` | Latest snapshot per creator; latest outputs per post |
 
-The combined head is `0018_merge_search_and_content`. Its parents are
-`0017_creator_output_aggregates` and `0014_search_representations`. Both branches
-retain their existing revision IDs and migration files. The merge revision itself
-performs no SQL; upgrading from either branch applies the other missing branch.
-It does not copy embeddings or application data between databases.
+Rules enforced in the database: every stored label is a taxonomy id (trigger); history rows are
+immutable; one row per `(content_item_id, model_version_id, input_sha256)` with a 32-byte
+`bytea` hash (only failed Output01 rows may lack it); an Output02 row depends on the Output01
+row of the same post and caption revision. All tables and views have RLS on with no policies
+and no privileges for `PUBLIC`, `anon` or `authenticated`; FastAPI's owning connection is
+unaffected. Downgrade refuses while any content data exists.
 
-Pulling or merging Git does not upgrade a database. No existing local or shared
-database was migrated during this integration. Review generated upgrade SQL and
-back up the intended database before a separately scheduled upgrade. Never use
-the frozen databases as a migration target. In particular, the search encoder
-needs an explicit local `SEARCH_MODEL_PATH` and populated search representations
-in the application's configured database; caption embeddings are separate assets.
+### Local research tree (never on Supabase)
 
-Rollback of the merge revision alone is a no-op, but downgrading its parent
-branches removes their feature tables. Exercise that only on a disposable test
-database; it is not a data-preserving rollback for a populated installation.
+Caption embeddings and the Output01 review queue are research data and live in a `research`
+schema with its own Alembic tree (`backend/alembic/research`, head `research_0001`, version
+table `research.alembic_version`). It runs only with an explicit connection, via
+`app.research_migrations.upgrade(connection)`. The product works without it: Output02 receives
+the Output01 vector in memory in the same job, falls back to `research.content_item_embeddings`
+when present, and otherwise re-encodes; nothing is stored.
 
-## `0019_content_access_hardening` and the Supabase upgrade
+### Local database rebuild (21 November 2026)
 
-`0019_content_access_hardening` (parent `0018_merge_search_and_content`) changes no tables,
-columns or rows. It enables row-level security, with no policies, on the ten
-content-understanding tables from 0014–0017: `ml_model_versions`, `content_item_predictions`,
-`content_item_embeddings`, `content_item_human_labels`, `content_item_review_queue`,
-`creator_content_analysis`, `content_item_commercial_intent_predictions`,
-`content_item_language_predictions`, `creator_output_snapshots` and `content_processing_jobs`.
-It revokes their privileges, and EXECUTE on `output01_scored_labels_valid`, from `PUBLIC` and,
-when those roles exist (Supabase), from `anon` and `authenticated`. This matches the search
-tables' hardening in `docs/search/SUPABASE_HANDOVER.md`. FastAPI uses the owning server-side
-connection, which bypasses RLS, so the application is unaffected. Downgrade disables RLS but
-re-grants nothing.
+`127.0.0.1:55440/bb_output01_phase3_dev` was rebuilt at this head and its data copied with
+`scripts/content_storage_copy.py` (verified: all counts, label distributions, 20 random posts
+and all snapshots). The previous database is kept in the same container as
+`bb_output01_phase3_dev_pre_squash`; rolling back is renaming the two databases back.
 
-Supabase was at `0014_search_representations`. Upgrading it applies `0014_output01_storage`
-through `0019_content_access_hardening` and creates the ten tables **empty**: migrations
-never copy predictions, embeddings or other local data. Use the guarded runner, which reads
-only `SUPABASE_DATABASE_URL` (root `.env`, git-ignored) and never `DATABASE_URL`:
+### Supabase upgrade
+
+Supabase is at `0014_search_representations`. Upgrading it applies only
+`cu_0001_content_understanding`: the eight tables are created **empty** (migrations never copy
+predictions or local data) and the taxonomy is seeded. The research tree is not applied. Use
+the guarded runner, which reads only `SUPABASE_DATABASE_URL` (root `.env`, git-ignored) and
+never `DATABASE_URL`:
 
 ```bash
 python scripts/upgrade_supabase.py preflight          # read-only: revision, pending, conflicts
@@ -282,7 +282,7 @@ python scripts/upgrade_supabase.py backup             # pg_dump via postgres:17 
 python scripts/upgrade_supabase.py apply --backup .local/supabase/backups/<file>.dump
 ```
 
-`apply` refuses an unexpected starting revision or pre-existing target tables, runs all
-migrations in one transaction, then checks the head, RLS on all ten tables and that the
-schema matches the models. Generate the SQL for review with
+`apply` refuses an unexpected starting revision or pre-existing target tables, runs the
+migration in one transaction, then checks the head, RLS on all new tables and that the schema
+matches the models. Generate the SQL for review with
 `alembic upgrade 0014_search_representations:head --sql` from `backend/`.

@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.core.output01_inputs import prepare_input, source_input_hash
 from app.core.output01_shadow_config import guard_database, shadow_enabled
-from app.ml.inference.output01_ac_assets import selection_lock
 from app.ml.inference.output02_03_assets import version
 from app.repositories.output01_storage_repo import Output01StorageRepository
+from app.repositories.research_repo import ResearchRepository
+from app.services import content_vectors
 from app.services.output01_shadow import load_policy
 from app.services.output01_storage import ac_candidate_registration
 from app.services.output02_03_storage import AuxiliaryStorageService
@@ -54,12 +55,13 @@ def classify_batch(
     counts = Counter(selected=len(items))
     ids = [r.id for r in items]
     saved = service.repo.saved(output, model_version, ids)
-    pmap, emap = ({}, {})
+    pmap, stored_vectors = {}, {}
     if output == "02":
-        pmap, emap = service.repo.dependencies(
-            ids,
-            ac_candidate_registration("local://existing-ac").model_version,
-            selection_lock()["encoder_revision"],
+        output01_version = ac_candidate_registration("local://existing-ac").model_version
+        pmap = service.repo.dependencies(ids, output01_version)
+        # Local research corpus only; empty in the product schema.
+        stored_vectors = ResearchRepository(db).embeddings(
+            ids, service.repo.model_id(output01_version)
         )
     records = []
     hashes = {}
@@ -79,55 +81,41 @@ def classify_batch(
             "stored_hashtags": (item.metrics_json or {}).get("hashtags"),
         }
         if output == "02":
-            p, e = pmap.get((item.id, h)), emap.get((item.id, h))
+            p = pmap.get((item.id, h))
             if p is None:
                 counts["missing_current_output01_prediction"] += 1
                 continue
-            if e is None and allow_encode and p.status == "completed":
-                # The sole encoder path is the existing pinned Output01 runtime.
-                from app.services.output01_shadow import (
-                    _runtime_lock,
-                )
-                from app.services.output01_shadow import (
-                    runtime_once as output01_runtime,
-                )
-
-                pre = prepare_input(item.caption, item.metrics_json)
-                if not pre["gate_unclear"]:
-                    with _runtime_lock:
-                        rt = output01_runtime()
-                        vector = rt.encoder.encode([pre["model_text"]])[0]
-                    repo = Output01StorageRepository(db)
-                    new_id = repo.insert_embedding(
-                        {
-                            "content_item_id": item.id,
-                            "input_hash": h,
-                            "encoder_id": "intfloat/multilingual-e5-small",
-                            "encoder_revision": selection_lock()["encoder_revision"],
-                            "embedding": vector.tolist(),
-                        }
-                    )
-                    if new_id is not None:
-                        from app.models.output01_storage import ContentItemEmbedding
-
-                        e = db.get(ContentItemEmbedding, new_id)
-                    else:
-                        _, values = service.repo.dependencies(
-                            [item.id], p.model_version, selection_lock()["encoder_revision"]
+            vector = None
+            if p.status == "completed":
+                # 1) same-job hand-off from Output01, 2) local research corpus, 3) re-encode.
+                vector = content_vectors.take(item.id, h)
+                if vector is not None:
+                    counts["memory_vector_used"] += 1
+                elif (item.id, h) in stored_vectors:
+                    vector = [float(v) for v in stored_vectors[(item.id, h)].embedding]
+                    counts["research_vector_used"] += 1
+                elif allow_encode:
+                    pre = prepare_input(item.caption, item.metrics_json)
+                    if not pre["gate_unclear"]:
+                        from app.services.output01_shadow import _runtime_lock
+                        from app.services.output01_shadow import (
+                            runtime_once as output01_runtime,
                         )
-                        e = values.get((item.id, h))
-                    counts["fallback_encoded"] += 1
-            if e is None:
-                counts["missing_current_embedding"] += 1
-                continue
-            record.update(
-                embedding=[float(v) for v in e.embedding],
-                embedding_model_text_hash=prepare_input(item.caption, item.metrics_json)[
-                    "model_text_hash"
-                ],
-            )
-            dependencies[item.id] = (p, e)
-            counts["stored_embedding_reused"] += 1
+
+                        with _runtime_lock:
+                            rt = output01_runtime()
+                            vector = [float(v) for v in rt.encoder.encode([pre["model_text"]])[0]]
+                        counts["fallback_encoded"] += 1
+                if vector is None:
+                    counts["missing_current_embedding"] += 1
+                    continue
+                record.update(
+                    embedding=vector,
+                    embedding_model_text_hash=prepare_input(item.caption, item.metrics_json)[
+                        "model_text_hash"
+                    ],
+                )
+            dependencies[item.id] = p
         hashes[item.id] = h
         records.append(record)
     if not records:

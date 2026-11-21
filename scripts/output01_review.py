@@ -16,7 +16,8 @@ import sqlalchemy as sa
 from app.core.output01_inputs import source_input_hash
 from app.core.output01_shadow_config import dev_url
 from app.models.creator_content_item import CreatorContentItem
-from app.models.output01_storage import ContentItemPrediction, ContentItemReviewQueue
+from app.models.output01_storage import ContentItemPrediction, ContentModelVersion
+from app.models.research import ContentItemReviewQueue
 from app.models.social_account import SocialAccount
 from app.schemas.output01_storage import HumanLabelCreate
 from app.services.output01_storage import Output01StorageService
@@ -81,7 +82,8 @@ def export(db, version, output):
             ContentItemReviewQueue,
             ContentItemReviewQueue.prediction_id == ContentItemPrediction.id,
         )
-        .where(ContentItemPrediction.model_version == version)
+        .join(ContentModelVersion, ContentModelVersion.id == ContentItemPrediction.model_version_id)
+        .where(ContentModelVersion.model_version == version)
         .order_by(ContentItemPrediction.content_item_id)
     )
     with output.open("x", newline="") as handle:

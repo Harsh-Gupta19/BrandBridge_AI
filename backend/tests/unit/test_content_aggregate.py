@@ -17,10 +17,10 @@ def test_independent_denominators_statuses_empty_tags_and_overlapping_iso():
     rows = [
         {
             "01": {"status": "completed", "category": "fashion", "subject_tags": []},
-            "02": {"status": "completed", "commercial_intent": "Organic", "confidence_band": "low"},
+            "02": {"status": "completed", "commercial_intent": "organic", "confidence_band": "low"},
             "03": {
                 "status": "completed",
-                "language_group": "Hinglish",
+                "language_group": "hinglish",
                 "script": "Latin",
                 "iso_languages": ["hi", "en"],
             },
@@ -30,7 +30,7 @@ def test_independent_denominators_statuses_empty_tags_and_overlapping_iso():
             "02": None,
             "03": {
                 "status": "completed",
-                "language_group": "Hindi",
+                "language_group": "hindi",
                 "script": "Devanagari",
                 "iso_languages": ["hi"],
             },
@@ -59,26 +59,24 @@ def test_stale_prediction_and_stale_human_are_not_counted():
         id=pid,
         status="completed",
         model_version="m",
-        language_group="Hindi",
+        language_group_id="hindi",
         script="Devanagari",
-        iso_languages=["hi"],
+        iso_codes=["hi"],
     )
     maps = {"01": {}, "02": {}, "03": {(item.id, h): p}}
     review = NS(
         id=uuid4(),
-        prediction_id=None,
-        commercial_prediction_id=None,
-        language_prediction_id=pid,
+        prediction_table="output03",
+        prediction_id=pid,
         input_hash="old",
-        model_version="m",
         head="language_group",
-        label_value="English",
+        label_value="english",
     )
     result, _ = materialize(item, maps, {item.id: [review]})
-    assert result["03"]["language_group"] == "Hindi"
+    assert result["03"]["language_group"] == "hindi"
     review.input_hash = h
     result, _ = materialize(item, maps, {item.id: [review]})
-    assert result["03"]["language_group"] == "English" and result["03"]["iso_languages"] == ["en"]
+    assert result["03"]["language_group"] == "english" and result["03"]["iso_languages"] == ["en"]
     item.caption = "Edited again"
     result, _ = materialize(item, maps, {item.id: [review]})
     assert result["03"] is None

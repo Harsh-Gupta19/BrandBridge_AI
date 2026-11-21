@@ -109,13 +109,11 @@ __all__ = [
     "WallReaction",
 ]
 
-from app.models.content_analysis import ContentProcessingJob, CreatorOutputSnapshot  # noqa: F401
+from app.models.content_analysis import ContentProcessingJob, CreatorContentSnapshot  # noqa: F401
 from app.models.output01_storage import (  # noqa: F401
-    ContentItemEmbedding,
     ContentItemHumanLabel,
     ContentItemPrediction,
-    ContentItemReviewQueue,
-    CreatorContentAnalysis,
-    MLModelVersion,
+    ContentModelVersion,
 )
 from app.models.output02_03_storage import CommercialIntentPrediction, LanguagePredictionRecord  # noqa: F401
+from app.models.taxonomy import TaxonomyTerm  # noqa: F401
