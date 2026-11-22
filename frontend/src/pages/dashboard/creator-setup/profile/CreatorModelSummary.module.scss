@@ -1,0 +1,78 @@
+// Private connected-post summary, separate from creator-editable fields.
+.root {
+  @apply mb-6 text-foreground;
+}
+
+// Summary copy and distributions.
+.body {
+  @apply grid gap-4;
+}
+
+// Explanations and denominator notes.
+.note {
+  @apply text-sm text-muted-foreground;
+}
+
+// Placeholder while the API request is pending.
+.loading {
+  @apply h-20 w-full;
+}
+
+// "Analysing your posts…" line with its spinner, while the worker has the request.
+.analysing {
+  @apply flex items-center gap-2 text-sm;
+}
+
+// ---- Content areas and share mixes ----
+
+// One output's findings (areas, categories, languages, commercial mix).
+.outputGroup {
+  @apply grid content-start gap-2 border-t pt-4;
+}
+
+// Content, language and commercial section labels.
+.groupHeading {
+  @apply font-heading text-lg font-semibold;
+}
+
+// The creator's content areas, one chip each.
+.areas {
+  @apply flex flex-wrap gap-2;
+}
+
+// One content area chip.
+.area {
+  @apply font-medium;
+}
+
+// Category, language and commercial mixes side by side, stacking on small screens.
+.mixes {
+  @apply grid gap-6;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+// Share of high-confidence sponsored candidates, under the commercial mix.
+.sponsored {
+  @apply italic;
+}
+
+// ---- Platform details and actions ----
+
+// Name of each platform-detail list.
+.heading {
+  @apply font-heading font-semibold;
+}
+
+// Provider metadata and hashtags, kept separate from predicted labels.
+.postDetails {
+  @apply border-t pt-4;
+
+  summary {
+    @apply cursor-pointer font-medium;
+  }
+}
+
+// "Refresh insights" button, aligned to the start of the card.
+.refresh {
+  @apply justify-self-start;
+}

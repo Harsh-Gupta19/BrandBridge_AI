@@ -23,6 +23,10 @@ class EncoderUnavailable(Exception):
     pass
 
 
+# One E5 window is 512 tokens including special tokens; RAG chunks stay well inside it.
+PASSAGE_MAX_TOKENS = 380
+
+
 class E5SearchEncoder:
     name = "intfloat/multilingual-e5-small"
     recipe = "e5-search-400token-normalized-mean-v1"
@@ -35,6 +39,7 @@ class E5SearchEncoder:
         self.model_path = model_path
         self._lock = threading.RLock()
         self.model = None
+        self._tokenizer = None
 
     def _load_model(self):
         """Load weights only when encoding; stored-vector recommendations need metadata only."""
@@ -49,6 +54,48 @@ class E5SearchEncoder:
             raise EncoderUnavailable("The search encoder could not be loaded.") from exc
         self.model = model
         return model
+
+    def _load_tokenizer(self):
+        """The model's tokenizer; loads only the tokenizer files when the weights aren't
+        needed (chunking counts tokens without encoding)."""
+        if self.model is not None:
+            return self.model.tokenizer
+        if self._tokenizer is None:
+            try:
+                from transformers import AutoTokenizer
+
+                self._tokenizer = AutoTokenizer.from_pretrained(
+                    str(self.model_path), local_files_only=True
+                )
+            except Exception as exc:
+                raise EncoderUnavailable("The search tokenizer could not be loaded.") from exc
+        return self._tokenizer
+
+    def count_tokens(self, text: str) -> int:
+        """Tokens in ``text`` without special tokens (the RAG chunker's measure)."""
+        with self._lock:
+            tokenizer = self._load_tokenizer()
+            return len(tokenizer.encode(text, add_special_tokens=False, verbose=False))
+
+    def passages(self, texts: list[str]) -> np.ndarray:
+        """RAG chunks -> (n, 384) float32, normalised. Each text gets "passage: " and must
+        fit one window (<= PASSAGE_MAX_TOKENS with the prefix): no averaging here."""
+        if not texts:
+            return np.empty((0, 384), dtype=np.float32)
+        inputs = [f"passage: {text}" for text in texts]
+        with self._lock:
+            too_long = [i for i, text in enumerate(inputs)
+                        if self.count_tokens(text) > PASSAGE_MAX_TOKENS]
+            if too_long:
+                raise ValueError(f"{len(too_long)} passage(s) over {PASSAGE_MAX_TOKENS} tokens")
+            model = self._load_model()
+            vectors = model.encode(
+                inputs, batch_size=32, normalize_embeddings=True, convert_to_numpy=True,
+                show_progress_bar=False,
+            ).astype(np.float32)
+        if vectors.shape != (len(texts), 384) or not np.isfinite(vectors).all():
+            raise EncoderUnavailable("The search encoder returned invalid vectors.")
+        return vectors
 
     def _encode(self, text: str, role: str) -> np.ndarray:
         model = self._load_model()

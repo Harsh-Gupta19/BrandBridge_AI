@@ -20,6 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
+    assert head == "0016_creator_ml_split"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -48,6 +49,24 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE brand_representations" in sql
     assert "CREATE TABLE campaign_representations" in sql
     assert "ADD COLUMN encoder_revision" in sql
+    # 0015_content_intelligence: three content tables, main's registry and clusters extended.
+    assert "CREATE TABLE content_item_predictions" in sql
+    assert "CREATE TABLE content_item_embeddings" in sql
+    assert "CREATE TABLE content_item_human_labels" in sql
+    for absent in ("content_model_versions", "ml_model_versions", "taxonomy_terms",
+                   "creator_content_snapshots", "content_processing_jobs",
+                   "creator_content_analysis", "content_item_review_queue",
+                   "creator_output_snapshots"):
+        assert f"CREATE TABLE {absent}" not in sql
+    assert "ALTER TABLE model_versions ALTER COLUMN model_version TYPE VARCHAR(512)" in sql
+    assert "uq_content_item_creator" in sql
+    assert "CREATE TRIGGER trg_content_item_predictions_history" in sql
+    assert "CREATE INDEX ix_item_emb_vec ON content_item_embeddings USING hnsw" in sql
+    # 0016_creator_ml_split: the frozen creator split for model work, NULL by default.
+    assert "ALTER TABLE creator_profiles ADD COLUMN ml_split VARCHAR(16)" in sql
+    assert "ALTER TABLE creator_profiles ADD COLUMN ml_split_assigned_at TIMESTAMP WITH TIME ZONE" in sql
+    assert "ck_creator_ml_split" in sql and "ck_creator_ml_split_assigned" in sql
+    assert "CREATE INDEX ix_creator_ml_split ON creator_profiles (ml_split) WHERE ml_split IS NOT NULL" in sql
     # 0015_rag_documents: RAG v1 ownership, statuses, full-text and nullable vectors.
     rag = sql[sql.index("-- Running upgrade 0014_search_representations -> 0015_rag_documents"):]
     for column in (

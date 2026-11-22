@@ -1,0 +1,12 @@
+kind,old,new,where_used
+commercial_intent,Brand-sponsored,brand_sponsored,"schemas/output02_03.py, models/output02_03_storage.py (ck_ci_class, ck_ci_mapping), services/content_aggregate.py, content_item_commercial_intent_predictions.commercial_intent, payload, creator_output_snapshots.summary"
+commercial_intent,Affiliate-marketplace,affiliate_marketplace,same as above
+commercial_intent,Affiliate / marketplace,affiliate_marketplace,"experiments/output_02 config CLASSES, Output02 bundle class names, ml/inference/output02_03_worker.py, per_class reports"
+commercial_intent,Self-promotion,self_promotion,same as Brand-sponsored
+commercial_intent,Organic,organic,same as Brand-sponsored
+language_group,English,english,"experiments/output_03 config CLASSES, schemas/output02_03.py, models (ck_language_group, ck_language_gate), content_item_language_predictions.language_group, snapshots"
+language_group,Hinglish,hinglish,same
+language_group,Hindi,hindi,same
+language_group,Other Indian languages & dialects,other_indian_languages_and_dialects,same; Output03 DETAIL key 'other'
+language_group,Unclear,unclear,same; ck_language_gate
+kind,language,language_group,taxonomy JSON term kind (optional; code reads 'language')

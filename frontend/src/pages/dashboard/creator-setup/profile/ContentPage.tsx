@@ -55,6 +55,7 @@ import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { ChipInput } from "../ChipInput";
+import { CreatorModelSummary } from "./CreatorModelSummary";
 import { RailCard, RailFact } from "../RailCard";
 import { SetupColumns } from "../SetupColumns";
 import { SetupFooter } from "../SetupFooter";
@@ -126,13 +127,14 @@ export function ContentPage() {
   const analysis = profile?.content_analysis;
   const status = analysis?.status ?? ContentAnalysisStatus.NotAvailable;
   const running = status === ContentAnalysisStatus.Running;
+  const modelsEnabled = import.meta.env.VITE_CONTENT_ANALYSIS_ENABLED === "true";
 
   // Keep reading the analysis while it runs; the layout swaps the profile in place.
   useEffect(() => {
-    if (!running) return;
+    if (!running || modelsEnabled) return;
     const timer = window.setInterval(() => void reload(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [running, reload]);
+  }, [running, modelsEnabled, reload]);
 
   // When it finishes on this page, pre-tick what we saw unless the creator already chose.
   const previousStatus = useRef(status);
@@ -201,7 +203,7 @@ export function ContentPage() {
     <div className={styles.root}>
       <SetupColumns
         aside={
-          running ? (
+          running && !modelsEnabled ? (
             <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
               <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
               <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
@@ -223,7 +225,9 @@ export function ContentPage() {
           )
         }
       >
-        {status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
+        {modelsEnabled ? (
+          <CreatorModelSummary creatorId={profile.id} legacyAnalysis={analysis} />
+        ) : status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
           <Card className={common.cardRoomy} aria-busy={running || undefined}>
             <CardHeader>
               <CardTitle className={common.cardTitle}>{trans("creatorSetup.content.foundTitle")}</CardTitle>
@@ -312,21 +316,21 @@ export function ContentPage() {
           </Card>
         ) : null}
 
-        {running ? (
+        {!modelsEnabled && running ? (
           <Alert className={common.calloutMuted}>
             <Info aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.waitingTitle")}</AlertTitle>
             <AlertDescription>{trans("creatorSetup.content.waitingBody")}</AlertDescription>
           </Alert>
         ) : null}
-        {status === ContentAnalysisStatus.Failed ? (
+        {!modelsEnabled && status === ContentAnalysisStatus.Failed ? (
           <Alert>
             <TriangleAlert className={styles.warningIcon} aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.failedTitle")}</AlertTitle>
             <AlertDescription>{trans("creatorSetup.content.failedBody")}</AlertDescription>
           </Alert>
         ) : null}
-        {status === ContentAnalysisStatus.NotAvailable ? (
+        {!modelsEnabled && status === ContentAnalysisStatus.NotAvailable ? (
           <Alert className={common.calloutMuted}>
             <Info aria-hidden />
             <AlertTitle>{trans("creatorSetup.content.noAccountTitle")}</AlertTitle>

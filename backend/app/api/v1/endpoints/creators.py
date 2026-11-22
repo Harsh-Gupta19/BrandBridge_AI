@@ -4,6 +4,8 @@ GET  /api/v1/creators/me                    the signed-in creator's profile (404
 POST /api/v1/creators                       first save; creates the profile if needed
 PUT  /api/v1/creators/{creator_id}          every later "Save and continue"
 GET  /api/v1/creators/{creator_id}/content  posts read from connected platforms
+GET  /api/v1/creators/{creator_id}/content-analysis      the model summary of those posts
+POST /api/v1/creators/{creator_id}/content-analysis/run  ask the worker to analyse them
 
 All routes need the CREATOR role, and a creator can only read or write their own profile.
 """
@@ -18,6 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
 from app.models.user import User
+from app.schemas.content_analysis import ContentAnalysisRunRequestOut, CreatorContentAnalysisOut
 from app.schemas.creator import (
     ApiPlatform,
     ContentItemPage,
@@ -32,6 +35,7 @@ from app.services.creator import (
     InvalidRateCardError,
     ProfileIncompleteError,
 )
+from app.services.creator_content_analysis import CreatorContentAnalysisService
 from app.services.social_connection import ConnectionNotFoundError, ConnectionRejectedError
 
 router = APIRouter(prefix="/creators", tags=["creators"])
@@ -125,3 +129,44 @@ def list_content(
         return service.content_page(user, creator_id, platform=platform, limit=limit, offset=offset)
     except Exception as error:
         raise _translate(error) from error
+
+
+def get_content_analysis_service(db: DbSession) -> CreatorContentAnalysisService:
+    return CreatorContentAnalysisService(db)
+
+
+@router.get(
+    "/{creator_id}/content-analysis",
+    response_model=CreatorContentAnalysisOut,
+    summary="The creator's own model summary of their posts (owner only)",
+)
+def read_content_analysis(
+    creator_id: UUID,
+    user: Creator,
+    service: Annotated[CreatorContentAnalysisService, Depends(get_content_analysis_service)],
+) -> CreatorContentAnalysisOut:
+    try:
+        return service.read(user, creator_id)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.post(
+    "/{creator_id}/content-analysis/run",
+    response_model=ContentAnalysisRunRequestOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Ask for the creator's posts to be analysed (owner only; idempotent)",
+)
+def request_content_analysis(
+    creator_id: UUID,
+    user: Creator,
+    service: Annotated[CreatorContentAnalysisService, Depends(get_content_analysis_service)],
+    response: Response,
+) -> ContentAnalysisRunRequestOut:
+    try:
+        result = service.request_run(user, creator_id)
+    except Exception as error:
+        raise _translate(error) from error
+    if result.status != "queued":
+        response.status_code = status.HTTP_200_OK
+    return result

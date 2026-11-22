@@ -1,5 +1,8 @@
 # Machine Learning Roadmap
 
+**Content models (Output01 / Output02 / Output03, Mohit's):** what they predict, how they run
+and how they are activated: [content-models.md](content-models.md).
+
 The future recommendation system will compare:
 
 - Logistic Regression
@@ -19,3 +22,6 @@ Potential features:
 - `creator_reliability`
 
 Phase 1 does not train a model, select final weights, or expose recommendations as production behavior.
+
+The creator-level train / validation / test split used for model work (frozen; new creators never
+join it): [creator-splits.md](creator-splits.md).

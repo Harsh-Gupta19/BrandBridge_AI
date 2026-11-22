@@ -1,6 +1,7 @@
 import { isAxiosError, type AxiosResponse } from "axios";
 
 import { api } from "@/services/apiClient";
+import type { ContentAnalysisRunRequest, CreatorContentAnalysis } from "@/types/creatorAnalysis";
 
 import type {
   ContentItemPage,
@@ -11,6 +12,13 @@ import type {
 
 // Creator profile calls. Paths are relative to /api/v1.
 export const creatorService = {
+  getAnalysis: (signal: AbortSignal, creatorId: string) =>
+    api.get<CreatorContentAnalysis>(`/creators/${creatorId}/content-analysis`, { signal }),
+  /** Ask the worker to analyse the creator's posts (idempotent: an open request is kept). */
+  requestAnalysis: (signal: AbortSignal, creatorId: string) =>
+    api.post<ContentAnalysisRunRequest>(`/creators/${creatorId}/content-analysis/run`, undefined, {
+      signal,
+    }),
   /** The signed-in creator's profile, or `null` while they haven't started (the API answers 404). */
   getMine: async (signal: AbortSignal): Promise<AxiosResponse<CreatorProfile | null>> => {
     try {
