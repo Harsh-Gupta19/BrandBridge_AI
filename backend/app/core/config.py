@@ -75,13 +75,21 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Pinned at revision fd1525a9fd15316a2d503bf26ab031a61d056e98 (search + RAG).
+    embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-sonnet-5-5"
+    # One chat-model configuration for the backend (docs/rag/README.md §6): Gemini through
+    # its OpenAI-compatible endpoint. The key is passed to the client in code
+    # (app/ai/llm/provider.py); it is never logged or returned.
+    llm_provider: str = "openai_compatible"
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    llm_model: str = "gemini-3.5-flash-lite"
     llm_api_key: SecretStr | None = None
-    llm_timeout_seconds: float = 30
+    llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+    llm_temperature: float = 0
+    llm_timeout_seconds: float = 8
+    llm_max_tokens: int = 400
     llm_max_retries: int = 1
 
     # Recommendation pipeline: retrieve TOP_N candidates, return TOP_K after reranking.
@@ -150,7 +158,10 @@ class Settings(BaseSettings):
     def parse_database_url(cls, value: str) -> str:
         return normalize_database_url(value)
 
-    @field_validator("llm_provider", "llm_model", mode="before")
+    @field_validator(
+        "llm_provider", "llm_base_url", "llm_model", "llm_reasoning_effort", "llm_temperature",
+        "llm_timeout_seconds", "llm_max_tokens", "llm_max_retries", mode="before",
+    )
     @classmethod
     def blank_llm_setting_uses_default(cls, value: object, info: ValidationInfo) -> object:
         """An empty ``LLM_PROVIDER=`` line in .env keeps the default instead of blanking it."""

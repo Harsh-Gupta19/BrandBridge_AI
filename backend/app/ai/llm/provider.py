@@ -1,9 +1,88 @@
-"""LLM provider interface with one cloud implementation.
+"""The one chat model the backend uses, built from the LLM_* settings.
 
-Planned contents:
-- LLMProvider protocol
-- cloud implementation
-- no provider configured -> callers use deterministic fallbacks
+Default route: Gemini through its OpenAI-compatible endpoint (``LLM_PROVIDER=
+openai_compatible``, ``langchain-openai``). Any other ``LLM_PROVIDER`` value is passed to
+LangChain's ``init_chat_model`` as is (e.g. ``ollama`` or ``groq`` later).
 
-Layer rule (Build Manual §3.1): never owns a transaction, decides eligibility or invents a metric.
+``get_chat_model()`` returns ``None`` when the provider, model or key is missing, or when
+the provider can't be built, so callers fall back (docs/rag/README.md §7) and the app never
+crashes on LLM configuration.
+
+Layer rule (Build Manual §3.1): never owns a transaction, decides eligibility or invents a
+metric. The API key is passed to the client here and is never logged or returned.
 """
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlparse
+
+from app.core.config import Settings, settings
+
+if TYPE_CHECKING:
+    from langchain_core.language_models.chat_models import BaseChatModel
+
+logger = logging.getLogger(__name__)
+
+OPENAI_COMPATIBLE = "openai_compatible"
+
+
+def is_configured(config: Settings | None = None) -> bool:
+    config = config or settings
+    return bool(
+        (config.llm_provider or "").strip()
+        and (config.llm_model or "").strip()
+        and config.llm_api_key is not None
+        and config.llm_api_key.get_secret_value().strip()
+    )
+
+
+def model_kwargs(config: Settings) -> dict[str, Any]:
+    """``init_chat_model`` arguments, without the key (safe to log or assert on)."""
+    common: dict[str, Any] = {
+        "temperature": config.llm_temperature,
+        "timeout": config.llm_timeout_seconds,
+        "max_tokens": config.llm_max_tokens,
+        "max_retries": config.llm_max_retries,
+    }
+    if config.llm_provider == OPENAI_COMPATIBLE:
+        # reasoning_effort only: never together with a thinking_level / thinking_budget.
+        return {
+            "model": config.llm_model,
+            "model_provider": "openai",
+            "base_url": config.llm_base_url,
+            "reasoning_effort": config.llm_reasoning_effort,
+            **common,
+        }
+    return {"model": config.llm_model, "model_provider": config.llm_provider, **common}
+
+
+def model_info(config: Settings | None = None) -> dict[str, str | None]:
+    """Provider, model and endpoint host for logs. Never the key."""
+    config = config or settings
+    host = urlparse(config.llm_base_url).hostname if config.llm_base_url else None
+    return {
+        "provider": config.llm_provider,
+        "model": config.llm_model,
+        "base_url_host": host if config.llm_provider == OPENAI_COMPATIBLE else None,
+    }
+
+
+def get_chat_model(config: Settings | None = None) -> BaseChatModel | None:
+    """The configured chat model, or ``None`` (missing settings or an unusable provider)."""
+    config = config or settings
+    if not is_configured(config):
+        return None
+    from langchain.chat_models import init_chat_model
+
+    try:
+        return init_chat_model(
+            api_key=config.llm_api_key.get_secret_value(), **model_kwargs(config)
+        )
+    except (ValueError, ImportError) as exc:  # unsupported provider or missing package
+        logger.warning(
+            "llm.provider %s could not be used (%s); the LLM is off",
+            config.llm_provider, type(exc).__name__,
+        )
+        return None

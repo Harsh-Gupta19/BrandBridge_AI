@@ -10,7 +10,8 @@
   embedding_role, created_at; embedding becomes nullable (full-text fallback).
 
 Kept for compatibility: owner_type / owner_id, storage_uri, chunk_text, page_number.
-No row-level security: 0014_search_representations enables none.
+Numbered 0017 to follow main's 0015_content_intelligence and 0016_creator_ml_split.
+No row-level security: no earlier migration (0001-0016) enables it.
 """
 
 import sqlalchemy as sa
@@ -18,8 +19,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision = "0015_rag_documents"
-down_revision = "0014_search_representations"
+revision = "0017_rag_documents"
+down_revision = "0016_creator_ml_split"
 branch_labels = None
 depends_on = None
 
@@ -44,7 +45,7 @@ BEGIN
   )
   DELETE FROM documents d USING ranked r WHERE d.id = r.id AND r.n > 1;
   GET DIAGNOSTICS removed = ROW_COUNT;
-  RAISE NOTICE '0015_rag_documents: removed % duplicate document(s)', removed;
+  RAISE NOTICE '0017_rag_documents: removed % duplicate document(s)', removed;
 END $$;
 """
 

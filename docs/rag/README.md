@@ -66,11 +66,32 @@ Response: { "status": "ANSWERED"|"NOT_COVERED"|"OUT_OF_SCOPE",
 ## 6. Models and configuration
 - Encoder (fixed): intfloat/multilingual-e5-small @ fd1525a9; "passage: " for chunks,
   "query: " for questions; 384-d; max 512 tokens per input.
-- Chat model: Gemini through LangChain `init_chat_model` (package `langchain-google-genai`,
-  `model_provider="google_genai"`), configured by environment variables:
-  RAG_LLM_PROVIDER=google_genai  RAG_LLM_MODEL=<stable Flash-Lite ID>  RAG_LLM_TEMPERATURE=0
-  RAG_LLM_TIMEOUT_S=8  RAG_LLM_MAX_TOKENS=400   (key in GOOGLE_API_KEY; never committed)
-  - TODO: set RAG_LLM_MODEL to the exact stable Flash-Lite model ID shown in Google AI Studio.
+- Chat model: Gemini `gemini-3.5-flash-lite` (stable) through Gemini's OpenAI-compatible
+  endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`; Google labels this
+  layer beta), called with `langchain-openai` via LangChain `init_chat_model`
+  (`model_provider="openai"`, `base_url` = that endpoint). Adapter: `app/ai/llm/provider.py`
+  and `structured.py`. Free tier, per project (Google AI Studio, 22 Nov 2026): 15 RPM,
+  250K TPM, 500 RPD. The key must come from a project that has the free tier.
+- One LLM configuration for the whole backend, by environment variables (as in
+  `.env.example`): LLM_PROVIDER=openai_compatible  LLM_BASE_URL=<endpoint above>
+  LLM_MODEL=gemini-3.5-flash-lite  LLM_API_KEY  LLM_REASONING_EFFORT=low  LLM_TEMPERATURE=0
+  LLM_TIMEOUT_SECONDS=8  LLM_MAX_TOKENS=400  LLM_MAX_RETRIES=1. The key lives only in the
+  local `.env` and is passed to the client in code; never committed or logged.
+- Endpoint notes (`backend/scripts/llm_diag.py`, 23 Nov 2026, one call each):
+  - Accepted: `max_tokens`, `max_completion_tokens` (what langchain-openai sends),
+    `reasoning_effort="low"`, `temperature=0`, `response_format` json_schema (strict true
+    and false) and json_object, tools with `tool_choice` auto or forced and
+    `parallel_tool_calls=false`.
+  - Rejected: none of the fields above. The adapter uses json_schema (strict) and falls
+    back once to function calling if json_schema is ever refused.
+  - Errors seen: a bad key is a 400 "API key not valid" (mapped to `auth`); a project
+    without API access is a 403 "free tier is not available for this project" (mapped to
+    `unavailable`).
+  - Smoke test (`python -m scripts.llm_smoke_test`, 6 calls): all valid; latency
+    1.3–2.0 s, one call at 6.0 s.
+- Fallback route: if structured output or `reasoning_effort` stops working on the beta
+  endpoint, switch the adapter to `langchain-google-genai` (adapter-only change; callers
+  keep `extract()` / `ParseFailed`).
 - Alternate configuration: self-hosted Qwen2.5-7B-Instruct (HPC track), same interface.
 - Data sent to the provider: retrieved excerpts and the question only. Product sheets
   are synthetic; guidelines are team-written.
@@ -104,9 +125,9 @@ cross-brand search, answering from campaign briefs (briefs are structured data).
 Development questions are used for tuning; the held-out test questions are used once.
 
 ## 11. Open decisions
-- [x] Chat model provider: Gemini via `langchain-google-genai` (Flash-Lite; exact model ID
-  still TODO, see §6)
-- [ ] Owner of the guideline documents (3–5, written by people in the Data Studio)
+- [x] Chat model provider: Gemini `gemini-3.5-flash-lite` via the OpenAI-compatible
+  endpoint with `langchain-openai` (§6)
+- [x] Guideline documents: the whole team, 2 each, written in Data Studio v11
 - [ ] Confirm the targets in §10
 
 ## 12. Uploads and ingestion
@@ -115,7 +136,7 @@ Development questions are used for tuning; the held-out test questions are used 
 - Text guidelines written in the Data Studio don't go through the upload endpoint; they
   enter through the importer.
 
-## 13. Schema (migration `0015_rag_documents`)
+## 13. Schema (migration `0017_rag_documents`)
 `documents` gains: `brand_profile_id` (FK brand_profiles, CASCADE; backfilled from
 `owner_id`), `product_id` (FK brand_products, SET NULL), `campaign_id` (FK campaigns,
 SET NULL), `visibility` (INTERNAL | SHARED_WITH_CREATORS, default INTERNAL), `title`
@@ -136,9 +157,9 @@ Kept for compatibility: `owner_type`/`owner_id`, `storage_uri` (the source path)
 `chunk_text` (the text), `page_number`. No row-level security (none of the earlier
 migrations enable it).
 
-Numbering: `0015_rag_documents` and `0015_content_intelligence` both follow
-`0014_search_representations`. Whichever merges second renumbers to `0016` and points its
-`down_revision` at the other, so there is a single head.
+Numbering: RAG is `0017_rag_documents`, after main's `0015_content_intelligence` and
+`0016_creator_ml_split` (`down_revision = "0016_creator_ml_split"`), so there is a single
+head.
 
 ## Previous notes
 
