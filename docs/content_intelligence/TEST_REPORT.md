@@ -163,8 +163,9 @@ Collected with owners in [ARCHITECTURE.md](ARCHITECTURE.md#open-items). Those fo
 - **CPU vs CUDA parity:** compare Mohit's export of 200 stored Output01 predictions with vectors
   against this branch, per post in the freeze (cosine, label agreement per head), before Prompt 3;
   it does not block the PR.
-- **Output01 input length:** 128-token truncation of all YouTube and most Instagram posts, and the
-  YouTube title is not in the input (model item for Mohit; no change now).
+- **Output01 input length:** 128-token truncation of all YouTube and most Instagram posts. Freeze v2
+  stores no YouTube title, so those inputs are the description only; posts the app syncs start with
+  the title (model item for Mohit; no change now).
 - **Creator deletion on `main`:** `proposals` and `collaborations` reference `creator_profiles`
   without ON DELETE (team decision; not part of 0015).
 - **Freeze image:** `splits.creator_role` needs a cascade or a documented removal step in a future

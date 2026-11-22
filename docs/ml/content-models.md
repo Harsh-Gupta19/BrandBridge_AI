@@ -36,8 +36,10 @@ confirm (open item). For Output03, the validation F1 for Hinglish is 0.53.
 
 ## Behaviour to know
 
-- **Output01 input length:** captions are cut at 128 tokens; the YouTube title is not part of the
-  input. In the freeze run all YouTube descriptions and most Instagram captions were truncated.
+- **Output01 input length:** captions are cut at 128 tokens. For posts the app syncs, the YouTube
+  caption is the title followed by the description (`backend/app/adapters/youtube/social_data_adapter.py`),
+  so the title is in the input; freeze v2 posts store no title, so their input is the description only.
+  In the freeze run all YouTube descriptions and most Instagram captions were truncated.
 - **Output02 band rule (Mohit's):** an Organic top class always gives band `low` (the band measures
   confidence in a commercial label); another class is `high` / `medium` only above its fitted
   threshold (precision targets 0.90 / 0.60). In the staged bundle Brand-sponsored (high and medium)

@@ -36,8 +36,8 @@ on this branch for the adaptation), **NOT PORTED** (why).
 |---|---|---|
 | `backend/app/ml/inference/output01.py`, `output01_ac_selection.json`, `output02_03.py`, `output02_03_assets.py`, `output02_03_selection.json`, `output02_03_worker.py` | PORTED AS IS | |
 | `backend/app/schemas/output01_ac.py`, `output02_03.py`, `backend/app/services/output01_inference.py` | PORTED AS IS | |
-| `experiments/output_01/portable/brandbridge_output01/`, `experiments/output_01/portable_v13/brandbridge_output01_v13/`, `experiments/output_02/brandbridge_output02/`, `experiments/output_03/brandbridge_output03/` | PORTED AS IS | SHA-256 pinned by the selection locks |
-| `experiments/output_01/configs/preprocessing_v1.json`, `experiments/output_01/taxonomies/user_taxonomy_v1_0.json`, `experiments/output_02/configs/method_01.yaml`, `experiments/output_02/requirements.txt`, `experiments/output_03/configs/method_01.yaml`, `method_01_round1.yaml`, `backend/requirements-output01-ac.txt` | PORTED AS IS | |
+| `experiments/output_01/portable/brandbridge_output01/`, `experiments/output_01/portable_v13/brandbridge_output01_v13/`, `experiments/output_02/brandbridge_output02/`, `experiments/output_03/brandbridge_output03/` | PORTED AS IS (runtime files) | Every file the selection locks pin by SHA-256, every module the runtimes or tests import, and nothing else; the unused training / evaluation / CLI files are listed under "Not ported" below |
+| `experiments/output_01/configs/preprocessing_v1.json`, `experiments/output_01/taxonomies/user_taxonomy_v1_0.json`, `experiments/output_02/configs/method_01.yaml`, `experiments/output_03/configs/method_01.yaml`, `method_01_round1.yaml`, `backend/requirements-output01-ac.txt` | PORTED AS IS | |
 | `backend/app/ml/inference/output01_ac_assets.py` | ADAPTED | Encoder pin checked against `app.core.content_policy`; `model_version(lock)` helper (G3) |
 | `backend/app/ml/inference/output01_ac_runtime.py` | ADAPTED | Makes `experiments/` importable at load; checks the frozen encoder's `MODEL_ID`/`REVISION` against `content_policy` |
 | `backend/app/ml/inference/repository_path.py` | NEW | Appends the repository root to `sys.path` when a model loads |
@@ -64,6 +64,14 @@ every other Output03 module (including `inference.py`, `rules.py`, `text.py`, `f
 `annotation_v11`, `label_repair`, `step1`–`step8`, `output_04`, `scripts/run_output0*.py`;
 `tools/`; the step/v11/v12/annotation/label-repair/viewer/shadow-cache/output04/label-import
 tests and `test_output01_aligned_selection.py` (imports the v12 ablation test).
+Also not ported (unused by the runtimes and the tests; checked by running the unit and integration
+tests and a real-model worker run without them): 22 training / evaluation / CLI modules of
+`portable/brandbridge_output01/` (`embeddings`, `head_*`, `inference_*`, `test_*`, `val_*` except
+`val_io`), 14 of `portable_v13/brandbridge_output01_v13/` (`UPSTREAM*.json`, `ablation`,
+`aligned_workflow`, `comparison`, `head_baselines`, `head_cli`, `head_metrics`, `head_predict`,
+`head_training`, `intent_diagnostics`, `per_head`, `workflow`), `output_02/brandbridge_output02/label_import.py`
+and `experiments/output_02/requirements.txt` (the Output02 environment comes from the model
+release's `pip_freeze.txt`).
 
 ## G3 — worker
 
