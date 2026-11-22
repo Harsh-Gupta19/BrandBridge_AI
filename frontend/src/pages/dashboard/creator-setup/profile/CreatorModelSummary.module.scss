@@ -18,6 +18,11 @@
   @apply h-20 w-full;
 }
 
+// "Analysing your posts…" line with its spinner, while the worker has the request.
+.analysing {
+  @apply flex items-center gap-2 text-sm;
+}
+
 // ---- Content areas and share mixes ----
 
 // One output's findings (areas, categories, languages, commercial mix).

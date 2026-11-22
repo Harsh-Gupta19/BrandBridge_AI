@@ -77,6 +77,37 @@ uv pip install --python .local/venvs/output03/bin/python -r .local/models/<relea
 | Prompt 4 | Local experiment, then Supabase | Choose the cluster role on the pair labels: build clusters with `--role passage` and `--role query`, encode each campaign once as `query:`, compare ROC-AUC and NDCG@5; choose `query` if within 0.01 AUC of passage (no re-encoding), else `passage`. Then `build-clusters --role <chosen> --all` (every creator with a current prediction from the active models; `--dry-run` first). |
 | Prompt 5 | Mayank's search files | Add the summary's content areas and top subject tags (names from the taxonomy, only with `sufficient_support`) to the creator search text, use cluster exemplars instead of recent captions, bump the recipe, rebuild creator vectors once. Two-level matching starts here. |
 
+## 3a. Run on continue (worker `--watch`)
+
+When a creator reaches **What you create** (after "Save and continue" on the first-sync step) and
+their summary is pending or stale, the page calls `POST /creators/{id}/content-analysis/run`
+(owner only, idempotent). The API only records the request in
+`creator_profiles.content_analysis["run_request"]` (no schema change) and answers `202 queued`,
+or `200` with `up_to_date`, `no_posts` or `disabled`. The page polls
+`GET /creators/{id}/content-analysis`, which now carries `run` (`requested_at`, `completed_at`,
+`outcome`), and shows "Analysing your posts…" while the request is open.
+
+A watching worker answers the requests. It runs on the worker environment (it never runs inside
+the API image, which has no torch or models):
+
+```bash
+../.local/venvs/output01/bin/python -m scripts.content_intelligence worker --watch \
+    [--split test] [--interval 10] [--max-creators 20] [--once]
+```
+
+- Models load once, on the first request, and stay loaded. Each tick takes up to `--max-creators`
+  open requests, oldest first, runs Output01/02/03 for that creator (which also refreshes the
+  summary) and closes the request with `completed`, `failed` (exception class only), `no_models`
+  or `no_posts`. A request recorded again while the creator was being processed stays open.
+- `--split test` (repeatable) answers only creators in those `ml_split` groups; other requests
+  wait and are reported as `waiting_outside_split`. Use it while the models are under evaluation.
+- A tick that fails (e.g. the database is unreachable) is logged and the watch goes on. Ctrl-C or
+  SIGTERM stops it at once; an interrupted creator keeps its request open (at most one batch is
+  lost) and is processed again on the next start.
+- Clusters are not rebuilt by the watch (`build-clusters` needs the ML environment).
+- Azure: run it as its own always-on service (e.g. a Container App, about 2 GB memory), not in the
+  API image.
+
 ## 4. Rollback
 
 - **Code:** revert the merge commit; nothing outside the content tables depends on them.

@@ -5,11 +5,19 @@ prune history.
     set -a; source ../.local/runtime.env; set +a      # OUTPUT0x_* paths (git-ignored)
     python -m scripts.content_intelligence register-models
     ../.local/venvs/output01/bin/python -m scripts.content_intelligence worker [--creator ID]
+    ../.local/venvs/output01/bin/python -m scripts.content_intelligence worker --watch
+        [--split test] [--interval 10] [--max-creators 20] [--once]
     python -m scripts.content_intelligence refresh-summaries (--creator ID ... | --all)
         [--model-ids ID ...] [--dry-run]
     python -m scripts.content_intelligence build-clusters --role passage|query
         (--creator ID ... | --all) [--model-ids ...] [--dry-run]
     python -m scripts.content_intelligence prune --older-than 90d [--apply]
+
+worker --watch answers creators' run requests (the "What you create" step asks for one): models
+load once and stay loaded; each request runs Output01/02/03 for that creator and refreshes the
+summary. --split limits it to creators in those ml_split groups (e.g. --split test while
+testing); other requests wait. Clusters are not rebuilt by the watch (build-clusters needs the
+ML environment).
 
 refresh-summaries and build-clusters need either --creator or --all. --all selects only creators
 with at least one current prediction from the selected models (given, or the active ones), so a
@@ -28,6 +36,7 @@ import json
 import os
 import re
 import sys
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -78,7 +87,9 @@ class Deps:
     env: dict[str, str] = field(default_factory=lambda: dict(os.environ))
     input: Callable[[str], str] = input
     isatty: Callable[[], bool] = lambda: sys.stdin.isatty()
-    out: Callable[[str], None] = print
+    out: Callable[[str], None] = lambda text: print(text, flush=True)
+    sleep: Callable[[float], None] = time.sleep
+    on_stop: Callable[[], Callable[[], None]] = lambda: _on_stop()
 
 
 def _duration(text: str) -> timedelta:
@@ -135,26 +146,94 @@ def register_models(args, deps: Deps) -> dict[str, Any]:
         return {"models": cm.ContentModelRegistry(session).register(registrations)}
 
 
-def worker(args, deps: Deps) -> dict[str, Any]:
+def _content_worker(session, runtimes, args):
     from app.core.config import get_settings
     from app.services.content_worker import ContentWorker
 
+    run_models = ContentWorker(session, runtimes, store_vectors=False,
+                               model_ids=args.model_ids).select_models(_Report())
+    summary_ids = [m.id for m in run_models.values()] if args.summaries == "run" else None
+    store = (args.store_vectors if args.store_vectors is not None
+             else get_settings().content_store_post_vectors)
+    return ContentWorker(
+        session, runtimes, store_vectors=store, model_ids=args.model_ids,
+        summary_model_ids=summary_ids, batch_size=args.batch_size,
+        retry_failed=args.retry_failed,
+    )
+
+
+def worker(args, deps: Deps) -> dict[str, Any]:
+    if args.watch:
+        return watch(args, deps)
+    if args.split:
+        raise SystemExit("--split works with --watch only")
     runtimes = deps.runtimes()
     try:
         with deps.session() as session:
-            run_models = ContentWorker(session, runtimes, store_vectors=False,
-                                       model_ids=args.model_ids).select_models(_Report())
-            summary_ids = ([m.id for m in run_models.values()] if args.summaries == "run"
-                           else None)
-            store = (args.store_vectors if args.store_vectors is not None
-                     else get_settings().content_store_post_vectors)
-            return ContentWorker(
-                session, runtimes, store_vectors=store, model_ids=args.model_ids,
-                summary_model_ids=summary_ids, batch_size=args.batch_size,
-                retry_failed=args.retry_failed,
-            ).run(args.creator or None)
+            return _content_worker(session, runtimes, args).run(args.creator or None)
     finally:
         getattr(runtimes, "close", lambda: None)()
+
+
+def watch(args, deps: Deps) -> dict[str, Any]:
+    """Answer creators' run requests (POST /creators/{id}/content-analysis/run) until stopped.
+
+    The models load once, on the first request, and stay loaded. Each tick opens a fresh
+    session, takes up to --max-creators open requests (only from --split groups, if given),
+    runs the models for each and closes the request. --once: one tick, then exit."""
+    from collections import Counter
+
+    from app.services.content_analysis_runs import ContentAnalysisQueue
+
+    if args.creator:
+        raise SystemExit("--watch takes creators from their run requests; drop --creator")
+    runtimes = deps.runtimes()
+    totals: Counter = Counter()
+    ticks = errors = 0
+    restore = deps.on_stop()
+    try:
+        while True:
+            ticks += 1
+            try:
+                with deps.session() as session:
+                    report = ContentAnalysisQueue(session, args.split).process(
+                        _content_worker(session, runtimes, args), limit=args.max_creators)
+            except KeyboardInterrupt:
+                raise
+            except Exception as error:  # e.g. the database is unreachable: keep watching
+                if args.once:
+                    raise
+                errors += 1
+                deps.out(json.dumps({"tick": ticks, "error": type(error).__name__}))
+            else:
+                totals.update(report["outcomes"])
+                if report["processed"] or args.once:
+                    deps.out(json.dumps({"tick": ticks, **report}))
+            if args.once:
+                break
+            deps.sleep(args.interval)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        restore()
+        getattr(runtimes, "close", lambda: None)()
+    return {"watch": True, "ticks": ticks, "splits": args.split or "all",
+            "outcomes": dict(totals), "tick_errors": errors}
+
+
+def _on_stop() -> Callable[[], None]:
+    """SIGTERM (e.g. a container stop) ends the watch like Ctrl-C; returns the restorer."""
+    import signal
+    import threading
+
+    if threading.current_thread() is not threading.main_thread():
+        return lambda: None
+
+    def stop(_signum, _frame):
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, stop)
+    return lambda: signal.signal(signal.SIGTERM, previous)
 
 
 class _Report:
@@ -274,6 +353,16 @@ def parser() -> argparse.ArgumentParser:
                    help="summaries from the models this run used (default) or the active ones")
     w.add_argument("--store-vectors", dest="store_vectors", action="store_true", default=None)
     w.add_argument("--no-store-vectors", dest="store_vectors", action="store_false")
+    w.add_argument("--watch", action="store_true",
+                   help="keep running and answer creators' run requests (POST "
+                   "/creators/{id}/content-analysis/run)")
+    w.add_argument("--split", action="append", choices=["train", "validation", "test"],
+                   help="with --watch: only creators in this ml_split group (repeatable)")
+    w.add_argument("--interval", type=float, default=10.0,
+                   help="with --watch: seconds between looks at the queue")
+    w.add_argument("--max-creators", type=int, default=20,
+                   help="with --watch: requests taken per tick")
+    w.add_argument("--once", action="store_true", help="with --watch: one tick, then exit")
 
     s = sub.add_parser("refresh-summaries", help="recompute creator summaries")
     _target_arguments(s)

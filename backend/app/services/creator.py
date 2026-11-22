@@ -306,9 +306,11 @@ class CreatorService:
         analysis = analyse_content(samples, analysed_at=_now())
         previous = profile.content_analysis or {}
         analysis["decision"] = previous.get("decision")
-        # The Output01 summary is written by ContentSignalsService; keep it across re-analysis.
-        if "output01" in previous:
-            analysis["output01"] = previous["output01"]
+        # The Output01 summary (ContentSignalsService) and the worker's run request
+        # (content_analysis_runs) are not part of this analysis; keep them across re-analysis.
+        for key in ("output01", "run_request"):
+            if key in previous:
+                analysis[key] = previous[key]
         profile.content_analysis = analysis
 
         # Until the creator picks formats on B04, show the formats their posts are in.

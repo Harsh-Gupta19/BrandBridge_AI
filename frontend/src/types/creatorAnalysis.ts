@@ -32,6 +32,13 @@ export interface ContentModel {
   status: ContentModelStatus;
 }
 
+/** The latest request to the worker; `completed_at` is null while it waits or runs. */
+export interface ContentAnalysisRun {
+  requested_at: string;
+  completed_at: string | null;
+  outcome: "completed" | "failed" | "no_models" | "no_posts" | null;
+}
+
 export interface CreatorContentAnalysis {
   creator_id: string;
   status: "pending" | "ready" | "stale" | "disabled";
@@ -40,4 +47,12 @@ export interface CreatorContentAnalysis {
   usable_for_matching: boolean;
   models: ContentModel[];
   summary: ContentSummary | null;
+  run: ContentAnalysisRun | null;
+}
+
+// POST /creators/{id}/content-analysis/run
+export interface ContentAnalysisRunRequest {
+  creator_id: string;
+  status: "queued" | "up_to_date" | "no_posts" | "disabled";
+  run: ContentAnalysisRun | null;
 }

@@ -157,7 +157,8 @@ def test_pending_disabled_and_active_models(db):
     owner = db.get(User, profile.user_id)
     assert client(db, owner).get(f"/creators/{profile.id}/content-analysis").json() == {
         "creator_id": str(profile.id), "status": "pending", "is_stale": False,
-        "stale_reasons": [], "usable_for_matching": False, "models": [], "summary": None}
+        "stale_reasons": [], "usable_for_matching": False, "models": [], "summary": None,
+        "run": None}
     assert client(db, owner, enabled=False).get(
         f"/creators/{profile.id}/content-analysis").json()["status"] == "disabled"
     models, analysed_profile, _, analysed_owner = analysed(db)
