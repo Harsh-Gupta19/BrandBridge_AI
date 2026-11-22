@@ -5,6 +5,38 @@
 //   <tag>text</tag>   -> wrapped by a renderer in <Trans>      <Trans k="auth.login.noAccount" values={{ link: (text) => <Link>{text}</Link> }} />
 //   <tag/>            -> replaced by values.tag (text or node)
 export const en = {
+  creatorModelSummary: {
+    note: "Predicted from your connected posts. These insights do not change your profile choices.",
+    previewTitle: "Preview from models under review",
+    previewBody:
+      "These results come from models that are still being checked. They are shown to you only and are not used to match you with brands yet.",
+    pending: "Your post insights are waiting to be processed.",
+    stale: {
+      new_posts: "Showing the last summary while your newest posts are analysed.",
+      waiting_for_reprocessing: "Showing the last summary while your edited posts are analysed again.",
+      correction_not_applied: "Showing the last summary while your latest corrections are applied.",
+    },
+    coverage: "$completed of $total posts analysed.",
+    outcomes: "$pending pending · $gated unclear · $failed could not be read.",
+    fewPosts: "There are only a few analysed posts so far, so these insights may change.",
+    areas: "Your content areas",
+    noAreas: "No single topic stands out yet.",
+    contentGroup: "What your posts are about",
+    languageGroup: "Languages you post in",
+    commercialGroup: "Commercial activity",
+    noCategories: "No topics predicted yet.",
+    noLanguages: "No languages predicted yet.",
+    noCommercial: "No commercial predictions yet.",
+    sponsored: "$percent% of posts look like high-confidence sponsored content — not proof of payment.",
+    details: "Other details from your posts",
+    hashtags: "Common hashtags",
+    platformFormats: "Post types",
+    providerLanguages: "Platform language metadata",
+    providerNote: "Reported by the platforms; separate from the predicted language mix above.",
+    denominator:
+      "Topic shares use analysed posts; unclear, failed and pending posts are left out. Language and commercial shares use every post with a result.",
+    refresh: "Refresh insights",
+  },
   opportunities: {
     title: "Opportunities",
     description: "Campaign suggestions based on your content, rates, availability and preferences.",

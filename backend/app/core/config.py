@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
+    # Content intelligence worker: also store each post's Output01 query vector
+    # (content_item_embeddings, about 1.5 KB per post). On locally; decided per environment.
+    content_store_post_vectors: bool = True
+    # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
+    content_analysis_enabled: bool = True
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.

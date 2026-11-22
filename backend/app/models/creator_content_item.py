@@ -56,4 +56,9 @@ class CreatorContentItem(Base):
         sa.Enum(DataProvenance, native_enum=False, length=24, validate_strings=True), nullable=False
     )
 
-    __table_args__ = (sa.Index("ix_content_creator_pub", "creator_id", "published_at"),)
+    __table_args__ = (
+        sa.Index("ix_content_creator_pub", "creator_id", "published_at"),
+        # 0015: target of the composite (content_item_id, creator_id) foreign keys. Nothing else
+        # changes here: only the platform adapters write this table (AGENTS.md rule 5).
+        sa.UniqueConstraint("id", "creator_id", name="uq_content_item_creator"),
+    )

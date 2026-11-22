@@ -79,6 +79,13 @@ EXPECTED_TABLES = {
     "wall_posts",
     "wall_comments",
     "wall_reactions",
+    # 0014_search_representations (Mayank)
+    "brand_representations",
+    "campaign_representations",
+    # 0015_content_intelligence (lean Output01 storage)
+    "content_item_embeddings",
+    "content_item_predictions",
+    "content_item_human_labels",
     "wall_follows",
     "rate_card_bundles",
     "social_connections",
