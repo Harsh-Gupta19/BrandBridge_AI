@@ -1,7 +1,8 @@
 """SQL the content-intelligence worker needs beyond ContentIntelligenceRepository.
 
-Which registered models to run, which creators have posts, each post's platform, and the current
-prediction rows of one model (to compare caption revisions and to find Output02's dependency).
+Which registered models to run, which creators have posts, each post's platform, the current
+prediction rows of one model (to compare caption revisions and to find Output02's dependency) and
+the creators' open run requests.
 Layer rule: repositories own SQL; they do not commit or call other layers.
 """
 
@@ -10,10 +11,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
 from app.models.content_intelligence import ContentItemEmbedding, ContentItemPrediction
 from app.models.creator_content_item import CreatorContentItem
+from app.models.creator_profile import CreatorProfile
 from app.models.model_version import ModelVersion
 from app.models.social_account import SocialAccount
 from app.repositories.content_intelligence_repo import CONTENT_TASKS
@@ -53,6 +55,33 @@ class ContentWorkerRepository:
                        ContentItemPrediction.model_version_id.in_(list(model_ids)))
                 .order_by(ContentItemPrediction.creator_id))
         return list(self.db.scalars(stmt))
+
+    # ---- run requests (creator_profiles.content_analysis["run_request"]) ----------------------
+
+    @staticmethod
+    def _open_request_filter():
+        request = CreatorProfile.content_analysis["run_request"]
+        return (request["requested_at"].as_string().is_not(None),
+                request["completed_at"].as_string().is_(None))
+
+    def open_run_requests(self, *, limit: int,
+                          splits: Sequence[str] | None = None) -> list[tuple[UUID, str]]:
+        """(creator id, requested_at) of open requests, oldest first; with splits, only creators
+        whose ml_split is one of them."""
+        requested_at = CreatorProfile.content_analysis["run_request"]["requested_at"].as_string()
+        stmt = select(CreatorProfile.id, requested_at).where(*self._open_request_filter())
+        if splits:
+            stmt = stmt.where(CreatorProfile.ml_split.in_(list(splits)))
+        rows = self.db.execute(stmt.order_by(requested_at, CreatorProfile.id).limit(limit)).all()
+        return [(creator_id, when) for creator_id, when in rows]
+
+    def count_open_run_requests(self, *, exclude_splits: Sequence[str]) -> int:
+        """Open requests from creators outside these ml_split groups (NULL included)."""
+        stmt = select(func.count()).select_from(CreatorProfile).where(
+            *self._open_request_filter(),
+            or_(CreatorProfile.ml_split.is_(None),
+                CreatorProfile.ml_split.not_in(list(exclude_splits))))
+        return int(self.db.scalar(stmt) or 0)
 
     def items_with_platform(self, creator_id: UUID) -> list[tuple[CreatorContentItem, str | None]]:
         rows = self.db.execute(

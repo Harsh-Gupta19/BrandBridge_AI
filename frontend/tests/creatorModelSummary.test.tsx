@@ -1,12 +1,17 @@
 // Adapted from Mohit's tests/creatorModelSummary.test.tsx to the 0015 summary shape.
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { AxiosResponse } from "axios";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { CreatorModelSummary } from "@/pages/dashboard/creator-setup/profile/CreatorModelSummary";
 import { creatorService } from "@/services/Creators/creatorService";
 import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
-import type { ContentModel, CreatorContentAnalysis } from "@/types/creatorAnalysis";
+import type {
+  ContentAnalysisRun,
+  ContentAnalysisRunRequest,
+  ContentModel,
+  CreatorContentAnalysis,
+} from "@/types/creatorAnalysis";
 import type { Taxonomy, TaxonomyKind } from "@/types/taxonomy";
 
 // Stored labels are taxonomy ids; GET /taxonomy supplies the display names.
@@ -56,15 +61,25 @@ const analysis = (overrides: Partial<CreatorContentAnalysis> = {}): CreatorConte
     sufficient_support: true,
     computed_at: "2026-11-21T10:00:00+00:00",
   },
+  run: null,
   ...overrides,
 });
 const respond = (data: CreatorContentAnalysis) =>
   vi
     .spyOn(creatorService, "getAnalysis")
     .mockResolvedValue({ data } as AxiosResponse<CreatorContentAnalysis>);
+const openRun: ContentAnalysisRun = {
+  requested_at: "2026-11-22T10:00:00+00:00",
+  completed_at: null,
+  outcome: null,
+};
+let requestRun: MockInstance<typeof creatorService.requestAnalysis>;
 
 beforeEach(() => {
   vi.spyOn(taxonomyService, "get").mockResolvedValue({ data: taxonomy } as AxiosResponse<Taxonomy>);
+  requestRun = vi.spyOn(creatorService, "requestAnalysis").mockResolvedValue({
+    data: { creator_id: "fixture", status: "queued", run: openRun },
+  } as AxiosResponse<ContentAnalysisRunRequest>);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -127,6 +142,40 @@ describe("creator model summary", () => {
     respond(analysis({ status: "pending", models: [], summary: null }));
     render(<CreatorModelSummary creatorId="fixture" />);
     expect(await screen.findByRole("status")).toHaveTextContent("waiting to be processed");
+  });
+
+  it("asks for a run once when the posts are not analysed, and shows it running", async () => {
+    const get = vi
+      .spyOn(creatorService, "getAnalysis")
+      .mockResolvedValueOnce({
+        data: analysis({ status: "pending", models: [], summary: null }),
+      } as AxiosResponse<CreatorContentAnalysis>)
+      .mockResolvedValue({
+        data: analysis({ status: "pending", models: [], summary: null, run: openRun }),
+      } as AxiosResponse<CreatorContentAnalysis>);
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText(/Analysing your posts/)).toBeInTheDocument();
+    expect(requestRun).toHaveBeenCalledTimes(1);
+    expect(requestRun).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
+    expect(get.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/waiting to be processed/)).not.toBeInTheDocument();
+  });
+
+  it("does not ask for a run when the summary is up to date", async () => {
+    respond(analysis());
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText("Organic")).toBeInTheDocument();
+    expect(requestRun).not.toHaveBeenCalled();
+  });
+
+  it("explains a failed run and asks again from Refresh insights", async () => {
+    const failed = { ...openRun, completed_at: "2026-11-22T10:01:00+00:00", outcome: "failed" as const };
+    respond(analysis({ status: "pending", models: [], summary: null, run: failed }));
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText(/couldn't analyse your posts/)).toBeInTheDocument();
+    await waitFor(() => expect(requestRun).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh insights" }));
+    await waitFor(() => expect(requestRun).toHaveBeenCalledTimes(2));
   });
 
   it("hides a disabled integration", async () => {

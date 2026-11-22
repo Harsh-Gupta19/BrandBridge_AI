@@ -314,7 +314,17 @@ const contentAnalysisHandlers = [
         sufficient_support: !few,
         computed_at: "2026-11-21T10:00:00+00:00",
       },
+      run: {
+        requested_at: "2026-11-21T09:58:00+00:00",
+        completed_at: "2026-11-21T10:00:00+00:00",
+        outcome: "completed",
+      },
     });
+  }),
+  // POST /creators/{id}/content-analysis/run: the mock summary is always up to date.
+  http.post(url("/creators/:creatorId/content-analysis/run"), async ({ params }) => {
+    await delay(150);
+    return HttpResponse.json({ creator_id: String(params.creatorId), status: "up_to_date", run: null });
   }),
 ];
 

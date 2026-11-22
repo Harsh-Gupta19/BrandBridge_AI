@@ -1,5 +1,5 @@
 import { FlaskConical, Info } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { CONTENT_FORMATS, languageLabel } from "@/features/creators/setup/catalog";
 import { formatDateTime } from "@/features/creators/setup/format";
 import { useApi } from "@/hooks/useApi";
@@ -92,20 +93,36 @@ export function CreatorModelSummary({
   const taxonomy = useApi((signal) => taxonomyService.get(signal), { immediate: true });
   const names = useMemo(() => taxonomyNames(taxonomy.data), [taxonomy.data]);
   const { execute, reset } = request;
+  // Ask the worker to analyse the posts; the answer is re-read right away to show the request.
+  const runRequest = useApi((signal) => creatorService.requestAnalysis(signal, creatorId), {
+    onSuccess: () => void execute(),
+  });
+  const requestRun = runRequest.execute;
+  const requestedFor = useRef<string | null>(null);
   useEffect(() => {
     reset();
     void execute();
   }, [creatorId, execute, reset]);
   const status = request.data?.status;
-  // While the worker still has posts to read (pending) or corrections to fold in (stale), re-read.
+  const run = request.data?.run ?? null;
+  const runOpen = Boolean(run && !run.completed_at);
+  const outdated = status === "pending" || status === "stale";
+  // Arriving on this step with posts nobody has analysed yet asks for a run, once per creator.
   useEffect(() => {
-    if (request.error || (status !== "pending" && status !== "stale")) return;
+    if (!outdated || runOpen || requestedFor.current === creatorId) return;
+    requestedFor.current = creatorId;
+    void requestRun();
+  }, [outdated, runOpen, creatorId, requestRun]);
+  // While a run is open, or the summary is behind the posts with no finished run, re-read.
+  useEffect(() => {
+    if (request.error || !outdated || (run && !runOpen)) return;
     const timer = window.setInterval(() => void execute(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [status, request.error, execute]);
+  }, [outdated, run, runOpen, request.error, execute]);
   if (status === "disabled") return null;
 
   const summary = request.data?.summary;
+  const runFailed = outdated && !runOpen && run?.outcome === "failed";
   const preview = request.data?.models.some((model) => model.status === "candidate") ?? false;
   return (
     <Card className={styles.root}>
@@ -137,8 +154,18 @@ export function CreatorModelSummary({
                 <AlertDescription>{trans("creatorModelSummary.previewBody")}</AlertDescription>
               </Alert>
             )}
-            {status === "pending" && <p role="status">{trans("creatorModelSummary.pending")}</p>}
+            {runOpen && (
+              <p role="status" className={styles.analysing}>
+                <Spinner aria-hidden />
+                {trans("creatorModelSummary.analysing")}
+              </p>
+            )}
+            {runFailed && <p role="status">{trans("creatorModelSummary.runFailed")}</p>}
+            {status === "pending" && !runOpen && !runFailed && (
+              <p role="status">{trans("creatorModelSummary.pending")}</p>
+            )}
             {status === "stale" &&
+              !runOpen &&
               (request.data.stale_reasons.length
                 ? request.data.stale_reasons
                 : (["correction_not_applied"] as const)
@@ -249,8 +276,8 @@ export function CreatorModelSummary({
           type="button"
           variant="outline"
           className={styles.refresh}
-          disabled={request.isLoading}
-          onClick={() => void execute()}
+          disabled={request.isLoading || runRequest.isLoading}
+          onClick={() => void (outdated && !runOpen ? requestRun() : execute())}
         >
           {trans("creatorModelSummary.refresh")}
         </Button>
