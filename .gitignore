@@ -57,6 +57,18 @@ token*.json
 # Local database runtime and data
 /.local/
 
+# Local models, evidence and data (content intelligence): model releases live in Azure Blob
+# Storage (scripts/fetch_models.py) and in .local/models/, never in git. Already above: /.local/,
+# *.safetensors, *.pt, *.joblib, *.pkl, *.parquet, *.dump.
+.local/
+*.bin
+*.onnx
+*.npy
+*.zip
+experiments/**/data/
+experiments/**/outputs/
+experiments/**/runs/
+
 # Raw social-connection dumps hold OAuth tokens and personal data (see data/raw/README.md).
 data/raw/social_connections/**/*.json
 
