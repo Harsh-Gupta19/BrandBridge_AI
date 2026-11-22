@@ -19,6 +19,7 @@ implementation tasks.
 | `0010_creator_setup` | Creator setup progress, publish state and field sources; `is_paused`; rate formats and bundles; typed content counts; `social_connections` (OAuth state and progress in the database) |
 | `0011_brand_presence` | Brand setup and brand social accounts: `brand_profiles` company/contact/billing, completeness, publishing and setup progress, search and unique name; product price and status; `social_accounts.creator_id` → `profile_id` + `profile_kind`; brand connections; `campaigns.product_id` / `is_discoverable` / `setup_step`; exclusivity; `collaborations.paid_at` |
 | `0015_content_intelligence` | Content intelligence (after `0014_search_representations`): `content_item_predictions`, `content_item_embeddings`, `content_item_human_labels`; `model_versions` as the one registry (task, status, approval, encoder, taxonomy; `model_version` 512 chars); `creator_content_clusters` extended (creator, role, encoder, model, source hash); `UNIQUE (id, creator_id)` on `creator_content_items`; history guard trigger. See below. |
+| `0016_creator_ml_split` | `creator_profiles.ml_split` (`train` / `validation` / `test`, NULL = not in the split) and `ml_split_assigned_at`, with check constraints and a partial index; downgrade refused while a split exists. See [../ml/creator-splits.md](../ml/creator-splits.md). |
 
 The enumerated tables total **38**, including the five foundation tables. The manual's
 “37 tables” headline does not match its complete list. Both `brand_products` and
@@ -139,7 +140,7 @@ decision: [ADR 008](../decisions/008-lean-content-intelligence-storage.md).
 - **Supabase:** guarded `docs/content_intelligence/sql/0015_upgrade.sql`, `0015_verify.sql`
   (16 checks) and `0015_rollback.sql`; order in
   [content_intelligence/RUNBOOK.md](../content_intelligence/RUNBOOK.md).
-- `tests/unit/test_migration_contract.py` asserts the single head `0015_content_intelligence`;
+- `tests/unit/test_migration_contract.py` asserts the single head (now `0016_creator_ml_split`);
   `tests/integration/test_migrations.py` lists the 0014 and 0015 tables.
 
 ## Downgrade behavior
@@ -247,3 +248,12 @@ seeded with `backend/scripts/seed_review_data.py` (local hosts only). Supabase i
 Validation: 25 migration/contract/unit tests passed against a separate test
 database, which was removed afterwards. Project database contents were not used as
 test fixtures.
+
+## `0016_creator_ml_split` (creator split for model work)
+
+- `creator_profiles.ml_split VARCHAR(16)` and `ml_split_assigned_at TIMESTAMPTZ`, both nullable;
+  `ck_creator_ml_split` (only `train`, `validation`, `test`), `ck_creator_ml_split_assigned` (both
+  set or both NULL), partial index `ix_creator_ml_split`.
+- Written once by `backend/scripts/creator_splits.py`; never read by the API.
+- Downgrade and `docs/ml/sql/0016_rollback.sql` are refused while any creator has a split.
+- **Supabase:** `docs/ml/sql/0016_upgrade.sql`, then `0016_verify.sql` (4 checks).

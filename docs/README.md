@@ -30,6 +30,7 @@ Important docs:
   - [`content_intelligence/TEST_REPORT.md`](content_intelligence/TEST_REPORT.md): commands, counts and the end-to-end run;
   - [`content_intelligence/PORTING_FROM_MOHIT_BRANCH.md`](content_intelligence/PORTING_FROM_MOHIT_BRANCH.md): what was taken from Mohit's branch and what was not.
 - [`ml/content-models.md`](ml/content-models.md) describes the three content models (Output01, Output02, Output03).
+- [`ml/creator-splits.md`](ml/creator-splits.md) explains the frozen creator train / validation / test split (`creator_profiles.ml_split`).
 - [`matching/content-clusters-and-reciprocal-scoring.md`](matching/content-clusters-and-reciprocal-scoring.md) explains clusters and reciprocal scoring: built and still to build.
 - [`taxonomy_audit/`](taxonomy_audit/README.md) holds the taxonomy audit and the crosswalk the Output01 → app category mapping comes from.
 - `observability/` explains future monitoring and tracing decisions.

@@ -101,9 +101,19 @@ class CreatorProfile(TimestampMixin, Base):
     content_analysis: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
+    # Model work only (0016): the frozen creator split ("train" | "validation" | "test"); NULL for
+    # creators who joined after the split was made. Never returned by the API.
+    ml_split: Mapped[str | None] = mapped_column(sa.String(16))
+    ml_split_assigned_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
     __table_args__ = (
         sa.UniqueConstraint("user_id"),
+        sa.CheckConstraint("ml_split IS NULL OR ml_split IN ('train', 'validation', 'test')",
+                           name="ck_creator_ml_split"),
+        sa.CheckConstraint("(ml_split IS NULL) = (ml_split_assigned_at IS NULL)",
+                           name="ck_creator_ml_split_assigned"),
+        sa.Index("ix_creator_ml_split", "ml_split",
+                 postgresql_where=sa.text("ml_split IS NOT NULL")),
         sa.Index("ix_creator_categories", "categories", postgresql_using="gin"),
         sa.Index("ix_creator_country", "country_code"),
         sa.Index(
