@@ -30,6 +30,22 @@ every later run (about 30 more full unit runs in Phase 1, including runs with a 
 cache, every run since, and the 4 runs above) and in 29 runs on clean `main`. Not reproduced; kept
 as an open item.
 
+## Fix after the local end-to-end test: summaries only for analysed creators
+
+A local run on freeze v2 showed that `refresh-summaries` without `--creator` wrote an empty
+`output01` summary to every creator with posts (1,612 of them), which the API then reported as
+`stale` instead of `pending`. Fixed: `refresh-summaries` and `build-clusters` need `--creator` or
+`--all`; `--all` selects only creators with a current prediction from the selected models;
+`--dry-run` writes nothing; `refresh_creator` returns `no_predictions` instead of writing; a
+creator with no summary, or a summary with no current prediction behind it, is `pending`.
+
+| Check | Result |
+|---|---|
+| Backend unit | 629 passed, 41 skipped (4 new tests) |
+| Backend integration | 34 passed (1 new: `--all` never touches an unprocessed creator) |
+| Lint / frontend | ruff clean; 95 frontend tests passed |
+| On freeze v2 | no target refused; `refresh-summaries --all --dry-run`: 19 selected, 1 to write; `--all` kept 19 summaries; a never-processed creator reads `pending` |
+
 ## Mayank's files
 
 SHA-256 of the working copy equals `origin/main`, and `git diff origin/main` on them is empty:

@@ -5,6 +5,7 @@ import json
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 import pytest
@@ -157,12 +158,55 @@ def test_refresh_summaries_with_given_or_active_models(db):
     d, _ = deps(db)
     cli.main(["worker", "--no-store-vectors"], d)
     ids = [str(m.id) for m in models.values()]
-    assert cli.main(["refresh-summaries", "--model-ids", *ids], d) == {
+    assert cli.main(["refresh-summaries", "--all", "--model-ids", *ids], d) == {
         "summaries": {"unchanged": 1}, "models": "given"}
-    # With no active model the product summary is empty (and would not feed matching).
-    assert cli.main(["refresh-summaries"], d)["summaries"] == {"refreshed": 1}
+    # No active model: --all selects nobody, and a named creator is left untouched
+    # (no empty summary that would read as "analysed").
+    assert cli.main(["refresh-summaries", "--all"], d)["summaries"] == {}
+    assert cli.main(["refresh-summaries", "--creator", str(profile.id)], d)["summaries"] == {
+        "no_predictions": 1}
     db.refresh(profile)
-    assert profile.content_analysis["output01"]["posts"]["completed"] == 0
+    assert profile.content_analysis["output01"]["posts"]["completed"] == 7
+
+
+@pytest.mark.parametrize("command", [["refresh-summaries"], ["build-clusters", "--role", "passage"]])
+def test_summaries_and_clusters_need_creator_or_all(db, command):
+    d, _ = deps(db)
+    with pytest.raises(SystemExit):
+        cli.main(command, d)  # no target: an implicit "everyone" is refused
+    with pytest.raises(SystemExit):
+        cli.main([*command, "--all", "--creator", str(uuid4())], d)
+
+
+def test_all_selects_only_analysed_creators_and_dry_run_writes_nothing(db):
+    models, done, _ = analysed(db)
+    waiting, _ = creator(db, ["Paneer butter masala"] * 3)
+    d, _ = deps(db)
+    cli.main(["worker", "--no-store-vectors", "--creator", str(done.id)], d)
+    ids = [str(m.id) for m in models.values()]
+    done.content_analysis = {}  # forget the worker's summary, so --all has one to write
+    db.commit()
+
+    dry = cli.main(["refresh-summaries", "--all", "--model-ids", *ids, "--dry-run"], d)
+    assert dry["dry_run"] is True and dry["selected"] == 1 and dry["would_write"] == 1
+    db.refresh(done)
+    assert "output01" not in (done.content_analysis or {})
+    clusters_dry = cli.main(["build-clusters", "--role", "passage", "--all", "--model-ids", *ids,
+                             "--dry-run"], d)
+    assert clusters_dry == {"role": "passage", "dry_run": True, "selected": 1,
+                            "would_write_at_most": 1}
+
+    assert cli.main(["refresh-summaries", "--all", "--model-ids", *ids], d)["summaries"] == {
+        "refreshed": 1}
+    db.refresh(done)
+    db.refresh(waiting)
+    assert done.content_analysis["output01"]["posts"]["completed"] == 7
+    assert "output01" not in (waiting.content_analysis or {})
+    # Naming the unprocessed creator explicitly still writes nothing.
+    assert cli.main(["refresh-summaries", "--creator", str(waiting.id), "--model-ids", *ids],
+                    d)["summaries"] == {"no_predictions": 1}
+    db.refresh(waiting)
+    assert "output01" not in (waiting.content_analysis or {})
 
 
 # ---- build-clusters ------------------------------------------------------------------------------
@@ -173,16 +217,16 @@ def test_build_clusters_with_the_run_models(db):
     d, _ = deps(db)
     cli.main(["worker", "--store-vectors"], d)
     ids = [str(m.id) for m in models.values()]
-    report = cli.main(["build-clusters", "--role", "passage", "--model-ids", *ids], d)
+    report = cli.main(["build-clusters", "--role", "passage", "--all", "--model-ids", *ids], d)
     assert report == {"role": "passage", "creators": {"rebuilt": 1}, "clusters": 2,
                       "encoder_revision": policy.ENCODER_REVISION}
     clusters = list(db.scalars(select(CreatorContentCluster).where(
         CreatorContentCluster.creator_id == profile.id, CreatorContentCluster.is_current)))
     assert {c.label for c in clusters} == {"food_and_cooking", "health_and_wellness"}
     assert {c.embedding_role for c in clusters} == {"passage"}
-    assert cli.main(["build-clusters", "--role", "passage", "--model-ids", *ids], d)[
+    assert cli.main(["build-clusters", "--role", "passage", "--all", "--model-ids", *ids], d)[
         "creators"] == {"unchanged": 1}
-    query = cli.main(["build-clusters", "--role", "query", "--model-ids", *ids], d)
+    query = cli.main(["build-clusters", "--role", "query", "--all", "--model-ids", *ids], d)
     assert query["creators"] == {"rebuilt": 1}
 
 
@@ -194,7 +238,7 @@ def test_build_clusters_refuses_an_encoder_with_another_revision(db):
 
     d, _ = deps(db, encoder=Other)
     with pytest.raises(ValueError, match="pinned project encoder"):
-        cli.main(["build-clusters", "--role", "passage"], d)
+        cli.main(["build-clusters", "--role", "passage", "--all"], d)
 
 
 # ---- prune ---------------------------------------------------------------------------------------

@@ -172,6 +172,41 @@ def test_pending_disabled_and_active_models(db):
     assert {m["status"] for m in body["models"]} == {"active"}
 
 
+def test_unanalysed_creator_is_pending_and_only_a_changed_digest_is_stale(db):
+    models, _, _, _ = analysed(db)
+    profile, items = creator(db, ["Paneer tikka at home"] * 3)
+    owner = db.get(User, profile.user_id)
+    url = f"/creators/{profile.id}/content-analysis"
+    # An empty summary written before any model ran for this creator (the old refresh-summaries
+    # behaviour) is pending, not "stale / new_posts".
+    profile.content_analysis = {"output01": {
+        "model_versions": {t: str(m.id) for t, m in models.items()},
+        "posts": {"total": 3, "completed": 0, "gated": 0, "failed": 0, "pending": 3}}}
+    db.commit()
+    body = client(db, owner).get(url).json()
+    assert (body["status"], body["stale_reasons"], body["summary"]) == ("pending", [], None)
+    # Refreshing it changes nothing either: no predictions, no summary written.
+    service = ContentSignalsService(db, model_ids=[m.id for m in models.values()])
+    profile.content_analysis = {}
+    db.commit()
+    assert service.refresh_creator(profile.id)["status"] == "no_predictions"
+    db.refresh(profile)
+    assert "output01" not in profile.content_analysis
+    assert client(db, owner).get(url).json()["status"] == "pending"
+    # Analysed: ready; then a correction changes the digest: stale.
+    ContentWorker(db, StubRuntimes(), store_vectors=True,
+                  summary_model_ids=[m.id for m in models.values()]).run([profile.id])
+    assert client(db, owner).get(url).json()["status"] == "ready"
+    ContentStorageService(db, taxonomy_ids=lambda kind: set(taxonomy.ids(kind))).record_label(
+        content_item_id=items[0].id, creator_id=profile.id, field="CATEGORY",
+        value="health_and_wellness",
+        input_hash=source_input_hash(items[0].caption, items[0].metrics_json),
+        source="REVIEWER", labelled_by=owner.id)
+    db.commit()
+    body = client(db, owner).get(url).json()
+    assert (body["status"], body["stale_reasons"]) == ("stale", ["correction_not_applied"])
+
+
 def test_route_module_loads_no_model_package():
     script = """import builtins
 original=builtins.__import__

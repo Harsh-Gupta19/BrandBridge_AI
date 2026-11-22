@@ -40,12 +40,14 @@ class CreatorContentAnalysisService:
         if not self.settings.content_analysis_enabled:
             return CreatorContentAnalysisOut(creator_id=creator_id, status="disabled")
         summary = (profile.content_analysis or {}).get("output01")
-        if not summary:
+        recorded = [UUID(v) for v in ((summary or {}).get("model_versions") or {}).values() if v]
+        signals = ContentSignalsService(self.db, model_ids=recorded or None)
+        # Pending: nothing analysed yet. A summary with no current prediction behind it (one
+        # written before any model ran) is also pending, not stale.
+        if not summary or not recorded or not signals.has_predictions(creator_id, recorded):
             return CreatorContentAnalysisOut(creator_id=creator_id, status="pending")
-        recorded = [UUID(v) for v in (summary.get("model_versions") or {}).values() if v]
-        models = self.repo.models(recorded) if recorded else {}
-        reasons = ContentSignalsService(self.db, model_ids=recorded or None).stale_reasons(
-            creator_id)
+        models = self.repo.models(recorded)
+        reasons = signals.stale_reasons(creator_id)
         active = {str(m.id) for m in self.repo.active_models().values()}
         return CreatorContentAnalysisOut(
             creator_id=creator_id,

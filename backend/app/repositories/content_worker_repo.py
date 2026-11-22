@@ -41,6 +41,19 @@ class ContentWorkerRepository:
             stmt = stmt.where(CreatorContentItem.creator_id.in_(list(creator_ids)))
         return list(self.db.scalars(stmt.order_by(CreatorContentItem.creator_id)))
 
+    def creators_with_predictions(self, model_ids: Sequence[UUID]) -> list[UUID]:
+        """Creators with at least one current prediction from these models (the analysed ones).
+
+        Summaries and clusters are built only for them; a creator nobody has analysed yet keeps
+        no summary (the API reports "pending")."""
+        if not model_ids:
+            return []
+        stmt = (select(ContentItemPrediction.creator_id).distinct()
+                .where(ContentItemPrediction.is_current.is_(True),
+                       ContentItemPrediction.model_version_id.in_(list(model_ids)))
+                .order_by(ContentItemPrediction.creator_id))
+        return list(self.db.scalars(stmt))
+
     def items_with_platform(self, creator_id: UUID) -> list[tuple[CreatorContentItem, str | None]]:
         rows = self.db.execute(
             select(CreatorContentItem, SocialAccount.platform)

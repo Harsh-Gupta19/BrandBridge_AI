@@ -5,9 +5,16 @@ prune history.
     set -a; source ../.local/runtime.env; set +a      # OUTPUT0x_* paths (git-ignored)
     python -m scripts.content_intelligence register-models
     ../.local/venvs/output01/bin/python -m scripts.content_intelligence worker [--creator ID]
-    python -m scripts.content_intelligence refresh-summaries [--model-ids ID ...] [--creator ID]
-    python -m scripts.content_intelligence build-clusters --role passage|query [--model-ids ...]
+    python -m scripts.content_intelligence refresh-summaries (--creator ID ... | --all)
+        [--model-ids ID ...] [--dry-run]
+    python -m scripts.content_intelligence build-clusters --role passage|query
+        (--creator ID ... | --all) [--model-ids ...] [--dry-run]
     python -m scripts.content_intelligence prune --older-than 90d [--apply]
+
+refresh-summaries and build-clusters need either --creator or --all. --all selects only creators
+with at least one current prediction from the selected models (given, or the active ones), so a
+creator nobody has analysed keeps no summary. --dry-run reports what would be written and
+changes nothing.
 
 The database is the app setting DATABASE_URL; the URL is never printed. The worker runs on the
 worker environment (.local/venvs/output01, backend/requirements-worker.txt); build-clusters needs
@@ -82,10 +89,19 @@ def _duration(text: str) -> timedelta:
     return timedelta(days=value) if match.group(2) == "d" else timedelta(hours=value)
 
 
-def _creators(session, creator_ids: list[UUID] | None) -> list[UUID]:
+def _creators(session, args) -> list[UUID]:
+    """--creator: those creators (if they have posts); --all: creators with at least one current
+    prediction from the selected models (given, or the active ones)."""
+    from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
     from app.repositories.content_worker_repo import ContentWorkerRepository
 
-    return ContentWorkerRepository(session).creators_with_content(creator_ids)
+    repo = ContentWorkerRepository(session)
+    if args.creator:
+        return repo.creators_with_content(args.creator)
+    intelligence = ContentIntelligenceRepository(session)
+    models = (intelligence.models(args.model_ids) if args.model_ids
+              else intelligence.active_models())
+    return repo.creators_with_predictions([m.id for m in models.values()])
 
 
 def _require(env: dict[str, str], *keys: str) -> list[Path]:
@@ -155,21 +171,32 @@ def refresh_summaries(args, deps: Deps) -> dict[str, Any]:
     results: dict[str, int] = {}
     with deps.session() as session:
         service = ContentSignalsService(session, model_ids=args.model_ids)
-        for creator_id in _creators(session, args.creator or None):
-            status = service.refresh_creator(creator_id)["status"]
+        selected = _creators(session, args)
+        for creator_id in selected:
+            status = service.refresh_creator(creator_id, dry_run=args.dry_run)["status"]
             results[status] = results.get(status, 0) + 1
-    return {"summaries": results, "models": "given" if args.model_ids else "active"}
+    report: dict[str, Any] = {"summaries": results,
+                              "models": "given" if args.model_ids else "active"}
+    if args.dry_run:
+        report.update(dry_run=True, selected=len(selected),
+                      would_write=results.get("would_refresh", 0))
+    return report
 
 
 def build_clusters(args, deps: Deps) -> dict[str, Any]:
     from app.services.content_clusters import ContentClusterService
 
+    if args.dry_run:  # no encoder is loaded and nothing is written
+        with deps.session() as session:
+            selected = _creators(session, args)
+        return {"role": args.role, "dry_run": True, "selected": len(selected),
+                "would_write_at_most": len(selected)}
     encoder = deps.encoder()
     results: dict[str, int] = {}
     clusters = 0
     with deps.session() as session:
         service = ContentClusterService(session, encoder, role=args.role, model_ids=args.model_ids)
-        for creator_id in _creators(session, args.creator or None):
+        for creator_id in _creators(session, args):
             outcome = service.rebuild(creator_id)
             results[str(outcome.get("status"))] = results.get(str(outcome.get("status")), 0) + 1
             clusters += int(outcome.get("clusters", 0) or 0)
@@ -208,6 +235,16 @@ def prune(args, deps: Deps) -> dict[str, Any]:
 
 # ---- entry point ------------------------------------------------------------------------------
 
+def _target_arguments(p: argparse.ArgumentParser) -> None:
+    """Either named creators or --all (analysed creators only); never an implicit "everyone"."""
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument("--creator", type=UUID, action="append")
+    target.add_argument("--all", action="store_true",
+                        help="every creator with a current prediction from the selected models")
+    p.add_argument("--dry-run", action="store_true",
+                   help="report how many creators would be written; change nothing")
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="content_intelligence", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -239,13 +276,13 @@ def parser() -> argparse.ArgumentParser:
     w.add_argument("--no-store-vectors", dest="store_vectors", action="store_false")
 
     s = sub.add_parser("refresh-summaries", help="recompute creator summaries")
-    s.add_argument("--creator", type=UUID, action="append")
+    _target_arguments(s)
     s.add_argument("--model-ids", **ids)
 
     c = sub.add_parser("build-clusters", help="rebuild creator content clusters")
     c.add_argument("--role", choices=["passage", "query"], required=True)
     c.add_argument("--model-ids", **ids)
-    c.add_argument("--creator", type=UUID, action="append")
+    _target_arguments(c)
 
     q = sub.add_parser("prune", help="delete content history nobody needs (dry run by default)")
     q.add_argument("--older-than", type=_duration, required=True)

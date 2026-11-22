@@ -111,7 +111,13 @@ def test_run_stores_all_outputs_links_output02_to_output01_and_keeps_query_vecto
         ("query", models[OUTPUT01].id)}
     assert len(vectors) == 2
     assert {r.label for r in current(db, LANGUAGE)} == {"english"}
-    assert report["summaries"] == {"refreshed": 1}
+    # Summaries follow the active models by default; none is active, so nothing is written
+    # (an empty summary would read as "analysed"). With the run's models it is written.
+    assert report["summaries"] == {"no_predictions": 1}
+    db.refresh(profile)
+    assert "output01" not in (profile.content_analysis or {})
+    again = worker(db, rt, summary_model_ids=[m.id for m in models.values()]).run()
+    assert again["summaries"] == {"refreshed": 1}
     db.refresh(profile)
     assert "output01" in profile.content_analysis
 

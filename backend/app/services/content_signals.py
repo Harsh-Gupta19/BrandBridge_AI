@@ -100,14 +100,26 @@ class ContentSignalsService:
     def is_stale(self, creator_id: UUID) -> bool:
         return bool(self.stale_reasons(creator_id))
 
-    def refresh_creator(self, creator_id: UUID, *, now: datetime | None = None) -> dict:
+    def has_predictions(self, creator_id: UUID, model_ids: Sequence[UUID] | None = None) -> bool:
+        """At least one current prediction from these models (default: this service's models)."""
+        ids = list(model_ids) if model_ids is not None else [m.id for m in self.models().values()]
+        return bool(self.repo.current_predictions(creator_id, ids))
+
+    def refresh_creator(self, creator_id: UUID, *, now: datetime | None = None,
+                        dry_run: bool = False) -> dict:
+        """Recompute and store the summary. A creator with no current prediction from these
+        models is left untouched ("no_predictions"): an empty summary would read as analysed."""
         profile = self.creators.get(creator_id)
         if profile is None:
             raise ValueError("Creator not found.")
         pairs, digest, models = self.signals(creator_id)
+        if not self.has_predictions(creator_id, [m.id for m in models.values()]):
+            return {"status": "no_predictions", "items": len(pairs)}
         current = (profile.content_analysis or {}).get("output01") or {}
         if current.get("input_digest") == digest:
             return {"status": "unchanged", "items": len(pairs)}
+        if dry_run:
+            return {"status": "would_refresh", "items": len(pairs)}
         summary = summarise_creator(
             [s for _, s in pairs], computed_at=now or datetime.now(UTC),
             model_versions={t: m.id for t, m in models.items()}, digest=digest,
