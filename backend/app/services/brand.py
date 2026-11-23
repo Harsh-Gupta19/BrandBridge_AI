@@ -13,9 +13,11 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Any, Protocol
 from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
@@ -74,6 +76,13 @@ MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 GUIDELINES_TYPE = "GUIDELINE"
 INTERNAL_VISIBILITY = "INTERNAL"
 SCANNED_PDF_ERROR = "This PDF is a scan with no text we can read. Upload a text PDF instead."
+INGEST_FAILED_ERROR = "We couldn't read this PDF. Try uploading it again."
+
+
+class TaskScheduler(Protocol):
+    """FastAPI's BackgroundTasks (or anything with add_task)."""
+
+    def add_task(self, func: Callable[..., Any], *args: Any, **kwargs: Any) -> None: ...
 
 
 # ---- Errors -------------------------------------------------------------------
@@ -286,10 +295,11 @@ class BrandService:
         filename: str,
         content_type: str | None,
         data: bytes,
+        background: TaskScheduler | None = None,
     ) -> BrandDocumentOut:
-        """D04 creator guidelines: store the PDF and count its pages. A PDF with no text
-        (a scan) is kept but marked FAILED. Text chunks and embeddings come with the RAG
-        module (document_chunks needs an embedding)."""
+        """D04 creator guidelines: store the PDF as PENDING and count its pages, then
+        schedule RAG ingestion (KnowledgeService.ingest) on ``background`` (the endpoint's
+        FastAPI BackgroundTasks). Ingestion sets READY, or FAILED for a scan."""
         profile = self._owned(user, brand_id)
         if not filename.lower().endswith(".pdf") and content_type != "application/pdf":
             raise DocumentRejectedError("Only PDF files can be uploaded.")
@@ -302,15 +312,12 @@ class BrandService:
             raise DocumentRejectedError("This file is already uploaded — we skipped the copy.")
 
         page_count: int | None = None
-        has_text = False
         try:
             from pypdf import PdfReader
 
-            reader = PdfReader(io.BytesIO(data))
-            page_count = len(reader.pages)
-            has_text = any((page.extract_text() or "").strip() for page in reader.pages[:20])
+            page_count = len(PdfReader(io.BytesIO(data)).pages)
         except Exception as exc:
-            logger.info("Could not read PDF %s: %s", filename, exc)
+            logger.info("Could not read PDF %s: %s", filename, type(exc).__name__)
 
         document_id = uuid4()
         name = Path(filename).name[:255] or "guidelines.pdf"
@@ -333,9 +340,7 @@ class BrandService:
                     mime_type="application/pdf",
                     checksum=checksum,
                     page_count=page_count,
-                    ingest_status=(
-                        DocumentIngestStatus.READY if has_text else DocumentIngestStatus.FAILED
-                    ).value,
+                    ingest_status=DocumentIngestStatus.PENDING.value,
                     uploaded_by=user.id,
                 )
             )
@@ -347,6 +352,10 @@ class BrandService:
             path.unlink(missing_ok=True)
             raise
         self._db.refresh(document)
+        if background is not None:
+            from app.services.knowledge import ingest_in_background
+
+            background.add_task(ingest_in_background, document.id)
         return _present_document(document, sections=None)
 
     def dashboard(self, user: User) -> BrandDashboardOut:
@@ -598,6 +607,15 @@ def _present_product(product: BrandProduct) -> BrandProductOut:
     )
 
 
+def _document_error(document: Document) -> str:
+    """A plain message for a FAILED document; the stored detail stays in the log."""
+    from app.services.knowledge import NO_TEXT_LAYER
+
+    if document.ingest_error in (None, NO_TEXT_LAYER):
+        return SCANNED_PDF_ERROR
+    return INGEST_FAILED_ERROR
+
+
 def _present_document(document: Document, *, sections: int | None) -> BrandDocumentOut:
     status = DocumentIngestStatus(document.ingest_status)
     return BrandDocumentOut(
@@ -607,7 +625,7 @@ def _present_document(document: Document, *, sections: int | None) -> BrandDocum
         page_count=document.page_count,
         ingest_status=status,
         sections=sections,
-        error=SCANNED_PDF_ERROR if status == DocumentIngestStatus.FAILED else None,
+        error=_document_error(document) if status == DocumentIngestStatus.FAILED else None,
         created_at=document.created_at,
     )
 

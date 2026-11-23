@@ -29,6 +29,9 @@ class Settings(BaseSettings):
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
+    # os.cpu_count() - 1, leaving one core for the API.
+    embed_threads: int | None = None
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector
@@ -167,6 +170,13 @@ class Settings(BaseSettings):
         """An empty ``LLM_PROVIDER=`` line in .env keeps the default instead of blanking it."""
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
+        return value
+
+    @field_validator("embed_threads", mode="before")
+    @classmethod
+    def auto_embed_threads(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip().lower() in ("", "auto"):
+            return None
         return value
 
     @field_validator("llm_api_key", mode="before")

@@ -1,6 +1,6 @@
 """RAG extraction and chunking (app/ai/rag), plus the encoder's passages()/count_tokens().
 
-Fixture PDFs are generated in memory by ``_pdf()`` below (plain Helvetica text, no extra
+Fixture PDFs are generated in memory by ``tests.support.rag_pdf.make_pdf`` (plain Helvetica text, no extra
 dependency, nothing committed). Encoder tests are skipped when the pinned E5 snapshot isn't
 downloaded (SEARCH_MODEL_PATH).
 """
@@ -23,44 +23,9 @@ from app.ai.rag.extract import (
     is_heading,
 )
 from app.core.config import settings
+from tests.support.rag_pdf import make_pdf as _pdf
 
 # ---- fixtures ------------------------------------------------------------------------
-
-
-def _pdf(pages: list[list[str]]) -> bytes:
-    """A minimal valid PDF: one Helvetica text line per list item, one page per list."""
-
-    def escape(text: str) -> str:
-        return text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-    objects: list[bytes] = [b"", b""]  # 1 catalog, 2 page tree (filled in below)
-    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")  # 3
-    kids = []
-    for lines in pages:
-        body = "BT /F1 10 Tf 14 TL 50 800 Td " + " ".join(
-            f"({escape(line)}) Tj T*" for line in lines) + " ET"
-        stream = body.encode("latin-1")
-        objects.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
-        content = len(objects)
-        objects.append(
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
-            b"/Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % content)
-        kids.append(len(objects))
-    objects[0] = b"<< /Type /Catalog /Pages 2 0 R >>"
-    objects[1] = (b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids)
-                  + b"] /Count %d >>" % len(kids))
-    out = bytearray(b"%PDF-1.4\n")
-    offsets = []
-    for number, obj in enumerate(objects, start=1):
-        offsets.append(len(out))
-        out += b"%d 0 obj\n" % number + obj + b"\nendobj\n"
-    xref = len(out)
-    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
-    out += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
-    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
-        len(objects) + 1, xref)
-    return bytes(out)
-
 
 HEADER = "Aurum Foods - Product sheet"
 DISCLAIMER = "Synthetic BrandBridge test data, not official information from the brand"
@@ -128,15 +93,12 @@ def test_extract_removes_repeated_header_footer_and_page_numbers():
     assert "- Made with foxtail millet" in doc.pages[0].text  # bullets survive
 
 
-def test_extract_detects_headings():
+def test_extract_detects_headings_with_sentence_case_by_default():
     doc = extract_pdf(_pdf(SHEET), "Millet Bar")
     assert doc.pages[0].headings == ["Overview", "KEY FEATURES"]
-    assert doc.pages[1].headings == ["Storage:", "2. Usage"]
-    # "Product ID" is followed by a value, not body text; sentence case is opt-in.
-    assert "Product ID" not in doc.pages[0].headings
-    assert "Who it is for" not in doc.pages[1].headings
-    sentence = extract_pdf(_pdf(SHEET), "Millet Bar", sentence_case_headings=True)
-    assert "Who it is for" in sentence.pages[1].headings
+    assert doc.pages[1].headings == ["Storage:", "2. Usage", "Who it is for"]
+    spec_only = extract_pdf(_pdf(SHEET), "Millet Bar", sentence_case_headings=False)
+    assert "Who it is for" not in spec_only.pages[1].headings
 
 
 def test_heading_rules():
@@ -145,12 +107,56 @@ def test_heading_rules():
     assert is_heading("DISCLOSURE AND TAGS", "- Label every paid post")
     assert is_heading("2. Usage", body)
     assert is_heading("Storage:", body)
-    assert not is_heading("Key features", body)  # sentence case, default off
-    assert is_heading("Key features", body, sentence_case=True)
+    assert is_heading("Key features", body)  # sentence case is on by default
+    assert not is_heading("Key features", body, sentence_case=False)
     assert not is_heading("Overview.", body)  # ends with '.'
-    assert not is_heading("Overview", "100 ml")  # not followed by body text
+    assert not is_heading("Overview", "100 ml")  # followed by a value
     assert not is_heading("This Heading Has Far Too Many Words To Be A Heading", body)
     assert not is_heading("1 Cleanse and pat dry", body)  # a numbered step, not a section
+    assert not is_heading("Price ₹510", body) and not is_heading("Tag @aurum", body)
+
+
+def test_the_document_title_line_is_never_a_heading():
+    body = "This line is a full sentence of body text."
+    assert not is_heading("Millet  BAR", body, title="Millet Bar")  # case/space-insensitive
+    lines = [["Millet Bar", "Aurum Millet Bar is a filling snack for long, busy days."]]
+    assert extract_pdf(_pdf(lines), "Millet Bar").pages[0].headings == []
+
+
+def test_a_heading_may_lead_into_short_labels_but_a_field_value_is_not_a_heading():
+    # "Specifications" -> "Pack sizes" -> "100 ml": a heading over a label/value table.
+    assert is_heading("Specifications", "Pack sizes", after_next="100 ml / 500 ml")
+    # "You can say" -> "Do not say" -> bullets: two side-by-side headings.
+    assert is_heading("You can say", "Do not say", after_next="• Feels lightweight")
+    # "Industry" -> "Beauty products" -> "Product type": a label followed by its value.
+    assert not is_heading("Industry", "Beauty products", after_next="Product type")
+    # A value right after its label ("Product type" -> "Skincare (physical)").
+    assert not is_heading("Skincare (physical)", "List price", after_next="₹510",
+                          previous="Product type")
+    # ...unless the label was itself a heading ("You can say" -> "Do not say").
+    assert is_heading("Do not say", "• Cures acne", previous="You can say",
+                      previous_is_heading=True)
+    sheet = [["Overview", "Aurum Millet Bar is a filling snack for long, busy commutes.",
+              "Specifications", "Pack sizes", "40 g / 6 x 40 g", "Product type",
+              "Snack (physical)", "What to show on camera", "- The pack front in 3 seconds",
+              "You can say", "Do not say", "- Keeps you full", "- Cures diabetes"]]
+    headings = extract_pdf(_pdf(sheet), "Millet Bar").pages[0].headings
+    assert headings == ["Overview", "Specifications", "What to show on camera",
+                        "You can say", "Do not say"]
+
+
+def test_internal_id_lines_are_dropped_but_brand_price_and_category_kept():
+    sheet = [["Millet Bar", "Aurum Foods - Snacks - INR 45 - ACTIVE",
+              "Product ID", "dc2d8411-0828-5f8f-a3eb-a0b5aa9da3d9",
+              "Brand", "Aurum Foods (@aurumfoods)",
+              "Campaign ID: 4f6b2a10-1c2d-4e5f-8a9b-0c1d2e3f4a5b",
+              "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+              "Overview", "Aurum Millet Bar is a filling snack for long, busy commutes."]]
+    text = extract_pdf(_pdf(sheet), "Millet Bar").pages[0].text
+    for gone in ("Product ID", "dc2d8411", "Campaign ID", "7c9e6679"):
+        assert gone not in text
+    for kept in ("Aurum Foods - Snacks - INR 45 - ACTIVE", "Brand", "Aurum Foods (@aurumfoods)"):
+        assert kept in text
 
 
 def test_empty_pdf_has_no_text_layer():

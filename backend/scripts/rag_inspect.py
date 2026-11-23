@@ -5,7 +5,7 @@ No database, no LLM. Reads ``<BB_DATA>/product_docs/manifest.json``.
     python -m scripts.rag_inspect                  # 20 PDFs (first 20 brand folders,
                                                    # first PDF in each), embedded
     python -m scripts.rag_inspect --all            # every PDF: extract + chunk only
-    python -m scripts.rag_inspect --sentence-case  # also accept sentence-case headings
+    python -m scripts.rag_inspect --spec-headings  # Title Case / ALL CAPS rule only
 
 Prints counts and the first 200 characters of each sample's first chunk; never the key.
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import statistics
 import sys
 import time
@@ -67,24 +68,33 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--all", action="store_true",
                         help="all PDFs, extract + chunk only (no embedding)")
-    parser.add_argument("--sentence-case", action="store_true",
-                        help="also detect sentence-case headings")
+    parser.add_argument("--spec-headings", action="store_true",
+                        help="turn sentence-case headings off (Title Case / ALL CAPS only)")
     args = parser.parse_args()
 
+    sentence_case = not args.spec_headings
     encoder = E5SearchEncoder(settings.search_model_path)
     root, files = _manifest()
     entries = files if args.all else _sample(files)
+    threads = "-"
+    if not args.all:
+        import torch
+
+        encoder._load_model()  # load before timing, so the rate is encoding only
+        threads = torch.get_num_threads()
     print(f"encoder revision={encoder.revision} pdfs={len(entries)} "
-          f"headings={'sentence case too' if args.sentence_case else 'spec rule'}")
+          f"headings={'sentence case' if sentence_case else 'spec rule'} "
+          f"cpu_count={os.cpu_count()} torch_threads={threads}")
 
     chunk_counts: list[int] = []
+    heading_counts: list[int] = []
     all_tokens: list[int] = []
     no_text: list[str] = []
     extract_s = 0.0
     embed_s = 0.0
     embedded = 0
     for entry in entries:
-        doc, chunks, seconds = _process(root, entry, encoder, args.sentence_case)
+        doc, chunks, seconds = _process(root, entry, encoder, sentence_case)
         extract_s += seconds
         if doc is None:
             no_text.append(entry["pdf_path"])
@@ -92,6 +102,7 @@ def main() -> int:
                 print(f"\n{entry['pdf_path']}: NO TEXT LAYER")
             continue
         chunk_counts.append(len(chunks))
+        heading_counts.append(sum(len(page.headings) for page in doc.pages))
         tokens = [c.token_count for c in chunks]
         all_tokens.extend(tokens)
         if args.all:
@@ -113,6 +124,8 @@ def main() -> int:
     print("\n==== totals")
     print(f"PDFs={len(entries)} with text={len(chunk_counts)} no text layer={len(no_text)}")
     print(f"chunks={sum(chunk_counts)} per PDF min/median/max={_stats(chunk_counts)}")
+    print(f"headings per PDF min/median/max={_stats(heading_counts)} "
+          f"mean={statistics.mean(heading_counts) if heading_counts else 0:.1f}")
     print(f"tokens per chunk min/median/max={_stats(all_tokens)} "
           f"(limit 380, target 300)")
     print(f"extract+chunk time={extract_s:.1f}s ({extract_s / max(len(entries), 1):.2f}s/PDF)")

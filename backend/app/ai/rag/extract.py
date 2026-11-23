@@ -4,10 +4,14 @@ Returns plain data (``ExtractedDoc``); never touches the database. Never logs do
 text, only counts.
 
 pypdf gives no font information, so headings are detected from the text alone: a short
-line (<= 8 words, <= 60 chars, not ending in '.') that is followed by body text and is
-Title Case, ALL CAPS, ends with ':' or looks like a numbered section ("2. Usage").
-``sentence_case_headings=True`` also accepts sentence-case lines ("Key features"), which
-is how the synthetic product sheets write their section titles.
+line (<= 8 words, <= 60 chars, not ending in '.', not the document title) that is followed
+by body text, a bullet or another short label (not a value such as "₹510" or "100 ml"),
+and is Title Case, ALL CAPS, sentence case, ends with ':' or looks like a numbered section
+("2. Usage"). Sentence case is on by default because the product sheets write their
+section titles that way ("Key features"); ``sentence_case_headings=False`` turns it off.
+
+Lines that only carry an internal ID (a bare UUID, or "Product ID" followed by one) are
+dropped; brand name, price and category lines are kept.
 """
 
 from __future__ import annotations
@@ -33,6 +37,14 @@ SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or"
 NUMBERED_SECTION = re.compile(r"^\d+\.(\d+\.?)*\s+\S")
 MARKDOWN_HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*$")
 SENTENCE_END = re.compile(r"[.!?…]$")
+# A numbered step ("1 Cleanse and pat dry"), not a value ("40 g", "1 year warranty").
+NUMBERED_STEP = re.compile(r"^\d{1,2}[.)]?\s+[A-Z]")
+UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+UUID_LINE = re.compile(rf"^{UUID}$")
+ID_LABEL = re.compile(r"^(?:[A-Za-z]+ ){0,2}I[Dd]:?$")  # "Product ID", "ID", "Brand Id:"
+LABEL_WITH_ID = re.compile(rf"^(?:[A-Za-z]+ ){{0,2}}I[Dd]:?\s*{UUID}$")
+# A field value, not a heading's body: "100 ml", "₹510", "(illustrative)", "cream".
+VALUE_LIKE = re.compile(r"[0-9₹@%$€£]|^[a-z(\[]")
 
 
 class NoTextLayer(Exception):
@@ -86,6 +98,24 @@ def _join_fragments(lines: list[str]) -> list[str]:
     while out and out[-1] == "":
         out.pop()
     return out
+
+
+def _drop_internal_ids(lines: list[str]) -> tuple[list[str], int]:
+    """Remove lines that only carry an internal ID: a bare UUID, "Product ID: <uuid>", and
+    an ID label ("Product ID") whose next non-empty line is a UUID."""
+    out: list[str] = []
+    dropped = 0
+    for i, line in enumerate(lines):
+        if UUID_LINE.match(line) or LABEL_WITH_ID.match(line):
+            dropped += 1
+            continue
+        if ID_LABEL.match(line):
+            following = next((x for x in lines[i + 1:] if x), "")
+            if UUID_LINE.match(following):
+                dropped += 1
+                continue
+        out.append(line)
+    return out, dropped
 
 
 def _mask_digits(line: str) -> str:
@@ -145,40 +175,85 @@ def _looks_like_body(line: str | None) -> bool:
     if not line:
         return False
     return (line[0] in BULLETS or len(line.split()) > MAX_HEADING_WORDS
-            or bool(SENTENCE_END.search(line)) or bool(re.match(r"^\d{1,2}[.)]?\s", line)))
+            or bool(SENTENCE_END.search(line)) or bool(NUMBERED_STEP.match(line)))
 
 
-def is_heading(line: str, next_line: str | None, *, sentence_case: bool = False) -> bool:
+def _can_follow_heading(line: str | None, after: str | None) -> bool:
+    """Body text or a bullet; or a short label that itself leads to a value or body text
+    ("Specifications" -> "Pack sizes" -> "100 ml", "You can say" -> "Do not say" -> "•").
+    A value line ("₹510", "100 ml", "cream") follows a field label, not a heading, and a
+    label followed by another label is a field value ("Industry" -> "Beauty products" ->
+    "Product type")."""
+    if not line:
+        return False
+    if _looks_like_body(line):
+        return True
+    if VALUE_LIKE.search(line):
+        return False
+    return bool(after) and (_looks_like_body(after) or bool(VALUE_LIKE.search(after)))
+
+
+def _is_label(line: str | None) -> bool:
+    """A short field label such as "Product type" or "Storage" (not body, not a value)."""
+    return bool(line) and not _looks_like_body(line) and not VALUE_LIKE.search(line)
+
+
+def _same_text(a: str, b: str) -> bool:
+    return " ".join(a.casefold().split()) == " ".join(b.casefold().split())
+
+
+def is_heading(
+    line: str,
+    next_line: str | None,
+    *,
+    sentence_case: bool = True,
+    title: str | None = None,
+    after_next: str | None = None,
+    previous: str | None = None,
+    previous_is_heading: bool = False,
+) -> bool:
     words = _words(line)
     if (not words or len(words) > MAX_HEADING_WORDS or len(line) > MAX_HEADING_CHARS
-            or line.endswith(".") or line[0] in BULLETS or not any(c.isalpha() for c in line)):
+            or line.endswith(".") or ";" in line or "₹" in line or "@" in line
+            or line[0] in BULLETS or not any(c.isalpha() for c in line)):
         return False
-    if not _looks_like_body(next_line):
+    if title and _same_text(line, title):
+        return False  # the document's own title line is not a section
+    if _is_label(previous) and not previous_is_heading and not _looks_like_body(next_line):
+        return False  # right after a field label and not leading into body text: a value
+    if not _can_follow_heading(next_line, after_next):
         return False
     return (_is_title_case(words) or _is_all_caps(line) or line.endswith(":")
             or bool(NUMBERED_SECTION.match(line))
             or (sentence_case and _is_sentence_case(words)))
 
 
-def _headings(lines: list[str], *, sentence_case: bool) -> list[str]:
+def _headings(lines: list[str], *, sentence_case: bool, title: str) -> list[str]:
     body = [line for line in lines if line]
-    return [
-        line for i, line in enumerate(body)
-        if is_heading(line, body[i + 1] if i + 1 < len(body) else None,
-                      sentence_case=sentence_case)
-    ]
+    found: list[str] = []
+    previous_is_heading = False
+    for i, line in enumerate(body):
+        previous_is_heading = is_heading(
+            line, body[i + 1] if i + 1 < len(body) else None,
+            sentence_case=sentence_case, title=title,
+            after_next=body[i + 2] if i + 2 < len(body) else None,
+            previous=body[i - 1] if i else None, previous_is_heading=previous_is_heading,
+        )
+        if previous_is_heading:
+            found.append(line)
+    return found
 
 
 # ---- public API ----------------------------------------------------------------------
 
 
-def _page(number: int, lines: list[str], *, sentence_case: bool) -> Page:
+def _page(number: int, lines: list[str], *, sentence_case: bool, title: str) -> Page:
     return Page(number=number, text="\n".join(lines),
-                headings=_headings(lines, sentence_case=sentence_case))
+                headings=_headings(lines, sentence_case=sentence_case, title=title))
 
 
 def extract_pdf(
-    data: bytes | Path, title: str, *, sentence_case_headings: bool = False
+    data: bytes | Path, title: str, *, sentence_case_headings: bool = True
 ) -> ExtractedDoc:
     """Text per page with repeated headers/footers removed and headings detected."""
     from pypdf import PdfReader
@@ -189,22 +264,29 @@ def extract_pdf(
         raise NoTextLayer(f"{len(raw)} page(s) with no readable text")
     pages = [[_normalise(line) for line in text.splitlines()] for text in raw]
     pages, removed = _remove_repeated(pages)
-    pages = [_join_fragments(lines) for lines in pages]
+    ids = 0
+    cleaned = []
+    for lines in pages:
+        kept, dropped = _drop_internal_ids(lines)
+        ids += dropped
+        cleaned.append(_join_fragments(kept))
     doc = ExtractedDoc(
         title=title,
-        pages=[_page(n, lines, sentence_case=sentence_case_headings)
-               for n, lines in enumerate(pages, start=1)],
+        pages=[_page(n, lines, sentence_case=sentence_case_headings, title=title)
+               for n, lines in enumerate(cleaned, start=1)],
         source="pdf",
     )
-    logger.info("rag.extract pdf pages=%d chars=%d repeated_lines_removed=%d headings=%d",
-                len(doc.pages), sum(len(p.text) for p in doc.pages), removed,
+    logger.info("rag.extract pdf pages=%d chars=%d repeated_lines_removed=%d "
+                "id_lines_removed=%d headings=%d", len(doc.pages),
+                sum(len(p.text) for p in doc.pages), removed, ids,
                 sum(len(p.headings) for p in doc.pages))
     return doc
 
 
 def extract_text(text: str, title: str) -> ExtractedDoc:
     """A .txt / .md guideline: one page; headings are '#' lines or "1. Section" lines."""
-    lines = _join_fragments([_normalise(line) for line in text.splitlines()])
+    lines, _ = _drop_internal_ids([_normalise(line) for line in text.splitlines()])
+    lines = _join_fragments(lines)
     headings: list[str] = []
     cleaned: list[str] = []
     for line in lines:

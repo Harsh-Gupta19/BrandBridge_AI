@@ -1,5 +1,6 @@
 """Lazy E5 encoder. Vectors exist in memory during computation, never in local files."""
 
+import os
 import threading
 from pathlib import Path
 from typing import Protocol
@@ -27,11 +28,18 @@ class EncoderUnavailable(Exception):
 PASSAGE_MAX_TOKENS = 380
 
 
+def embed_threads(configured: int | None) -> int:
+    """Torch CPU threads: the EMBED_THREADS setting, or os.cpu_count() - 1 (at least 1)."""
+    if configured is not None:
+        return max(1, int(configured))
+    return max(1, (os.cpu_count() or 2) - 1)
+
+
 class E5SearchEncoder:
     name = "intfloat/multilingual-e5-small"
     recipe = "e5-search-400token-normalized-mean-v1"
 
-    def __init__(self, model_path: Path):
+    def __init__(self, model_path: Path, threads: int | None = None):
         # Require a downloaded, pinned snapshot; requests never download a model.
         if not (model_path / "config.json").is_file():
             raise EncoderUnavailable("Download the search model before starting search.")
@@ -40,14 +48,20 @@ class E5SearchEncoder:
         self._lock = threading.RLock()
         self.model = None
         self._tokenizer = None
+        self.threads = threads  # None: the EMBED_THREADS setting (auto by default)
 
     def _load_model(self):
         """Load weights only when encoding; stored-vector recommendations need metadata only."""
         if self.model is not None:
             return self.model
         try:
+            import torch
             from sentence_transformers import SentenceTransformer
 
+            from app.core.config import settings
+
+            torch.set_num_threads(embed_threads(
+                self.threads if self.threads is not None else settings.embed_threads))
             model = SentenceTransformer(str(self.model_path), local_files_only=True)
             model.max_seq_length = 512
         except Exception as exc:

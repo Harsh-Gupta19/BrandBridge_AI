@@ -16,7 +16,15 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
@@ -192,7 +200,11 @@ def add_by_handle(
     responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 async def upload_document(
-    brand_id: UUID, file: UploadFile, user: Brand, service: BrandServiceDep
+    brand_id: UUID,
+    file: UploadFile,
+    user: Brand,
+    service: BrandServiceDep,
+    background_tasks: BackgroundTasks,
 ) -> BrandDocumentOut:
     # Read one byte past the limit, so an oversized file is refused without reading it all.
     data = await file.read(MAX_DOCUMENT_BYTES + 1)
@@ -203,6 +215,7 @@ async def upload_document(
             filename=file.filename or "guidelines.pdf",
             content_type=file.content_type,
             data=data,
+            background=background_tasks,
         )
     except Exception as error:
         raise _translate(error) from error

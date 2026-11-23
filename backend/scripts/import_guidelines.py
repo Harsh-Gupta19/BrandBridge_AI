@@ -1,0 +1,211 @@
+"""Import Data Studio guidelines (text) into documents/document_chunks and write the RAG
+evaluation questions (RAG F2).
+
+Input: a Data Studio export (Ledger "Copy all as JSON"):
+    {"guidelines": [{id, author_name, brand_name, vertical, title, text,
+                     questions: [{question, answer, not_covered}], source}, ...],
+     "rag_questions": [{id, question_kind, document_ref, question, expected_answer}, ...]}
+("brand_guidelines" is accepted for "guidelines"). Records with "sample": true are skipped.
+
+Each guideline's brand_name is matched to brand_profiles (case-insensitive, trimmed);
+unmatched guidelines are listed and skipped (brands are never created). The text is saved
+to <uploads_dir>/guidelines/<document_id>.txt and stored as a GUIDELINE document
+(visibility INTERNAL, mime text/plain, uploaded_by the brand's user), then ingested.
+Re-running is idempotent: the same text for the same brand reuses its document.
+
+Writes <BB_DATA>/rag_eval/guideline_questions.json: each guideline's questions (question,
+expected_answer or "NOT_COVERED", document_id, brand, author) plus the rag_questions
+records copied unchanged.
+
+A local database only (``--db rag-work``); never Supabase. Run from backend/:
+    python -m scripts.import_guidelines --db rag-work --input <export.json> [--dry-run]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+
+from scripts._db import DATABASES, use_database
+
+NOT_COVERED = "NOT_COVERED"
+
+
+@dataclass
+class ImportReport:
+    guidelines: int = 0
+    samples_skipped: int = 0
+    invalid: list[str] = field(default_factory=list)
+    unmatched: list[str] = field(default_factory=list)
+    created: int = 0
+    reused: int = 0
+    ingested: Counter[str] = field(default_factory=Counter)
+    questions: int = 0
+    rag_questions: int = 0
+    output: Path | None = None
+
+
+def _records(export: dict[str, Any], *keys: str) -> list[dict[str, Any]]:
+    for key in keys:
+        if isinstance(export.get(key), list):
+            return export[key]
+    return []
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:80] or "guideline"
+
+
+def _key(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def import_export(
+    db: Any,
+    export: dict[str, Any],
+    *,
+    uploads_dir: Path,
+    out_path: Path,
+    encoder: Any,
+    dry_run: bool = False,
+) -> ImportReport:
+    """Import guidelines from ``export`` into ``db`` and write the questions file."""
+    from sqlalchemy import func, select
+
+    from app.models.brand_profile import BrandProfile
+    from app.models.document import Document
+    from app.services.knowledge import FAILED, PENDING, KnowledgeService
+
+    report = ImportReport()
+    guidelines = []
+    for record in _records(export, "guidelines", "brand_guidelines"):
+        if record.get("sample") is True:
+            report.samples_skipped += 1
+            continue
+        missing = [k for k in ("id", "brand_name", "title", "text") if not record.get(k)]
+        if missing:
+            report.invalid.append(f"{record.get('id', '?')}: missing {', '.join(missing)}")
+            continue
+        guidelines.append(record)
+    rag_questions = [r for r in _records(export, "rag_questions") if r.get("sample") is not True]
+    report.guidelines = len(guidelines)
+
+    names = {_key(g["brand_name"]) for g in guidelines}
+    brands: dict[str, tuple[UUID, UUID]] = {}
+    if names:
+        rows = db.execute(select(BrandProfile.brand_name, BrandProfile.id, BrandProfile.user_id)
+                          .where(func.lower(func.trim(BrandProfile.brand_name)).in_(names)))
+        brands = {_key(name): (brand_id, user_id) for name, brand_id, user_id in rows}
+
+    service = KnowledgeService(db, encoder)
+    documents: dict[str, UUID] = {}
+    new_rows: list[Document] = []
+    files: list[tuple[Path, str]] = []
+    for g in guidelines:
+        match = brands.get(_key(g["brand_name"]))
+        if match is None:
+            report.unmatched.append(f"{g['id']}: {g['brand_name']}")
+            continue
+        brand_id, user_id = match
+        text = g["text"]
+        checksum = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        existing = db.execute(select(Document).where(
+            Document.brand_profile_id == brand_id, Document.checksum == checksum)).scalar()
+        if existing is not None:
+            documents[g["id"]] = existing.id
+            report.reused += 1
+            continue
+        document_id = uuid4()
+        path = Path(uploads_dir) / "guidelines" / f"{document_id}.txt"
+        documents[g["id"]] = document_id
+        files.append((path, text))
+        new_rows.append(Document(
+            id=document_id, owner_type="BRAND", owner_id=brand_id, brand_profile_id=brand_id,
+            document_type="GUIDELINE", visibility="INTERNAL", title=g["title"][:255],
+            filename=f"{_slug(g['title'])}.txt", storage_uri=path.resolve().as_uri(),
+            mime_type="text/plain", checksum=checksum, uploaded_by=user_id,
+            ingest_status=PENDING,
+        ))
+    report.created = len(new_rows)
+
+    if not dry_run:
+        for path, text in files:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        if new_rows:
+            service.register(new_rows)
+        statuses = dict(db.execute(select(Document.id, Document.ingest_status)
+                                   .where(Document.id.in_(list(documents.values())))).all())
+        for document_id in documents.values():
+            if statuses.get(document_id) in (PENDING, FAILED):
+                report.ingested[service.ingest(document_id).status] += 1
+
+    questions = []
+    for g in guidelines:
+        for q in g.get("questions") or []:
+            not_covered = bool(q.get("not_covered")) or q.get("answer") in (None, "")
+            questions.append({
+                "question": q.get("question"),
+                "expected_answer": NOT_COVERED if not_covered else q.get("answer"),
+                "document_id": str(documents[g["id"]]) if g["id"] in documents else None,
+                "brand": g["brand_name"],
+                "author": g.get("author_name"),
+                "guideline_id": g["id"],
+            })
+    report.questions = len(questions)
+    report.rag_questions = len(rag_questions)
+    if not dry_run:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(
+            {"guideline_questions": questions, "rag_questions": rag_questions},
+            ensure_ascii=False, indent=2), encoding="utf-8")
+        report.output = out_path
+    return report
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Import Data Studio guidelines into RAG.")
+    parser.add_argument("--db", required=True, choices=sorted(DATABASES))
+    parser.add_argument("--input", required=True, type=Path, help="Data Studio export JSON")
+    parser.add_argument("--out", type=Path, help="questions file (default BB_DATA/rag_eval/…)")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    target = use_database(args.db)
+
+    from app.core.config import settings
+    from app.database.session import SessionLocal
+    from app.services.knowledge import default_encoder
+
+    export = json.loads(args.input.read_text(encoding="utf-8"))
+    out = args.out or Path(settings.bb_data) / "rag_eval" / "guideline_questions.json"
+    db = SessionLocal()
+    try:
+        report = import_export(db, export, uploads_dir=Path(settings.uploads_dir), out_path=out,
+                               encoder=default_encoder(), dry_run=args.dry_run)
+    finally:
+        db.close()
+    print(f"database={target} guidelines={report.guidelines} "
+          f"samples skipped={report.samples_skipped} invalid={len(report.invalid)} "
+          f"unmatched={len(report.unmatched)} created={report.created} reused={report.reused} "
+          f"ingested={dict(report.ingested)}")
+    for line in report.invalid:
+        print(f"  invalid: {line}")
+    for line in report.unmatched:
+        print(f"  unmatched brand: {line}")
+    print(f"questions={report.questions} rag_questions={report.rag_questions} "
+          f"output={report.output or '(dry run: not written)'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
