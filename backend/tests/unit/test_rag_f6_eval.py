@@ -367,3 +367,17 @@ def test_model_answered_metrics_leave_out_fallbacks_and_router_answers():
     assert m["status_accuracy"] == {"ok": 3, "n": 3, "rate": 1.0}
     assert m["not_covered_recall"] == {"ok": 1, "n": 1, "rate": 1.0}
     assert m["e2e_ms_p95"] is not None
+
+
+def test_health_probe_verdict():
+    from scripts.f6_health_probe import verdict
+
+    ok = {"fallback": "none", "error_category": None, "llm_calls": 1, "llm_ms": 1800.0}
+    assert verdict([ok] * 6, calls=6)[0] is True
+    assert verdict([ok] * 5, calls=6)[0] is False  # all six must be asked
+    slow = {**ok, "llm_ms": 3000.0}
+    assert verdict([ok] * 5 + [slow], calls=6) == (
+        False, "slowest model call 3000 ms (limit 3000 ms)")
+    fell = {**ok, "fallback": "extractive", "error_category": "timeout"}
+    healthy, reason = verdict([ok] * 5 + [fell], calls=6)
+    assert not healthy and "timeout" in reason

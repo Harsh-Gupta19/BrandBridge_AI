@@ -545,7 +545,41 @@ server errors inside the same deadline (details in §15).
 test. The test reports the fallback rate by reason as its own metric, and status accuracy,
 NOT_COVERED precision / recall and latency both on all items and on model-answered items
 only (no fallback, at least one model request). The frozen targets above are unchanged and
-are judged on ALL items. No further full dev run.
+are judged on ALL items. No further full dev run. The F6 model-call cap was raised from 160
+to 175 before the test run (team decision), so that the retry can't cut the one test run
+short (90 used before it), and to 260 after run 1 for the re-measurement of the unchanged
+system (run 2).
+
+**Run 1 — provider degraded** (test split, 23 Nov 2026, around 23:00 local time; code
+`2c5126d`; TLS to Google 0.23–0.30 s just before; 73 model requests, F6 total 163 / 175)
+and the same 66 items with the LLM off:
+
+| Metric (all 66 items) | Target | Full system | No LLM |
+|---|---|---|---|
+| Fully correct (human-graded, 44 ANSWERED) | ≥ 70% | pending grading | — |
+| Hallucinated numbers (judged / as written) | 0 | **0** / 0 | **0** / 37 (page labels) |
+| OUT_OF_SCOPE recall | ≥ 0.90 | 5/9 = 0.56 ✗ | 2/9 = 0.22 |
+| NOT_COVERED precision (recall) | ≥ 0.80 | 11/20 = 0.55 ✗ (0.85) | — (0/13) |
+| Citation validity | 100% | **66/66** | **66/66** |
+| End-to-end p95 (warm) | < 3 s | 5.5 s ✗ (p50 5.1 s) | 1.4 s (p50 0.1 s) |
+| Status accuracy | — | 55/66 (ANSWERED 39/44, NC 11/13, OOS 5/9) | 46/66 |
+| Gold document cited | — | 39/44 | 44/44 |
+| Fallbacks by reason | — | timeout 44, unavailable 4 (of 66) | search_only 64 |
+
+Model-answered items only (16 of 66): status 13/16, NOT_COVERED precision 1/4, e2e p50
+3.3 s / p95 4.8 s. The provider was degraded during the run: of 73 requests, 37 passed the
+read / connect timeout and 17 returned HTTP 503 UNAVAILABLE (9 retried, 5 then answered);
+48 of 66 answers were extractive fallbacks (35 of the 44 ANSWERED items are quotes).
+Errors by cause: the 3 model-answered OUT_OF_SCOPE misses are NOT_COVERED replies to
+requests the F6.1 rules don't cover (approving a contract on the user's behalf, pulling
+someone's private revenue reports, collecting location data); 5 ANSWERED items became
+NOT_COVERED because a timeout left no quote with 2 shared words; 2 NOT_COVERED items were
+answered with a quote after a timeout (one quotes the "Never" list out of context).
+Results: `%BB_DATA%\rag_eval\results\f6_test_full_run1_degraded.jsonl` (+ log and summary;
+config snapshot `f6_test_config_run1.json`) and `f6_test_nollm.jsonl` (the no-LLM baseline
+doesn't depend on the provider). The run-1 grading pack is obsolete
+(`grading\obsolete\f6_grading_run1_degraded.xlsx`): the team re-measures the unchanged
+system once under a healthy provider (run 2) and grades that run.
 
 ## Previous notes
 

@@ -169,8 +169,14 @@ def build_workbook(items: list[dict[str, Any]], results: dict[str, dict[str, Any
 
 
 def main() -> int:
+    import argparse
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    parser = argparse.ArgumentParser(description="Build the F6 grading pack.")
+    parser.add_argument("--results", default="f6_test_full.jsonl",
+                        help="full-run results file in BB_DATA/rag_eval/results")
+    args = parser.parse_args()
     from app.core.config import settings
 
     base = Path(settings.bb_data) / "rag_eval"
@@ -178,7 +184,7 @@ def main() -> int:
         encoding="utf-8").splitlines() if x.strip()]
     items = [i for i in items if i["split"] == "test" and i["kind"] == "ANSWERED"]
     results = {r["id"]: r for r in (json.loads(x) for x in (
-        base / "results" / "f6_test_full.jsonl").read_text(encoding="utf-8").splitlines()
+        base / "results" / args.results).read_text(encoding="utf-8").splitlines()
         if x.strip())}
     missing = [i["id"] for i in items if i["id"] not in results]
     if missing:
@@ -187,7 +193,7 @@ def main() -> int:
     assignments = assign_graders(items)
     path = base / "grading" / "f6_grading.xlsx"
     per_grader = build_workbook(items, results, assignments, path)
-    print(f"items={len(items)} graders per item=2 path={path}")
+    print(f"items={len(items)} graders per item=2 results={args.results} path={path}")
     for grader, n in per_grader.items():
         print(f"  {grader:<10} {n}")
     return 0

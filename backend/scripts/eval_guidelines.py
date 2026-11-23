@@ -33,7 +33,10 @@ import numpy as np
 
 from scripts._db import DATABASES, use_database
 
-F6_LLM_LIMIT = 160
+# 160 → 175 before test run 1, → 260 for the re-measurement of the unchanged system
+# (test run 2) (team decisions, README §17).
+F6_LLM_LIMIT = 260
+REPO_ROOT = Path(__file__).resolve().parents[2]
 # Rule 4 clarification (eval_rules.md, 23 Nov 2026): a source-listing line
 # ("• Title — Section pN", the search-only answer format) is a citation, not a claim; its
 # numbers are left out of the judged hallucinated-number count. Only lines that are exactly
@@ -187,7 +190,7 @@ def model_answered(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def print_metrics(name: str, m: dict[str, Any]) -> None:
     print(f"\n== {name}")
     for key, value in m.items():
-        if key in ("per_guideline", "model_answered"):
+        if key in ("per_guideline", "model_answered", "config"):
             continue
         if isinstance(value, dict) and "ok" in value:
             value = f"{value['ok']}/{value['n']} ({value['rate']})"
@@ -201,6 +204,30 @@ def print_metrics(name: str, m: dict[str, Any]) -> None:
         print(f"    {gid:<24} {g['author'] or '-':<12} status {g['status_ok']['ok']}/"
               f"{g['status_ok']['n']}  gold {g['gold_cited']['ok']}/{g['gold_cited']['n']}  "
               f"invented {g['hallucinated_numbers']}  fallbacks {g['fallbacks']}")
+
+
+def run_config(settings: Any) -> dict[str, Any]:
+    """The settings and versions an evaluation run depends on (no secrets)."""
+    from app.ai.prompts.knowledge_answer_v1 import PROMPT_VERSION
+    from app.services.knowledge_answer import SERVER_ERROR_RETRY_MIN_SECONDS
+
+    keys = ("llm_provider", "llm_model", "llm_reasoning_effort", "rag_llm_enabled",
+            "rag_llm_timeout_seconds", "rag_llm_max_retries", "rag_top_k", "rag_candidates",
+            "rag_rrf_k", "rag_neighbours", "rag_sentence_case_headings",
+            "rag_max_answer_words", "rag_cache_ttl_seconds")
+    config = {k: getattr(settings, k, None) for k in keys}
+    config["search_model_revision"] = Path(str(settings.search_model_path)).name
+    config["prompt_version"] = PROMPT_VERSION
+    config["server_error_retry_min_seconds"] = SERVER_ERROR_RETRY_MIN_SECONDS
+    return {k: (v if isinstance(v, (str, int, float, bool, type(None))) else str(v))
+            for k, v in config.items()}
+
+
+def git(*args: str) -> str:
+    import subprocess
+
+    return subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True,
+                          check=True).stdout.strip()
 
 
 def main() -> int:
@@ -217,7 +244,17 @@ def main() -> int:
     parser.add_argument("--items", type=Path, help="items file (default BB_DATA/…/"
                         "guideline_eval.jsonl; another file is for harness checks)")
     parser.add_argument("--out-dir", type=Path, help="results folder (default BB_DATA/…/results)")
+    parser.add_argument("--tag", help="added to the output name, e.g. run2 → f6_test_full_run2")
+    parser.add_argument("--app-at", help="refuse to run unless backend/app is identical to "
+                        "this commit (git diff <sha> -- backend/app is empty)")
+    parser.add_argument("--config-only", action="store_true",
+                        help="print the run config (JSON) and exit; no model calls")
     args = parser.parse_args()
+    if args.app_at:
+        changed = git("diff", "--name-only", args.app_at, "--", "backend/app")
+        if changed:
+            print(f"backend/app differs from {args.app_at}: {changed.splitlines()}. Stopping.")
+            return 1
     # Failure details (HTTP status, exception class, provider code; no text) on stdout.
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(name)s %(message)s")
     for name in ("app.ai.llm.structured", "app.services.knowledge_answer"):
@@ -238,18 +275,25 @@ def main() -> int:
     from app.services.knowledge_answer import KnowledgeAnswerService, TTLCache
     from scripts._llm_budget import LLMBudget
 
+    config = run_config(settings)
+    commit = git("rev-parse", "HEAD")
+    if args.config_only:
+        print(json.dumps({"commit": commit, "config": config}, indent=2))
+        return 0
     base = Path(settings.bb_data) / "rag_eval"
     items = [json.loads(x) for x in (args.items or base / "guideline_eval.jsonl").read_text(
         encoding="utf-8").splitlines() if x.strip()]
     items = [i for i in items if i["split"] == args.split
              and (args.kind is None or i["kind"] == args.kind)][: args.limit]
     run = "nollm" if args.no_llm else "full"
-    out = (args.out_dir or base / "results") / f"f6_{args.split}_{run}.jsonl"
+    tag = f"_{args.tag}" if args.tag else ""
+    out = (args.out_dir or base / "results") / f"f6_{args.split}_{run}{tag}.jsonl"
     if args.split == "test" and out.exists() and not args.force:
         print(f"{out.name} exists: the test split is run once. Stopping.")
         return 1
-    print(f"database={target} split={args.split} run={run} items={len(items)} "
-          f"llm_enabled={settings.rag_llm_enabled}")
+    print(f"database={target} split={args.split} run={run}{tag} items={len(items)} "
+          f"llm_enabled={settings.rag_llm_enabled} commit={commit[:10]} "
+          f"app_at={args.app_at or '-'}")
 
     budget = LLMBudget(base / "llm_calls_f6.json", limit=F6_LLM_LIMIT, per_minute=12)
     start = budget.used
@@ -293,6 +337,7 @@ def main() -> int:
                        encoding="utf-8")
     m = metrics(rows, llm_calls=budget.used - start)
     m["llm_calls_f6_total"] = budget.used
+    m["commit"], m["app_at"], m["config"] = commit, args.app_at, config
     print_metrics(f"{args.split} / {run}", m)
     out.with_name(out.stem + "_summary.json").write_text(json.dumps(m, indent=2),
                                                          encoding="utf-8")
