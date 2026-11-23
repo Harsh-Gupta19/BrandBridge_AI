@@ -151,7 +151,7 @@ class KnowledgeService:
         mime = (document.mime_type or "").lower()
         title = document.title or document.filename
         if mime == PDF_MIME or (not mime and document.filename.lower().endswith(".pdf")):
-            return extract_pdf(data, title)
+            return extract_pdf(data, title)  # heading rule: RAG_SENTENCE_CASE_HEADINGS
         if mime in TEXT_MIMES or document.filename.lower().endswith((".txt", ".md")):
             return extract_text(data.decode("utf-8"), title)
         raise ValueError(f"unsupported mime_type {mime!r}")

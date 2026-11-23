@@ -7,8 +7,9 @@ pypdf gives no font information, so headings are detected from the text alone: a
 line (<= 8 words, <= 60 chars, not ending in '.', not the document title) that is followed
 by body text, a bullet or another short label (not a value such as "₹510" or "100 ml"),
 and is Title Case, ALL CAPS, sentence case, ends with ':' or looks like a numbered section
-("2. Usage"). Sentence case is on by default because the product sheets write their
-section titles that way ("Key features"); ``sentence_case_headings=False`` turns it off.
+("2. Usage"). Sentence case is optional (``sentence_case_headings``); its default is the
+RAG_SENTENCE_CASE_HEADINGS setting (false), so every caller chunks the same way. Names in
+``KNOWN_SECTIONS`` would be headings in any case; the set is empty (see its comment).
 
 Lines that only carry an internal ID (a bare UUID, or "Product ID" followed by one) are
 dropped; brand name, price and category lines are kept.
@@ -37,6 +38,15 @@ SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or"
 NUMBERED_SECTION = re.compile(r"^\d+\.(\d+\.?)*\s+\S")
 MARKDOWN_HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*$")
 SENTENCE_END = re.compile(r"[.!?…]$")
+# Section names that are always headings, whatever their case (compared casefolded).
+# Empty by decision (docs/rag/README.md §14, F3.2, dev only): the product-sheet template's
+# 14 section names (F3.1) split sheets into small chunks and cut dev recall@5 to 0.946, and
+# {"how to use"} alone lowered how_to_use r@1 (0.386 -> 0.315). The spec heading rule alone
+# scored best. The template names, for reference: Overview, Who it is for, Key features,
+# Specifications, How to use, Creator content guide, Content ideas that work, What to show
+# on camera, You can say, Do not say, Disclosure and tags, Frequently asked questions,
+# Campaigns featuring this product, Brand contact.
+KNOWN_SECTIONS: frozenset[str] = frozenset()
 # A numbered step ("1 Cleanse and pat dry"), not a value ("40 g", "1 year warranty").
 NUMBERED_STEP = re.compile(r"^\d{1,2}[.)]?\s+[A-Z]")
 UUID = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
@@ -206,7 +216,7 @@ def is_heading(
     line: str,
     next_line: str | None,
     *,
-    sentence_case: bool = True,
+    sentence_case: bool | None = None,
     title: str | None = None,
     after_next: str | None = None,
     previous: str | None = None,
@@ -219,6 +229,10 @@ def is_heading(
         return False
     if title and _same_text(line, title):
         return False  # the document's own title line is not a section
+    if " ".join(line.strip(" :").split()).casefold() in KNOWN_SECTIONS:
+        return True  # a template section name, whatever its case or what follows
+    if sentence_case is None:
+        sentence_case = _sentence_case_default()
     if _is_label(previous) and not previous_is_heading and not _looks_like_body(next_line):
         return False  # right after a field label and not leading into body text: a value
     if not _can_follow_heading(next_line, after_next):
@@ -226,6 +240,12 @@ def is_heading(
     return (_is_title_case(words) or _is_all_caps(line) or line.endswith(":")
             or bool(NUMBERED_SECTION.match(line))
             or (sentence_case and _is_sentence_case(words)))
+
+
+def _sentence_case_default() -> bool:
+    from app.core.config import settings
+
+    return settings.rag_sentence_case_headings
 
 
 def _headings(lines: list[str], *, sentence_case: bool, title: str) -> list[str]:
@@ -253,9 +273,12 @@ def _page(number: int, lines: list[str], *, sentence_case: bool, title: str) -> 
 
 
 def extract_pdf(
-    data: bytes | Path, title: str, *, sentence_case_headings: bool = True
+    data: bytes | Path, title: str, *, sentence_case_headings: bool | None = None
 ) -> ExtractedDoc:
-    """Text per page with repeated headers/footers removed and headings detected."""
+    """Text per page with repeated headers/footers removed and headings detected.
+    ``sentence_case_headings=None`` uses the RAG_SENTENCE_CASE_HEADINGS setting."""
+    if sentence_case_headings is None:
+        sentence_case_headings = _sentence_case_default()
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data) if isinstance(data, bytes | bytearray) else data)

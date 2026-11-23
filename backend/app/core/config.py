@@ -32,6 +32,16 @@ class Settings(BaseSettings):
     # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
     # os.cpu_count() - 1, leaving one core for the API.
     embed_threads: int | None = None
+    # RAG retrieval (docs/rag/README.md, Retrieval): chunks returned, candidates per list
+    # before fusion, the reciprocal-rank-fusion constant, and adjacent-chunk expansion.
+    rag_top_k: int = 5
+    rag_candidates: int = 20
+    rag_rrf_k: int = 30
+    rag_neighbours: bool = False
+    # Heading rule used when ingesting PDFs: False = Title Case / ALL CAPS / ':' / '2.' only
+    # (bigger sections; best dev recall@5 in the F3 chunking experiment), True = also
+    # sentence-case headings (smaller sections).
+    rag_sentence_case_headings: bool = False
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector

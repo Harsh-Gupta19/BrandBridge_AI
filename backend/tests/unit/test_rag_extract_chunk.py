@@ -93,12 +93,43 @@ def test_extract_removes_repeated_header_footer_and_page_numbers():
     assert "- Made with foxtail millet" in doc.pages[0].text  # bullets survive
 
 
-def test_extract_detects_headings_with_sentence_case_by_default():
+def test_extract_detects_headings():
     doc = extract_pdf(_pdf(SHEET), "Millet Bar")
     assert doc.pages[0].headings == ["Overview", "KEY FEATURES"]
-    assert doc.pages[1].headings == ["Storage:", "2. Usage", "Who it is for"]
-    spec_only = extract_pdf(_pdf(SHEET), "Millet Bar", sentence_case_headings=False)
-    assert "Who it is for" not in spec_only.pages[1].headings
+    # Spec rule (the default): "Who it is for" is sentence case, so not a heading...
+    assert doc.pages[1].headings == ["Storage:", "2. Usage"]
+    # ...unless sentence-case headings are switched on.
+    with_sentence_case = extract_pdf(_pdf(SHEET), "Millet Bar", sentence_case_headings=True)
+    assert with_sentence_case.pages[1].headings == ["Storage:", "2. Usage", "Who it is for"]
+
+
+def test_sentence_case_default_follows_the_setting(monkeypatch):
+    from app.core.config import settings
+
+    page = [["Care tips", "Keep the bars in a cool, dry place away from direct sunlight."]]
+    monkeypatch.setattr(settings, "rag_sentence_case_headings", False)
+    assert extract_pdf(_pdf(page), "Millet Bar").pages[0].headings == []
+    assert not is_heading("Care tips", "This line is a full sentence of body text.")
+    monkeypatch.setattr(settings, "rag_sentence_case_headings", True)
+    assert extract_pdf(_pdf(page), "Millet Bar").pages[0].headings == ["Care tips"]
+    assert extract_pdf(_pdf(page), "Millet Bar",
+                       sentence_case_headings=False).pages[0].headings == []
+
+
+def test_known_sections_are_empty_by_decision_and_work_when_set(monkeypatch):
+    import app.ai.rag.extract as extract
+
+    # F3.2 (dev only): the spec heading rule alone beat both the full template list and
+    # {"how to use"}, so no section name is forced to be a heading.
+    assert extract.KNOWN_SECTIONS == frozenset()
+    assert not is_heading("How to use", "1 Cleanse and pat dry", sentence_case=False)
+
+    monkeypatch.setattr(extract, "KNOWN_SECTIONS", frozenset({"how to use"}))
+    for line in ("How to use", "HOW TO USE", "how to use", "How To Use:"):
+        assert is_heading(line, "1 Cleanse and pat dry", sentence_case=False)
+    assert is_heading("How to use", "Pack sizes", sentence_case=False)  # any next line
+    assert not is_heading("How to use", "Body text.", title="How to use")  # never the title
+    assert not is_heading("How to use the app daily", "Body text.", sentence_case=False)
 
 
 def test_heading_rules():
@@ -107,10 +138,10 @@ def test_heading_rules():
     assert is_heading("DISCLOSURE AND TAGS", "- Label every paid post")
     assert is_heading("2. Usage", body)
     assert is_heading("Storage:", body)
-    assert is_heading("Key features", body)  # sentence case is on by default
-    assert not is_heading("Key features", body, sentence_case=False)
+    assert is_heading("Care tips", body, sentence_case=True)  # sentence case, when on
+    assert not is_heading("Care tips", body, sentence_case=False)
     assert not is_heading("Overview.", body)  # ends with '.'
-    assert not is_heading("Overview", "100 ml")  # followed by a value
+    assert not is_heading("Pack Sizes", "100 ml")  # a label followed by its value
     assert not is_heading("This Heading Has Far Too Many Words To Be A Heading", body)
     assert not is_heading("1 Cleanse and pat dry", body)  # a numbered step, not a section
     assert not is_heading("Price ₹510", body) and not is_heading("Tag @aurum", body)
@@ -123,7 +154,11 @@ def test_the_document_title_line_is_never_a_heading():
     assert extract_pdf(_pdf(lines), "Millet Bar").pages[0].headings == []
 
 
-def test_a_heading_may_lead_into_short_labels_but_a_field_value_is_not_a_heading():
+def test_a_heading_may_lead_into_short_labels_but_a_field_value_is_not_a_heading(monkeypatch):
+    from app.core.config import settings
+
+    # The label rules apply to sentence-case headings too; switch that rule on here.
+    monkeypatch.setattr(settings, "rag_sentence_case_headings", True)
     # "Specifications" -> "Pack sizes" -> "100 ml": a heading over a label/value table.
     assert is_heading("Specifications", "Pack sizes", after_next="100 ml / 500 ml")
     # "You can say" -> "Do not say" -> bullets: two side-by-side headings.

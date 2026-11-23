@@ -161,6 +161,127 @@ Numbering: RAG is `0017_rag_documents`, after main's `0015_content_intelligence`
 `0016_creator_ml_split` (`down_revision = "0016_creator_ml_split"`), so there is a single
 head.
 
+## 14. Retrieval (F3)
+Hybrid search inside the caller's scope: E5 vector search (`query: ` prefix, cosine on the
+HNSW index) and Postgres full-text search (`websearch_to_tsquery('simple', …)` on the
+generated `tsv`, `ts_rank_cd`), fused with reciprocal-rank fusion. Code:
+`app/ai/rag/scope.py`, `app/repositories/chunk_search_repo.py`, `app/ai/rag/retrieve.py`,
+`app/services/retrieval.py`; try it with `python -m scripts.rag_search`.
+
+- **Scope is enforced in SQL** (a `scoped_documents` CTE in every query, never filtered
+  afterwards). Brand: its own READY documents, any visibility. Creator: READY,
+  `SHARED_WITH_CREATORS`, product (or `campaign_id`) of a campaign the creator is linked to
+  through `proposals` (not WITHDRAWN / REJECTED, not an unsent brand DRAFT),
+  `collaborations` (not CANCELLED) or `match_scores` (`eligibility_status = 'PASS'`).
+  Global (every READY document) exists for offline evaluation only.
+- **Keyword query.** 'simple' keeps stopwords and websearch syntax ANDs plain words, so the
+  question's content words (English / Hinglish / Hindi stopwords removed) are joined with
+  `or` before `websearch_to_tsquery`.
+- **Encoder unavailable** → keyword-only, flagged in the result.
+- **Query cost** (10,518 then 4,911 chunks, step-0 EXPLAIN ANALYZE): vector top-30 ≤ 4 ms,
+  keyword top-30 ≤ 19 ms; no extra index or migration was needed. `hnsw.iterative_scan` is
+  on so a filtered index scan still fills the candidate list.
+
+**Chosen settings** (config defaults and `.env.example`): `RAG_TOP_K=5`,
+`RAG_CANDIDATES=20`, `RAG_RRF_K=30`, `RAG_NEIGHBOURS=false`,
+`RAG_SENTENCE_CASE_HEADINGS=false` (ingestion uses the Title Case / ALL CAPS / ':' / '2.'
+heading rule: about 4.5 larger sections per product sheet instead of about 9.7).
+
+**Evaluation set** (`scripts/build_retrieval_eval.py`, files in `%BB_DATA%\rag_eval\`,
+never committed). Split by brand: `int(sha256(str(brand_profile_id))[:8], 16) % 100 < 70`
+→ dev, else test. Template questions per product sheet (price, how to use, who it is for,
+key features, handle/hashtag, one reworded FAQ), English for all plus Hinglish and Hindi
+variants for about 20% each; gold = an evidence string copied from the PDF and the document
+id (hit = a returned chunk of the gold document containing the evidence). Dev: 186 brands,
+6,111 answered + 72 NOT_COVERED questions; test: 82 brands, 2,594 + 28.
+
+**Dev experiments** (brand scope, recall@5; the test split was not used):
+
+| Setting | Sentence-case chunks | Spec-heading chunks |
+|---|---|---|
+| vector only (candidates 30) | 0.971 | 0.997 |
+| keyword only (candidates 30) | 0.733 | 0.977 |
+| hybrid, candidates 20 / 30 / 50, RRF k 30 | 0.921 | **0.998** |
+| hybrid, candidates 20 / 30 / 50, RRF k 60 | 0.918 | 0.997 |
+| hybrid + neighbour expansion | 0.921 | 0.998 (MRR 0.803 vs 0.797) |
+
+Candidates and RRF k barely matter in brand scope (a brand has about 20–50 chunks).
+Sentence-case chunks are small and every chunk starts with the product title, so keyword
+search finds the product but not the section; the bigger spec-heading chunks win on
+recall@5 (vector r@1 is a little lower: 0.675 vs 0.730). Picked by dev recall@5, then
+latency.
+
+**Test split, run once with the chosen settings:**
+
+| Scope | r@1 | r@5 | r@10 | MRR | p50 | p95 |
+|---|---|---|---|---|---|---|
+| Brand (main metric) | 0.667 | **0.997** | 1.000 | 0.791 | 82 ms | 231 ms |
+| Global (stress test) | 0.219 | 0.464 | 0.597 | 0.322 | 103 ms | 246 ms |
+
+Target recall@5 ≥ 0.85 (§10) is met in brand scope; latency is retrieval only (warm
+encoder, first query excluded). The global stress test is low mostly because the questions
+name only the product and 756 of the 1,086 sheets share their product title with other
+brands (up to 26 per title); on dev documents with a unique title, global recall@5 is 0.859.
+
+**NOT_COVERED scores** (top-1, test, brand scope): vector similarity p10/p50/p90 =
+0.833 / 0.857 / 0.889 for NOT_COVERED vs 0.843 / 0.870 / 0.900 for answered questions; the
+fused (RRF) score is rank-based and doesn't separate them. A similarity threshold alone
+can't decide NOT_COVERED; the answer step (§3) must judge coverage from the excerpts.
+
+**Known misses** (dev, 15 of 6,111 at k=5, 11 of them "how to use"): the spec heading rule
+doesn't detect "How to use" (sentence case), and "use" is a stopword in the keyword query,
+so these questions reduce to the product title and the steps chunk ranks 6th. Next changes
+to evaluate on a fresh split: keep "use" as a keyword, and treat a few fixed section names
+("How to use", "Who it is for") as headings.
+
+### F3.1 (dev only, after the test run)
+The test result above stays the pre-fix number; the test split was not run again.
+Changes: (1) the product-sheet template's section names (`KNOWN_SECTIONS` in `extract.py`,
+from the PDF generator; "Cancellation" is a spec-table key, not a section) are headings in
+any case; (2) intent words stay in the keyword query ("use", "istemal" / "इस्तेमाल",
+price, cost, size, ingredients); (3) `extract_pdf()`'s sentence-case default is the
+`RAG_SENTENCE_CASE_HEADINGS` setting, so every caller chunks the same way.
+
+Re-ingest: 11,165 chunks (10.3 per sheet, was 4.5), max 163 / avg 79 tokens, 0 over 380;
+904 chunks are titled "How to use" (on the other sheets a short "Specifications" section
+merges forward and keeps its title).
+
+| Dev, brand scope, chosen settings | r@1 | r@5 | MRR | misses @5 |
+|---|---|---|---|---|
+| F3 (before) | 0.679 | 0.998 | 0.797 | 15 |
+| F3.1 (after) | 0.664 | 0.946 | 0.772 | 328 |
+
+By kind (r@5 before → after): how_to_use 0.990 → 0.921 (r@1 0.164 → 0.465),
+who_for 1.000 → 0.772, faq 0.997 → 0.999, others unchanged. The template names split each
+sheet into about 10 small sections, which brings back the small-chunk problem seen with
+sentence-case headings: "Who it is for" becomes its own short chunk and the larger Overview
+chunk outranks it (241 of the 328 misses). Net: F3.1 as specified is worse on dev; the
+intent-word and single-default changes are independent of this.
+
+### F3.2 (dev only; decides the F3.1 heading change)
+Fixes 2 (intent words) and 3 (single default) kept. Two chunkings compared in memory on the
+dev brands' sheets (re-chunked and embedded without DB writes), chosen retrieval settings,
+brand scope:
+
+| Dev, brand scope | chunks/sheet | avg / max tokens | r@1 | r@5 | MRR | misses @5 | how_to_use r@5 / r@1 | who_for r@5 |
+|---|---|---|---|---|---|---|---|---|
+| **A: spec heading rule only** | 4.51 | 186 / 300 | 0.732 | **0.994** | 0.834 | 38 | 0.967 / **0.386** | 1.000 |
+| B: spec rule + `KNOWN_SECTIONS = {"how to use"}` | 4.80 | 173 / 300 | 0.746 | 0.992 | 0.841 | 46 | 0.959 / 0.315 | 1.000 |
+
+Rule: pick B only if r@5(B) ≥ r@5(A) − 0.002 **and** who_for r@5(B) ≥ 0.99 **and**
+how_to_use r@1 improves; otherwise A. B met the first two (0.992 ≥ 0.992; 1.000) but
+how_to_use r@1 fell (0.386 → 0.315), so **A**: `KNOWN_SECTIONS` is empty and ingestion
+uses the spec heading rule alone (as in F3), now with the intent-word keyword fix.
+
+Work DB re-ingested once with A: 4,911 chunks (3,794 re-embedded, 1,117 reused), max 300
+tokens, none over 380; on the dev sheets 3,429 chunks, 4.506 per sheet, avg 186.38 tokens,
+identical to the in-memory run. Dev retrieval on the DB: r@1 0.728, r@5 0.995, MRR 0.836
+(in memory 0.732 / 0.994 / 0.834; the small gap is tie ordering), 31 misses at k=5
+(30 how_to_use, 1 faq; in memory 38), p50 58 ms, p95 100 ms.
+Compared with F3 (r@5 0.998, how_to_use r@1 0.164), keeping intent words in the keyword
+query lifts how_to_use r@1 to about 0.38 at a small r@5 cost (how_to_use 0.990 → 0.97).
+The recorded test result above is still the F3 run; the test split was not run again.
+
 ## Previous notes
 
 The earlier roadmap, kept for reference. Where it conflicts with the sections above
