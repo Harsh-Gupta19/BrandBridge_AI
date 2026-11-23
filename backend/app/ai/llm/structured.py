@@ -55,6 +55,13 @@ UNAVAILABLE_MARKERS = ("free tier is not available",)
 # F6.1: the connection dropped or couldn't be made (a reset, "server disconnected", DNS):
 # the provider is unreachable, so "unavailable" rather than a generic "error". Timeouts are
 # checked first (openai's APITimeoutError subclasses APIConnectionError).
+# F6.2: transient server errors (the provider answered 500 / 502 / 503 / 504, "UNAVAILABLE",
+# "overloaded") are "unavailable" too, and flagged on CallStats.server_error so an
+# interactive caller may retry once (app/services/knowledge_answer.py).
+SERVER_ERROR_STATUSES = {500, 502, 503, 504}
+SERVER_ERROR_NAMES = {"InternalServerError", "ServiceUnavailable", "BadGateway",
+                      "GatewayTimeout"}
+SERVER_ERROR_PROVIDER_STATUSES = {"UNAVAILABLE", "INTERNAL"}
 CONNECTION_ERROR_NAMES = {"APIConnectionError", "ConnectError", "RemoteProtocolError",
                           "ReadError", "WriteError", "NetworkError", "ConnectionError",
                           "ConnectionResetError", "ConnectionAbortedError",
@@ -98,6 +105,7 @@ class CallStats:
     latency_ms: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    server_error: bool = False  # the last failure was a transient server error (F6.2)
     finish_reason: str | None = None
     model_version: str | None = None  # as reported by the endpoint, when it reports one
 
@@ -121,6 +129,52 @@ def _status(exc: BaseException) -> int | None:
     return code if isinstance(code, int) else None
 
 
+def _provider_error(exc: BaseException) -> dict[str, Any]:
+    """The provider's error code and status from an SDK error body (Gemini's OpenAI-compatible
+    endpoint sends {"error": {"code": 503, "status": "UNAVAILABLE", "message": ...}}, sometimes
+    inside a list). The message itself is not returned."""
+    body = getattr(exc, "body", None)
+    if isinstance(body, list) and body:
+        body = body[0]
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        body = body["error"]
+    if not isinstance(body, dict):
+        return {}
+    message = str(body.get("message") or "").lower()
+    return {"provider_code": body.get("code"), "provider_status": body.get("status")
+            or body.get("type"), "overloaded": "overload" in message}
+
+
+def is_server_error(exc: BaseException) -> bool:
+    """A transient provider-side failure: HTTP 500 / 502 / 503 / 504, an SDK server-error
+    class, provider status UNAVAILABLE / INTERNAL, or "overloaded"."""
+    for current in _chain(exc):
+        if _status(current) in SERVER_ERROR_STATUSES or \
+                type(current).__name__ in SERVER_ERROR_NAMES:
+            return True
+        provider = _provider_error(current)
+        if str(provider.get("provider_status") or "").upper() in \
+                SERVER_ERROR_PROVIDER_STATUSES or provider.get("overloaded"):
+            return True
+        if "overloaded" in str(current).lower():
+            return True
+    return False
+
+
+def describe_failure(exc: BaseException) -> dict[str, Any]:
+    """What failed, for logs: exception classes (outermost first), HTTP status, the
+    provider's error code / status. No message text, prompt or key."""
+    chain = _chain(exc)
+    info: dict[str, Any] = {"exceptions": [type(e).__name__ for e in chain[:3]],
+                            "http_status": next((s for s in map(_status, chain) if s), None)}
+    for e in chain:
+        found = _provider_error(e)
+        if found:
+            info.update(found)
+            break
+    return info
+
+
 def _chain(exc: BaseException) -> list[BaseException]:
     seen: list[BaseException] = []
     current: BaseException | None = exc
@@ -142,6 +196,8 @@ def classify_error(exc: BaseException) -> FailureCategory:
         if isinstance(current, TimeoutError) or name in TIMEOUT_ERROR_NAMES or "timed out" in text:
             return "timeout"
         if name in CONNECTION_ERROR_NAMES or isinstance(current, ConnectionError):
+            return "unavailable"
+        if is_server_error(current):
             return "unavailable"
         if name in RATE_LIMIT_ERROR_NAMES or status == 429 or "resource_exhausted" in text:
             return "rate_limited"
@@ -220,6 +276,9 @@ def extract_with_stats[T: BaseModel](
                 attempt -= 1  # a method switch isn't a repair retry
                 continue
             result = _failed(classify_error(exc))
+            stats.server_error = is_server_error(exc)
+            logger.info("llm.structured call failed category=%s %s", result.category,
+                        describe_failure(exc))
             break
         _working_method[key] = method
         raw = output.get("raw")

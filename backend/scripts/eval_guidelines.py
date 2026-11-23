@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 import time
@@ -154,17 +155,47 @@ def metrics(rows: list[dict[str, Any]], *, llm_calls: int | None = None) -> dict
         "total_ms_p50": pct(total, 50), "total_ms_p95": pct(total, 95),
         "llm_calls": llm_calls if llm_calls is not None else sum(r["llm_calls"] for r in rows),
         "per_guideline": per_guideline,
+        "model_answered": model_answered(rows),
+    }
+
+
+def model_answered(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The same core metrics on the items whose shown answer came from the model (no
+    fallback, at least one model request): the F6 gate decision of 23 Nov 2026 (§17)."""
+    sub = [r for r in rows if r["fallback"] == "none" and r["llm_calls"] > 0]
+    by_kind: dict[str, list[bool]] = defaultdict(list)
+    for r in sub:
+        by_kind[r["kind"]].append(r["status_ok"])
+    predicted_nc = [r for r in sub if r["status"] == "NOT_COVERED"]
+    expected_nc = [r for r in sub if r["kind"] == "NOT_COVERED"]
+    e2e = [r["latency_ms"].get("retrieve", 0) + r["latency_ms"].get("llm", 0)
+           for r in sub if r is not rows[0]]
+    return {
+        "items": len(sub),
+        "status_accuracy": _rate([r["status_ok"] for r in sub]),
+        "status_accuracy_by_kind": {k: _rate(v) for k, v in sorted(by_kind.items())},
+        "not_covered_precision": {"ok": sum(r["kind"] == "NOT_COVERED" for r in predicted_nc),
+                                  "n": len(predicted_nc),
+                                  "rate": round(sum(r["kind"] == "NOT_COVERED"
+                                                    for r in predicted_nc) / len(predicted_nc), 3)
+                                  if predicted_nc else None},
+        "not_covered_recall": _rate([r["status"] == "NOT_COVERED" for r in expected_nc]),
+        "e2e_ms_p50": pct(e2e, 50), "e2e_ms_p95": pct(e2e, 95),
     }
 
 
 def print_metrics(name: str, m: dict[str, Any]) -> None:
     print(f"\n== {name}")
     for key, value in m.items():
-        if key == "per_guideline":
+        if key in ("per_guideline", "model_answered"):
             continue
         if isinstance(value, dict) and "ok" in value:
             value = f"{value['ok']}/{value['n']} ({value['rate']})"
         print(f"  {key:<28} {value}")
+    ma = m["model_answered"]
+    print(f"  model-answered only: items {ma['items']}  status {ma['status_accuracy']}  "
+          f"NC precision {ma['not_covered_precision']}  NC recall {ma['not_covered_recall']}  "
+          f"e2e p50/p95 {ma['e2e_ms_p50']}/{ma['e2e_ms_p95']}")
     print("  per guideline:")
     for gid, g in m["per_guideline"].items():
         print(f"    {gid:<24} {g['author'] or '-':<12} status {g['status_ok']['ok']}/"
@@ -180,11 +211,17 @@ def main() -> int:
     parser.add_argument("--split", required=True, choices=("dev", "test"))
     parser.add_argument("--no-llm", action="store_true", help="RAG_LLM_ENABLED=false baseline")
     parser.add_argument("--limit", type=int, help="first N items only (dev debugging)")
+    parser.add_argument("--kind", choices=("ANSWERED", "NOT_COVERED", "OUT_OF_SCOPE"),
+                        help="only items of this expected kind (dev diagnosis)")
     parser.add_argument("--force", action="store_true", help="overwrite an existing test run")
     parser.add_argument("--items", type=Path, help="items file (default BB_DATA/…/"
                         "guideline_eval.jsonl; another file is for harness checks)")
     parser.add_argument("--out-dir", type=Path, help="results folder (default BB_DATA/…/results)")
     args = parser.parse_args()
+    # Failure details (HTTP status, exception class, provider code; no text) on stdout.
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(name)s %(message)s")
+    for name in ("app.ai.llm.structured", "app.services.knowledge_answer"):
+        logging.getLogger(name).setLevel(logging.INFO)
     target = use_database(args.db)
     if args.no_llm:
         os.environ["RAG_LLM_ENABLED"] = "false"  # before settings load
@@ -204,7 +241,8 @@ def main() -> int:
     base = Path(settings.bb_data) / "rag_eval"
     items = [json.loads(x) for x in (args.items or base / "guideline_eval.jsonl").read_text(
         encoding="utf-8").splitlines() if x.strip()]
-    items = [i for i in items if i["split"] == args.split][: args.limit]
+    items = [i for i in items if i["split"] == args.split
+             and (args.kind is None or i["kind"] == args.kind)][: args.limit]
     run = "nollm" if args.no_llm else "full"
     out = (args.out_dir or base / "results") / f"f6_{args.split}_{run}.jsonl"
     if args.split == "test" and out.exists() and not args.force:

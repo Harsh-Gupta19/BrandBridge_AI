@@ -353,3 +353,17 @@ def test_document_ref_may_be_the_brand_and_title_label():
     assert [(i["id"], i["split"], i["guideline_id"]) for i in items] == [
         ("a", "dev", "s1"), ("b", "dev", "s1"), ("d", "dev", "s1")]
     assert unassigned == ["c"]  # refers to a test guideline: never added
+
+
+def test_model_answered_metrics_leave_out_fallbacks_and_router_answers():
+    rows = [_row("a1", "ANSWERED", "ANSWERED", gold=True),
+            _row("a2", "ANSWERED", "ANSWERED", gold=True, llm=900),
+            _row("n1", "NOT_COVERED", "ANSWERED", fallback="extractive", category="timeout"),
+            _row("n2", "NOT_COVERED", "NOT_COVERED"),
+            _row("o1", "OUT_OF_SCOPE", "OUT_OF_SCOPE", gid=None, llm=0)]
+    rows[4]["llm_calls"] = 0  # answered by the router, not the model
+    m = metrics(rows)["model_answered"]
+    assert m["items"] == 3
+    assert m["status_accuracy"] == {"ok": 3, "n": 3, "rate": 1.0}
+    assert m["not_covered_recall"] == {"ok": 1, "n": 1, "rate": 1.0}
+    assert m["e2e_ms_p95"] is not None

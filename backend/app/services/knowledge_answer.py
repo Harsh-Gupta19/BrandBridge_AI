@@ -106,6 +106,10 @@ _default_cache: TTLCache | None = None
 # Runs interactive model calls so a total deadline can be enforced; a call that overruns is
 # abandoned (its thread finishes in the background, its result is ignored).
 _llm_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="rag-llm")
+# F6.2: one retry for a transient server error (500 / 502 / 503 / 504, overloaded), inside
+# the same interactive deadline and only when at least this much of it is left. Timeouts,
+# 4xx, blocked and invalid output are never retried.
+SERVER_ERROR_RETRY_MIN_SECONDS = 1.5
 
 
 def default_cache() -> TTLCache:
@@ -344,15 +348,31 @@ class KnowledgeAnswerService:
         """The structured call; interactive calls get a total deadline (None when it passes)."""
         if not self._interactive:
             return extract_with_stats(AnswerOutput, messages, model=self._chat_model)
-        future = _llm_pool.submit(extract_with_stats, AnswerOutput, messages,
-                                  model=self._chat_model)
-        try:
-            return future.result(timeout=settings.rag_llm_timeout_seconds)
-        except FutureTimeout:
-            future.cancel()
-            logger.info("rag.answer model call passed the %.1f s deadline",
-                        settings.rag_llm_timeout_seconds)
-            return None
+        deadline = time.monotonic() + settings.rag_llm_timeout_seconds
+        first = None
+        for attempt in (1, 2):
+            future = _llm_pool.submit(extract_with_stats, AnswerOutput, messages,
+                                      model=self._chat_model)
+            try:
+                outcome = future.result(timeout=max(0.0, deadline - time.monotonic()))
+            except FutureTimeout:
+                future.cancel()
+                logger.info("rag.answer model call passed the %.1f s deadline",
+                            settings.rag_llm_timeout_seconds)
+                return None
+            if first is not None:  # count both requests and their tokens
+                outcome.stats.attempts += first.stats.attempts
+                outcome.stats.input_tokens += first.stats.input_tokens
+                outcome.stats.output_tokens += first.stats.output_tokens
+            left = deadline - time.monotonic()
+            if (attempt == 1 and isinstance(outcome.result, ParseFailed)
+                    and outcome.stats.server_error
+                    and left >= SERVER_ERROR_RETRY_MIN_SECONDS):
+                logger.info("rag.answer server error; one retry with %.1f s left", left)
+                first = outcome
+                continue
+            return outcome
+        return outcome
 
     def _extractive(self, question: str, cids: dict[str, RetrievedChunk], language: str,
                     category: str) -> KnowledgeAnswer:

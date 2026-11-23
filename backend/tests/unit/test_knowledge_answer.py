@@ -474,3 +474,59 @@ def test_extractive_fallback_leaves_out_the_brand_name(db, monkeypatch):
         "Is aurumfoods paid?", SCOPE)
     assert seen and set(seen[0]) == {DOC}
     assert (result.status, result.error_category) == ("NOT_COVERED", "rate_limited")
+
+
+# ---- F6.2: one retry for a transient server error, inside the same deadline ---------------
+
+
+def _server_error(status=503):
+    request = httpx.Request("POST", "https://example.invalid/chat/completions")
+    response = httpx.Response(status, request=request)
+    return openai.InternalServerError(
+        "error", response=response,
+        body=[{"error": {"code": status, "status": "UNAVAILABLE",
+                         "message": "The model is overloaded."}}])
+
+
+def test_503_then_ok_is_answered_after_one_retry(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+    llm = FakeLLM(_server_error(), answered())
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.status, result.fallback, result.error_category) == ("ANSWERED", "none", None)
+    assert len(llm.calls) == 2 and result.llm_attempts == 2
+
+
+def test_503_twice_falls_back_as_unavailable(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+    llm = FakeLLM(_server_error(), _server_error(502))
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.fallback, result.error_category) == ("extractive", "unavailable")
+    assert len(llm.calls) == 2 and result.llm_attempts == 2  # never a third request
+
+
+def test_slow_503_with_little_time_left_is_not_retried(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 2)
+    llm = SlowLLM(0.8, _server_error(), answered())  # 1.2 s left < 1.5 s
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.fallback, result.error_category) == ("extractive", "unavailable")
+    assert len(llm.calls) == 1 and result.llm_attempts == 1
+
+
+@pytest.mark.parametrize("error", [
+    _error(openai.RateLimitError, 429),
+    _error(openai.NotFoundError, 404),
+    openai.APIConnectionError(request=httpx.Request("POST", "https://example.invalid")),
+])
+def test_4xx_and_dropped_connections_are_not_retried(db, monkeypatch, error):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+    llm = FakeLLM(error, answered())
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert result.fallback == "extractive" and len(llm.calls) == 1
+
+
+def test_a_timeout_is_not_retried(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 1)
+    llm = SlowLLM(1.5, answered(), answered())
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.fallback, result.error_category) == ("extractive", "timeout")
+    assert len(llm.calls) <= 1

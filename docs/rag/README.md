@@ -373,6 +373,17 @@ for why):
 - A dropped connection (`APIConnectionError`, reset, "server disconnected") is
   `error_category = unavailable`, not `error`; timeouts stay `timeout`.
 
+**F6.2, after dev run 2, before any test run (23 Nov 2026)** (team decision; see §17):
+- A transient server error (HTTP 500 / 502 / 503 / 504, `InternalServerError`, provider
+  status UNAVAILABLE / INTERNAL, "overloaded") is `unavailable` and gets ONE retry in
+  interactive answers, inside the same `RAG_LLM_TIMEOUT_SECONDS` deadline and only when at
+  least 1.5 s of it is left (`SERVER_ERROR_RETRY_MIN_SECONDS`). Timeouts, 4xx, dropped
+  connections, blocked and invalid output are never retried. Batch scripts are unchanged.
+- Failed model calls are logged with the exception classes, HTTP status and the
+  provider's error code / status (`describe_failure`; no message text, prompt or key); the
+  F6 scripts also log each model request's HTTP status and time
+  (`llm_calls_f6.requests.jsonl`).
+
 ## 16. API and UI (F5)
 
 **Endpoint.** `POST /api/v1/knowledge/ask` (`app/api/v1/endpoints/knowledge.py`,
@@ -518,8 +529,23 @@ gold document 19/19, e2e p50 2.9 s / p95 5.2 s. Kept as
 
 **F6.1 changes after dev run 1, before any test run (23 Nov 2026):** router refusal
 categories, extractive minimum match, `unavailable` for dropped connections (details in
-§15). The test split was not run or looked at. Next: dev run 2 on a good network, then the
-test run once.
+§15). The test split was not run or looked at.
+
+**Dev run 2 (23 Nov 2026, good network, 38 model requests):** OUT_OF_SCOPE 8/8 (7 by the
+F6.1 rules), NOT_COVERED precision 0.88 / recall 0.83, 0 hallucinated numbers, citations
+45/45, status 40/45; 14 fallbacks (6 past the 5 s deadline, 8 `error`). All 24 answers the
+model returned had the right status (model p50 1.7 s, max 2.9 s); all 5 wrong statuses were
+fallbacks. A diagnosis run of 8 dev ANSWERED questions (8 requests) logged one HTTP 503
+among seven 200s.
+
+**F6.2, after dev run 2, before any test run (23 Nov 2026):** one retry for transient
+server errors inside the same deadline (details in §15).
+
+**Gate decision (team, 23 Nov 2026, before the test run):** no fallback gate for running the
+test. The test reports the fallback rate by reason as its own metric, and status accuracy,
+NOT_COVERED precision / recall and latency both on all items and on model-answered items
+only (no fallback, at least one model request). The frozen targets above are unchanged and
+are judged on ALL items. No further full dev run.
 
 ## Previous notes
 

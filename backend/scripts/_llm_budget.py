@@ -53,10 +53,24 @@ class LLMBudget:
         self._recent.append(time.monotonic())
         self._save()
 
+    def log_response(self, response) -> None:
+        """httpx response hook: one line per model request (time, HTTP status, elapsed
+        until the headers) in ``<budget file>.requests.jsonl``. No URL query, body or key."""
+        started = getattr(response.request, "extensions", {}).get("bb_started")
+        line = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "status": response.status_code,
+                "ms": round((time.monotonic() - started) * 1000) if started else None}
+        with self.path.with_suffix(".requests.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(line) + "\n")
+
+    def _stamp(self, request) -> None:
+        request.extensions["bb_started"] = time.monotonic()
+        self.count_request(request)
+
     def http_client(self):
         import httpx
 
-        return httpx.Client(event_hooks={"request": [self.count_request]})
+        return httpx.Client(event_hooks={"request": [self._stamp],
+                                         "response": [self.log_response]})
 
     def record(self, calls: int) -> None:
         if calls:

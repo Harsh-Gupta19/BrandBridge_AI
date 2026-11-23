@@ -314,3 +314,23 @@ def test_connection_drops_are_unavailable_not_error():
     result = extract(Answer, MESSAGES, model=model)
     assert result == ParseFailed("unavailable", structured.MESSAGES["unavailable"])
     assert model.methods == ["json_schema"]  # not mistaken for a schema rejection
+
+
+def test_server_errors_are_unavailable_and_flagged_for_one_retry():
+    from app.ai.llm.structured import describe_failure, extract_with_stats, is_server_error
+
+    for status in (500, 502, 503, 504):
+        error = _http_error(openai.InternalServerError, status)
+        assert classify_error(error) == "unavailable" and is_server_error(error), status
+    overloaded = _http_error(openai.InternalServerError, 503)
+    overloaded.body = [{"error": {"code": 503, "status": "UNAVAILABLE",
+                                  "message": "The model is overloaded."}}]
+    assert describe_failure(overloaded) == {
+        "exceptions": ["InternalServerError"], "http_status": 503, "provider_code": 503,
+        "provider_status": "UNAVAILABLE", "overloaded": True}
+    for other in (_http_error(openai.RateLimitError, 429), openai.APITimeoutError(
+            request=REQUEST), openai.APIConnectionError(request=REQUEST)):
+        assert not is_server_error(other)
+    out = extract_with_stats(Answer, MESSAGES, model=FakeChatModel(overloaded))
+    assert out.result.category == "unavailable" and out.stats.server_error is True
+    assert out.stats.attempts == 1  # the adapter itself never retries a server error
