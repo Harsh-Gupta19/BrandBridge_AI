@@ -437,3 +437,40 @@ def test_the_throttle_wait_is_not_part_of_the_latency(db):
     assert waited == [1]
     assert result.latency_ms["total"] < 500 and result.latency_ms["llm"] < 500
     assert _logs(db)[-1].latency_ms < 500  # the logged latency is the real one
+
+
+# ---- F6.1: extractive minimum match, connection drops -----------------------------------
+
+
+def test_out_of_scope_question_with_llm_timeout_gets_no_quotes(db, monkeypatch):
+    from app.services.knowledge_answer import FALLBACK_NOT_FOUND_TEXT
+
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 1)
+    # Not caught by the router; the model is too slow; no excerpt shares 2 words with it.
+    result = service(db, SlowLLM(2, answered())).answer(
+        "Could you book me a train ticket to Pune for tomorrow?", SCOPE)
+    assert (result.status, result.fallback, result.error_category) == (
+        "NOT_COVERED", "extractive", "timeout")
+    assert result.answer == FALLBACK_NOT_FOUND_TEXT and result.citations == []
+    assert "₹" not in result.answer
+
+
+def test_connection_drop_is_unavailable_and_still_quotes_a_good_match(db):
+    dropped = openai.APIConnectionError(request=httpx.Request("POST", "https://example.invalid"))
+    result = service(db, FakeLLM(dropped)).answer(QUESTION, SCOPE)
+    assert (result.fallback, result.error_category, result.status) == (
+        "extractive", "unavailable", "ANSWERED")
+    assert result.citations and "₹249" in result.answer  # "box" and "cost" are shared
+
+
+def test_extractive_fallback_leaves_out_the_brand_name(db, monkeypatch):
+    from app.repositories.chunk_search_repo import ChunkSearchRepository
+
+    seen = []
+    monkeypatch.setattr(ChunkSearchRepository, "brand_names",
+                        lambda self, ids: seen.append(list(ids)) or ["Aurumfoods"])
+    # "aurumfoods" + "paid" would be 2 words; without the brand name only "paid" is left.
+    result = service(db, FakeLLM(_error(openai.RateLimitError, 429))).answer(
+        "Is aurumfoods paid?", SCOPE)
+    assert seen and set(seen[0]) == {DOC}
+    assert (result.status, result.error_category) == ("NOT_COVERED", "rate_limited")

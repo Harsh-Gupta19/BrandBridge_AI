@@ -48,6 +48,7 @@ from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
 from app.repositories.ai_log_repo import AILogRepository
 from app.repositories.campaign_repo import CampaignRepository
+from app.repositories.chunk_search_repo import ChunkSearchRepository
 from app.services.retrieval import Retriever
 
 logger = logging.getLogger(__name__)
@@ -55,6 +56,8 @@ logger = logging.getLogger(__name__)
 WORKFLOW = "RAG_ASK"
 CACHE_SIZE = 1000
 NOT_COVERED_TEXT = "Your documents don't cover this."
+# F6.1: the model failed and no excerpt matches the question well enough to quote.
+FALLBACK_NOT_FOUND_TEXT = "I couldn't find this in the documents right now."
 ROUTE_REPLIES = {
     "SEARCH": "I can only answer from your documents. To find creators, use Search.",
     "OPPORTUNITIES": "I can only answer from your documents. To find campaigns, use "
@@ -354,15 +357,26 @@ class KnowledgeAnswerService:
     def _extractive(self, question: str, cids: dict[str, RetrievedChunk], language: str,
                     category: str) -> KnowledgeAnswer:
         quote = extractive_answer(question, [(cid, c.text) for cid, c in cids.items()],
-                                  titles=[c.title for c in cids.values()])
-        if quote is None:
-            return KnowledgeAnswer(status="NOT_COVERED", answer=NOT_COVERED_TEXT, citations=[],
+                                  titles=[c.title for c in cids.values()],
+                                  exclude=self._brand_names(cids))
+        if quote is None:  # nothing matches well enough: no quote, the reason is kept
+            return KnowledgeAnswer(status="NOT_COVERED", answer=FALLBACK_NOT_FOUND_TEXT,
+                                   citations=[],
                                    route=None, fallback="extractive", language=language,
                                    error_category=category, model=self._model)
         return KnowledgeAnswer(status="ANSWERED", answer=quote.answer,
                                citations=[_citation(cids[c]) for c in quote.citations],
                                route=None, fallback="extractive", language=language,
                                error_category=category, model=self._model)
+
+    def _brand_names(self, cids: dict[str, RetrievedChunk]) -> list[str]:
+        try:
+            return ChunkSearchRepository(self._db).brand_names(
+                [c.document_id for c in cids.values()])
+        except Exception:  # a fallback must not fail on a lookup; titles still apply
+            logger.warning("rag.answer brand names unavailable for the extractive fallback")
+            self._db.rollback()
+            return []
 
     @staticmethod
     def _to_cache(result: KnowledgeAnswer, cids: dict[str, RetrievedChunk]) -> dict[str, Any]:

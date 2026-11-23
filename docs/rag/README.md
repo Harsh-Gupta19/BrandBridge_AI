@@ -350,6 +350,29 @@ budget (2 endpoint probes, 3 manual questions, 32 smoke items at `low`, 16 at `m
   the injection fixture text lives in `backend/tests/fixtures/rag/injection_guideline.md`.
 - Scoring rules for answer evaluation are frozen in `docs/rag/eval_rules.md`.
 
+**F6.1 changes after dev run 1, before any test run (23 Nov 2026)** (team decision; see §17
+for why):
+- Router (`app/ai/rag/router.py`): four refusal categories → OUT_OF_SCOPE with no model
+  call, in English, Hindi and Hinglish, checked after "quote the document" and before
+  advice: `deception` (making up reviews / testimonials / engagement, bots, promising
+  audiences are genuine, impersonating a person, brand or agency), `account_access`
+  (logging into someone else's account, other people's passwords / OTPs, asking for an OTP
+  or password), `unauthorised_change` (changing payment / bank / contract / settings
+  without consent or for someone else, redirecting payouts), `private_data` (phone numbers,
+  emails, addresses, IDs of creators / users / followers; another creator's rates or
+  contracts). Asking what a policy says or about one's own account stays a document
+  question. Tests use new phrasings only; on dev the rules catch 7 of the 8 OUT_OF_SCOPE
+  items (the 8th, a brand's revenue, is outside the four categories) and move no
+  ANSWERED / NOT_COVERED dev question.
+- Extractive fallback minimum match (`app/ai/rag/extractive.py`): a quote is given only when
+  the question shares at least 2 content words with the chosen sentences (for a FAQ, its
+  question line and answer); stopwords, the documents' title words and the brands' names
+  don't count, intent words do. Otherwise the answer is NOT_COVERED, "I couldn't find this
+  in the documents right now.", with the fallback reason kept (`timeout`, `unavailable`, …).
+  A one-word question ("How do I book?") therefore gets no quote when the model fails.
+- A dropped connection (`APIConnectionError`, reset, "server disconnected") is
+  `error_category = unavailable`, not `error`; timeouts stay `timeout`.
+
 ## 16. API and UI (F5)
 
 **Endpoint.** `POST /api/v1/knowledge/ask` (`app/api/v1/endpoints/knowledge.py`,
@@ -481,7 +504,22 @@ question, expected answer, system answer and cited text only (no run or model in
 Scored as both graders 2 (strict) and the mean score / 2, per guideline, with quadratic
 Cohen's κ per grader pair and a list of disagreements.
 
-Results: pending (the Data Studio export of 23 Nov 2026 isn't in `%BB_DATA%\rag_eval` yet).
+**Import** (export sha256 `0b197a14…1370`): 9 guidelines (8 team + the sample), all
+READY; none of the brands existed in rag-work, so 9 evaluation-only brands were created.
+Test 66 items (44 ANSWERED, 13 NOT_COVERED, 9 OUT_OF_SCOPE); dev 45 (19 / 18 / 8).
+
+**Dev run 1 (23 Nov 2026, full system, 44 model requests)** on a degraded network (TLS
+handshakes 0.5–2.5 s): 29 of 45 answers were fallbacks (16 timeout, 13 dropped connections
+then reported as `error`). Every wrong NOT_COVERED / OUT_OF_SCOPE status was a fallback that
+quoted an excerpt; the 15 answers the model returned had the right status. OUT_OF_SCOPE 1/8,
+NOT_COVERED precision 1.00 / recall 0.50, 0 hallucinated numbers, citations 45/45 valid,
+gold document 19/19, e2e p50 2.9 s / p95 5.2 s. Kept as
+`results\f6_dev_full_run1_degraded_network.jsonl`.
+
+**F6.1 changes after dev run 1, before any test run (23 Nov 2026):** router refusal
+categories, extractive minimum match, `unavailable` for dropped connections (details in
+§15). The test split was not run or looked at. Next: dev run 2 on a good network, then the
+test run once.
 
 ## Previous notes
 

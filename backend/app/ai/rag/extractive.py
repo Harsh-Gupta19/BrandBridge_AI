@@ -11,8 +11,13 @@ one is a prefix of the other with at least 4 letters ("book" / "booking").
   question line (plus the answer) and is preferred on a tie, and the ANSWER is quoted.
 - Any other sentence or bullet line is a unit; up to two later sentences of the same chunk
   that also share words with the question follow it (three at most).
-- Ties go to the higher-ranked chunk, then the earlier unit. With no overlap at all, the
-  first two sentences of the top chunk are quoted.
+- Ties go to the higher-ranked chunk, then the earlier unit.
+- Minimum match (F6.1, 23 Nov 2026): the quote is given only when the question shares at
+  least ``min_overlap`` (2) content words with the chosen unit(s) — for a FAQ, its question
+  line and answer. Content words leave out stopwords, the document titles' words and
+  ``exclude`` (the brands' names); intent words count. Otherwise None (the caller answers
+  NOT_COVERED). With ``min_overlap=0`` and no overlap at all, the first two sentences of the
+  top chunk are quoted (the F4.1 behaviour).
 """
 
 from __future__ import annotations
@@ -25,6 +30,7 @@ from app.ai.rag.retrieve import WORD, keyword_query
 SENTENCE = re.compile(r"(?<=[.!?।])\s+")
 PREFIX = re.compile(r"^[^\n:]{1,200}?: ")  # "<title> — <section>: " added by the chunker
 FAQ_BONUS = 0.5
+MIN_OVERLAP = 2
 
 
 @dataclass(frozen=True)
@@ -71,17 +77,20 @@ class _Unit:
     sentences: tuple[str, ...]
     faq: bool
     line_index: int
+    matched: str  # the text the unit was scored on (FAQ: question line + answer)
 
 
 def extract(question: str, chunks: list[tuple[str, str]], *,
-            titles: list[str] | None = None, max_sentences: int = 3
+            titles: list[str] | None = None, max_sentences: int = 3,
+            exclude: list[str] | None = None, min_overlap: int = MIN_OVERLAP
             ) -> ExtractiveAnswer | None:
     """``chunks``: (citation id, chunk text) in rank order; ``titles``: the document title
-    of each chunk (its words don't count). None when there is nothing to quote."""
+    of each chunk and ``exclude`` other names (brands); their words don't count. None when
+    there is nothing to quote or the best match shares fewer than ``min_overlap`` words."""
     if not chunks:
         return None
     title_words: set[str] = set()
-    for title in titles or []:
+    for title in [*(titles or []), *(exclude or [])]:
         title_words |= _words(title)
     query = keyword_query(question)
     terms = {t for t in (query.split(" or ") if query else []) if t not in title_words}
@@ -97,23 +106,28 @@ def extract(question: str, chunks: list[tuple[str, str]], *,
                 if score:
                     units.append(_Unit((score + _overlap(nxt, terms) + FAQ_BONUS, -rank,
                                         -position), rank,
-                                       tuple(_sentences(nxt)[:max_sentences]), True, i))
+                                       tuple(_sentences(nxt)[:max_sentences]), True, i,
+                                       f"{line} {nxt}"))
                 position += 1
                 continue
             if line.endswith("?"):
                 continue
             for sentence in _sentences(line):
                 units.append(_Unit((float(_overlap(sentence, terms)), -rank, -position), rank,
-                                   (sentence,), False, i))
+                                   (sentence,), False, i, sentence))
                 position += 1
     if not units:
         return None
     best = max(units, key=lambda u: u.key)
     cid = chunks[best.rank][0]
+    if min_overlap and best.key[0] < min_overlap - (FAQ_BONUS if best.faq else 0):
+        return None  # cheap early exit; the exact check is below
     if best.key[0] == 0:
         top = [u for u in units if u.rank == 0 and not u.faq] or [best]
         return ExtractiveAnswer(" ".join(s for u in top[:2] for s in u.sentences), [cid])
     if best.faq:
+        if _overlap(best.matched, terms) < min_overlap:
+            return None
         return ExtractiveAnswer(" ".join(best.sentences), [cid])
     chosen = list(best.sentences)
     for unit in units:
@@ -122,4 +136,6 @@ def extract(question: str, chunks: list[tuple[str, str]], *,
         if (unit.rank == best.rank and not unit.faq and unit.key[2] < best.key[2]
                 and unit.key[0] > 0 and unit.sentences[0] not in chosen):
             chosen.append(unit.sentences[0])
+    if _overlap(" ".join(chosen), terms) < min_overlap:
+        return None
     return ExtractiveAnswer(" ".join(chosen), [cid])

@@ -52,6 +52,13 @@ SCHEMA_REJECTED_ERROR_NAMES = {"BadRequestError", "UnprocessableEntityError"}
 # Gemini answers a bad key with 400 (not 401) and a project without API access with 403.
 INVALID_KEY_MARKERS = ("api key not valid", "valid api key", "api_key_invalid")
 UNAVAILABLE_MARKERS = ("free tier is not available",)
+# F6.1: the connection dropped or couldn't be made (a reset, "server disconnected", DNS):
+# the provider is unreachable, so "unavailable" rather than a generic "error". Timeouts are
+# checked first (openai's APITimeoutError subclasses APIConnectionError).
+CONNECTION_ERROR_NAMES = {"APIConnectionError", "ConnectError", "RemoteProtocolError",
+                          "ReadError", "WriteError", "NetworkError", "ConnectionError",
+                          "ConnectionResetError", "ConnectionAbortedError",
+                          "ConnectionRefusedError", "BrokenPipeError"}
 
 REPAIR_PROMPT = (
     "Your previous reply did not match the required JSON schema ({error}). "
@@ -64,7 +71,7 @@ MESSAGES: dict[FailureCategory, str] = {
     "rate_limited": "The assistant is busy right now. Try again in a minute.",
     "blocked": "The assistant couldn't answer this question.",
     "auth": "The assistant isn't available: its access key was refused.",
-    "unavailable": "The assistant isn't available for this project yet.",
+    "unavailable": "The assistant isn't available right now.",
     "invalid_output": "The assistant's answer couldn't be read.",
     "error": "The assistant is unavailable right now.",
 }
@@ -134,6 +141,8 @@ def classify_error(exc: BaseException) -> FailureCategory:
             return "auth"
         if isinstance(current, TimeoutError) or name in TIMEOUT_ERROR_NAMES or "timed out" in text:
             return "timeout"
+        if name in CONNECTION_ERROR_NAMES or isinstance(current, ConnectionError):
+            return "unavailable"
         if name in RATE_LIMIT_ERROR_NAMES or status == 429 or "resource_exhausted" in text:
             return "rate_limited"
         if name in AUTH_ERROR_NAMES or status in (401, 403):

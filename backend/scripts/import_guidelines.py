@@ -307,11 +307,13 @@ def eval_items(guidelines: list[dict[str, Any]], rag_questions: list[dict[str, A
             "guideline_id": None, "guideline_title": None, "guideline_author": None,
             "question_author": _author(r)})
 
+    refs = guideline_refs(guidelines)
     for r in rag_questions:
         kind = KINDS.get(r.get("question_kind"))
         if kind == "OUT_OF_SCOPE":
             continue
-        info = imported.get(str(r.get("document_ref")))
+        gid = refs.get(_ref_key(r.get("document_ref")))
+        info = imported.get(gid) if gid else None
         if kind is None or info is None or info["split"] != "dev" or "document_id" not in info:
             unassigned.append(str(r.get("id")))
             continue
@@ -319,9 +321,26 @@ def eval_items(guidelines: list[dict[str, Any]], rag_questions: list[dict[str, A
             "id": str(r["id"]), "split": "dev", "kind": kind, "question": r.get("question"),
             "expected_answer": NOT_COVERED if kind == NOT_COVERED else r.get("expected_answer"),
             "document_id": info["document_id"], "brand_profile_id": info["brand_profile_id"],
-            "guideline_id": str(r["document_ref"]), "guideline_title": info["title"],
+            "guideline_id": gid, "guideline_title": info["title"],
             "guideline_author": info["author"], "question_author": _author(r)})
     return items, unassigned
+
+
+SAMPLE_SUFFIX = re.compile(r"\s*\(sample\)\s*$", re.IGNORECASE)
+
+
+def _ref_key(ref: Any) -> str:
+    return _key(SAMPLE_SUFFIX.sub("", str(ref or "")))
+
+
+def guideline_refs(guidelines: list[dict[str, Any]]) -> dict[str, str]:
+    """``document_ref`` → guideline id. Data Studio writes either the guideline id or
+    "<brand_name> · <title>", with " (sample)" after a sample's title."""
+    refs: dict[str, str] = {}
+    for g in guidelines:
+        refs[_ref_key(g["id"])] = g["id"]
+        refs[_ref_key(f"{' '.join(g['brand_name'].split())} · {g['title']}")] = g["id"]
+    return refs
 
 
 def counts(items: list[dict[str, Any]]) -> dict[str, Counter[str]]:

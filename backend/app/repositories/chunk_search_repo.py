@@ -143,6 +143,18 @@ class ChunkSearchRepository:
         return {r.id: ChunkRow(r.id, r.document_id, r.chunk_index, r.title, r.section_title,
                                r.page_from, r.page_to, r.chunk_text) for r in rows}
 
+    def brand_names(self, document_ids: list[UUID]) -> list[str]:
+        """Names of the brands that own these documents (the extractive fallback leaves
+        their words out of the match)."""
+        if not document_ids:
+            return []
+        rows = self._db.execute(text("""
+            SELECT DISTINCT b.brand_name
+              FROM documents d JOIN brand_profiles b ON b.id = d.brand_profile_id
+             WHERE d.id = ANY(:ids)
+        """), {"ids": list(dict.fromkeys(document_ids))}).all()
+        return [r.brand_name for r in rows]
+
     def neighbours(self, chunks: list[ChunkRow]) -> dict[UUID, list[ChunkRow]]:
         """For each chunk, the adjacent chunks (index ±1) of the same document and section.
         Only called for chunks already inside the scope, so neighbours are too."""

@@ -18,30 +18,33 @@ TITLES = ["Wellness consultation", "Wellness consultation", "Herbal oils"]
 
 def test_wellness_booking_question_quotes_the_faq_answer():
     result = extract("What is the way to book (Wellness consultation)?",
-                     [("c1", OVERVIEW), ("c2", GUIDE), ("c3", OTHER)], titles=TITLES)
+                     [("c1", OVERVIEW), ("c2", GUIDE), ("c3", OTHER)], titles=TITLES,
+                     min_overlap=0)
     assert result.answer == "By phone, WhatsApp or the website."
     assert result.citations == ["c2"] and result.fallback == "extractive"
 
 
 def test_sentences_are_scored_across_all_chunks_not_just_the_top_one():
     result = extract("Which handle should I tag?", [("c1", OVERVIEW), ("c2", GUIDE)],
-                     titles=TITLES[:2])
+                     titles=TITLES[:2], min_overlap=0)
     assert result.answer.startswith("Tag @patanjaliayurved") and result.citations == ["c2"]
 
 
 def test_intent_words_count_and_word_variants_match():
     sheet = ("Face serum — How to use: Cleanse and pat dry. Take a small amount. "
              "Use daily for the best results.\nKeep it away from sunlight.")
-    result = extract("How do I use the face serum?", [("c1", sheet)], titles=["Face serum"])
+    result = extract("How do I use the face serum?", [("c1", sheet)], titles=["Face serum"],
+                     min_overlap=0)
     assert result.answer == "Use daily for the best results."
-    booking = extract("Can I make a booking?", [("c1", GUIDE)], titles=["Wellness consultation"])
+    booking = extract("Can I make a booking?", [("c1", GUIDE)], titles=["Wellness consultation"],
+                      min_overlap=0)
     assert booking.answer == "By phone, WhatsApp or the website."  # "booking" ~ "book"
 
 
 def test_title_words_alone_do_not_pick_a_sentence():
     # Without the title words the question has no overlap: quote the top chunk's opening.
     result = extract("Wellness consultation?", [("c1", OVERVIEW), ("c2", GUIDE)],
-                     titles=TITLES[:2])
+                     titles=TITLES[:2], min_overlap=0)
     assert result.citations == ["c1"]
     assert result.answer.startswith("Patanjali Ayurved designed Wellness consultation")
 
@@ -53,3 +56,39 @@ def test_at_most_three_sentences_and_always_cited():
     assert result.citations == ["c9"]
     assert len([s for s in result.answer.split(". ") if s]) == 3
     assert extract("anything", []) is None
+
+
+# ---- F6.1 minimum match: at least 2 shared content words, else nothing is quoted --------
+
+
+def test_one_shared_word_is_not_enough_to_quote():
+    # Only "book" is shared (the rest are title words or stopwords).
+    assert extract("What is the way to book (Wellness consultation)?",
+                   [("c1", OVERVIEW), ("c2", GUIDE), ("c3", OTHER)], titles=TITLES) is None
+    assert extract("Wellness consultation?", [("c1", OVERVIEW)], titles=TITLES[:1]) is None
+
+
+def test_two_shared_words_quote_and_faq_question_lines_count():
+    # "book" matches the FAQ question line and "phone" its answer.
+    result = extract("Can I book by phone?", [("c1", OVERVIEW), ("c2", GUIDE)],
+                     titles=TITLES[:2])
+    assert result.answer == "By phone, WhatsApp or the website." and result.citations == ["c2"]
+    tag = extract("Which brand handle and hashtag should I tag?", [("c2", GUIDE)],
+                  titles=TITLES[1:2])
+    assert tag.answer.startswith("Tag @patanjaliayurved")
+
+
+def test_brand_name_words_do_not_count():
+    sheet = ("Guidelines — Shipping: Kaarigar Home ships products to creators in India. "
+             "Returns are not needed for gifted products.")
+    question = "Does Kaarigar Home ship abroad?"
+    assert extract(question, [("c1", sheet)], titles=["Guidelines"]) is not None
+    assert extract(question, [("c1", sheet)], titles=["Guidelines"],
+                   exclude=["Kaarigar Home"]) is None  # only "ship" is left
+
+
+def test_an_unrelated_request_gets_no_quote():
+    rules = ("Creator rules — Never: Never share your Instagram password with anyone. "
+             "Never post before the brand approves the draft.")
+    assert extract("Could you book me a train ticket to Pune for tomorrow?",
+                   [("c1", rules)], titles=["Creator rules"]) is None

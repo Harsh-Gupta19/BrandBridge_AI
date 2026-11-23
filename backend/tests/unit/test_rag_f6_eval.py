@@ -332,3 +332,24 @@ def test_source_listing_lines_are_left_out_of_the_judged_count():
     # A claim is still counted, even in a bullet with a dash.
     claim = score_item(item, answer("• Guideline — show it for 5 seconds", "none"), cited, 60.0)
     assert claim["invented_numbers"] == ["5"]
+
+
+def test_document_ref_may_be_the_brand_and_title_label():
+    guidelines = [{"id": "s1", "brand_name": "Kaarigar Home", "title": "Guidelines v3",
+                   "sample": True, "questions": []},
+                  {"id": "t1", "brand_name": "Aurum", "title": "Rules", "questions": []}]
+    imported = {"s1": {"split": "dev", "document_id": "d1", "brand_profile_id": "b1",
+                       "title": "Guidelines v3", "author": "sample"},
+                "t1": {"split": "test", "document_id": "d2", "brand_profile_id": "b2",
+                       "title": "Rules", "author": "A"}}
+    rag = [{"id": "a", "question_kind": "ANSWERABLE", "question": "q", "expected_answer": "x",
+            "document_ref": "Kaarigar Home · Guidelines v3 (sample)"},
+           {"id": "b", "question_kind": "NOT_COVERED", "question": "q",
+            "document_ref": "kaarigar home ·  guidelines v3"},
+           {"id": "c", "question_kind": "ANSWERABLE", "question": "q",
+            "document_ref": "Aurum · Rules"},
+           {"id": "d", "question_kind": "ANSWERABLE", "question": "q", "document_ref": "s1"}]
+    items, unassigned = eval_items(guidelines, rag, imported)
+    assert [(i["id"], i["split"], i["guideline_id"]) for i in items] == [
+        ("a", "dev", "s1"), ("b", "dev", "s1"), ("d", "dev", "s1")]
+    assert unassigned == ["c"]  # refers to a test guideline: never added

@@ -294,3 +294,23 @@ def test_log_has_provider_model_latency_and_tokens_but_no_text_or_key(caplog):
         assert part in caplog.text
     for secret in ("Aurum", "₹45", "40 g", GOOD.answer, FAKE_KEY):
         assert secret not in caplog.text
+
+
+def test_connection_drops_are_unavailable_not_error():
+    # F6.1: a reset or "server disconnected" means the provider is unreachable.
+    import httpx
+
+    dropped = openai.APIConnectionError(request=REQUEST)
+    assert classify_error(dropped) == "unavailable"
+    try:
+        raise openai.APIConnectionError(request=REQUEST) from httpx.RemoteProtocolError(
+            "Server disconnected without sending a response.")
+    except openai.APIConnectionError as chained:
+        assert classify_error(chained) == "unavailable"
+    assert classify_error(ConnectionResetError(10054, "reset by peer")) == "unavailable"
+    # Timeouts stay timeouts (APITimeoutError subclasses APIConnectionError).
+    assert classify_error(openai.APITimeoutError(request=REQUEST)) == "timeout"
+    model = FakeChatModel(dropped, _ok())
+    result = extract(Answer, MESSAGES, model=model)
+    assert result == ParseFailed("unavailable", structured.MESSAGES["unavailable"])
+    assert model.methods == ["json_schema"]  # not mistaken for a schema rejection
