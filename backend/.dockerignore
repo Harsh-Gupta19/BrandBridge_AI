@@ -14,3 +14,11 @@ tests/
 client_secret*.json
 token*.json
 *.pickle
+# Keep the API image model-free (the worker image, Dockerfile.worker, carries the models).
+.local/
+**/*.pt
+**/*.safetensors
+**/*.joblib
+**/*.onnx
+**/*.bin
+Dockerfile.worker

@@ -11,7 +11,10 @@ export const en = {
     previewBody:
       "These results come from models that are still being checked. They are shown to you only and are not used to match you with brands yet.",
     pending: "Your post insights are waiting to be processed.",
-    analysing: "Analysing your posts… This usually takes a minute or two. You can carry on meanwhile.",
+    analysing: "Analysing your posts — this usually takes under 5 minutes",
+    noPostsTitle: "No posts to analyse yet",
+    noPostsBody:
+      "We didn't find any posts on your connected accounts. Publish or sync some posts, then choose “Refresh insights”.",
     runFailed: "We couldn't analyse your posts this time. Try “Refresh insights” in a little while.",
     stale: {
       new_posts: "Showing the last summary while your newest posts are analysed.",

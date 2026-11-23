@@ -12,12 +12,16 @@ prune history.
     python -m scripts.content_intelligence build-clusters --role passage|query
         (--creator ID ... | --all) [--model-ids ...] [--dry-run]
     python -m scripts.content_intelligence prune --older-than 90d [--apply]
+    python -m scripts.content_intelligence queue-count [--split test]
 
 worker --watch answers creators' run requests (the "What you create" step asks for one): models
 load once and stay loaded; each request runs Output01/02/03 for that creator and refreshes the
 summary. --split limits it to creators in those ml_split groups (e.g. --split test while
 testing); other requests wait. Clusters are not rebuilt by the watch (build-clusters needs the
-ML environment).
+ML environment). One watcher answers the queue at a time (exclusive advisory lock per tick); a
+second one skips its tick. queue-count prints the number of open requests the watch would take
+(same --split) and loads no model, so the scheduled job (scripts/worker_job.sh) exits early when
+it is 0.
 
 refresh-summaries and build-clusters need either --creator or --all. --all selects only creators
 with at least one current prediction from the selected models (given, or the active ones), so a
@@ -26,7 +30,8 @@ changes nothing.
 
 The database is the app setting DATABASE_URL; the URL is never printed. The worker runs on the
 worker environment (.local/venvs/output01, backend/requirements-worker.txt); build-clusters needs
-sentence-transformers (backend/requirements-ml.txt). Every command prints one JSON report.
+sentence-transformers (backend/requirements-ml.txt). Every command prints one JSON report (one
+line per tick and one for the result with --watch; a bare integer for queue-count).
 """
 
 from __future__ import annotations
@@ -191,9 +196,11 @@ def watch(args, deps: Deps) -> dict[str, Any]:
     totals: Counter = Counter()
     ticks = errors = 0
     restore = deps.on_stop()
+    skipped = 0
     try:
         while True:
             ticks += 1
+            started = time.perf_counter()
             try:
                 with deps.session() as session:
                     report = ContentAnalysisQueue(session, args.split).process(
@@ -207,8 +214,10 @@ def watch(args, deps: Deps) -> dict[str, Any]:
                 deps.out(json.dumps({"tick": ticks, "error": type(error).__name__}))
             else:
                 totals.update(report["outcomes"])
+                skipped += "skipped" in report
                 if report["processed"] or args.once:
-                    deps.out(json.dumps({"tick": ticks, **report}))
+                    deps.out(json.dumps({"tick": ticks, **report,
+                                         "seconds": round(time.perf_counter() - started, 3)}))
             if args.once:
                 break
             deps.sleep(args.interval)
@@ -217,8 +226,20 @@ def watch(args, deps: Deps) -> dict[str, Any]:
     finally:
         restore()
         getattr(runtimes, "close", lambda: None)()
-    return {"watch": True, "ticks": ticks, "splits": args.split or "all",
-            "outcomes": dict(totals), "tick_errors": errors}
+    result = {"watch": True, "ticks": ticks, "splits": args.split or "all",
+              "outcomes": dict(totals), "tick_errors": errors}
+    if skipped:
+        result["ticks_skipped_another_watcher"] = skipped
+    return result
+
+
+def queue_count(args, deps: Deps) -> int:
+    """Open run requests the watch would answer (--split: only those groups). One COUNT query;
+    imports no model runtime (no torch), so a scheduled job can exit before loading anything."""
+    from app.services.content_analysis_runs import ContentAnalysisQueue
+
+    with deps.session() as session:
+        return ContentAnalysisQueue(session, args.split).pending()
 
 
 def _on_stop() -> Callable[[], None]:
@@ -376,19 +397,25 @@ def parser() -> argparse.ArgumentParser:
     q = sub.add_parser("prune", help="delete content history nobody needs (dry run by default)")
     q.add_argument("--older-than", type=_duration, required=True)
     q.add_argument("--apply", action="store_true")
+
+    n = sub.add_parser("queue-count", help="print the number of open analysis run requests")
+    n.add_argument("--split", action="append", choices=["train", "validation", "test"],
+                   help="only creators in this ml_split group (repeatable), as worker --watch")
     return p
 
 
 COMMANDS = {"register-models": register_models, "worker": worker,
             "refresh-summaries": refresh_summaries, "build-clusters": build_clusters,
-            "prune": prune}
+            "prune": prune, "queue-count": queue_count}
 
 
-def main(argv: list[str] | None = None, deps: Deps | None = None) -> dict[str, Any]:
+def main(argv: list[str] | None = None, deps: Deps | None = None) -> Any:
     deps = deps or Deps()
     args = parser().parse_args(argv)
     result = COMMANDS[args.command](args, deps)
-    deps.out(json.dumps(result, indent=2, default=str))
+    # --watch writes a log: one JSON object per line. queue-count prints a bare number.
+    compact = getattr(args, "watch", False) or args.command == "queue-count"
+    deps.out(json.dumps(result, indent=None if compact else 2, default=str))
     return result
 
 

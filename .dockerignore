@@ -1,0 +1,50 @@
+# Build context for backend/Dockerfile.worker (repository-root context). The API and frontend
+# images build from ./backend and ./frontend with their own .dockerignore files.
+#
+# Allow-list: everything is excluded, then only what the worker image needs is let back in.
+# Later lines win, so the deny lines below re-exclude secrets and caches inside those folders.
+# Root-level .env*, data/, dumps, node_modules, .venv, frontend, docs and notebooks stay out
+# because they are never let back in.
+*
+
+!backend/app/
+!backend/scripts/
+!backend/requirements.txt
+!backend/requirements-output01-ac.txt
+!backend/requirements-worker.txt
+!experiments/output_01/
+!experiments/output_02/
+!experiments/output_03/
+# Model releases only (brandbridge_models_<date>), read at BUILD time only: their lock files
+# define the Output02/03 environments and the "model-check" stage verifies SHA256SUMS and starts
+# both subprocesses. No model file reaches the final image (models come from Blob at run time).
+# Not the search model, .local/venvs or .local/runtime.env.
+!.local/models/brandbridge_models_*/
+.local/models/.*.partial/
+
+# ---- secrets, caches and test data inside the code folders ----
+backend/**/.env
+backend/**/.env.*
+backend/**/*.env
+experiments/**/.env*
+backend/**/client_secret*.json
+backend/**/token*.json
+backend/**/*.pickle
+backend/**/*.pem
+backend/**/*.key
+backend/**/__pycache__/
+experiments/**/__pycache__/
+backend/**/*.py[cod]
+experiments/**/*.py[cod]
+backend/**/.pytest_cache/
+experiments/**/.pytest_cache/
+backend/**/.ruff_cache/
+backend/**/.mypy_cache/
+experiments/**/.ipynb_checkpoints/
+experiments/**/*.ipynb
+experiments/**/tests/
+experiments/**/data/
+experiments/**/outputs/
+backend/**/*.log
+backend/**/*.dump
+backend/**/*.zip

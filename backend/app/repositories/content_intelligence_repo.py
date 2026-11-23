@@ -28,6 +28,8 @@ from app.models.model_version import ModelVersion
 
 # Workers hold this advisory lock in shared mode while they write; prune takes it exclusively.
 WORKER_LOCK_KEY = 7_015_001
+# A watching worker (worker --watch) holds this one exclusively while it answers run requests.
+WATCH_LOCK_KEY = 7_015_002
 
 CONTENT_TASKS = {
     "OUTPUT01": "output01_caption",
@@ -242,6 +244,16 @@ class ContentIntelligenceRepository:
         """Transaction-scoped; False while any worker holds the shared lock."""
         return bool(self.db.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"),
                                    {"k": WORKER_LOCK_KEY}))
+
+    def try_watch_lock(self) -> bool:
+        """Session-scoped and exclusive: one watching worker answers the queue at a time (two
+        scheduled job runs that overlap must not take the same requests). False if another
+        watcher holds it. Survives the commits made while closing requests."""
+        return bool(self.db.scalar(text("SELECT pg_try_advisory_lock(:k)"),
+                                   {"k": WATCH_LOCK_KEY}))
+
+    def release_watch_lock(self) -> None:
+        self.db.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": WATCH_LOCK_KEY})
 
     # ---- retention --------------------------------------------------------------------------
 
