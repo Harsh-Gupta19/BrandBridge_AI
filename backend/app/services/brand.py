@@ -116,6 +116,10 @@ class BrandIncompleteError(BrandError):
     """Publishing below the threshold."""
 
 
+class DocumentNotFoundError(Exception):
+    """No such document among the brand's own."""
+
+
 class DocumentRejectedError(BrandError):
     """Not a PDF, too large or already uploaded; the message says which."""
 
@@ -146,6 +150,27 @@ class BrandService:
     def completeness(self, profile: BrandProfile) -> brand_setup.BrandCompleteness:
         """Worked out afresh; ``is_complete`` gates creating campaigns."""
         return brand_setup.compute_completeness(self._facts(profile))
+
+    def list_my_documents(self, user: User) -> list[BrandDocumentOut]:
+        """The signed-in brand's documents with ingest status and a short failure reason."""
+        profile = self.get_profile_for(user)
+        if profile is None:
+            raise BrandNotFoundError(str(user.id))
+        documents = self._brands.list_documents(profile.id)
+        chunks = self._brands.chunk_counts([d.id for d in documents])
+        return [_present_document(d, sections=chunks.get(d.id)) for d in documents]
+
+    def get_my_document(self, user: User, document_id: UUID) -> BrandDocumentOut:
+        """One of the brand's documents (for polling its ingest status)."""
+        profile = self.get_profile_for(user)
+        if profile is None:
+            raise BrandNotFoundError(str(user.id))
+        document = next((d for d in self._brands.list_documents(profile.id)
+                         if d.id == document_id), None)
+        if document is None:
+            raise DocumentNotFoundError(str(document_id))
+        chunks = self._brands.chunk_counts([document.id])
+        return _present_document(document, sections=chunks.get(document.id))
 
     def get_mine(self, user: User) -> BrandProfileOut | None:
         """The brand's profile; None (404) until brand setup has been started. A profile

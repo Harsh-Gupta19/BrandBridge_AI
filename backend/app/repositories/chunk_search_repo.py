@@ -165,3 +165,32 @@ class ChunkSearchRepository:
                 r.id, r.document_id, r.chunk_index, r.title, r.section_title,
                 r.page_from, r.page_to, r.chunk_text))
         return out
+
+
+class KnowledgeAccessRepository:
+    """Which campaigns and products a caller may name in POST /knowledge/ask."""
+
+    def __init__(self, db: Session) -> None:
+        self._db = db
+
+    def linked_campaign_ids(self, creator_id: UUID) -> set[UUID]:
+        rows = self._db.execute(text(LINKED_CAMPAIGNS), {"creator_id": creator_id}).all()
+        return {r[0] for r in rows}
+
+    def campaign_brand_and_product(self, campaign_id: UUID) -> tuple[UUID, UUID | None] | None:
+        row = self._db.execute(text(
+            "SELECT brand_profile_id, product_id FROM campaigns WHERE id = :c"),
+            {"c": campaign_id}).first()
+        return (row[0], row[1]) if row else None
+
+    def products_of_campaigns(self, campaign_ids: set[UUID]) -> set[UUID]:
+        if not campaign_ids:
+            return set()
+        rows = self._db.execute(text(
+            "SELECT product_id FROM campaigns WHERE id = ANY(:ids) AND product_id IS NOT NULL"),
+            {"ids": list(campaign_ids)}).all()
+        return {r[0] for r in rows}
+
+    def product_brand(self, product_id: UUID) -> UUID | None:
+        return self._db.execute(text("SELECT brand_id FROM brand_products WHERE id = :p"),
+                                {"p": product_id}).scalar()

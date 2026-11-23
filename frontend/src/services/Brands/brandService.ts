@@ -35,6 +35,12 @@ export const brandService = {
   /** D01 "Add by handle instead": saved without signing in. */
   addByHandle: (signal: AbortSignal, brandId: string, body: AddByHandleRequest) =>
     api.post<BrandProfile>(`/brands/${brandId}/social-accounts`, body, { signal }),
+  /** The brand's documents with ingest status (Knowledge page). */
+  listMyDocuments: (signal: AbortSignal) =>
+    api.get<BrandDocument[]>("/brands/me/documents", { signal }),
+  /** One document, for polling while it is PENDING / PROCESSING. */
+  getMyDocument: (signal: AbortSignal, documentId: string) =>
+    api.get<BrandDocument>(`/brands/me/documents/${documentId}`, { signal }),
   /** D04: a creator-guidelines PDF; ingestion runs on the server. */
   uploadDocument: (signal: AbortSignal, brandId: string, file: File) => {
     const form = new FormData();

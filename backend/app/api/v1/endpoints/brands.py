@@ -44,6 +44,7 @@ from app.services.brand import (
     BrandNameTakenError,
     BrandNotFoundError,
     BrandService,
+    DocumentNotFoundError,
     DocumentRejectedError,
     HandleLookupError,
     ProductNameTakenError,
@@ -97,6 +98,8 @@ def _translate(error: Exception) -> HTTPException:
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "Your brand profile needs to be at least 60% complete to publish.",
         )
+    if isinstance(error, DocumentNotFoundError):
+        return HTTPException(status.HTTP_404_NOT_FOUND, "That document was not found.")
     if isinstance(error, ConnectionNotFoundError):
         return HTTPException(status.HTTP_404_NOT_FOUND, "That connection was not found.")
     if isinstance(error, (ConnectionRejectedError, DocumentRejectedError, HandleLookupError)):
@@ -115,6 +118,32 @@ def read_my_profile(user: Brand, service: BrandServiceDep) -> BrandProfileOut:
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Brand profile not found.")
     return profile
+
+
+@router.get(
+    "/me/documents",
+    response_model=list[BrandDocumentOut],
+    summary="The brand's documents with ingest status (no file download yet)",
+    responses=_NOT_FOUND,
+)
+def list_my_documents(user: Brand, service: BrandServiceDep) -> list[BrandDocumentOut]:
+    try:
+        return service.list_my_documents(user)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.get(
+    "/me/documents/{document_id}",
+    response_model=BrandDocumentOut,
+    summary="One document's ingest status (poll while PENDING / PROCESSING)",
+    responses=_NOT_FOUND,
+)
+def read_my_document(user: Brand, service: BrandServiceDep, document_id: UUID) -> BrandDocumentOut:
+    try:
+        return service.get_my_document(user, document_id)
+    except Exception as error:
+        raise _translate(error) from error
 
 
 @router.get(

@@ -129,6 +129,9 @@ class KnowledgeAnswer:
     llm_attempts: int = 0  # model calls made for this answer (0 on a cache hit)
     input_tokens: int = 0
     output_tokens: int = 0
+    # Per-stage timings for diagnosis (embed, vector, keyword, fuse, cache, llm, grounding,
+    # log). Internal: not in the API response and not stored in ai_execution_logs.details.
+    stages_ms: dict[str, float] = field(default_factory=dict)
 
 
 def detect_language(question: str) -> str:
@@ -177,11 +180,16 @@ class KnowledgeAnswerService:
         before_llm_call: Callable[[], None] | None = None,
         retriever: Retriever | None = None,
         interactive: bool = True,
+        llm_gate: Any = None,
+        actor_user_id: UUID | None = None,
     ) -> None:
         self._db = db
         self._retriever = retriever or Retriever(db, encoder)
         self._interactive = interactive
-        if chat_model is None and interactive:
+        self._llm_gate = llm_gate  # app/services/knowledge_limits.LLMGate, or None
+        self._actor_user_id = actor_user_id
+        # Building a client is slow on a cold start; with RAG_LLM_ENABLED=false it's never used.
+        if chat_model is None and interactive and settings.rag_llm_enabled:
             chat_model = get_chat_model(settings.model_copy(update={
                 "llm_timeout_seconds": settings.rag_llm_timeout_seconds,
                 "llm_max_retries": settings.rag_llm_max_retries}))
@@ -202,6 +210,7 @@ class KnowledgeAnswerService:
                campaign_id: UUID | None = None) -> KnowledgeAnswer:
         started = time.perf_counter()
         self._excluded_ms = 0.0
+        self._stages: dict[str, float] = {}
         timings: dict[str, float] = {}
         role = "CREATOR" if isinstance(scope, CreatorScope) else "BRAND"
         language = detect_language(question)
@@ -215,8 +224,11 @@ class KnowledgeAnswerService:
 
         scope = self._narrow(scope, product_id, campaign_id)
         t = time.perf_counter()
-        chunks = self._retriever.search(question, scope).chunks
+        found = self._retriever.search(question, scope)
+        chunks = found.chunks
         timings["retrieve"] = round((time.perf_counter() - t) * 1000, 1)
+        self._stages = {k: v for k, v in (getattr(found, "timings_ms", None) or {}).items()
+                        if k in ("embed", "vector", "keyword", "fuse")}
         if not chunks:
             result = KnowledgeAnswer(status="NOT_COVERED", answer=NOT_COVERED_TEXT, citations=[],
                                      route=None, fallback="none", language=language)
@@ -259,13 +271,27 @@ class KnowledgeAnswerService:
     def _generate(self, question: str, scope: object, chunks: list[RetrievedChunk],
                   language: str, timings: dict[str, float]) -> KnowledgeAnswer:
         cids = {f"c{i}": chunk for i, chunk in enumerate(chunks, start=1)}
+        t = time.perf_counter()
         key = self.cache_key(question, scope, chunks)
         cached = self._cache.get(key)
+        self._stages["cache"] = round((time.perf_counter() - t) * 1000, 1)
         if cached is not None:
             result = self._from_cache(cached, cids)
             result.cache_hit = True
             return result
 
+        if self._llm_gate is not None:
+            refused = self._llm_gate.acquire()  # "busy" or "daily_limit"
+            if refused:
+                return self._extractive(question, cids, language, refused)
+            try:
+                return self._generate_call(question, key, cids, language, timings)
+            finally:
+                self._llm_gate.release()
+        return self._generate_call(question, key, cids, language, timings)
+
+    def _generate_call(self, question: str, key: str, cids: dict[str, RetrievedChunk],
+                       language: str, timings: dict[str, float]) -> KnowledgeAnswer:
         messages = build_messages(question, [
             (cid, c.title, c.section_title, c.page_from, c.page_to, c.text)
             for cid, c in cids.items()])
@@ -289,8 +315,10 @@ class KnowledgeAnswerService:
             return result  # transient failures are not cached
 
         out: AnswerOutput = outcome.result
+        t = time.perf_counter()
         violations = grounding.check(out.answer, out.citations,
                                      {cid: c.text for cid, c in cids.items()}, out.status)
+        self._stages["grounding"] = round((time.perf_counter() - t) * 1000, 1)
         if violations:
             result = self._extractive(question, cids, language, "grounding")
             result.violations = [v.code for v in violations]
@@ -362,7 +390,11 @@ class KnowledgeAnswerService:
         timings.setdefault("retrieve", 0.0)
         timings.setdefault("llm", 0.0)
         result.latency_ms = timings
+        t = time.perf_counter()
         self._log(result, question, scope, route, chunks)
+        self._stages["llm"] = timings["llm"]
+        self._stages["log"] = round((time.perf_counter() - t) * 1000, 1)
+        result.stages_ms = dict(self._stages)
         return result
 
     def _log(self, result: KnowledgeAnswer, question: str, scope: object, route: str,
@@ -373,6 +405,7 @@ class KnowledgeAnswerService:
                 workflow_type=WORKFLOW,
                 subject_type=kind,
                 subject_id=UUID(subject) if subject else None,
+                actor_user_id=self._actor_user_id,
                 provider=self._provider if result.llm_attempts or result.cache_hit else None,
                 model=result.model,
                 prompt_version=PROMPT_VERSION,

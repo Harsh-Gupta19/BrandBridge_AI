@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -253,10 +254,19 @@ class KnowledgeService:
         return len(rows)
 
 
-@lru_cache(maxsize=1)
+_encoder_lock = threading.Lock()
+
+
 def default_encoder() -> PassageEncoder | None:
     """The pinned E5 encoder (one per process, loaded lazily), or None when the snapshot
-    isn't downloaded."""
+    isn't downloaded. Locked, so the start-up warm-up thread and a request arriving at the
+    same time share one encoder (one model in memory) instead of loading two."""
+    with _encoder_lock:
+        return _build_default_encoder()
+
+
+@lru_cache(maxsize=1)
+def _build_default_encoder() -> PassageEncoder | None:
     from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
     from app.core.config import settings
 

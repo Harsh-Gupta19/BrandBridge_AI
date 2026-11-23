@@ -106,7 +106,9 @@ class Retriever:
                                                     self.candidates)
             timings["keyword"] = _ms(t)
 
+        t = time.perf_counter()
         chunks = self.fuse(vector, keyword, k)
+        timings["fuse"] = _ms(t)
         if self.neighbours and chunks:
             t = time.perf_counter()
             rows = self._repo.neighbours(_rows(chunks))

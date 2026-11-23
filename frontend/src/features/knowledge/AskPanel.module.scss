@@ -1,0 +1,16 @@
+// AskPanel: the question box, the latest answer and this session's earlier ones.
+
+// The panel; full width on phones.
+.root {
+  @apply flex w-full min-w-0 flex-col gap-4;
+}
+
+// The question field; grows with the text, never wider than the panel.
+.input {
+  @apply min-h-16 w-full resize-y;
+}
+
+// The Ask button.
+.submit {
+  @apply w-fit;
+}

@@ -1,3 +1,7 @@
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -10,9 +14,23 @@ from app.services.health import get_health_status
 
 configure_logging()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    # Ask-your-documents: load the encoder and build the chat client once in the
+    # background, so startup isn't held up and the first question doesn't pay for them
+    # (docs/rag/README.md §16).
+    if settings.rag_enabled:
+        from app.services.knowledge_api import warm_up
+
+        threading.Thread(target=warm_up, name="rag-warm-up", daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
+    lifespan=lifespan,
 )
 
 app.add_middleware(

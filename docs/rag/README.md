@@ -350,6 +350,90 @@ budget (2 endpoint probes, 3 manual questions, 32 smoke items at `low`, 16 at `m
   the injection fixture text lives in `backend/tests/fixtures/rag/injection_guideline.md`.
 - Scoring rules for answer evaluation are frozen in `docs/rag/eval_rules.md`.
 
+## 16. API and UI (F5)
+
+**Endpoint.** `POST /api/v1/knowledge/ask` (`app/api/v1/endpoints/knowledge.py`,
+`app/services/knowledge_api.py`).
+- Request: `question` (3–500 characters after trimming), optional `campaign_id`,
+  optional `product_id`.
+- Scope is built on the server from the signed-in user and the active role
+  (`X-Active-Role` for dual-role accounts; without it, creator first, like Search): a brand
+  asks its own documents (any visibility); a creator asks `SHARED_WITH_CREATORS` sheets of
+  products of campaigns they're linked to. A `campaign_id` / `product_id` the caller can't
+  see is a plain 404 (same as a missing one); for a creator, `campaign_id` narrows to that
+  campaign's product.
+- Response `KnowledgeAnswerOut`: `status`, `answer`, `route` (+ `target` `"search"` /
+  `"opportunities"` for marketplace questions), `fallback`, `language`, `citations`
+  (`document_id`, `title`, `section_title`, `page_from`, `page_to`, `snippet` ≤ 200
+  characters from a chunk the caller can see), `cache_hit`, `prompt_version`,
+  `latency_ms`. No chunk ids, scores or log internals.
+- `RAG_ENABLED=false` (the default) → 404. The handler is a plain `def`, so FastAPI runs it
+  in a worker thread. At startup (RAG on) a background thread loads the encoder and builds
+  the chat client once (`warm_up`, logs `rag.warm_up done encoder=…s chat_model=…s`; no
+  model call). Both are lock-guarded singletons, so a request arriving during warm-up waits
+  for that one instead of loading a second (`tests/unit/test_rag_warm_up.py`). With
+  `RAG_LLM_ENABLED=false` no chat client is built. Missing encoder → keyword-only (F3).
+
+**Timings (F5.1).** Each ask logs one line `rag.timing` with stage ms only (no text):
+`auth` (token + role), `scope` (limiter, scope, visibility), `embed`, `vector`, `keyword`,
+`fuse`, `cache` (key + lookup), `llm`, `grounding`, `log` (insert + commit), `answer`
+(all of the answer service), `response` (snippets + schema), `handler`. Measured on
+rag-work (local Docker Postgres, Windows laptop CPU), one brand question, after warm-up:
+
+| Stage (ms) | Generated (LLM) | Cache hit (warm, ×3) | `RAG_LLM_ENABLED=false` (×3) |
+|---|---|---|---|
+| auth | 18.8 | 11.7–15.0 | 13.1–17.2 |
+| scope | 4.1 | 3.0–4.0 | 3.2–9.4 |
+| embed | 81.8 | 50.6–102.6 | 65.1–79.9 |
+| vector | 13.4 | 6.4–8.7 | 7.5–12.7 |
+| keyword | 4.9 | 4.0–4.5 | 4.0–13.9 |
+| fuse | 3.2 | 2.5–4.2 | 3.6–8.2 |
+| cache | 0.4 | 0.1 | — |
+| llm | 1,846.6 | 0 | 0 |
+| grounding | 2.6 | — | — |
+| log | 12.3 | 8.4–46.7 | 12.2–28.9 |
+| response | 7.6 | 4.9–6.3 | 5.5–8.1 |
+| **handler (server)** | **1,978** | **81–176** | **108–159** |
+
+- Cache hit < 300 ms server-side: met (81–176 ms). Generated ≈ LLM + 132 ms (target
+  < 400 ms): met. No warm stage is over 300 ms; embedding (E5-small, CPU) is the largest.
+- Cold start was the problem: before F5.1 the first request built the chat client inside
+  the request (importing langchain-openai / openai: 13–30 s on this machine) and its model
+  call then missed the 5 s deadline (extractive, not cached); with the LLM off the first
+  request still took 15.4 s for the same reason. Now warm-up builds it (encoder 29–37 s +
+  client 14 s in the background) and the first no-LLM request after warm-up took 159 ms.
+  A question asked before warm-up finishes still waits for it.
+- Not checked (LLM budget): the first *generated* answer after the fix; it may still pay
+  one TLS handshake to the provider.
+
+**Limits** (in-process, so per API instance; with several instances each keeps its own
+counts and a shared store would be needed):
+
+| Setting | Default | Past it |
+|---|---|---|
+| `RAG_LLM_CONCURRENCY` | 4 model calls at once | no slot within 100 ms → extractive ("busy") |
+| `RAG_USER_PER_MINUTE` | 10 questions per user | 429 "You're asking quickly…" |
+| `RAG_USER_PER_DAY` | 100 questions per user | 429 "today's limit…" |
+| `RAG_DAILY_LLM_LIMIT` | 400 model calls per instance | extractive; resets at midnight Pacific (Gemini's quota day) |
+
+**Brand documents.** `GET /api/v1/brands/me/documents` (status + short failure reason) and
+`GET /api/v1/brands/me/documents/{id}` (for polling). Uploads stay PENDING until ingested
+(F2). There is no file download yet: storage moves in F7.
+
+**Frontend** (behind `VITE_RAG_ENABLED`, default `false`; also in the Static Web Apps
+workflow env as `vars.VITE_RAG_ENABLED || 'false'`):
+- Brand "Knowledge" page (`/dashboard/knowledge`, nav item for brands only when the flag is
+  on): documents with status badges and reasons, refreshed every 5 s while any is PENDING /
+  PROCESSING, a link to the upload step, and the ask box.
+- Creator campaign page: "Ask about this product" (sends `campaign_id`).
+- `AnswerCard`: the answer, source chips "title · section · p.N" (excerpt on hover, and on
+  click / tap / Enter), NOT_COVERED and out-of-scope messages, a button to Search /
+  Opportunities for marketplace questions, "Quoted from the document" on extractive and
+  search-only answers, a friendly 429 message, loading and error states; Hindi answers carry
+  `lang="hi"`. Questions asked in a session are kept in component state only.
+- The repo has no OpenAPI code generation; the client types are hand-written in
+  `frontend/src/services/Knowledge/types.ts` like the other services.
+
 ## Previous notes
 
 The earlier roadmap, kept for reference. Where it conflicts with the sections above

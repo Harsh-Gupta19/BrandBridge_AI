@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     # LLM_MAX_RETRIES.
     rag_llm_timeout_seconds: float = 5
     rag_llm_max_retries: int = 0
+    # POST /knowledge/ask (docs/rag/README.md §16). Off by default: the endpoint is a 404.
+    # Limits are in-process (one API instance): model-call slots (no slot within 100 ms ->
+    # extractive "busy"), per-user requests per minute / per day (-> 429), and model calls per
+    # day for the whole instance (resets at midnight Pacific, like Gemini's quota; past it ->
+    # extractive).
+    rag_enabled: bool = False
+    rag_llm_concurrency: int = 4
+    rag_user_per_minute: int = 10
+    rag_user_per_day: int = 100
+    rag_daily_llm_limit: int = 400
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector

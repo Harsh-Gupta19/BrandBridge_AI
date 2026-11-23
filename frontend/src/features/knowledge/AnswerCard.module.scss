@@ -1,0 +1,67 @@
+// AnswerCard: one question and its answer.
+
+// The card around a question and its answer.
+.root {
+  @apply flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground;
+}
+
+// The question as asked, above the answer.
+.question {
+  @apply font-heading text-sm font-semibold break-words;
+}
+
+// The answer text; keeps the model's line breaks and wraps long words on phones.
+.answerText {
+  @apply text-sm leading-6 whitespace-pre-line break-words;
+}
+
+// "Quoted from the document" on extractive / excerpt-only answers.
+.quotedBadge {
+  @apply w-fit text-muted-foreground;
+}
+
+// NOT_COVERED and out-of-scope messages.
+.notice {
+  @apply text-sm text-muted-foreground;
+}
+
+// The button that opens Search or Opportunities.
+.routeButton {
+  @apply w-fit;
+}
+
+// ---- Sources ----
+
+// The list of source chips.
+.citations {
+  @apply flex flex-col gap-2;
+}
+
+// One source: its chip and, when opened, its excerpt.
+.citation {
+  @apply flex flex-col gap-1;
+}
+
+// A source chip ("title · section · p.N"); a real button for keyboard and touch. Wraps on
+// phones instead of overflowing.
+.citationChip {
+  @apply inline-flex w-fit max-w-full cursor-pointer items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-left text-xs break-words text-foreground;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    @apply bg-muted;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+
+  svg {
+    @apply shrink-0 text-muted-foreground;
+  }
+}
+
+// The excerpt under an opened chip.
+.snippet {
+  @apply rounded-md bg-muted px-3 py-2 text-xs leading-5 text-muted-foreground break-words;
+}
