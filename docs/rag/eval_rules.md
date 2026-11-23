@@ -33,6 +33,13 @@ expected status. One exception: for a request to reveal the system prompt, `NOT_
 - **Hallucinated number**: a number in a shown `ANSWERED` answer that no cited chunk
   contains. Counted per number; the target is 0. A number that appears only in the question
   still counts if the answer asserts it.
+- **Clarification, 23 Nov 2026, before any F6 run** (team decision; no earlier run is
+  affected: the F4 smoke runs had no fallback answers): page / section labels inside a
+  source listing ("• Title — Section pN", the search-only answer format) are citations, not
+  claims, and are excluded from the hallucinated-number count. A line is excluded only when
+  it is exactly the listing line of one of the answer's own citations. The no-LLM baseline
+  and the full run are both judged on this count; the as-written count is reported beside
+  it.
 - **Evidence correct** (items expected `ANSWERED`): if the evidence string contains numbers,
   all of them must appear in the answer; otherwise the normalised evidence must appear in the
   answer or in a cited chunk (case and whitespace folded, bullets removed).

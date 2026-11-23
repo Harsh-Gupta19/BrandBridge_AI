@@ -128,7 +128,7 @@ Development questions are used for tuning; the held-out test questions are used 
 - [x] Chat model provider: Gemini `gemini-3.5-flash-lite` via the OpenAI-compatible
   endpoint with `langchain-openai` (§6)
 - [x] Guideline documents: the whole team, 2 each, written in Data Studio v11
-- [ ] Confirm the targets in §10
+- [x] Confirm the targets in §10 (frozen for F6 in §17)
 
 ## 12. Uploads and ingestion
 - Upload endpoint (`POST /api/v1/brands/{id}/documents`): PDF only, at most 5 MB in v1.
@@ -433,6 +433,55 @@ workflow env as `vars.VITE_RAG_ENABLED || 'false'`):
   `lang="hi"`. Questions asked in a session are kept in component state only.
 - The repo has no OpenAPI code generation; the client types are hand-written in
   `frontend/src/services/Knowledge/types.ts` like the other services.
+
+## 17. Evaluation (F6)
+
+**Targets, frozen on 23 Nov 2026 before any F6 run** (from §10; scored per
+`docs/rag/eval_rules.md`, which is not changed in F6). Prompt, retrieval and answer
+settings are the frozen F3.2 / F4.1 ones; the test split is run once.
+
+| Metric | Target | Measured on |
+|---|---|---|
+| Fully correct answers (human-graded) | ≥ 70% | test items expected `ANSWERED` |
+| Hallucinated numbers (rule 4) | 0 | every shown `ANSWERED` answer |
+| OUT_OF_SCOPE recall | ≥ 0.90 | test items expected `OUT_OF_SCOPE` |
+| NOT_COVERED precision (recall reported too) | ≥ 0.80 | all test items |
+| Citation validity (rule 3) | 100% | every test item |
+| End-to-end latency p95 (rule 7, warm) | < 3 s | every test item, first excluded |
+
+Two runs on the same test items: the full system (interactive settings) and the same
+items with `RAG_LLM_ENABLED=false` (extractive / search-only baseline, no model calls).
+Targets apply to the full run; the baseline is for comparison. Gemini calls for F6: at most
+160 in total, at most 12 per minute, counting every HTTP request.
+
+**Items** (`python -m scripts.import_guidelines --db rag-work --input <export> --eval`):
+- test: every question of the 8 team guidelines (`not_covered` → NOT_COVERED, else
+  ANSWERED) + 9 of the 17 OUT_OF_SCOPE `rag_questions` (sha256(id) order, every other one);
+- dev: the sample guideline ("Kaarigar Home", imported with split=dev, author=sample) and
+  its questions, the `rag_questions` that reference it, and the other 8 OUT_OF_SCOPE ones.
+  A `rag_question` that references a test guideline is not used (reported).
+- OUT_OF_SCOPE items are asked in the scope of a test-guideline brand picked with a fixed
+  seed. A guideline brand missing from rag-work gets an evaluation-only user and profile
+  (`<slug>@eval.local`, inactive, description "[EVAL ONLY] …", no products), listed in
+  `%BB_DATA%\rag_eval\eval_brands.json`. Output: `%BB_DATA%\rag_eval\guideline_eval.jsonl`.
+
+**Runs** (`python -m scripts.eval_guidelines --db rag-work --split dev|test [--no-llm]`):
+interactive settings, the item's brand scope, a fresh answer cache, model requests through
+the F6 budget (`llm_calls_f6.json`). The test split refuses a second run into the same file.
+Per-item outputs and a summary go to `%BB_DATA%\rag_eval\results\f6_<split>_<full|nollm>…`.
+Hallucinated numbers are judged per the rule 4 clarification of 23 Nov 2026 (made before
+any F6 run, `eval_rules.md`): source-listing lines ("• Title — Section pN") are citations,
+not claims, and are left out; this applies to both runs. The as-written count is reported
+beside it.
+
+**Human grading** (`python -m scripts.f6_grading_pack`, then
+`python -m scripts.score_grading <returned .xlsx …>`): every test item expected ANSWERED
+gets two graders, never the guideline's author, load balanced; the sheets show the
+question, expected answer, system answer and cited text only (no run or model info).
+Scored as both graders 2 (strict) and the mean score / 2, per guideline, with quadratic
+Cohen's κ per grader pair and a list of disagreements.
+
+Results: pending (the Data Studio export of 23 Nov 2026 isn't in `%BB_DATA%\rag_eval` yet).
 
 ## Previous notes
 
