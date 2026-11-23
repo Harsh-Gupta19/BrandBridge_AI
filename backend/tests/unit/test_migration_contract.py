@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0017_rag_documents"
+    assert head == "0018_ai_log_rag_fields"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -68,7 +68,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "ck_creator_ml_split" in sql and "ck_creator_ml_split_assigned" in sql
     assert "CREATE INDEX ix_creator_ml_split ON creator_profiles (ml_split) WHERE ml_split IS NOT NULL" in sql
     # 0017_rag_documents: RAG v1 ownership, statuses, full-text and nullable vectors.
-    rag = sql[sql.index("-- Running upgrade 0016_creator_ml_split -> 0017_rag_documents"):]
+    rag = sql[sql.index("-- Running upgrade 0016_creator_ml_split -> 0017_rag_documents"):
+              sql.index("-- Running upgrade 0017_rag_documents -> 0018_ai_log_rag_fields")]
     for column in (
         "brand_profile_id UUID", "product_id UUID", "campaign_id UUID",
         "visibility VARCHAR(24) DEFAULT 'INTERNAL' NOT NULL", "title VARCHAR(255)",
@@ -94,6 +95,9 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "ALTER TABLE document_chunks ALTER COLUMN embedding DROP NOT NULL" in rag
     # No earlier migration enables row-level security, so 0017 doesn't either.
     assert "ROW LEVEL SECURITY" not in rag
+    # 0018_ai_log_rag_fields: cache_hit and the whitelisted details JSON on ai_execution_logs.
+    assert "ALTER TABLE ai_execution_logs ADD COLUMN cache_hit BOOLEAN" in sql
+    assert "ALTER TABLE ai_execution_logs ADD COLUMN details JSONB DEFAULT '{}'::jsonb NOT NULL" in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

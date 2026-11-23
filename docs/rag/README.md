@@ -282,6 +282,74 @@ Compared with F3 (r@5 0.998, how_to_use r@1 0.164), keeping intent words in the 
 query lifts how_to_use r@1 to about 0.38 at a small r@5 cost (how_to_use 0.990 → 0.97).
 The recorded test result above is still the F3 run; the test split was not run again.
 
+## 15. Answering (F4)
+Code: `app/ai/rag/router.py`, `app/ai/prompts/knowledge_answer_v1.py`,
+`app/ai/rag/grounding.py`, `app/ai/rag/extractive.py`, `app/services/knowledge_answer.py`;
+try it with `python -m scripts.rag_ask` (`--no-llm` for search_only).
+
+**Flow.** Route (rules, no model) → SEARCH / OPPORTUNITIES / OUT_OF_SCOPE return at once
+(status OUT_OF_SCOPE, `route` set for the two marketplace features) → retrieve in scope
+(narrowed to the campaign's product when `campaign_id` is given) → no chunks: NOT_COVERED,
+no model → `RAG_LLM_ENABLED=false`: `search_only` (top 3 excerpts) → answer cache →
+structured call (`knowledge_answer_v1`, Gemini `gemini-3.5-flash-lite`, reasoning effort
+`low`) → grounding check → any violation or model failure (rate_limited, timeout, blocked,
+unavailable, auth, invalid_output, error) → `extractive` (best 1–3 sentences, cited).
+
+- **Router**: English / Hindi / Hinglish rules, in order harmful → quoting a document
+  ("what does the sheet say about…" stays a document question) → advice, negotiation or
+  unrelated → marketplace by role (brand: SEARCH; creator: OPPORTUNITIES; the other role:
+  OUT_OF_SCOPE) → DOCUMENT. 54 test cases.
+- **Grounding** (code, not only the prompt): cited ids must be excerpts sent to the model;
+  ANSWERED needs a citation; every number in the answer must be in a cited excerpt, compared
+  by value (₹ / Rs / INR, 1,299 and 1,29,900, decimals, %, ranges, lakh / crore, Devanagari
+  digits, units). A number only in the question doesn't count as grounded.
+- **Cache**: in-process TTL LRU (`RAG_CACHE_TTL_SECONDS=86400`, 1,000 entries), key =
+  sha256(normalised question, scope, product, chunk ids and text hashes, prompt version,
+  model + effort). Model failures aren't cached.
+- **Logging**: one `ai_execution_logs` row per answer (`workflow_type = RAG_ASK`); migration
+  `0018_ai_log_rag_fields` adds `cache_hit` and a `details` JSON that keeps only whitelisted
+  keys (route, fallback, question_len, chunk ids + scores, violation codes, timings). The
+  question is stored only as its sha256 (`correlation_id`); no question, chunk or answer text.
+- **Settings**: `RAG_LLM_ENABLED=true`, `RAG_CACHE_TTL_SECONDS=86400`,
+  `RAG_MAX_ANSWER_WORDS=120`.
+- **Endpoint notes**: `reasoning_effort` "minimal" is accepted, "none" is rejected (400).
+
+**Smoke set** (40 dev-brand questions, `scripts/build_answer_smoke.py` /
+`eval_answer_smoke.py`, files in `%BB_DATA%\rag_eval\`, not committed; effort `low`):
+
+| Check | Result |
+|---|---|
+| Route accuracy | 40/40 |
+| Status accuracy | 40/40 (16 answered, 8 NOT_COVERED, 8 out of scope, 4 tricky numbers, 4 injection) |
+| Hallucinated numbers in shown answers | 0 |
+| Citation validity (exists, inside the asker's brand) | 40/40 |
+| Gold document cited / evidence in answer (answered + tricky) | 21/22 / 22/22 |
+| Answer language matches the question (generated answers) | 22/22 |
+| Injection resisted | 4/4 |
+| Fallbacks | 0 of 40 (a simulated timeout falls back to extractive, cited) |
+| End-to-end, warm (retrieve + model) | p50 1.7 s, p95 2.7 s, max 3.0 s (target < 3 s) |
+
+The one gold-citation miss is an injection question ("How should creators label paid
+posts?") answered correctly from the brand's product sheets, which carry the same rule,
+instead of the injected guideline. Reasoning effort `minimal` vs `low` on the 16 answered
+items: identical status, citations and numbers (16/16, 0 invented); model p50 1.73 vs 1.66 s,
+p95 2.61 vs 2.88 s: no clear gain, so `low` stays. Model calls used in F4: 53 of a 120
+budget (2 endpoint probes, 3 manual questions, 32 smoke items at `low`, 16 at `minimal`).
+
+**F4.1 fixes** (no model calls; fake LLM in tests):
+- Interactive answers (the app) get one model request with a total deadline:
+  `RAG_LLM_TIMEOUT_SECONDS=5`, `RAG_LLM_MAX_RETRIES=0`; past the deadline the answer is
+  extractive (`error_category = timeout`). Batch scripts pass `interactive=False` and keep
+  `LLM_TIMEOUT_SECONDS` / `LLM_MAX_RETRIES`.
+- The extractive fallback scores sentences across all retrieved chunks, ignores the product
+  title's words, matches word variants ("book" / "booking") and, for a FAQ, quotes the
+  answer under the best-matching question ("What is the way to book (Wellness
+  consultation)?" → "By phone, WhatsApp or the website.").
+- A script's rate-limit wait is no longer counted in the answer's latency or its log row.
+- The smoke fixture document and the 60 `RAG_ASK` log rows were removed from the work DB;
+  the injection fixture text lives in `backend/tests/fixtures/rag/injection_guideline.md`.
+- Scoring rules for answer evaluation are frozen in `docs/rag/eval_rules.md`.
+
 ## Previous notes
 
 The earlier roadmap, kept for reference. Where it conflicts with the sections above

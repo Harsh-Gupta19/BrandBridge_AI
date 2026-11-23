@@ -69,8 +69,9 @@ def model_info(config: Settings | None = None) -> dict[str, str | None]:
     }
 
 
-def get_chat_model(config: Settings | None = None) -> BaseChatModel | None:
-    """The configured chat model, or ``None`` (missing settings or an unusable provider)."""
+def get_chat_model(config: Settings | None = None, **extra: Any) -> BaseChatModel | None:
+    """The configured chat model, or ``None`` (missing settings or an unusable provider).
+    ``extra`` is passed to the client as is (e.g. an ``http_client`` with a request hook)."""
     config = config or settings
     if not is_configured(config):
         return None
@@ -78,7 +79,7 @@ def get_chat_model(config: Settings | None = None) -> BaseChatModel | None:
 
     try:
         return init_chat_model(
-            api_key=config.llm_api_key.get_secret_value(), **model_kwargs(config)
+            api_key=config.llm_api_key.get_secret_value(), **{**model_kwargs(config), **extra}
         )
     except (ValueError, ImportError) as exc:  # unsupported provider or missing package
         logger.warning(

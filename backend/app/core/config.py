@@ -42,6 +42,16 @@ class Settings(BaseSettings):
     # (bigger sections; best dev recall@5 in the F3 chunking experiment), True = also
     # sentence-case headings (smaller sections).
     rag_sentence_case_headings: bool = False
+    # RAG answering (docs/rag/README.md §15): generation on/off (off = search_only), the
+    # in-process answer cache lifetime, and the answer length limit.
+    rag_llm_enabled: bool = True
+    rag_cache_ttl_seconds: int = 86400
+    rag_max_answer_words: int = 120
+    # Interactive answers (the app): one model request with a total deadline; on expiry
+    # the answer falls back to extractive. Batch scripts keep LLM_TIMEOUT_SECONDS and
+    # LLM_MAX_RETRIES.
+    rag_llm_timeout_seconds: float = 5
+    rag_llm_max_retries: int = 0
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector
