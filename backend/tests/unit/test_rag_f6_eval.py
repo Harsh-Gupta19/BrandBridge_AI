@@ -381,3 +381,72 @@ def test_health_probe_verdict():
     fell = {**ok, "fallback": "extractive", "error_category": "timeout"}
     healthy, reason = verdict([ok] * 5 + [fell], calls=6)
     assert not healthy and "timeout" in reason
+
+
+def test_full_cited_text_pack_and_one_file_per_grader(tmp_path):
+    from openpyxl import load_workbook
+
+    from scripts.f6_grading_pack import split_per_grader
+
+    items = _items(10)
+    results = _results(items)
+    long_text = "Disclosure: " + " ".join(f"word{k}" for k in range(400))  # > 2,000 chars
+    for r in results.values():
+        r["citations"][0]["text"] = long_text
+    path = tmp_path / "f6_grading.xlsx"
+    per_grader = build_workbook(items, results, assign_graders(items), path,
+                                full_cited_text=True)
+    wb = load_workbook(path)
+    for grader in GRADERS:
+        ws = wb[grader]
+        if ws.max_row < 2:
+            continue
+        assert long_text in ws.cell(2, 5).value  # not truncated
+        assert ws.cell(2, 5).alignment.wrap_text
+        assert ws.row_dimensions[2].height > 100 and ws.column_dimensions["E"].width == 100
+    sent = split_per_grader(path, tmp_path / "to_send")
+    for grader, file in sent.items():
+        one = load_workbook(file)
+        assert one.sheetnames == ["Instructions", grader]
+        assert one[grader].max_row - 1 == per_grader[grader]
+        formulas = {dv.formula1 for dv in one[grader].data_validations.dataValidation}
+        assert formulas == {'"2,1,0"', '"yes,no"'}
+
+
+def test_ai_reviewed_mode_takes_the_lower_grade_and_counts_changes(tmp_path):
+    from openpyxl import Workbook
+
+    from scripts.score_grading import read_reviewed, summarise_reviewed
+
+    header = ["item_id", "question", "expected_answer", "system_answer", "cited_text",
+              "correct", "grounded", "comment", "AI correct (Claude) — change if you disagree",
+              "AI grounded (Claude) — change if you disagree", "AI comment (Claude)",
+              "AI original (do not edit)", "changed?", "your reason if you changed it"]
+
+    def sheet(name, rows):
+        wb = Workbook()
+        wb.active.title = "Instructions"
+        ws = wb.create_sheet(name)
+        ws.append(header)
+        for item_id, final, original, reason in rows:
+            c, g = final
+            ws.append([item_id, f"Q {item_id}", "E", f"A {item_id}", "C", None, None, None,
+                       str(c), g, None, original, "yes" if reason else "no", reason])
+        path = tmp_path / f"f6_grading_{name}.xlsx"
+        wb.save(path)
+        return path
+
+    files = [sheet("Harsh", [("a", (2, "yes"), "2 / yes", None),
+                             ("b", (1, "yes"), "2 / yes", "misses the 3-day limit")]),
+             sheet("Laxmi", [("a", (2, "yes"), "2 / yes", None),
+                             ("b", (2, "yes"), "2 / yes", None)])]
+    grades = read_reviewed(files)
+    sent = {"Harsh": {"a": ("Q a", "A a"), "b": ("Q b", "A b")},
+            "Laxmi": {"a": ("Q a", "A a"), "b": ("Q b", "A b")}}
+    s = summarise_reviewed(grades, sent=sent)
+    assert (s["items"], s["reviews"], s["reviewers_per_item"]) == (2, 4, [2])
+    assert [c["item_id"] for c in s["changes"]] == ["b"] and s["reviewers_differ"] == ["b"]
+    assert s["overall"]["fully_correct_n"] == 1  # "b" takes the lower grade (1)
+    assert s["overall"]["mean_score_rate"] == 0.75 and s["edited_or_missing_rows"] == []
+    sent["Laxmi"]["b"] = ("Q b", "a different answer")
+    assert summarise_reviewed(grades, sent=sent)["edited_or_missing_rows"] == ["Laxmi:b"]

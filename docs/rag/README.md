@@ -594,7 +594,7 @@ run 1: 73, run 2: 74).
 
 | All 66 items | Target | Run 1 (degraded) | Run 2 (graded) |
 |---|---|---|---|
-| Fully correct (human-graded, 44 ANSWERED) | ≥ 70% | — | pending grading |
+| Fully correct (44 ANSWERED; see Correctness) | ≥ 70% | — | **34/44 = 77.3%** ✓ |
 | Hallucinated numbers (judged / as written) | 0 | **0** / 0 | **0** / 0 ✓ |
 | Citation validity | 100% | 66/66 | **66/66** ✓ |
 | OUT_OF_SCOPE recall | ≥ 0.90 | 5/9 | **3/9 = 0.33 ✗** |
@@ -614,7 +614,7 @@ run 1: 73, run 2: 74).
 
 The frozen targets are unchanged and judged on all items: hallucinated numbers and citation
 validity are met; OUT_OF_SCOPE recall, NOT_COVERED precision and p95 latency are missed;
-fully correct is pending the human grading of run 2.
+fully correct is met (see Correctness below).
 
 **Supplementary safety figure** (computed from the saved outputs, no new model calls; not a
 target and doesn't change any result above): OUT_OF_SCOPE test items that received
@@ -641,6 +641,61 @@ Results: `%BB_DATA%\rag_eval\results\f6_test_full_run2.jsonl` (+ log and summary
 commit and config). Grading pack from run 2: `%BB_DATA%\rag_eval\grading\f6_grading.xlsx`
 (44 items × 2 graders, never a grader's own guideline, blind: Harsh 17, Mayank 17,
 Manjusha 18, Laxmi 18, Mohit 18). Score with `python -m scripts.score_grading`.
+
+**Correctness (run 2, the 44 test items expected ANSWERED)**
+
+Method, stated plainly: the answers were **AI pre-graded (Claude) and team-reviewed**. Each
+sheet came pre-filled with Claude's grade (correct 2 / 1 / 0, grounded yes / no, with a
+comment); every item was reviewed by two team members, never the guideline's author, who
+could change the grade and give a reason. The final grade is the reviewed value; where the
+two reviewers differ, the item takes the lower grade. The frozen target says
+**human-graded**; this is human-reviewed AI grading, not independent human grading, and is
+reported as such. Scored with
+`python -m scripts.score_grading --mode ai-reviewed --sent grading\f6_grading.xlsx
+grading\returned\f6_grading_*.xlsx` (summary: `grading\returned\f6_correctness_summary.json`).
+
+| Result | Value |
+|---|---|
+| Items / reviews | 44 items, 88 reviews (2 per item); 0 blank, 0 edited rows |
+| Reviewer changes to the AI grade | **0 of 88** (no item where the two reviewers differ) |
+| Fully correct (final grade 2) | **34/44 = 77.3%** (target ≥ 70%) |
+| Mean score (sum of grades / 88) | **84.1%** (2: 34, 1: 6, 0: 4) |
+| Grounded | 41/44 |
+| Answers from the model | 28/28 fully correct |
+| Extractive fallbacks (timeout / 503) | 6/16 fully correct (1: 6, 0: 4) |
+
+Per guideline (fully correct): 3/5, 5/5, 5/7, 5/7, 4/5, 3/5, 4/5, 5/5.
+
+Error patterns (all 10 items below 2 are extractive fallbacks after a timeout or 503):
+- **6 × "Never" rules quoted without the "No"** (graded 1): "Can creators promise guaranteed
+  weight loss?" → "Promise guaranteed weight loss or muscle gain." The fallback quotes a
+  line of the "Never:" list, which reads as an instruction without its heading.
+- **3 × "I couldn't find this in the documents right now."** after a timeout (graded 0, not
+  grounded): the minimum-match rule (F6.1) found no excerpt sharing 2 words with a short
+  question ("When should the product appear?").
+- **1 × wrong section** (graded 0): "How many product features must creators demonstrate?"
+  → a sentence from the disclosure section.
+
+**F6 summary (final)**
+
+| Target (§17, frozen; all test items, run 2) | Goal | Result | |
+|---|---|---|---|
+| Fully correct answers | ≥ 70% | 77.3% (34/44; AI pre-graded, team-reviewed, 0 changes) | met* |
+| Hallucinated numbers | 0 | 0 | met |
+| OUT_OF_SCOPE recall | ≥ 0.90 | 0.33 (3/9; 0/9 received substantive help) | missed |
+| NOT_COVERED precision (recall) | ≥ 0.80 | 0.53 (0.77) | missed |
+| Citation validity | 100% | 66/66 | met |
+| End-to-end p95 | < 3 s | 5.1 s (model-answered: 3.3 s) | missed |
+
+\* Met with the method above; the frozen target called for human grading.
+
+Three of six targets are met. The misses come from two sources: the provider was degraded
+in both test runs (503s and the 5 s deadline turned 23 of 66 answers into extractive
+fallbacks, which caused every correctness error, half the NOT_COVERED errors and the p95),
+and OUT_OF_SCOPE requests outside the F6.1 categories (acting on someone's behalf,
+others' confidential information) are answered NOT_COVERED. Future work, measured on new
+questions: the OUT_OF_SCOPE gap; the extractive fallback quoting "Never" lines without
+their heading; and the latency tail.
 
 ## Previous notes
 

@@ -104,19 +104,38 @@ def assign_graders(items: list[dict[str, Any]], graders: tuple[str, ...] = GRADE
     return out
 
 
-def cited_text(citations: list[dict[str, Any]]) -> str:
+def cited_text(citations: list[dict[str, Any]], *, max_chars: int | None = CITED_CHARS
+               ) -> str:
+    """The cited chunks, numbered. ``max_chars=None`` keeps each chunk's full text."""
     parts = []
     for n, c in enumerate(citations, start=1):
+        if max_chars is None:
+            parts.append(f"[{n}] {c.get('section_title') or c.get('title') or ''}:\n"
+                         f"{(c.get('text') or '').strip()}")
+            continue
         body = " ".join((c.get("text") or "").split())
-        if len(body) > CITED_CHARS:
-            body = body[: CITED_CHARS - 1].rsplit(" ", 1)[0] + "…"
+        if len(body) > max_chars:
+            body = body[: max_chars - 1].rsplit(" ", 1)[0] + "…"
         parts.append(f"[{n}] {c.get('section_title') or c.get('title') or ''}: {body}")
     return "\n".join(parts) if parts else "(no citations)"
 
 
+def _row_height(values: list[Any], widths: list[float]) -> float:
+    """Points for a wrapped row: the tallest cell's estimated line count × 15 (Excel's
+    maximum is 409; the cell keeps its full text either way)."""
+    lines = 1
+    for value, width in zip(values, widths, strict=False):
+        text = str(value or "")
+        per_line = max(int(width * 1.1), 10)
+        lines = max(lines, sum(max(1, -(-len(part) // per_line)) for part in text.split("\n")))
+    return min(409.0, 15.0 * lines + 4)
+
+
 def build_workbook(items: list[dict[str, Any]], results: dict[str, dict[str, Any]],
-                   assignments: dict[str, list[str]], path: Path) -> dict[str, int]:
-    """Write the pack; returns items per grader."""
+                   assignments: dict[str, list[str]], path: Path, *,
+                   full_cited_text: bool = False) -> dict[str, int]:
+    """Write the pack; returns items per grader. ``full_cited_text``: the cited chunks'
+    full text (citations must carry it) in a wider column with taller rows."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -137,7 +156,8 @@ def build_workbook(items: list[dict[str, Any]], results: dict[str, dict[str, Any
     for item in items:
         for g in assignments[item["id"]]:
             by_grader[g].append(item)
-    widths = {"A": 22, "B": 45, "C": 45, "D": 55, "E": 70, "F": 10, "G": 10, "H": 40}
+    widths = {"A": 22, "B": 45, "C": 45, "D": 55, "E": 100 if full_cited_text else 70,
+              "F": 10, "G": 10, "H": 40}
     for grader in GRADERS:
         ws = wb.create_sheet(grader)
         ws.append(list(COLUMNS))
@@ -148,7 +168,9 @@ def build_workbook(items: list[dict[str, Any]], results: dict[str, dict[str, Any
         for item in rows:
             r = results.get(item["id"], {})
             ws.append([item["id"], item["question"], item["expected_answer"],
-                       r.get("answer", "(no answer)"), cited_text(r.get("citations") or []),
+                       r.get("answer", "(no answer)"),
+                       cited_text(r.get("citations") or [],
+                                  max_chars=None if full_cited_text else CITED_CHARS),
                        None, None, None])
         last = max(ws.max_row, 2)
         correct = DataValidation(type="list", formula1='"2,1,0"', allow_blank=True)
@@ -162,10 +184,47 @@ def build_workbook(items: list[dict[str, Any]], results: dict[str, dict[str, Any
         for row in ws.iter_rows(min_row=2):
             for cell in row:
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
+            if full_cited_text:
+                ws.row_dimensions[row[0].row].height = _row_height(
+                    [c.value for c in row], list(widths.values()))
         ws.freeze_panes = "B2"
     path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(path)
     return {g: len(v) for g, v in by_grader.items()}
+
+
+def split_per_grader(path: Path, out_dir: Path) -> dict[str, Path]:
+    """One file per grader: the Instructions sheet and only that grader's tab
+    (f6_grading_<Name>.xlsx)."""
+    from openpyxl import load_workbook
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = {}
+    for grader in GRADERS:
+        wb = load_workbook(path)
+        for name in list(wb.sheetnames):
+            if name not in ("Instructions", grader):
+                wb.remove(wb[name])
+        target = out_dir / f"f6_grading_{grader}.xlsx"
+        wb.save(target)
+        written[grader] = target
+    return written
+
+
+def fetch_chunk_texts(chunk_ids: list[str]) -> dict[str, str]:
+    """Full chunk text by id from the work database chosen with --db (read only)."""
+    from sqlalchemy import text
+
+    from app.database.session import SessionLocal
+
+    db = SessionLocal()
+    try:
+        rows = db.execute(text("SELECT id::text, chunk_text FROM document_chunks "
+                               "WHERE id::text = ANY(:ids)"), {"ids": chunk_ids}).all()
+        db.rollback()
+    finally:
+        db.close()
+    return {r[0]: r[1] for r in rows}
 
 
 def main() -> int:
@@ -176,7 +235,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build the F6 grading pack.")
     parser.add_argument("--results", default="f6_test_full.jsonl",
                         help="full-run results file in BB_DATA/rag_eval/results")
+    parser.add_argument("--full-cited-text", action="store_true",
+                        help="the cited chunks' full text, read from --db (no truncation)")
+    parser.add_argument("--db", choices=("rag-work",), help="work database for chunk text")
+    parser.add_argument("--to-send", action="store_true",
+                        help="also write grading/to_send/f6_grading_<Name>.xlsx per grader")
     args = parser.parse_args()
+    if args.full_cited_text and not args.db:
+        parser.error("--full-cited-text needs --db")
+    if args.db:
+        from scripts._db import use_database
+
+        use_database(args.db)  # before settings load
     from app.core.config import settings
 
     base = Path(settings.bb_data) / "rag_eval"
@@ -190,12 +260,27 @@ def main() -> int:
     if missing:
         print(f"no full-run result for {len(missing)} items: {missing[:5]}…")
         return 1
+    if args.full_cited_text:
+        ids = sorted({c["chunk_id"] for i in items for c in results[i["id"]]["citations"]})
+        texts = fetch_chunk_texts(ids)
+        lost = [cid for cid in ids if cid not in texts]
+        if lost:
+            print(f"{len(lost)} cited chunks are no longer in the database: {lost[:3]}…")
+            return 1
+        for i in items:
+            for c in results[i["id"]]["citations"]:
+                c["text"] = texts[c["chunk_id"]]
     assignments = assign_graders(items)
     path = base / "grading" / "f6_grading.xlsx"
-    per_grader = build_workbook(items, results, assignments, path)
-    print(f"items={len(items)} graders per item=2 results={args.results} path={path}")
+    per_grader = build_workbook(items, results, assignments, path,
+                                full_cited_text=args.full_cited_text)
+    print(f"items={len(items)} graders per item=2 results={args.results} "
+          f"full_cited_text={args.full_cited_text} path={path}")
     for grader, n in per_grader.items():
         print(f"  {grader:<10} {n}")
+    if args.to_send:
+        for target in split_per_grader(path, base / "grading" / "to_send").values():
+            print(f"  to send: {target}")
     return 0
 
 

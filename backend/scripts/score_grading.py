@@ -142,6 +142,124 @@ def summarise(grades: dict[str, dict[str, dict[str, Any]]],
     return summary
 
 
+# ---- "AI pre-graded (Claude), human-reviewed" sheets ---------------------------------
+# Columns: AI correct / AI grounded (pre-filled; the reviewer changes them if they
+# disagree), AI original ("2 / yes", not to be edited), changed?, the reviewer's reason.
+
+
+def _column(header: list[str], prefix: str) -> int:
+    for i, name in enumerate(header):
+        if name.casefold().startswith(prefix.casefold()):
+            return i
+    raise ValueError(f"no column starting with {prefix!r}")
+
+
+def read_reviewed(paths: list[Path]) -> dict[str, dict[str, dict[str, Any]]]:
+    """reviewer → item id → {correct, grounded (final, columns I / J), original_correct,
+    original_grounded (the AI original), changed, reason, question, system_answer}."""
+    from openpyxl import load_workbook
+
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for path in paths:
+        wb = load_workbook(path, read_only=True, data_only=True)
+        for grader in GRADERS:
+            if grader not in wb.sheetnames:
+                continue
+            rows = wb[grader].iter_rows(values_only=True)
+            header = [str(h or "").strip() for h in next(rows, [])]
+            col = {"item_id": header.index("item_id"),
+                   "question": header.index("question"),
+                   "system_answer": header.index("system_answer"),
+                   "correct": _column(header, "AI correct"),
+                   "grounded": _column(header, "AI grounded"),
+                   "original": _column(header, "AI original"),
+                   "reason": _column(header, "your reason")}
+            sheet = {}
+            for row in rows:
+                if not row or not row[col["item_id"]]:
+                    continue
+                original = str(row[col["original"]] or "")
+                o_correct, _, o_grounded = original.partition("/")
+                grade = {"correct": _score(row[col["correct"]]),
+                         "grounded": _grounded(row[col["grounded"]]),
+                         "original_correct": _score(o_correct),
+                         "original_grounded": _grounded(o_grounded),
+                         "reason": row[col["reason"]] or "",
+                         "question": row[col["question"]],
+                         "system_answer": row[col["system_answer"]]}
+                grade["changed"] = (grade["correct"], grade["grounded"]) != (
+                    grade["original_correct"], grade["original_grounded"])
+                sheet[str(row[col["item_id"]])] = grade
+            out[grader] = sheet
+        wb.close()
+    return out
+
+
+def summarise_reviewed(grades: dict[str, dict[str, dict[str, Any]]],
+                       items: dict[str, dict[str, Any]] | None = None,
+                       sent: dict[str, dict[str, tuple[Any, Any]]] | None = None
+                       ) -> dict[str, Any]:
+    """Final grade per item = the LOWER of its reviewers' grades (grounded only when every
+    reviewer says yes). ``sent``: grader → item → (question, system_answer) as sent, to
+    check nothing was edited."""
+    per_item: dict[str, list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+    for grader, sheet in grades.items():
+        for item_id, grade in sheet.items():
+            per_item[item_id].append((grader, grade))
+    blanks = sorted(i for i, gs in per_item.items()
+                    if any(g["correct"] is None or g["grounded"] is None for _, g in gs))
+    final = {}
+    for item_id, gs in per_item.items():
+        scores = [g["correct"] for _, g in gs if g["correct"] is not None]
+        grounded = [g["grounded"] for _, g in gs if g["grounded"] is not None]
+        final[item_id] = {"correct": min(scores) if scores else None,
+                          "grounded": all(grounded) if grounded else None,
+                          "reviewers": [r for r, _ in gs]}
+    graded = {i: f for i, f in final.items() if f["correct"] is not None}
+    n = len(graded)
+
+    def rates(ids: list[str]) -> dict[str, Any]:
+        m = len(ids)
+        full = sum(graded[i]["correct"] == 2 for i in ids)
+        return {"items": m, "fully_correct_n": full,
+                "fully_correct": round(full / m, 3) if m else None,
+                "mean_score_rate": round(sum(graded[i]["correct"] for i in ids) / (2 * m), 3)
+                if m else None,
+                "grounded_n": sum(graded[i]["grounded"] is True for i in ids),
+                "score_counts": {s: sum(graded[i]["correct"] == s for i in ids)
+                                 for s in CATEGORIES}}
+
+    changes = [{"item_id": i, "reviewer": r, "from": f"{g['original_correct']} / "
+                f"{'yes' if g['original_grounded'] else 'no'}",
+                "to": f"{g['correct']} / {'yes' if g['grounded'] else 'no'}",
+                "reason": g["reason"]}
+               for i, gs in sorted(per_item.items()) for r, g in gs if g["changed"]]
+    edited = []
+    for grader, sheet in (sent or {}).items():
+        for item_id, (question, answer) in sheet.items():
+            got = grades.get(grader, {}).get(item_id)
+            if got is None or (got["question"], got["system_answer"]) != (question, answer):
+                edited.append(f"{grader}:{item_id}")
+    summary = {
+        "items": len(per_item), "graded_items": n,
+        "reviews": sum(len(gs) for gs in per_item.values()),
+        "reviewers_per_item": sorted({len(gs) for gs in per_item.values()}),
+        "blank_grades": blanks, "changes": changes, "edited_or_missing_rows": edited,
+        "reviewers_differ": sorted(i for i, gs in per_item.items()
+                                   if len({(g["correct"], g["grounded"]) for _, g in gs}) > 1),
+        "overall": rates(sorted(graded)),
+        "zeros_and_ones": {i: {"correct": f["correct"], "grounded": f["grounded"]}
+                           for i, f in sorted(graded.items()) if f["correct"] < 2},
+    }
+    if items:
+        by_guideline: dict[str, list[str]] = defaultdict(list)
+        for item_id in graded:
+            by_guideline[(items.get(item_id) or {}).get("guideline_id") or "?"].append(item_id)
+        summary["per_guideline"] = {gid: rates(sorted(ids))
+                                    for gid, ids in sorted(by_guideline.items())}
+    return summary
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -149,6 +267,11 @@ def main() -> int:
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument("--items", type=Path, help="guideline_eval.jsonl (per-guideline view)")
     parser.add_argument("--out", type=Path, help="write the summary as JSON")
+    parser.add_argument("--mode", choices=("human", "ai-reviewed"), default="human",
+                        help="ai-reviewed: AI pre-graded sheets reviewed by the team "
+                             "(final grade = the AI correct / AI grounded columns)")
+    parser.add_argument("--sent", type=Path,
+                        help="the pack as sent (f6_grading.xlsx), to check rows weren't edited")
     args = parser.parse_args()
     items_path = args.items
     if items_path is None:
@@ -157,6 +280,8 @@ def main() -> int:
         items_path = Path(settings.bb_data) / "rag_eval" / "guideline_eval.jsonl"
     items = ({r["id"]: r for r in (json.loads(x) for x in items_path.read_text(
         encoding="utf-8").splitlines() if x.strip())} if items_path.is_file() else None)
+    if args.mode == "ai-reviewed":
+        return _main_reviewed(args, items)
     summary = summarise(read_grades(args.files), items)
     overall = summary["overall"]
     print(f"items with two grades: {summary['items_with_two_grades']} "
@@ -173,6 +298,35 @@ def main() -> int:
         print(f"  {d['item_id']}: " + "; ".join(
             f"{g} {x['correct']}/{'yes' if x['grounded'] else 'no'}"
             + (f" ({x['comment']})" if x["comment"] else "") for g, x in d["grades"].items()))
+    if args.out:
+        args.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    return 0
+
+
+def _main_reviewed(args: argparse.Namespace, items: dict[str, dict[str, Any]] | None) -> int:
+    sent = None
+    if args.sent:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(args.sent, read_only=True)
+        sent = {g: {str(r[0]): (r[1], r[3]) for r in wb[g].iter_rows(min_row=2, values_only=True)
+                    if r and r[0]} for g in GRADERS if g in wb.sheetnames}
+        wb.close()
+    summary = summarise_reviewed(read_reviewed(args.files), items, sent)
+    o = summary["overall"]
+    print(f"items {summary['items']}  reviews {summary['reviews']}  reviewers per item "
+          f"{summary['reviewers_per_item']}  blank {len(summary['blank_grades'])}  "
+          f"edited/missing rows {len(summary['edited_or_missing_rows'])}")
+    print(f"changes of the AI grade: {len(summary['changes'])} of {summary['reviews']}; "
+          f"items where reviewers differ: {len(summary['reviewers_differ'])}")
+    print(f"fully correct {o['fully_correct_n']}/{o['items']} = {o['fully_correct']}  mean "
+          f"score {o['mean_score_rate']}  grounded {o['grounded_n']}/{o['items']}  "
+          f"scores {o['score_counts']}  (target ≥ 0.70)")
+    for gid, r in (summary.get("per_guideline") or {}).items():
+        print(f"  {gid:<26} {r['fully_correct_n']}/{r['items']}  mean {r['mean_score_rate']}")
+    for c in summary["changes"]:
+        print(f"  change {c['item_id']} by {c['reviewer']}: {c['from']} → {c['to']} "
+              f"({c['reason']})")
     if args.out:
         args.out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0
