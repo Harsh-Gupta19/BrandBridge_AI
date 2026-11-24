@@ -5,7 +5,12 @@ in the database, creates a PRODUCT_SHEET document (SHARED_WITH_CREATORS, PENDING
 brand already has that file (same sha256), then ingests PENDING/FAILED documents. Resumable:
 READY documents are skipped unless --reingest (which re-chunks and reuses unchanged vectors).
 
-A local database only (``--db rag-work``); never Supabase. Run from backend/:
+``--db rag-work`` (local) or, from F7, ``--db supabase`` (the shared database from the root
+.env; a real run also needs ``--confirm-supabase``). Either way only PRODUCT_SHEET documents
+from the manifest are written, SHARED_WITH_CREATORS, owned by a brand and product that
+already exist; brands, products and guideline / evaluation documents are never created.
+Chunks are embedded locally, so the vectors are stored even where the API runs keyword-only.
+Run from backend/:
 
     python -m scripts.load_product_docs --db rag-work --dry-run
     python -m scripts.load_product_docs --db rag-work --limit 20
@@ -24,15 +29,17 @@ from collections import Counter
 from pathlib import Path
 from uuid import UUID, uuid4
 
-from scripts._db import DATABASES, use_database
+from scripts._db import DATABASES, use_database, use_supabase
 
 PROGRESS_EVERY = 25
 
 
 def _args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Load product sheet PDFs into the RAG tables.")
-    parser.add_argument("--db", required=True, choices=sorted(DATABASES),
-                        help="local database to write (required)")
+    parser.add_argument("--db", required=True, choices=[*sorted(DATABASES), "supabase"],
+                        help="database to write (required)")
+    parser.add_argument("--confirm-supabase", action="store_true",
+                        help="required with --db supabase unless --dry-run")
     parser.add_argument("--limit", type=int, help="only the first N manifest entries")
     parser.add_argument("--brand", type=UUID, help="only this brand_profile_id")
     parser.add_argument("--dry-run", action="store_true", help="no writes, just counts")
@@ -50,7 +57,14 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = _args()
-    target = use_database(args.db)  # before any app import: settings read DATABASE_URL
+    if args.db == "supabase":
+        if not (args.dry_run or args.confirm_supabase):
+            print("--db supabase writes the shared database: add --confirm-supabase "
+                  "(or use --dry-run).")
+            return 2
+        target = use_supabase()  # before any app import: settings read DATABASE_URL
+    else:
+        target = use_database(args.db)
 
     from pypdf import PdfReader
     from sqlalchemy import func, select, text

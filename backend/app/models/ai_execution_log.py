@@ -36,7 +36,7 @@ class AIExecutionLog(Base):
     status: Mapped[str] = mapped_column(sa.String(16), nullable=False)
     error_category: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
     correlation_id: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
-    # 0018: whether the answer came from the cache, and whitelisted details (see
+    # 0017_rag_documents: whether the answer came from the cache, and whitelisted details (see
     # app/repositories/ai_log_repo.py): never question or chunk text.
     cache_hit: Mapped[bool | None] = mapped_column(sa.Boolean(), nullable=True)
     details: Mapped[dict[str, Any]] = mapped_column(

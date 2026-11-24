@@ -1,6 +1,6 @@
 """Repository for ai_execution_logs.
 
-``details`` (0018) accepts only whitelisted keys with checked types; anything else is
+``details`` (0017_rag_documents) accepts only whitelisted keys with checked types; anything else is
 dropped, so no question text, chunk text or answer text can be stored:
 
     route        one of ROUTES

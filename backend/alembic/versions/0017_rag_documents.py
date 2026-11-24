@@ -8,6 +8,12 @@
 - document_chunks: page_from / page_to (backfilled from page_number), section_title,
   text_sha256, a generated full-text column (tsv, 'simple', GIN), encoder_revision,
   embedding_role, created_at; embedding becomes nullable (full-text fallback).
+- ai_execution_logs: cache_hit BOOLEAN NULL (whether an answer came from the answer cache;
+  NULL for workflows without a cache) and details JSONB NOT NULL DEFAULT '{}' (only the keys
+  the application whitelists: route, fallback, question_len, chunks [{id, score}],
+  violations, timings_ms; never question or chunk text, enforced in
+  app/repositories/ai_log_repo.py). Folded in from the former 0018_ai_log_rag_fields (F7),
+  so RAG ships as one revision.
 
 Kept for compatibility: owner_type / owner_id, storage_uri, chunk_text, page_number.
 Numbered 0017 to follow main's 0015_content_intelligence and 0016_creator_ml_split.
@@ -129,8 +135,19 @@ def upgrade() -> None:
     op.create_check_constraint("ck_chunk_pages", "document_chunks", PAGES_CHECK)
     op.create_index("ix_chunk_tsv", "document_chunks", ["tsv"], postgresql_using="gin")
 
+    # ai_execution_logs (RAG answers)
+    op.add_column("ai_execution_logs", sa.Column("cache_hit", sa.Boolean(), nullable=True))
+    op.add_column(
+        "ai_execution_logs",
+        sa.Column("details", postgresql.JSONB(astext_type=sa.Text()), nullable=False,
+                  server_default=sa.text("'{}'::jsonb")),
+    )
+
 
 def downgrade() -> None:
+    op.drop_column("ai_execution_logs", "details")
+    op.drop_column("ai_execution_logs", "cache_hit")
+
     op.drop_index("ix_chunk_tsv", table_name="document_chunks")
     op.drop_constraint("ck_chunk_pages", "document_chunks", type_="check")
     op.drop_constraint("ck_chunk_embedding_role", "document_chunks", type_="check")

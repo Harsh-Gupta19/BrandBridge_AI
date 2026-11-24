@@ -4,8 +4,10 @@
 puts it in the process environment, which overrides ``.env``. Call ``use_database()``
 before importing anything from ``app`` (settings read the environment on import).
 
-Only local databases are allowed (localhost / 127.0.0.1 / ::1): these scripts must never
-write to the shared Supabase database.
+Only local databases are allowed (localhost / 127.0.0.1 / ::1) through ``use_database``.
+``use_supabase()`` is the one exception, for scripts that explicitly offer ``--db supabase``
+(F7: loading product sheets): it reads DATABASE_URL from the root ``.env`` and refuses unless
+the host is Supabase on the session pooler port (5432).
 """
 
 from __future__ import annotations
@@ -31,6 +33,27 @@ def _read_url(path: Path) -> str:
         if key.strip() == "DATABASE_URL" and value.strip():
             return value.strip().strip("\"'")
     raise DatabaseChoiceError(f"{path.name} has no DATABASE_URL.")
+
+
+SUPABASE_SUFFIXES = (".supabase.com", ".supabase.co")
+
+
+def use_supabase(env_file: Path | None = None) -> str:
+    """Target the shared Supabase database from the root .env (never another host). Refuses
+    when DATABASE_URL in the process environment points elsewhere. Returns a label with no
+    secret."""
+    url = _read_url(env_file or REPO_ROOT / ".env")
+    parts = urlsplit(url.replace("postgresql+psycopg://", "postgresql://", 1))
+    if not (parts.hostname or "").endswith(SUPABASE_SUFFIXES):
+        raise DatabaseChoiceError("--db supabase: .env DATABASE_URL is not a Supabase host.")
+    if parts.port != 5432:
+        raise DatabaseChoiceError("--db supabase: use the session pooler (port 5432).")
+    current = os.environ.get("DATABASE_URL")
+    if current and current != url:
+        raise DatabaseChoiceError("--db supabase: DATABASE_URL in the environment points at "
+                                  "another database; unset it first.")
+    os.environ["DATABASE_URL"] = url
+    return f"supabase (session pooler :{parts.port})"
 
 
 def use_database(name: str) -> str:

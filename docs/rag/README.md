@@ -153,6 +153,11 @@ index `ix_chunk_tsv`), `encoder_revision`, `embedding_role` ('passage'), `create
 `embedding` (vector(384), HNSW `vector_cosine_ops`) becomes nullable for the full-text
 fallback.
 
+`ai_execution_logs` gains `cache_hit` (BOOLEAN NULL) and `details` (JSONB NOT NULL DEFAULT
+'{}', whitelisted keys only; §15). These were a separate `0018_ai_log_rag_fields` until F7,
+when they were folded into `0017_rag_documents` so RAG ships as one revision with one
+downgrade.
+
 Kept for compatibility: `owner_type`/`owner_id`, `storage_uri` (the source path),
 `chunk_text` (the text), `page_number`. No row-level security (none of the earlier
 migrations enable it).
@@ -307,7 +312,7 @@ unavailable, auth, invalid_output, error) → `extractive` (best 1–3 sentences
   sha256(normalised question, scope, product, chunk ids and text hashes, prompt version,
   model + effort). Model failures aren't cached.
 - **Logging**: one `ai_execution_logs` row per answer (`workflow_type = RAG_ASK`); migration
-  `0018_ai_log_rag_fields` adds `cache_hit` and a `details` JSON that keeps only whitelisted
+  `0017_rag_documents` adds `cache_hit` and a `details` JSON that keeps only whitelisted
   keys (route, fallback, question_len, chunk ids + scores, violation codes, timings). The
   question is stored only as its sha256 (`correlation_id`); no question, chunk or answer text.
 - **Settings**: `RAG_LLM_ENABLED=true`, `RAG_CACHE_TTL_SECONDS=86400`,
@@ -696,6 +701,105 @@ and OUT_OF_SCOPE requests outside the F6.1 categories (acting on someone's behal
 others' confidential information) are answered NOT_COVERED. Future work, measured on new
 questions: the OUT_OF_SCOPE gap; the extractive fallback quoting "Never" lines without
 their heading; and the latency tail.
+
+## 18. Deployment (F7)
+
+**Migration.** RAG ships as ONE revision, `0017_rag_documents` (down_revision
+`0016_creator_ml_split`, main's head): the documents / document_chunks changes plus
+`ai_execution_logs.cache_hit` and `details` (the former `0018_ai_log_rag_fields`, folded in).
+Tested on a throwaway pgvector container: 0016 → 0017 → 0016 → 0017 with seeded rows,
+`alembic check` clean. rag-work was stamped `0017_rag_documents` (its schema matched a fresh
+0017 apart from four equivalent CHECK renderings from 0013 / 0014). Supabase was upgraded
+on 24 Nov 2026 (session pooler, port 5432) from `0016_creator_ml_split` to
+`0017_rag_documents`.
+
+**Retrieval on Azure: keyword-only.** The API image (`backend/Dockerfile`) installs only
+`requirements.txt` (no torch / sentence-transformers) and has no model, and the App Service
+plan is B1 (1 instance, 1.75 GB). Without the E5 encoder `default_encoder()` returns None and
+retrieval falls back to Postgres full-text search only (§14), so live Azure answers use
+keyword-only retrieval. F6 (§17) was measured with **hybrid** retrieval; dev recall with the
+spec-heading chunks (§14, brand scope, candidates 30):
+
+| Language (dev n) | Hybrid r@5 / r@1 | Keyword-only r@5 / r@1 |
+|---|---|---|
+| English (4,565) | 0.998 / 0.685 | 0.978 / 0.540 |
+| Hindi (760) | 0.996 / 0.634 | 0.961 / 0.353 |
+| Hinglish (786) | 0.994 / 0.691 | 0.987 / 0.574 |
+| All (6,111) | 0.998 / 0.679 | 0.977 / 0.521 |
+
+The chunks loaded into Supabase are embedded locally (E5 `fd1525a9…`), so the vectors are
+already stored and hybrid retrieval only needs the encoder on the API. Option (a) — the API
+downloads E5 from Blob (`models/brandbridge_models_2026-11-21/output01/encoder_fd1525a9…/`)
+at startup with a managed identity and Storage Blob Data Reader, cached under `/home` — is
+planned together with the Search encoder, which needs the same model (Search returns 503
+without it today). Measured locally: the API process holds about 110 MB without E5 and
+about 810–860 MB with it (fits B1's 1.75 GB), E5 loads in about 15 s (in the background at
+startup), a warm query embedding takes about 50 ms; the image grows by about 650 MB
+(torch + transformers) and the model is 471 MB. It also needs Always On (off today).
+
+**App Service settings for RAG** (names only; secrets as Key Vault references):
+
+| Setting | Value / note |
+|---|---|
+| `RAG_ENABLED` | `true` to serve `/api/v1/knowledge/*` (default `false` → 404) |
+| `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL` | the OpenAI-compatible Gemini endpoint and model (§6) |
+| `LLM_API_KEY` | secret (Key Vault reference) |
+| `LLM_REASONING_EFFORT`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | model call settings (batch defaults) |
+| `RAG_LLM_ENABLED` | `true` (false → search-only answers, no model calls) |
+| `RAG_LLM_TIMEOUT_SECONDS`, `RAG_LLM_MAX_RETRIES` | interactive deadline 5 s, 0 retries (F4.1); F6.2 adds one server-error retry inside the deadline |
+| `RAG_LLM_CONCURRENCY`, `RAG_USER_PER_MINUTE`, `RAG_USER_PER_DAY`, `RAG_DAILY_LLM_LIMIT` | limits (§16) |
+| `RAG_TOP_K`, `RAG_CANDIDATES`, `RAG_RRF_K`, `RAG_NEIGHBOURS`, `RAG_SENTENCE_CASE_HEADINGS`, `RAG_CACHE_TTL_SECONDS`, `RAG_MAX_ANSWER_WORDS` | frozen F3.2 / F4.1 values (defaults) |
+| `SEARCH_MODEL_PATH`, `EMBED_THREADS` | not set for keyword-only; set with option (a) |
+| `UPLOADS_DIR` | where brand uploads are stored on the API (F7 product sheets reference files on the loading PC; their chunks are in the database) |
+
+Frontend: the GitHub repository variable **`VITE_RAG_ENABLED`** (`true` shows the Knowledge
+page and the creator ask box; the Static Web Apps workflow defaults it to `false`).
+
+**Product sheets in Supabase** (`python -m scripts.load_product_docs --db supabase
+--confirm-supabase`; dry run first): only PRODUCT_SHEET documents from the manifest,
+SHARED_WITH_CREATORS, owned by brands and products that already exist; no brands, guideline
+or evaluation documents are created (the 9 evaluation-only brands exist only in rag-work).
+`--db supabase` reads DATABASE_URL from the root `.env` and refuses another host, another
+port or an environment override (`scripts/_db.py: use_supabase`); a real run needs
+`--confirm-supabase`. Loaded on 24 Nov 2026:
+
+| | Result |
+|---|---|
+| Before | alembic 0016, 0 documents / chunks / logs, database 387 MB; backup taken (below) |
+| Dry run | 1,086 manifest sheets, 268 brands; all brands and products found; 0 skipped |
+| Load | 1,086 documents (PRODUCT_SHEET, SHARED_WITH_CREATORS); 1,085 READY + 1 FAILED (a dropped connection), READY after the resumable re-run; 50 min 24 s |
+| Chunks | 4,911, all embedded locally (one encoder revision), **0 NULL embeddings** |
+| Re-run | 0 new documents, 0 chunks |
+| Sizes | documents 872 kB, document_chunks 32 MB, ai_execution_logs 16 kB; database **420 MB** |
+| Not created | 0 guideline / evaluation documents, 0 evaluation-only brands, no brands or products |
+
+**Verification against Supabase** (read-only session, no model calls): 5 brand-scope
+questions from the F3 dev set (en price, en how-to-use, hi key features, Hinglish price, en
+FAQ): the gold sheet with the evidence at **rank 1 for 5/5** keyword-only (as on Azure,
+120–150 ms) and 5/5 with the E5 encoder (350–550 ms incl. local embedding). Scope: 6
+cross-brand searches (a brand's question in another brand's scope) returned only the
+searched brand's chunks (0 leaks); a creator with no linked campaign gets 0 chunks. No
+creator in Supabase has a linked campaign yet (0 of 1,660), so the positive creator-scope
+check (chunks only from linked campaigns' products) couldn't be run there; it is covered by
+`tests/integration/test_knowledge_api_pg.py`.
+
+**Rollback**
+1. Switch the feature off first: `RAG_ENABLED=false` on the App Service (restart) and
+   `VITE_RAG_ENABLED=false` (redeploy the frontend). The API then answers 404 on
+   `/api/v1/knowledge/*` and doesn't load the RAG warm-up; the rest of the API is unaffected.
+   Brand document endpoints (`/brands/me/documents`) keep working on the 0017 schema.
+2. Schema: from `backend/`, with the Supabase `DATABASE_URL`:
+   `alembic downgrade 0016_creator_ml_split`. This drops the 0017 columns, checks and
+   indexes (and chunks without a vector), and renames GUIDELINE back to CREATOR_GUIDELINES;
+   product-sheet rows stay as plain documents. To remove them too, delete them before the
+   downgrade: `DELETE FROM documents WHERE document_type = 'PRODUCT_SHEET';` (chunks
+   cascade).
+3. Restore (only if the downgrade fails): the pre-0017 dump of the four tables,
+   `%BB_DATA%\backups\supabase_pre_0017_2026-11-24.dump` (sha256 `90516561…a569a`, in the
+   `.sha256` file next to it; restore-tested into a throwaway container):
+   `pg_restore --clean --if-exists --no-owner --dbname "<Supabase URL>" supabase_pre_0017_2026-11-24.dump`
+   (pg_restore 17). It recreates `documents`, `document_chunks`, `ai_execution_logs` and
+   `alembic_version` as they were (empty RAG tables, version 0016).
 
 ## Previous notes
 
