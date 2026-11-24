@@ -20,6 +20,8 @@ implementation tasks.
 | `0011_brand_presence` | Brand setup and brand social accounts: `brand_profiles` company/contact/billing, completeness, publishing and setup progress, search and unique name; product price and status; `social_accounts.creator_id` → `profile_id` + `profile_kind`; brand connections; `campaigns.product_id` / `is_discoverable` / `setup_step`; exclusivity; `collaborations.paid_at` |
 | `0015_content_intelligence` | Content intelligence (after `0014_search_representations`): `content_item_predictions`, `content_item_embeddings`, `content_item_human_labels`; `model_versions` as the one registry (task, status, approval, encoder, taxonomy; `model_version` 512 chars); `creator_content_clusters` extended (creator, role, encoder, model, source hash); `UNIQUE (id, creator_id)` on `creator_content_items`; history guard trigger. See below. |
 | `0016_creator_ml_split` | `creator_profiles.ml_split` (`train` / `validation` / `test`, NULL = not in the split) and `ml_split_assigned_at`, with check constraints and a partial index; downgrade refused while a split exists. See [../ml/creator-splits.md](../ml/creator-splits.md). |
+| `0017_rag_documents` | RAG v1: `documents` gains brand / product / campaign links, visibility, title, language, ingest error and `updated_at`, plus checks and one copy per brand file; `document_chunks` gains pages, section title, `text_sha256`, a generated full-text `tsv` (GIN), encoder revision and role, and a nullable embedding; `ai_execution_logs` gains `cache_hit` and the whitelisted `details` JSON. See [../rag/README.md](../rag/README.md) §13. |
+| `0018_matching_inputs` | Matching v3.1 inputs, **no new table**: `brand_profiles.ml_split` / `ml_split_assigned_at` (the data freeze split, splits_v1) and `ck_brand_vertical` widened to the taxonomy category ids; `campaign_requirements.collaboration_model`, `deliverables`, `strict_budget`; `eligibility_exclusions.outcome` (FAIL / REVIEW) + index; `match_evidence.source_table` / `source_id`; `creator_content_clusters.engagement`. Downgrade refused while any of them holds data. See [../matching/0018_matching_inputs.md](../matching/0018_matching_inputs.md). |
 
 The enumerated tables total **38**, including the five foundation tables. The manual's
 “37 tables” headline does not match its complete list. Both `brand_products` and
@@ -140,7 +142,7 @@ decision: [ADR 008](../decisions/008-lean-content-intelligence-storage.md).
 - **Supabase:** guarded `docs/content_intelligence/sql/0015_upgrade.sql`, `0015_verify.sql`
   (16 checks) and `0015_rollback.sql`; order in
   [content_intelligence/RUNBOOK.md](../content_intelligence/RUNBOOK.md).
-- `tests/unit/test_migration_contract.py` asserts the single head (now `0016_creator_ml_split`);
+- `tests/unit/test_migration_contract.py` asserts the single head (now `0018_matching_inputs`);
   `tests/integration/test_migrations.py` lists the 0014 and 0015 tables.
 
 ## Downgrade behavior
@@ -257,3 +259,29 @@ test fixtures.
 - Written once by `backend/scripts/creator_splits.py`; never read by the API.
 - Downgrade and `docs/ml/sql/0016_rollback.sql` are refused while any creator has a split.
 - **Supabase:** `docs/ml/sql/0016_upgrade.sql`, then `0016_verify.sql` (4 checks).
+
+## `0018_matching_inputs` (Matching v3.1 inputs; no new table)
+
+- `brand_profiles.ml_split VARCHAR(16)` and `ml_split_assigned_at TIMESTAMPTZ` (same checks and
+  partial index as 0016, named `ck_brand_ml_split`, `ck_brand_ml_split_assigned`,
+  `ix_brand_ml_split`). Carried once from the freeze's `splits_v1.json` **file** (no freeze database)
+  by `backend/scripts/brand_splits.py`: 231 / 51 / 44 brands, campaigns checked against their
+  brand, and `creator_profiles.ml_split` revised to match v2 (the 1,648 v2 creators 70 / 15 / 15 with all 173 held-out creators in test; creators added later NULL). Brands created
+  after the freeze stay NULL; never read by the API.
+- `ck_brand_vertical` accepts the 12 legacy verticals **and** the 14 selectable taxonomy 1.1-draft
+  category ids.
+- `campaign_requirements.collaboration_model VARCHAR(16)` (PAID / AFFILIATE / BARTER /
+  GIFTING; BARTER_PLUS_FEE is not supported; filled where NULL by `backend/scripts/deal_models.py`,
+  which also remaps legacy BARTER_PLUS_FEE in creator preferences), `deliverables JSONB NOT NULL DEFAULT '[]'` (array of
+  `{content_type, count}`), `strict_budget BOOLEAN NOT NULL DEFAULT false`.
+- `eligibility_exclusions.outcome VARCHAR(8)` (FAIL / REVIEW; NULL = before 0018) and
+  `ix_excl_campaign_outcome (campaign_id, outcome, rule_code)`.
+- `match_evidence.source_table VARCHAR(48)`, `source_id UUID`;
+  `creator_content_clusters.engagement JSONB`.
+- `pair_labels.ml_split VARCHAR(16)` (`ck_pair_label_ml_split`: train / validation / test;
+  partial index `ix_pair_label_ml_split (ml_split, label_source)`): the label's campaign brand split.
+  `backend/scripts/pair_label_splits.py` marks the existing labels (all on test campaigns) `test`;
+  the loader sets it on the AI train / validation labels (`pairs-v4-ai-train` / `-val`).
+- Downgrade and `docs/matching/sql/0018_rollback.sql` are refused while a brand split, a taxonomy
+  vertical id or any 0018 column holds data.
+- **Supabase:** `docs/matching/sql/0018_upgrade.sql`, then `0018_verify.sql` (12 checks).
