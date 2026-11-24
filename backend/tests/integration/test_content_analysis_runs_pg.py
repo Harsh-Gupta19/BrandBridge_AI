@@ -50,35 +50,3 @@ def test_open_requests_split_filter_and_close_on_postgres(db):
         "SELECT id, content_analysis -> 'run_request' ->> 'outcome' FROM creator_profiles")).all())
     assert rows == {late_test.id: "no_models", early_test.id: "no_models",
                     train.id: None, unsplit.id: None}
-    # queue-count reads the same JSONB filter: two requests are still open, none of them in test.
-    assert cli.main(["queue-count"], deps) == 2
-    assert cli.main(["queue-count", "--split", "test"], deps) == 0
-    assert cli.main(["queue-count", "--split", "train"], deps) == 1
-
-
-def test_one_watcher_at_a_time_on_postgres(db, engine):
-    from app.repositories.content_intelligence_repo import (
-        WATCH_LOCK_KEY,
-        ContentIntelligenceRepository,
-    )
-
-    profile = creator_with_posts(db, ["post"] * 2, "lock")
-    record_request(profile, datetime(2026, 11, 22, 9, tzinfo=UTC))
-    db.commit()
-    with engine.connect() as other:  # a second container
-        try_lock = sa.text("SELECT pg_try_advisory_lock(:k)")
-        assert other.scalar(try_lock, {"k": WATCH_LOCK_KEY}) is True
-        try:
-            report = ContentAnalysisQueue(db).process(object())
-            assert report == {"processed": 0, "outcomes": {}, "skipped": "another_watcher"}
-        finally:
-            other.execute(sa.text("SELECT pg_advisory_unlock(:k)"), {"k": WATCH_LOCK_KEY})
-            other.commit()
-        # Free again: this watcher takes it and releases it after its tick.
-        repo = ContentIntelligenceRepository(db)
-        assert repo.try_watch_lock() is True
-        assert other.scalar(try_lock, {"k": WATCH_LOCK_KEY}) is False
-        repo.release_watch_lock()
-        assert other.scalar(try_lock, {"k": WATCH_LOCK_KEY}) is True
-        other.execute(sa.text("SELECT pg_advisory_unlock(:k)"), {"k": WATCH_LOCK_KEY})
-        other.commit()

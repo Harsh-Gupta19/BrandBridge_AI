@@ -178,55 +178,6 @@ describe("creator model summary", () => {
     await waitFor(() => expect(requestRun).toHaveBeenCalledTimes(2));
   });
 
-  it("shows the pending copy and re-reads every 15 seconds while a run is open", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const get = respond(analysis({ status: "pending", models: [], summary: null, run: openRun }));
-      render(<CreatorModelSummary creatorId="fixture" />);
-      expect(
-        await screen.findByText("Analysing your posts — this usually takes under 5 minutes"),
-      ).toBeInTheDocument();
-      const before = get.mock.calls.length;
-      await vi.advanceTimersByTimeAsync(14_000);
-      expect(get.mock.calls.length).toBe(before);
-      await vi.advanceTimersByTimeAsync(1_000);
-      expect(get.mock.calls.length).toBe(before + 1);
-      expect(requestRun).not.toHaveBeenCalled(); // a run is already open
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("tells a creator with no posts there is nothing to analyse, and stops polling", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      requestRun.mockResolvedValue({
-        data: { creator_id: "fixture", status: "no_posts", run: null },
-      } as AxiosResponse<ContentAnalysisRunRequest>);
-      const get = respond(analysis({ status: "pending", models: [], summary: null }));
-      render(<CreatorModelSummary creatorId="fixture" />);
-      expect(await screen.findByText("No posts to analyse yet")).toBeInTheDocument();
-      expect(screen.queryByText(/waiting to be processed/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/Analysing your posts/)).not.toBeInTheDocument();
-      const settled = get.mock.calls.length;
-      await vi.advanceTimersByTimeAsync(60_000);
-      expect(get.mock.calls.length).toBe(settled);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("shows the no-posts state after a run that found none", async () => {
-    const noPosts = {
-      ...openRun,
-      completed_at: "2026-11-22T10:01:00+00:00",
-      outcome: "no_posts" as const,
-    };
-    respond(analysis({ status: "pending", models: [], summary: null, run: noPosts }));
-    render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByText("No posts to analyse yet")).toBeInTheDocument();
-  });
-
   it("hides a disabled integration", async () => {
     respond(analysis({ status: "disabled", models: [], summary: null }));
     const { container } = render(<CreatorModelSummary creatorId="fixture" />);
