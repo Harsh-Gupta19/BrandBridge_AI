@@ -31,3 +31,6 @@ class MatchEvidence(Base):
         sa.Enum(DataProvenance, native_enum=False, length=24, validate_strings=True), nullable=True
     )
     captured_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True), nullable=True)
+    # 0018: the row a shown number came from, e.g. ("rate_card_items", <id>).
+    source_table: Mapped[str | None] = mapped_column(sa.String(48), nullable=True)
+    source_id: Mapped[UUID | None] = mapped_column(PostgresUUID(as_uuid=True), nullable=True)
