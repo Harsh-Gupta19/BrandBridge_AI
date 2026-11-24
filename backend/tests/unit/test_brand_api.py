@@ -76,6 +76,10 @@ def session_factory(monkeypatch, tmp_path) -> Iterator[sessionmaker[Session]]:
     Base.metadata.create_all(engine, tables=tables)
     factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     monkeypatch.setattr(session_module, "SessionLocal", factory)
+    # Background ingestion after an upload runs without the E5 model in these tests.
+    from app.services import knowledge
+
+    monkeypatch.setattr(knowledge, "default_encoder", lambda: None)
     yield factory
     engine.dispose()
 
@@ -462,19 +466,64 @@ def test_guidelines_upload_checks_type_size_and_duplicates(client):
     assert too_big.status_code == 409
     assert "5 MB" in too_big.json()["detail"]
 
-    # A PDF with no text (a scan) is kept but marked FAILED with a plain reason.
+    # A PDF is saved as PENDING; ingestion runs as a background task. A PDF with no text
+    # (a scan) is kept and the background ingest marks it FAILED with a plain reason.
     scan = client.post(
         url, files={"file": ("scan.pdf", _pdf_bytes(), "application/pdf")}, headers=headers
     )
     assert scan.status_code == 201, scan.text
-    assert scan.json()["ingest_status"] == "FAILED"
+    assert scan.json()["ingest_status"] == "PENDING"
     assert scan.json()["page_count"] == 1
-    assert "scan" in scan.json()["error"]
+    assert scan.json()["error"] is None
+    stored = client.get("/api/v1/brands/me", headers=headers).json()["documents"]
+    assert [d["ingest_status"] for d in stored] == ["FAILED"]
+    assert "scan" in stored[0]["error"]
 
     again = client.post(
         url, files={"file": ("scan.pdf", _pdf_bytes(), "application/pdf")}, headers=headers
     )
     assert again.status_code == 409
+
+
+def test_upload_is_pending_and_schedules_the_ingest_background_task(client, monkeypatch):
+    from app.services import knowledge
+
+    scheduled: list[UUID] = []
+    monkeypatch.setattr(knowledge, "ingest_in_background", scheduled.append)
+    headers = sign_up_brand(client, "aarav@aurumfoods.in", "Aurum Foods")
+    brand_id = start(client, headers)["id"]
+    response = client.post(
+        f"/api/v1/brands/{brand_id}/documents",
+        files={"file": ("guide.pdf", _pdf_bytes(), "application/pdf")},
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["ingest_status"] == "PENDING"
+    assert scheduled == [UUID(response.json()["id"])]  # one ingest task for this document
+
+
+def test_guidelines_upload_saves_rag_ownership_and_title(client, session_factory):
+    from app.models.document import Document
+
+    headers = sign_up_brand(client, "aarav@aurumfoods.in", "Aurum Foods")
+    brand_id = start(client, headers)["id"]
+    response = client.post(
+        f"/api/v1/brands/{brand_id}/documents",
+        files={"file": ("Creator guide.pdf", _pdf_bytes(), "application/pdf")},
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["document_type"] == "GUIDELINE"
+
+    with session_factory() as db:
+        document = db.scalars(select(Document)).one()
+    assert document.document_type == "GUIDELINE"
+    assert document.title == "Creator guide.pdf"
+    assert document.filename == "Creator guide.pdf"
+    assert str(document.brand_profile_id) == brand_id
+    assert str(document.owner_id) == brand_id
+    assert document.visibility == "INTERNAL"
+    assert document.updated_at is not None
 
 
 def test_a_failed_save_leaves_no_uploaded_file_behind(client, monkeypatch, tmp_path):

@@ -1,4 +1,5 @@
 import {
+  BookOpenText,
   Building2,
   CircleUserRound,
   FileText,
@@ -11,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { isRagEnabled } from "@/features/knowledge/flags";
 import type { TranslationKey } from "@/i18n";
 import type { UserRole } from "@/services/Auth/types";
 
@@ -25,6 +27,8 @@ export const paths = {
     home: "/dashboard/home",
     search: "/dashboard/search",
     opportunities: "/dashboard/opportunities",
+    /** Brand: documents and "ask your documents" (behind VITE_RAG_ENABLED). */
+    knowledge: "/dashboard/knowledge",
     profile: "/dashboard/profile",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
@@ -82,6 +86,8 @@ export type NavItem = {
   labelKey: TranslationKey;
   icon: LucideIcon;
   roles?: UserRole[];
+  /** Shown only when this returns true (a feature flag). */
+  enabled?: () => boolean;
 };
 
 export const dashboardNavItems: NavItem[] = [
@@ -96,6 +102,13 @@ export const dashboardNavItems: NavItem[] = [
   { to: paths.dashboard.creatorPortal, labelKey: "nav.creatorPortal", icon: UserRoundPen },
   { to: paths.dashboard.brandPortal, labelKey: "nav.brandPortal", icon: Building2 },
   { to: paths.dashboard.campaigns, labelKey: "nav.campaigns", icon: Megaphone },
+  {
+    to: paths.dashboard.knowledge,
+    labelKey: "nav.knowledge",
+    icon: BookOpenText,
+    roles: ["BRAND"],
+    enabled: isRagEnabled,
+  },
   { to: paths.dashboard.creators, labelKey: "nav.creators", icon: Users },
   { to: paths.dashboard.recommendations, labelKey: "nav.recommendations", icon: Sparkles },
   { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },

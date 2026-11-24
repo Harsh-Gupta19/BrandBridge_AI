@@ -66,6 +66,15 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
                   {
+                    element: <RequireAuth roles={["BRAND"]} />,
+                    children: [
+                      {
+                        path: "knowledge",
+                        lazy: () => import("@/pages/dashboard/knowledge/KnowledgePage"),
+                      },
+                    ],
+                  },
+                  {
                     path: "campaigns",
                     lazy: () => import("@/pages/dashboard/campaigns/CampaignsPage"),
                   },

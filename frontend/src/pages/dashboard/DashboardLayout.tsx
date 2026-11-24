@@ -24,11 +24,12 @@ export function DashboardLayout() {
         <nav className={styles.nav} aria-label={trans("nav.label")}>
           {dashboardNavItems
             .filter(
-              ({ roles }) =>
-                !roles ||
-                roles.some((role) =>
-                  activeRole ? role === activeRole : user?.roles.includes(role),
-                ),
+              ({ roles, enabled }) =>
+                (!enabled || enabled()) &&
+                (!roles ||
+                  roles.some((role) =>
+                    activeRole ? role === activeRole : user?.roles.includes(role),
+                  )),
             )
             .map(({ to, labelKey, icon: Icon }) => (
               <NavLink

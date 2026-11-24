@@ -1,0 +1,52 @@
+// KnowledgePage: the brand's documents and "ask your documents".
+
+.root {
+  @apply flex flex-col gap-6 text-foreground;
+}
+
+// Documents and the ask panel side by side on wide screens, stacked on phones.
+.columns {
+  @apply grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)];
+}
+
+// The documents card.
+.documentsCard {
+  @apply min-w-0 self-start;
+}
+
+// The ask panel column.
+.askPanel {
+  @apply min-w-0;
+}
+
+// ---- Documents ----
+
+// The document list.
+.documents {
+  @apply flex flex-col gap-2;
+}
+
+// One document: icon, name and detail, status badge.
+.document {
+  @apply flex items-center gap-3 rounded-lg border p-3;
+}
+
+// The file icon.
+.documentIcon {
+  @apply size-5 shrink-0 text-muted-foreground;
+}
+
+// The file name; long names wrap instead of widening the page.
+.documentName {
+  @apply text-sm font-medium break-all;
+}
+
+// Why a document couldn't be read.
+.documentError {
+  @apply text-xs text-destructive;
+}
+
+// The link to the upload step.
+.upload {
+  @apply w-fit;
+}
