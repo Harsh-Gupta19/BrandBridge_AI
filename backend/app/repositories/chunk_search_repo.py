@@ -1,0 +1,208 @@
+"""Candidate retrieval over document_chunks (PostgreSQL + pgvector), scoped IN SQL.
+
+Every query joins through ``scoped_documents`` (``_scope_sql``): READY documents the scope
+may see. Nothing is filtered after retrieval, so a caller never receives another brand's
+chunks or an INTERNAL document it may not see.
+
+- ``vector_candidates``: cosine distance (``<=>``) on the HNSW index; score = 1 - distance.
+  ``hnsw.iterative_scan`` is on so a filtered index scan still fills ``n`` rows.
+- ``keyword_candidates``: ``websearch_to_tsquery('simple', …)`` against the generated
+  ``tsv`` column (same 'simple' config as migration 0017), ranked with ``ts_rank_cd``.
+
+Layer rule: SQL only; never commits.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.ai.rag.scope import BrandScope, CreatorScope, GlobalScope, is_empty
+
+TS_CONFIG = "simple"  # must match the tsv generation in 0017_rag_documents
+
+LINKED_CAMPAIGNS = """
+    SELECT p.campaign_id FROM proposals p
+     WHERE p.creator_profile_id = :creator_id
+       AND p.status NOT IN ('WITHDRAWN', 'REJECTED')
+       AND NOT (p.status = 'DRAFT' AND p.initiated_by = 'BRAND')
+    UNION
+    SELECT c.campaign_id FROM collaborations c
+     WHERE c.creator_id = :creator_id AND c.status <> 'CANCELLED'
+    UNION
+    SELECT m.campaign_id FROM match_scores m
+     WHERE m.creator_id = :creator_id AND m.eligibility_status = 'PASS'
+"""
+
+
+@dataclass(frozen=True)
+class Candidate:
+    chunk_id: UUID
+    document_id: UUID
+    rank: int  # 1-based
+    score: float  # vector: cosine similarity; keyword: ts_rank_cd
+
+
+@dataclass(frozen=True)
+class ChunkRow:
+    chunk_id: UUID
+    document_id: UUID
+    chunk_index: int
+    title: str
+    section_title: str | None
+    page_from: int | None
+    page_to: int | None
+    text: str
+
+
+def _scope_sql(scope: Any) -> tuple[str, dict[str, Any]]:
+    """``scoped_documents`` CTE body and its parameters."""
+    where = ["d.ingest_status = 'READY'"]
+    params: dict[str, Any] = {}
+    if isinstance(scope, BrandScope):
+        where.append("d.brand_profile_id = :brand_id")
+        params["brand_id"] = scope.brand_profile_id
+    elif isinstance(scope, CreatorScope):
+        where.append("d.visibility = 'SHARED_WITH_CREATORS'")
+        where.append(
+            "(d.product_id IN (SELECT cp.product_id FROM campaigns cp "
+            f"WHERE cp.product_id IS NOT NULL AND cp.id IN ({LINKED_CAMPAIGNS})) "
+            f"OR d.campaign_id IN ({LINKED_CAMPAIGNS}))"
+        )
+        params["creator_id"] = scope.creator_id
+    elif not isinstance(scope, GlobalScope):
+        raise TypeError(f"unknown scope {type(scope).__name__}")
+    if scope.product_id is not None:
+        where.append("d.product_id = :product_id")
+        params["product_id"] = scope.product_id
+    if scope.document_type is not None:
+        where.append("d.document_type = :document_type")
+        params["document_type"] = scope.document_type
+    return "SELECT d.id FROM documents d WHERE " + " AND ".join(where), params
+
+
+def _vector_literal(vector: Any) -> str:
+    return "[" + ",".join(f"{float(x):.7g}" for x in vector) + "]"
+
+
+class ChunkSearchRepository:
+    def __init__(self, db: Session) -> None:
+        self._db = db
+
+    def vector_candidates(self, qvec: Any, scope: Any, n: int) -> list[Candidate]:
+        if is_empty(scope) or n <= 0:
+            return []
+        scoped, params = _scope_sql(scope)
+        # A filtered HNSW scan keeps going until it has n rows (pgvector >= 0.8).
+        self._db.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
+        self._db.execute(text(f"SET LOCAL hnsw.ef_search = {max(40, 2 * int(n))}"))
+        rows = self._db.execute(text(f"""
+            WITH scoped_documents AS ({scoped})
+            SELECT c.id, c.document_id, c.embedding <=> CAST(:qvec AS vector) AS distance
+              FROM document_chunks c
+             WHERE c.document_id IN (SELECT id FROM scoped_documents)
+               AND c.embedding IS NOT NULL
+             ORDER BY distance
+             LIMIT :n
+        """), {**params, "qvec": _vector_literal(qvec), "n": int(n)}).all()
+        rows = sorted(rows, key=lambda r: (r.distance, str(r.id)))  # relaxed_order -> exact
+        return [Candidate(r.id, r.document_id, i, 1.0 - float(r.distance))
+                for i, r in enumerate(rows, start=1)]
+
+    def keyword_candidates(self, query: str, scope: Any, n: int) -> list[Candidate]:
+        """``query`` is a websearch string, e.g. "price or box or hashtag"."""
+        if is_empty(scope) or n <= 0 or not query.strip():
+            return []
+        scoped, params = _scope_sql(scope)
+        rows = self._db.execute(text(f"""
+            WITH scoped_documents AS ({scoped}),
+                 q AS (SELECT websearch_to_tsquery('{TS_CONFIG}', :query) AS query)
+            SELECT c.id, c.document_id, ts_rank_cd(c.tsv, q.query) AS rank
+              FROM document_chunks c, q
+             WHERE c.tsv @@ q.query
+               AND c.document_id IN (SELECT id FROM scoped_documents)
+             ORDER BY rank DESC, c.id
+             LIMIT :n
+        """), {**params, "query": query, "n": int(n)}).all()
+        return [Candidate(r.id, r.document_id, i, float(r.rank))
+                for i, r in enumerate(rows, start=1)]
+
+    def chunks(self, chunk_ids: list[UUID]) -> dict[UUID, ChunkRow]:
+        if not chunk_ids:
+            return {}
+        rows = self._db.execute(text("""
+            SELECT c.id, c.document_id, c.chunk_index, d.title, c.section_title,
+                   c.page_from, c.page_to, c.chunk_text
+              FROM document_chunks c JOIN documents d ON d.id = c.document_id
+             WHERE c.id = ANY(:ids)
+        """), {"ids": list(chunk_ids)}).all()
+        return {r.id: ChunkRow(r.id, r.document_id, r.chunk_index, r.title, r.section_title,
+                               r.page_from, r.page_to, r.chunk_text) for r in rows}
+
+    def brand_names(self, document_ids: list[UUID]) -> list[str]:
+        """Names of the brands that own these documents (the extractive fallback leaves
+        their words out of the match)."""
+        if not document_ids:
+            return []
+        rows = self._db.execute(text("""
+            SELECT DISTINCT b.brand_name
+              FROM documents d JOIN brand_profiles b ON b.id = d.brand_profile_id
+             WHERE d.id = ANY(:ids)
+        """), {"ids": list(dict.fromkeys(document_ids))}).all()
+        return [r.brand_name for r in rows]
+
+    def neighbours(self, chunks: list[ChunkRow]) -> dict[UUID, list[ChunkRow]]:
+        """For each chunk, the adjacent chunks (index ±1) of the same document and section.
+        Only called for chunks already inside the scope, so neighbours are too."""
+        if not chunks:
+            return {}
+        rows = self._db.execute(text("""
+            SELECT n.id, n.document_id, n.chunk_index, d.title, n.section_title,
+                   n.page_from, n.page_to, n.chunk_text, x.id AS of_id
+              FROM document_chunks x
+              JOIN document_chunks n ON n.document_id = x.document_id
+                                    AND abs(n.chunk_index - x.chunk_index) = 1
+                                    AND n.section_title IS NOT DISTINCT FROM x.section_title
+              JOIN documents d ON d.id = n.document_id
+             WHERE x.id = ANY(:ids)
+             ORDER BY n.chunk_index
+        """), {"ids": [c.chunk_id for c in chunks]}).all()
+        out: dict[UUID, list[ChunkRow]] = {}
+        for r in rows:
+            out.setdefault(r.of_id, []).append(ChunkRow(
+                r.id, r.document_id, r.chunk_index, r.title, r.section_title,
+                r.page_from, r.page_to, r.chunk_text))
+        return out
+
+
+class KnowledgeAccessRepository:
+    """Which campaigns and products a caller may name in POST /knowledge/ask."""
+
+    def __init__(self, db: Session) -> None:
+        self._db = db
+
+    def linked_campaign_ids(self, creator_id: UUID) -> set[UUID]:
+        rows = self._db.execute(text(LINKED_CAMPAIGNS), {"creator_id": creator_id}).all()
+        return {r[0] for r in rows}
+
+    def campaign_brand_and_product(self, campaign_id: UUID) -> tuple[UUID, UUID | None] | None:
+        row = self._db.execute(text(
+            "SELECT brand_profile_id, product_id FROM campaigns WHERE id = :c"),
+            {"c": campaign_id}).first()
+        return (row[0], row[1]) if row else None
+
+    def products_of_campaigns(self, campaign_ids: set[UUID]) -> set[UUID]:
+        if not campaign_ids:
+            return set()
+        rows = self._db.execute(text(
+            "SELECT product_id FROM campaigns WHERE id = ANY(:ids) AND product_id IS NOT NULL"),
+            {"ids": list(campaign_ids)}).all()
+        return {r[0] for r in rows}
+
+    def product_brand(self, product_id: UUID) -> UUID | None:
+        return self._db.execute(text("SELECT brand_id FROM brand_products WHERE id = :p"),
+                                {"p": product_id}).scalar()

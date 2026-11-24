@@ -29,6 +29,39 @@ class Settings(BaseSettings):
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
+    # os.cpu_count() - 1, leaving one core for the API.
+    embed_threads: int | None = None
+    # RAG retrieval (docs/rag/README.md, Retrieval): chunks returned, candidates per list
+    # before fusion, the reciprocal-rank-fusion constant, and adjacent-chunk expansion.
+    rag_top_k: int = 5
+    rag_candidates: int = 20
+    rag_rrf_k: int = 30
+    rag_neighbours: bool = False
+    # Heading rule used when ingesting PDFs: False = Title Case / ALL CAPS / ':' / '2.' only
+    # (bigger sections; best dev recall@5 in the F3 chunking experiment), True = also
+    # sentence-case headings (smaller sections).
+    rag_sentence_case_headings: bool = False
+    # RAG answering (docs/rag/README.md §15): generation on/off (off = search_only), the
+    # in-process answer cache lifetime, and the answer length limit.
+    rag_llm_enabled: bool = True
+    rag_cache_ttl_seconds: int = 86400
+    rag_max_answer_words: int = 120
+    # Interactive answers (the app): one model request with a total deadline; on expiry
+    # the answer falls back to extractive. Batch scripts keep LLM_TIMEOUT_SECONDS and
+    # LLM_MAX_RETRIES.
+    rag_llm_timeout_seconds: float = 5
+    rag_llm_max_retries: int = 0
+    # POST /knowledge/ask (docs/rag/README.md §16). Off by default: the endpoint is a 404.
+    # Limits are in-process (one API instance): model-call slots (no slot within 100 ms ->
+    # extractive "busy"), per-user requests per minute / per day (-> 429), and model calls per
+    # day for the whole instance (resets at midnight Pacific, like Gemini's quota; past it ->
+    # extractive).
+    rag_enabled: bool = False
+    rag_llm_concurrency: int = 4
+    rag_user_per_minute: int = 10
+    rag_user_per_day: int = 100
+    rag_daily_llm_limit: int = 400
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector
@@ -75,13 +108,21 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    # Pinned at revision fd1525a9fd15316a2d503bf26ab031a61d056e98 (search + RAG).
+    embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-sonnet-5-5"
+    # One chat-model configuration for the backend (docs/rag/README.md §6): Gemini through
+    # its OpenAI-compatible endpoint. The key is passed to the client in code
+    # (app/ai/llm/provider.py); it is never logged or returned.
+    llm_provider: str = "openai_compatible"
+    llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
+    llm_model: str = "gemini-3.5-flash-lite"
     llm_api_key: SecretStr | None = None
-    llm_timeout_seconds: float = 30
+    llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+    llm_temperature: float = 0
+    llm_timeout_seconds: float = 8
+    llm_max_tokens: int = 400
     llm_max_retries: int = 1
 
     # Recommendation pipeline: retrieve TOP_N candidates, return TOP_K after reranking.
@@ -150,12 +191,22 @@ class Settings(BaseSettings):
     def parse_database_url(cls, value: str) -> str:
         return normalize_database_url(value)
 
-    @field_validator("llm_provider", "llm_model", mode="before")
+    @field_validator(
+        "llm_provider", "llm_base_url", "llm_model", "llm_reasoning_effort", "llm_temperature",
+        "llm_timeout_seconds", "llm_max_tokens", "llm_max_retries", mode="before",
+    )
     @classmethod
     def blank_llm_setting_uses_default(cls, value: object, info: ValidationInfo) -> object:
         """An empty ``LLM_PROVIDER=`` line in .env keeps the default instead of blanking it."""
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
+        return value
+
+    @field_validator("embed_threads", mode="before")
+    @classmethod
+    def auto_embed_threads(cls, value: object) -> object:
+        if isinstance(value, str) and value.strip().lower() in ("", "auto"):
+            return None
         return value
 
     @field_validator("llm_api_key", mode="before")

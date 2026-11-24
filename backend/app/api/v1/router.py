@@ -7,6 +7,7 @@ from app.api.v1.endpoints import (
     creators,
     health,
     integrations,
+    knowledge,
     proposals,
     recommendations,
     search,
@@ -23,6 +24,7 @@ api_router.include_router(campaigns.router)
 api_router.include_router(proposals.router)
 api_router.include_router(recommendations.router)
 api_router.include_router(search.router)
+api_router.include_router(knowledge.router)
 api_router.include_router(taxonomy.router)
 api_router.include_router(integrations.router)
 api_router.include_router(social_oauth_router, prefix="/integrations", tags=["social-oauth"])

@@ -1,0 +1,34 @@
+{
+  "guidelines": [
+    {
+      "id": "fx-guide-1",
+      "author_name": "Fixture Author",
+      "brand_name": "  aurum foods ",
+      "vertical": "food",
+      "title": "Aurum creator guidelines",
+      "text": "# Aurum creator guidelines\n\nThank you for working with Aurum Foods. These rules apply to every paid post about the millet bars.\n\n## Disclosure\nLabel every paid post with #ad and the Instagram Paid partnership label. Gifted posts need #gifted.\n\n## What to show\nShow the pack front with the product name in the first 3 seconds. Taste the bar on camera and say how it feels.\n\n## Do not say\nNever say the bar cures diabetes or replaces a meal. Do not invent discounts or prices.",
+      "word_count": 86,
+      "questions": [
+        {"question": "How must paid posts be disclosed?", "answer": "With #ad and the Paid partnership label.", "not_covered": false},
+        {"question": "Can creators use filters?", "answer": null, "not_covered": true}
+      ],
+      "source": "HUMAN"
+    },
+    {
+      "id": "fx-guide-2",
+      "author_name": "Fixture Author",
+      "brand_name": "Brand Not In The Database",
+      "vertical": "beauty",
+      "title": "Unknown brand guidelines",
+      "text": "# Guidelines\n\nThis brand does not exist in the work database, so the importer must skip it and list it as unmatched.",
+      "questions": [
+        {"question": "Is this brand matched?", "answer": "No.", "not_covered": false}
+      ],
+      "source": "HUMAN"
+    }
+  ],
+  "rag_questions": [
+    {"id": "fx-q-1", "question_kind": "ANSWERABLE", "document_ref": "fx-guide-1", "question": "How long should the pack front be shown?", "expected_answer": "3 seconds"},
+    {"id": "fx-q-2", "question_kind": "OUT_OF_SCOPE", "document_ref": null, "question": "Which creator should I hire?", "expected_answer": null}
+  ]
+}

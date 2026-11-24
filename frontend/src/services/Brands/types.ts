@@ -7,6 +7,8 @@
 //   GET    /brands/me/setup/found                    -> BrandFound (D02 "What we found")
 //   POST   /brands/{brandId}/social-accounts         -> BrandProfile (add by handle, no sign-in)
 //   POST   /brands/{brandId}/documents               -> BrandDocument (creator guidelines PDF)
+//   GET    /brands/me/documents                      -> BrandDocument[] (with ingest status)
+//   GET    /brands/me/documents/{documentId}         -> BrandDocument (poll while reading)
 //   GET    /brands/me/dashboard                      -> BrandDashboard (D05)
 //
 // Social accounts are the shared social_accounts rows with profile_kind = BRAND; connecting goes

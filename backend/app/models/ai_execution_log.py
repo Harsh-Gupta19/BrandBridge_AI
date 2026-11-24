@@ -2,9 +2,11 @@
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,6 +36,12 @@ class AIExecutionLog(Base):
     status: Mapped[str] = mapped_column(sa.String(16), nullable=False)
     error_category: Mapped[str | None] = mapped_column(sa.String(40), nullable=True)
     correlation_id: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    # 0017_rag_documents: whether the answer came from the cache, and whitelisted details (see
+    # app/repositories/ai_log_repo.py): never question or chunk text.
+    cache_hit: Mapped[bool | None] = mapped_column(sa.Boolean(), nullable=True)
+    details: Mapped[dict[str, Any]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'{}'::jsonb"), default=dict
+    )
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
     )
