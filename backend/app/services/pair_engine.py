@@ -266,6 +266,7 @@ class _Signal:
     evidence_ids: list[str] = field(default_factory=list)
     note: str | None = None
     prior: float | None = None  # overrides the default prior (reach and engagement: pool median)
+    confidence: float | None = None  # a known value resting partly on a prior (content_fit)
 
 
 # ---- the engine ----------------------------------------------------------------------------
@@ -400,7 +401,8 @@ class PairEngine:
             features.append(Feature(
                 name=name, raw=signal.raw, value=value, weight=weight,
                 contribution=weight * value,
-                confidence=policy.confidence_when_missing if missing else 1.0,
+                confidence=policy.confidence_when_missing if missing else (
+                    1.0 if signal.confidence is None else signal.confidence),
                 evidence_ids=list(signal.evidence_ids), note=signal.note,
             ))
         return features
@@ -490,10 +492,12 @@ class PairEngine:
                      best_cluster_similarity=fit.best_cluster_similarity,
                      category_share=fit.category_share,
                      exemplar_item_ids=list(fit.evidence_item_ids))
+        # A missing intent takes the prior inside the formula: that part is not evidence.
+        known = intent["intent_fit"] is not None
         return _Signal(clamp(fit.score + weights.intent_fit * intent["value"]),
                        raw=fit.best_cluster_similarity
                        if fit.best_cluster_similarity is not None else profile.raw,
-                       evidence_ids=ids)
+                       evidence_ids=ids, confidence=1.0 if known else 1.0 - weights.intent_fit)
 
     @staticmethod
     def _category_fit(pair: rules.PairFacts, scoring: ScoringFacts) -> _Signal:

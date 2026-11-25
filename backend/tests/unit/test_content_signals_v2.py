@@ -37,7 +37,7 @@ def out01(category=FOOD, sub="food_and_cooking__recipes", score=0.9, status="COM
         sublabel=sub, input_hash=h, result={
             "subject_tags": [{"id": t, "score": 0.8} for t in tags],
             "editorial_formats": [{"id": "tutorial", "score": 0.7}],
-            "intent": {"id": "educate", "score": 0.6},
+            "intent": {"id": "teach", "score": 0.6},
         })
 
 
@@ -46,7 +46,7 @@ def test_human_label_applies_only_to_the_same_caption_revision():
     other = resolve_item(uuid4(), [out01(h="h2")], {("SUBCATEGORY", "h1"): "x__breakfast"})
     assert same.subcategory == "x__breakfast" and same.sources["subcategory"] == "HUMAN"
     assert other.subcategory == "food_and_cooking__recipes"
-    assert same.subject_tags == ("millets",) and same.intent == "educate"
+    assert same.subject_tags == ("millets",) and same.intent == "teach"
     assert same.editorial_formats == ("tutorial",)
 
 

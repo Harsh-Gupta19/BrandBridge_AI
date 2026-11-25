@@ -55,6 +55,11 @@ taxonomy file's. `components.content.intent` = `{used, wanted, words_found, crea
 creator_posts, intent_fit, confidence, value, note}`. While any content model is a candidate it is
 shown but never scored, so scores are unchanged.
 
+**Activation steps.** After the content models are made active: `refresh-summaries --all` (fills
+`intent_shares`; older summaries have none), then `build-clusters --role <chosen> --all`, then
+regenerate matches. Details: [../content_intelligence/RUNBOOK.md](../content_intelligence/RUNBOOK.md),
+"After activation".
+
 **For Phase 8 (screens).** E02 gets an intent line from `components.content.intent` ("this campaign
 wants mostly reviews; 70 % of her posts inform"), only when `used` is true. D08 can show "we read the
 brief as …" from `words_found` and `wanted`.

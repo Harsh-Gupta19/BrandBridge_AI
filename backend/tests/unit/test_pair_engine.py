@@ -335,7 +335,8 @@ def test_content_signals_are_used_when_all_models_are_active():
                 + weights.profile_sim * rescale(0.80) + weights.category_share * 0.6
                 + weights.intent_fit * 0.5)  # the fixture has no intent shares: the prior
     fit = feature(result, "brand", "content_fit")
-    assert fit.value == pytest.approx(expected) and fit.confidence == 1.0
+    # the fixture has no intent shares: that 0.10 of the formula is the prior
+    assert fit.value == pytest.approx(expected) and fit.confidence == pytest.approx(0.9)
     engagement = feature(result, "brand", "cluster_engagement")
     assert (engagement.raw, engagement.value) == (2.0, 0.8)  # lift 2.0 -> 0.8
     assert pe.lift_value(1.0) == 0.5
@@ -547,6 +548,31 @@ def test_intent_changes_content_fit_only_with_active_models():
     thin = score(c=sales, s=scoring(0.80, content=content(intent_shares=reviewer, intent_posts=2)))
     assert feature(thin, "brand", "content_fit").value == pytest.approx(base.value)
     assert thin.components.content["intent"]["confidence"] == 0.0
+
+
+def test_a_missing_intent_lowers_content_fit_confidence_and_coverage_not_the_score():
+    sales = campaign(objective="SALES", brief="A full review of the new whey.")
+    weight = CONFIG.scoring.content_fit.intent_fit  # 0.10, read from scoring-v1.yaml
+    known = score(c=sales, s=scoring(0.80, content=content(
+        intent_shares={"inform": 1.0}, intent_posts=9)))
+    missing = score(c=sales, s=scoring(0.80, content=content(intent_shares=None)))
+    thin = score(c=sales, s=scoring(0.80, content=content(
+        intent_shares={"inform": 1.0}, intent_posts=2)))
+    assert feature(known, "brand", "content_fit").confidence == 1.0
+    for result in (missing, thin):
+        fit = feature(result, "brand", "content_fit")
+        assert fit.confidence == pytest.approx(1.0 - weight) == pytest.approx(0.9)
+        # coverage = sum of weight x confidence: content_fit counts for 0.9 of its weight
+        brand = result.components.brand
+        assert result.components.coverage.brand == pytest.approx(
+            math.fsum(f.weight * f.confidence for f in brand))
+        assert known.components.coverage.brand - result.components.coverage.brand == (
+            pytest.approx(fit.weight * weight))
+    # the score is what the prior gives: unchanged by the confidence
+    assert feature(missing, "brand", "content_fit").value == pytest.approx(
+        feature(thin, "brand", "content_fit").value)
+    # with the models not active content_fit is the profile similarity alone, confidence 1
+    assert feature(score(c=sales, s=scoring(0.80)), "brand", "content_fit").confidence == 1.0
 
 
 def test_with_models_inactive_intent_is_shown_but_never_scored():
