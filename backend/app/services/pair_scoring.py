@@ -22,13 +22,14 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
-from app.core.matching.config import MatchingConfig, load_matching_config
+from app.core.matching.config import MatchingConfig
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
 from app.schemas.matching import PairResult
 from app.services import eligibility_v4 as rules
 from app.services.content_signals import usable_for_matching
+from app.services.matching_config import active_matching_config
 from app.services.pair_engine import (
     MODELS_NOT_ACTIVE,
     ClusterSignal,
@@ -108,7 +109,7 @@ class ScoringTimeout(Exception):
 class PairScoringService:
     def __init__(self, db: Session, config: MatchingConfig | None = None) -> None:
         self._db = db
-        self._config = config or load_matching_config()
+        self._config = config or active_matching_config(db)  # else scoring-v1
         self._eligibility = rules.EligibilityV4Service(db)
         self._matches = MatchRepository(db)
         self._creators = CreatorRepository(db)

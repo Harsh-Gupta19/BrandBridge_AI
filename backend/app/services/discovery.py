@@ -35,7 +35,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.content_types import current_content_types
-from app.core.matching.config import MatchingConfig, load_matching_config
+from app.core.matching.config import MatchingConfig
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
 from app.models.match_evidence import MatchEvidence
@@ -70,6 +70,7 @@ from app.schemas.matching import PairResult
 from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunitySideScore
 from app.services import eligibility_v4 as rules
 from app.services.budget_policy import shortlist_total
+from app.services.matching_config import active_matching_config
 from app.services.pair_engine import EVIDENCE_NAMESPACE
 from app.services.pair_scoring import PairScoringService, ScoringTimeout
 
@@ -248,7 +249,8 @@ def features(components: Mapping[str, Any], sides: Sequence[str]) -> dict[str, f
 class DiscoveryService:
     def __init__(self, db: Session, config: MatchingConfig | None = None) -> None:
         self._db = db
-        self._config = config or load_matching_config()
+        # The active match_ranker weights (else scoring-v1); a given config wins (tests, eval).
+        self._config = config or active_matching_config(db)
         self._scoring = PairScoringService(db, self._config)
         self._matches = MatchRepository(db)
         self._campaigns = CampaignRepository(db)
