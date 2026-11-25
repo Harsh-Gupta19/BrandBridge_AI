@@ -16,7 +16,7 @@ from app.schemas.campaign import CampaignObjective
 # phrase table and the decisions of 25 Nov 2026 on R1, R3, R6 (blocked keywords) and R7. Any other
 # change to a file must come with a new version name, and then with new hashes here.
 SHA256 = {
-    "eligibility": "8cccc59784f701b58cec005174d82bc270ccc2e99c58b8e50cd9fb8b9f2cdd51",
+    "eligibility": "a954d84ddcb303d295de589ba35ece9d694c212e615663244a65f18e32f02365",
     "scoring": "2c441ed2e26317511ed15d9b4dae6e171c5a6d7e2b85c60289452f8d2ce50f55",
     "gate": "71c6fbb6d75699f39fd7c2cb8772672a2d90afb3d16742563a64f57582f6509b",
 }
@@ -252,6 +252,6 @@ def test_phase_5_decisions_are_values_in_the_eligibility_file():
         "pass", "review", "fail")
     r7 = rules["R7_AVAILABILITY"].settings
     assert r7["review_min_overlap_share"] == 0.5 and r7["attendance_city_unknown"] == "review"
-    assert r7["full_cover_fail_statuses"] == ["AWAY"]
+    assert r7["full_cover_fail_statuses"] == ["AWAY", "UNAVAILABLE"]
     r6 = rules["R6_CREATOR_BLOCK"].settings
     assert r6["keyword_match"] == "review" and len(r6["blocked_keywords"]) == 12

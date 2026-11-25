@@ -405,10 +405,24 @@ def test_r7_availability_every_outcome():
     assert r(outside, april).outcome == Outcome.PASS
     settings = CONFIG.rules["R7_AVAILABILITY"].settings
     assert settings["review_min_overlap_share"] == 0.5
-    assert settings["full_cover_fail_statuses"] == ["AWAY"]
+    assert settings["full_cover_fail_statuses"] == ["AWAY", "UNAVAILABLE"]
     lower = run(v4.rule_availability, "R7_AVAILABILITY",
                 creator(availability=[block(2, 5, "BUSY")]), april, review_min_overlap_share=0.4)
     assert lower.outcome == Outcome.REVIEW
+
+
+def test_r7_unavailable_counts_as_unreachable_like_away():
+    r = lambda k, c: run(v4.rule_availability, "R7_AVAILABILITY", k, c)  # noqa: E731
+    april = campaign(starts_on=date(2027, 4, 1), ends_on=date(2027, 4, 10))
+    block = lambda a, b, status: Block(date(2027, 4, a), date(2027, 4, b), status, uuid4())  # noqa: E731
+    assert r(creator(availability=[block(1, 10, "UNAVAILABLE")]), april).outcome == Outcome.FAIL
+    # AWAY and UNAVAILABLE days together cover the window
+    both = r(creator(availability=[block(1, 4, "AWAY"), block(5, 10, "unavailable")]), april)
+    assert both.outcome == Outcome.FAIL and "10 of them away" in both.threshold_snapshot
+    # BUSY stays "booked": a full cover that needs BUSY days is a REVIEW
+    assert r(creator(availability=[block(1, 4, "UNAVAILABLE"), block(5, 10, "BUSY")]), april
+             ).outcome == Outcome.REVIEW
+    assert r(creator(availability=[block(1, 4, "UNAVAILABLE")]), april).outcome == Outcome.PASS
 
 
 def test_r7_in_person_attendance_and_an_unknown_city():

@@ -43,11 +43,11 @@ rules:
                         junk food:           [junk food, fast food, chips, namkeen, cola, soda, soft drink, candy, instant noodles],
                         weight-loss pills:   [weight-loss pill, weight loss pill, slimming pill, slimming, fat burner, fat burners, appetite suppressant, detox tea],
                         fairness creams:     [fairness cream, fairness, skin whitening, skin-whitening, skin lightening, skin-lightening, whitening cream]}}
-  # R7 (25 Nov 2026): AWAY means unreachable, BUSY means booked. FAIL only when AWAY days (all AWAY blocks together) cover
+  # R7 (25 Nov 2026): AWAY and UNAVAILABLE mean she cannot take work, BUSY means booked. FAIL only when those days (all such blocks together) cover
   # every day of the window. Blocked days of any kind over at least review_min_overlap_share of the window -> REVIEW (also
   # when BUSY days complete a full cover); less -> PASS with the overlap in the evidence. In-person attendance with no
   # city on the profile -> REVIEW.
-  R7_AVAILABILITY:   {code: AVAILABILITY,  mode: hard, full_cover_fail_statuses: [AWAY], full_overlap: fail, partial_overlap: review,
+  R7_AVAILABILITY:   {code: AVAILABILITY,  mode: hard, full_cover_fail_statuses: [AWAY, UNAVAILABLE], full_overlap: fail, partial_overlap: review,
                       review_min_overlap_share: 0.5, attendance_city_unknown: review}
   R8_FOLLOWERS:      {code: FOLLOWERS,     mode: hard, policy: follower_floor_v1, unknown: review}
   R9_COMPETITOR:     {code: COMPETITOR,    mode: hard, fail_only_if: {action: EXCLUDE, verified_paid: true}, verified_paid_min_confidence: 0.8,
