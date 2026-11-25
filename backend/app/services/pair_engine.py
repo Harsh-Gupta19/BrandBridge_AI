@@ -133,22 +133,38 @@ class PoolStats:
 
     followers: tuple[int, ...] = ()  # sorted
     engagement: Mapping[str, tuple[float, ...]] = field(default_factory=dict)  # band -> sorted
+    # What the pool is (recorded in components.versions): every discoverable creator's best
+    # account on the campaign's platforms, the same in both directions.
+    definition: str = "none"
 
     @classmethod
     def build(cls, pool: Iterable[rules.CreatorFacts], platforms: Iterable[str]) -> PoolStats:
+        return cls.from_accounts((c.accounts for c in pool), platforms)
+
+    @classmethod
+    def from_accounts(cls, pool: Iterable[Sequence[rules.Account]],
+                      platforms: Iterable[str]) -> PoolStats:
+        """From each creator's accounts: her best account on the platforms counts once."""
         platforms = list(platforms)
         followers: list[int] = []
         engagement: dict[str, list[float]] = {}
-        for creator in pool:
-            account = best_account(creator, platforms)
+        for accounts in pool:
+            account = best_account(rules.CreatorFacts(uuid.uuid4(), accounts=list(accounts)),
+                                   platforms)
             if account is None:
                 continue
             followers.append(int(account.followers))
             if account.engagement_rate is not None:
                 engagement.setdefault(follower_band(account.followers), []).append(
                     float(account.engagement_rate))
+        on = "+".join(sorted({p.upper() for p in platforms})) or "any platform"
         return cls(tuple(sorted(followers)),
-                   {b: tuple(sorted(v)) for b, v in engagement.items()})
+                   {b: tuple(sorted(v)) for b, v in engagement.items()},
+                   f"discoverable creators, best account on {on}")
+
+    @property
+    def size(self) -> int:
+        return len(self.followers)
 
     @staticmethod
     def _percentile(values: Sequence[float], x: float) -> float | None:
@@ -309,6 +325,7 @@ class PairEngine:
             campaign_representation_version=scoring.campaign_vector.version
             if usable(scoring.campaign_vector) else None,
             content_model_ids=list(scoring.content.model_ids) if models_active else [],
+            pool=pool_stats.definition, pool_size=pool_stats.size,
             run_id=run_id,
         )
         objective = self._objective(campaign.objective, config)

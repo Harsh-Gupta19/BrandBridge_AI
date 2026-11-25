@@ -57,7 +57,9 @@ def test_a_campaign_is_scored_ranked_and_nothing_is_written(db):
     assert (intent["used"], intent["creator_shares"], intent["intent_fit"], intent["value"]) == (
         False, None, None, None)
     assert intent["wanted"]
-    assert len(scored.pool.followers) == 4  # the excluded creator is not in the pool
+    # the pool is every discoverable creator on the platforms, excluded ones too (Phase 7):
+    # the same pool in both directions
+    assert len(scored.pool.followers) == 5
     assert db.scalar(select(func.count()).select_from(MatchScore)) == 0
     assert db.scalar(select(func.count()).select_from(EligibilityExclusion)) == 0
 

@@ -23,6 +23,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
@@ -195,7 +196,14 @@ class CampaignService:
         campaign = self._owned(user, campaign_id)
         profile = self._brands.get(campaign.brand_profile_id)
         assert profile is not None  # campaigns.brand_profile_id is a foreign key
-        return self._save(user, profile, campaign, body, new=False)
+        out = self._save(user, profile, campaign, body, new=False)
+        if body.check is not None and out.confirmed_at is not None and settings.matching_v2_enabled:
+            # Matching v3.1: confirming D08 generates the campaign's matches. A failure there is
+            # logged and never undoes the confirmation.
+            from app.services.discovery import generate_after_confirm
+
+            generate_after_confirm(self._db, campaign_id, user)
+        return out
 
     def _owned(self, user: User, campaign_id: UUID) -> Campaign:
         campaign = self._campaigns.get(campaign_id)

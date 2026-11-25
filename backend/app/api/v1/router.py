@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     health,
     integrations,
     knowledge,
+    matching,
     proposals,
     recommendations,
     search,
@@ -24,6 +25,7 @@ api_router.include_router(campaigns.router)
 api_router.include_router(proposals.router)
 api_router.include_router(recommendations.router)
 api_router.include_router(search.router)
+api_router.include_router(matching.router)
 api_router.include_router(knowledge.router)
 api_router.include_router(taxonomy.router)
 api_router.include_router(integrations.router)

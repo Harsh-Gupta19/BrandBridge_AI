@@ -1189,6 +1189,19 @@ def _paid_flag(metrics: Mapping[str, Any] | None) -> bool | None:
     return None
 
 
+def account_fact(row: Any) -> Account:
+    """A loaded account (MatchRepository.AccountFact) as the plain fact the rules and the scoring
+    pool read. One function, so a pair's pool is built from the same numbers in both directions."""
+    snapshot = row.snapshot
+    return Account(
+        _upper([row.account.platform])[0],
+        snapshot.followers if snapshot else None, row.verified, row.account.id,
+        snapshot.id if snapshot else None,
+        float(snapshot.engagement_rate)
+        if snapshot is not None and snapshot.engagement_rate is not None else None,
+    )
+
+
 def _bundle_items(items: Sequence[Mapping[str, Any]] | None) -> tuple:
     """rate_card_bundles.items ([{rate_key: 'INSTAGRAM_REEL', quantity: 2}]) as rate keys. A custom
     line ('CUSTOM:...') is kept under its own key, so it never covers a deliverable."""
@@ -1331,14 +1344,7 @@ class EligibilityV4Service:
                 ],
                 bundles=[Bundle(_bundle_items(b.items), Decimal(b.price_inr), b.id)
                          for b in bundles.get(profile.id, [])],
-                accounts=[
-                    Account(_upper([a.account.platform])[0],
-                            a.snapshot.followers if a.snapshot else None, a.verified,
-                            a.account.id, a.snapshot.id if a.snapshot else None,
-                            float(a.snapshot.engagement_rate)
-                            if a.snapshot and a.snapshot.engagement_rate is not None else None)
-                    for a in accounts.get(profile.id, [])
-                ],
+                accounts=[account_fact(a) for a in accounts.get(profile.id, [])],
                 preferred_models=list(prefs.preferred_models or []) if prefs else [],
                 excluded_categories=list(prefs.excluded_categories or []) if prefs else [],
                 excluded_brand_ids=[str(b) for b in (prefs.excluded_brand_ids or [])]

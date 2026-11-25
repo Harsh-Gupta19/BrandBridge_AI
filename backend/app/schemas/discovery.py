@@ -1,0 +1,201 @@
+"""Discover (E01-E05), match detail (E02 / B12), Opportunities (B11) and the public brand page:
+Pydantic only (Matching v3.1, Phase 7)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field
+
+from app.schemas.search import OpportunityResponse
+
+StatusFilter = Literal["eligible", "review", "all"]
+
+
+class Staleness(BaseModel):
+    stale: bool
+    reasons: list[str] = []  # requirements | creator_profile | ... | config
+    computed_at: datetime | None = None
+
+
+class ReviewReason(BaseModel):
+    rule: str
+    detail: str | None = None
+
+
+class GateBadge(BaseModel):
+    state: str  # PASS | BELOW
+    badge: str | None = None  # "Unlikely to accept" below the gate (Discover)
+
+
+class PriceSummary(BaseModel):
+    band: str | None = None
+    ask: float | None = None
+    overrun_inr: float | None = None
+    overrun_pct: float | None = None
+
+
+class RecommendationRow(BaseModel):
+    campaign_id: UUID
+    creator_id: UUID
+    creator_name: str | None = None
+    rank: int | None = None
+    status: Literal["eligible", "review"]
+    brand_side_score: float
+    creator_side_score: float
+    reciprocal_score: float
+    gate: GateBadge
+    price: PriceSummary
+    coverage: dict[str, float] = {}
+    reason: str  # one short line
+    review_reasons: list[ReviewReason] = []  # why a REVIEW pair is flagged
+    info: list[dict[str, Any]] = []  # information only, never a flag
+    verified: bool = False  # an OAuth-connected account is behind the numbers (badge only)
+
+
+class RecommendationPage(BaseModel):
+    campaign_id: UUID
+    status: StatusFilter
+    total: int  # rows of this filter, over the full set
+    totals: dict[str, int]  # eligible / review / excluded, over the full set
+    limit: int
+    offset: int
+    items: list[RecommendationRow]
+    staleness: Staleness
+    run_id: str | None = None
+
+
+class GenerateCounts(BaseModel):
+    candidates: int
+    eligible: int
+    review: int
+    excluded: int
+    excluded_by_rule: dict[str, int]  # FAIL rows per rule
+    review_by_rule: dict[str, int]
+    written: dict[str, int]  # scores / evidence / exclusions (what was, or would be, written)
+
+
+class GenerateResult(BaseModel):
+    campaign_id: UUID
+    run_id: str
+    dry_run: bool = False
+    counts: GenerateCounts
+    versions: dict[str, Any]
+    first_page: RecommendationPage | None = None
+
+
+class ExclusionRow(BaseModel):
+    creator_id: UUID
+    creator_name: str | None = None
+    rule: str
+    outcome: Literal["FAIL", "REVIEW"]
+    detail: str | None = None
+
+
+class RecoverySuggestion(BaseModel):
+    rule: str
+    change: str  # "allow budget stretch to ₹50,000"
+    recovered_in_top: int  # how many would reach the top N
+    top_n: int = 20
+    creators_excluded_only_by_rule: int
+
+
+class ExclusionPage(BaseModel):
+    campaign_id: UUID
+    counts: dict[str, dict[str, int]]  # rule -> FAIL / REVIEW
+    total: int
+    limit: int
+    offset: int
+    items: list[ExclusionRow]
+    suggestion: RecoverySuggestion | None = None
+    suggestions: list[RecoverySuggestion] = []
+
+
+class EvidenceOut(BaseModel):
+    id: UUID
+    kind: str
+    label: str
+    value_text: str | None = None
+    value_numeric: float | None = None
+    source: str | None = None  # oauth | public | creator
+    source_table: str | None = None
+    source_id: UUID | None = None
+
+
+class Neighbour(BaseModel):
+    rank: int | None
+    campaign_id: UUID
+    creator_id: UUID
+    reciprocal_score: float | None
+    deltas: dict[str, float]  # this pair's feature value minus the neighbour's
+
+
+class MatchDetail(BaseModel):
+    view: Literal["brand", "creator"]
+    campaign_id: UUID
+    creator_id: UUID
+    direction: str
+    rank: int | None
+    status: Literal["eligible", "review"]
+    brand_side_score: float | None = None
+    creator_side_score: float
+    reciprocal_score: float
+    components: dict[str, Any]  # as built by the pair engine (content.used / reason / intent ...)
+    evidence: list[EvidenceOut]
+    review_reasons: list[ReviewReason] = []
+    content: dict[str, Any] | Literal["not_used_yet"]
+    neighbours: list[Neighbour] = []
+    verified: bool = False
+    computed_at: datetime | None = None
+
+
+class ShortlistCheckIn(BaseModel):
+    creator_ids: list[UUID] = Field(min_length=1, max_length=200)
+
+
+class ShortlistCheckOut(BaseModel):
+    campaign_id: UUID
+    band: str
+    total_ask: float | None = None
+    budget: float | None = None
+    limit: float | None = None
+    overrun_inr: float | None = None
+    overrun_pct: float | None = None
+    strict: bool = False
+    unknown_creator_ids: list[UUID] = []  # no stored ask: the total is unknown
+    note: str = "Suggested stretch: a recommendation allowance, not permission to spend."
+
+
+class OpportunitiesV2(OpportunityResponse):
+    """The earlier response (fields the current page reads) plus the Matching v3.1 sections."""
+
+    recommended: list[dict[str, Any]] = []
+    worth_a_look: list[dict[str, Any]] = []
+    not_shown: dict[str, int] = {}  # campaigns left out, by rule
+    staleness: Staleness | None = None
+    run_id: str | None = None
+
+
+class RefreshResult(BaseModel):
+    creator_id: UUID
+    run_id: str
+    campaigns: int
+    scored: int
+    excluded: int
+    written: dict[str, int]
+
+
+class BrandPublic(BaseModel):
+    id: UUID
+    brand_name: str
+    industry: str | None = None
+    vertical: str | None = None
+    vertical_name: str | None = None
+    description: str | None = None
+    website_url: str | None = None
+    logo_uri: str | None = None
+    city: str | None = None
+    country_code: str
+    live_campaigns: int = 0

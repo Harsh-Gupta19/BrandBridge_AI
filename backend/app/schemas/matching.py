@@ -59,6 +59,9 @@ class Versions(BaseModel):
     encoder_revision: str
     campaign_representation_version: str | None = None
     content_model_ids: list[str] = []
+    # reach_fit / engagement percentiles: over which creators, and how many had a count
+    pool: str = "none"
+    pool_size: int = 0
     run_id: str | None = None
 
 

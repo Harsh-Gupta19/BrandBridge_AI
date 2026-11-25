@@ -36,12 +36,21 @@ with confidence 0 and no weight moves.
 |---|---|---|
 | Brand | `content_fit` | Models active: 0.55 × best cluster (rescaled cosine, damped by share) + 0.20 × `profile_sim` + 0.15 × category share + 0.10 × `intent_fit`. Otherwise `profile_sim` alone |
 | Brand | `category_fit` | Campaign and preferred categories vs her own, as taxonomy ids with `category_relatedness` |
-| Brand | `reach_fit`, `engagement` | Percentiles within the eligible pool (engagement within her follower band) |
+| Brand | `reach_fit`, `engagement` | Percentiles within the shared pool (below); engagement within her follower band |
 | Brand | `cluster_engagement`, `authenticity` | Best area's engagement lift; sponsored share. Models active only |
 | Brand | `budget_fit` | `budget_stretch_v2` |
 | Creator | `category_pref` | Best related value between the campaign category and her accepted words (`preference_crosswalk.json`) or her own categories |
 | Creator | `pay_fit`, `deal_model_fit`, `rules_fit`, `workload_fit`, `brand_pref` | Pay curve; deal model in her preferences; R11 (PASS 1.0, REVIEW 0.5); room in her month; 1.0 (a blocked brand is excluded) |
 | Creator | `values_fit` | Not available: no values vector is stored (prior, confidence 0) |
+
+**The pool for `reach_fit` and `engagement` (Phase 7).** The percentiles are taken over every
+*discoverable* creator's best account on the campaign's platforms, not over the creators the
+eligibility rules keep. Reasons: (1) symmetry: a pair gets the same score from Discover (campaign →
+creators) and from Opportunities (creator → campaigns), which would otherwise need a full
+eligibility run for every live campaign on each creator refresh; (2) stability: a campaign's
+requirements do not move the percentiles of the creators who pass; (3) cost: the pool is built
+once per platform set. Each score records it in `components.versions.pool` (definition) and
+`pool_size` (creators with a follower count on those platforms).
 
 **`intent_fit` (Phase 6b, inside `content_fit`).** The campaign's wanted intents are the objective's
 distribution in the `intent` block of `scoring-v1.yaml` (an unknown objective reads as AWARENESS).
@@ -66,6 +75,24 @@ brief as …" from `words_found` and `wanted`.
 
 **For Phase 9 (evaluation).** Ablation E5c: with and without `intent_fit` (weight 0.10 back into the
 other three parts), on active models only; with candidate models the two runs are identical.
+
+## Discovery API (Phase 7, behind `MATCHING_V2_ENABLED`)
+
+`app/services/discovery.py` stores and serves matches; routes in `app/api/v1/endpoints/matching.py`
+(Build Manual §6.4 names). Flag off: those routes are 404 and Opportunities / search behave as
+before.
+
+- **Generate on D08 confirm** runs inside the request with a timeout
+  (`MATCHING_GENERATE_TIMEOUT_SECONDS`, default 10). Past it the confirmation stands and the
+  campaign's set is cleared, so reads say `not_generated` until the brand generates. Move it to a
+  background task once there are more than about 5,000 creators or a run takes more than 5 s
+  (today: about 2 s for 1,381 creators).
+- **Batch** when the flag is turned on: `python -m scripts.discovery generate-all [--campaign ID
+  ...] [--apply]`. Dry run by default (counts only). For every live campaign it scores each pair
+  once and writes both directions (the campaign ranking and the creators' Opportunities rows), one
+  campaign per transaction with one `run_id`, then ranks each creator's rows. `--apply` needs the
+  typed confirmation and refuses the LOCAL COPY; it is for throwaway copies and, after the final
+  merge, Supabase (a person runs it).
 
 ## Still to build
 

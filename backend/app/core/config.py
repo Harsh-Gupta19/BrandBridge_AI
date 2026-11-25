@@ -69,6 +69,13 @@ class Settings(BaseSettings):
     content_store_post_vectors: bool = True
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
+    # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
+    # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
+    # and generate on D08 confirm. Off: everything behaves as before.
+    matching_v2_enabled: bool = False
+    # Generate on D08 confirm runs in the request; past this many seconds it stops, the
+    # confirmation stands and the campaign's set is cleared ("not_generated").
+    matching_generate_timeout_seconds: float = 10.0
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).

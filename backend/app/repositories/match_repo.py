@@ -18,7 +18,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, insert, or_, select
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.content_types import (
@@ -232,6 +232,8 @@ class MatchRepository:
         exclusions: Sequence[EligibilityExclusion] = (),
         campaign_id: UUID | None = None,
         creator_id: UUID | None = None,
+        exclusion_campaign_ids: Sequence[UUID] | None = None,
+        replace_exclusions: bool = True,
     ) -> dict[str, int]:
         """Replace the stored set of one campaign (Discover) or one creator (Opportunities) for a
         direction: delete, then bulk insert scores, their evidence and the exclusion rows.
@@ -242,8 +244,9 @@ class MatchRepository:
         - ``evidence`` is keyed by (campaign_id, creator_id) of its score.
         - Every exclusion row carries ``outcome`` FAIL or REVIEW.
         - Campaign scope replaces every exclusion row of the campaign. Creator scope replaces the
-          creator's rows only for the campaigns in this set, so another campaign's own run keeps
-          its rows.
+          creator's rows only for the campaigns in this set (``exclusion_campaign_ids``: every
+          campaign that was evaluated, else the campaigns of the scores and rows given), so
+          another campaign's own run keeps its rows.
         """
         if (campaign_id is None) == (creator_id is None):
             raise ValueError("Give exactly one of campaign_id and creator_id.")
@@ -286,7 +289,8 @@ class MatchRepository:
             getattr(EligibilityExclusion, scope_field) == scope_id
         )
         if creator_id is not None:
-            covered = {pair[0] for pair in ids} | {row["campaign_id"] for row in exclusion_rows}
+            covered = set(exclusion_campaign_ids or ()) | {pair[0] for pair in ids} | {
+                row["campaign_id"] for row in exclusion_rows}
             old_exclusions = old_exclusions.where(EligibilityExclusion.campaign_id.in_(covered))
 
         with self._db.begin_nested():
@@ -297,7 +301,8 @@ class MatchRepository:
                 )
             )
             self._db.execute(delete(MatchScore).where(*in_scope))
-            self._db.execute(old_exclusions)
+            if replace_exclusions:  # False: the other direction of the same run writes them
+                self._db.execute(old_exclusions)
             self._insert(MatchScore, score_rows)
             self._insert(MatchEvidence, evidence_rows)
             self._insert(EligibilityExclusion, exclusion_rows)
@@ -307,6 +312,23 @@ class MatchRepository:
             "evidence": len(evidence_rows),
             "exclusions": len(exclusion_rows),
         }
+
+    def rerank_creator_direction(self, campaign_ids: Sequence[UUID]) -> int:
+        """final_rank of every CREATOR_TO_BRAND row on these campaigns, per creator, by
+        reciprocal_score (one statement). Returns the rows ranked."""
+        ranked = (
+            select(MatchScore.id.label("score_id"), func.row_number().over(
+                partition_by=MatchScore.creator_id,
+                order_by=(MatchScore.reciprocal_score.desc(), MatchScore.campaign_id),
+            ).label("rank"))
+            .where(MatchScore.direction == CREATOR_TO_BRAND,
+                   MatchScore.campaign_id.in_(list(campaign_ids)))
+            .subquery()
+        )
+        result = self._db.execute(
+            update(MatchScore).where(MatchScore.id == ranked.c.score_id)
+            .values(final_rank=ranked.c.rank).execution_options(synchronize_session=False))
+        return int(result.rowcount or 0)
 
     def _insert(self, model: Any, rows: list[dict[str, Any]]) -> None:
         if rows:
@@ -366,6 +388,98 @@ class MatchRepository:
             .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id)
         ).scalars()
         return score, list(evidence)
+
+    def scores_for(self, *, direction: str, campaign_id: UUID | None = None,
+                   creator_id: UUID | None = None,
+                   creator_ids: Sequence[UUID] | None = None,
+                   campaign_ids: Sequence[UUID] | None = None) -> list[MatchScore]:
+        """Stored rows of one scope and direction, in rank order."""
+        stmt = select(MatchScore).where(MatchScore.direction == direction)
+        if campaign_id is not None:
+            stmt = stmt.where(MatchScore.campaign_id == campaign_id)
+        if creator_id is not None:
+            stmt = stmt.where(MatchScore.creator_id == creator_id)
+        if creator_ids is not None:
+            stmt = stmt.where(MatchScore.creator_id.in_(list(creator_ids)))
+        if campaign_ids is not None:
+            stmt = stmt.where(MatchScore.campaign_id.in_(list(campaign_ids)))
+        stmt = stmt.order_by(MatchScore.final_rank.is_(None), MatchScore.final_rank,
+                             MatchScore.campaign_id, MatchScore.creator_id)
+        return list(self._db.execute(stmt).scalars())
+
+    def evidence_for(self, score_ids: Sequence[UUID]) -> dict[UUID, list[MatchEvidence]]:
+        """match_score_id -> its evidence rows (one query)."""
+        found: dict[UUID, list[MatchEvidence]] = {}
+        if not score_ids:
+            return found
+        stmt = (select(MatchEvidence).where(MatchEvidence.match_score_id.in_(list(score_ids)))
+                .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id))
+        for row in self._db.execute(stmt).scalars():
+            found.setdefault(row.match_score_id, []).append(row)
+        return found
+
+    def exclusions_for(self, *, campaign_id: UUID | None = None,
+                       creator_id: UUID | None = None,
+                       campaign_ids: Sequence[UUID] | None = None,
+                       creator_ids: Sequence[UUID] | None = None,
+                       rule: str | None = None, outcome: str | None = None,
+                       limit: int | None = None, offset: int = 0,
+                       ) -> tuple[list[EligibilityExclusion], int]:
+        """Exclusion rows with ``outcome`` (rows from before 0018 are left out) and the total of
+        the filtered set (before paging)."""
+        conditions = [EligibilityExclusion.outcome.is_not(None)]
+        if campaign_id is not None:
+            conditions.append(EligibilityExclusion.campaign_id == campaign_id)
+        if creator_id is not None:
+            conditions.append(EligibilityExclusion.creator_id == creator_id)
+        if campaign_ids is not None:
+            conditions.append(EligibilityExclusion.campaign_id.in_(list(campaign_ids)))
+        if creator_ids is not None:
+            conditions.append(EligibilityExclusion.creator_id.in_(list(creator_ids)))
+        if rule:
+            conditions.append(EligibilityExclusion.rule_code == rule)
+        if outcome:
+            conditions.append(EligibilityExclusion.outcome == outcome)
+        total = self._db.scalar(select(func.count()).select_from(EligibilityExclusion)
+                                .where(*conditions)) or 0
+        stmt = (select(EligibilityExclusion).where(*conditions)
+                .order_by(EligibilityExclusion.rule_code, EligibilityExclusion.outcome,
+                          EligibilityExclusion.creator_id, EligibilityExclusion.campaign_id))
+        if limit is not None:
+            stmt = stmt.limit(limit).offset(offset)
+        return list(self._db.execute(stmt).scalars()), int(total)
+
+    def latest_changes(self, *, creator_ids: Sequence[UUID] | None = None,
+                       campaign_ids: Sequence[UUID] | None = None) -> dict[str, datetime | None]:
+        """The newest change of each input a stored set depends on (design §8, staleness):
+        requirements, creator profiles, preferences, rates and representations. ``None`` for a
+        side means every discoverable creator / no campaign filter."""
+        from app.models.creator_preference import CreatorPreference
+        from app.models.rate_card_item import RateCardItem
+
+        def newest(column, *where) -> datetime | None:
+            return self._db.scalar(select(func.max(column)).where(*where))
+
+        creators = ([CreatorProfile.id.in_(list(creator_ids))] if creator_ids is not None
+                    else [CreatorProfile.is_discoverable.is_(True)])
+        mine = (lambda col: [col.in_(list(creator_ids))]) if creator_ids is not None else (
+            lambda col: [col.in_(select(CreatorProfile.id).where(*creators))])
+        out = {
+            "creator_profile": newest(CreatorProfile.updated_at, *creators),
+            "creator_preferences": newest(CreatorPreference.updated_at,
+                                          *mine(CreatorPreference.creator_id)),
+            "rates": newest(RateCardItem.created_at, *mine(RateCardItem.creator_id)),
+            "creator_representation": newest(
+                CreatorRepresentation.created_at, CreatorRepresentation.is_current.is_(True),
+                *mine(CreatorRepresentation.creator_id)),
+        }
+        if campaign_ids is not None:
+            out["requirements"] = newest(CampaignRequirement.confirmed_at,
+                                         CampaignRequirement.campaign_id.in_(list(campaign_ids)))
+            out["campaign_representation"] = newest(
+                CampaignRepresentation.created_at, CampaignRepresentation.is_current.is_(True),
+                CampaignRepresentation.campaign_id.in_(list(campaign_ids)))
+        return out
 
     # ---- bulk fact loaders (a constant number of queries, whatever the number of ids) ----
 
