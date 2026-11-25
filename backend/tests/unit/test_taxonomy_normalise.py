@@ -233,14 +233,19 @@ def test_synonyms_and_product_categories_point_at_selectable_ids():
     assert brief_words.product_categories("unknown") == [] == brief_words.product_categories(None)
 
 
-def test_the_preference_crosswalk_is_a_draft_that_points_at_real_ids():
-    draft = json.loads(n.CROSSWALK_PATH.with_name("preference_crosswalk_draft.json").read_text())
-    assert draft["status"].startswith("DRAFT")
-    for word, entry in draft["accepted_to_taxonomy"].items():
-        assert entry["approved"] is False
+def test_the_preference_crosswalk_is_used_at_read_time_and_points_at_real_ids():
+    data = json.loads(n.PREFERENCE_CROSSWALK_PATH.read_text())
+    assert data["status"].startswith("USED at read time")
+    assert not n.PREFERENCE_CROSSWALK_PATH.with_name("preference_crosswalk_draft.json").exists()
+    for word, entry in data["accepted_to_taxonomy"].items():
         assert all(n.normalise_category(i) is not None for i in entry["taxonomy_ids"]), word
-    # these product words are not category words: they have no reading
+    # these product words are not category words: they have no direct reading
     assert n.normalise_category("Consumer Electronics") is None
+    refs, unmapped = n.preference_refs(["Consumer Electronics", "food", "Pet Care", "Space", " "])
+    assert [r.subcategory_id or r.category_id for r in refs] == [
+        "tech_and_gadgets__smartphones_and_gadgets", "food_and_cooking"]
+    assert unmapped == ["Pet Care", "Space"]
+    assert n.preference_refs(["entertainment"]) == ([], ["entertainment"])  # ambiguous word
 
 
 def test_get_taxonomy_serves_pickers_and_the_legacy_list():

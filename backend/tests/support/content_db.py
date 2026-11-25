@@ -31,7 +31,8 @@ from tests.support.content_worker_stubs import TASKS, VERSIONS
 
 TABLES = ["users", "user_roles", "creator_profiles", "social_accounts", "creator_content_items",
           "model_versions", "content_item_predictions", "content_item_embeddings",
-          "content_item_human_labels", "creator_representations", "creator_content_clusters"]
+          "content_item_human_labels", "creator_representations", "creator_content_clusters",
+          "social_metric_snapshots"]  # the cluster rebuild reads followers for engagement
 PARTIAL_UNIQUE = [
     ("uq_item_pred_current", "content_item_predictions",
      "content_item_id, output_type, model_version_id"),

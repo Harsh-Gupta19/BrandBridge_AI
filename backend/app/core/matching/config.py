@@ -175,6 +175,19 @@ class CategoryRelatedness(_Model):
         return self
 
 
+class RulesFit(_Model):
+    """rules_fit from rule R11: its value when R11 passes or asks for a review; SKIPPED is missing."""
+
+    r11_pass: float = Field(ge=0, le=1)
+    r11_review: float = Field(ge=0, le=1)
+    r11_skipped: Literal["missing"]
+
+
+class ValuesFit(_Model):
+    available: bool
+    note: str
+
+
 class ScoringConfig(_Model):
     version: str
     feature_version: str
@@ -184,6 +197,8 @@ class ScoringConfig(_Model):
     brand_side: dict[str, dict[str, float]]  # objective -> component -> weight
     creator_side: dict[str, float]
     category_relatedness: CategoryRelatedness
+    rules_fit: RulesFit
+    values_fit: ValuesFit
     creator_hard_boundary_cap: float = Field(ge=0, le=1)
     combine: Literal["harmonic"]
 

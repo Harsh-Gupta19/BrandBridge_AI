@@ -153,6 +153,7 @@ class Account:
     verified: bool = False  # OAuth and still syncing: evidence and a badge, never a rule
     id: UUID | None = None
     snapshot_id: UUID | None = None
+    engagement_rate: float | None = None  # from the same snapshot; read by scoring only
 
     @property
     def source(self) -> str:
@@ -232,6 +233,10 @@ class CreatorFacts:
     negotiations: list[Negotiation] = field(default_factory=list)
     # language -> share of her posts (Output03 summary); None when there is no summary.
     language_shares: dict[str, float] | None = None
+    # Read by scoring only (app/services/pair_engine.py), never by a rule:
+    categories: list[str] = field(default_factory=list)  # what she makes
+    accepted_categories: list[str] = field(default_factory=list)  # what she takes
+    content_summary: dict[str, Any] | None = None  # content_analysis["output01"], as stored
 
 
 @dataclass(frozen=True)
@@ -276,6 +281,7 @@ class CampaignFacts:
     today: date = field(default_factory=lambda: datetime.now(UTC).date())
     # Output03 language shares are read only when the content models are active.
     content_models_active: bool = False
+    preferred_categories: list[str] = field(default_factory=list)  # read by scoring only
 
 
 @dataclass(frozen=True)
@@ -1008,16 +1014,10 @@ def rule_workload(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
     limit = creator.max_campaigns_month
     if limit is None or limit <= 0:
         return _out(code, Outcome.SKIPPED, "The creator set no monthly limit")
-    start = campaign.starts_on or campaign.today
-    month_start = start.replace(day=1)
-    month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
-    signed = set(load_signed_statuses(cfg))
-    busy = [d for d in creator.deals
-            if str(getattr(d.status, "value", d.status)) in signed
-            and (d.starts_on or date.min) <= month_end and (d.ends_on or date.max) >= month_start]
-    snapshot = (f"{len(busy)} collaboration(s) in {month_start:%b %Y}; her limit {limit} "
-                "a month")
-    if len(busy) >= limit:
+    month_start = (campaign.starts_on or campaign.today).replace(day=1)
+    busy = active_in_month(creator, campaign, load_signed_statuses(cfg))
+    snapshot = f"{busy} collaboration(s) in {month_start:%b %Y}; her limit {limit} a month"
+    if busy >= limit:
         return _out(code, Outcome.REVIEW, "At her monthly limit", snapshot, 0.5,
                     [Evidence("PREFERENCE", "Campaigns a month", "creator_preferences",
                               creator.creator_id, value_numeric=Decimal(limit),
@@ -1025,10 +1025,24 @@ def rule_workload(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
     return _out(code, Outcome.PASS, "Has room this month", snapshot)
 
 
+SIGNED_STATUSES = ("ACTIVE", "IN_PRODUCTION", "IN_REVIEW", "COMPLETED")
+
+
+def active_in_month(creator: CreatorFacts, campaign: CampaignFacts,
+                    signed: Sequence[str] = SIGNED_STATUSES) -> int:
+    """Her signed collaborations that overlap the campaign's posting month (R13, workload_fit)."""
+    month_start = (campaign.starts_on or campaign.today).replace(day=1)
+    month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    return sum(
+        1 for d in creator.deals
+        if str(getattr(d.status, "value", d.status)) in set(signed)
+        and (d.starts_on or date.min) <= month_end and (d.ends_on or date.max) >= month_start
+    )
+
+
 def load_signed_statuses(cfg: RuleConfig) -> Sequence[str]:
     """R13 counts the same signed statuses as R12 unless its own list is configured."""
-    return cfg.settings.get("signed_statuses") or (
-        "ACTIVE", "IN_PRODUCTION", "IN_REVIEW", "COMPLETED")
+    return cfg.settings.get("signed_statuses") or SIGNED_STATUSES
 
 
 # ---- evaluation ---------------------------------------------------------------------------
@@ -1266,6 +1280,7 @@ class EligibilityV4Service:
                 confirmed_at=_aware(requirements.confirmed_at)
                 if requirements.confirmed_at else None,
                 content_models_active=models_active,
+                preferred_categories=list(requirements.preferred_categories or []),
                 **({"today": today} if today else {}),
             )
         return facts
@@ -1319,7 +1334,9 @@ class EligibilityV4Service:
                 accounts=[
                     Account(_upper([a.account.platform])[0],
                             a.snapshot.followers if a.snapshot else None, a.verified,
-                            a.account.id, a.snapshot.id if a.snapshot else None)
+                            a.account.id, a.snapshot.id if a.snapshot else None,
+                            float(a.snapshot.engagement_rate)
+                            if a.snapshot and a.snapshot.engagement_rate is not None else None)
                     for a in accounts.get(profile.id, [])
                 ],
                 preferred_models=list(prefs.preferred_models or []) if prefs else [],
@@ -1356,6 +1373,9 @@ class EligibilityV4Service:
                     for t in talks.get(profile.id, [])
                 ],
                 language_shares=summary.get("language_shares"),
+                categories=list(profile.categories or []),
+                accepted_categories=list(prefs.accepted_categories or []) if prefs else [],
+                content_summary=summary or None,
             ))
         return facts
 

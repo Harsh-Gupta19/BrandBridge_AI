@@ -1,7 +1,7 @@
 {
   "taxonomy_version": "1.1-draft",
-  "status": "DRAFT - for review; NOT used by matching, eligibility or validation",
-  "purpose": "creator_preferences.accepted_categories / excluded_categories hold product and brand-safety words, not taxonomy categories. This is a proposed reading of them. Until it is approved, rule R6 (category part) and the creator-side category_pref feature are skipped rather than compared as strings.",
+  "status": "USED at read time by the creator-side category_pref feature (Phase 6 decision, 25 Nov 2026); not written to any row",
+  "purpose": "creator_preferences.accepted_categories hold product and industry words, not taxonomy categories. category_pref reads them through this table. A word maps cleanly when it lists at least one taxonomy id; a word with no ids, or a word not in the table, is unmapped and counts as missing. Rule R6 does not use it.",
   "accepted_to_taxonomy": {
     "Consumer Electronics": {
       "taxonomy_ids": [

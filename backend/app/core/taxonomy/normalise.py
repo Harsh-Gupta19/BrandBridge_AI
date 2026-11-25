@@ -84,6 +84,44 @@ def _selectable(term: dict) -> bool:
     return bool((term.get("rules") or {}).get("selectable", True))
 
 
+PREFERENCE_CROSSWALK_PATH = Path(__file__).with_name("preference_crosswalk.json")
+
+
+@lru_cache(maxsize=1)
+def preference_crosswalk() -> dict[str, tuple[str, ...]]:
+    """accepted-category word (case-folded) -> taxonomy ids; () for a word that maps to nothing.
+    Read time only (category_pref); nothing stored is changed."""
+    data = json.loads(PREFERENCE_CROSSWALK_PATH.read_text(encoding="utf-8"))
+    return {_fold(word): tuple(entry.get("taxonomy_ids") or ())
+            for word, entry in data["accepted_to_taxonomy"].items()}
+
+
+def preference_refs(words: Iterable[str]) -> tuple[list[TaxonomyRef], list[str]]:
+    """Her accepted-category words as taxonomy readings, and the words that do not map cleanly
+    (not in the crosswalk, or listed with no taxonomy id). A word that is already a taxonomy
+    category or an older category word is read directly."""
+    table = preference_crosswalk()
+    refs: list[TaxonomyRef] = []
+    unmapped: list[str] = []
+    for word in words:
+        if not word or not str(word).strip():
+            continue
+        ids = table.get(_fold(word))
+        if ids is None:
+            direct = normalise_category(word)
+            if direct is not None and not direct.needs_confirmation:
+                refs.append(direct)
+            else:
+                unmapped.append(word)
+            continue
+        found = [r for r in (normalise_category(i) for i in ids) if r is not None]
+        if found:
+            refs.extend(found)
+        else:
+            unmapped.append(word)
+    return refs, unmapped
+
+
 @lru_cache(maxsize=1)
 def crosswalk() -> dict:
     return json.loads(CROSSWALK_PATH.read_text(encoding="utf-8"))

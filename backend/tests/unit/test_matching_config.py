@@ -10,14 +10,15 @@ import yaml
 from app.core.matching import config as mc
 from app.schemas.campaign import CampaignObjective
 
-# SHA-256 of the files. gate is the bundle's reference/config/ copy; scoring-v1 is the bundle copy
-# plus the category_relatedness block (Phase 3 decision); eligibility-v4 is the bundle copy with
-# R2 changed to require_verified_account: false (Phase 4 decision, 25 Nov 2026) and, in Phase 5, the R11
-# phrase table and the decisions of 25 Nov 2026 on R1, R3, R6 (blocked keywords) and R7. Any other
-# change to a file must come with a new version name, and then with new hashes here.
+# SHA-256 of the files. gate is the bundle's reference/config/ copy. scoring-v1 is the bundle copy
+# plus the category_relatedness block (Phase 3) and the rules_fit / values_fit values (Phase 6).
+# eligibility-v4 is the bundle copy with R2 changed to require_verified_account: false (Phase 4
+# decision, 25 Nov 2026) and, in Phase 5, the R11 phrase table and the decisions on R1, R3, R6
+# (blocked keywords) and R7.
+# Any other change to a file must come with a new version name, and then with new hashes here.
 SHA256 = {
     "eligibility": "a954d84ddcb303d295de589ba35ece9d694c212e615663244a65f18e32f02365",
-    "scoring": "2c441ed2e26317511ed15d9b4dae6e171c5a6d7e2b85c60289452f8d2ce50f55",
+    "scoring": "bfca2be893a09172bc545338858e21b0114490f1655f0e81201ef45443090238",
     "gate": "71c6fbb6d75699f39fd7c2cb8772672a2d90afb3d16742563a64f57582f6509b",
 }
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -22,9 +23,11 @@ from sqlalchemy.orm import Session
 
 from app.ai.embeddings.search_encoder import SearchEncoder
 from app.core import content_policy as policy
+from app.ml.content.engagement import PostCounts, cluster_engagement, median_er, same_figures
 from app.ml.content.signals import ClusterPlan, ItemSignals, plan_clusters
 from app.models.creator_content_cluster import CreatorContentCluster
 from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
+from app.repositories.social_repo import SocialRepository
 from app.schemas.search import SearchDocument, SearchKind
 from app.services.content_signals import ContentSignalsService
 
@@ -77,8 +80,20 @@ class ContentClusterService:
         source_hash = cluster_source_hash(plans, signals, self.encoder, self.role)
         current = [c for c in self.repo.current_clusters(creator_id)
                    if c.label_source == "OUTPUT01"]
+        engagement = self._engagement(plans, items)
         if current and all(c.source_hash == source_hash for c in current):
-            return {"status": "unchanged", "clusters": len(current)}
+            # Same posts in the same areas: only the engagement figures can have moved.
+            updated = 0
+            for row in current:
+                figures = engagement.get(row.label)
+                if not same_figures(row.engagement, figures):
+                    row.engagement = figures
+                    updated += 1
+            report: dict[str, int | str] = {"status": "unchanged", "clusters": len(current)}
+            if updated:
+                self.db.commit()
+                report["engagement_updated"] = updated
+            return report
         if not current and not plans:
             return {"status": "too_few_posts", "clusters": 0}
         vectors = self._vectors([i for p in plans for i in p.item_ids], items)
@@ -99,6 +114,7 @@ class ContentClusterService:
                                  if p.mean_confidence is not None else None),
                 top_tag_ids=list(p.top_tag_ids),
                 exemplar_item_ids=[str(i) for i in p.exemplar_item_ids], is_current=True,
+                engagement=engagement.get(p.label),
             )
             for p in plans
         ]
@@ -110,6 +126,29 @@ class ContentClusterService:
             self.db.rollback()
             raise
         return {"status": "rebuilt" if rows else "cleared", "clusters": len(rows)}
+
+    def _engagement(self, plans: Sequence, items: dict) -> dict[str, dict | None]:
+        """label -> engagement of the area's posts against her own median (design §6.5).
+        Membership is the plan's; nothing here changes which post is in which area."""
+        account_ids = list({i.social_account_id for i in items.values() if i.social_account_id})
+        social = SocialRepository(self.db)
+        snapshots = social.latest_snapshots(account_ids)
+        platforms = {}
+        for account_id in account_ids:
+            account = social.get_account(account_id)
+            if account is not None:
+                platforms[account_id] = str(getattr(account.platform, "value", account.platform))
+
+        def counts(item) -> PostCounts:
+            snapshot = snapshots.get(item.social_account_id)
+            return PostCounts(platforms.get(item.social_account_id), item.view_count,
+                              item.like_count, item.comment_count, item.share_count,
+                              snapshot.followers if snapshot else None)
+
+        everything = median_er([counts(i) for i in items.values()])
+        now = datetime.now(UTC)
+        return {p.label: cluster_engagement([counts(items[i]) for i in p.item_ids], everything, now)
+                for p in plans}
 
     def _vectors(self, item_ids: list[UUID], items: dict) -> dict[UUID, np.ndarray]:
         vectors = self.repo.stored_vectors(item_ids, role=self.role,
