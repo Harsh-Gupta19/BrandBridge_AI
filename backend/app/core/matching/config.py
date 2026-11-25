@@ -240,6 +240,9 @@ class ScoringConfig(_Model):
     intent: IntentSettings
     creator_hard_boundary_cap: float = Field(ge=0, le=1)
     combine: Literal["harmonic"]
+    # scoring-v2 and later (Phase 9): where learned weights came from (dataset hash, n, date,
+    # metrics, status). Hand-weighted files have none.
+    learned_from: dict[str, Any] | None = None
 
     @field_validator("brand_side")
     @classmethod
