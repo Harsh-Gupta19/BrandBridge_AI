@@ -313,22 +313,24 @@ class MatchRepository:
             "exclusions": len(exclusion_rows),
         }
 
-    def rerank_creator_direction(self, campaign_ids: Sequence[UUID]) -> int:
-        """final_rank of every CREATOR_TO_BRAND row on these campaigns, per creator, by
-        reciprocal_score (one statement). Returns the rows ranked."""
-        ranked = (
-            select(MatchScore.id.label("score_id"), func.row_number().over(
-                partition_by=MatchScore.creator_id,
-                order_by=(MatchScore.reciprocal_score.desc(), MatchScore.campaign_id),
-            ).label("rank"))
-            .where(MatchScore.direction == CREATOR_TO_BRAND,
-                   MatchScore.campaign_id.in_(list(campaign_ids)))
-            .subquery()
-        )
-        result = self._db.execute(
-            update(MatchScore).where(MatchScore.id == ranked.c.score_id)
-            .values(final_rank=ranked.c.rank).execution_options(synchronize_session=False))
-        return int(result.rowcount or 0)
+    def opportunity_rows(self, campaign_ids: Sequence[UUID]) -> list[tuple]:
+        """(id, creator_id, campaign_id, reciprocal_score, components) of the CREATOR_TO_BRAND
+        rows on these campaigns: what ordering a creator's Opportunities needs."""
+        if not campaign_ids:
+            return []
+        stmt = select(MatchScore.id, MatchScore.creator_id, MatchScore.campaign_id,
+                      MatchScore.reciprocal_score, MatchScore.components).where(
+            MatchScore.direction == CREATOR_TO_BRAND,
+            MatchScore.campaign_id.in_(list(campaign_ids)))
+        return [tuple(row) for row in self._db.execute(stmt).all()]
+
+    def set_final_ranks(self, ranks: Mapping[UUID, int]) -> int:
+        """final_rank by score id (one executemany)."""
+        if not ranks:
+            return 0
+        self._db.execute(update(MatchScore),  # ORM bulk update by primary key
+                         [{"id": i, "final_rank": r} for i, r in ranks.items()])
+        return len(ranks)
 
     def _insert(self, model: Any, rows: list[dict[str, Any]]) -> None:
         if rows:

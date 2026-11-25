@@ -122,6 +122,16 @@ def _status(value: Any) -> str:
     return str(getattr(value, "value", value))
 
 
+def opportunity_order(reciprocal: Decimal | float | None, coverage: Mapping[str, Any] | None,
+                      campaign_id: UUID) -> tuple:
+    """The one order of a creator's Opportunities (her Refresh and the batch alike): Sr
+    descending (as stored, 5 places), then coverage descending, then campaign id."""
+    sr = _score(float(reciprocal)) if reciprocal is not None else Decimal(0)
+    cover = coverage or {}
+    total = round(float(cover.get("brand") or 0.0) + float(cover.get("creator") or 0.0), 9)
+    return (-sr, -total, str(campaign_id))
+
+
 def evidence_db_id(direction: str, engine_id: str) -> UUID:
     """Stored evidence id: the engine's id is per pair, a stored row is per pair and direction."""
     return uuid.uuid5(EVIDENCE_NAMESPACE, f"{direction}:{engine_id}")
@@ -385,9 +395,17 @@ class DiscoveryService:
         return counts
 
     def rerank_creators(self, campaign_ids: Sequence[UUID]) -> int:
-        ranked = self._matches.rerank_creator_direction(campaign_ids)
+        """Each creator's CREATOR_TO_BRAND ranks on these campaigns, in opportunity_order."""
+        by_creator: dict[UUID, list[tuple]] = defaultdict(list)
+        for row in self._matches.opportunity_rows(campaign_ids):
+            by_creator[row[1]].append(row)
+        ranks = {}
+        for rows in by_creator.values():
+            rows.sort(key=lambda r: opportunity_order(r[3], (r[4] or {}).get("coverage"), r[2]))
+            ranks.update({r[0]: i for i, r in enumerate(rows, 1)})
+        count = self._matches.set_final_ranks(ranks)
         self._db.commit()
-        return ranked
+        return count
 
     # ---- recommendations ------------------------------------------------------------------
 
@@ -624,7 +642,9 @@ class DiscoveryService:
         campaign_ids = [c.id for c in self._campaigns.list_opportunity_candidates(today)]
         scored = self._scoring.score_creator(creator_id, campaign_ids, today=today)
         computed_at = datetime.now(UTC)
-        ranked = scored.ranked
+        ranked = sorted(scored.ranked, key=lambda r: opportunity_order(
+            r.reciprocal_score, r.components.coverage.model_dump()
+            if r.components.coverage else None, r.campaign_id))
         scores = [score_row(r, CREATOR_TO_BRAND, rank, computed_at)
                   for rank, r in enumerate(ranked, 1)]
         evidence = {(r.campaign_id, r.creator_id): evidence_rows(r, CREATOR_TO_BRAND)

@@ -135,3 +135,39 @@ def test_past_the_timeout_the_confirmation_stands_and_the_set_reads_not_generate
     from app.core.config import settings
 
     assert settings.matching_generate_timeout_seconds == 10.0
+
+
+def test_the_batch_and_her_refresh_give_one_opportunities_order(db):
+    """Equal Sr: coverage decides, then the campaign id; the same in both paths."""
+    campaign, brand, fits, *_ = d.world(db)
+    twins = []
+    for _ in range(3):  # identical campaigns: equal Sr and coverage for each creator
+        twin = v3.campaign(db)
+        db.get(BrandProfile, twin.brand_profile_id).is_discoverable = True
+        twins.append(twin)
+    db.commit()
+    cli.main(["generate-all", "--apply"], deps(db))
+
+    def order(creator_id):
+        rows = db.scalars(select(MatchScore).where(
+            MatchScore.creator_id == creator_id, MatchScore.direction == CREATOR_TO_BRAND)
+            .order_by(MatchScore.final_rank))
+        return [(r.final_rank, r.campaign_id, r.reciprocal_score) for r in rows]
+
+    batch = order(fits[0].id)
+    assert len(batch) == 4 and [r[0] for r in batch] == [1, 2, 3, 4]
+    equal = [r for r in batch if r[1] in {t.id for t in twins}]
+    assert len({r[2] for r in equal}) == 1  # the twins tie on Sr
+    assert [r[1] for r in equal] == sorted((r[1] for r in equal), key=str)  # then campaign id
+    DiscoveryService(db).refresh_for_creator(fits[0].id)
+    assert order(fits[0].id) == batch
+    # the shared key: Sr, then coverage, then campaign id
+    from uuid import UUID
+
+    a, b = UUID(int=1), UUID(int=2)
+    key = discovery.opportunity_order
+    assert sorted([(0.5, {"brand": 0.6, "creator": 0.6}, b), (0.5, {"brand": 0.9, "creator": 0.6}, b),
+                   (0.5, {"brand": 0.6, "creator": 0.6}, a), (0.7, None, b)],
+                  key=lambda t: key(*t)) == [
+        (0.7, None, b), (0.5, {"brand": 0.9, "creator": 0.6}, b),
+        (0.5, {"brand": 0.6, "creator": 0.6}, a), (0.5, {"brand": 0.6, "creator": 0.6}, b)]
