@@ -1,0 +1,16 @@
+# Matching v3 · hand weights (cold start). Replaced by scoring-v2 (learned, non-negative LR) only if it wins on VALIDATION.
+version: scoring-v1
+feature_version: feat-v2
+similarity_rescale: {low: 0.70, high: 0.92}      # hypothesis; recalibrated on validation (p5/p95 of positive pairs)
+missing_value_policy: {default_prior: 0.5, reach_and_engagement_prior: pool_median, confidence_when_missing: 0, reweight: never}
+content_fit: {best_cluster: 0.60, profile_sim: 0.25, category_share: 0.15, only_when_models_active: true}
+brand_side:                     # each objective sums to 1.00
+  AWARENESS: {content_fit: 0.30, category_fit: 0.10, reach_fit: 0.25, engagement: 0.10, cluster_engagement: 0.05, authenticity: 0.05, budget_fit: 0.15}
+  LAUNCH:    {content_fit: 0.35, category_fit: 0.10, reach_fit: 0.15, engagement: 0.12, cluster_engagement: 0.08, authenticity: 0.05, budget_fit: 0.15}
+  SALES:     {content_fit: 0.30, category_fit: 0.10, reach_fit: 0.05, engagement: 0.15, cluster_engagement: 0.10, authenticity: 0.10, budget_fit: 0.20}
+  CONTENT:   {content_fit: 0.45, category_fit: 0.10, reach_fit: 0.00, engagement: 0.05, cluster_engagement: 0.05, authenticity: 0.10, budget_fit: 0.25}
+creator_side: {category_pref: 0.30, pay_fit: 0.30, deal_model_fit: 0.15, rules_fit: 0.05, values_fit: 0.05, workload_fit: 0.10, brand_pref: 0.05}
+# How close two taxonomy category values are (app/core/taxonomy/normalise.py related()).
+category_relatedness: {same_category: 1.0, same_subcategory: 1.0, sibling_subcategories: 0.7, otherwise: 0.0}
+creator_hard_boundary_cap: 0.2
+combine: harmonic

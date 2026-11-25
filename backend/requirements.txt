@@ -2,6 +2,8 @@ fastapi>=0.115.0,<1.0.0
 uvicorn[standard]>=0.30.0,<1.0.0
 pydantic>=2.8.0,<3.0.0
 pydantic-settings>=2.4.0,<3.0.0
+# Matching v3 config files (app/core/matching/config/*.yaml).
+PyYAML>=6.0,<7.0
 PyJWT>=2.9.0,<3.0.0
 bcrypt>=4.0.0,<6.0.0
 email-validator>=2.2.0,<3.0.0

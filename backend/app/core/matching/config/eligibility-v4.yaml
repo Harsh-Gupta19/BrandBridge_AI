@@ -1,0 +1,22 @@
+# Matching v3 · eligibility-v4 (draft). Loaded by backend/app/core/matching/config.py; SHA-256 stored on every score.
+version: eligibility-v4
+evaluate_all_rules: true          # no stop at first FAIL; E03 counts every reason
+status_from_outcomes: {any_hard_fail: EXCLUDED, any_review: REVIEW, otherwise: ELIGIBLE}
+rules:
+  R1_GEOGRAPHY:      {code: GEOGRAPHY,     mode: hard, unknown_location: review, review_confidence: {unknown: 0.5, partial_overlap: 0.6, other_city_same_state: 0.8}, city_level: true}
+  R2_PLATFORM:       {code: PLATFORM,      mode: hard, rate_without_verified_account: review, verified_account_without_rate: review, neither: fail,
+                      verified_account: {verified_by_oauth: true, sync_status: OK, token_not_expired: true}}
+  R3_CONTENT_TYPE:   {code: CONTENT_TYPE,  mode: hard, some_but_not_all_deliverables: review, none: fail}
+  R4_LANGUAGE:       {code: LANGUAGE,      mode: hard, preferred_only_overlap: review, output03_min_post_share: 0.10, output03_only_when_active: true}
+  R5_BUDGET:         {code: BUDGET,        mode: hard, policy: budget_stretch_v2, missing_budget: skipped, unknown_price: price_unknown_group, strict_budget_from: campaign_requirements.strict_budget}
+  R6_CREATOR_BLOCK:  {code: CREATOR_BLOCK, mode: hard, compare: taxonomy_ids}
+  R7_AVAILABILITY:   {code: AVAILABILITY,  mode: hard, partial_overlap: review}
+  R8_FOLLOWERS:      {code: FOLLOWERS,     mode: hard, policy: follower_floor_v1, unknown: review}
+  R9_COMPETITOR:     {code: COMPETITOR,    mode: hard, fail_only_if: {action: EXCLUDE, verified_paid: true}, verified_paid_min_confidence: 0.8,
+                      lookback_anchor: campaign_requirements.confirmed_at}
+  R10_DEAL_MODEL:    {code: DEAL_MODEL,    mode: soft, not_in_preferences: review, no_preference_stated: skipped}
+  R11_CONTENT_RULES: {code: CONTENT_RULES, mode: soft, brand_demand_conflicts_with_creator_restriction: review}
+  R12_EXCLUSIVITY:   {code: EXCLUSIVITY,   mode: hard, signed_statuses: [ACTIVE, IN_PRODUCTION, IN_REVIEW, COMPLETED], proposal_in_negotiation: review,
+                      window: earlier_collaboration.ends_on + earlier_campaign.exclusivity_days, scope_match: taxonomy_ids_then_text}
+  R13_WORKLOAD:      {code: WORKLOAD,      mode: soft, at_or_above_max_campaigns_month: review}
+# R14 AUDIENCE removed (24 Nov 2026): no audience demographics are stored. Do not implement.
