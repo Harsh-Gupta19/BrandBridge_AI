@@ -3,7 +3,16 @@ version: eligibility-v4
 evaluate_all_rules: true          # no stop at first FAIL; E03 counts every reason
 status_from_outcomes: {any_hard_fail: EXCLUDED, any_review: REVIEW, otherwise: ELIGIBLE}
 rules:
-  R1_GEOGRAPHY:      {code: GEOGRAPHY,     mode: hard, unknown_location: review, review_confidence: {unknown: 0.5, partial_overlap: 0.6, other_city_same_state: 0.8}, city_level: true}
+  # R1 (25 Nov 2026): FAIL only for another country, or when the campaign needs physical presence and she is in another
+  # city / state than allowed and not willing to travel (willing to travel, or location unknown -> REVIEW). Without
+  # physical presence a creator based outside the target area is a PASS with an info note in the evidence: shown as
+  # information, not as a flag, and never written to eligibility_exclusions. Naming the whole state covers everyone in it.
+  R1_GEOGRAPHY:      {code: GEOGRAPHY,     mode: hard, city_level: true,
+                      outside_country: fail, outside_target_area: pass_with_info, unknown_location: pass_with_info,
+                      info_text: {outside_target_area: "Creator based outside the target area", unknown_location: "Creator's location is not known"},
+                      review_confidence: {unknown: 0.5, willing_to_travel: 0.6},
+                      physical_presence: {outside_allowed_place: fail, willing_to_travel: review, unknown_location: review, from_attendance_flag: true,
+                                          constraint_phrases: ["attend in person", "in-person", "in person", "store visit", "visit the store", "in-store", "local service", "on-site", "on site"]}}
   # R2 (25 Nov 2026): the data is synthetic and OAuth is ignored. Any account on the required platform counts
   # (OAuth or public data). OAuth status never causes FAIL or REVIEW and never changes a score: "verified" is
   # recorded in the evidence and shown as a badge only.
@@ -11,16 +20,52 @@ rules:
                       rate_and_account: pass, rate_without_account: review, account_without_rate: review, neither: fail,
                       review_detail: {rate_without_account: "no account to check reach", account_without_rate: "price unknown"},
                       verified_badge: {verified_by_oauth: true, sync_status: [SUCCESS, PARTIAL], token_not_expired: true, evidence_only: true}}
-  R3_CONTENT_TYPE:   {code: CONTENT_TYPE,  mode: hard, some_but_not_all_deliverables: review, none: fail}
+  # R3 (25 Nov 2026): the main deliverable decides. Main = the largest count in deliverables (first on a tie); without
+  # counts, the first content type.
+  R3_CONTENT_TYPE:   {code: CONTENT_TYPE,  mode: hard, main_deliverable: largest_count_then_first,
+                      main_covered: pass, main_missing_other_covered: review, none: fail}
   R4_LANGUAGE:       {code: LANGUAGE,      mode: hard, preferred_only_overlap: review, output03_min_post_share: 0.10, output03_only_when_active: true}
   R5_BUDGET:         {code: BUDGET,        mode: hard, policy: budget_stretch_v2, missing_budget: skipped, unknown_price: price_unknown_group, strict_budget_from: campaign_requirements.strict_budget}
-  R6_CREATOR_BLOCK:  {code: CREATOR_BLOCK, mode: hard, compare: taxonomy_ids}
-  R7_AVAILABILITY:   {code: AVAILABILITY,  mode: hard, partial_overlap: review}
+  # R6: categories are compared as taxonomy ids (FAIL). Blocked words that are not taxonomy categories are looked up in
+  # blocked_keywords (word -> synonyms) and searched, case-insensitively and as whole words, in the brand's industry and
+  # vertical, the product name and category, and the brief: a match is a REVIEW naming the word and the place, never a FAIL.
+  R6_CREATOR_BLOCK:  {code: CREATOR_BLOCK, mode: hard, compare: taxonomy_ids, keyword_match: review, keyword_confidence: 0.6,
+                      blocked_keywords: {
+                        alcohol:             [alcohol, alcoholic, liquor, beer, wine, whisky, whiskey, vodka, rum, gin, brewery, distillery, cocktail],
+                        tobacco:             [tobacco, cigarette, cigarettes, cigar, vape, vaping, e-cigarette, hookah, gutka, pan masala, nicotine],
+                        gambling:            [gambling, casino, poker, rummy, lottery, slots, jackpot],
+                        betting apps:        [betting, bets, sportsbook, wager, fantasy betting],
+                        real-money gaming:   [real-money gaming, real money gaming, real-money game, rummy, poker, fantasy sports, fantasy league, cash contest, win cash],
+                        crypto:              [crypto, cryptocurrency, bitcoin, ethereum, nft, token sale, web3, blockchain],
+                        loan apps:           [loan app, loan apps, instant loan, personal loan, payday loan, buy now pay later, bnpl],
+                        adult content:       [adult content, adult entertainment, 18+, erotic, lingerie],
+                        political campaigns: [political, politics, election, election campaign, political party],
+                        junk food:           [junk food, fast food, chips, namkeen, cola, soda, soft drink, candy, instant noodles],
+                        weight-loss pills:   [weight-loss pill, weight loss pill, slimming pill, slimming, fat burner, fat burners, appetite suppressant, detox tea],
+                        fairness creams:     [fairness cream, fairness, skin whitening, skin-whitening, skin lightening, skin-lightening, whitening cream]}}
+  # R7 (25 Nov 2026): AWAY means unreachable, BUSY means booked. FAIL only when AWAY days (all AWAY blocks together) cover
+  # every day of the window. Blocked days of any kind over at least review_min_overlap_share of the window -> REVIEW (also
+  # when BUSY days complete a full cover); less -> PASS with the overlap in the evidence. In-person attendance with no
+  # city on the profile -> REVIEW.
+  R7_AVAILABILITY:   {code: AVAILABILITY,  mode: hard, full_cover_fail_statuses: [AWAY], full_overlap: fail, partial_overlap: review,
+                      review_min_overlap_share: 0.5, attendance_city_unknown: review}
   R8_FOLLOWERS:      {code: FOLLOWERS,     mode: hard, policy: follower_floor_v1, unknown: review}
   R9_COMPETITOR:     {code: COMPETITOR,    mode: hard, fail_only_if: {action: EXCLUDE, verified_paid: true}, verified_paid_min_confidence: 0.8,
                       lookback_anchor: campaign_requirements.confirmed_at}
   R10_DEAL_MODEL:    {code: DEAL_MODEL,    mode: soft, not_in_preferences: review, no_preference_stated: skipped}
-  R11_CONTENT_RULES: {code: CONTENT_RULES, mode: soft, brand_demand_conflicts_with_creator_restriction: review}
+  # R11: a small phrase table, no model. A row fires when one of the brand's mandatory_constraints matches `brand`
+  # (and is a demand, not a "no ..." prohibition) and one of her content_restrictions matches `creator`.
+  R11_CONTENT_RULES: {code: CONTENT_RULES, mode: soft, brand_demand_conflicts_with_creator_restriction: review,
+                      prohibition_prefixes: ["no ", "not ", "never ", "must not ", "do not ", "don't ", "without "],
+                      conflicts: [
+                        {id: brand_script,     brand: '\b(script(ed)?|talking points)\b.*\b(provided|approved|written|supplied) by (the )?brand\b|\bbrand (provides|approves|writes) (the )?script\b', creator: '\bscript approval stays with the creator\b|\bbrand cannot script\b|\bcreative control stays with the creator\b'},
+                        {id: brand_final_cut,  brand: '\b(final cut|final edit|final video)\b.*\bapprov\w* by (the )?brand\b|\bbrand approv\w* (the )?(final cut|final edit)\b', creator: '\bfinal cut approved by the creator\b|\bcreative control stays with the creator\b'},
+                        {id: before_after,     brand: '\bbefore\s*(/|and|-)\s*after\b', creator: '\bno before/after\b'},
+                        {id: child_on_camera,  brand: '\b(child|children|kid|kids|baby)\b.*\b(on camera|in the video|must appear|shown)\b', creator: "\bchildren's faces not shown\b"},
+                        {id: cta_to_children,  brand: '\bcall[- ]to[- ]action\b.*\b(children|kids)\b', creator: '\bno direct calls-to-action aimed at children\b'},
+                        {id: quick_review,     brand: '\b(post|review|publish)\w*\b.*\bwithin (\d+ )?(hours?|24|48|[1-9] days?)\b', creator: '\bdevice kept at least two weeks before review\b'},
+                        {id: filters,          brand: '\b(use|apply|with) (a |the )?(beauty )?filters?\b', creator: '\bno filters on product results\b'},
+                        {id: non_vegetarian,   brand: '\b(non[- ]veg\w*|meat|chicken|fish|egg)\b', creator: '\bvegetarian products only\b'}]}
   R12_EXCLUSIVITY:   {code: EXCLUSIVITY,   mode: hard, signed_statuses: [ACTIVE, IN_PRODUCTION, IN_REVIEW, COMPLETED], proposal_in_negotiation: review,
                       window: earlier_collaboration.ends_on + earlier_campaign.exclusivity_days, scope_match: taxonomy_ids_then_text}
   R13_WORKLOAD:      {code: WORKLOAD,      mode: soft, at_or_above_max_campaigns_month: review}

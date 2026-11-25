@@ -32,6 +32,7 @@ from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.collaboration import Collaboration
 from app.models.creator_content_cluster import CreatorContentCluster
+from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.creator_representation import CreatorRepresentation
 from app.models.eligibility_exclusion import EligibilityExclusion
@@ -113,10 +114,12 @@ class CampaignContext:
 
 @dataclass(frozen=True)
 class AccountFact:
-    """A creator's verified account with its newest snapshot (None: no snapshot yet)."""
+    """A creator's account with its newest snapshot (None: no snapshot yet). ``verified``: she
+    connected it through OAuth and it is still syncing; it is a badge, not a matching rule."""
 
     account: SocialAccount
     snapshot: SocialMetricSnapshot | None
+    verified: bool = True
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,7 @@ class DealFact:
     campaign_category: str | None
     exclusivity_days: int | None
     exclusivity_scope: str | None
+    brand_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +144,19 @@ class NegotiationFact:
     campaign_category: str | None
     exclusivity_days: int | None
     exclusivity_scope: str | None
+    brand_name: str | None = None
+
+
+def is_verified(account: SocialAccount, now: datetime) -> bool:
+    """Connected through OAuth and still syncing: the last sync read it and the token is valid."""
+    expires = account.token_expires_at
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=now.tzinfo)
+    return bool(
+        account.verified_by_oauth
+        and account.sync_status in SYNCING
+        and (expires is None or expires > now)
+    )
 
 
 def _status(value: Any) -> str:
@@ -418,6 +435,13 @@ class MatchRepository:
         Verified (design §4): a creator account connected through OAuth that is still syncing:
         the last sync read it (SYNCING) and the token has not expired at ``now``.
         """
+        return self.accounts_for(creator_ids, now=now, verified_only=True)
+
+    def accounts_for(
+        self, creator_ids: Sequence[UUID], *, now: datetime, verified_only: bool = False
+    ) -> dict[UUID, list[AccountFact]]:
+        """Each creator's accounts (OAuth or public data) with their newest snapshot and whether
+        the account is verified at ``now``, in one query."""
         accounts: dict[UUID, list[AccountFact]] = {}
         if not creator_ids:
             return accounts
@@ -440,12 +464,6 @@ class MatchRepository:
             .where(
                 SocialAccount.profile_kind == InitiatedBy.CREATOR,
                 SocialAccount.profile_id.in_(creator_ids),
-                SocialAccount.verified_by_oauth.is_(True),
-                SocialAccount.sync_status.in_(SYNCING),
-                or_(
-                    SocialAccount.token_expires_at.is_(None),
-                    SocialAccount.token_expires_at > now,
-                ),
             )
             .order_by(SocialAccount.profile_id, SocialAccount.platform, SocialAccount.id)
         )
@@ -454,8 +472,32 @@ class MatchRepository:
             if account.id in seen:  # two snapshots at the same instant
                 continue
             seen.add(account.id)
-            accounts.setdefault(account.profile_id, []).append(AccountFact(account, snapshot))
+            verified = is_verified(account, now)
+            if verified or not verified_only:
+                accounts.setdefault(account.profile_id, []).append(
+                    AccountFact(account, snapshot, verified)
+                )
         return accounts
+
+    def competitor_posts(
+        self, creator_ids: Sequence[UUID], *, since: datetime, handles: Sequence[str] = ()
+    ) -> dict[UUID, list[CreatorContentItem]]:
+        """Posts published on or after ``since`` that name a brand: a resolved brand_entity, or
+        one of the competitors' @handles in the caption (R9). One query."""
+        posts: dict[UUID, list[CreatorContentItem]] = {}
+        if not creator_ids:
+            return posts
+        names = [CreatorContentItem.brand_entity.is_not(None)]
+        for handle in sorted({h.strip().lstrip("@").lower() for h in handles if h and h.strip()}):
+            names.append(func.lower(CreatorContentItem.caption).contains(f"@{handle}"))
+        stmt = select(CreatorContentItem).where(
+            CreatorContentItem.creator_id.in_(creator_ids),
+            CreatorContentItem.published_at >= since,
+            or_(*names),
+        )
+        for item in self._db.execute(stmt).scalars():
+            posts.setdefault(item.creator_id, []).append(item)
+        return posts
 
     def signed_deals_for(
         self, creator_ids: Sequence[UUID], *, since: date
@@ -473,10 +515,12 @@ class MatchRepository:
                 CampaignRequirement.category,
                 CampaignRequirement.exclusivity_days,
                 CampaignRequirement.exclusivity_scope,
+                BrandProfile.brand_name,
             )
             .outerjoin(
                 CampaignRequirement, CampaignRequirement.campaign_id == Collaboration.campaign_id
             )
+            .outerjoin(BrandProfile, BrandProfile.id == Collaboration.brand_id)
             .where(
                 Collaboration.creator_id.in_(creator_ids),
                 Collaboration.status.in_(SIGNED),
@@ -484,9 +528,9 @@ class MatchRepository:
             )
             .order_by(Collaboration.creator_id, Collaboration.starts_on, Collaboration.id)
         )
-        for collaboration, category, days, scope in self._db.execute(stmt).all():
+        for collaboration, category, days, scope, brand in self._db.execute(stmt).all():
             deals.setdefault(collaboration.creator_id, []).append(
-                DealFact(collaboration, category, days, scope)
+                DealFact(collaboration, category, days, scope, brand)
             )
         return deals
 
@@ -504,18 +548,22 @@ class MatchRepository:
                 CampaignRequirement.category,
                 CampaignRequirement.exclusivity_days,
                 CampaignRequirement.exclusivity_scope,
+                BrandProfile.brand_name,
             )
             .join(Campaign, Campaign.id == Proposal.campaign_id)
             .outerjoin(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+            .outerjoin(BrandProfile, BrandProfile.id == Campaign.brand_profile_id)
             .where(
                 Proposal.creator_profile_id.in_(creator_ids),
                 Proposal.status.in_(IN_NEGOTIATION),
             )
             .order_by(Proposal.creator_profile_id, Proposal.id)
         )
-        for proposal, brand_id, starts, ends, category, days, scope in self._db.execute(stmt).all():
+        for proposal, brand_id, starts, ends, category, days, scope, brand in self._db.execute(
+            stmt
+        ).all():
             open_proposals.setdefault(proposal.creator_profile_id, []).append(
-                NegotiationFact(proposal, brand_id, starts, ends, category, days, scope)
+                NegotiationFact(proposal, brand_id, starts, ends, category, days, scope, brand)
             )
         return open_proposals
 

@@ -12,10 +12,11 @@ from app.schemas.campaign import CampaignObjective
 
 # SHA-256 of the files. gate is the bundle's reference/config/ copy; scoring-v1 is the bundle copy
 # plus the category_relatedness block (Phase 3 decision); eligibility-v4 is the bundle copy with
-# R2 changed to require_verified_account: false (Phase 4 decision, 25 Nov 2026). Any other
+# R2 changed to require_verified_account: false (Phase 4 decision, 25 Nov 2026) and, in Phase 5, the R11
+# phrase table and the decisions of 25 Nov 2026 on R1, R3, R6 (blocked keywords) and R7. Any other
 # change to a file must come with a new version name, and then with new hashes here.
 SHA256 = {
-    "eligibility": "91881fb29ef165355de707a591661c789139d243515350541c0f72d26013d332",
+    "eligibility": "8cccc59784f701b58cec005174d82bc270ccc2e99c58b8e50cd9fb8b9f2cdd51",
     "scoring": "2c441ed2e26317511ed15d9b4dae6e171c5a6d7e2b85c60289452f8d2ce50f55",
     "gate": "71c6fbb6d75699f39fd7c2cb8772672a2d90afb3d16742563a64f57582f6509b",
 }
@@ -234,3 +235,23 @@ def test_r2_counts_any_account_and_oauth_is_a_badge_only():
                                    "account_without_rate": "price unknown"}
     assert r2["verified_badge"]["evidence_only"] is True
     assert r2["verified_badge"]["sync_status"] == ["SUCCESS", "PARTIAL"]
+
+
+def test_phase_5_decisions_are_values_in_the_eligibility_file():
+    rules = mc.load_matching_config().eligibility.rules
+    r1 = rules["R1_GEOGRAPHY"].settings
+    assert (r1["outside_country"], r1["outside_target_area"], r1["unknown_location"]) == (
+        "fail", "pass_with_info", "pass_with_info")
+    assert r1["info_text"]["outside_target_area"] == "Creator based outside the target area"
+    presence = r1["physical_presence"]
+    assert (presence["outside_allowed_place"], presence["willing_to_travel"],
+            presence["unknown_location"]) == ("fail", "review", "review")
+    assert "store visit" in presence["constraint_phrases"]
+    r3 = rules["R3_CONTENT_TYPE"].settings
+    assert (r3["main_covered"], r3["main_missing_other_covered"], r3["none"]) == (
+        "pass", "review", "fail")
+    r7 = rules["R7_AVAILABILITY"].settings
+    assert r7["review_min_overlap_share"] == 0.5 and r7["attendance_city_unknown"] == "review"
+    assert r7["full_cover_fail_statuses"] == ["AWAY"]
+    r6 = rules["R6_CREATOR_BLOCK"].settings
+    assert r6["keyword_match"] == "review" and len(r6["blocked_keywords"]) == 12
