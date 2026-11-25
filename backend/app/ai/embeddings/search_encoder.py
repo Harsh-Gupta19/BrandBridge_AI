@@ -1,5 +1,11 @@
-"""Lazy E5 encoder. Vectors exist in memory during computation, never in local files."""
+"""Lazy E5 encoder. Vectors exist in memory during computation, never in local files.
 
+One encoder for the whole system: search (documents and queries), RAG and content intelligence all
+use app.core.content_policy.ENCODER_NAME at ENCODER_REVISION. A folder holding any other revision
+is refused, so a vector can never be stored or compared under another revision.
+"""
+
+import json
 import os
 import threading
 from pathlib import Path
@@ -7,6 +13,7 @@ from typing import Protocol
 
 import numpy as np
 
+from app.core import content_policy as policy
 from app.schemas.search import SearchDocument
 
 
@@ -35,15 +42,41 @@ def embed_threads(configured: int | None) -> int:
     return max(1, (os.cpu_count() or 2) - 1)
 
 
+def snapshot_revision(model_path: Path) -> str:
+    """The revision a local snapshot folder holds: its encoder_reference.json when it has one (the
+    staged Output01 encoder folder), else the folder name (a Hugging Face snapshot folder)."""
+    reference = Path(model_path) / "encoder_reference.json"
+    if reference.is_file():
+        try:
+            return str(json.loads(reference.read_text(encoding="utf-8")).get("encoder_revision"))
+        except ValueError as exc:
+            raise EncoderUnavailable("encoder_reference.json is unreadable.") from exc
+    return Path(model_path).name
+
+
+def pinned_snapshot_available(model_path: Path) -> bool:
+    """True when the folder is a downloaded snapshot of the pinned revision (used by tests and
+    scripts to skip or stop early; the encoder itself refuses anything else)."""
+    model_path = Path(model_path)
+    try:
+        return ((model_path / "config.json").is_file()
+                and snapshot_revision(model_path) == policy.ENCODER_REVISION)
+    except EncoderUnavailable:
+        return False
+
+
 class E5SearchEncoder:
-    name = "intfloat/multilingual-e5-small"
+    name = policy.ENCODER_NAME
     recipe = "e5-search-400token-normalized-mean-v1"
 
     def __init__(self, model_path: Path, threads: int | None = None):
         # Require a downloaded, pinned snapshot; requests never download a model.
+        model_path = Path(model_path)
         if not (model_path / "config.json").is_file():
             raise EncoderUnavailable("Download the search model before starting search.")
-        self.revision = model_path.name
+        self.revision = snapshot_revision(model_path)
+        if self.revision != policy.ENCODER_REVISION:
+            raise EncoderUnavailable("The search model folder holds a different revision.")
         self.model_path = model_path
         self._lock = threading.RLock()
         self.model = None

@@ -9,6 +9,7 @@ import types
 import numpy as np
 import pytest
 
+from app.core import content_policy as policy
 from app.core.config import settings
 from app.services import knowledge, knowledge_api
 
@@ -35,6 +36,8 @@ class FakeSentenceTransformer:
 
 @pytest.fixture
 def fake_model(monkeypatch, tmp_path):
+    tmp_path = tmp_path / policy.ENCODER_REVISION  # the encoder refuses any other revision
+    tmp_path.mkdir()
     (tmp_path / "config.json").write_text("{}", encoding="utf-8")
     FakeSentenceTransformer.loads = 0
     monkeypatch.setitem(sys.modules, "sentence_transformers",

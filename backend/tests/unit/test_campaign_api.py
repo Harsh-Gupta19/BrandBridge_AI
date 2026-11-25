@@ -204,11 +204,16 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
         headers=headers,
     ).json()
     assert (parsed["status"], parsed["step"]) == ("PARSED", "CHECK_BRIEF")
-    assert parsed["parser_version"] == "brief-rules-0.1" and parsed["parsed_at"]
+    assert parsed["parser_version"] == "brief-rules-0.2" and parsed["parsed_at"]
     assert parsed["budget_max"] == 300_000 and parsed["objective"] == "LAUNCH"
     assert parsed["requirements"]["max_rate_inr"] == 18_000
     assert parsed["requirements"]["confirmed_at"] is None
     assert {e["field"] for e in parsed["extraction"]} >= {"budget", "rules", "competitors"}
+    # Category words are read as taxonomy ids, with the words they came from.
+    assert parsed["requirements"]["preferred_categories"][0] == "food_and_cooking"
+    reading = parsed["category_readings"][0]
+    assert reading["term_id"] == "food_and_cooking" and reading["name"] == "Food & cooking"
+    assert reading["words"] and all(w.lower() in BRIEF.lower() for w in reading["words"])
     # The brief named Haldiram: it starts as "flag paid partnerships in the last 180 days".
     [policy] = parsed["competitor_policies"]
     assert policy["competitor"]["brand"] == "Haldiram's"
@@ -227,7 +232,23 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
 
     lays = client.get("/api/v1/competitors", params={"q": "pepsi"}, headers=headers).json()
     assert [entry["brand"] for entry in lays] == ["Lay's"]
+    # D08 writes: ids are kept, older words become ids, ambiguous and unknown words are refused.
+    for field, value, words in (
+        ("preferred_categories", ["entertainment"], "pick one of Music & dance, Comedy, Film & TV"),
+        ("preferred_categories", ["knitting"], "is not a creator category we know"),
+        ("category", "entertainment", "too broad"),
+        ("category", "unclear", "is not a campaign category we know"),
+    ):
+        bad = check_from(parsed)
+        bad["requirements"][field] = value
+        refused = client.put(
+            f"/api/v1/campaigns/{draft['id']}", json={"step": "CHECK_BRIEF", "check": bad},
+            headers=headers,
+        )
+        assert refused.status_code == 422 and words in refused.text, refused.text
     check = check_from(parsed, budget_min=150_000, is_discoverable=False)
+    check["requirements"]["category"] = "food"
+    check["requirements"]["preferred_categories"] = ["food", "Fitness", "kids_and_parenting", "yoga"]
     check["requirements"]["exclusivity_days"] = 30
     # The page echoes confirmed_at; a value sent by the client is ignored.
     check["requirements"]["confirmed_at"] = "2020-01-01T00:00:00Z"
@@ -251,6 +272,9 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
     assert ready["confirmed_at"] and ready["requirements"]["confirmed_at"]
     assert not ready["requirements"]["confirmed_at"].startswith("2020")
     assert ready["budget_min"] == 150_000 and ready["is_discoverable"] is False
+    assert ready["requirements"]["category"] == "food_and_cooking"
+    assert ready["requirements"]["preferred_categories"] == [
+        "food_and_cooking", "health_and_wellness", "kids_and_parenting"]
     assert ready["requirements"]["exclusivity_days"] == 30
     assert [p["competitor"]["brand"] for p in ready["competitor_policies"]] == ["Lay's"]
     # D09 opens on "Adjacent" with fair visibility on.

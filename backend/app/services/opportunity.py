@@ -8,6 +8,7 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings.search_encoder import SearchEncoder
+from app.core.taxonomy import normalise
 from app.models.enums import EligibilityStatus
 from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.creator_repo import CreatorRepository
@@ -88,7 +89,16 @@ def reciprocal_fit(
     wanted, made, accepted = map(_labels, (
         campaign_categories, creator_categories, accepted_categories,
     ))
-    category_fit = len(wanted & made) / len(wanted) if wanted and made else None
+    # Categories through the taxonomy when both sides have a reading (ids or older words):
+    # the average, over the wanted categories, of the closest thing the creator makes.
+    wanted_refs = normalise.normalise_categories(campaign_categories, campaign_categories)
+    made_refs = normalise.normalise_categories(creator_categories)
+    if wanted_refs and made_refs:
+        category_fit = sum(
+            normalise.best_related([ref], made_refs) for ref in wanted_refs
+        ) / len(wanted_refs)
+    else:  # no taxonomy reading on one side: the earlier comparison of the labels as text
+        category_fit = len(wanted & made) / len(wanted) if wanted and made else None
     context = _labels(creator_category_context) if creator_category_context is not None else wanted
     # A complete preferred label can occur in a longer business label, e.g.
     # "Fashion & Accessories" in "Fashion & accessories retail". Never match partial words.

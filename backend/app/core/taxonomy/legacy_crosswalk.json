@@ -1,0 +1,191 @@
+{
+  "taxonomy_version": "1.1-draft",
+  "taxonomy_id": "brandbridge_taxonomy_v1_1_draft",
+  "crosswalk_version": "legacy-crosswalk-v2",
+  "purpose": "Normalise legacy category strings (creator_profiles.categories, creator_preferences.accepted/excluded_categories where they are category words, campaign_requirements.category / preferred_categories, campaigns.creator_categories, brand_profiles.vertical) to taxonomy category ids at READ time. New writes store taxonomy ids.",
+  "decisions": {
+    "entertainment": "Ambiguous. New writes are refused (pick one of options). On read it is resolved, with no data change, in this order: (a) the campaign's preferred categories: music / dance -> music_and_dance, comedy -> comedy, film -> film_and_tv; most hits wins, ties in the order of options; (b) else the brief reader on the campaign's brief, title and product, counting only words that read as one of the options; (c) else film_and_tv, marked source = default. A brand's vertical is the majority of its campaigns' resolved categories, else film_and_tv (default).",
+    "preference_and_product_categories": "creator_preferences.accepted_categories / excluded_categories and brand_products.category are product words, not taxonomy categories. They are not converted and not validated against the taxonomy; see preference_crosswalk_draft.json (for review, not used by matching).",
+    "unclear": "Never selectable and never a match.",
+    "other": "'other' is a catch-all: two values under it are related only when they are the same subcategory (and, for other__other_other, the same legacy word).",
+    "pets_sports_sustainability": "No term of their own in 1.1-draft. Old rows keep reading as other__other_other. A new write of the word is refused with 'pick one of' its write_options."
+  },
+  "selectable_category_ids": [
+    "food_and_cooking",
+    "health_and_wellness",
+    "beauty_and_personal_care",
+    "fashion",
+    "travel",
+    "tech_and_gadgets",
+    "music_and_dance",
+    "comedy",
+    "film_and_tv",
+    "kids_and_parenting",
+    "education_and_finance",
+    "lifestyle_and_daily_life",
+    "spirituality_and_motivation",
+    "other"
+  ],
+  "legacy_to_taxonomy": {
+    "abstract": {
+      "category_id": "spirituality_and_motivation",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "art": {
+      "category_id": "other",
+      "subcategory_id": "other__art_and_crafts",
+      "source": "taxonomy rules.source_categories"
+    },
+    "auto": {
+      "category_id": "other",
+      "subcategory_id": "other__auto_and_vehicles",
+      "source": "taxonomy rules.source_categories"
+    },
+    "beauty": {
+      "category_id": "beauty_and_personal_care",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "comedy": {
+      "category_id": "comedy",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "dance": {
+      "category_id": "music_and_dance",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "education": {
+      "category_id": "education_and_finance",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "entertainment": {
+      "category_id": "film_and_tv",
+      "subcategory_id": null,
+      "source": "brand vertical list — AMBIGUOUS: could be music_and_dance, comedy or film_and_tv",
+      "needs_confirmation": true,
+      "options": [
+        "music_and_dance",
+        "comedy",
+        "film_and_tv"
+      ]
+    },
+    "fashion": {
+      "category_id": "fashion",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "film": {
+      "category_id": "film_and_tv",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "finance": {
+      "category_id": "education_and_finance",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "fitness": {
+      "category_id": "health_and_wellness",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "food": {
+      "category_id": "food_and_cooking",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "gaming": {
+      "category_id": "other",
+      "subcategory_id": "other__gaming",
+      "source": "taxonomy rules.source_categories"
+    },
+    "health": {
+      "category_id": "health_and_wellness",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "kids": {
+      "category_id": "kids_and_parenting",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "lifestyle": {
+      "category_id": "lifestyle_and_daily_life",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "music": {
+      "category_id": "music_and_dance",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "nutrition": {
+      "category_id": "health_and_wellness",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "parenting": {
+      "category_id": "kids_and_parenting",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "personal": {
+      "category_id": "lifestyle_and_daily_life",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "pets": {
+      "category_id": "other",
+      "subcategory_id": "other__other_other",
+      "source": "taxonomy rules.source_categories",
+      "note": "no subcategory in 1.1-draft; maps to other__other_other",
+      "write_options": [
+        "lifestyle_and_daily_life",
+        "other"
+      ]
+    },
+    "sports": {
+      "category_id": "other",
+      "subcategory_id": "other__other_other",
+      "source": "taxonomy rules.source_categories",
+      "note": "no subcategory in 1.1-draft; maps to other__other_other",
+      "write_options": [
+        "health_and_wellness__fitness_and_workouts"
+      ]
+    },
+    "sustainability": {
+      "category_id": "other",
+      "subcategory_id": "other__other_other",
+      "source": "taxonomy rules.source_categories",
+      "note": "no subcategory in 1.1-draft; maps to other__other_other",
+      "write_options": [
+        "lifestyle_and_daily_life__home_and_interiors",
+        "other"
+      ]
+    },
+    "tech": {
+      "category_id": "tech_and_gadgets",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "technology": {
+      "category_id": "tech_and_gadgets",
+      "subcategory_id": null,
+      "source": "app alias: the YouTube adapter writes 'technology' (was mapped to 'tech' in services/creator.py)"
+    },
+    "travel": {
+      "category_id": "travel",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    },
+    "yoga": {
+      "category_id": "health_and_wellness",
+      "subcategory_id": null,
+      "source": "taxonomy rules.source_categories"
+    }
+  }
+}

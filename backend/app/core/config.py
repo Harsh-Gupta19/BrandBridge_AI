@@ -108,7 +108,8 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    # Pinned at revision fd1525a9fd15316a2d503bf26ab031a61d056e98 (search + RAG).
+    # The one encoder for search, RAG and content intelligence. Its revision is pinned in
+    # app.core.content_policy.ENCODER_REVISION; E5SearchEncoder refuses any other snapshot.
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 

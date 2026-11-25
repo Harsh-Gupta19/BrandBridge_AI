@@ -55,7 +55,7 @@ def test_a_vague_brief_falls_back_to_defaults_and_asks_to_check():
     assert reading.requirements["geographies"] == ["India"]
     assert reading.requirements["languages"] == ["en"]
     # No category words: the product's category decides.
-    assert reading.requirements["preferred_categories"] == ["beauty"]
+    assert reading.requirements["preferred_categories"] == ["beauty_and_personal_care__skincare"]
     assert all(e.source_span is None for e in reading.extraction if e.field != "objective")
     assert confidence(reading, "budget") < 0.85
 

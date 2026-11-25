@@ -13,6 +13,7 @@ import math
 import numpy as np
 import pytest
 
+from app.ai.embeddings.search_encoder import pinned_snapshot_available
 from app.ai.rag.chunk import HARD_LIMIT, PASSAGE_PREFIX, chunk
 from app.ai.rag.extract import (
     ExtractedDoc,
@@ -275,7 +276,7 @@ def test_limit_is_capped_at_one_encoder_window():
 
 # ---- encoder (needs the pinned E5 snapshot) ------------------------------------------
 
-encoder_available = (settings.search_model_path / "config.json").is_file()
+encoder_available = pinned_snapshot_available(settings.search_model_path)
 needs_encoder = pytest.mark.skipif(not encoder_available,
                                    reason="pinned E5 snapshot not downloaded (SEARCH_MODEL_PATH)")
 

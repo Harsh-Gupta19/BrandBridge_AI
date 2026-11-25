@@ -13,8 +13,9 @@ from enum import StrEnum
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.taxonomy.normalise import to_stored_id, to_stored_ids
 from app.schemas.creator import ApiPlatform
 
 TITLE_MAX = 120
@@ -101,6 +102,15 @@ class ExtractionOut(BaseModel):
     source_span: str | None
 
 
+class CategoryReadingOut(BaseModel):
+    """What a category word in the brief was read as: 'millet snacks' -> Food & cooking."""
+
+    words: list[str]
+    term_id: str  # taxonomy category or subcategory id
+    name: str  # "Food & cooking" or "Beauty & personal care / Skincare"
+    subject_tags: list[str] = []
+
+
 class RequirementsFields(BaseModel):
     """campaign_requirements: the typed reading of the brief, as the brand confirms it."""
 
@@ -135,6 +145,19 @@ class RequirementsCheck(RequirementsFields):
         exclude=True,
         description="Ignored; the server records when the brand confirms.",
     )
+
+    @field_validator("category")
+    @classmethod
+    def category_is_a_taxonomy_id(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return to_stored_id(value, what="campaign category")
+
+    @field_validator("preferred_categories")
+    @classmethod
+    def preferred_are_taxonomy_ids(cls, value: list[str]) -> list[str]:
+        """Stored as taxonomy ids; an ambiguous or unknown word is refused (422)."""
+        return to_stored_ids(value, what="creator category")
 
 
 class RequirementsOut(RequirementsFields):
@@ -186,6 +209,7 @@ class CampaignOut(BaseModel):
 
     requirements: RequirementsOut
     extraction: list[ExtractionOut]
+    category_readings: list[CategoryReadingOut] = []
     parser_version: str | None
     parsed_at: datetime | None
     confirmed_at: datetime | None

@@ -27,7 +27,22 @@ class TaxonomyTermOut(BaseModel):
     sort_order: int
 
 
+class LegacyCategoryOut(BaseModel):
+    """An older stored category word and the term it now means (pickers show it as that term).
+    ``needs_confirmation``: the word is ambiguous; the user picks one of ``options``."""
+
+    model_config = ConfigDict(extra="forbid")
+    legacy_value: str
+    category_id: str | None
+    subcategory_id: str | None
+    needs_confirmation: bool
+    options: list[str]
+    # A word that may no longer be written (pets, sports): the terms to offer instead.
+    write_options: list[str] = []
+
+
 class TaxonomyOut(BaseModel):
     model_config = ConfigDict(extra="forbid")
     taxonomy_version: str
     terms: list[TaxonomyTermOut]
+    legacy_categories: list[LegacyCategoryOut] = []

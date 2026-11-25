@@ -401,6 +401,24 @@ def test_full_setup_flow_with_bluesky(client: TestClient, session_factory, fake_
         }
     ).json()
     assert profile["custom_formats"] == ["UGC video"]
+    # Older category words are stored as taxonomy ids.
+    assert profile["categories"] == ["food_and_cooking", "health_and_wellness"]
+    for sent, expected in (
+        (["food_and_cooking__recipes", "yoga", "Fitness"],
+         ["food_and_cooking__recipes", "health_and_wellness"]),
+        (["gaming"], ["other__gaming"]),
+    ):
+        again = put({"setup_step": "CONTENT", "profile": {"categories": sent}}).json()
+        assert again["categories"] == expected
+    for bad, words in ((["entertainment"], "pick one of Music & dance, Comedy, Film & TV"),
+                       (["knitting"], "is not a category we know"), (["unclear"], "not a category"),
+                       (["sports"], "pick one of Health & wellness / Fitness & workouts"),
+                       (["pets"], "pick one of Lifestyle & daily life, Other")):
+        refused = put({"setup_step": "CONTENT", "profile": {"categories": bad}})
+        assert refused.status_code == 422 and words in refused.text, refused.text
+    profile = put(
+        {"setup_step": "CONTENT", "profile": {"categories": ["food", "fitness"]}}
+    ).json()
     assert profile["content_analysis"]["decision"] == "USED"
     assert profile["completeness"]["sections"][1] == {
         "section": "PROFILE",

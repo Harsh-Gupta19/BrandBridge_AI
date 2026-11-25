@@ -1,6 +1,7 @@
 """Deterministic reading of a campaign brief (D07 "Read my brief" -> D08 "Check the brief").
 
-Keyword and pattern rules, no LLM (AGENTS.md rule 14). Each field carries the words it came from
+Keyword and pattern rules, no LLM (AGENTS.md rule 14). Category words are read as taxonomy ids
+(app/core/taxonomy/brief_words.py). Each field carries the words it came from
 and how sure the rule is; below 0.85 the brand is asked to check it. Mirrors the frontend mock
 (frontend/src/mocks/campaignMock.ts ``readBrief``) so both read a brief the same way; keep the
 two in step.
@@ -19,7 +20,9 @@ from datetime import date
 from typing import Any
 from uuid import UUID
 
-PARSER_VERSION = "brief-rules-0.1"
+from app.core.taxonomy import brief_words
+
+PARSER_VERSION = "brief-rules-0.2"  # 0.2: categories are taxonomy ids
 
 OBJECTIVE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(launch(?:ing)?|new (?:flavour|flavor|product|range))\b", re.I), "LAUNCH"),
@@ -49,37 +52,6 @@ DELIVERABLE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(?:youtube|long[- ]form|dedicated) videos?\b", re.I), "YOUTUBE_VIDEO"),
     (re.compile(r"\bbluesky\b", re.I), "BLUESKY_POST"),
 ]
-
-# Words in a brief -> creator categories (the creator setup categories).
-CATEGORY_WORDS: list[tuple[re.Pattern[str], str]] = [
-    (
-        re.compile(
-            r"\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b", re.I
-        ),
-        "food",
-    ),
-    (re.compile(r"\b(health|healthy|nutrition|wellness|diet)\b", re.I), "health"),
-    (re.compile(r"\b(fitness|gym|workouts?|protein)\b", re.I), "fitness"),
-    (re.compile(r"\b(beauty|skincare|make-?up)\b", re.I), "beauty"),
-    (re.compile(r"\b(fashion|apparel|clothing|t-?shirts?|tees|style)\b", re.I), "fashion"),
-    (re.compile(r"\b(travel|trips?)\b", re.I), "travel"),
-    (re.compile(r"\b(parents?|parenting|moms?|mums?|kids)\b", re.I), "parenting"),
-    (re.compile(r"\b(tech|gadgets?|apps?)\b", re.I), "tech"),
-    (re.compile(r"\b(gaming|gamers?)\b", re.I), "gaming"),
-    (re.compile(r"\b(finance|money|investing)\b", re.I), "finance"),
-    (re.compile(r"\b(festive|festival|diwali|gifting|lifestyle|home)\b", re.I), "lifestyle"),
-]
-
-# When the brief names no category, the product's category decides (brand_products.category).
-PRODUCT_CATEGORY_TO_CREATOR: dict[str, list[str]] = {
-    "snacks": ["food"],
-    "beverages": ["food"],
-    "skincare": ["beauty"],
-    "apparel": ["fashion"],
-    "supplements": ["fitness", "health"],
-    "gadgets": ["tech"],
-    "app_service": ["tech"],
-}
 
 LANGUAGE_WORDS: dict[str, str] = {
     "english": "en", "hindi": "hi", "marathi": "mr", "tamil": "ta", "telugu": "te",
@@ -174,6 +146,8 @@ class BriefReading:
     extraction: list[Extraction] = field(default_factory=list)
     # campaign_requirements fields (without confirmed_at).
     requirements: dict[str, Any] = field(default_factory=dict)
+    # What the category words were read as: taxonomy ids plus the words they came from.
+    category_matches: list[brief_words.CategoryMatch] = field(default_factory=list)
 
 
 def _span(text: str, match: re.Match[str] | None) -> str | None:
@@ -361,16 +335,13 @@ def read_brief(
     max_rate_inr = _amount(max_rate[1], max_rate[2]) if max_rate else None
     add("max_rate", 0.9 if max_rate else 0.5, _span(text, max_rate))
 
-    # Creator categories: words in the brief, or else the product's category.
-    preferred_categories: list[str] = []
-    category_spans: list[str] = []
-    for pattern, category in CATEGORY_WORDS:
-        match = pattern.search(text)
-        if match and category not in preferred_categories:
-            preferred_categories.append(category)
-            category_spans.append(match[0])
+    # Creator categories as taxonomy ids: words in the brief, or else the product's category.
+    reading.category_matches = brief_words.read_categories(text)
+    preferred_categories: list[str] = [m.id for m in reading.category_matches]
+    # One word per category as written in the brief, so D08 can mark it in the text.
+    category_spans: list[str] = [m.words[0] for m in reading.category_matches]
     if not preferred_categories and product_category:
-        preferred_categories.extend(PRODUCT_CATEGORY_TO_CREATOR.get(product_category, []))
+        preferred_categories.extend(brief_words.product_categories(product_category))
     add(
         "categories",
         0.88 if category_spans else 0.7 if preferred_categories else 0.4,

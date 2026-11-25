@@ -43,6 +43,7 @@ from app.schemas.campaign import (
     CampaignStep,
     CampaignSummaryOut,
     CampaignWrite,
+    CategoryReadingOut,
     CompetitorAction,
     CompetitorAssociation,
     CompetitorEntryOut,
@@ -316,6 +317,11 @@ class CampaignService:
                 {"field": e.field, "confidence": e.confidence, "source_span": e.source_span}
                 for e in reading.extraction
             ],
+            "category_readings": [
+                {"words": m.words, "term_id": m.id, "name": m.label,
+                 "subject_tags": m.subject_tag_ids}
+                for m in reading.category_matches
+            ],
         }
         requirements.confirmed_at = None
         requirements.confirmed_by_user_id = None
@@ -428,6 +434,10 @@ class CampaignService:
         extraction = (
             (requirements.extraction_confidence or {}).get("fields", []) if requirements else []
         )
+        readings = (
+            (requirements.extraction_confidence or {}).get("category_readings", [])
+            if requirements else []
+        )
         return CampaignOut(
             id=campaign.id,
             brand_profile_id=campaign.brand_profile_id,
@@ -446,6 +456,7 @@ class CampaignService:
             content_formats=campaign.content_formats or [],
             requirements=_present_requirements(requirements),
             extraction=[ExtractionOut(**entry) for entry in extraction],
+            category_readings=[CategoryReadingOut(**entry) for entry in readings],
             parser_version=campaign.parser_version,
             parsed_at=campaign.parsed_at,
             confirmed_at=campaign.confirmed_at,
