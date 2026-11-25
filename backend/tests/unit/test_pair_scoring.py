@@ -48,9 +48,15 @@ def test_a_campaign_is_scored_ranked_and_nothing_is_written(db):
     # the stub vectors are identical, so the profile similarity is the maximum
     assert top.semantic_score == 1.0
     assert top.components.versions.campaign_representation_version == "1"
-    assert top.components.content == {
+    content = dict(top.components.content)
+    intent = content.pop("intent")
+    assert content == {
         "used": False, "reason": "models not active",
         "profile_sim": {"raw": 1.0, "value": 1.0, "note": None}}
+    # intent is shown (what the campaign wants) but not used while the models are not active
+    assert (intent["used"], intent["creator_shares"], intent["intent_fit"], intent["value"]) == (
+        False, None, None, None)
+    assert intent["wanted"]
     assert len(scored.pool.followers) == 4  # the excluded creator is not in the pool
     assert db.scalar(select(func.count()).select_from(MatchScore)) == 0
     assert db.scalar(select(func.count()).select_from(EligibilityExclusion)) == 0

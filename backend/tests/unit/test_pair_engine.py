@@ -332,7 +332,8 @@ def test_content_signals_are_used_when_all_models_are_active():
     weights, scale = CONFIG.scoring.content_fit, CONFIG.scoring.similarity_rescale
     rescale = lambda x: (x - scale.low) / (scale.high - scale.low)  # noqa: E731
     expected = (weights.best_cluster * rescale(0.90) * 1.0  # share 0.6 is not damped
-                + weights.profile_sim * rescale(0.80) + weights.category_share * 0.6)
+                + weights.profile_sim * rescale(0.80) + weights.category_share * 0.6
+                + weights.intent_fit * 0.5)  # the fixture has no intent shares: the prior
     fit = feature(result, "brand", "content_fit")
     assert fit.value == pytest.approx(expected) and fit.confidence == 1.0
     engagement = feature(result, "brand", "cluster_engagement")
@@ -471,3 +472,94 @@ def test_components_follow_the_contract_and_are_json():
                                   "strict"}
     for item in score().evidence:
         assert UUID(item.id) and (item.source_id is None or isinstance(item.source_id, UUID))
+
+
+# ---- intent (Phase 6b) ---------------------------------------------------------------------
+
+INTENT = CONFIG.scoring.intent
+
+
+def test_wanted_intents_come_from_the_objective_and_the_brief_words():
+    sales, words = pe.wanted_intents("SALES", None, INTENT)
+    assert sales == pytest.approx({"inform": 0.4, "teach": 0.3, "share_experience": 0.3})
+    assert words == {}
+    for unknown in (None, "CONSIDERATION", "virality"):
+        assert pe.wanted_intents(unknown, None, INTENT)[0] == pytest.approx(
+            INTENT.objectives["AWARENESS"])
+    # a word found adds 0.3 to its intent, once, then the distribution is renormalised
+    brief = "A quick RECIPE tutorial and an honest review. Recipes only, no skits."
+    wanted, words = pe.wanted_intents("SALES", brief, INTENT)
+    assert words == {"teach": ["tutorial", "RECIPE", "Recipes"], "inform": ["review"],
+                     "entertain": ["skits"]}
+    total = 1.0 + 3 * 0.3
+    assert wanted == pytest.approx({"inform": 0.7 / total, "teach": 0.6 / total,
+                                    "share_experience": 0.3 / total, "entertain": 0.3 / total})
+    assert math.fsum(wanted.values()) == pytest.approx(1.0)
+    # whole words only, and multi-word phrases
+    assert pe.wanted_intents("SALES", "Our reviewer's preview of the specification", INTENT)[1] == {}
+    assert pe.wanted_intents("SALES", "A day in the life of a baker, plus a poll", INTENT)[1] == {
+        "share_experience": ["day in the life"], "engage": ["poll"]}
+
+
+def test_histogram_intersection():
+    wanted = {"inform": 0.4, "teach": 0.3, "share_experience": 0.3}
+    assert pe.intent_overlap(wanted, wanted) == pytest.approx(1.0)
+    assert pe.intent_overlap(wanted, {"entertain": 1.0}) == 0.0
+    assert pe.intent_overlap(wanted, {"inform": 0.5, "entertain": 0.5}) == pytest.approx(0.4)
+    assert pe.intent_overlap(wanted, {"inform": 0.2, "teach": 0.2, "inspire": 0.6}) == (
+        pytest.approx(0.4))
+    assert pe.intent_overlap({}, {"inform": 1.0}) == 0.0
+
+
+def test_creator_intent_shares_leave_unclear_out_and_need_three_posts():
+    shares = {"teach": 0.3, "inform": 0.3, "unclear": 0.4}
+    assert pe.creator_intents(content(intent_shares=shares, intent_posts=5), INTENT) == (
+        pytest.approx({"teach": 0.5, "inform": 0.5}))
+    assert pe.creator_intents(content(intent_shares=shares, intent_posts=2), INTENT) is None
+    assert pe.creator_intents(content(intent_shares={}, intent_posts=9), INTENT) is None
+    assert pe.creator_intents(content(intent_shares={"unclear": 1.0}, intent_posts=9),
+                              INTENT) is None
+    assert pe.creator_intents(None, INTENT) is None
+
+
+def test_intent_changes_content_fit_only_with_active_models():
+    sales = campaign(objective="SALES", brief="Unboxing and a full review of the new whey.")
+    teacher = {"teach": 0.8, "share_experience": 0.2}
+    reviewer = {"inform": 0.9, "teach": 0.1}
+    base = feature(score(c=sales, s=scoring(0.80, content=content())), "brand", "content_fit")
+    fits = {}
+    for name, shares in (("teacher", teacher), ("reviewer", reviewer)):
+        result = score(c=sales, s=scoring(0.80, content=content(intent_shares=shares,
+                                                                intent_posts=12)))
+        intent = result.components.content["intent"]
+        wanted, _ = pe.wanted_intents("SALES", sales.brief, INTENT)
+        assert intent["wanted"] == pytest.approx(wanted)
+        assert intent["words_found"] == {"inform": ["review", "Unboxing"]}
+        assert intent["intent_fit"] == pytest.approx(pe.intent_overlap(wanted, shares))
+        assert (intent["used"], intent["confidence"]) == (True, 1.0)
+        fit = feature(result, "brand", "content_fit")
+        # content_fit moves by exactly 0.10 x (intent_fit - prior)
+        assert fit.value == pytest.approx(
+            base.value + CONFIG.scoring.content_fit.intent_fit * (intent["intent_fit"] - 0.5))
+        fits[name] = fit.value
+    assert fits["reviewer"] > fits["teacher"]  # a review brief prefers the reviewer
+    # fewer than 3 posts with an intent: the prior, confidence 0
+    thin = score(c=sales, s=scoring(0.80, content=content(intent_shares=reviewer, intent_posts=2)))
+    assert feature(thin, "brand", "content_fit").value == pytest.approx(base.value)
+    assert thin.components.content["intent"]["confidence"] == 0.0
+
+
+def test_with_models_inactive_intent_is_shown_but_never_scored():
+    sales = campaign(objective="SALES", brief="Unboxing and a full review of the new whey.")
+    plain = score(c=sales, s=scoring(0.80))
+    other = score(c=campaign(objective="SALES", brief="Skits and comedy only"), s=scoring(0.80))
+    intent = plain.components.content["intent"]
+    assert (intent["used"], intent["creator_shares"], intent["intent_fit"], intent["value"]) == (
+        False, None, None, None)
+    assert intent["note"] == "models not active" and intent["words_found"]
+    # content_fit is the profile similarity alone, whatever the brief says
+    for result in (plain, other):
+        fit = feature(result, "brand", "content_fit")
+        assert fit.value == result.semantic_score
+    assert plain.brand_side_score == other.brand_side_score
+    assert plain.reciprocal_score == other.reciprocal_score

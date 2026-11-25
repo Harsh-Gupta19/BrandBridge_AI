@@ -150,6 +150,20 @@ class BriefReading:
     category_matches: list[brief_words.CategoryMatch] = field(default_factory=list)
 
 
+def read_intents(text: str | None, words: dict[str, Sequence[str]]) -> dict[str, list[str]]:
+    """Intent words in a brief: intent id -> the words found, as written in the brief, in the
+    order of the word list. Whole words, case-insensitive; the list comes from scoring-v1.yaml."""
+    found: dict[str, list[str]] = {}
+    if not text:
+        return found
+    for intent, phrases in words.items():
+        for phrase in phrases:
+            match = re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text, re.I)
+            if match and match.group(0) not in found.get(intent, []):
+                found.setdefault(intent, []).append(match.group(0))
+    return found
+
+
 def _span(text: str, match: re.Match[str] | None) -> str | None:
     if match is None:
         return None

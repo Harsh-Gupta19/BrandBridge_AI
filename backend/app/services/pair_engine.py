@@ -28,13 +28,14 @@ from decimal import Decimal
 from typing import Any
 
 from app.core import content_policy, taxonomy
-from app.core.matching.config import MatchingConfig
+from app.core.matching.config import IntentSettings, MatchingConfig
 from app.core.taxonomy.normalise import (
     TaxonomyRef,
     best_related,
     normalise_category,
     preference_refs,
 )
+from app.ml.content.signals import UNCLEAR_INTENTS
 from app.ml.inference import reciprocal
 from app.ml.inference.reciprocal import ClusterHit, clamp
 from app.ml.labels.pair_sampler import band as follower_band
@@ -49,6 +50,7 @@ from app.schemas.matching import (
     Versions,
 )
 from app.services import eligibility_v4 as rules
+from app.services.brief_reader import read_intents
 from app.services.budget_policy import BudgetInputError, PriceBand
 from app.services.stretch_policy import (
     BUDGET_POLICY_VERSION,
@@ -95,6 +97,8 @@ class ContentSignals:
     sponsored_share: float | None = None
     clusters: Sequence[ClusterSignal] = ()
     model_ids: Sequence[str] = ()
+    intent_shares: Mapping[str, float] | None = None  # Output01 intent, "unclear" left out
+    intent_posts: int = 0  # posts behind intent_shares
 
 
 @dataclass(frozen=True)
@@ -198,6 +202,37 @@ def lift_value(lift: float) -> float:
     return lift * lift / (lift * lift + 1.0)
 
 
+def wanted_intents(objective: str | None, brief: str | None,
+                   settings: IntentSettings) -> tuple[dict[str, float], dict[str, list[str]]]:
+    """The intents the campaign wants: the objective's distribution from the config, each intent
+    named by words in the brief raised by ``word_boost`` once, then renormalised. Returns the
+    distribution and the words found."""
+    key = str(getattr(objective, "value", objective) or "").upper()
+    base = dict(settings.objectives.get(key) or settings.objectives[settings.unknown_objective])
+    found = read_intents(brief, settings.brief_words)
+    for intent in found:
+        base[intent] = base.get(intent, 0.0) + settings.word_boost
+    total = math.fsum(base.values())
+    return {k: v / total for k, v in base.items()}, found
+
+
+def intent_overlap(wanted: Mapping[str, float], shares: Mapping[str, float]) -> float:
+    """Histogram intersection: sum over intents of min(wanted, her share), in 0-1."""
+    value = math.fsum(min(float(w), float(shares.get(k, 0.0))) for k, w in wanted.items())
+    return clamp(value)
+
+
+def creator_intents(content: ContentSignals | None,
+                    settings: IntentSettings) -> dict[str, float] | None:
+    """Her intent shares, renormalised without "unclear"; None when the models are not active or
+    fewer than ``min_posts`` posts carry an intent."""
+    if content is None or not content.intent_shares or content.intent_posts < settings.min_posts:
+        return None
+    shares = {k: float(v) for k, v in content.intent_shares.items() if k not in UNCLEAR_INTENTS}
+    total = math.fsum(shares.values())
+    return {k: v / total for k, v in shares.items()} if total > 0 else None
+
+
 class _Evidence:
     """Collects evidence with ids that are stable for the same pair and fact."""
 
@@ -276,6 +311,8 @@ class PairEngine:
             run_id=run_id,
         )
         objective = self._objective(campaign.objective, config)
+        intent = self._intent(pair, scoring, config)
+        content_block["intent"] = intent
         base = dict(
             campaign_id=campaign.campaign_id, creator_id=creator.creator_id,
             status=outcome.status.value,
@@ -296,7 +333,7 @@ class PairEngine:
                                         "note": profile.note}
         brand_signals = {
             "content_fit": self._content_fit(pair, scoring, config, profile, evidence,
-                                             content_block),
+                                             content_block, intent),
             "category_fit": self._category_fit(pair, scoring),
             "reach_fit": self._reach_fit(pair, pool_stats, evidence),
             "engagement": self._engagement(pair, pool_stats, evidence),
@@ -388,10 +425,37 @@ class PairEngine:
         return _Signal(reciprocal.rescale_similarity(raw, scale.low, scale.high), raw=raw,
                        evidence_ids=[ident])
 
+    @staticmethod
+    def _intent(pair: rules.PairFacts, scoring: ScoringFacts,
+                config: MatchingConfig) -> dict[str, Any]:
+        """components.content.intent: what the campaign wants, her shares and how they meet.
+        Used in content_fit only with all content models active; otherwise shown, never scored."""
+        settings = config.scoring.intent
+        wanted, words = wanted_intents(pair.campaign.objective, pair.campaign.brief, settings)
+        mine = creator_intents(scoring.content, settings)
+        fit = intent_overlap(wanted, mine) if mine is not None else None
+        posts = scoring.content.intent_posts if scoring.content is not None else None
+        return {
+            "used": scoring.content is not None,
+            "wanted": wanted,
+            "words_found": words,
+            "creator_shares": mine,
+            "creator_posts": posts,
+            "intent_fit": fit,
+            "confidence": 1.0 if fit is not None else 0.0,
+            "value": (fit if fit is not None else config.scoring.missing_value_policy.default_prior)
+            if scoring.content is not None else None,
+            "note": None if fit is not None else (
+                MODELS_NOT_ACTIVE if scoring.content is None else
+                f"fewer than {settings.min_posts} posts with an intent"),
+        }
+
     def _content_fit(self, pair: rules.PairFacts, scoring: ScoringFacts, config: MatchingConfig,
-                     profile: _Signal, evidence: _Evidence, block: dict[str, Any]) -> _Signal:
+                     profile: _Signal, evidence: _Evidence, block: dict[str, Any],
+                     intent: Mapping[str, Any]) -> _Signal:
         """Models active: best cluster (damped by its share) + profile similarity + category
-        share, with the config's weights. Otherwise the profile similarity itself."""
+        share + intent fit, with the config's weights (a missing intent takes the prior).
+        Otherwise the profile similarity itself, and intent is not part of the score."""
         content = scoring.content
         if content is None:
             return _Signal(profile.value, raw=profile.raw, evidence_ids=list(profile.evidence_ids),
@@ -426,7 +490,8 @@ class PairEngine:
                      best_cluster_similarity=fit.best_cluster_similarity,
                      category_share=fit.category_share,
                      exemplar_item_ids=list(fit.evidence_item_ids))
-        return _Signal(fit.score, raw=fit.best_cluster_similarity
+        return _Signal(clamp(fit.score + weights.intent_fit * intent["value"]),
+                       raw=fit.best_cluster_similarity
                        if fit.best_cluster_similarity is not None else profile.raw,
                        evidence_ids=ids)
 

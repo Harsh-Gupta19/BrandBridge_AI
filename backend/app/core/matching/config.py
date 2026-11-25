@@ -141,11 +141,13 @@ class ClusterSettings(_Model):
     best_cluster: float = Field(ge=0)
     profile_sim: float = Field(ge=0)
     category_share: float = Field(ge=0)
+    intent_fit: float = Field(ge=0)
     only_when_models_active: bool
 
     @model_validator(mode="after")
     def _sums_to_one(self) -> ClusterSettings:
-        total = math.fsum((self.best_cluster, self.profile_sim, self.category_share))
+        total = math.fsum((self.best_cluster, self.profile_sim, self.category_share,
+                           self.intent_fit))
         if abs(total - 1.0) > SUM_TOLERANCE:
             raise ValueError(f"content_fit: weights sum to {total!r}, not 1")
         return self
@@ -175,6 +177,42 @@ class CategoryRelatedness(_Model):
         return self
 
 
+def taxonomy_intents() -> tuple[str, ...]:
+    """The intent ids of the shared taxonomy file, "unclear" left out."""
+    from app.core import taxonomy  # light; read lazily like the relatedness values
+
+    return tuple(t["id"] for t in taxonomy.load()["terms"]
+                 if t.get("kind") == "intent" and t["id"] != "unclear")
+
+
+class IntentSettings(_Model):
+    """Output01 intent in content_fit: the objective's wanted distribution and the brief words."""
+
+    min_posts: int = Field(ge=1)
+    word_boost: float = Field(ge=0, le=1)
+    unknown_objective: str
+    objectives: dict[str, dict[str, float]]
+    brief_words: dict[str, list[str]]
+
+    @model_validator(mode="after")
+    def _known_ids_and_sums(self) -> IntentSettings:
+        known = set(taxonomy_intents())
+        if set(self.objectives) != set(OBJECTIVES):
+            raise ValueError(f"intent.objectives must be exactly {list(OBJECTIVES)}")
+        if self.unknown_objective not in self.objectives:
+            raise ValueError("intent.unknown_objective must be one of the objectives")
+        for objective, shares in self.objectives.items():
+            unknown = set(shares) - known
+            if unknown:
+                raise ValueError(f"intent.objectives.{objective}: unknown intents {sorted(unknown)}")
+            if any(v < 0 for v in shares.values()) or abs(math.fsum(shares.values()) - 1) > 1e-9:
+                raise ValueError(f"intent.objectives.{objective}: shares must sum to 1")
+        unknown = set(self.brief_words) - known
+        if unknown:
+            raise ValueError(f"intent.brief_words: unknown intents {sorted(unknown)}")
+        return self
+
+
 class RulesFit(_Model):
     """rules_fit from rule R11: its value when R11 passes or asks for a review; SKIPPED is missing."""
 
@@ -199,6 +237,7 @@ class ScoringConfig(_Model):
     category_relatedness: CategoryRelatedness
     rules_fit: RulesFit
     values_fit: ValuesFit
+    intent: IntentSettings
     creator_hard_boundary_cap: float = Field(ge=0, le=1)
     combine: Literal["harmonic"]
 

@@ -8,7 +8,7 @@ the eligibility rules that run first: [README.md](README.md).
 
 | Piece | Where | What it does |
 |---|---|---|
-| Creator summary | `creator_profiles.content_analysis["output01"]`, `app/services/content_signals.py` | Category, language and commercial shares, content areas, `sufficient_support`; stale reasons |
+| Creator summary | `creator_profiles.content_analysis["output01"]`, `app/services/content_signals.py` | Category, language, commercial and intent shares (`intent_shares`, `intent_posts`; "unclear" left out), content areas, `sufficient_support`; stale reasons |
 | Matching guard | `ContentSignalsService.matching_summary()` | Returns the summary only if every model it came from is active; otherwise matching treats the creator as having no summary |
 | Content clusters | `creator_content_clusters`, `app/services/content_clusters.py`, `scripts/content_intelligence.py build-clusters --role passage\|query` | One centroid per content area (at most 4) with the pinned E5 encoder; role and encoder recorded; three exemplar posts each |
 | Cluster lookup | `ContentIntelligenceRepository.cluster_similarities()` | Exact cosine of one campaign vector against the current Output01 clusters of the given eligible creators (no ANN needed: at most 4 per creator) |
@@ -23,6 +23,44 @@ authenticity factor from `sponsored_share` (1.0 up to 35 % sponsored, down to 0.
 category fit, pay fit, model match, values fit, workload fit and brand fit; a creator's hard boundary
 caps it at 0.2. Sr is the harmonic mean; a campaign with Sc below 0.5 is not shown to the creator.
 **Every weight is a hypothesis to validate on `pair_labels`.**
+
+## Pair engine (Matching v3.1)
+
+`app/services/pair_engine.py` scores one campaign–creator pair the same way for Discover,
+Opportunities and evaluation: eligibility-v4 → features → Sb and Sc (weighted sums from
+`app/core/matching/config/scoring-v1.yaml`, by objective) → harmonic Sr → gate. The contract stored
+in `match_scores.components` is `app/schemas/matching.py`. A missing signal takes the prior 0.5
+with confidence 0 and no weight moves.
+
+| Side | Feature | How it is read |
+|---|---|---|
+| Brand | `content_fit` | Models active: 0.55 × best cluster (rescaled cosine, damped by share) + 0.20 × `profile_sim` + 0.15 × category share + 0.10 × `intent_fit`. Otherwise `profile_sim` alone |
+| Brand | `category_fit` | Campaign and preferred categories vs her own, as taxonomy ids with `category_relatedness` |
+| Brand | `reach_fit`, `engagement` | Percentiles within the eligible pool (engagement within her follower band) |
+| Brand | `cluster_engagement`, `authenticity` | Best area's engagement lift; sponsored share. Models active only |
+| Brand | `budget_fit` | `budget_stretch_v2` |
+| Creator | `category_pref` | Best related value between the campaign category and her accepted words (`preference_crosswalk.json`) or her own categories |
+| Creator | `pay_fit`, `deal_model_fit`, `rules_fit`, `workload_fit`, `brand_pref` | Pay curve; deal model in her preferences; R11 (PASS 1.0, REVIEW 0.5); room in her month; 1.0 (a blocked brand is excluded) |
+| Creator | `values_fit` | Not available: no values vector is stored (prior, confidence 0) |
+
+**`intent_fit` (Phase 6b, inside `content_fit`).** The campaign's wanted intents are the objective's
+distribution in the `intent` block of `scoring-v1.yaml` (an unknown objective reads as AWARENESS).
+Intent words in the brief (`intent.brief_words`: tutorial / how-to / recipe → teach; review /
+unboxing / specs / comparison → inform; vlog / day in the life → share_experience; skit / comedy →
+entertain; motivation → inspire; poll / giveaway / contest → engage), found by
+`brief_reader.read_intents`, add 0.3 to their intent once each; the result is renormalised. Her
+side is `intent_shares` from the Output01 summary, "unclear" left out. `intent_fit` = Σ min(wanted,
+her share), in 0–1; fewer than 3 posts with an intent is missing. The intent ids are the shared
+taxonomy file's. `components.content.intent` = `{used, wanted, words_found, creator_shares,
+creator_posts, intent_fit, confidence, value, note}`. While any content model is a candidate it is
+shown but never scored, so scores are unchanged.
+
+**For Phase 8 (screens).** E02 gets an intent line from `components.content.intent` ("this campaign
+wants mostly reviews; 70 % of her posts inform"), only when `used` is true. D08 can show "we read the
+brief as …" from `words_found` and `wanted`.
+
+**For Phase 9 (evaluation).** Ablation E5c: with and without `intent_fit` (weight 0.10 back into the
+other three parts), on active models only; with candidate models the two runs are identical.
 
 ## Still to build
 

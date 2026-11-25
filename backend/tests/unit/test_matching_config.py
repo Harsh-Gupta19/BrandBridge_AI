@@ -11,14 +11,14 @@ from app.core.matching import config as mc
 from app.schemas.campaign import CampaignObjective
 
 # SHA-256 of the files. gate is the bundle's reference/config/ copy. scoring-v1 is the bundle copy
-# plus the category_relatedness block (Phase 3) and the rules_fit / values_fit values (Phase 6).
+# plus the category_relatedness block (Phase 3) the rules_fit / values_fit values (Phase 6) and the intent block (Phase 6b).
 # eligibility-v4 is the bundle copy with R2 changed to require_verified_account: false (Phase 4
 # decision, 25 Nov 2026) and, in Phase 5, the R11 phrase table and the decisions on R1, R3, R6
 # (blocked keywords) and R7.
 # Any other change to a file must come with a new version name, and then with new hashes here.
 SHA256 = {
     "eligibility": "a954d84ddcb303d295de589ba35ece9d694c212e615663244a65f18e32f02365",
-    "scoring": "bfca2be893a09172bc545338858e21b0114490f1655f0e81201ef45443090238",
+    "scoring": "34e154de6fdd24ac7db75a88e92f362f8471293523e6dce906ae83ca7825f76d",
     "gate": "71c6fbb6d75699f39fd7c2cb8772672a2d90afb3d16742563a64f57582f6509b",
 }
 
@@ -78,7 +78,9 @@ def test_objectives_are_the_campaign_enum_and_every_side_sums_to_one():
         assert math.fsum(weights.values()) == pytest.approx(1.0, abs=1e-9)
         assert min(weights.values()) >= 0
     assert math.fsum(s.creator_side.values()) == pytest.approx(1.0, abs=1e-9)
-    assert s.content_fit.best_cluster + s.content_fit.profile_sim + s.content_fit.category_share == (
+    c = s.content_fit
+    assert (c.best_cluster, c.profile_sim, c.category_share, c.intent_fit) == (0.55, 0.20, 0.15, 0.10)
+    assert math.fsum((c.best_cluster, c.profile_sim, c.category_share, c.intent_fit)) == (
         pytest.approx(1.0, abs=1e-9))
     assert s.brand_weights("CONTENT")["reach_fit"] == 0.0
     assert s.similarity_rescale.low == 0.70 and s.similarity_rescale.high == 0.92
@@ -256,3 +258,31 @@ def test_phase_5_decisions_are_values_in_the_eligibility_file():
     assert r7["full_cover_fail_statuses"] == ["AWAY", "UNAVAILABLE"]
     r6 = rules["R6_CREATOR_BLOCK"].settings
     assert r6["keyword_match"] == "review" and len(r6["blocked_keywords"]) == 12
+
+
+def test_the_intent_block_uses_taxonomy_intents_and_sums_to_one():
+    intent = mc.load_matching_config().scoring.intent
+    known = set(mc.taxonomy_intents())
+    assert known == {"teach", "inform", "entertain", "share_experience", "inspire", "engage"}
+    assert set(intent.objectives) == {o.value for o in CampaignObjective}
+    for shares in intent.objectives.values():
+        assert set(shares) <= known and math.fsum(shares.values()) == pytest.approx(1.0)
+    assert intent.objectives["SALES"] == {"inform": 0.4, "teach": 0.3, "share_experience": 0.3}
+    assert intent.objectives["AWARENESS"] == {
+        "entertain": 0.35, "share_experience": 0.25, "inspire": 0.2, "engage": 0.2}
+    assert (intent.min_posts, intent.word_boost, intent.unknown_objective) == (3, 0.3, "AWARENESS")
+    assert set(intent.brief_words) <= known and "unclear" not in intent.brief_words
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    ({"objectives": {"SALES": {"sell": 1.0}}}, "unknown intents"),
+    ({"objectives": {"SALES": {"inform": 0.5}}}, "sum to 1"),
+    ({"brief_words": {"unclear": ["hmm"]}}, "unknown intents"),
+    ({"unknown_objective": "VIRALITY"}, "unknown_objective"),
+])
+def test_bad_intent_settings_are_refused(change, message):
+    base = mc.load_matching_config().scoring.intent.model_dump()
+    for key, value in change.items():
+        base[key] = {**base[key], **value} if isinstance(value, dict) else value
+    with pytest.raises(ValueError, match=message):
+        mc.IntentSettings(**base)

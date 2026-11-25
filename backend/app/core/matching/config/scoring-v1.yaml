@@ -3,7 +3,28 @@ version: scoring-v1
 feature_version: feat-v2
 similarity_rescale: {low: 0.70, high: 0.92}      # hypothesis; recalibrated on validation (p5/p95 of positive pairs)
 missing_value_policy: {default_prior: 0.5, reach_and_engagement_prior: pool_median, confidence_when_missing: 0, reweight: never}
-content_fit: {best_cluster: 0.60, profile_sim: 0.25, category_share: 0.15, only_when_models_active: true}
+# content_fit with all content models active (Phase 6b adds Output01 intent); otherwise it is profile_sim alone.
+content_fit: {best_cluster: 0.55, profile_sim: 0.20, category_share: 0.15, intent_fit: 0.10, only_when_models_active: true}
+# Output01 intent (Phase 6b). The campaign wants the objective's distribution, moved by intent words in the brief:
+# each intent named adds word_boost once, then the distribution is renormalised. intent_fit = sum of min(wanted, her
+# share) over the intents. Her shares come from the Output01 summary ("unclear" left out); fewer than min_posts posts
+# with an intent -> missing (prior, confidence 0). Intent ids are the shared taxonomy file's (kind "intent").
+intent:
+  min_posts: 3
+  word_boost: 0.3
+  unknown_objective: AWARENESS
+  objectives:
+    SALES:     {inform: 0.4, teach: 0.3, share_experience: 0.3}
+    AWARENESS: {entertain: 0.35, share_experience: 0.25, inspire: 0.2, engage: 0.2}
+    LAUNCH:    {inform: 0.4, entertain: 0.3, share_experience: 0.3}
+    CONTENT:   {share_experience: 0.4, teach: 0.3, inform: 0.3}
+  brief_words:
+    teach:            [tutorial, how-to, how to, recipe, recipes]
+    inform:           [review, reviews, unboxing, specs, comparison]
+    share_experience: [vlog, vlogs, day in the life]
+    entertain:        [skit, skits, comedy]
+    inspire:          [motivation, motivational]
+    engage:           [poll, polls, giveaway, giveaways, contest, contests]
 brand_side:                     # each objective sums to 1.00
   AWARENESS: {content_fit: 0.30, category_fit: 0.10, reach_fit: 0.25, engagement: 0.10, cluster_engagement: 0.05, authenticity: 0.05, budget_fit: 0.15}
   LAUNCH:    {content_fit: 0.35, category_fit: 0.10, reach_fit: 0.15, engagement: 0.12, cluster_engagement: 0.08, authenticity: 0.05, budget_fit: 0.15}

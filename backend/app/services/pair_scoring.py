@@ -101,6 +101,8 @@ class PairScoringService:
                             for c in clusters.get(creator.creator_id, [])
                         ],
                         model_ids=sorted(active_ids),
+                        intent_shares=summary.get("intent_shares"),
+                        intent_posts=int(summary.get("intent_posts") or 0),
                     )
                 else:
                     reason = "no content summary from the active models"
