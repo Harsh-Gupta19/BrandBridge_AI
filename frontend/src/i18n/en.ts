@@ -620,6 +620,11 @@ export const en = {
       brandName: "Brand name",
       industry: "Industry",
       selectIndustry: "Choose an industry",
+      vertical: "Creator category you work with most",
+      selectVertical: "Choose a category",
+      verticalHint: "The same categories creators pick. It helps us match your campaigns.",
+      verticalUpdated: "Shown in the new shared category list. Save to keep it.",
+      verticalChoose: "“$value” is too broad now. Choose the closest category.",
       industryOther: "Your industry",
       industryOtherTitle: "Name your industry",
       industryOtherDescription: "It isn't in the list, so tell us in a few words. Creators see it on your brand page.",
@@ -927,6 +932,9 @@ export const en = {
       sure: "Sure",
       pleaseCheck: "Please check",
       fromWords: "From “$words”",
+      readAs: "We read “$words” as $name",
+      categoriesUpdated: "Shown in the new shared category list.",
+      chooseOne: "“$value” is too broad — choose one of these instead.",
       notInBrief: "Not in your brief — please fill in",
       readWith: "Read by $version · $when",
       briefTitle: "Your brief",
@@ -1525,6 +1533,9 @@ export const en = {
       suggested: "$categories suggested",
       categoriesHint:
         "Brands search by category, and it counts towards your match. Four is the cap because a creator in eight categories is in none of them.",
+      narrow: "$category — narrow it down (optional)",
+      categoriesUpdated:
+        "We updated your categories to the new shared list. Check them and save.",
       littleTitle: "Little or none of this in your posts",
       littleHint:
         "So you can see what you don't make. You can still pick one — brands will see how few posts back it up.",

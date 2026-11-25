@@ -105,30 +105,30 @@ const MONTHS = [
 const CITIES = ["Mumbai", "Delhi", "Bengaluru", "Bangalore", "Pune", "Hyderabad", "Chennai", "Kolkata", "Nagpur", "Jaipur", "Ahmedabad"];
 const STATES = ["Maharashtra", "Karnataka", "Tamil Nadu", "Telangana", "West Bengal", "Gujarat", "Rajasthan", "Uttar Pradesh"];
 
-/** Words in a brief → creator categories (the creator setup categories). */
+/** Words in a brief → taxonomy category ids (the backend reads more words; see brief_words.py). */
 const CATEGORY_WORDS: [RegExp, string][] = [
-  [/\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b/i, "food"],
-  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "health"],
-  [/\b(fitness|gym|workouts?|protein)\b/i, "fitness"],
-  [/\b(beauty|skincare|make-?up)\b/i, "beauty"],
+  [/\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b/i, "food_and_cooking"],
+  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "health_and_wellness"],
+  [/\b(fitness|gym|workouts?|protein)\b/i, "health_and_wellness"],
+  [/\b(beauty|skincare|make-?up)\b/i, "beauty_and_personal_care"],
   [/\b(fashion|apparel|clothing|t-?shirts?|tees|style)\b/i, "fashion"],
   [/\b(travel|trips?)\b/i, "travel"],
-  [/\b(parents?|parenting|moms?|mums?|kids)\b/i, "parenting"],
-  [/\b(tech|gadgets?|apps?)\b/i, "tech"],
-  [/\b(gaming|gamers?)\b/i, "gaming"],
-  [/\b(finance|money|investing)\b/i, "finance"],
-  [/\b(festive|festival|diwali|gifting|lifestyle|home)\b/i, "lifestyle"],
+  [/\b(parents?|parenting|moms?|mums?|kids)\b/i, "kids_and_parenting"],
+  [/\b(tech|gadgets?|apps?)\b/i, "tech_and_gadgets"],
+  [/\b(gaming|gamers?)\b/i, "other__gaming"],
+  [/\b(finance|money|investing)\b/i, "education_and_finance__personal_finance_and_investing"],
+  [/\b(festive|festival|diwali|gifting|lifestyle|home)\b/i, "lifestyle_and_daily_life"],
 ];
 
 /** When the brief names no category, the product's category decides (brand_products.category). */
 const PRODUCT_CATEGORY_TO_CREATOR: Record<string, string[]> = {
-  snacks: ["food"],
-  beverages: ["food"],
-  skincare: ["beauty"],
-  apparel: ["fashion"],
-  supplements: ["fitness", "health"],
-  gadgets: ["tech"],
-  app_service: ["tech"],
+  snacks: ["food_and_cooking"],
+  beverages: ["food_and_cooking"],
+  skincare: ["beauty_and_personal_care__skincare"],
+  apparel: ["fashion__clothing_and_styling"],
+  supplements: ["health_and_wellness__nutrition_and_healthy_eating"],
+  gadgets: ["tech_and_gadgets__smartphones_and_gadgets"],
+  app_service: ["tech_and_gadgets__software_and_ai"],
 };
 const LANGUAGE_WORDS: Record<string, string> = {
   english: "en", hindi: "hi", marathi: "mr", tamil: "ta", telugu: "te", bengali: "bn", kannada: "kn",

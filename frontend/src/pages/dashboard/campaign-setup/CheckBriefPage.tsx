@@ -49,7 +49,12 @@ import {
 } from "@/features/campaigns/campaignFlow";
 import { rulesFrom, toPolicyWrites } from "@/features/campaigns/competitorRules";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
-import { CATEGORIES, categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
+import { categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
+import {
+  categoryChoices,
+  toTaxonomyIds,
+  useCategoryOptions,
+} from "@/features/taxonomy/categories";
 import { platformName } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
 import {
@@ -142,7 +147,8 @@ function defaultsFrom(campaign: Campaign): CheckValues {
     target_age_max: text(r.target_age_max),
     min_followers: text(r.min_followers),
     max_rate_inr: text(r.max_rate_inr),
-    preferred_categories: r.preferred_categories ?? [],
+    // Older category words are shown, and saved, as the taxonomy term they now mean.
+    preferred_categories: toTaxonomyIds(r.preferred_categories ?? []).ids,
     mandatory_constraints: r.mandatory_constraints ?? [],
     exclusivity_days: text(r.exclusivity_days ?? null),
     exclusivity_scope: r.exclusivity_scope ?? "",
@@ -261,6 +267,7 @@ export function CheckBriefPage() {
     defaultValues: campaign ? defaultsFrom(campaign) : undefined,
   });
   const values = form.watch();
+  const categoryOptions = useCategoryOptions();
   // Competitors named in the brief arrive as rules; the brand sets how strict each one is.
   const [rules, setRules] = useState(() => rulesFrom(campaign));
   const [newRule, setNewRule] = useState("");
@@ -612,9 +619,28 @@ export function CheckBriefPage() {
               <UnderstoodRow field="categories" campaign={campaign}>
                 {chips(
                   "preferred_categories",
-                  CATEGORIES.map((category) => category.value),
+                  categoryOptions.map((category) => category.value),
                   categoryLabel,
                 )}
+                {(campaign.category_readings ?? []).map((reading) => (
+                  <p key={reading.term_id} className={common.hint}>
+                    {trans("campaign.check.readAs", {
+                      words: reading.words.join(" "),
+                      name: reading.name,
+                    })}
+                  </p>
+                ))}
+                {values.preferred_categories
+                  .filter((value) => categoryChoices(value).length)
+                  .map((value) => (
+                    <p key={value} className={common.hint}>
+                      {trans("campaign.check.chooseOne", { value })}{" "}
+                      {categoryChoices(value).map(categoryLabel).join(", ")}
+                    </p>
+                  ))}
+                {toTaxonomyIds(campaign.requirements.preferred_categories ?? []).updated ? (
+                  <p className={common.hint}>{trans("campaign.check.categoriesUpdated")}</p>
+                ) : null}
               </UnderstoodRow>
 
               <UnderstoodRow field="rules" campaign={campaign} htmlFor="new-rule">

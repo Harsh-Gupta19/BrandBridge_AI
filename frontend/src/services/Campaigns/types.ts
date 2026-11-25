@@ -144,6 +144,15 @@ export interface CompetitorPolicy {
   action: CompetitorAction;
 }
 
+/** A category word in the brief and the taxonomy term it was read as. */
+export interface CategoryReading {
+  words: string[];
+  /** Taxonomy category or subcategory id. */
+  term_id: string;
+  name: string;
+  subject_tags: string[];
+}
+
 export interface Campaign {
   id: string;
   brand_profile_id: string;
@@ -165,6 +174,8 @@ export interface Campaign {
 
   requirements: CampaignRequirements;
   extraction: Extraction[];
+  /** What the brief's category words were read as: “millet snacks” → Food & cooking. */
+  category_readings?: CategoryReading[];
   parser_version: string | null;
   parsed_at: string | null;
   confirmed_at: string | null;
