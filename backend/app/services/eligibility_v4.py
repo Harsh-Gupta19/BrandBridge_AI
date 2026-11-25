@@ -657,8 +657,13 @@ def blocked_keyword(creator: CreatorFacts, campaign: CampaignFacts,
     return None
 
 
+def _campaigns(name: str) -> str:
+    """"Political" -> "Political campaigns"; a name that already says campaigns stays as it is."""
+    return name if name.lower().rstrip("s").endswith("campaign") else f"{name} campaigns"
+
+
 def rule_creator_block(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
-    """Her permanent blocks. FAIL: paused, this brand, or the campaign's / product's category
+    """The creator's permanent blocks. FAIL: paused, this brand, or the campaign's / product's category
     (compared as taxonomy ids). A blocked word that is not a taxonomy category (alcohol,
     gambling, ...) is looked up through the keyword list in the config: a match is a REVIEW that
     names the word and where it was found, never a FAIL."""
@@ -678,7 +683,7 @@ def rule_creator_block(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
         for block in blocked:
             if _same_area(block, ref):
                 name = display_name(block.subcategory_id or block.category_id)
-                return _out(code, Outcome.FAIL, f"Creator does not take {name} campaigns",
+                return _out(code, Outcome.FAIL, f"Creator does not take {_campaigns(name)}",
                             f"campaign {ref.subcategory_id or ref.category_id}; "
                             f"blocked {block.subcategory_id or block.category_id}",
                             evidence=[Evidence("PREFERENCE", "Excluded category",
@@ -687,8 +692,8 @@ def rule_creator_block(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
     found = blocked_keyword(creator, campaign, cfg.settings.get("blocked_keywords") or {})
     if found and cfg.settings.get("keyword_match", "review") == "review":
         word, phrase, label = found
-        return _out(code, Outcome.REVIEW, f"Creator does not take {word} campaigns",
-                    f"“{phrase}” found in {label}; she blocks “{word}”",
+        return _out(code, Outcome.REVIEW, f"Creator does not take {_campaigns(word)}",
+                    f"“{phrase}” found in {label}; the creator blocks “{word}”",
                     float(cfg.settings.get("keyword_confidence", 0.6)),
                     [Evidence("PREFERENCE", "Excluded category", "creator_preferences",
                               creator.creator_id, value_text=f"{word}: “{phrase}” in {label}",
@@ -866,13 +871,13 @@ def rule_deal_model(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
     preferred = _upper(creator.preferred_models)
     if not preferred:
         return _out(code, Outcome.SKIPPED, "The creator stated no preferred deal model")
-    snapshot = f"campaign offers {model}; she takes {', '.join(sorted(preferred))}"
+    snapshot = f"campaign offers {model}; the creator takes {', '.join(sorted(preferred))}"
     evidence = [Evidence("PREFERENCE", "Preferred deal models", "creator_preferences",
                          creator.creator_id, value_text=", ".join(sorted(preferred)),
                          source="creator")]
     if model in preferred:
         return _out(code, Outcome.PASS, "Deal model accepted", snapshot, evidence=evidence)
-    return _out(code, Outcome.REVIEW, f"{model.title()} is not a deal she prefers", snapshot, 0.5,
+    return _out(code, Outcome.REVIEW, f"{model.title()} is not a deal the creator prefers", snapshot, 0.5,
                 evidence)
 
 
@@ -896,12 +901,12 @@ def rule_content_rules(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
         demand = next((d for d in demands if brand.search(d)), None)
         restriction = next((r for r in creator.content_restrictions if r and mine.search(r)), None)
         if demand and restriction:
-            return _out(code, Outcome.REVIEW, "A brand rule conflicts with her restriction",
+            return _out(code, Outcome.REVIEW, "A brand rule conflicts with the creator's restriction",
                         f"brand: “{demand}”; creator: “{restriction}”", 0.5,
                         [Evidence("PREFERENCE", "Content restriction", "creator_preferences",
                                   creator.creator_id, value_text=restriction[:240],
                                   source="creator")])
-    return _out(code, Outcome.PASS, "No conflict with her content restrictions",
+    return _out(code, Outcome.PASS, "No conflict with the creator's content restrictions",
                 f"{len(demands)} demand(s) checked against "
                 f"{len(creator.content_restrictions)} restriction(s)")
 
@@ -1016,9 +1021,9 @@ def rule_workload(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
         return _out(code, Outcome.SKIPPED, "The creator set no monthly limit")
     month_start = (campaign.starts_on or campaign.today).replace(day=1)
     busy = active_in_month(creator, campaign, load_signed_statuses(cfg))
-    snapshot = f"{busy} collaboration(s) in {month_start:%b %Y}; her limit {limit} a month"
+    snapshot = f"{busy} collaboration(s) in {month_start:%b %Y}; the creator's limit {limit} a month"
     if busy >= limit:
-        return _out(code, Outcome.REVIEW, "At her monthly limit", snapshot, 0.5,
+        return _out(code, Outcome.REVIEW, "At the creator's monthly limit", snapshot, 0.5,
                     [Evidence("PREFERENCE", "Campaigns a month", "creator_preferences",
                               creator.creator_id, value_numeric=Decimal(limit),
                               source="creator")])

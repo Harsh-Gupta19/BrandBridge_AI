@@ -10,6 +10,7 @@ import { BrandSetupStep } from "@/services/Brands/types";
 import { CampaignStep } from "@/services/Campaigns/types";
 import { CreatorSetupStep } from "@/services/Creators/types";
 
+import { matchingRoutes } from "./matchingRoutes";
 import { paths } from "./paths";
 
 const setupStep = (step: CreatorSetupStep): SetupRouteHandle => ({ setupStep: step });
@@ -82,6 +83,7 @@ export const router = createBrowserRouter([
                     path: "campaigns/:id",
                     lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
                   },
+                  ...matchingRoutes(),
                   {
                     path: "creators",
                     lazy: () => import("@/pages/dashboard/creators/CreatorsPage"),

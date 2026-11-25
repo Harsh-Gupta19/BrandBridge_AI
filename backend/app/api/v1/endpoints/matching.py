@@ -80,9 +80,12 @@ def recommendations(
     status_: Annotated[Literal["eligible", "review", "all"], Query(alias="status")] = "all",
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0, le=5000)] = 0,
+    price_band: Annotated[
+        Literal["WITHIN_BUDGET", "ABOVE_BUDGET", "PRICE_UNKNOWN"] | None, Query()] = None,
+    platform: Annotated[Literal["INSTAGRAM", "YOUTUBE", "BLUESKY"] | None, Query()] = None,
 ) -> RecommendationPage:
     return _call(service.recommendations, campaign_id, user, status=status_, limit=limit,
-                 offset=offset)
+                 offset=offset, price_band=price_band, platform=platform)
 
 
 @router.get("/campaigns/{campaign_id}/exclusions", response_model=ExclusionPage,
@@ -113,7 +116,7 @@ def shortlist_check(campaign_id: UUID, body: ShortlistCheckIn, user: Brand,
 
 
 @router.post("/creators/me/opportunities/refresh", response_model=RefreshResult,
-             tags=["opportunities"], summary="Score her against every live campaign (B11)")
+             tags=["opportunities"], summary="Score the signed-in creator against every live campaign (B11)")
 def refresh_opportunities(user: Creator, service: Discovery) -> RefreshResult:
     return _call(service.refresh_for_user, user)
 

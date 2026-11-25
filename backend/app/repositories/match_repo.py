@@ -409,6 +409,16 @@ class MatchRepository:
                              MatchScore.campaign_id, MatchScore.creator_id)
         return list(self._db.execute(stmt).scalars())
 
+    def creators_on_platform(self, creator_ids: Sequence[UUID], platform: str) -> set[UUID]:
+        """The creators among these who have an account on the platform."""
+        if not creator_ids:
+            return set()
+        stmt = select(SocialAccount.profile_id).where(
+            SocialAccount.profile_kind == InitiatedBy.CREATOR,
+            SocialAccount.profile_id.in_(list(creator_ids)),
+            SocialAccount.platform == platform.upper())
+        return set(self._db.execute(stmt).scalars())
+
     def evidence_for(self, score_ids: Sequence[UUID]) -> dict[UUID, list[MatchEvidence]]:
         """match_score_id -> its evidence rows (one query)."""
         found: dict[UUID, list[MatchEvidence]] = {}

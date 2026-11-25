@@ -344,11 +344,13 @@ def test_r6_blocked_words_outside_the_taxonomy_are_a_review_never_a_fail():
         found = r(blocks, campaign(category="food_and_cooking", **{field: text}))
         assert found.outcome == Outcome.REVIEW, field
         assert f"“{phrase}” found in {place}" in found.threshold_snapshot
+        assert "the creator blocks" in found.threshold_snapshot
+        assert found.reason.endswith(" campaigns") and "campaigns campaigns" not in found.reason
         assert found.confidence == 0.6 and found.evidence[0].source_table == "creator_preferences"
     # whole words only: "beers" in "Beersheba", "rum" in "drum", "gin" in "ginger" do not match
     text = "Shot in Beersheba with a drum kit and ginger tea"
     assert r(blocks, campaign(brief=text)).outcome == Outcome.PASS
-    # only her own blocked words are looked up
+    # only the creator's own blocked words are looked up
     assert r(creator(excluded_categories=["Tobacco"]), campaign(brief="craft beer")
              ).outcome == Outcome.PASS
     # a word that is not in the list matches nothing; a taxonomy block still FAILs first
@@ -359,6 +361,11 @@ def test_r6_blocked_words_outside_the_taxonomy_are_a_review_never_a_fail():
     words = CONFIG.rules["R6_CREATOR_BLOCK"].settings["blocked_keywords"]
     assert {"alcohol", "tobacco", "gambling", "betting apps", "crypto"} <= set(words)
 
+
+def test_r6_reason_never_says_campaigns_twice():
+    """A blocked label that already ends in "campaigns" is not given a second one."""
+    assert v4._campaigns("Political campaigns") == "Political campaigns"
+    assert v4._campaigns("Alcohol") == "Alcohol campaigns"
 
 def test_no_rule_reads_raw_category_strings(monkeypatch):
     """R6 and R12 go through the taxonomy normaliser: with it switched off, a category that is
@@ -533,7 +540,7 @@ def test_r11_content_rules_name_both_phrases():
             "no before/after weight-loss claims"]
     assert r(creator(content_restrictions=hers), campaign()).outcome == Outcome.SKIPPED
     rules = campaign(mandatory_constraints=["script approved by the brand before posting"])
-    assert r(creator(), rules).outcome == Outcome.PASS  # she stated none
+    assert r(creator(), rules).outcome == Outcome.PASS  # the creator stated none
     clash = r(creator(content_restrictions=hers), rules)
     assert clash.outcome == Outcome.REVIEW
     assert "script approved by the brand" in clash.threshold_snapshot
@@ -612,7 +619,7 @@ def test_r13_workload_every_outcome_and_never_fails():
     in_april = Deal(OTHER_BRAND, "ACTIVE", date(2027, 3, 20), date(2027, 4, 3))
     in_may = Deal(OTHER_BRAND, "ACTIVE", date(2027, 5, 1), date(2027, 5, 9))
     cancelled = Deal(OTHER_BRAND, "CANCELLED", date(2027, 4, 1), date(2027, 4, 9))
-    assert r(creator(), april).outcome == Outcome.SKIPPED  # she set no limit
+    assert r(creator(), april).outcome == Outcome.SKIPPED  # the creator set no limit
     busy = creator(max_campaigns_month=2, deals=[in_april, in_april, in_may, cancelled])
     full = r(busy, april)
     assert full.outcome == Outcome.REVIEW and "2 collaboration(s) in Apr 2027" in full.threshold_snapshot

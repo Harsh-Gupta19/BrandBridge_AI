@@ -265,3 +265,24 @@ def test_consideration_reads_as_awareness_and_other_objectives_are_unchanged():
     context = CampaignContext(campaign=SimpleNamespace(objective="CONSIDERATION"),
                               requirements=None, brand=None, product=None)
     assert context.objective == "AWARENESS"
+
+
+def test_the_brief_reader_suggests_deliverable_counts_for_the_brand_to_confirm(client):
+    from app.services.brief_reader import read_deliverable_counts
+
+    assert read_deliverable_counts("3 Reels and 2 stories, plus one YouTube short") == [
+        {"content_type": "INSTAGRAM_REEL", "count": 3},
+        {"content_type": "INSTAGRAM_STORY", "count": 2},
+        {"content_type": "YOUTUBE_SHORT", "count": 1}]
+    assert read_deliverable_counts("25 reels and stories") == []  # 1-20 only
+    assert read_deliverable_counts(None) == []
+    headers, parsed = _parsed(client)  # BRIEF: "3 Reels and 2 stories"
+    assert [(s["content_type"], s["count"]) for s in parsed["deliverable_suggestions"]] == [
+        ("INSTAGRAM_REEL", 3), ("INSTAGRAM_STORY", 2)]
+    assert parsed["requirements"]["deliverables"] == []  # suggestions, not requirements
+    assert parsed["collaboration_model_suggestion"] is None  # BRIEF names no deal or code
+    reading = parsed["intent_reading"]
+    assert reading["wanted"][0]["share"] >= reading["wanted"][-1]["share"]
+    assert {w["id"] for w in reading["wanted"]} == {"inform", "entertain", "share_experience"}
+    assert abs(sum(w["share"] for w in reading["wanted"]) - 1) < 1e-3  # LAUNCH, no intent words
+    assert {w["name"] for w in reading["wanted"]} >= {"Inform"}

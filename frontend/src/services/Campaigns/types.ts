@@ -159,6 +159,16 @@ export interface CategoryReading {
   subject_tags: string[];
 }
 
+export interface DeliverableCount {
+  content_type: Deliverable;
+  count: number;
+}
+
+export interface IntentReading {
+  wanted: { id: string; name: string; share: number }[];
+  words_found: Record<string, string[]>;
+}
+
 export interface Campaign {
   id: string;
   brand_profile_id: string;
@@ -182,6 +192,12 @@ export interface Campaign {
   extraction: Extraction[];
   /** What the brief's category words were read as: “millet snacks” → Food & cooking. */
   category_readings?: CategoryReading[];
+  /** Deliverable counts named in the brief ("3 Reels and 2 stories"), for the brand to confirm. */
+  deliverable_suggestions?: DeliverableCount[];
+  /** The deal type the brief points at ("discount code" → AFFILIATE), for the brand to confirm. */
+  collaboration_model_suggestion?: { value: string; source_span: string | null } | null;
+  /** The intents matching reads the campaign as wanting (objective + brief words). */
+  intent_reading?: IntentReading | null;
   parser_version: string | null;
   parsed_at: string | null;
   confirmed_at: string | null;

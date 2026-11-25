@@ -3,7 +3,7 @@ Pydantic only (Matching v3.1, Phase 7)."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -58,6 +58,8 @@ class RecommendationRow(BaseModel):
 class RecommendationPage(BaseModel):
     campaign_id: UUID
     status: StatusFilter
+    price_band: str | None = None
+    platform: str | None = None
     total: int  # rows of this filter, over the full set
     totals: dict[str, int]  # eligible / review / excluded, over the full set
     limit: int
@@ -132,6 +134,22 @@ class Neighbour(BaseModel):
     deltas: dict[str, float]  # this pair's feature value minus the neighbour's
 
 
+class MatchTerms(BaseModel):
+    """The campaign's confirmed terms, for B12 (the creator's view) and E02."""
+
+    campaign_title: str
+    brand_id: UUID
+    brand_name: str | None = None
+    collaboration_model: str | None = None
+    deliverables: list[dict[str, Any]] = []
+    content_types: list[str] = []
+    starts_on: date | None = None
+    ends_on: date | None = None
+    payment_terms_days: int | None = None  # the brand's default
+    # B16 exists only for a PUBLISHED, discoverable brand; otherwise B12 shows the name, unlinked.
+    brand_page_published: bool = False
+
+
 class MatchDetail(BaseModel):
     view: Literal["brand", "creator"]
     campaign_id: UUID
@@ -149,6 +167,8 @@ class MatchDetail(BaseModel):
     neighbours: list[Neighbour] = []
     verified: bool = False
     computed_at: datetime | None = None
+    creator_name: str | None = None
+    terms: MatchTerms | None = None
 
 
 class ShortlistCheckIn(BaseModel):

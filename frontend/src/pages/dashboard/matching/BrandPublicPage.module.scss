@@ -1,0 +1,14 @@
+// B16 public brand page.
+.root {
+  @apply text-foreground flex max-w-3xl flex-col gap-4;
+}
+
+// Logo beside the name and the short facts.
+.header {
+  @apply flex items-center gap-4;
+}
+
+// The brand's logo, or its initials.
+.logo {
+  @apply size-16;
+}

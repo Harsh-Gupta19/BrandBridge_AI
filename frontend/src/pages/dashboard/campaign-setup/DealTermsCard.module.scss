@@ -1,0 +1,49 @@
+// D08 deal terms card.
+.body {
+  @apply flex flex-col gap-5;
+}
+
+// "We read the brief as: …"
+.reading {
+  @apply text-muted-foreground flex items-center gap-1.5 text-sm;
+}
+
+// A label over its control.
+.field {
+  @apply flex flex-col gap-2;
+}
+
+.label {
+  @apply text-sm font-medium;
+}
+
+.select {
+  @apply w-64;
+}
+
+// Counts read from the brief, with "Use these counts".
+.suggestion {
+  @apply bg-muted flex flex-wrap items-center justify-between gap-2 rounded-lg p-3 text-sm;
+}
+
+.lines {
+  @apply flex flex-col gap-2;
+}
+
+// One deliverable: type, count, remove.
+.line {
+  @apply flex items-center gap-2;
+}
+
+.count {
+  @apply w-20;
+}
+
+.add {
+  @apply w-fit;
+}
+
+// The strict budget switch with its help text.
+.toggle {
+  @apply flex items-start gap-3;
+}

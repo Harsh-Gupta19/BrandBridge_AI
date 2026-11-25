@@ -7,4 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_CONTENT_ANALYSIS_ENABLED?: string;
   /** "true" shows Knowledge (ask your documents): the brand page and the creator campaign panel. */
   readonly VITE_RAG_ENABLED?: string;
+  /** "true" shows the Matching v3.1 screens (recommendations, match detail, exclusions, shortlist
+   * check, opportunity sections, brand page, D08 terms). Off: today's screens. */
+  readonly VITE_MATCHING_V2_ENABLED?: string;
 }

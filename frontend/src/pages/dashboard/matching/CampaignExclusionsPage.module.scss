@@ -1,0 +1,38 @@
+// E03 left out and flagged.
+.root {
+  @apply text-foreground flex flex-col gap-4;
+}
+
+// The recovery suggestion card.
+.suggestion {
+  @apply border-primary;
+}
+
+.suggestionTitle {
+  @apply flex items-center gap-2;
+}
+
+// A count that filters the list below.
+.count {
+  @apply tabular-nums underline-offset-2 hover:underline;
+}
+
+// The creators of the current filter.
+.items {
+  @apply flex flex-col gap-2;
+}
+
+// One creator: outcome, name, rule and reason.
+.item {
+  @apply flex flex-wrap items-center gap-2 text-sm;
+}
+
+// The rule and reason, always on its own line under the name.
+.itemReason {
+  @apply basis-full;
+}
+
+// A FAIL outcome.
+.fail {
+  @apply text-destructive;
+}

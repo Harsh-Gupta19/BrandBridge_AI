@@ -66,10 +66,13 @@ import {
 } from "@/services/Campaigns/types";
 import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
+import { dealTermsFrom } from "@/features/matching/dealTerms";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { CompetitorRulesCard } from "./CompetitorRulesCard";
+import { DealTermsCard } from "./DealTermsCard";
 
 import styles from "./CheckBriefPage.module.scss";
 
@@ -271,6 +274,9 @@ export function CheckBriefPage() {
   // Competitors named in the brief arrive as rules; the brand sets how strict each one is.
   const [rules, setRules] = useState(() => rulesFrom(campaign));
   const [newRule, setNewRule] = useState("");
+  // Matching v3.1 (VITE_MATCHING_V2_ENABLED): the deal terms the matching reads.
+  const matchingOn = isMatchingV2Enabled();
+  const [terms, setTerms] = useState(() => (campaign ? dealTermsFrom(campaign) : null));
 
   if (!campaign) return null;
 
@@ -309,6 +315,17 @@ export function CheckBriefPage() {
             mandatory_constraints: current.mandatory_constraints,
             exclusivity_days: toNumber(current.exclusivity_days),
             exclusivity_scope: current.exclusivity_scope || null,
+            ...(matchingOn && terms
+              ? {
+                  collaboration_model: terms.collaboration_model || null,
+                  deliverables: terms.deliverables,
+                  strict_budget: terms.strict_budget,
+                  // The server keeps content types in step with the deliverables.
+                  ...(terms.deliverables.length
+                    ? { content_types: [...new Set(terms.deliverables.map((d) => d.content_type))] }
+                    : {}),
+                }
+              : {}),
           },
           is_discoverable: current.is_discoverable,
         },
@@ -825,6 +842,8 @@ export function CheckBriefPage() {
         </Card>
       </form>
 
+      {matchingOn && terms && <DealTermsCard campaign={campaign} value={terms} onChange={setTerms} />}
+
       <CompetitorRulesCard rules={rules} onChange={setRules} />
 
       {missing.length ? (
@@ -838,7 +857,9 @@ export function CheckBriefPage() {
         onBack={() => goToStep(CampaignStep.Describe, campaign.id)}
         backLabel={trans("campaign.check.editBrief")}
         formId="check-form"
-        continueLabel={trans("campaign.check.confirm")}
+        continueLabel={
+          matchingOn && save.isLoading ? trans("matching.generating") : trans("campaign.check.confirm")
+        }
         disabled={missing.length > 0}
         saving={save.isLoading}
         error={save.error}

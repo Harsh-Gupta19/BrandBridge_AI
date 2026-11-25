@@ -1,0 +1,101 @@
+// E02 / B12 match explanation.
+.root {
+  @apply text-foreground flex max-w-5xl flex-col gap-4;
+}
+
+// The OAuth badge: information only.
+.verified {
+  @apply text-success;
+}
+
+// REVIEW reasons.
+.flags {
+  @apply text-warning flex flex-col gap-1 text-sm;
+
+  li {
+    @apply flex items-center gap-1.5;
+  }
+}
+
+// Brand side and creator side next to each other.
+.columns {
+  @apply grid gap-4 md:grid-cols-2;
+}
+
+// ---- Contribution bars ----
+
+// "For the brand" with its score on the right.
+.sideTitle {
+  @apply flex items-center justify-between;
+}
+
+.sideScore {
+  @apply font-heading tabular-nums;
+}
+
+.bars {
+  @apply flex flex-col gap-2;
+}
+
+// One feature: name, contribution, bar.
+.bar {
+  @apply flex flex-col gap-1 text-sm;
+}
+
+.barLabel {
+  @apply flex justify-between;
+}
+
+.barValue {
+  @apply text-muted-foreground tabular-nums;
+}
+
+.barTrack {
+  @apply bg-muted h-2 overflow-hidden rounded-full;
+}
+
+.barFill {
+  @apply bg-primary h-full;
+}
+
+// A missing signal: a neutral value, drawn lighter.
+.barMissing {
+  @apply bg-muted-foreground/40;
+}
+
+// ---- Rules, evidence, neighbours ----
+
+.rules {
+  @apply flex flex-col gap-3;
+}
+
+.evidence {
+  @apply flex flex-col gap-2 text-sm;
+}
+
+// One fact with its source label.
+.evidenceItem {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.neighbours {
+  @apply grid gap-4 md:grid-cols-2;
+}
+
+.deltas {
+  @apply flex flex-col text-xs;
+}
+
+// This pair is stronger on a feature than the neighbour.
+.deltaUp {
+  @apply text-success;
+}
+
+.deltaDown {
+  @apply text-muted-foreground;
+}
+
+// An exclusivity or workload clash.
+.clash {
+  @apply text-warning text-sm;
+}

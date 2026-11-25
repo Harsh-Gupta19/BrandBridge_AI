@@ -361,7 +361,7 @@ class PairEngine:
         }
         creator_signals = {
             "category_pref": self._category_pref(pair, scoring),
-            "pay_fit": self._budget_fit(price, evidence, "PRICE", "Offered pay against her ask"),
+            "pay_fit": self._budget_fit(price, evidence, "PRICE", "Offered pay against the creator's ask"),
             "deal_model_fit": self._deal_model_fit(pair),
             "rules_fit": self._rules_fit(outcome, config),
             "values_fit": self._values_fit(scoring, config),
@@ -503,7 +503,7 @@ class PairEngine:
         if best is not None:
             ids.append(evidence.add(
                 "CLUSTER", f"Content area: {best.label}", value_numeric=fit.best_cluster_similarity,
-                value_text=f"{float(best.share):.0%} of her posts",
+                value_text=f"{float(best.share):.0%} of the creator's posts",
                 source_table="creator_content_clusters", source_id=best.id))
         block.update(best_cluster=fit.best_cluster, best_cluster_share=fit.best_cluster_share,
                      best_cluster_similarity=fit.best_cluster_similarity,
@@ -556,7 +556,7 @@ class PairEngine:
                              value_text=f"{follower_band(account.followers)} band",
                              source_table="social_metric_snapshots", source_id=account.snapshot_id)
         if value is None:
-            return _Signal(None, raw=rate, evidence_ids=[ident], note="no pool for her band",
+            return _Signal(None, raw=rate, evidence_ids=[ident], note="no pool for the creator's follower band",
                            prior=0.5)
         return _Signal(value, raw=rate, evidence_ids=[ident])
 
@@ -572,7 +572,7 @@ class PairEngine:
         if lift is None:
             return _Signal(None, note="fewer than 3 posts with counts in the best content area")
         ident = evidence.add("ENGAGEMENT", f"Engagement of {best.label} posts",
-                             value_numeric=float(lift), value_text="lift over her own median",
+                             value_numeric=float(lift), value_text="lift over the creator's own median",
                              source_table="creator_content_clusters", source_id=best.id)
         return _Signal(lift_value(lift), raw=float(lift), evidence_ids=[ident])
 
@@ -631,13 +631,13 @@ class PairEngine:
         accepted, unmapped = preference_refs(scoring.accepted_categories)
         made = taxonomy_refs(scoring.creator_categories)
         if not accepted and not made:
-            note = "her accepted categories don't map to the taxonomy" if unmapped else (
-                "she listed no accepted or own category")
+            note = "the creator's accepted categories don't map to the taxonomy" if unmapped else (
+                "the creator listed no accepted or own category")
             return _Signal(None, raw=", ".join(unmapped[:3]) or None, note=note)
         value = best_related(here, accepted + made)
         source = ("accepted" if accepted and best_related(here, accepted) == value
                   else "own content")
-        note = f"best match from her {source} categories"
+        note = f"best match from the creator's {source} categories"
         if unmapped:
             note += f"; unmapped: {', '.join(unmapped[:3])}"
         return _Signal(value, raw=value, note=note)
@@ -650,7 +650,7 @@ class PairEngine:
             return _Signal(None, note="no deal model on the campaign")
         preferred = {str(m).upper() for m in pair.creator.preferred_models}
         if not preferred:
-            return _Signal(0.5, raw="none stated", note="she stated no preferred deal model")
+            return _Signal(0.5, raw="none stated", note="the creator stated no preferred deal model")
         return _Signal(1.0 if model in preferred else 0.0, raw=model)
 
     @staticmethod
@@ -680,7 +680,7 @@ class PairEngine:
         """1 - active collaborations in the posting month / her monthly limit."""
         limit = pair.creator.max_campaigns_month
         if not limit or limit <= 0:
-            return _Signal(None, note="she set no monthly limit")
+            return _Signal(None, note="the creator set no monthly limit")
         active = rules.active_in_month(pair.creator, pair.campaign)
         return _Signal(clamp(1 - active / limit), raw=float(active))
 

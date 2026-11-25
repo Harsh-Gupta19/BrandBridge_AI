@@ -1,0 +1,98 @@
+// E01 recommended creators.
+.root {
+  @apply text-foreground flex flex-col gap-4;
+}
+
+// ---- Header ----
+
+// "These results are out of date" with the Refresh button.
+.stale {
+  @apply border-warning;
+}
+
+.staleRow {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// Totals and the link to the excluded creators.
+.summary {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+// ---- Filters ----
+
+.filters {
+  @apply flex flex-wrap gap-3;
+}
+
+// One filter: label over a select.
+.filter {
+  @apply flex flex-col gap-1;
+}
+
+.filterTrigger {
+  @apply min-w-40;
+}
+
+// ---- List ----
+
+// The list beside the shortlist panel on wide screens.
+.layout {
+  @apply grid gap-4 lg:grid-cols-[1fr_20rem];
+}
+
+.list {
+  @apply flex flex-col gap-3;
+}
+
+// One creator.
+.row {
+  @apply flex flex-col gap-2;
+}
+
+// Checkbox, rank, name and badges.
+.rowHead {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.rank {
+  @apply text-muted-foreground text-sm tabular-nums;
+}
+
+// "Unlikely to accept" below the creator-side gate.
+.unlikely {
+  @apply text-muted-foreground;
+}
+
+// The OAuth badge: information only.
+.verified {
+  @apply text-success;
+}
+
+// The price band line.
+.price {
+  @apply text-sm font-medium;
+}
+
+.priceUnknown {
+  @apply text-muted-foreground;
+}
+
+// REVIEW reasons: things to check.
+.flags {
+  @apply text-warning flex flex-col gap-1 text-sm;
+
+  li {
+    @apply flex items-center gap-1.5;
+  }
+}
+
+// Coverage and the "why" link.
+.rowFoot {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+// Previous / next.
+.pager {
+  @apply flex items-center gap-3;
+}

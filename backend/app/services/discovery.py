@@ -26,6 +26,7 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -33,6 +34,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.content_types import current_content_types
 from app.core.matching.config import MatchingConfig, load_matching_config
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
@@ -52,6 +54,7 @@ from app.schemas.discovery import (
     GenerateCounts,
     GenerateResult,
     MatchDetail,
+    MatchTerms,
     Neighbour,
     OpportunitiesV2,
     PriceSummary,
@@ -439,11 +442,26 @@ class DiscoveryService:
         return self._staleness(rows, self._matches.latest_changes(campaign_ids=[campaign_id]))
 
     def recommendations(self, campaign_id: UUID, actor: User, *, status: str = "all",
-                        limit: int = 20, offset: int = 0) -> RecommendationPage:
+                        limit: int = 20, offset: int = 0, price_band: str | None = None,
+                        platform: str | None = None) -> RecommendationPage:
+        """Filter (status, price band, platform), then page; totals over the full set."""
         self._own_campaign(campaign_id, actor)
         stored = STORED.get(status)
         page = self._matches.page_scores(campaign_id, BRAND_TO_CREATOR, stored, limit=limit,
                                          offset=offset)
+        filtered_total = None
+        if price_band or platform:
+            rows = [r for r in self._matches.scores_for(direction=BRAND_TO_CREATOR,
+                                                        campaign_id=campaign_id)
+                    if stored is None or _status(r.eligibility_status) == stored]
+            if price_band:
+                rows = [r for r in rows
+                        if ((r.components or {}).get("price") or {}).get("band") == price_band]
+            if platform:
+                on = self._matches.creators_on_platform([r.creator_id for r in rows], platform)
+                rows = [r for r in rows if r.creator_id in on]
+            filtered_total = len(rows)
+            page = replace(page, rows=rows[offset:offset + limit])
         failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
         ids = [r.creator_id for r in page.rows]
         names = self._names(ids)
@@ -464,8 +482,9 @@ class DiscoveryService:
         run_id = (((all_rows[0].components or {}).get("versions") or {}).get("run_id")
                   if all_rows else None)
         return RecommendationPage(
-            campaign_id=campaign_id, status=status,
-            total=page.totals.get(stored, 0) if stored else page.total,
+            campaign_id=campaign_id, status=status, price_band=price_band, platform=platform,
+            total=(filtered_total if filtered_total is not None
+                   else page.totals.get(stored, 0) if stored else page.total),
             totals={"eligible": page.totals.get("PASS", 0),
                     "review": page.totals.get("REVIEW_REQUIRED", 0),
                     "excluded": len({row.creator_id for row in failed})},
@@ -576,13 +595,25 @@ class DiscoveryService:
                  for e in evidence]
         sides: tuple[str, ...] = ("brand", "creator")
         if view == "creator":
-            components["brand"] = []  # the brand's own weighting is not hers to see
+            components["brand"] = []  # the brand's own weighting is not the creator's to see
             price = components.get("price") or {}
             components["price"] = {"band": price.get("band"), "ask": price.get("ask")}
             components["coverage"] = {"creator": (components.get("coverage") or {}).get("creator")}
             items = [e for e in items if e.label != BUDGET_EVIDENCE]
             sides = ("creator",)
         content = components.get("content") or {}
+        requirements = self._campaigns.get_requirements(campaign_id)
+        owner_brand = self._brands.get(campaign.brand_profile_id)
+        terms = MatchTerms(
+            campaign_title=campaign.title, brand_id=campaign.brand_profile_id,
+            brand_name=owner_brand.brand_name if owner_brand else None,
+            collaboration_model=requirements.collaboration_model if requirements else None,
+            deliverables=list(requirements.deliverables or []) if requirements else [],
+            content_types=current_content_types(requirements.content_types)
+            if requirements else [],
+            starts_on=campaign.starts_on, ends_on=campaign.ends_on,
+            payment_terms_days=owner_brand.default_payment_terms_days if owner_brand else None,
+            brand_page_published=brand_page_published(owner_brand))
         return MatchDetail(
             view=view, campaign_id=campaign_id, creator_id=creator_id, direction=row.direction,
             rank=row.final_rank, status=STATUS[_status(row.eligibility_status)],
@@ -592,7 +623,8 @@ class DiscoveryService:
             evidence=items, review_reasons=review,
             content=content if content.get("used") else "not_used_yet",
             neighbours=self._neighbours(row, sides), verified=verified_from(evidence),
-            computed_at=_aware(row.computed_at))
+            computed_at=_aware(row.computed_at),
+            creator_name=self._names([creator_id]).get(creator_id), terms=terms)
 
     def _neighbours(self, row: MatchScore, sides: Sequence[str]) -> list[Neighbour]:
         if row.final_rank is None:
@@ -766,7 +798,7 @@ class DiscoveryService:
 
     def brand_public(self, brand_id: UUID) -> BrandPublic:
         brand = self._brands.get(brand_id)
-        if brand is None or not brand.is_discoverable or _status(brand.status) != "PUBLISHED":
+        if not brand_page_published(brand):
             raise DiscoveryNotFound("Brand not found.")
         ref = normalise_category(brand.vertical) if brand.vertical else None
         live = [c for c in self._campaigns.list_for_brand(brand.id, CampaignStatus.PUBLISHED)
@@ -779,6 +811,11 @@ class DiscoveryService:
             description=brand.description, website_url=brand.website_url,
             logo_uri=brand.logo_uri, city=brand.city, country_code=brand.country_code,
             live_campaigns=len(live))
+
+
+def brand_page_published(brand) -> bool:
+    """B16 shows a brand only once it is PUBLISHED and discoverable."""
+    return brand is not None and bool(brand.is_discoverable) and _status(brand.status) == "PUBLISHED"
 
 
 def generate_after_confirm(db: Session, campaign_id: UUID, actor: User,

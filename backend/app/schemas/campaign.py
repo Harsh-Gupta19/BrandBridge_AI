@@ -116,6 +116,13 @@ class CategoryReadingOut(BaseModel):
     subject_tags: list[str] = []
 
 
+class ModelSuggestion(BaseModel):
+    """The deal type the brief points at ("discount code" -> AFFILIATE), for D08 to offer."""
+
+    value: CollaborationType
+    source_span: str | None = None
+
+
 class DeliverableCount(BaseModel):
     """One line of what each creator delivers: 3 x INSTAGRAM_REEL."""
 
@@ -240,6 +247,20 @@ class CompetitorPolicyOut(BaseModel):
     action: CompetitorAction
 
 
+class IntentShare(BaseModel):
+    id: str  # a taxonomy intent id
+    name: str
+    share: float
+
+
+class IntentReading(BaseModel):
+    """What the campaign is read to want (Matching v3.1, Phase 6b): the objective's intents, moved
+    by intent words in the brief. Shown on D08 as "we read the brief as …"."""
+
+    wanted: list[IntentShare]  # largest first
+    words_found: dict[str, list[str]] = {}
+
+
 class CampaignOut(BaseModel):
     id: UUID
     brand_profile_id: UUID
@@ -262,6 +283,12 @@ class CampaignOut(BaseModel):
 
     extraction: list[ExtractionOut]
     category_readings: list[CategoryReadingOut] = []
+    # Deliverable counts named in the brief, for the brand to confirm on D08 (never stored as
+    # requirements until confirmed).
+    deliverable_suggestions: list[DeliverableCount] = []
+    # The deal type the brief points at, offered on D08; the brand's own choice always wins.
+    collaboration_model_suggestion: ModelSuggestion | None = None
+    intent_reading: IntentReading | None = None
     parser_version: str | None
     parsed_at: datetime | None
     confirmed_at: datetime | None

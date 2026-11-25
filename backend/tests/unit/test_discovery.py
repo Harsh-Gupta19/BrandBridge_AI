@@ -524,3 +524,45 @@ def test_provenance_of_stored_account_evidence(db):
     DiscoveryService(db).generate_for_campaign(campaign.id, owner(db, campaign))
     kinds = {(e.kind, e.provenance) for e in db.scalars(select(MatchEvidence))}
     assert ("ACCOUNT", DataProvenance.PUBLIC_OBSERVABLE) in kinds
+
+
+def test_recommendations_filter_by_price_band_and_platform(db):
+    campaign, _, fits, *_ = world(db, rates=(7000, 7000, 20000))
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    above = service.recommendations(campaign.id, user, price_band="ABOVE_BUDGET")
+    assert above.total == 1 and above.items[0].creator_id == fits[2].id
+    assert above.price_band == "ABOVE_BUDGET" and above.totals["eligible"] == 2  # full set
+    within = service.recommendations(campaign.id, user, price_band="WITHIN_BUDGET", limit=1)
+    assert within.total == 2 and len(within.items) == 1
+    assert service.recommendations(campaign.id, user, platform="INSTAGRAM").total == 3
+    assert service.recommendations(campaign.id, user, platform="YOUTUBE").total == 0
+    assert service.recommendations(campaign.id, user, status="review",
+                                   price_band="WITHIN_BUDGET").total == 0
+
+
+def test_the_match_detail_carries_the_campaign_terms(db):
+    campaign, brand, fits, *_ = world(db)
+    req = db.get(CampaignRequirement, campaign.id)
+    req.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    creator = db.get(type(fits[0]), fits[0].id)
+    hers = service.match_detail(campaign.id, fits[0].id, as_user(creator.user_id,
+                                                                 UserRole.CREATOR))
+    terms = hers.terms
+    assert (terms.campaign_title, terms.brand_name, terms.collaboration_model) == (
+        campaign.title, brand.brand_name, "PAID")
+    assert terms.deliverables == [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    assert terms.content_types == ["INSTAGRAM_REEL"] and terms.payment_terms_days is not None
+    assert hers.creator_name == creator.display_name
+    assert terms.brand_page_published is True
+    # A brand that is not published and discoverable has no B16 page: B12 shows the name only.
+    brand.is_discoverable = False
+    db.commit()
+    later = service.match_detail(campaign.id, fits[0].id, as_user(creator.user_id,
+                                                                  UserRole.CREATOR))
+    assert later.terms.brand_page_published is False
+    assert later.terms.brand_name == brand.brand_name

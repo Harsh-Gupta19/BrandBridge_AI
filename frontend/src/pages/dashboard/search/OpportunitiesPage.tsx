@@ -7,16 +7,24 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { searchService } from "@/services/Search/searchService";
 import common from "@/common.module.scss";
 
+import { OpportunitiesSections } from "./OpportunitiesSections";
+
 import styles from "./OpportunitiesPage.module.scss";
 
 const plainReason = (reason: string) => reason.replace(/^[A-Z_]+:\s*/, "");
 
+/** B11. With VITE_MATCHING_V2_ENABLED the stored Matching v3.1 sections; otherwise today's list. */
 export function OpportunitiesPage() {
+  return isMatchingV2Enabled() ? <OpportunitiesSections /> : <OpportunitiesToday />;
+}
+
+function OpportunitiesToday() {
   const [params, setParams] = useSearchParams();
   const requested = Number(params.get("offset") ?? 0);
   const offset = Number.isInteger(requested) ? Math.max(0, Math.min(1000, requested)) : 0;

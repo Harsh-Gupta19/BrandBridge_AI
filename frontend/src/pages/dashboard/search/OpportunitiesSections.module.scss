@@ -1,0 +1,33 @@
+// B11 opportunity sections.
+.root {
+  @apply text-foreground flex flex-col gap-5;
+}
+
+// "Out of date" with its Refresh button.
+.staleRow {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// Recommended / Worth a look.
+.section {
+  @apply flex flex-col gap-3;
+}
+
+// One campaign.
+.row {
+  @apply flex flex-col gap-2;
+}
+
+.title {
+  @apply font-heading font-semibold;
+}
+
+// REVIEW reasons for her.
+.flags {
+  @apply text-warning flex flex-col gap-1 text-sm;
+}
+
+// Not shown: counts by rule, no campaign or brand names.
+.notShown {
+  @apply flex flex-col gap-1 text-sm;
+}

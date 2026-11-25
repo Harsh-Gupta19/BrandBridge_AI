@@ -204,7 +204,7 @@ def test_describe_read_check_shortlist_publish(client, session_factory):
         headers=headers,
     ).json()
     assert (parsed["status"], parsed["step"]) == ("PARSED", "CHECK_BRIEF")
-    assert parsed["parser_version"] == "brief-rules-0.2" and parsed["parsed_at"]
+    assert parsed["parser_version"] == "brief-rules-0.3" and parsed["parsed_at"]
     assert parsed["budget_max"] == 300_000 and parsed["objective"] == "LAUNCH"
     assert parsed["requirements"]["max_rate_inr"] == 18_000
     assert parsed["requirements"]["confirmed_at"] is None

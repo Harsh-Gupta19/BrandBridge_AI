@@ -50,10 +50,14 @@ from app.schemas.campaign import (
     CompetitorEntryOut,
     CompetitorPolicyOut,
     CompetitorPolicyWrite,
+    DeliverableCount,
     DiscoveryModeApi,
     DiscoveryPolicyOut,
     DiscoveryWrite,
     ExtractionOut,
+    IntentReading,
+    IntentShare,
+    ModelSuggestion,
     RequirementsOut,
 )
 from app.services import brief_reader
@@ -333,6 +337,8 @@ class CampaignService:
                  "subject_tags": m.subject_tag_ids}
                 for m in reading.category_matches
             ],
+            "deliverable_suggestions": reading.deliverable_suggestions,
+            "collaboration_model_suggestion": reading.collaboration_model_suggestion,
         }
         requirements.confirmed_at = None
         requirements.confirmed_by_user_id = None
@@ -475,6 +481,9 @@ class CampaignService:
             requirements=_present_requirements(requirements),
             extraction=[ExtractionOut(**entry) for entry in extraction],
             category_readings=[CategoryReadingOut(**entry) for entry in readings],
+            deliverable_suggestions=_suggestions(requirements),
+            collaboration_model_suggestion=_model_suggestion(requirements),
+            intent_reading=_intent_reading(campaign),
             parser_version=campaign.parser_version,
             parsed_at=campaign.parsed_at,
             confirmed_at=campaign.confirmed_at,
@@ -526,6 +535,44 @@ def settle_deliverables(
     counts = {line["content_type"]: line["count"] for line in deliverables}
     wanted = list(dict.fromkeys(content_types))
     return wanted, [{"content_type": t, "count": counts.get(t, 1)} for t in wanted]
+
+
+def _model_suggestion(requirements: CampaignRequirement | None) -> ModelSuggestion | None:
+    stored = ((requirements.extraction_confidence or {}).get("collaboration_model_suggestion")
+              if requirements else None)
+    try:
+        return ModelSuggestion(**stored) if stored else None
+    except ValueError:  # a value the schema no longer accepts is not suggested
+        return None
+
+
+def _suggestions(requirements: CampaignRequirement | None) -> list[DeliverableCount]:
+    stored = ((requirements.extraction_confidence or {}).get("deliverable_suggestions") or []
+              if requirements else [])
+    out = []
+    for line in stored:
+        try:
+            out.append(DeliverableCount(**line))
+        except ValueError:  # a value the schema no longer accepts is not suggested
+            continue
+    return out
+
+
+def _intent_reading(campaign: Campaign) -> IntentReading | None:
+    """The intents the matching reads this campaign as wanting (objective + brief words)."""
+    from app.core import taxonomy
+    from app.core.content_types import current_objective
+    from app.core.matching.config import load_matching_config
+    from app.services.pair_engine import wanted_intents
+
+    settings = load_matching_config().scoring.intent
+    wanted, words = wanted_intents(current_objective(campaign.objective),
+                                   campaign.raw_brief or campaign.brief, settings)
+    names = {t["id"]: t["name"] for t in taxonomy.load()["terms"] if t.get("kind") == "intent"}
+    return IntentReading(
+        wanted=[IntentShare(id=k, name=names.get(k, k), share=round(v, 4))
+                for k, v in sorted(wanted.items(), key=lambda kv: (-kv[1], kv[0]))],
+        words_found=words)
 
 
 def _discovery_running(campaign: Campaign, funnel: Funnel) -> bool:

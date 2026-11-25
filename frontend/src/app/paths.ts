@@ -32,6 +32,12 @@ export const paths = {
     profile: "/dashboard/profile",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
+    /** Matching v3.1 (VITE_MATCHING_V2_ENABLED): E01 + E05, E03, E02 / B12, B16. */
+    campaignRecommendations: (id: string) => `/dashboard/campaigns/${id}/recommendations`,
+    campaignExclusions: (id: string) => `/dashboard/campaigns/${id}/exclusions`,
+    match: (campaignId: string, creatorId: string) =>
+      `/dashboard/matches/${campaignId}/${creatorId}`,
+    brandPublic: (id: string) => `/dashboard/brands/${id}`,
     /** New campaign (D07 → D09). `first` marks the brand's first campaign, inside setup. */
     newCampaign: {
       root: "/dashboard/campaigns/new",
