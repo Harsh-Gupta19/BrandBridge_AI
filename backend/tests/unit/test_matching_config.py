@@ -10,11 +10,12 @@ import yaml
 from app.core.matching import config as mc
 from app.schemas.campaign import CampaignObjective
 
-# SHA-256 of the files. eligibility-v4 and gate are the bundle's reference/config/ copies;
-# scoring-v1 is the bundle copy plus the category_relatedness block (Phase 3 decision). Any other
+# SHA-256 of the files. gate is the bundle's reference/config/ copy; scoring-v1 is the bundle copy
+# plus the category_relatedness block (Phase 3 decision); eligibility-v4 is the bundle copy with
+# R2 changed to require_verified_account: false (Phase 4 decision, 25 Nov 2026). Any other
 # change to a file must come with a new version name, and then with new hashes here.
 SHA256 = {
-    "eligibility": "21fad55334460de9852ba955d920ee9672717dd0fa859bba1a818dee12e31adf",
+    "eligibility": "91881fb29ef165355de707a591661c789139d243515350541c0f72d26013d332",
     "scoring": "2c441ed2e26317511ed15d9b4dae6e171c5a6d7e2b85c60289452f8d2ce50f55",
     "gate": "71c6fbb6d75699f39fd7c2cb8772672a2d90afb3d16742563a64f57582f6509b",
 }
@@ -221,3 +222,15 @@ def test_another_scoring_version_loads_by_name(config_dir):
     c = mc.load_matching_config("scoring-v2", config_dir)
     assert c.versions["scoring"] == "scoring-v2" and c.files["scoring"].file == "scoring-v2.yaml"
     assert c.combined_sha256 != mc.load_matching_config().combined_sha256
+
+
+def test_r2_counts_any_account_and_oauth_is_a_badge_only():
+    """Phase 4 decision: the data is synthetic, so OAuth never causes FAIL or REVIEW."""
+    r2 = mc.load_matching_config().eligibility.rules["R2_PLATFORM"].settings
+    assert r2["require_verified_account"] is False
+    assert (r2["rate_and_account"], r2["rate_without_account"], r2["account_without_rate"],
+            r2["neither"]) == ("pass", "review", "review", "fail")
+    assert r2["review_detail"] == {"rate_without_account": "no account to check reach",
+                                   "account_without_rate": "price unknown"}
+    assert r2["verified_badge"]["evidence_only"] is True
+    assert r2["verified_badge"]["sync_status"] == ["SUCCESS", "PARTIAL"]

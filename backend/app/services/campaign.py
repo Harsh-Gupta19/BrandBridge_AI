@@ -311,6 +311,9 @@ class CampaignService:
         requirements = self._requirements(campaign.id)
         for name, value in values.items():
             setattr(requirements, name, value)
+        # A new reading has new content types: the counts are confirmed again on D08. The deal
+        # model and strict_budget are the person's own choices and stay.
+        requirements.deliverables = []
         requirements.extraction_confidence = {
             "parser_version": brief_reader.PARSER_VERSION,
             "fields": [
@@ -368,8 +371,14 @@ class CampaignService:
         campaign.budget_amount = campaign.budget_max
         campaign.starts_on = check.starts_on
         campaign.ends_on = check.ends_on
+        requirements = self._requirements(campaign.id)
+        content_types, deliverables = settle_deliverables(
+            [d.value for d in fields.content_types],
+            [line.model_dump(mode="json") for line in fields.deliverables],
+            list(requirements.deliverables or []),
+        )
         campaign.preferred_platforms = [p.value for p in fields.platforms]
-        campaign.content_formats = [d.value for d in fields.content_types]
+        campaign.content_formats = content_types
         campaign.creator_categories = list(fields.preferred_categories)
         campaign.is_discoverable = check.is_discoverable
         campaign.confirmed_at = confirmed_at
@@ -377,9 +386,10 @@ class CampaignService:
             campaign.status = CampaignStatus.READY
         campaign.setup_step = _later(campaign.setup_step, CampaignStep.SHORTLIST)
 
-        requirements = self._requirements(campaign.id)
         values = fields.model_dump(mode="json")
         values["max_rate_inr"] = _decimal(fields.max_rate_inr)
+        values["content_types"] = content_types
+        values["deliverables"] = deliverables
         for name, value in values.items():
             setattr(requirements, name, value)
         requirements.confirmed_at = confirmed_at
@@ -488,6 +498,28 @@ class CampaignService:
         )
 
 
+def settle_deliverables(
+    content_types: list[str], deliverables: list[dict], stored: list[dict]
+) -> tuple[list[str], list[dict]]:
+    """Keep `content_types` and `deliverables` in step when D08 is saved.
+
+    - No deliverables (an older client): content_types as sent, deliverables stay [].
+    - Deliverables sent: content_types become their distinct types.
+    - The page echoes the requirements it was shown. A client that does not know deliverables
+      sends them back unchanged while the person edits content_types; then content_types win:
+      lines for removed types are dropped, a new type gets a count of 1.
+    """
+    if not deliverables:
+        return content_types, []
+    types = list(dict.fromkeys(line["content_type"] for line in deliverables))
+    echoed = deliverables == stored and bool(content_types) and set(content_types) != set(types)
+    if not echoed:
+        return types, deliverables
+    counts = {line["content_type"]: line["count"] for line in deliverables}
+    wanted = list(dict.fromkeys(content_types))
+    return wanted, [{"content_type": t, "count": counts.get(t, 1)} for t in wanted]
+
+
 def _discovery_running(campaign: Campaign, funnel: Funnel) -> bool:
     """Published, but discovery hasn't written a score yet."""
     return campaign.status == CampaignStatus.PUBLISHED and not funnel.scored
@@ -512,6 +544,9 @@ def _present_requirements(requirements: CampaignRequirement | None) -> Requireme
         exclusivity_scope=requirements.exclusivity_scope,
         physical_attendance=requirements.physical_attendance,
         attendance_city=requirements.attendance_city,
+        collaboration_model=requirements.collaboration_model,
+        deliverables=requirements.deliverables or [],
+        strict_budget=bool(requirements.strict_budget),
         confirmed_at=requirements.confirmed_at,
     )
 

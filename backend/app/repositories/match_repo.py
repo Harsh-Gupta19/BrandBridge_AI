@@ -1,18 +1,159 @@
-"""Repository for eligibility_exclusions (and, later, match_scores, match_evidence,
-model_versions).
+"""Repository for the matching tables: match_scores, match_evidence, eligibility_exclusions, and
+the bulk fact loaders the pair engine reads (Matching v3.1 §8).
+
+Every loader is one query (two for campaign_context) for all the ids it is given, never one per
+creator or campaign. Facts the eligibility rules already load are not repeated here: campaign
+requirements and competitor policies (CampaignRepository), preferences, active rates and
+availability (CreatorRepository), follower counts and competitor posts (SocialRepository);
+EligibilityService composes those.
 
 Layer rule: repositories own SQL; they do not commit or call other layers.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from uuid import UUID
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from typing import Any
+from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, insert, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.content_types import (
+    current_content_type,
+    current_content_types,
+    current_objective,
+)
+from app.models.brand_product import BrandProduct
+from app.models.brand_profile import BrandProfile
+from app.models.campaign import Campaign
+from app.models.campaign_requirement import CampaignRequirement
+from app.models.collaboration import Collaboration
+from app.models.creator_content_cluster import CreatorContentCluster
+from app.models.creator_profile import CreatorProfile
+from app.models.creator_representation import CreatorRepresentation
 from app.models.eligibility_exclusion import EligibilityExclusion
+from app.models.enums import CollaborationStatus, InitiatedBy, ProposalStatus
+from app.models.match_evidence import MatchEvidence
+from app.models.match_score import MatchScore
+from app.models.proposal import Proposal
+from app.models.rate_card_bundle import RateCardBundle
+from app.models.search_representation import CampaignRepresentation
+from app.models.social_account import SocialAccount
+from app.models.social_metric_snapshot import SocialMetricSnapshot
+
+BRAND_TO_CREATOR = "BRAND_TO_CREATOR"  # Discover: one campaign -> creators
+CREATOR_TO_BRAND = "CREATOR_TO_BRAND"  # Opportunities: one creator -> campaigns
+DIRECTIONS = (BRAND_TO_CREATOR, CREATOR_TO_BRAND)
+OUTCOMES = ("FAIL", "REVIEW")
+
+# "Still syncing" (design §4 writes it as OK): the adapters store SUCCESS or PARTIAL after a sync
+# that read the account, NEVER before the first one and ERROR when it failed.
+SYNCING = ("SUCCESS", "PARTIAL")
+# A signed deal: its exclusivity window can clash with a new campaign (R12) and it counts towards
+# the creator's monthly workload (R13). A cancelled one does neither.
+SIGNED = (
+    CollaborationStatus.ACTIVE,
+    CollaborationStatus.IN_PRODUCTION,
+    CollaborationStatus.IN_REVIEW,
+    CollaborationStatus.COMPLETED,
+)
+# A proposal still being negotiated (R12 REVIEW).
+IN_NEGOTIATION = (
+    ProposalStatus.SUBMITTED,
+    ProposalStatus.REVIEWING,
+    ProposalStatus.COUNTER_OFFER,
+)
+
+Pair = tuple[UUID, UUID]  # (campaign_id, creator_id)
+
+
+@dataclass(frozen=True)
+class ScorePage:
+    """One page of a stored ranking. ``totals`` and ``total`` are over the full set for the
+    campaign and direction, whatever the status filter and the page."""
+
+    rows: list[MatchScore]
+    totals: dict[str, int]
+    total: int
+
+
+@dataclass(frozen=True)
+class CampaignContext:
+    """A campaign with what the rules and features read next to it."""
+
+    campaign: Campaign
+    requirements: CampaignRequirement | None
+    brand: BrandProfile
+    product: BrandProduct | None  # the campaign's own product
+    products: list[BrandProduct] = field(default_factory=list)  # the brand's active products
+
+    @property
+    def objective(self) -> str | None:
+        """The campaign objective as scoring reads it (CONSIDERATION in older rows: AWARENESS)."""
+        return current_objective(self.campaign.objective)
+
+    @property
+    def content_types(self) -> list[str]:
+        """The required content types as current deliverables (older rows hold REEL, STORY, ...)."""
+        stored = self.requirements.content_types if self.requirements else []
+        return current_content_types(stored)
+
+    @property
+    def deliverables(self) -> list[dict[str, Any]]:
+        """[{content_type, count}] with current content types; [] when no counts were confirmed."""
+        stored = self.requirements.deliverables if self.requirements else []
+        return [
+            {"content_type": current_content_type(line["content_type"]), "count": line["count"]}
+            for line in stored or []
+        ]
+
+
+@dataclass(frozen=True)
+class AccountFact:
+    """A creator's verified account with its newest snapshot (None: no snapshot yet)."""
+
+    account: SocialAccount
+    snapshot: SocialMetricSnapshot | None
+
+
+@dataclass(frozen=True)
+class DealFact:
+    """A signed collaboration with the earlier campaign's exclusivity terms (R12, R13)."""
+
+    collaboration: Collaboration
+    campaign_category: str | None
+    exclusivity_days: int | None
+    exclusivity_scope: str | None
+
+
+@dataclass(frozen=True)
+class NegotiationFact:
+    """A proposal in negotiation with its campaign's dates and exclusivity terms (R12 REVIEW)."""
+
+    proposal: Proposal
+    brand_id: UUID
+    starts_on: date | None
+    ends_on: date | None
+    campaign_category: str | None
+    exclusivity_days: int | None
+    exclusivity_scope: str | None
+
+
+def _status(value: Any) -> str:
+    return str(getattr(value, "value", value))
+
+
+def _row(obj: Any) -> dict[str, Any]:
+    """A transient ORM object as an insert row. Unset columns are left out so the column's own
+    default (or server default) applies."""
+    return {
+        attr.key: getattr(obj, attr.key)
+        for attr in obj.__mapper__.column_attrs
+        if getattr(obj, attr.key) is not None
+    }
 
 
 class MatchRepository:
@@ -46,3 +187,382 @@ class MatchRepository:
             .group_by(EligibilityExclusion.rule_code)
         )
         return {code: int(count) for code, count in self._db.execute(stmt)}
+
+    def exclusion_counts_by_outcome(self, campaign_id: UUID) -> dict[str, dict[str, int]]:
+        """rule_code -> {"FAIL": n, "REVIEW": n} for the campaign's current set (E03). Rows written
+        before 0018 have no outcome and are not counted."""
+        stmt = (
+            select(EligibilityExclusion.rule_code, EligibilityExclusion.outcome, func.count())
+            .where(
+                EligibilityExclusion.campaign_id == campaign_id,
+                EligibilityExclusion.outcome.is_not(None),
+            )
+            .group_by(EligibilityExclusion.rule_code, EligibilityExclusion.outcome)
+        )
+        counts: dict[str, dict[str, int]] = {}
+        for code, outcome, count in self._db.execute(stmt):
+            counts.setdefault(code, {})[outcome] = int(count)
+        return counts
+
+    # ---- match_scores + match_evidence -----------------------------------------
+
+    def replace_scores(
+        self,
+        *,
+        direction: str,
+        scores: Sequence[MatchScore],
+        evidence: Mapping[Pair, Sequence[MatchEvidence]] | None = None,
+        exclusions: Sequence[EligibilityExclusion] = (),
+        campaign_id: UUID | None = None,
+        creator_id: UUID | None = None,
+    ) -> dict[str, int]:
+        """Replace the stored set of one campaign (Discover) or one creator (Opportunities) for a
+        direction: delete, then bulk insert scores, their evidence and the exclusion rows.
+
+        Runs inside the caller's transaction in a savepoint, so a failure leaves the previous set
+        in place and the caller's other work untouched. Never commits.
+
+        - ``evidence`` is keyed by (campaign_id, creator_id) of its score.
+        - Every exclusion row carries ``outcome`` FAIL or REVIEW.
+        - Campaign scope replaces every exclusion row of the campaign. Creator scope replaces the
+          creator's rows only for the campaigns in this set, so another campaign's own run keeps
+          its rows.
+        """
+        if (campaign_id is None) == (creator_id is None):
+            raise ValueError("Give exactly one of campaign_id and creator_id.")
+        if direction not in DIRECTIONS:
+            raise ValueError(f"Unknown direction {direction!r}.")
+        evidence = evidence or {}
+        scope_field = "campaign_id" if campaign_id is not None else "creator_id"
+        scope_id = campaign_id if campaign_id is not None else creator_id
+
+        score_rows: list[dict[str, Any]] = []
+        ids: dict[Pair, UUID] = {}
+        for score in scores:
+            if getattr(score, scope_field) != scope_id or score.direction != direction:
+                raise ValueError("A score is outside the set being replaced.")
+            pair = (score.campaign_id, score.creator_id)
+            if pair in ids:
+                raise ValueError("Two scores for the same pair.")
+            row = _row(score)
+            ids[pair] = row.setdefault("id", uuid4())
+            score_rows.append(row)
+        evidence_rows = []
+        for pair, items in evidence.items():
+            if pair not in ids:
+                raise ValueError("Evidence for a pair that has no score.")
+            for item in items:
+                evidence_rows.append({**_row(item), "match_score_id": ids[pair]})
+        exclusion_rows = []
+        for item in exclusions:
+            if getattr(item, scope_field) != scope_id:
+                raise ValueError("An exclusion is outside the set being replaced.")
+            if item.outcome not in OUTCOMES:
+                raise ValueError("An exclusion row needs outcome FAIL or REVIEW.")
+            exclusion_rows.append(_row(item))
+
+        in_scope = (
+            getattr(MatchScore, scope_field) == scope_id,
+            MatchScore.direction == direction,
+        )
+        old_exclusions = delete(EligibilityExclusion).where(
+            getattr(EligibilityExclusion, scope_field) == scope_id
+        )
+        if creator_id is not None:
+            covered = {pair[0] for pair in ids} | {row["campaign_id"] for row in exclusion_rows}
+            old_exclusions = old_exclusions.where(EligibilityExclusion.campaign_id.in_(covered))
+
+        with self._db.begin_nested():
+            # match_evidence goes first: the database cascades it, SQLite in the unit tests may not.
+            self._db.execute(
+                delete(MatchEvidence).where(
+                    MatchEvidence.match_score_id.in_(select(MatchScore.id).where(*in_scope))
+                )
+            )
+            self._db.execute(delete(MatchScore).where(*in_scope))
+            self._db.execute(old_exclusions)
+            self._insert(MatchScore, score_rows)
+            self._insert(MatchEvidence, evidence_rows)
+            self._insert(EligibilityExclusion, exclusion_rows)
+        self._db.expire_all()  # rows loaded before the swap are stale
+        return {
+            "scores": len(score_rows),
+            "evidence": len(evidence_rows),
+            "exclusions": len(exclusion_rows),
+        }
+
+    def _insert(self, model: Any, rows: list[dict[str, Any]]) -> None:
+        if rows:
+            self._db.execute(insert(model), rows)
+
+    def page_scores(
+        self,
+        campaign_id: UUID,
+        direction: str,
+        status: str | None = None,
+        *,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> ScorePage:
+        """One page of a campaign's stored ranking in rank order, plus the totals by eligibility
+        status over the full set (not the page, not the filter)."""
+        scope = (MatchScore.campaign_id == campaign_id, MatchScore.direction == direction)
+        totals = {
+            _status(value): int(count)
+            for value, count in self._db.execute(
+                select(MatchScore.eligibility_status, func.count())
+                .where(*scope)
+                .group_by(MatchScore.eligibility_status)
+            )
+        }
+        stmt = select(MatchScore).where(*scope)
+        if status is not None:
+            stmt = stmt.where(MatchScore.eligibility_status == status)
+        stmt = stmt.order_by(
+            MatchScore.final_rank.is_(None),
+            MatchScore.final_rank,
+            MatchScore.reciprocal_score.desc(),
+            MatchScore.creator_id,
+        )
+        rows = list(self._db.execute(stmt.limit(limit).offset(offset)).scalars())
+        return ScorePage(rows=rows, totals=totals, total=sum(totals.values()))
+
+    def get_pair(
+        self, campaign_id: UUID, creator_id: UUID, direction: str
+    ) -> tuple[MatchScore, list[MatchEvidence]] | None:
+        """The stored score of one pair with its evidence rows (newest if versions differ)."""
+        score = self._db.execute(
+            select(MatchScore)
+            .where(
+                MatchScore.campaign_id == campaign_id,
+                MatchScore.creator_id == creator_id,
+                MatchScore.direction == direction,
+            )
+            .order_by(MatchScore.computed_at.desc())
+            .limit(1)
+        ).scalar_one_or_none()
+        if score is None:
+            return None
+        evidence = self._db.execute(
+            select(MatchEvidence)
+            .where(MatchEvidence.match_score_id == score.id)
+            .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id)
+        ).scalars()
+        return score, list(evidence)
+
+    # ---- bulk fact loaders (a constant number of queries, whatever the number of ids) ----
+
+    def campaign_context(self, campaign_ids: Sequence[UUID]) -> dict[UUID, CampaignContext]:
+        """campaign -> its requirements, brand, own product and the brand's active products
+        (two queries: the campaigns with requirements and brand, then the products)."""
+        if not campaign_ids:
+            return {}
+        rows = self._db.execute(
+            select(Campaign, CampaignRequirement, BrandProfile)
+            .join(BrandProfile, BrandProfile.id == Campaign.brand_profile_id)
+            .outerjoin(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+            .where(Campaign.id.in_(campaign_ids))
+        ).all()
+        brand_ids = {brand.id for _, _, brand in rows}
+        wanted = {campaign.product_id for campaign, _, _ in rows if campaign.product_id}
+        products: dict[UUID, list[BrandProduct]] = {}
+        by_id: dict[UUID, BrandProduct] = {}
+        stmt = (
+            select(BrandProduct)
+            .where(
+                BrandProduct.brand_id.in_(brand_ids),
+                or_(BrandProduct.retired_at.is_(None), BrandProduct.id.in_(wanted)),
+            )
+            .order_by(BrandProduct.created_at, BrandProduct.id)
+        )
+        for product in self._db.execute(stmt).scalars():
+            by_id[product.id] = product
+            if product.retired_at is None:
+                products.setdefault(product.brand_id, []).append(product)
+        return {
+            campaign.id: CampaignContext(
+                campaign=campaign,
+                requirements=requirements,
+                brand=brand,
+                product=by_id.get(campaign.product_id) if campaign.product_id else None,
+                products=products.get(brand.id, []),
+            )
+            for campaign, requirements, brand in rows
+        }
+
+    def creators(self, creator_ids: Sequence[UUID]) -> dict[UUID, CreatorProfile]:
+        """Profiles by id; ``content_analysis`` (with its 'output01' summary) comes with the row."""
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorProfile).where(CreatorProfile.id.in_(creator_ids))
+        return {row.id: row for row in self._db.execute(stmt).scalars()}
+
+    def active_bundles_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, list[RateCardBundle]]:
+        bundles: dict[UUID, list[RateCardBundle]] = {}
+        if not creator_ids:
+            return bundles
+        stmt = (
+            select(RateCardBundle)
+            .where(RateCardBundle.creator_id.in_(creator_ids), RateCardBundle.active.is_(True))
+            .order_by(RateCardBundle.creator_id, RateCardBundle.price_inr, RateCardBundle.id)
+        )
+        for row in self._db.execute(stmt).scalars():
+            bundles.setdefault(row.creator_id, []).append(row)
+        return bundles
+
+    def verified_accounts_for(
+        self, creator_ids: Sequence[UUID], *, now: datetime
+    ) -> dict[UUID, list[AccountFact]]:
+        """Each creator's verified accounts with their newest snapshot, in one query.
+
+        Verified (design §4): a creator account connected through OAuth that is still syncing:
+        the last sync read it (SYNCING) and the token has not expired at ``now``.
+        """
+        accounts: dict[UUID, list[AccountFact]] = {}
+        if not creator_ids:
+            return accounts
+        newest = (
+            select(
+                SocialMetricSnapshot.social_account_id,
+                func.max(SocialMetricSnapshot.captured_at).label("captured_at"),
+            )
+            .group_by(SocialMetricSnapshot.social_account_id)
+            .subquery()
+        )
+        stmt = (
+            select(SocialAccount, SocialMetricSnapshot)
+            .outerjoin(newest, newest.c.social_account_id == SocialAccount.id)
+            .outerjoin(
+                SocialMetricSnapshot,
+                (SocialMetricSnapshot.social_account_id == SocialAccount.id)
+                & (SocialMetricSnapshot.captured_at == newest.c.captured_at),
+            )
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+                SocialAccount.verified_by_oauth.is_(True),
+                SocialAccount.sync_status.in_(SYNCING),
+                or_(
+                    SocialAccount.token_expires_at.is_(None),
+                    SocialAccount.token_expires_at > now,
+                ),
+            )
+            .order_by(SocialAccount.profile_id, SocialAccount.platform, SocialAccount.id)
+        )
+        seen: set[UUID] = set()
+        for account, snapshot in self._db.execute(stmt).all():
+            if account.id in seen:  # two snapshots at the same instant
+                continue
+            seen.add(account.id)
+            accounts.setdefault(account.profile_id, []).append(AccountFact(account, snapshot))
+        return accounts
+
+    def signed_deals_for(
+        self, creator_ids: Sequence[UUID], *, since: date
+    ) -> dict[UUID, list[DealFact]]:
+        """Signed collaborations that are open-ended or end on or after ``since``, with the earlier
+        campaign's exclusivity terms (R12) and their dates (R13 workload). ``since`` is the
+        earliest date a past deal can still matter: the window start minus the longest
+        exclusivity (365 days)."""
+        deals: dict[UUID, list[DealFact]] = {}
+        if not creator_ids:
+            return deals
+        stmt = (
+            select(
+                Collaboration,
+                CampaignRequirement.category,
+                CampaignRequirement.exclusivity_days,
+                CampaignRequirement.exclusivity_scope,
+            )
+            .outerjoin(
+                CampaignRequirement, CampaignRequirement.campaign_id == Collaboration.campaign_id
+            )
+            .where(
+                Collaboration.creator_id.in_(creator_ids),
+                Collaboration.status.in_(SIGNED),
+                or_(Collaboration.ends_on.is_(None), Collaboration.ends_on >= since),
+            )
+            .order_by(Collaboration.creator_id, Collaboration.starts_on, Collaboration.id)
+        )
+        for collaboration, category, days, scope in self._db.execute(stmt).all():
+            deals.setdefault(collaboration.creator_id, []).append(
+                DealFact(collaboration, category, days, scope)
+            )
+        return deals
+
+    def negotiations_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, list[NegotiationFact]]:
+        """Proposals still in negotiation, with their campaign's dates and exclusivity terms."""
+        open_proposals: dict[UUID, list[NegotiationFact]] = {}
+        if not creator_ids:
+            return open_proposals
+        stmt = (
+            select(
+                Proposal,
+                Campaign.brand_profile_id,
+                Campaign.starts_on,
+                Campaign.ends_on,
+                CampaignRequirement.category,
+                CampaignRequirement.exclusivity_days,
+                CampaignRequirement.exclusivity_scope,
+            )
+            .join(Campaign, Campaign.id == Proposal.campaign_id)
+            .outerjoin(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+            .where(
+                Proposal.creator_profile_id.in_(creator_ids),
+                Proposal.status.in_(IN_NEGOTIATION),
+            )
+            .order_by(Proposal.creator_profile_id, Proposal.id)
+        )
+        for proposal, brand_id, starts, ends, category, days, scope in self._db.execute(stmt).all():
+            open_proposals.setdefault(proposal.creator_profile_id, []).append(
+                NegotiationFact(proposal, brand_id, starts, ends, category, days, scope)
+            )
+        return open_proposals
+
+    def creator_representations(
+        self, creator_ids: Sequence[UUID], *, role: str = "passage"
+    ) -> dict[UUID, CreatorRepresentation]:
+        """Each creator's current vector for the role (the search index writes 'passage')."""
+        if not creator_ids:
+            return {}
+        stmt = select(CreatorRepresentation).where(
+            CreatorRepresentation.creator_id.in_(creator_ids),
+            CreatorRepresentation.is_current.is_(True),
+            CreatorRepresentation.embedding_role == role,
+        )
+        return {row.creator_id: row for row in self._db.execute(stmt).scalars()}
+
+    def campaign_representations(
+        self, campaign_ids: Sequence[UUID], *, role: str = "passage"
+    ) -> dict[UUID, CampaignRepresentation]:
+        if not campaign_ids:
+            return {}
+        stmt = select(CampaignRepresentation).where(
+            CampaignRepresentation.campaign_id.in_(campaign_ids),
+            CampaignRepresentation.is_current.is_(True),
+            CampaignRepresentation.embedding_role == role,
+        )
+        return {row.campaign_id: row for row in self._db.execute(stmt).scalars()}
+
+    def current_clusters_for(
+        self, creator_ids: Sequence[UUID]
+    ) -> dict[UUID, list[CreatorContentCluster]]:
+        """Each creator's current content areas, largest share first."""
+        clusters: dict[UUID, list[CreatorContentCluster]] = {}
+        if not creator_ids:
+            return clusters
+        stmt = (
+            select(CreatorContentCluster)
+            .where(
+                CreatorContentCluster.creator_id.in_(creator_ids),
+                CreatorContentCluster.is_current.is_(True),
+            )
+            .order_by(
+                CreatorContentCluster.creator_id,
+                CreatorContentCluster.share.desc(),
+                CreatorContentCluster.id,
+            )
+        )
+        for row in self._db.execute(stmt).scalars():
+            clusters.setdefault(row.creator_id, []).append(row)
+        return clusters

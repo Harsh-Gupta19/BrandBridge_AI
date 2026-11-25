@@ -4,8 +4,13 @@ evaluate_all_rules: true          # no stop at first FAIL; E03 counts every reas
 status_from_outcomes: {any_hard_fail: EXCLUDED, any_review: REVIEW, otherwise: ELIGIBLE}
 rules:
   R1_GEOGRAPHY:      {code: GEOGRAPHY,     mode: hard, unknown_location: review, review_confidence: {unknown: 0.5, partial_overlap: 0.6, other_city_same_state: 0.8}, city_level: true}
-  R2_PLATFORM:       {code: PLATFORM,      mode: hard, rate_without_verified_account: review, verified_account_without_rate: review, neither: fail,
-                      verified_account: {verified_by_oauth: true, sync_status: OK, token_not_expired: true}}
+  # R2 (25 Nov 2026): the data is synthetic and OAuth is ignored. Any account on the required platform counts
+  # (OAuth or public data). OAuth status never causes FAIL or REVIEW and never changes a score: "verified" is
+  # recorded in the evidence and shown as a badge only.
+  R2_PLATFORM:       {code: PLATFORM,      mode: hard, require_verified_account: false,
+                      rate_and_account: pass, rate_without_account: review, account_without_rate: review, neither: fail,
+                      review_detail: {rate_without_account: "no account to check reach", account_without_rate: "price unknown"},
+                      verified_badge: {verified_by_oauth: true, sync_status: [SUCCESS, PARTIAL], token_not_expired: true, evidence_only: true}}
   R3_CONTENT_TYPE:   {code: CONTENT_TYPE,  mode: hard, some_but_not_all_deliverables: review, none: fail}
   R4_LANGUAGE:       {code: LANGUAGE,      mode: hard, preferred_only_overlap: review, output03_min_post_share: 0.10, output03_only_when_active: true}
   R5_BUDGET:         {code: BUDGET,        mode: hard, policy: budget_stretch_v2, missing_budget: skipped, unknown_price: price_unknown_group, strict_budget_from: campaign_requirements.strict_budget}

@@ -204,7 +204,7 @@ No schema change: the output table already exists (Alembic head unchanged).
 | `backend/app/services/eligibility.py` | The rules, the facts dataclasses and `EligibilityService` (the file was a placeholder docstring) |
 | `backend/app/services/places.py` | New: country / state codes and names, city aliases, city → state, `wanted_regions` |
 | `backend/app/repositories/creator_repo.py` | `list_discoverable`, `preferences_for`, `active_rates_for`, `availability_for` (batched reads) |
-| `backend/app/repositories/match_repo.py` | `MatchRepository`: `replace_exclusions`, `list_exclusions`, `exclusion_counts` |
+| `backend/app/repositories/match_repo.py` | `MatchRepository`: `replace_exclusions`, `list_exclusions`, `exclusion_counts`. Matching v3.1 adds `replace_scores` (atomic delete + bulk insert of scores, evidence and exclusions with `outcome`), `page_scores` (totals over the full set), `get_pair`, `exclusion_counts_by_outcome` (rule × FAIL / REVIEW) and the bulk loaders (`campaign_context`, `creators`, `active_bundles_for`, `verified_accounts_for`, `signed_deals_for`, `negotiations_for`, `creator_representations`, `campaign_representations`, `current_clusters_for`), each a fixed number of queries |
 | `backend/app/repositories/social_repo.py` | `brand_mentions` (R9) |
 | `scripts/run_eligibility.py` | New CLI: `--campaign <id>` (repeatable), `--published`, `--dry-run` |
 | `backend/tests/unit/test_eligibility_rules.py` | 52 tests: every rule, FAIL vs REVIEW, the R1 country/state cases, every R5 zone edge, `budget_fit` |

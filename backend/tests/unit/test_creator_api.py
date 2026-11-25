@@ -1107,3 +1107,36 @@ def test_local_sign_in_through_the_published_redirect_is_forwarded_back(
     assert fake_youtube["exchange_redirect_uri"] is None  # the same .env redirect
     gone = client.get(f"/api/v1/integrations/youtube/oauth/return-to?state={state}")
     assert gone.json() == {"return_to": None}
+
+
+def test_barter_plus_fee_is_not_a_deal_model_a_creator_can_save(
+    client: TestClient, fake_bluesky
+) -> None:
+    """CollaborationType is PAID / AFFILIATE / BARTER / GIFTING; the legacy value is refused."""
+    headers = sign_up(client)
+    connection = connect_bluesky(client, headers)
+    profile = client.post(
+        "/api/v1/creators",
+        json={"setup_step": "CONNECT_ACCOUNTS",
+              "social_accounts": [{"connection_id": connection["id"]}]},
+        headers=headers,
+    ).json()
+
+    def save(models: list[str]):
+        return client.put(
+            f"/api/v1/creators/{profile['id']}",
+            json={
+                "setup_step": "RATES_AVAILABILITY",
+                "preferences": {"min_rate_inr": 0, "max_campaigns_month": 2,
+                                "responds_within_hours": 48, "collaboration_types": models,
+                                "is_paused": False},
+                "rate_card": {"items": [], "bundles": []},
+            },
+            headers=headers,
+        )
+
+    refused = save(["BARTER", "BARTER_PLUS_FEE"])
+    assert refused.status_code == 422 and "BARTER_PLUS_FEE" in refused.text, refused.text
+    saved = save(["AFFILIATE", "BARTER", "GIFTING"])
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["preferences"]["collaboration_types"] == ["AFFILIATE", "BARTER", "GIFTING"]

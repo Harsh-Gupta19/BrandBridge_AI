@@ -78,7 +78,7 @@ Rules: `AGENTS.md` backend rule 3.
 | GET | `/campaigns?brand=me&status=` | D06: the brand's campaigns with funnel counts |
 | POST | `/campaigns` | D07 first save: a DRAFT (409 until the brand profile is complete) |
 | GET | `/campaigns/{campaign_id}` | One campaign |
-| PUT | `/campaigns/{campaign_id}` | Save one step: describe / `read_brief` → PARSED, `check` (the brand confirms) → READY, `discovery`, `competitors`, `publish` (READY only) → PUBLISHED. A live campaign only takes a new `discovery` preset |
+| PUT | `/campaigns/{campaign_id}` | Save one step: describe / `read_brief` → PARSED, `check` (the brand confirms, incl. the optional terms `collaboration_model`, `deliverables` with counts and `strict_budget`; `BARTER_PLUS_FEE` → 422) → READY, `discovery`, `competitors`, `publish` (READY only) → PUBLISHED. A live campaign only takes a new `discovery` preset |
 | GET | `/competitors?q=` | Search the shared competitor registry |
 
 Design, status codes and rules for brands and campaigns:

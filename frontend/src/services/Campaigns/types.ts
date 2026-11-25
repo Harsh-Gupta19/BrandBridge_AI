@@ -116,6 +116,12 @@ export interface CampaignRequirements {
   exclusivity_scope: string | null;
   physical_attendance: boolean;
   attendance_city: string | null;
+  /** The deal on offer (0018). The page sends back what it was shown until D08 edits it. */
+  collaboration_model?: "PAID" | "AFFILIATE" | "BARTER" | "GIFTING" | null;
+  /** What each creator delivers, with counts; `content_types` is its distinct types. */
+  deliverables?: { content_type: Deliverable; count: number }[];
+  /** True: no budget stretch; the limit is `max_rate_inr`. */
+  strict_budget?: boolean;
   confirmed_at: string | null;
 }
 

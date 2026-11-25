@@ -15,8 +15,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.content_types import (
+    current_content_type,
+    current_content_types,
+    current_objective,
+)
 from app.core.taxonomy.normalise import to_stored_id, to_stored_ids
-from app.schemas.creator import ApiPlatform
+from app.schemas.creator import ApiPlatform, CollaborationType
 
 TITLE_MAX = 120
 BRIEF_MAX = 4000
@@ -111,6 +116,15 @@ class CategoryReadingOut(BaseModel):
     subject_tags: list[str] = []
 
 
+class DeliverableCount(BaseModel):
+    """One line of what each creator delivers: 3 x INSTAGRAM_REEL."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    content_type: Deliverable
+    count: int = Field(ge=1, le=20)
+
+
 class RequirementsFields(BaseModel):
     """campaign_requirements: the typed reading of the brief, as the brand confirms it."""
 
@@ -131,6 +145,13 @@ class RequirementsFields(BaseModel):
     exclusivity_scope: str | None = Field(default=None, max_length=120)
     physical_attendance: bool = False
     attendance_city: str | None = Field(default=None, max_length=120)
+    # 0018_matching_inputs: the terms the matching rules read (design Appendix B.2).
+    # The deal on offer; BARTER_PLUS_FEE is not a model and is refused (422).
+    collaboration_model: CollaborationType | None = None
+    # What each creator delivers, with counts. `content_types` is kept as its distinct types.
+    deliverables: list[DeliverableCount] = Field(default_factory=list, max_length=20)
+    # True: no budget stretch; the limit is max_rate_inr itself.
+    strict_budget: bool = False
 
 
 class RequirementsCheck(RequirementsFields):
@@ -159,11 +180,41 @@ class RequirementsCheck(RequirementsFields):
         """Stored as taxonomy ids; an ambiguous or unknown word is refused (422)."""
         return to_stored_ids(value, what="creator category")
 
+    @field_validator("deliverables")
+    @classmethod
+    def one_line_per_content_type(cls, value: list[DeliverableCount]) -> list[DeliverableCount]:
+        seen: set[Deliverable] = set()
+        for line in value:
+            if line.content_type in seen:
+                raise ValueError(
+                    f"{line.content_type.value} is listed twice; give one count per content type."
+                )
+            seen.add(line.content_type)
+        return value
+
 
 class RequirementsOut(RequirementsFields):
     model_config = ConfigDict(extra="ignore")
 
     confirmed_at: datetime | None = None
+
+    @field_validator("content_types", mode="before")
+    @classmethod
+    def older_content_types_read_as_current(cls, value: object) -> object:
+        """Rows stored before the deliverable names hold REEL, STORY, ...: shown as today's
+        values. An unknown value is still refused, with its name."""
+        return current_content_types(value) if isinstance(value, list) else value
+
+    @field_validator("deliverables", mode="before")
+    @classmethod
+    def older_deliverables_read_as_current(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+        return [
+            {**line, "content_type": current_content_type(line.get("content_type"))}
+            if isinstance(line, dict) else line
+            for line in value
+        ]
 
 
 class DiscoveryPolicyOut(BaseModel):
@@ -208,6 +259,7 @@ class CampaignOut(BaseModel):
     content_formats: list[Deliverable]
 
     requirements: RequirementsOut
+
     extraction: list[ExtractionOut]
     category_readings: list[CategoryReadingOut] = []
     parser_version: str | None
@@ -220,6 +272,17 @@ class CampaignOut(BaseModel):
     discovery_running: bool
     published_at: datetime | None
     updated_at: datetime
+
+    @field_validator("content_formats", mode="before")
+    @classmethod
+    def older_formats_read_as_current(cls, value: object) -> object:
+        return current_content_types(value) if isinstance(value, list) else value
+
+    @field_validator("objective", mode="before")
+    @classmethod
+    def older_objective_reads_as_current(cls, value: object) -> object:
+        """CONSIDERATION (older rows) is shown as AWARENESS; an unknown value is still refused."""
+        return current_objective(value)
 
 
 class CampaignSummaryOut(BaseModel):
