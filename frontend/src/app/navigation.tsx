@@ -100,13 +100,12 @@ export const router = createBrowserRouter([
                     path: "proposals",
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
                   },
+                  // The old portals (D6): their links now lead to My profile / Brand profile.
+                  { path: "creator-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
+                  { path: "brand-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
                   {
                     element: <RequireActiveRole role="CREATOR" />,
                     children: [
-                      {
-                        path: "creator-portal",
-                        lazy: () => import("@/pages/dashboard/creator-portal/CreatorPortalPage"),
-                      },
                       {
                         // Creator setup (B01–B09). The layout loads the profile once for every step.
                         path: "setup/creator",
@@ -167,11 +166,6 @@ export const router = createBrowserRouter([
                   {
                     element: <RequireActiveRole role="BRAND" />,
                     children: [
-                      {
-                        // D05 · Brand home.
-                        path: "brand-portal",
-                        lazy: () => import("@/pages/dashboard/brand-portal/BrandPortalPage"),
-                      },
                       {
                         // Brand setup (D01–D04). The layout loads the brand profile once.
                         path: "setup/brand",

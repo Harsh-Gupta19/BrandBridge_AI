@@ -68,8 +68,6 @@ export const paths = {
     creatorDetail: (id: string) => `/dashboard/creators/${id}`,
     recommendations: "/dashboard/recommendations",
     proposals: "/dashboard/proposals",
-    creatorPortal: "/dashboard/creator-portal",
-    brandPortal: "/dashboard/brand-portal",
     creatorSetup: {
       root: "/dashboard/setup/creator",
       accounts: "/dashboard/setup/creator/accounts",

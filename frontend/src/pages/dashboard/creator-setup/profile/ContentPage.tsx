@@ -44,7 +44,9 @@ import {
   useCategoryOptions,
 } from "@/features/taxonomy/categories";
 import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
+import { contentSuggestion } from "@/features/creators/setup/suggestions";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
+import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import {
   type ContentAnalysis,
@@ -54,6 +56,9 @@ import {
   CreatorSetupStep,
   SuggestionDecision,
 } from "@/services/Creators/types";
+import { creatorService } from "@/services/Creators/creatorService";
+import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
+import { taxonomyNames } from "@/types/taxonomy";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -158,6 +163,19 @@ export function ContentPage() {
 
   const categoryOptions = useCategoryOptions();
 
+  // The Output01 summary (models on) feeds the "Use these" suggestion; the card below reads it too.
+  const models = useApi((signal, creatorId: string) => creatorService.getAnalysis(signal, creatorId));
+  const loadModels = models.execute;
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (modelsEnabled && profileId) void loadModels(profileId);
+  }, [modelsEnabled, profileId, loadModels]);
+  const taxonomy = useApi((signal) => taxonomyService.get(signal), { immediate: modelsEnabled });
+  const subjectTagNames = useMemo(
+    () => taxonomyNames(taxonomy.data).subject_tag ?? {},
+    [taxonomy.data],
+  );
+
   if (!profile || !analysis) return null;
 
   const categories = watch("categories");
@@ -170,21 +188,24 @@ export function ContentPage() {
   const seenByFormat = new Map(
     analysis.detected_formats.map((entry) => [entry.format, entry.seen]),
   );
-  const showSuggestion =
-    status === ContentAnalysisStatus.Ready &&
-    decision === null &&
-    analysis.suggested_topics.length > 0;
+  // Output01 when its summary is ready, else the older post analysis (v9 B04).
+  const suggestion = contentSuggestion(modelsEnabled ? models.data : null, analysis, subjectTagNames);
+  const showSuggestion = decision === null && suggestion !== null;
 
   const applySuggestions = () => {
+    if (!suggestion) return;
     const topics = getValues("content_topics");
     const merged = [...topics];
-    for (const topic of analysis.suggested_topics) {
-      if (merged.length < MAX_TOPICS && !merged.some((entry) => entry.toLowerCase() === topic))
+    for (const topic of suggestion.topics) {
+      if (
+        merged.length < MAX_TOPICS &&
+        !merged.some((entry) => entry.toLowerCase() === topic.toLowerCase())
+      )
         merged.push(topic);
     }
     const picked = getValues("categories");
     const withCategories = [...picked];
-    for (const category of toTaxonomyIds(analysis.suggested_categories).ids) {
+    for (const category of suggestion.categories) {
       const taken = withCategories.some((value) => categoryOf(value) === categoryOf(category));
       if (withCategories.length < MAX_CATEGORIES && !taken) withCategories.push(category);
     }
@@ -227,7 +248,9 @@ export function ContentPage() {
             >
               <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
               <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
-                {trans("creatorSetup.content.rail.basedOn", { count: analysis.posts_total })}
+                {trans("creatorSetup.content.rail.basedOn", {
+                  count: (modelsEnabled && models.data?.summary?.posts.total) || analysis.posts_total,
+                })}
               </RailFact>
               <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
                 {trans("creatorSetup.content.rail.choice")}
@@ -237,7 +260,11 @@ export function ContentPage() {
         }
       >
         {modelsEnabled ? (
-          <CreatorModelSummary creatorId={profile.id} legacyAnalysis={analysis} />
+          <CreatorModelSummary
+            creatorId={profile.id}
+            legacyAnalysis={analysis}
+            accounts={profile.social_accounts}
+          />
         ) : status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
           <Card className={common.cardRoomy} aria-busy={running || undefined}>
             <CardHeader>
@@ -352,11 +379,16 @@ export function ContentPage() {
           <Alert className={styles.suggestion}>
             <Sparkles className={styles.suggestionIcon} aria-hidden />
             <AlertDescription className={styles.suggestionText}>
-              {trans("creatorSetup.content.suggestion", {
-                topics: analysis.topics
-                  .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
-                  .join(", "),
-              })}
+              {suggestion?.source === "models"
+                ? trans("creatorSetup.content.suggestionModels", {
+                    categories: suggestion.categories.map(categoryLabel).join(", "),
+                    topics: suggestion.topics.join(", "),
+                  })
+                : trans("creatorSetup.content.suggestion", {
+                    topics: analysis.topics
+                      .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
+                      .join(", "),
+                  })}
             </AlertDescription>
             <AlertAction className={styles.suggestionActions}>
               <Button size="sm" onClick={applySuggestions}>
@@ -403,12 +435,11 @@ export function ContentPage() {
                           max: MAX_CATEGORIES,
                         })}
                       </Badge>
-                      {analysis.suggested_categories.length &&
-                      status === ContentAnalysisStatus.Ready ? (
+                      {suggestion?.categories.length ? (
                         <Badge variant="outline" className={styles.suggestedBadge}>
                           <Sparkles aria-hidden />
                           {trans("creatorSetup.content.suggested", {
-                            categories: analysis.suggested_categories.map(categoryLabel).join(", "),
+                            categories: suggestion.categories.map(categoryLabel).join(", "),
                           })}
                         </Badge>
                       ) : null}

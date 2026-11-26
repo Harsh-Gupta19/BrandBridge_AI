@@ -157,11 +157,11 @@ export function BrandSetupCard({ profile }: { profile: BrandProfile | null }) {
         <Button
           size="lg"
           onClick={() =>
-            go(published ? paths.dashboard.brandPortal : pathForBrandStep(resumeBrandStep(profile)))
+            go(published ? paths.dashboard.profile : pathForBrandStep(resumeBrandStep(profile)))
           }
         >
           {published
-            ? trans("home.brand.openHome")
+            ? trans("home.brand.openProfile")
             : profile
               ? trans("home.brand.continue")
               : trans("home.brand.start")}
