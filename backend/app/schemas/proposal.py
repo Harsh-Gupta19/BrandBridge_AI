@@ -119,6 +119,20 @@ class MessageIn(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
 
 
+class CollaborationUpdateIn(BaseModel):
+    status: str | None = Field(default=None, max_length=20)
+    paid: bool | None = None
+
+
+class RatingIn(BaseModel):
+    """One side's rating of a finished collaboration (C08). Kept to that side; the other side
+    only learns that it was given."""
+
+    rating: int = Field(ge=1, le=5)
+    note: str | None = Field(default=None, max_length=1000)
+    again: Literal["YES", "MAYBE", "NO"] | None = None
+
+
 class PartyOut(BaseModel):
     id: UUID
     name: str
@@ -377,3 +391,42 @@ class ApplyContextOut(BaseModel):
     saved_draft: bool = False
     # B12: the brief in the brand's own words (falls back to the cleaned brief).
     brief: str | None = None
+
+
+class CampaignResultRowOut(BaseModel):
+    collaboration_id: UUID
+    creator_id: UUID
+    creator_name: str
+    status: str
+    rank: int | None
+    match: float | None
+    amount: float | None
+    paid: bool
+    posts: int | None  # None until the collaboration is completed
+    views: int | None
+    views_per_post: float | None
+    median_views: float | None  # the creator's median before: what we expected per post
+    cost_per_1k: float | None
+    my_rating: int | None
+
+
+class CampaignResultsOut(BaseModel):
+    """E08: what a campaign delivered, creator by creator, and whether rank predicted it."""
+
+    campaign_id: UUID
+    title: str
+    status: str
+    ends_on: date | None
+    budget_max: float | None
+    committed: float
+    paid_total: float
+    completed: int
+    total: int  # collaborations that were not cancelled
+    views: int | None
+    cost_per_1k: float | None
+    rows: list[CampaignResultRowOut]
+
+
+class CollaborationBoardOut(BaseModel):
+    columns: dict[str, list[CollaborationSummaryOut]]  # status -> cards, kanban order
+    total: int

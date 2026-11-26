@@ -6,11 +6,11 @@ Built flow by flow from the post-login screens v8, in four pull requests:
 | --- | --- | --- |
 | 1 | E04 Creator profile (brand view), E05 Invite the shortlist | below |
 | 2 | C01–C06 Apply, invitation, proposals list, negotiation, accept, agreement; E06 inbox | below |
-| 3 | C07, C08, E07, E08 Delivery and results | next |
-| 4 | F01–F05 Wall | later |
+| 3 | C07, C08, E07, E08 Delivery and results | below |
+| 4 | F01–F05 Wall | next |
 
 No table or migration: `proposals`, `proposal_versions`, `messages`, `collaborations` and
-`agreements` exist since 0001 / 0007 / 0008 (data dictionary v1.2).
+`agreements`, `collaboration_outcomes` exist since 0001 / 0007 / 0008 (data dictionary v1.2).
 
 ## Flow 06 · E04 and E05 (PR 1)
 
@@ -155,3 +155,52 @@ matches (Taj Hotels on the local copy; brand `aman.thakur@example.com`, creators
 7. Database: `proposals` (BRAND and CREATOR rows, versions, `ai_assisted`), one
    `collaborations` row per accept, `agreements` v1 (`generated_by` AI_DRAFT or TEMPLATE),
    `ai_execution_logs` rows `PROPOSAL_DRAFT` with prompt `proposal_draft_v1` / `agreement_draft_v1`.
+
+## Flow 08 · Delivery and results: C07, C08, E07, E08 (PR 3)
+
+No AI on these screens (the mock shows none). Everything is copied from `review/2-backend-features`
+/ `review/3-frontend-screens`: the board, status moves, payment, rating and results methods of
+`CollaborationService`, `SocialRepository.accounts_for` / `content_between`, and the pages
+`CollaborationsPage`, `DeliveredView`, `CampaignResultsPage` and the workspace part of
+`CollaborationDetailPage` (PR 2 had only its agreement part).
+
+| Screen | Route | What |
+| --- | --- | --- |
+| C07 Active workspace | `/dashboard/collaborations/{id}` once both approved the agreement | Deliverables with due dates and stages, the thread (continued from the proposal), terms at a glance, the next move for my side |
+| C08 Delivered and measured | same route once COMPLETED | Posts in the window (start to a week after the end), views against the creator's median before, payment, a private rating (the other side only sees that I rated) |
+| E07 Collaborations board | `/dashboard/collaborations` (`?campaign_id=` for one campaign) | One column per stage, approve from the card, dates that matter, spend |
+| E08 Campaign results | `/dashboard/campaigns/{id}/results` (owning brand only) | Creator by creator: rank, match, paid, expected vs actual views per post, cost per 1k, my rating; spend vs plan |
+
+**Moves** (one column at a time, by the side that owns it): ACTIVE → IN_PRODUCTION → IN_REVIEW
+(creator), IN_REVIEW → COMPLETED (brand, "Approve and mark live"); either side can cancel an open
+one. Only the brand records the payment (`paid_at`). Rating is allowed once COMPLETED and is
+stored in `collaboration_outcomes` (`brand_rating` / `creator_rating`, notes in `outcome_metrics`).
+
+**Numbers are only what the platforms shared**: views are summed from `creator_content_items`
+published in the window; with none, C08 and E08 say "no posts read in the window yet" and show no
+number. Rank and match come from the stored match (`match_scores`) through the proposal context.
+
+### API
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/v1/collaborations` | either side | E07 board: cards by status |
+| `PATCH /api/v1/collaborations/{id}` | the side that owns the move; payment brand only | `{"status": …}` or `{"paid": true}` |
+| `POST /api/v1/collaborations/{id}/rating` | either side, once COMPLETED | `{"rating": 1-5, "note", "again": YES/MAYBE/NO}` |
+| `GET /api/v1/campaigns/{id}/results` | the owning brand | E08 |
+
+### How to test (brand and creator)
+
+1. Get an approved agreement first (Flow 07 steps 1–5): brand `aman.thakur@example.com`,
+   creator `kabita@example.com`, password `Test@12345`.
+2. As Kabita: **Collaborations** in the menu → the card → C07 workspace: deliverables with due
+   dates, "Start production", then "Send the draft for review". Write a message in the thread.
+3. As the brand: **Collaborations** (E07) → the card is under "Your review" → open it →
+   "Approve and mark live" → "Record the payment". C08 shows "Everything delivered", the posts in
+   the window (or "no posts read in the window yet"), expected vs actual, Payment "Paid".
+4. Rate it (stars, optional note, "Work with them again?") → "Thanks. You rated this 5 of 5."
+5. As Kabita: C08 → rate the brand → "Taj Hotels has rated too." (never the score itself).
+6. As the brand: **Campaign results** (from C08 or E07) → `/dashboard/campaigns/{id}/results`:
+   Kabita's row with rank, match, ₹ paid, forecast vs actual, your stars; spend vs plan.
+7. Database: `collaborations.status` = COMPLETED with `paid_at`; one `collaboration_outcomes` row
+   with both ratings.
