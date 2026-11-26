@@ -1,0 +1,129 @@
+{
+ "version": "hashtag_stoplist_v1",
+ "source": "dataset_v1 train split",
+ "thresholds": {
+  "min_posts": 30,
+  "min_creators": 5,
+  "min_normalised_entropy": 0.8
+ },
+ "note": "Candidates only. Set reviewed=true (and generic=false to reject) after review; only reviewed generic tags are applied.",
+ "candidates": [
+  {
+   "tag": "hindi",
+   "posts": 928,
+   "creators": 80,
+   "normalised_entropy": 0.831,
+   "top_categories": {
+    "kids_and_parenting": 272,
+    "health_and_wellness": 149,
+    "tech_and_gadgets": 111
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "hindishorts",
+   "posts": 238,
+   "creators": 41,
+   "normalised_entropy": 0.881,
+   "top_categories": {
+    "kids_and_parenting": 34,
+    "health_and_wellness": 33,
+    "comedy": 31
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "viralshort",
+   "posts": 213,
+   "creators": 31,
+   "normalised_entropy": 0.833,
+   "top_categories": {
+    "beauty_and_personal_care": 66,
+    "film_and_tv": 27,
+    "other": 26
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "youtubeindia",
+   "posts": 92,
+   "creators": 29,
+   "normalised_entropy": 0.826,
+   "top_categories": {
+    "lifestyle_and_daily_life": 24,
+    "food_and_cooking": 16,
+    "tech_and_gadgets": 11
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "️⃣",
+   "posts": 90,
+   "creators": 38,
+   "normalised_entropy": 0.85,
+   "top_categories": {
+    "education_and_finance": 20,
+    "tech_and_gadgets": 17,
+    "kids_and_parenting": 17
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "shortfeed",
+   "posts": 53,
+   "creators": 23,
+   "normalised_entropy": 0.9,
+   "top_categories": {
+    "lifestyle_and_daily_life": 8,
+    "kids_and_parenting": 8,
+    "fashion": 7
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "instagramreels",
+   "posts": 37,
+   "creators": 19,
+   "normalised_entropy": 0.86,
+   "top_categories": {
+    "tech_and_gadgets": 10,
+    "music_and_dance": 5,
+    "spirituality_and_motivation": 4
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "reelsviral",
+   "posts": 35,
+   "creators": 15,
+   "normalised_entropy": 0.819,
+   "top_categories": {
+    "music_and_dance": 11,
+    "health_and_wellness": 5,
+    "spirituality_and_motivation": 4
+   },
+   "reviewed": false,
+   "generic": true
+  },
+  {
+   "tag": "मह",
+   "posts": 35,
+   "creators": 19,
+   "normalised_entropy": 0.812,
+   "top_categories": {
+    "health_and_wellness": 8,
+    "travel": 6,
+    "lifestyle_and_daily_life": 4
+   },
+   "reviewed": false,
+   "generic": true
+  }
+ ]
+}
