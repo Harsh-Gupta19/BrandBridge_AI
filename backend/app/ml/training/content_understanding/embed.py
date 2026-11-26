@@ -55,7 +55,8 @@ def query_texts(frame: pd.DataFrame, kind: str) -> list[str]:
     """Encoder inputs with exactly one "query: " prefix."""
     if kind == "model_input":
         texts = frame[KIND_COLUMNS[kind]].tolist()
-        if not all(t.startswith(QUERY) for t in texts):
+        # preprocess_v2 renders an empty, gated post as exactly "query:" (whitespace collapsed).
+        if not all(t.startswith(QUERY) or t == QUERY.strip() for t in texts):
             raise PrefixError("model_input_256 must already start with 'query: '")
     elif kind == "language_input":
         texts = [QUERY + t for t in frame[KIND_COLUMNS[kind]]]

@@ -14,6 +14,8 @@ def test_model_input_is_never_prefixed_again():
     frame = pd.DataFrame({"model_input_256": ["query: hello"], "language_input": ["hello"]})
     assert embed.query_texts(frame, "model_input") == ["query: hello"]
     assert embed.query_texts(frame, "language_input") == ["query: hello"]
+    empty = pd.DataFrame({"model_input_256": ["query:"]})  # empty gated post in preprocess_v2
+    assert embed.query_texts(empty, "model_input") == ["query:"]
     with pytest.raises(embed.PrefixError):
         embed.query_texts(pd.DataFrame({"model_input_256": ["hello"]}), "model_input")
     with pytest.raises(embed.PrefixError):
