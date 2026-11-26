@@ -170,8 +170,8 @@ def _finish(run, approach, s, data, out, t0) -> tuple[str, float]:
     return run.run_id, metrics["subsets"]["pooled"][PRIMARY[dim]]["value"]
 
 
-LBFGS_COPIES = 24  # lbfgs history (2 x 10) + coefficients, gradient and work arrays
-RESERVE_GB = 6.0
+LBFGS_COPIES = 28  # scipy L-BFGS-B work array (~25 x n_params) + coefficients and gradient
+RESERVE_GB = 8.0
 
 
 def safe_jobs(requested: int, per_fit_gb: float) -> int:
@@ -241,7 +241,8 @@ def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any
                 )
                 for _, p in pending
             ]
-            per_fit = LBFGS_COPIES * X.shape[1] * len(s.labels) * 8 / 1e9 + 0.5
+            # + lbfgs' float64 copy of the training rows (value + index per non-zero)
+            per_fit = LBFGS_COPIES * X.shape[1] * len(s.labels) * 8 / 1e9 + X_tr.nnz * 12 / 1e9 + 0.5
             jobs = safe_jobs(n_jobs, per_fit)
             print(
                 json.dumps({"dimension": dim, "workers": jobs, "per_fit_gb": round(per_fit, 1)}),
