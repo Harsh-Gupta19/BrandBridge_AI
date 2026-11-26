@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InvitePage } from "@/pages/dashboard/matching/InvitePage";
 import { aiService } from "@/services/Ai/aiService";
-import type { ProposalDraft } from "@/services/Ai/types";
+import type { CampaignMatchRun, ProposalDraft } from "@/services/Ai/types";
+import { workflowService } from "@/services/Ai/workflowService";
 import { proposalService } from "@/services/Proposals/proposalService";
 import type { InviteCreator, InvitePage as InvitePageData } from "@/services/Proposals/types";
 
@@ -32,6 +33,7 @@ const creator = (overrides: Partial<InviteCreator> = {}): InviteCreator => ({
   draft_proposal_id: null,
   draft_amount: null,
   draft_message: null,
+  draft_ai_assisted: false,
   ...overrides,
 });
 
@@ -74,6 +76,50 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   window.localStorage.clear();
+});
+
+const run = (state: CampaignMatchRun["state"]): CampaignMatchRun => ({
+  run_id: "run-g", campaign_id: "c1", state, drafts: [], errors: [],
+});
+
+describe("E05 with the LangGraph flow (F12): same screen, drafts from one graph run", () => {
+  it("starts on the shortlist, approves at the interrupt, then shows the saved AI drafts", async () => {
+    vi.stubEnv("VITE_AI_CHAINS_ENABLED", "true");
+    vi.stubEnv("VITE_AI_WORKFLOW_ENABLED", "true");
+    const saved = pageData({
+      creators: [
+        creator({ draft_proposal_id: "p1", draft_message: "Graph draft for Meera", draft_ai_assisted: true }),
+        creator({ creator_id: "k2", display_name: "Priya Nair", draft_proposal_id: "p2", draft_message: "Graph draft for Priya", draft_ai_assisted: true }),
+      ],
+    });
+    const load = vi.spyOn(proposalService, "invitePage")
+      .mockResolvedValueOnce(response(pageData()))
+      .mockResolvedValue(response(saved));
+    const start = vi.spyOn(workflowService, "start").mockResolvedValue(response(run("waiting_for_approval")));
+    const approve = vi.spyOn(workflowService, "approve").mockResolvedValue(response(run("completed")));
+    const chain = vi.spyOn(aiService, "proposalDraft");
+    open();
+    expect(await screen.findByDisplayValue("Graph draft for Meera")).toBeInTheDocument();
+    expect(start).toHaveBeenCalledWith(expect.anything(), "c1", ["k1", "k2"]);
+    expect(approve).toHaveBeenCalledWith(expect.anything(), "run-g", ["k1", "k2"]);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(chain).not.toHaveBeenCalled();
+    expect(screen.getByText("AI-assisted draft")).toBeInTheDocument();
+    expect(screen.queryByText(/shortlist panel/i)).not.toBeInTheDocument();
+  });
+
+  it("falls back to one chain call per creator when the run fails", async () => {
+    vi.stubEnv("VITE_AI_CHAINS_ENABLED", "true");
+    vi.stubEnv("VITE_AI_WORKFLOW_ENABLED", "true");
+    vi.spyOn(proposalService, "invitePage").mockResolvedValue(response(pageData()));
+    vi.spyOn(workflowService, "start").mockResolvedValue(response(run("needs_confirmation")));
+    const approve = vi.spyOn(workflowService, "approve");
+    const chain = vi.spyOn(aiService, "proposalDraft").mockResolvedValue(response(aiDraft("Chain note")));
+    open();
+    expect((await screen.findAllByDisplayValue("Chain note")).length).toBe(1);
+    expect(chain).toHaveBeenCalledTimes(2);
+    expect(approve).not.toHaveBeenCalled();
+  });
 });
 
 describe("E05 Invite the shortlist (screens v8)", () => {
