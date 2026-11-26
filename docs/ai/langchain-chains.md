@@ -78,11 +78,22 @@ The UI follows the post-login screens v8 exactly; nothing is added beyond them.
   usable (AI off, failure, a number not in the evidence) the card is not shown and the evidence
   list stands alone (the mock's "evidence-only fallback, logged").
 - **B12 Creator campaign detail**: no AI text (the mock has none; "Why this suits you" is code).
-- **Not on a screen yet** (their mock screens are not built on main): the AI-assisted message of
-  **E05 Invite the shortlist** and **C01 Apply** (`/ai/proposals/draft`), and the AI reading behind
-  **D08 Check what we pulled out** (`/campaigns/{id}/parse-brief`; the mock blends quote 50 %,
-  AI 30 %, known value 20 % into each row's Sure / Please check). Each wires in when its screen is
-  built; until then they are tested through the API.
+- **E05 Invite the shortlist (brand)**, as in the mock: each creator's message starts as the
+  "AI-assisted draft" (`/ai/proposals/draft`), with Regenerate; with AI off, or when the draft is
+  not usable, the plain template ("Template draft"). Send and Save wait until the drafts are in.
+  The brand's draft names no prices: the amount is the "You offer" column. An invitation sent from
+  an AI draft is stored with `proposals.ai_assisted = true` (the server checks the draft's run).
+  See `docs/proposals/README.md`.
+- **C01 Apply (creator)**: the same draft route on the creator's side ("AI-assisted draft",
+  Redraft, Save draft); `ai_assisted` is checked the same way.
+- **C06 Agreement**: `agreement_draft_v1` (`app/ai/chains/agreement_draft.py`, called from
+  `app/services/collaboration.py` when a proposal is accepted and on "Re-draft") rewrites the code's
+  template clauses in plain language; kept only when the clause count, every number and both names
+  check out, else the template. Logged as `PROPOSAL_DRAFT` with prompt `agreement_draft_v1`. Clause
+  sources (proposal / guidelines / profiles / template, the last flagged) are decided in code.
+- **Not on a screen yet**: the AI reading behind **D08 Check what we pulled out**
+  (`/campaigns/{id}/parse-brief`; the mock blends quote 50 %, AI 30 %, known value 20 % into each
+  row's Sure / Please check), tested through the API until its screen is built.
 
 ## Testing and evaluation
 

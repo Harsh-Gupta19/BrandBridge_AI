@@ -314,20 +314,20 @@ def drafter(db, llm, found=None, guidelines=None):
     return service, calls
 
 
-def test_brand_draft_uses_terms_rates_and_guidelines(db):
+def test_brand_draft_uses_terms_and_guidelines_but_no_prices(db):
     llm = FakeLLM(ProposalDraftOutput(
         subject="Join our Millet Snack Launch",
         message="Hi Kabita, we'd love 3 reels between 05 December 2026 and 31 December 2026. "
-                "Your rate of ₹25,000 works for us. Please disclose with #ad within 7 days.\n\n"
-                "Aurum Foods"))
+                "Please disclose with #ad within 7 days.\n\nAurum Foods"))
     service, scopes = drafter(db, llm)
     out = service.draft(ACTOR, CAMPAIGN, CREATOR, correlation_id="corr-2")
     assert (out.sender, out.source, out.sent) == ("brand", "ai", False)
     assert out.guideline_sources == ["Brand guidelines, p. 4"]
     assert scopes[0].brand_profile_id == BRAND
     sent = human(llm)
-    assert '"sender": "brand"' in sent and "Instagram Reel: ₹25,000" in sent
-    assert "3 x Instagram reel at ₹25,000 = ₹75,000" in sent and "<guidelines>" in sent
+    assert '"sender": "brand"' in sent and "<guidelines>" in sent
+    # The brand sets the amount on E05; the message never quotes the creator's card.
+    assert "₹25,000" not in sent and "₹75,000" not in sent and "creator_ask_inr" not in sent
     [row] = logs(db)
     assert (row.workflow_type, row.status, row.correlation_id) == ("PROPOSAL_DRAFT", "OK",
                                                                    "corr-2")

@@ -84,6 +84,9 @@ def _deliverables(detail: MatchDetail) -> list[str]:
 
 
 def proposal_facts(detail: MatchDetail, rates: list[Any]) -> ProposalFacts:
+    """The draft's facts. The brand's invitation carries no prices: the brand sets the amount in
+    its own field (E05 "You offer"), which may differ from the creator's card, so the message
+    must not quote one. The creator's proposal (C01) offers their own priced deliverables."""
     terms = detail.terms
     sender = "brand" if detail.view == "brand" else "creator"
     price = detail.components.get("price") or {}
@@ -92,6 +95,8 @@ def proposal_facts(detail: MatchDetail, rates: list[Any]) -> ProposalFacts:
         name = f"{line.count} x {label(line.content_type)}"
         if line.rate is not None and line.total is not None:
             priced.append(f"{name} at {inr(line.rate)} = {inr(line.total)}")
+    if sender == "brand":
+        priced, rates, price = [], [], {}
     why = []
     if sender == "brand":
         strongest = sorted((f for f in detail.components.get("brand") or []

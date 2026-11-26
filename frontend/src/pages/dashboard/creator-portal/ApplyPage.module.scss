@@ -1,0 +1,143 @@
+// C01 · Apply to a campaign.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title with "Draft", subline; "View campaign" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// The page title with the "Draft" badge beside it.
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-3xl font-bold tracking-tight;
+
+  > span {
+    @apply tracking-normal;
+  }
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.cardHeadRow {
+  @apply flex flex-row flex-wrap items-start justify-between gap-2;
+}
+
+.right {
+  @apply text-right;
+}
+
+// ---- What you'll deliver ----
+
+.lines {
+  @apply overflow-x-auto;
+}
+
+// Deliverable, quantity, unit price, line total, remove.
+.line {
+  @apply grid min-w-[34rem] grid-cols-[minmax(10rem,1fr)_4.5rem_7.5rem_6rem_2.5rem] items-center gap-3 border-b py-2.5 text-sm;
+}
+
+.lineHead {
+  @apply py-1.5 text-xs text-muted-foreground;
+}
+
+.qty {
+  @apply w-16 text-center;
+}
+
+.unit {
+  @apply w-28 text-right;
+}
+
+.lineTotal {
+  @apply font-semibold;
+}
+
+// "Add deliverable" on the left, "You're asking" on the right.
+.totalRow {
+  @apply flex flex-wrap items-center justify-between gap-3 pt-2;
+}
+
+.addSelect {
+  @apply w-48;
+}
+
+.bigAmount {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.warnText {
+  @apply text-warning;
+}
+
+// ---- What sending does ----
+
+.steps {
+  @apply grid gap-4 sm:grid-cols-3;
+}
+
+.step {
+  @apply flex items-start gap-2 text-sm;
+}
+
+.stepNumber {
+  @apply inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background;
+}
+
+// Cancel on the left; the note and Send on the right.
+.actionBar {
+  @apply flex flex-wrap items-center justify-between gap-3 border-t pt-4;
+}
+
+// ---- Side cards ----
+
+.checks {
+  @apply grid gap-4;
+}
+
+.check {
+  @apply grid grid-cols-[auto_1fr] items-start gap-2 text-sm;
+}
+
+.ok {
+  @apply text-success;
+}
+
+.warn {
+  @apply text-warning;
+}
+
+.block {
+  @apply text-destructive;
+}
+
+.brand {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b pb-3;
+}
+
+.avatar {
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/15 text-xs font-semibold text-primary;
+}
+
+.matchBadge {
+  @apply bg-primary/10 text-primary;
+}
+
+.facts {
+  @apply grid gap-2.5;
+}
+
+.fact {
+  @apply grid grid-cols-[5.5rem_1fr] gap-3 text-sm;
+}
+
+.factLabel {
+  @apply text-muted-foreground;
+}
+
+.factValue {
+  @apply font-medium;
+}
