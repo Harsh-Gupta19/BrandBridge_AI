@@ -346,10 +346,10 @@ describe("nav per active role", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("creator: Home · Opportunities · Proposals · My profile (Knowledge waits for Phase 5)", () => {
+  it("creator: Home · Opportunities · Proposals · Knowledge · My profile", () => {
     signInDual("CREATOR");
     renderLayout();
-    expect(navLabels()).toEqual(["Home", "Opportunities", "Proposals", "My profile"]);
+    expect(navLabels()).toEqual(["Home", "Opportunities", "Proposals", "Knowledge", "My profile"]);
   });
 
   it("brand: Home · Campaigns · Discover · Proposals · Knowledge · Brand profile", () => {

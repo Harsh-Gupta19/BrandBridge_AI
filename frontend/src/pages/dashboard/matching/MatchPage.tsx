@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
+import { AskAboutRulesButton } from "@/features/knowledgeCampaigns/AskAboutRulesButton";
 import { InfoNotes } from "@/features/matching/InfoNotes";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import {
@@ -466,15 +467,19 @@ function CreatorView({ data }: { data: MatchDetail }) {
                   </div>
                 )}
               </dl>
-              {terms && terms.brand_page_published ? (
-                <Link className={common.link} to={paths.dashboard.brandPublic(terms.brand_id)}>
-                  {trans("matching.match.brandLink")}
-                </Link>
-              ) : (
-                <p className={common.mutedText}>
-                  {terms?.brand_name && <strong>{terms.brand_name}</strong>} {trans("matching.match.brandUnpublished")}
-                </p>
-              )}
+              {/* v9 B12: [ Ask about their rules ] (→ B15, RAG flag) and Brand page → (→ B16). */}
+              <div className={styles.aboutActions}>
+                <AskAboutRulesButton campaignId={data.campaign_id} />
+                {terms && terms.brand_page_published ? (
+                  <Link className={common.link} to={paths.dashboard.brandPublic(terms.brand_id)}>
+                    {trans("matching.match.brandLink")}
+                  </Link>
+                ) : (
+                  <p className={common.mutedText}>
+                    {terms?.brand_name && <strong>{terms.brand_name}</strong>} {trans("matching.match.brandUnpublished")}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </Card>
           <p className={common.hint}>{trans("matching.detail.applyLater")}</p>

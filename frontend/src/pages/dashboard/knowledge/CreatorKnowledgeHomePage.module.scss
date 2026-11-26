@@ -1,0 +1,82 @@
+// B15a · Creator knowledge home (draft).
+.root {
+  @apply text-foreground mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 md:px-8;
+}
+
+// Title with the Draft badge, the line under it and the brand filter note.
+.header {
+  @apply grid max-w-3xl gap-1;
+}
+
+// The grouped list on the left, the explanations on the right.
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px];
+}
+
+// The left column.
+.main {
+  @apply grid content-start gap-5;
+}
+
+// The right column.
+.side {
+  @apply grid content-start gap-4;
+}
+
+// "· 3" after a group title.
+.count {
+  @apply text-muted-foreground text-sm font-normal;
+}
+
+// The campaigns of one group.
+.rows {
+  @apply grid divide-y;
+}
+
+// One campaign: avatar, names, link badge, documents, Ask.
+.row {
+  @apply flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap;
+}
+
+// Campaign name above brand and match.
+.rowText {
+  @apply flex min-w-0 flex-1 flex-col text-sm;
+}
+
+// The campaign name.
+.campaign {
+  @apply font-medium;
+}
+
+// "2 documents ready".
+.docs {
+  @apply text-muted-foreground w-40 shrink-0 text-right text-xs;
+}
+
+// The Ask button (or its disabled twin).
+.askCell {
+  @apply shrink-0;
+}
+
+// "No linked campaigns yet" with the Opportunities button.
+.empty {
+  @apply flex flex-wrap items-center justify-between gap-3 py-4;
+}
+
+// Text of a side card.
+.sideText {
+  @apply text-muted-foreground text-sm;
+}
+
+// "Why a campaign is listed": badge, then what it means.
+.why {
+  @apply grid gap-2 text-sm;
+
+  div {
+    @apply flex items-center gap-2;
+  }
+
+  dd {
+    @apply text-muted-foreground;
+  }
+}

@@ -28,6 +28,11 @@ export const paths = {
     opportunities: "/dashboard/opportunities",
     /** Brand: documents and "ask your documents" (behind VITE_RAG_ENABLED). */
     knowledge: "/dashboard/knowledge",
+    /** B15a filtered to one brand (creator). */
+    knowledgeForBrand: (brandId: string) => `/dashboard/knowledge?brand=${brandId}`,
+    /** B15 · Ask about one campaign's rules (creator). */
+    knowledgeCampaign: (campaignId: string) => `/dashboard/knowledge/campaigns/${campaignId}`,
+    knowledgeCampaignPattern: "/dashboard/knowledge/campaigns/:campaignId",
     profile: "/dashboard/profile",
     /** B17 · Content insights (creator). */
     profileContent: "/dashboard/profile/content",
@@ -124,6 +129,14 @@ export const dashboardNavItems: NavItem[] = [
     labelKey: "nav.knowledge",
     icon: BookOpenText,
     roles: ["BRAND"],
+    enabled: isRagEnabled,
+  },
+  // The creator's Knowledge tab (B15a); the brand's (D10) is the item above.
+  {
+    to: paths.dashboard.knowledge,
+    labelKey: "nav.knowledge",
+    icon: BookOpenText,
+    roles: ["CREATOR"],
     enabled: isRagEnabled,
   },
   { to: paths.dashboard.profile, labelKey: "nav.myProfile", icon: CircleUserRound, roles: ["CREATOR"] },

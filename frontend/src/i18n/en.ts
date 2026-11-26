@@ -434,8 +434,6 @@ export const en = {
       notAdded: "not added",
       signedIn: "Signed in",
       findHint: "A tick means the brand signed in to that account. Accounts added by handle show without a tick.",
-      rulesTitle: "Their rules",
-      rulesText: "Their creator guidelines open once you match one of their campaigns.",
       website: "Website",
     },
     opps: {
@@ -748,6 +746,84 @@ export const en = {
     searchPlaceholder: "Search campaigns, creators, brands…",
     searchLabel: "Search",
     roles: { CREATOR: "Creator", BRAND: "Brand", ADMIN: "Admin" },
+  },
+
+  // B15 / B15a (creator knowledge) and the "Ask about their rules" entry points.
+  creatorKnowledge: {
+    ask: "Ask about their rules",
+    askHintNoDocs: "No documents shared yet",
+    askHintReview: "Ask once you're matched",
+    askHintNotLinked: "Ask once you match or apply",
+    home: {
+      title: "Knowledge",
+      draft: "Draft",
+      subtitle:
+        "Ask a brand about its rules before you apply or post. You can ask about campaigns you applied to, were invited to, work on, or were matched with.",
+      filteredBy: "Showing $brand only.",
+      showAll: "Show all brands",
+      empty: "No linked campaigns yet. Apply to a campaign or open Opportunities to ask brands.",
+      openOpportunities: "Open Opportunities",
+      groups: {
+        applied: "Applied, invited and in progress",
+        matched: "Matched for you",
+      },
+      links: {
+        proposal: "Applied",
+        invitation: "Invited you",
+        collaboration: "In collaboration",
+        match: "Matched",
+        review: "Review",
+      },
+      matchPct: "match $percent%",
+      docsReady: "$count documents ready",
+      docsReadyOne: "1 document ready",
+      docsReading: "$count being read",
+      noDocs: "No documents shared yet",
+      whereTitle: "Where answers come from",
+      whereBody:
+        "Only documents a brand shared with creators, for the product of a campaign you are linked to. Never a brand's internal files, never another creator's application, never other brands.",
+      whyTitle: "Why a campaign is listed",
+      why: {
+        proposal: "you sent a proposal",
+        invitation: "the brand invited you",
+        collaboration: "you have a deal",
+        match: "it is in your Opportunities",
+        review: "it is in your Opportunities for review; asking opens once you're matched",
+      },
+      privacy: "Asking is free and private: the brand does not see your questions.",
+    },
+    page: {
+      breadcrumbLabel: "Breadcrumb",
+      crumb: "Knowledge",
+      title: "Ask about $campaign",
+      subtitle:
+        "Answers come only from documents $brand shared with creators. Every claim cites a page.",
+      switchLabel: "Campaign",
+      notLinkedTitle: "You can ask once you've applied or matched",
+      notLinkedBody:
+        "This campaign isn't linked to you yet. Apply to it or get matched in Opportunities, then ask about its rules here.",
+      reviewTitle: "Ask once you're matched",
+      reviewBody: "This campaign is in your Opportunities for review. Asking opens once you're matched.",
+      noDocsTitle: "No documents shared yet",
+      noDocsBody: "$brand hasn't shared documents for this campaign yet. Check back later.",
+      searchableTitle: "What's searchable here",
+      searchable: "$ready ready · $reading being read · $failed failed",
+      searchableNote:
+        "Only documents $brand shared with creators for this campaign's product. Internal files, other brands and your own media kit are never searched.",
+      dontKnowTitle: "An honest “I don't know”",
+      dontKnowBody:
+        "If nothing in their documents answers you, we say so and help you ask a person. We never fill the gap with a plausible guess.",
+      whyTitle: "Why you can ask here",
+    },
+    brandRules: {
+      title: "Their rules",
+      linked:
+        "Creator guidelines · $count documents ready. You can ask about them because you match one of their open campaigns.",
+      linkedOne:
+        "Creator guidelines · 1 document ready. You can ask about them because you match one of their open campaigns.",
+      locked: "Their creator guidelines open once you match one of their campaigns.",
+      lockedAction: "Ask once you match or apply",
+    },
   },
 
   // B17 Content insights (creator), at /dashboard/profile/content.

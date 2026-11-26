@@ -20,6 +20,7 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401
 from app.api.deps import get_current_user
 from app.api.v1.endpoints import search as endpoints
+from app.core.matching.config import load_matching_config
 from app.database.base import Base
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
@@ -31,6 +32,7 @@ from app.models.rate_card_item import RateCardItem
 from app.models.user import User
 from app.models.user_role import UserRoleRow
 from app.schemas.search import OpportunityRequest
+from app.services.discovery import DiscoveryService
 from app.services.eligibility import CampaignFacts, CreatorFacts, RateFact
 from app.services.opportunity import (
     OpportunityError,
@@ -191,6 +193,11 @@ def test_opportunity_api_auth_own_profile_and_profile_states(db):
     api = FastAPI()
     api.include_router(endpoints.router)
     api.dependency_overrides[endpoints.opportunity_service] = lambda: OpportunityService(db, Encoder())
+    # The route also builds DiscoveryService; give it the test session and the file config, so
+    # no request uses the app's default engine (.local/pk/notes.md rule B).
+    api.dependency_overrides[endpoints.discovery_service] = (
+        lambda: DiscoveryService(db, load_matching_config())
+    )
     profile = db.get(CreatorProfile, request(db).creator_id)
     other = request(db, "Tech creator").creator_id
     with TestClient(api) as client:

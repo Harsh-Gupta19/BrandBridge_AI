@@ -57,6 +57,11 @@ export const router = createBrowserRouter([
                     element: <RequireActiveRole role="CREATOR" />,
                     children: [
                       {
+                        // B15 · Ask about one campaign's rules (behind VITE_RAG_ENABLED).
+                        path: "knowledge/campaigns/:campaignId",
+                        lazy: () => import("@/pages/dashboard/knowledge/CreatorAskPage"),
+                      },
+                      {
                         // B17 · Content insights (behind VITE_CONTENT_ANALYSIS_ENABLED).
                         path: "profile/content",
                         lazy: () => import("@/pages/dashboard/profile/content/ContentInsightsPage"),
@@ -72,13 +77,9 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
                   {
-                    element: <RequireActiveRole role="BRAND" />,
-                    children: [
-                      {
-                        path: "knowledge",
-                        lazy: () => import("@/pages/dashboard/knowledge/KnowledgePage"),
-                      },
-                    ],
+                    // D10 for the brand role, B15a (draft) for the creator role.
+                    path: "knowledge",
+                    lazy: () => import("@/pages/dashboard/knowledge/KnowledgeByRolePage"),
                   },
                   {
                     path: "campaigns",

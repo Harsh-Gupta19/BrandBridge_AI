@@ -5,6 +5,8 @@ POST /api/v1/knowledge/ask   a brand asks about its own documents; a creator abo
                              narrows to one campaign). The scope comes from the signed-in
                              user and the active role (``X-Active-Role`` for dual-role
                              accounts), never from the request.
+GET  /api/v1/knowledge/campaigns         B15a: the campaigns a creator can ask about (creator)
+GET  /api/v1/knowledge/campaigns/{id}    one of them, or 404 if the creator isn't linked to it
 
 404 when RAG_ENABLED is false, and for a profile, campaign or product the caller can't see.
 429 when the per-user limits are reached. The handler is a plain ``def``, so FastAPI runs
@@ -14,17 +16,23 @@ it in a worker thread and the event loop never waits for the model.
 import logging
 import time
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
 from app.api.deps import ActiveRole, CurrentUser, DbSession
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn
+from app.schemas.knowledge_campaigns import KnowledgeCampaignOut, KnowledgeCampaignsPage
 from app.services.knowledge_api import (
     KnowledgeApiService,
     KnowledgeNotFound,
     KnowledgeRateLimited,
+)
+from app.services.knowledge_campaigns import (
+    KnowledgeCampaignNotFound,
+    KnowledgeCampaignsService,
 )
 
 LIMIT_MESSAGES = {
@@ -92,3 +100,50 @@ def ask(
     except KnowledgeRateLimited as limited:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             LIMIT_MESSAGES[limited.window]) from limited
+
+
+# ---- B15a: the campaigns a creator can ask about (additive; the ask path above is unchanged) ----
+
+
+def creator_role(active_role: ActiveRole) -> UserRole:
+    if active_role != UserRole.CREATOR:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only creators can list campaigns to ask about.")
+    return active_role
+
+
+def get_knowledge_campaigns_service(db: DbSession) -> KnowledgeCampaignsService:
+    return KnowledgeCampaignsService(db)
+
+
+CreatorOnly = Annotated[UserRole, Depends(creator_role)]
+KnowledgeCampaignsDep = Annotated[KnowledgeCampaignsService, Depends(get_knowledge_campaigns_service)]
+
+
+@router.get(
+    "/campaigns",
+    response_model=KnowledgeCampaignsPage,
+    summary="The campaigns the signed-in creator can ask about, with shared document counts",
+)
+def list_knowledge_campaigns(
+    user: CurrentUser,
+    _role: CreatorOnly,
+    service: KnowledgeCampaignsDep,
+    brand_id: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> KnowledgeCampaignsPage:
+    return service.list(user, brand_id=brand_id, limit=limit, offset=offset)
+
+
+@router.get(
+    "/campaigns/{campaign_id}",
+    response_model=KnowledgeCampaignOut,
+    summary="One campaign the signed-in creator can ask about (404 if not linked)",
+)
+def read_knowledge_campaign(
+    campaign_id: UUID, user: CurrentUser, _role: CreatorOnly, service: KnowledgeCampaignsDep
+) -> KnowledgeCampaignOut:
+    try:
+        return service.get(user, campaign_id)
+    except KnowledgeCampaignNotFound as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.") from error
