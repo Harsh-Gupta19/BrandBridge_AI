@@ -26,7 +26,9 @@ ECE_BINS = 15
 def predict(spec: DimSpec, scores: np.ndarray, thresholds: np.ndarray | None = None) -> np.ndarray:
     """Single: label index. Multi: bool matrix (score >= threshold), at most MAX_LABELS[dim] kept."""
     if not spec.multi:
-        return scores.argmax(1)
+        pred = scores.argmax(1)
+        pred[scores.max(1) <= 0] = -1  # no prediction (e.g. gated / abstained): counts as a miss
+        return pred
     thr = (
         np.full(scores.shape, 0.5)
         if thresholds is None
@@ -44,7 +46,8 @@ def predict(spec: DimSpec, scores: np.ndarray, thresholds: np.ndarray | None = N
 
 def _onehot(idx: np.ndarray, n: int) -> np.ndarray:
     out = np.zeros((len(idx), n), dtype=bool)
-    out[np.arange(len(idx)), idx] = True
+    ok = idx >= 0
+    out[np.flatnonzero(ok), idx[ok]] = True
     return out
 
 

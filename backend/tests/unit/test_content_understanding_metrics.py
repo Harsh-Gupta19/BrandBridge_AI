@@ -191,3 +191,20 @@ def test_trial_budget_never_exceeds_20():
     ]:
         for multi in (False, True):
             assert 1 <= len(grid(approach, variant, multi)) <= 20
+
+
+def test_no_prediction_counts_as_a_miss():
+    f = frame(4)
+    f["category"] = ["l0", "l0", "l1", "l1"]
+    scores = np.array([[0.0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 0]])
+    assert M.predict(single_spec(), scores).tolist() == [-1, 0, 1, -1]
+    out = M.evaluate(single_spec(), f, scores, n_boot=10)
+    assert out["subsets"]["pooled"]["micro_f1"]["value"] == pytest.approx(
+        f1_score(
+            [0, 0, 1, 1],
+            [-1, 0, 1, -1],
+            labels=[0, 1, 2, 3],
+            average="micro",
+            sample_weight=f.sample_weight,
+        )
+    )
