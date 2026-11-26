@@ -1,0 +1,162 @@
+{
+ "dimension": "commercial_intent",
+ "primary": "macro_f1",
+ "posts": 16215,
+ "creators": 240,
+ "n_boot": 1000,
+ "subsets": {
+  "pooled": {
+   "posts": 16215,
+   "macro_f1": {
+    "value": 0.6483870808300469,
+    "ci95": [
+     0.583923130533523,
+     0.7052290972112644
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.6483870808300469,
+    "ci95": [
+     0.583923130533523,
+     0.7052290972112644
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9209028837854818,
+    "ci95": [
+     0.9000862711079642,
+     0.939198323668005
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.9961687958873765,
+    "ece": 0.16736676825932717,
+    "sponsored_precision": 0.8628266805356912,
+    "sponsored_recall": 0.8613707165109036,
+    "sponsored_pr_auc": 0.9179609664027711
+   }
+  },
+  "instagram": {
+   "posts": 5950,
+   "macro_f1": {
+    "value": 0.5694746895520767,
+    "ci95": [
+     0.5220206524283797,
+     0.6324555632535764
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5694746895520767,
+    "ci95": [
+     0.5220206524283797,
+     0.6324555632535764
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9622153209109731,
+    "ci95": [
+     0.9502840229405857,
+     0.9723026306262486
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.9988558352402745,
+    "ece": 0.1833758115030322,
+    "sponsored_precision": 0.8949426837491572,
+    "sponsored_recall": 0.9262981574539363,
+    "sponsored_pr_auc": 0.9681430549445283
+   }
+  },
+  "youtube": {
+   "posts": 10265,
+   "macro_f1": {
+    "value": 0.43451012554520707,
+    "ci95": [
+     0.3689073018668326,
+     0.4923043810703626
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.43451012554520707,
+    "ci95": [
+     0.3689073018668326,
+     0.4923043810703626
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9028236762869942,
+    "ci95": [
+     0.8734949448116429,
+     0.9282529487901298
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.9949928899036633,
+    "ece": 0.16036086798343643,
+    "sponsored_precision": 0.0,
+    "sponsored_recall": 0.0,
+    "sponsored_pr_auc": 0.03405651882698087
+   }
+  },
+  "platform_mean": {
+   "macro_f1": {
+    "value": 0.5019924075486419,
+    "ci95": [
+     0.4616989543474308,
+     0.5429494863603342
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5019924075486419,
+    "ci95": [
+     0.4616989543474308,
+     0.5429494863603342
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9325194985989836,
+    "ci95": [
+     0.9168956882792082,
+     0.946393899125378
+    ]
+   }
+  }
+ },
+ "per_label": [
+  {
+   "label": "brand_sponsored",
+   "measurable": true,
+   "posts": 732,
+   "precision": 0.8628,
+   "recall": 0.8614,
+   "f1": 0.8621
+  },
+  {
+   "label": "affiliate_marketplace",
+   "measurable": true,
+   "posts": 504,
+   "precision": 0.5629,
+   "recall": 0.3224,
+   "f1": 0.41
+  },
+  {
+   "label": "self_promotion",
+   "measurable": true,
+   "posts": 519,
+   "precision": 0.4148,
+   "recall": 0.3232,
+   "f1": 0.3633
+  },
+  {
+   "label": "organic",
+   "measurable": true,
+   "posts": 14460,
+   "precision": 0.9463,
+   "recall": 0.9704,
+   "f1": 0.9582
+  }
+ ],
+ "low_support_labels": [],
+ "seconds": 1.9,
+ "fit_info": {}
+}

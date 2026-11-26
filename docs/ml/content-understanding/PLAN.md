@@ -40,7 +40,7 @@ application is a separate plan, written after model selection.
 | 0 | Protocol (repository foundations done: prose groups on the profile split, rules, package skeleton, Colab requirements) | locked: [PROTOCOL.md](PROTOCOL.md) v1, sha256 `e8a2fe4c7db1…` |
 | 1 | Data freeze (`dataset_v1`) | frozen 2026-11-26: [dataset card](dataset_v1_card.md) |
 | 2 | Preprocessing (`preprocess_v2`) | frozen 2026-11-26 at `8774e88` ([stats report](preprocess_v2_report.md); hand-check 150/150 OK) |
-| 3 | Baselines (B0, Z, A, B, B+) | — |
+| 3 | Baselines (B0, Z, A, B, B+) | done 2026-11-26: [phase3_leaderboard.md](phase3_leaderboard.md), [monastery_snapshot_v1.json](monastery_snapshot_v1.json) |
 | 4 | Fine-tuned model C | — |
 | 5 | Rules, calibration, abstain | — |
 | 6 | Ablations and error analysis | — |

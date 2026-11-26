@@ -1,0 +1,11 @@
+phase: p3
+approach: B+
+variant: knn
+dimension: editorial_format
+seed: 13
+params:
+  k: 80
+inputs:
+  dataset: 78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f
+  preprocess: e4f137ea107e4d837763957dfe42abd405fe219ec674af9c0fe62558c5cc7292
+  vectors: e022c3acf27659472742ab28c3fcf90b944117d186e04e53ebfc82c11f0f7822

@@ -1,0 +1,233 @@
+{
+ "dimension": "category",
+ "primary": "macro_f1",
+ "posts": 16310,
+ "creators": 240,
+ "n_boot": 1000,
+ "subsets": {
+  "pooled": {
+   "posts": 16310,
+   "macro_f1": {
+    "value": 0.6952343439239775,
+    "ci95": [
+     0.6518565711861009,
+     0.7334590289484283
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.6952343439239775,
+    "ci95": [
+     0.6518565711861009,
+     0.7334590289484283
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7489185752371597,
+    "ci95": [
+     0.7122484810666628,
+     0.7865556254832712
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.8483212035485888,
+    "ece": 0.05150606368023489
+   }
+  },
+  "instagram": {
+   "posts": 5962,
+   "macro_f1": {
+    "value": 0.8693721018024739,
+    "ci95": [
+     0.8251234810507524,
+     0.9266425269571972
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.8693721018024739,
+    "ci95": [
+     0.8251234810507524,
+     0.9266425269571972
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9204604808158496,
+    "ci95": [
+     0.8945764200327174,
+     0.9434111393318351
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.9631202807105336,
+    "ece": 0.015638148583701425
+   }
+  },
+  "youtube": {
+   "posts": 10348,
+   "macro_f1": {
+    "value": 0.5934657344119928,
+    "ci95": [
+     0.5408249743043986,
+     0.6324399313645649
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5934657344119928,
+    "ci95": [
+     0.5408249743043986,
+     0.6324399313645649
+    ]
+   },
+   "micro_f1": {
+    "value": 0.6742491970464555,
+    "ci95": [
+     0.6233478317428724,
+     0.7273970985524982
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.7983510479785438,
+    "ece": 0.07552058028425798
+   }
+  },
+  "platform_mean": {
+   "macro_f1": {
+    "value": 0.7314189181072334,
+    "ci95": [
+     0.694549078710909,
+     0.7663081412651159
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.7314189181072334,
+    "ci95": [
+     0.694549078710909,
+     0.7663081412651159
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7973548389311526,
+    "ci95": [
+     0.7681535289468348,
+     0.8261901071439721
+    ]
+   }
+  }
+ },
+ "per_label": [
+  {
+   "label": "food_and_cooking",
+   "measurable": true,
+   "posts": 2381,
+   "precision": 0.7494,
+   "recall": 0.7658,
+   "f1": 0.7575
+  },
+  {
+   "label": "health_and_wellness",
+   "measurable": true,
+   "posts": 1710,
+   "precision": 0.7981,
+   "recall": 0.8003,
+   "f1": 0.7992
+  },
+  {
+   "label": "beauty_and_personal_care",
+   "measurable": true,
+   "posts": 1716,
+   "precision": 0.8995,
+   "recall": 0.8115,
+   "f1": 0.8532
+  },
+  {
+   "label": "fashion",
+   "measurable": true,
+   "posts": 1568,
+   "precision": 0.768,
+   "recall": 0.7725,
+   "f1": 0.7703
+  },
+  {
+   "label": "travel",
+   "measurable": true,
+   "posts": 1434,
+   "precision": 0.7175,
+   "recall": 0.7107,
+   "f1": 0.714
+  },
+  {
+   "label": "tech_and_gadgets",
+   "measurable": true,
+   "posts": 1857,
+   "precision": 0.7045,
+   "recall": 0.7666,
+   "f1": 0.7342
+  },
+  {
+   "label": "music_and_dance",
+   "measurable": true,
+   "posts": 1858,
+   "precision": 0.7926,
+   "recall": 0.7831,
+   "f1": 0.7878
+  },
+  {
+   "label": "comedy",
+   "measurable": true,
+   "posts": 610,
+   "precision": 0.8472,
+   "recall": 0.8412,
+   "f1": 0.8442
+  },
+  {
+   "label": "film_and_tv",
+   "measurable": true,
+   "posts": 259,
+   "precision": 0.7692,
+   "recall": 0.36,
+   "f1": 0.4905
+  },
+  {
+   "label": "kids_and_parenting",
+   "measurable": true,
+   "posts": 850,
+   "precision": 0.6915,
+   "recall": 0.763,
+   "f1": 0.7255
+  },
+  {
+   "label": "education_and_finance",
+   "measurable": true,
+   "posts": 439,
+   "precision": 0.4817,
+   "recall": 0.5899,
+   "f1": 0.5304
+  },
+  {
+   "label": "lifestyle_and_daily_life",
+   "measurable": true,
+   "posts": 1308,
+   "precision": 0.7087,
+   "recall": 0.6291,
+   "f1": 0.6665
+  },
+  {
+   "label": "spirituality_and_motivation",
+   "measurable": true,
+   "posts": 122,
+   "precision": 0.4104,
+   "recall": 0.6967,
+   "f1": 0.5166
+  },
+  {
+   "label": "other",
+   "measurable": true,
+   "posts": 198,
+   "precision": 0.5914,
+   "recall": 0.5026,
+   "f1": 0.5434
+  }
+ ],
+ "low_support_labels": [],
+ "seconds": 38.7,
+ "fit_info": {}
+}

@@ -1,0 +1,899 @@
+{
+ "dimension": "subcategory",
+ "primary": "macro_f1",
+ "posts": 16082,
+ "creators": 240,
+ "n_boot": 1000,
+ "subsets": {
+  "pooled": {
+   "posts": 16082,
+   "macro_f1": {
+    "value": 0.600373282474423,
+    "ci95": [
+     0.5727639950303529,
+     0.6159607180409528
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5127523073885009,
+    "ci95": [
+     0.4835807009597829,
+     0.5275961713897386
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7675466871747804,
+    "ci95": [
+     0.7433992430542382,
+     0.7920786709348653
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.8943383149705263,
+    "ece": 0.06938969054901427
+   }
+  },
+  "instagram": {
+   "posts": 5810,
+   "macro_f1": {
+    "value": 0.7187970695110586,
+    "ci95": [
+     0.6951602466891219,
+     0.7776184982749739
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5993067806792879,
+    "ci95": [
+     0.5870762206843804,
+     0.6961950762227059
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9139286728242528,
+    "ci95": [
+     0.8916259027318096,
+     0.93394509889192
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.9564452572152293,
+    "ece": 0.00829201640259689
+   }
+  },
+  "youtube": {
+   "posts": 10272,
+   "macro_f1": {
+    "value": 0.49630318474690727,
+    "ci95": [
+     0.45286229008003664,
+     0.506813046754822
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.4328719820350588,
+    "ci95": [
+     0.3934044722762473,
+     0.4420840253266969
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7044309179342312,
+    "ci95": [
+     0.6712221429767578,
+     0.7390714836239828
+    ]
+   },
+   "secondary": {
+    "top3_accuracy": 0.8675595592543721,
+    "ece": 0.09633373587816513
+   }
+  },
+  "platform_mean": {
+   "macro_f1": {
+    "value": 0.6075501271289829,
+    "ci95": [
+     0.5825478510463415,
+     0.6340504308786941
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5160893813571733,
+    "ci95": [
+     0.49781239811549055,
+     0.5570842279092982
+    ]
+   },
+   "micro_f1": {
+    "value": 0.809179795379242,
+    "ci95": [
+     0.7884986815208115,
+     0.8297068611423561
+    ]
+   }
+  }
+ },
+ "per_label": [
+  {
+   "label": "food_and_cooking__cooking_techniques_and_kitchen",
+   "measurable": true,
+   "posts": 73,
+   "precision": 0.3065,
+   "recall": 0.2603,
+   "f1": 0.2815
+  },
+  {
+   "label": "food_and_cooking__food_experiences_and_challenges",
+   "measurable": true,
+   "posts": 209,
+   "precision": 0.4205,
+   "recall": 0.4206,
+   "f1": 0.4205
+  },
+  {
+   "label": "food_and_cooking__recipes",
+   "measurable": true,
+   "posts": 1779,
+   "precision": 0.9321,
+   "recall": 0.955,
+   "f1": 0.9434
+  },
+  {
+   "label": "food_and_cooking__restaurants_and_eating_out",
+   "measurable": true,
+   "posts": 266,
+   "precision": 0.8541,
+   "recall": 0.8972,
+   "f1": 0.8751
+  },
+  {
+   "label": "food_and_cooking__food_and_cooking_other",
+   "measurable": true,
+   "posts": 52,
+   "precision": 0.2581,
+   "recall": 0.0645,
+   "f1": 0.1031
+  },
+  {
+   "label": "health_and_wellness__fitness_and_workouts",
+   "measurable": true,
+   "posts": 624,
+   "precision": 0.8282,
+   "recall": 0.8656,
+   "f1": 0.8465
+  },
+  {
+   "label": "health_and_wellness__health_and_fitness_products",
+   "measurable": true,
+   "posts": 51,
+   "precision": 0.5455,
+   "recall": 0.625,
+   "f1": 0.5825
+  },
+  {
+   "label": "health_and_wellness__mental_wellbeing",
+   "measurable": true,
+   "posts": 77,
+   "precision": 0.5496,
+   "recall": 0.3187,
+   "f1": 0.4034
+  },
+  {
+   "label": "health_and_wellness__nutrition_and_healthy_eating",
+   "measurable": true,
+   "posts": 171,
+   "precision": 0.7035,
+   "recall": 0.7118,
+   "f1": 0.7076
+  },
+  {
+   "label": "health_and_wellness__remedies_and_medical_information",
+   "measurable": true,
+   "posts": 116,
+   "precision": 0.5385,
+   "recall": 0.6087,
+   "f1": 0.5714
+  },
+  {
+   "label": "health_and_wellness__weight_management",
+   "measurable": true,
+   "posts": 42,
+   "precision": 0.5,
+   "recall": 0.336,
+   "f1": 0.4019
+  },
+  {
+   "label": "health_and_wellness__yoga_and_meditation",
+   "measurable": true,
+   "posts": 563,
+   "precision": 0.7943,
+   "recall": 0.8798,
+   "f1": 0.8349
+  },
+  {
+   "label": "health_and_wellness__health_and_wellness_other",
+   "measurable": true,
+   "posts": 57,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "beauty_and_personal_care__beauty_products_and_fragrances",
+   "measurable": true,
+   "posts": 88,
+   "precision": 0.7005,
+   "recall": 0.4277,
+   "f1": 0.5311
+  },
+  {
+   "label": "beauty_and_personal_care__grooming",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.3889,
+   "recall": 0.1628,
+   "f1": 0.2295
+  },
+  {
+   "label": "beauty_and_personal_care__haircare",
+   "measurable": true,
+   "posts": 231,
+   "precision": 0.8458,
+   "recall": 0.9667,
+   "f1": 0.9022
+  },
+  {
+   "label": "beauty_and_personal_care__makeup",
+   "measurable": true,
+   "posts": 680,
+   "precision": 0.8957,
+   "recall": 0.9271,
+   "f1": 0.9111
+  },
+  {
+   "label": "beauty_and_personal_care__skincare",
+   "measurable": true,
+   "posts": 618,
+   "precision": 0.9033,
+   "recall": 0.9041,
+   "f1": 0.9037
+  },
+  {
+   "label": "beauty_and_personal_care__beauty_and_personal_care_other",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "fashion__accessories_and_jewellery",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.6946,
+   "recall": 0.6026,
+   "f1": 0.6453
+  },
+  {
+   "label": "fashion__clothing_and_styling",
+   "measurable": true,
+   "posts": 1076,
+   "precision": 0.8737,
+   "recall": 0.956,
+   "f1": 0.913
+  },
+  {
+   "label": "fashion__fashion_shopping",
+   "measurable": true,
+   "posts": 54,
+   "precision": 0.7679,
+   "recall": 0.7963,
+   "f1": 0.7818
+  },
+  {
+   "label": "fashion__tailoring_and_sewing",
+   "measurable": false,
+   "posts": 327,
+   "precision": 0.8416,
+   "recall": 0.8135,
+   "f1": 0.8273
+  },
+  {
+   "label": "fashion__fashion_other",
+   "measurable": false,
+   "posts": 47,
+   "precision": 0.1395,
+   "recall": 0.0478,
+   "f1": 0.0712
+  },
+  {
+   "label": "travel__accommodation",
+   "measurable": true,
+   "posts": 110,
+   "precision": 0.8099,
+   "recall": 0.8333,
+   "f1": 0.8214
+  },
+  {
+   "label": "travel__destinations_and_travel_vlogs",
+   "measurable": true,
+   "posts": 544,
+   "precision": 0.6493,
+   "recall": 0.8046,
+   "f1": 0.7187
+  },
+  {
+   "label": "travel__heritage_and_culture",
+   "measurable": true,
+   "posts": 171,
+   "precision": 0.75,
+   "recall": 0.64,
+   "f1": 0.6906
+  },
+  {
+   "label": "travel__itineraries_and_travel_advice",
+   "measurable": true,
+   "posts": 384,
+   "precision": 0.7838,
+   "recall": 0.6808,
+   "f1": 0.7287
+  },
+  {
+   "label": "travel__nature_and_adventure",
+   "measurable": true,
+   "posts": 98,
+   "precision": 0.543,
+   "recall": 0.5103,
+   "f1": 0.5261
+  },
+  {
+   "label": "travel__travel_other",
+   "measurable": true,
+   "posts": 119,
+   "precision": 0.5738,
+   "recall": 0.3226,
+   "f1": 0.413
+  },
+  {
+   "label": "tech_and_gadgets__home_appliances_and_products",
+   "measurable": true,
+   "posts": 98,
+   "precision": 0.5778,
+   "recall": 0.5804,
+   "f1": 0.5791
+  },
+  {
+   "label": "tech_and_gadgets__smartphones_and_gadgets",
+   "measurable": true,
+   "posts": 791,
+   "precision": 0.7842,
+   "recall": 0.8708,
+   "f1": 0.8252
+  },
+  {
+   "label": "tech_and_gadgets__software_and_ai",
+   "measurable": true,
+   "posts": 426,
+   "precision": 0.7722,
+   "recall": 0.6383,
+   "f1": 0.6989
+  },
+  {
+   "label": "tech_and_gadgets__tech_help_and_troubleshooting",
+   "measurable": true,
+   "posts": 439,
+   "precision": 0.723,
+   "recall": 0.7894,
+   "f1": 0.7548
+  },
+  {
+   "label": "tech_and_gadgets__tech_news",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.25,
+   "recall": 0.2105,
+   "f1": 0.2286
+  },
+  {
+   "label": "tech_and_gadgets__tech_and_gadgets_other",
+   "measurable": false,
+   "posts": 71,
+   "precision": 0.4,
+   "recall": 0.1127,
+   "f1": 0.1758
+  },
+  {
+   "label": "music_and_dance__dance",
+   "measurable": true,
+   "posts": 537,
+   "precision": 0.902,
+   "recall": 0.8408,
+   "f1": 0.8703
+  },
+  {
+   "label": "music_and_dance__devotional_music",
+   "measurable": true,
+   "posts": 64,
+   "precision": 0.2814,
+   "recall": 0.2233,
+   "f1": 0.249
+  },
+  {
+   "label": "music_and_dance__regional_and_folk_music",
+   "measurable": true,
+   "posts": 109,
+   "precision": 0.3085,
+   "recall": 0.1878,
+   "f1": 0.2334
+  },
+  {
+   "label": "music_and_dance__songs_and_music_general",
+   "measurable": true,
+   "posts": 1099,
+   "precision": 0.7959,
+   "recall": 0.9225,
+   "f1": 0.8545
+  },
+  {
+   "label": "music_and_dance__theatre_and_stage",
+   "measurable": false,
+   "posts": 20,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "music_and_dance__music_and_dance_other",
+   "measurable": false,
+   "posts": 6,
+   "precision": 0.0541,
+   "recall": 0.0385,
+   "f1": 0.0449
+  },
+  {
+   "label": "comedy__family_and_relationship_comedy",
+   "measurable": true,
+   "posts": 66,
+   "precision": 0.8007,
+   "recall": 0.4898,
+   "f1": 0.6078
+  },
+  {
+   "label": "comedy__sketches_and_skits",
+   "measurable": true,
+   "posts": 383,
+   "precision": 0.8042,
+   "recall": 0.8532,
+   "f1": 0.828
+  },
+  {
+   "label": "comedy__comedy_other",
+   "measurable": true,
+   "posts": 117,
+   "precision": 0.6248,
+   "recall": 0.3272,
+   "f1": 0.4295
+  },
+  {
+   "label": "film_and_tv__film_and_tv_content",
+   "measurable": true,
+   "posts": 209,
+   "precision": 0.9366,
+   "recall": 0.8339,
+   "f1": 0.8822
+  },
+  {
+   "label": "film_and_tv__horror_and_story_narration",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.4375,
+   "recall": 0.1944,
+   "f1": 0.2692
+  },
+  {
+   "label": "film_and_tv__film_and_tv_other",
+   "measurable": false,
+   "posts": 14,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "kids_and_parenting__kids_learning",
+   "measurable": true,
+   "posts": 293,
+   "precision": 0.8144,
+   "recall": 0.8664,
+   "f1": 0.8396
+  },
+  {
+   "label": "kids_and_parenting__kids_stories_and_animation",
+   "measurable": true,
+   "posts": 87,
+   "precision": 0.5253,
+   "recall": 0.5977,
+   "f1": 0.5591
+  },
+  {
+   "label": "kids_and_parenting__parenting_and_baby_care",
+   "measurable": false,
+   "posts": 191,
+   "precision": 0.6954,
+   "recall": 0.825,
+   "f1": 0.7547
+  },
+  {
+   "label": "kids_and_parenting__rhymes_and_kids_music",
+   "measurable": false,
+   "posts": 24,
+   "precision": 0.7895,
+   "recall": 0.625,
+   "f1": 0.6977
+  },
+  {
+   "label": "kids_and_parenting__toys_and_play",
+   "measurable": true,
+   "posts": 209,
+   "precision": 0.6466,
+   "recall": 0.85,
+   "f1": 0.7345
+  },
+  {
+   "label": "kids_and_parenting__kids_and_parenting_other",
+   "measurable": false,
+   "posts": 40,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "education_and_finance__academic_subjects_and_gk",
+   "measurable": true,
+   "posts": 237,
+   "precision": 0.6136,
+   "recall": 0.6263,
+   "f1": 0.6199
+  },
+  {
+   "label": "education_and_finance__business_and_entrepreneurship",
+   "measurable": false,
+   "posts": 17,
+   "precision": 0.375,
+   "recall": 0.1765,
+   "f1": 0.24
+  },
+  {
+   "label": "education_and_finance__exam_preparation",
+   "measurable": false,
+   "posts": 95,
+   "precision": 0.6222,
+   "recall": 0.7735,
+   "f1": 0.6897
+  },
+  {
+   "label": "education_and_finance__language_learning",
+   "measurable": true,
+   "posts": 28,
+   "precision": 0.2222,
+   "recall": 0.1071,
+   "f1": 0.1446
+  },
+  {
+   "label": "education_and_finance__personal_finance_and_investing",
+   "measurable": false,
+   "posts": 5,
+   "precision": 0.4286,
+   "recall": 0.6,
+   "f1": 0.5
+  },
+  {
+   "label": "education_and_finance__education_and_finance_other",
+   "measurable": false,
+   "posts": 53,
+   "precision": 0.2154,
+   "recall": 0.0472,
+   "f1": 0.0775
+  },
+  {
+   "label": "lifestyle_and_daily_life__daily_life_and_vlogs",
+   "measurable": true,
+   "posts": 565,
+   "precision": 0.6547,
+   "recall": 0.6778,
+   "f1": 0.666
+  },
+  {
+   "label": "lifestyle_and_daily_life__family_and_relationships",
+   "measurable": true,
+   "posts": 183,
+   "precision": 0.5137,
+   "recall": 0.4332,
+   "f1": 0.47
+  },
+  {
+   "label": "lifestyle_and_daily_life__festivals_culture_and_religion",
+   "measurable": true,
+   "posts": 177,
+   "precision": 0.4683,
+   "recall": 0.5085,
+   "f1": 0.4875
+  },
+  {
+   "label": "lifestyle_and_daily_life__home_and_interiors",
+   "measurable": true,
+   "posts": 159,
+   "precision": 0.5437,
+   "recall": 0.6495,
+   "f1": 0.5919
+  },
+  {
+   "label": "lifestyle_and_daily_life__shopping_and_products",
+   "measurable": true,
+   "posts": 63,
+   "precision": 0.395,
+   "recall": 0.395,
+   "f1": 0.395
+  },
+  {
+   "label": "lifestyle_and_daily_life__lifestyle_and_daily_life_other",
+   "measurable": true,
+   "posts": 69,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "spirituality_and_motivation__religion_and_devotion",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.186,
+   "recall": 0.3636,
+   "f1": 0.2462
+  },
+  {
+   "label": "spirituality_and_motivation__self_development_and_motivation",
+   "measurable": true,
+   "posts": 50,
+   "precision": 0.541,
+   "recall": 0.66,
+   "f1": 0.5946
+  },
+  {
+   "label": "spirituality_and_motivation__spiritual_practice_and_philosophy",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.2679,
+   "recall": 0.7895,
+   "f1": 0.4
+  },
+  {
+   "label": "spirituality_and_motivation__spirituality_and_motivation_other",
+   "measurable": false,
+   "posts": 26,
+   "precision": 0.1235,
+   "recall": 0.0385,
+   "f1": 0.0587
+  },
+  {
+   "label": "other__art_and_crafts",
+   "measurable": false,
+   "posts": 59,
+   "precision": 0.9375,
+   "recall": 0.5085,
+   "f1": 0.6593
+  },
+  {
+   "label": "other__auto_and_vehicles",
+   "measurable": true,
+   "posts": 70,
+   "precision": 0.7664,
+   "recall": 0.7955,
+   "f1": 0.7807
+  },
+  {
+   "label": "other__gaming",
+   "measurable": false,
+   "posts": 28,
+   "precision": 0.5185,
+   "recall": 0.5,
+   "f1": 0.5091
+  },
+  {
+   "label": "other__other_other",
+   "measurable": true,
+   "posts": 40,
+   "precision": 0.1765,
+   "recall": 0.0789,
+   "f1": 0.1091
+  }
+ ],
+ "hierarchy_consistency": 0.0,
+ "low_support_labels": [
+  {
+   "label": "beauty_and_personal_care__grooming",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.3889,
+   "recall": 0.1628,
+   "f1": 0.2295
+  },
+  {
+   "label": "beauty_and_personal_care__beauty_and_personal_care_other",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "fashion__accessories_and_jewellery",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.6946,
+   "recall": 0.6026,
+   "f1": 0.6453
+  },
+  {
+   "label": "fashion__tailoring_and_sewing",
+   "measurable": false,
+   "posts": 327,
+   "precision": 0.8416,
+   "recall": 0.8135,
+   "f1": 0.8273
+  },
+  {
+   "label": "fashion__fashion_other",
+   "measurable": false,
+   "posts": 47,
+   "precision": 0.1395,
+   "recall": 0.0478,
+   "f1": 0.0712
+  },
+  {
+   "label": "tech_and_gadgets__tech_news",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.25,
+   "recall": 0.2105,
+   "f1": 0.2286
+  },
+  {
+   "label": "tech_and_gadgets__tech_and_gadgets_other",
+   "measurable": false,
+   "posts": 71,
+   "precision": 0.4,
+   "recall": 0.1127,
+   "f1": 0.1758
+  },
+  {
+   "label": "music_and_dance__theatre_and_stage",
+   "measurable": false,
+   "posts": 20,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "music_and_dance__music_and_dance_other",
+   "measurable": false,
+   "posts": 6,
+   "precision": 0.0541,
+   "recall": 0.0385,
+   "f1": 0.0449
+  },
+  {
+   "label": "film_and_tv__horror_and_story_narration",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.4375,
+   "recall": 0.1944,
+   "f1": 0.2692
+  },
+  {
+   "label": "film_and_tv__film_and_tv_other",
+   "measurable": false,
+   "posts": 14,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "kids_and_parenting__parenting_and_baby_care",
+   "measurable": false,
+   "posts": 191,
+   "precision": 0.6954,
+   "recall": 0.825,
+   "f1": 0.7547
+  },
+  {
+   "label": "kids_and_parenting__rhymes_and_kids_music",
+   "measurable": false,
+   "posts": 24,
+   "precision": 0.7895,
+   "recall": 0.625,
+   "f1": 0.6977
+  },
+  {
+   "label": "kids_and_parenting__kids_and_parenting_other",
+   "measurable": false,
+   "posts": 40,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  {
+   "label": "education_and_finance__business_and_entrepreneurship",
+   "measurable": false,
+   "posts": 17,
+   "precision": 0.375,
+   "recall": 0.1765,
+   "f1": 0.24
+  },
+  {
+   "label": "education_and_finance__exam_preparation",
+   "measurable": false,
+   "posts": 95,
+   "precision": 0.6222,
+   "recall": 0.7735,
+   "f1": 0.6897
+  },
+  {
+   "label": "education_and_finance__personal_finance_and_investing",
+   "measurable": false,
+   "posts": 5,
+   "precision": 0.4286,
+   "recall": 0.6,
+   "f1": 0.5
+  },
+  {
+   "label": "education_and_finance__education_and_finance_other",
+   "measurable": false,
+   "posts": 53,
+   "precision": 0.2154,
+   "recall": 0.0472,
+   "f1": 0.0775
+  },
+  {
+   "label": "spirituality_and_motivation__religion_and_devotion",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.186,
+   "recall": 0.3636,
+   "f1": 0.2462
+  },
+  {
+   "label": "spirituality_and_motivation__spiritual_practice_and_philosophy",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.2679,
+   "recall": 0.7895,
+   "f1": 0.4
+  },
+  {
+   "label": "spirituality_and_motivation__spirituality_and_motivation_other",
+   "measurable": false,
+   "posts": 26,
+   "precision": 0.1235,
+   "recall": 0.0385,
+   "f1": 0.0587
+  },
+  {
+   "label": "other__art_and_crafts",
+   "measurable": false,
+   "posts": 59,
+   "precision": 0.9375,
+   "recall": 0.5085,
+   "f1": 0.6593
+  },
+  {
+   "label": "other__gaming",
+   "measurable": false,
+   "posts": 28,
+   "precision": 0.5185,
+   "recall": 0.5,
+   "f1": 0.5091
+  }
+ ],
+ "seconds": 14.9,
+ "fit_info": {}
+}

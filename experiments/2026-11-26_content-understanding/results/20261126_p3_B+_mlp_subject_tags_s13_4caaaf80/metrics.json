@@ -1,0 +1,1117 @@
+{
+ "dimension": "subject_tags",
+ "primary": "macro_f1",
+ "posts": 8052,
+ "creators": 237,
+ "n_boot": 1000,
+ "subsets": {
+  "pooled": {
+   "posts": 8052,
+   "macro_f1": {
+    "value": 0.6124460119733234,
+    "ci95": [
+     0.5877358349368323,
+     0.6319934135796264
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5423799537987539,
+    "ci95": [
+     0.5178830900422507,
+     0.5575153395771846
+    ]
+   },
+   "micro_f1": {
+    "value": 0.6019981410293034,
+    "ci95": [
+     0.5795308251982149,
+     0.6251557207946522
+    ]
+   },
+   "secondary": {
+    "recall_at_3": 0.8766115164359034,
+    "map": 0.6895140454335784
+   }
+  },
+  "instagram": {
+   "posts": 3127,
+   "macro_f1": {
+    "value": 0.7214003150788079,
+    "ci95": [
+     0.6978935925275065,
+     0.7613485290866097
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.6473559079496664,
+    "ci95": [
+     0.6402520129721662,
+     0.7155915927922472
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7975319873083815,
+    "ci95": [
+     0.7759528146620013,
+     0.8175848499930308
+    ]
+   },
+   "secondary": {
+    "recall_at_3": 0.9701710465460324,
+    "map": 0.7975250378760992
+   }
+  },
+  "youtube": {
+   "posts": 4925,
+   "macro_f1": {
+    "value": 0.46245924448882286,
+    "ci95": [
+     0.43307780082641945,
+     0.4891603312609442
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.434304124249346,
+    "ci95": [
+     0.4071827934980765,
+     0.4505853060924105
+    ]
+   },
+   "micro_f1": {
+    "value": 0.5202436677509823,
+    "ci95": [
+     0.49319784945981976,
+     0.5493222034733406
+    ]
+   },
+   "secondary": {
+    "recall_at_3": 0.8319452137805717,
+    "map": 0.5237713905780625
+   }
+  },
+  "platform_mean": {
+   "macro_f1": {
+    "value": 0.5919297797838153,
+    "ci95": [
+     0.5718123350126287,
+     0.616657941139871
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5408300160995062,
+    "ci95": [
+     0.5309156752194433,
+     0.5744235156439359
+    ]
+   },
+   "micro_f1": {
+    "value": 0.6588878275296819,
+    "ci95": [
+     0.6416194856729329,
+     0.676845228689484
+    ]
+   }
+  }
+ },
+ "per_label": [
+  {
+   "label": "baking_and_desserts",
+   "measurable": true,
+   "posts": 381,
+   "precision": 0.7121,
+   "recall": 0.7309,
+   "f1": 0.7213
+  },
+  {
+   "label": "breakfast",
+   "measurable": true,
+   "posts": 186,
+   "precision": 0.4899,
+   "recall": 0.6793,
+   "f1": 0.5693
+  },
+  {
+   "label": "chicken_and_non_veg",
+   "measurable": true,
+   "posts": 252,
+   "precision": 0.8196,
+   "recall": 0.797,
+   "f1": 0.8081
+  },
+  {
+   "label": "chutney_and_pickles",
+   "measurable": true,
+   "posts": 65,
+   "precision": 0.4231,
+   "recall": 0.5077,
+   "f1": 0.4615
+  },
+  {
+   "label": "curries_and_dal",
+   "measurable": true,
+   "posts": 318,
+   "precision": 0.5706,
+   "recall": 0.5244,
+   "f1": 0.5465
+  },
+  {
+   "label": "festive_food",
+   "measurable": true,
+   "posts": 62,
+   "precision": 0.5638,
+   "recall": 0.8689,
+   "f1": 0.6839
+  },
+  {
+   "label": "healthy_food",
+   "measurable": true,
+   "posts": 27,
+   "precision": 0.2836,
+   "recall": 0.9161,
+   "f1": 0.4331
+  },
+  {
+   "label": "paneer",
+   "measurable": true,
+   "posts": 70,
+   "precision": 0.7978,
+   "recall": 0.8529,
+   "f1": 0.8244
+  },
+  {
+   "label": "rice_and_biryani",
+   "measurable": true,
+   "posts": 144,
+   "precision": 0.6893,
+   "recall": 0.5182,
+   "f1": 0.5917
+  },
+  {
+   "label": "snacks",
+   "measurable": true,
+   "posts": 207,
+   "precision": 0.4604,
+   "recall": 0.6121,
+   "f1": 0.5255
+  },
+  {
+   "label": "street_food",
+   "measurable": true,
+   "posts": 128,
+   "precision": 0.7674,
+   "recall": 0.7432,
+   "f1": 0.7551
+  },
+  {
+   "label": "asana",
+   "measurable": true,
+   "posts": 188,
+   "precision": 0.8312,
+   "recall": 0.7072,
+   "f1": 0.7642
+  },
+  {
+   "label": "breathwork",
+   "measurable": true,
+   "posts": 142,
+   "precision": 0.538,
+   "recall": 0.7639,
+   "f1": 0.6313
+  },
+  {
+   "label": "diet",
+   "measurable": true,
+   "posts": 77,
+   "precision": 0.6274,
+   "recall": 0.5792,
+   "f1": 0.6023
+  },
+  {
+   "label": "health_claims",
+   "measurable": true,
+   "posts": 330,
+   "precision": 0.5742,
+   "recall": 0.8579,
+   "f1": 0.6879
+  },
+  {
+   "label": "mindset",
+   "measurable": true,
+   "posts": 59,
+   "precision": 0.443,
+   "recall": 0.8431,
+   "f1": 0.5808
+  },
+  {
+   "label": "mobility_and_flexibility",
+   "measurable": true,
+   "posts": 78,
+   "precision": 0.4482,
+   "recall": 0.6104,
+   "f1": 0.5169
+  },
+  {
+   "label": "pain_relief",
+   "measurable": true,
+   "posts": 71,
+   "precision": 0.4661,
+   "recall": 0.7105,
+   "f1": 0.5629
+  },
+  {
+   "label": "strength_training",
+   "measurable": true,
+   "posts": 307,
+   "precision": 0.8796,
+   "recall": 0.7308,
+   "f1": 0.7983
+  },
+  {
+   "label": "weight_loss",
+   "measurable": true,
+   "posts": 73,
+   "precision": 0.5036,
+   "recall": 0.9452,
+   "f1": 0.6571
+  },
+  {
+   "label": "acne",
+   "measurable": false,
+   "posts": 35,
+   "precision": 0.2288,
+   "recall": 0.6522,
+   "f1": 0.3388
+  },
+  {
+   "label": "face_packs_and_masks",
+   "measurable": true,
+   "posts": 72,
+   "precision": 0.4472,
+   "recall": 0.7746,
+   "f1": 0.567
+  },
+  {
+   "label": "glow_and_brightening",
+   "measurable": true,
+   "posts": 107,
+   "precision": 0.3959,
+   "recall": 0.8149,
+   "f1": 0.5329
+  },
+  {
+   "label": "hair_growth_and_hair_fall",
+   "measurable": false,
+   "posts": 47,
+   "precision": 0.3229,
+   "recall": 1.0,
+   "f1": 0.4881
+  },
+  {
+   "label": "lip_care",
+   "measurable": true,
+   "posts": 119,
+   "precision": 0.8184,
+   "recall": 0.8382,
+   "f1": 0.8282
+  },
+  {
+   "label": "pigmentation_and_dark_spots",
+   "measurable": true,
+   "posts": 140,
+   "precision": 0.5579,
+   "recall": 0.8116,
+   "f1": 0.6613
+  },
+  {
+   "label": "serums_and_creams",
+   "measurable": true,
+   "posts": 198,
+   "precision": 0.6183,
+   "recall": 0.6722,
+   "f1": 0.6442
+  },
+  {
+   "label": "blouse_and_neck_designs",
+   "measurable": false,
+   "posts": 216,
+   "precision": 0.7213,
+   "recall": 0.85,
+   "f1": 0.7804
+  },
+  {
+   "label": "budget_fashion_hauls",
+   "measurable": false,
+   "posts": 66,
+   "precision": 0.6458,
+   "recall": 0.9394,
+   "f1": 0.7654
+  },
+  {
+   "label": "ethnic_wear",
+   "measurable": true,
+   "posts": 382,
+   "precision": 0.6958,
+   "recall": 0.7713,
+   "f1": 0.7316
+  },
+  {
+   "label": "seasonal_wear",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.3186,
+   "recall": 1.0,
+   "f1": 0.4832
+  },
+  {
+   "label": "western_wear",
+   "measurable": true,
+   "posts": 224,
+   "precision": 0.5516,
+   "recall": 0.6425,
+   "f1": 0.5936
+  },
+  {
+   "label": "beaches",
+   "measurable": false,
+   "posts": 32,
+   "precision": 0.3077,
+   "recall": 0.8125,
+   "f1": 0.4464
+  },
+  {
+   "label": "budget_travel",
+   "measurable": true,
+   "posts": 109,
+   "precision": 0.9733,
+   "recall": 0.6919,
+   "f1": 0.8089
+  },
+  {
+   "label": "camping",
+   "measurable": false,
+   "posts": 8,
+   "precision": 0.0732,
+   "recall": 0.75,
+   "f1": 0.1333
+  },
+  {
+   "label": "mountains_and_valleys",
+   "measurable": true,
+   "posts": 84,
+   "precision": 0.4449,
+   "recall": 0.6196,
+   "f1": 0.5179
+  },
+  {
+   "label": "pilgrimage_and_temples",
+   "measurable": true,
+   "posts": 103,
+   "precision": 0.652,
+   "recall": 0.7003,
+   "f1": 0.6753
+  },
+  {
+   "label": "road_trips",
+   "measurable": false,
+   "posts": 85,
+   "precision": 0.3607,
+   "recall": 0.6471,
+   "f1": 0.4632
+  },
+  {
+   "label": "sightseeing",
+   "measurable": true,
+   "posts": 72,
+   "precision": 0.3028,
+   "recall": 0.4442,
+   "f1": 0.3601
+  },
+  {
+   "label": "train_and_bus_journeys",
+   "measurable": false,
+   "posts": 67,
+   "precision": 0.4525,
+   "recall": 0.9095,
+   "f1": 0.6043
+  },
+  {
+   "label": "apps",
+   "measurable": true,
+   "posts": 255,
+   "precision": 0.7404,
+   "recall": 0.5759,
+   "f1": 0.6479
+  },
+  {
+   "label": "battery_and_charging",
+   "measurable": true,
+   "posts": 250,
+   "precision": 0.8931,
+   "recall": 0.8422,
+   "f1": 0.8669
+  },
+  {
+   "label": "budget_phones",
+   "measurable": true,
+   "posts": 114,
+   "precision": 0.6947,
+   "recall": 0.8437,
+   "f1": 0.762
+  },
+  {
+   "label": "camera",
+   "measurable": true,
+   "posts": 113,
+   "precision": 0.748,
+   "recall": 0.9109,
+   "f1": 0.8214
+  },
+  {
+   "label": "desk_and_gadget_setup",
+   "measurable": true,
+   "posts": 84,
+   "precision": 0.5852,
+   "recall": 0.941,
+   "f1": 0.7216
+  },
+  {
+   "label": "phone_settings_and_tricks",
+   "measurable": true,
+   "posts": 152,
+   "precision": 0.6121,
+   "recall": 0.7403,
+   "f1": 0.6701
+  },
+  {
+   "label": "repair",
+   "measurable": false,
+   "posts": 59,
+   "precision": 0.5444,
+   "recall": 0.8305,
+   "f1": 0.6577
+  },
+  {
+   "label": "specifications",
+   "measurable": true,
+   "posts": 47,
+   "precision": 0.2945,
+   "recall": 0.5245,
+   "f1": 0.3772
+  },
+  {
+   "label": "bollywood",
+   "measurable": true,
+   "posts": 109,
+   "precision": 0.0987,
+   "recall": 0.6845,
+   "f1": 0.1726
+  },
+  {
+   "label": "choreography",
+   "measurable": true,
+   "posts": 301,
+   "precision": 0.86,
+   "recall": 0.9531,
+   "f1": 0.9041
+  },
+  {
+   "label": "remix",
+   "measurable": false,
+   "posts": 128,
+   "precision": 0.7892,
+   "recall": 0.9587,
+   "f1": 0.8657
+  },
+  {
+   "label": "retro_and_classic_songs",
+   "measurable": true,
+   "posts": 113,
+   "precision": 0.2031,
+   "recall": 0.8923,
+   "f1": 0.3309
+  },
+  {
+   "label": "romantic_songs",
+   "measurable": true,
+   "posts": 98,
+   "precision": 0.111,
+   "recall": 0.5549,
+   "f1": 0.185
+  },
+  {
+   "label": "husband_wife_comedy",
+   "measurable": false,
+   "posts": 18,
+   "precision": 0.1739,
+   "recall": 1.0,
+   "f1": 0.2963
+  },
+  {
+   "label": "jokes",
+   "measurable": false,
+   "posts": 50,
+   "precision": 0.4105,
+   "recall": 0.9192,
+   "f1": 0.5676
+  },
+  {
+   "label": "pranks",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.1979,
+   "recall": 0.8491,
+   "f1": 0.321
+  },
+  {
+   "label": "relatable_comedy",
+   "measurable": true,
+   "posts": 196,
+   "precision": 0.8872,
+   "recall": 0.8907,
+   "f1": 0.889
+  },
+  {
+   "label": "film_cast_and_releases",
+   "measurable": true,
+   "posts": 75,
+   "precision": 0.5089,
+   "recall": 0.6745,
+   "f1": 0.5801
+  },
+  {
+   "label": "ghost_and_haunted",
+   "measurable": false,
+   "posts": 2,
+   "precision": 0.0247,
+   "recall": 1.0,
+   "f1": 0.0483
+  },
+  {
+   "label": "alphabet_and_phonics",
+   "measurable": false,
+   "posts": 15,
+   "precision": 0.1477,
+   "recall": 0.8462,
+   "f1": 0.2514
+  },
+  {
+   "label": "animals",
+   "measurable": false,
+   "posts": 42,
+   "precision": 0.4416,
+   "recall": 0.8333,
+   "f1": 0.5773
+  },
+  {
+   "label": "baby_names",
+   "measurable": false,
+   "posts": 130,
+   "precision": 0.6111,
+   "recall": 0.9308,
+   "f1": 0.7378
+  },
+  {
+   "label": "cartoons",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.2468,
+   "recall": 0.8636,
+   "f1": 0.3838
+  },
+  {
+   "label": "counting_and_numbers",
+   "measurable": false,
+   "posts": 15,
+   "precision": 0.1688,
+   "recall": 0.8667,
+   "f1": 0.2826
+  },
+  {
+   "label": "vehicle_play",
+   "measurable": true,
+   "posts": 45,
+   "precision": 0.4759,
+   "recall": 0.908,
+   "f1": 0.6245
+  },
+  {
+   "label": "vocabulary",
+   "measurable": true,
+   "posts": 186,
+   "precision": 0.7026,
+   "recall": 0.9017,
+   "f1": 0.7898
+  },
+  {
+   "label": "english_learning",
+   "measurable": false,
+   "posts": 32,
+   "precision": 0.1091,
+   "recall": 0.4688,
+   "f1": 0.1771
+  },
+  {
+   "label": "investing_and_markets",
+   "measurable": false,
+   "posts": 2,
+   "precision": 0.0225,
+   "recall": 1.0,
+   "f1": 0.0441
+  },
+  {
+   "label": "maths",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.1687,
+   "recall": 0.4571,
+   "f1": 0.2465
+  },
+  {
+   "label": "science",
+   "measurable": false,
+   "posts": 109,
+   "precision": 0.5708,
+   "recall": 0.9703,
+   "f1": 0.7188
+  },
+  {
+   "label": "birthdays_and_celebrations",
+   "measurable": true,
+   "posts": 90,
+   "precision": 0.7098,
+   "recall": 0.6222,
+   "f1": 0.6631
+  },
+  {
+   "label": "gifts",
+   "measurable": false,
+   "posts": 41,
+   "precision": 0.3118,
+   "recall": 0.7073,
+   "f1": 0.4328
+  },
+  {
+   "label": "home_cleaning_and_organising",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.1444,
+   "recall": 0.6316,
+   "f1": 0.2351
+  },
+  {
+   "label": "morning_and_daily_routine",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.3467,
+   "recall": 0.6612,
+   "f1": 0.4548
+  },
+  {
+   "label": "puja_and_rituals",
+   "measurable": false,
+   "posts": 25,
+   "precision": 0.1754,
+   "recall": 0.56,
+   "f1": 0.2671
+  },
+  {
+   "label": "village_life",
+   "measurable": false,
+   "posts": 44,
+   "precision": 0.2987,
+   "recall": 0.5227,
+   "f1": 0.3802
+  },
+  {
+   "label": "weddings",
+   "measurable": false,
+   "posts": 18,
+   "precision": 0.1724,
+   "recall": 0.8333,
+   "f1": 0.2857
+  },
+  {
+   "label": "success_and_confidence",
+   "measurable": false,
+   "posts": 14,
+   "precision": 0.1634,
+   "recall": 0.9286,
+   "f1": 0.2778
+  },
+  {
+   "label": "cars_and_bikes",
+   "measurable": false,
+   "posts": 56,
+   "precision": 0.6098,
+   "recall": 0.9615,
+   "f1": 0.7463
+  },
+  {
+   "label": "drawing_and_painting",
+   "measurable": false,
+   "posts": 34,
+   "precision": 0.5077,
+   "recall": 0.9412,
+   "f1": 0.6596
+  },
+  {
+   "label": "mobile_games",
+   "measurable": false,
+   "posts": 4,
+   "precision": 0.0548,
+   "recall": 0.5,
+   "f1": 0.0988
+  },
+  {
+   "label": "arts_and_crafts",
+   "measurable": true,
+   "posts": 150,
+   "precision": 0.5621,
+   "recall": 0.4701,
+   "f1": 0.512
+  },
+  {
+   "label": "community_and_social_causes",
+   "measurable": true,
+   "posts": 26,
+   "precision": 0.0161,
+   "recall": 0.0769,
+   "f1": 0.0267
+  },
+  {
+   "label": "daily_life",
+   "measurable": true,
+   "posts": 301,
+   "precision": 0.689,
+   "recall": 0.593,
+   "f1": 0.6374
+  },
+  {
+   "label": "family_and_relationships",
+   "measurable": true,
+   "posts": 265,
+   "precision": 0.5667,
+   "recall": 0.7239,
+   "f1": 0.6357
+  },
+  {
+   "label": "festivals",
+   "measurable": true,
+   "posts": 290,
+   "precision": 0.5561,
+   "recall": 0.5926,
+   "f1": 0.5738
+  },
+  {
+   "label": "nutrition",
+   "measurable": true,
+   "posts": 131,
+   "precision": 0.6807,
+   "recall": 0.7885,
+   "f1": 0.7307
+  },
+  {
+   "label": "religion_and_devotion",
+   "measurable": true,
+   "posts": 103,
+   "precision": 0.3445,
+   "recall": 0.7286,
+   "f1": 0.4678
+  },
+  {
+   "label": "shopping",
+   "measurable": true,
+   "posts": 141,
+   "precision": 0.4208,
+   "recall": 0.6071,
+   "f1": 0.4971
+  },
+  {
+   "label": "storytelling",
+   "measurable": true,
+   "posts": 38,
+   "precision": 0.4267,
+   "recall": 0.8421,
+   "f1": 0.5664
+  }
+ ],
+ "low_support_labels": [
+  {
+   "label": "acne",
+   "measurable": false,
+   "posts": 35,
+   "precision": 0.2288,
+   "recall": 0.6522,
+   "f1": 0.3388
+  },
+  {
+   "label": "hair_growth_and_hair_fall",
+   "measurable": false,
+   "posts": 47,
+   "precision": 0.3229,
+   "recall": 1.0,
+   "f1": 0.4881
+  },
+  {
+   "label": "blouse_and_neck_designs",
+   "measurable": false,
+   "posts": 216,
+   "precision": 0.7213,
+   "recall": 0.85,
+   "f1": 0.7804
+  },
+  {
+   "label": "budget_fashion_hauls",
+   "measurable": false,
+   "posts": 66,
+   "precision": 0.6458,
+   "recall": 0.9394,
+   "f1": 0.7654
+  },
+  {
+   "label": "seasonal_wear",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.3186,
+   "recall": 1.0,
+   "f1": 0.4832
+  },
+  {
+   "label": "beaches",
+   "measurable": false,
+   "posts": 32,
+   "precision": 0.3077,
+   "recall": 0.8125,
+   "f1": 0.4464
+  },
+  {
+   "label": "camping",
+   "measurable": false,
+   "posts": 8,
+   "precision": 0.0732,
+   "recall": 0.75,
+   "f1": 0.1333
+  },
+  {
+   "label": "road_trips",
+   "measurable": false,
+   "posts": 85,
+   "precision": 0.3607,
+   "recall": 0.6471,
+   "f1": 0.4632
+  },
+  {
+   "label": "train_and_bus_journeys",
+   "measurable": false,
+   "posts": 67,
+   "precision": 0.4525,
+   "recall": 0.9095,
+   "f1": 0.6043
+  },
+  {
+   "label": "repair",
+   "measurable": false,
+   "posts": 59,
+   "precision": 0.5444,
+   "recall": 0.8305,
+   "f1": 0.6577
+  },
+  {
+   "label": "remix",
+   "measurable": false,
+   "posts": 128,
+   "precision": 0.7892,
+   "recall": 0.9587,
+   "f1": 0.8657
+  },
+  {
+   "label": "husband_wife_comedy",
+   "measurable": false,
+   "posts": 18,
+   "precision": 0.1739,
+   "recall": 1.0,
+   "f1": 0.2963
+  },
+  {
+   "label": "jokes",
+   "measurable": false,
+   "posts": 50,
+   "precision": 0.4105,
+   "recall": 0.9192,
+   "f1": 0.5676
+  },
+  {
+   "label": "pranks",
+   "measurable": false,
+   "posts": 60,
+   "precision": 0.1979,
+   "recall": 0.8491,
+   "f1": 0.321
+  },
+  {
+   "label": "ghost_and_haunted",
+   "measurable": false,
+   "posts": 2,
+   "precision": 0.0247,
+   "recall": 1.0,
+   "f1": 0.0483
+  },
+  {
+   "label": "alphabet_and_phonics",
+   "measurable": false,
+   "posts": 15,
+   "precision": 0.1477,
+   "recall": 0.8462,
+   "f1": 0.2514
+  },
+  {
+   "label": "animals",
+   "measurable": false,
+   "posts": 42,
+   "precision": 0.4416,
+   "recall": 0.8333,
+   "f1": 0.5773
+  },
+  {
+   "label": "baby_names",
+   "measurable": false,
+   "posts": 130,
+   "precision": 0.6111,
+   "recall": 0.9308,
+   "f1": 0.7378
+  },
+  {
+   "label": "cartoons",
+   "measurable": false,
+   "posts": 22,
+   "precision": 0.2468,
+   "recall": 0.8636,
+   "f1": 0.3838
+  },
+  {
+   "label": "counting_and_numbers",
+   "measurable": false,
+   "posts": 15,
+   "precision": 0.1688,
+   "recall": 0.8667,
+   "f1": 0.2826
+  },
+  {
+   "label": "english_learning",
+   "measurable": false,
+   "posts": 32,
+   "precision": 0.1091,
+   "recall": 0.4688,
+   "f1": 0.1771
+  },
+  {
+   "label": "investing_and_markets",
+   "measurable": false,
+   "posts": 2,
+   "precision": 0.0225,
+   "recall": 1.0,
+   "f1": 0.0441
+  },
+  {
+   "label": "maths",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.1687,
+   "recall": 0.4571,
+   "f1": 0.2465
+  },
+  {
+   "label": "science",
+   "measurable": false,
+   "posts": 109,
+   "precision": 0.5708,
+   "recall": 0.9703,
+   "f1": 0.7188
+  },
+  {
+   "label": "gifts",
+   "measurable": false,
+   "posts": 41,
+   "precision": 0.3118,
+   "recall": 0.7073,
+   "f1": 0.4328
+  },
+  {
+   "label": "home_cleaning_and_organising",
+   "measurable": false,
+   "posts": 19,
+   "precision": 0.1444,
+   "recall": 0.6316,
+   "f1": 0.2351
+  },
+  {
+   "label": "morning_and_daily_routine",
+   "measurable": false,
+   "posts": 36,
+   "precision": 0.3467,
+   "recall": 0.6612,
+   "f1": 0.4548
+  },
+  {
+   "label": "puja_and_rituals",
+   "measurable": false,
+   "posts": 25,
+   "precision": 0.1754,
+   "recall": 0.56,
+   "f1": 0.2671
+  },
+  {
+   "label": "village_life",
+   "measurable": false,
+   "posts": 44,
+   "precision": 0.2987,
+   "recall": 0.5227,
+   "f1": 0.3802
+  },
+  {
+   "label": "weddings",
+   "measurable": false,
+   "posts": 18,
+   "precision": 0.1724,
+   "recall": 0.8333,
+   "f1": 0.2857
+  },
+  {
+   "label": "success_and_confidence",
+   "measurable": false,
+   "posts": 14,
+   "precision": 0.1634,
+   "recall": 0.9286,
+   "f1": 0.2778
+  },
+  {
+   "label": "cars_and_bikes",
+   "measurable": false,
+   "posts": 56,
+   "precision": 0.6098,
+   "recall": 0.9615,
+   "f1": 0.7463
+  },
+  {
+   "label": "drawing_and_painting",
+   "measurable": false,
+   "posts": 34,
+   "precision": 0.5077,
+   "recall": 0.9412,
+   "f1": 0.6596
+  },
+  {
+   "label": "mobile_games",
+   "measurable": false,
+   "posts": 4,
+   "precision": 0.0548,
+   "recall": 0.5,
+   "f1": 0.0988
+  }
+ ],
+ "seconds": 6.3,
+ "fit_info": {
+  "epochs": 28,
+  "holdout_loss": 0.09177003800868988
+ }
+}

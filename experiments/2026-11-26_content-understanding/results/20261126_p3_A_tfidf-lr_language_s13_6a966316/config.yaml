@@ -1,0 +1,11 @@
+phase: p3
+approach: A
+variant: tfidf-lr
+dimension: language
+seed: 13
+params:
+  C: 16
+  class_weight: none
+inputs:
+  dataset: 78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f
+  preprocess: e4f137ea107e4d837763957dfe42abd405fe219ec674af9c0fe62558c5cc7292
