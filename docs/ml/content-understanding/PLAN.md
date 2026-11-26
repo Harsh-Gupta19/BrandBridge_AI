@@ -1,6 +1,7 @@
 # Content understanding experiment — plan
 
-**Experiment plan (full document):** _link to be added_.
+**Experiment plan (full document):**
+[BrandBridge Content Understanding — Experiment Plan](https://claude.ai/artifact/QkfmtxSFxnzTeS3NSB5E4V).
 
 This page tracks the experiment that classifies captions into seven dimensions: category,
 subcategory, subject tags, editorial format, intent, commercial intent and language. It uses
@@ -36,17 +37,24 @@ application is a separate plan, written after model selection.
 
 | Phase | Title | Status |
 |---|---|---|
-| 0 | Foundations: prose groups on the profile split, repository rules, package skeleton, Colab requirements | done |
-| 1 | _from the experiment plan_ | — |
-| 2 | _from the experiment plan_ | — |
-| 3 | _from the experiment plan_ | — |
-| 4 | _from the experiment plan_ | — |
-| 5 | _from the experiment plan_ | — |
-| 6 | _from the experiment plan_ | — |
-| 7 | _from the experiment plan_ | — |
-| 8 | _from the experiment plan_ | — |
-| 9 | _from the experiment plan_ | — |
-| 10 | _from the experiment plan_ | — |
+| 0 | Protocol (repository foundations done: prose groups on the profile split, rules, package skeleton, Colab requirements) | in progress |
+| 1 | Data freeze (`dataset_v1`) | — |
+| 2 | Preprocessing (`preprocess_v2`) | — |
+| 3 | Baselines (B0, Z, A, B, B+) | — |
+| 4 | Fine-tuned model C | — |
+| 5 | Rules, calibration, abstain | — |
+| 6 | Ablations and error analysis | — |
+| 7 | Creator profile | — |
+| 8 | Extensibility | — |
+| 9 | Selection and one-time test | — |
+| 10 | Integration plan and Lab Station | — |
+
+## Label notes
+
+- Category = 14 trained classes; `unclear` is the rule-gate output (taxonomy has 15 terms).
+- Taxonomy for the experiment: `brandbridge_taxonomy_v1_1_draft_defs_d1.json` in the package's
+  `config/` folder, pinned by SHA-256. The production file
+  `backend/app/core/taxonomy/brandbridge_taxonomy.json` is not changed.
 
 ## Where things live
 
