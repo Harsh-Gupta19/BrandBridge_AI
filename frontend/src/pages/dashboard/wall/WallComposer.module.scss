@@ -1,0 +1,60 @@
+// The quick composer at the top of the Wall (F01 creator, F04 brand).
+
+// Avatar on the left, the fields on the right.
+.composer {
+  @apply grid grid-cols-[auto_1fr] items-start gap-3;
+}
+
+.avatar {
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.avatarBrand {
+  @apply rounded-md bg-warning/20 text-warning;
+}
+
+// Creator: the text box with Post beside it.
+.inputRow {
+  @apply grid grid-cols-[1fr_auto] items-center gap-2;
+}
+
+// One kind of post to pick: Idea, Result, Question, Tip (and Open call for a brand).
+.kindChip {
+  @apply inline-flex h-7 items-center gap-1.5 rounded-full border bg-background px-3 text-sm transition-colors hover:border-foreground/40;
+
+  svg {
+    @apply size-3.5;
+  }
+}
+
+.kindChipOn {
+  @apply border-foreground bg-foreground text-background;
+}
+
+// Brand: "Link a campaign" and "Who can see it" side by side.
+.fields {
+  @apply grid items-start gap-3 sm:grid-cols-2;
+}
+
+.label {
+  @apply text-sm font-medium;
+}
+
+.fieldSelect {
+  @apply w-full;
+}
+
+// Creator: the small audience picker at the end of the chip row.
+.audienceSelect {
+  @apply border-0 text-muted-foreground shadow-none;
+}
+
+// The chips (or the note) on the left, the audience or Post on the right.
+.submitRow {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+// Too long, a phone number or a fee in the text, or the server refused the post.
+.alert {
+  @apply mt-3;
+}

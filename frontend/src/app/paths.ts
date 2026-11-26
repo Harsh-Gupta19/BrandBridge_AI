@@ -6,6 +6,7 @@ import {
   House,
   type LucideIcon,
   Megaphone,
+  MessagesSquare,
   Sparkles,
   UserSearch,
 } from "lucide-react";
@@ -85,6 +86,16 @@ export const paths = {
       `/dashboard/matches/${campaignId}/${creatorId}`,
     /** C01 Apply to a campaign. */
     opportunityApply: (campaignId: string) => `/dashboard/opportunities/${campaignId}/apply`,
+    /** F01-F05 Wall. */
+    wall: "/dashboard/wall",
+    wallPost: (id: string) => `/dashboard/wall/${id}`,
+    /** The Wall feed on one filter tab (OPEN_CALL, RESULT, IDEA, FOLLOWING). */
+    wallTab: (tab: string) => `/dashboard/wall?tab=${tab}`,
+    /** F03 New post: the Wall with the composer dialog open, optionally on one of my drafts. */
+    wallNewPost: (draftId?: string) =>
+      draftId ? `/dashboard/wall?draft=${draftId}` : "/dashboard/wall?new=1",
+    /** F05 My Wall activity. */
+    wallMe: "/dashboard/wall/me",
     /** E04 from a proposal: the creator as the brand sees them for that campaign. */
     creatorDetailFor: (creatorId: string, campaignId: string) =>
       `/dashboard/campaigns/${campaignId}/creators/${creatorId}`,
@@ -146,6 +157,8 @@ export const dashboardNavItems: NavItem[] = [
     roles: ["BRAND"],
     enabled: isRagEnabled,
   },
+  // F01-F05 Wall, for both roles.
+  { to: paths.dashboard.wall, labelKey: "nav.wall", icon: MessagesSquare },
   { to: paths.dashboard.profile, labelKey: "nav.myProfile", icon: CircleUserRound, roles: ["CREATOR"] },
   { to: paths.dashboard.profile, labelKey: "nav.brandProfile", icon: Building2, roles: ["BRAND"] },
 ];

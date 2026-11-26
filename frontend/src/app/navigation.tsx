@@ -116,6 +116,10 @@ export const router = createBrowserRouter([
                     path: "collaborations/:id",
                     lazy: () => import("@/pages/dashboard/collaborations/CollaborationDetailPage"),
                   },
+                  // F01-F05 Wall (F03 is a dialog over the feed; F04 is the brand's feed).
+                  { path: "wall", lazy: () => import("@/pages/dashboard/wall/WallPage") },
+                  { path: "wall/me", lazy: () => import("@/pages/dashboard/wall/MyActivityPage") },
+                  { path: "wall/:id", lazy: () => import("@/pages/dashboard/wall/WallThreadPage") },
                   {
                     element: <RequireAuth roles={["CREATOR"]} />,
                     children: [
