@@ -4,17 +4,27 @@ Aggregates only (no captions), train and validation of dataset_v1. Test is proce
 
 | Item | Value |
 |---|---|
-| Built at | 2026-11-26T06:20:55.149689+00:00 |
-| Git commit | `b930243755c548ef1d38a06f40b425a38f4a4533` |
-| Config sha256 | `e8030005dba998193a25d4403f5c6512e48b83392c81b6c61035309083c7ef27` |
+| Built at | 2026-11-26T06:54:49.753257+00:00 |
+| Git commit | `8774e88266be28f76931e8d3500c707c74bdf8ae` |
+| Config sha256 | `dc671760e58271bbb8adecc59899ad541c7b34c093ad285fdff501c00691f474` |
 | Link domains sha256 | `a77d4412e42c6e8c0eaf9bca5da23f1055ae91185389751b5476ef26ea62e274` |
 | Tokenizer sha256 (pinned e5) | `0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39` |
 | Dataset | dataset_v1 trainval `78edfc1ed2be8abe…` |
-| Generic-tag candidates (for review) | 9 (applied: 0 reviewed) |
+| Generic-tag candidates (for review) | 7 (applied: 7 reviewed) |
 
 ## Privacy check
 
 Posts whose body, language input or any model input still holds an @handle or an email (anything other than `@user`): **0** of 91,317. Raw handles and removed-line text live only in features_private.parquet.
+
+## Hand-check
+
+150 stratified train posts (100 YouTube, 50 Instagram) checked by the project owner on the build of commit `b930243`: OK 150 (0.0% over-removed, 0.0% under-removed). Changes made after the check (Devanagari / keycap hashtags, truncated stored tags, the Links section, reviewed generic tags) are covered by golden tests.
+
+## Hashtag and Links-section notes
+
+- Platform-stored tags dropped as cut-off prefixes of a caption tag (mostly Devanagari cut at the first vowel sign): **8,085** tags in 2,770 posts. The stored lists come from the platform adapters (production, unchanged); Output01 merges these fragments today.
+- Posts with a language hashtag (feature for the language model only): 10.4%; language hashtags learned from train: 172.
+- Posts with a Links section: 22.1%.
 
 
 ## Lengths and truncation
@@ -23,8 +33,8 @@ Posts whose body, language input or any model input still holds an @handle or an
 |---|---|---|---|---|---|---|---|---|
 | INSTAGRAM | train | 27,490 | 201 / 311 | 109 / 183 | 31 / 50 | 2.6% | 0.9% | 0.0% |
 | INSTAGRAM | validation | 5,962 | 213 / 328 | 113 / 189 | 32 / 52 | 3.6% | 2.4% | 0.7% |
-| YOUTUBE | train | 47,517 | 776 / 2881 | 547 / 2163 | 148 / 587 | 59.3% | 35.0% | 13.3% |
-| YOUTUBE | validation | 10,348 | 870 / 2802 | 627 / 2315 | 170 / 621 | 64.0% | 38.5% | 14.3% |
+| YOUTUBE | train | 47,517 | 776 / 2881 | 547 / 2163 | 148 / 587 | 59.7% | 35.4% | 13.5% |
+| YOUTUBE | validation | 10,348 | 870 / 2802 | 627 / 2315 | 170 / 621 | 64.4% | 39.5% | 14.5% |
 
 ## Lines removed per rule
 
@@ -43,10 +53,10 @@ Disclosure and coupon lines are never removed (property-tested). Lines that carr
 
 | Platform | Split | All | Disclosure | Generic | Content | In Tags section (256) |
 |---|---|---|---|---|---|---|
-| INSTAGRAM | train | 6.79 | 0.12 | 0.29 | 6.38 | 5.63 |
-| INSTAGRAM | validation | 7.04 | 0.11 | 0.23 | 6.69 | 5.67 |
-| YOUTUBE | train | 9.81 | 0.02 | 0.65 | 9.13 | 2.88 |
-| YOUTUBE | validation | 11.59 | 0.01 | 0.67 | 10.91 | 2.71 |
+| INSTAGRAM | train | 6.79 | 0.12 | 0.30 | 6.37 | 5.62 |
+| INSTAGRAM | validation | 7.04 | 0.11 | 0.25 | 6.67 | 5.65 |
+| YOUTUBE | train | 9.65 | 0.02 | 0.68 | 8.95 | 2.79 |
+| YOUTUBE | validation | 11.51 | 0.01 | 0.69 | 10.81 | 2.65 |
 
 ## Links
 
@@ -118,14 +128,14 @@ Untyped remainder by URL shape (TLD class | path depth | query); no domain names
 |---|---|---|---|---|
 | INSTAGRAM | train | 0.1% | 0.1% | 7 |
 | INSTAGRAM | validation | 0.0% | 0.0% | 0 |
-| YOUTUBE | train | 0.0% | 0.7% | 326 |
+| YOUTUBE | train | 0.0% | 0.7% | 325 |
 | YOUTUBE | validation | 0.0% | 0.4% | 43 |
 
 How body-empty posts with content tags are labelled (category, top 5 per split):
 
 | Split | Posts | Top categories |
 |---|---|---|
-| train | 333 | `travel` 137, `music_and_dance` 58, `food_and_cooking` 30, `health_and_wellness` 28, `fashion` 19 |
+| train | 332 | `travel` 137, `music_and_dance` 58, `food_and_cooking` 30, `health_and_wellness` 28, `fashion` 19 |
 | validation | 43 | `music_and_dance` 23, `travel` 5, `fashion` 4, `kids_and_parenting` 3, `beauty_and_personal_care` 2 |
 
 ## Signal checks
@@ -134,8 +144,8 @@ How body-empty posts with content tags are labelled (category, top 5 per split):
 |---|---|---|---|---|---|---|
 | INSTAGRAM | affiliate_marketplace | 118 | 15.3% | 66.7% | 94.4% | 100.0% |
 | INSTAGRAM | brand_sponsored | 3,977 | 96.6% | 99.5% | 99.9% | 100.0% |
-| YOUTUBE | affiliate_marketplace | 2,221 | 62.1% | 50.4% | 78.1% | 87.7% |
-| YOUTUBE | brand_sponsored | 475 | 91.6% | 94.0% | 98.9% | 99.8% |
+| YOUTUBE | affiliate_marketplace | 2,221 | 62.1% | 91.4% | 97.9% | 99.5% |
+| YOUTUBE | brand_sponsored | 475 | 91.6% | 94.3% | 98.9% | 99.8% |
 
 A commercial post without any signal is a labelling or caption limit, not a preprocessing loss: disclosure and coupon lines and commercial links are never removed. A signal missing from the model input is lost to head truncation (it sits late in a long caption); the features keep it.
 
