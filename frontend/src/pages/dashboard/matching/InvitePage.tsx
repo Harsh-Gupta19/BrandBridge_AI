@@ -44,6 +44,7 @@ import { bundleText, dateWindow, percent, rupees, toneOf } from "@/features/matc
 import { Crumbs, InitialsAvatar } from "@/features/matching/MatchParts";
 import { useShortlist } from "@/features/matching/useShortlist";
 import { useApi } from "@/hooks/useApi";
+import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { aiService } from "@/services/Ai/aiService";
 import { normalizeError } from "@/services/apiError";
@@ -93,6 +94,7 @@ const inr = (value: number) => `₹${rupees(value)}`;
 // the plain template; it is always editable and nothing is sent until the brand presses Send.
 export function InvitePage() {
   const { id = "" } = useParams();
+  const { navigateTo } = useAppNavigate();
   const [params] = useSearchParams();
   const shortlist = useShortlist(id);
   const creatorIds = useMemo(
@@ -170,6 +172,7 @@ export function InvitePage() {
   // failure for one creator keeps the others.
   const submit = useApi(async (signal, status: "SUBMITTED" | "DRAFT") => {
     const done: string[] = [];
+    let failed = false;
     for (const row of rows) {
       if (row.item.open_proposal || (row.result?.ok && row.result.status === "SUBMITTED")) continue;
       try {
@@ -183,12 +186,17 @@ export function InvitePage() {
         update(row.item.creator_id, { result: { ok: true, status: data.status } });
         if (status === "SUBMITTED") done.push(row.item.creator_id);
       } catch (error) {
+        failed = true;
         update(row.item.creator_id, {
           result: { ok: false, error: normalizeError(error).message },
         });
       }
     }
     shortlist.remove(done);
+    // "Send 2 invitations → E06": every invitation went out, on to the campaign's proposals.
+    // A failure keeps the brand here to see which one and why.
+    if (status === "SUBMITTED" && done.length && !failed)
+      navigateTo(paths.dashboard.proposalsFor(id));
     return { data: done } as never;
   });
 

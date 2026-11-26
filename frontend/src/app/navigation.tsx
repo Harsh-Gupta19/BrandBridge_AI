@@ -60,6 +60,11 @@ export const router = createBrowserRouter([
                         path: "opportunities",
                         lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
                       },
+                      {
+                        // C01 Apply to a campaign.
+                        path: "opportunities/:id/apply",
+                        lazy: () => import("@/pages/dashboard/creator-portal/ApplyPage"),
+                      },
                     ],
                   },
                   {
@@ -97,8 +102,19 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/recommendations/RecommendationsPage"),
                   },
                   {
+                    // C03 (creator) / E06 (brand) Proposals.
                     path: "proposals",
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
+                  },
+                  {
+                    // C02 invitation, C04 negotiation thread, C05 accept dialog.
+                    path: "proposals/:id",
+                    lazy: () => import("@/pages/dashboard/proposals/ProposalDetailPage"),
+                  },
+                  {
+                    // C06 Agreement.
+                    path: "collaborations/:id",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationDetailPage"),
                   },
                   {
                     element: <RequireAuth roles={["CREATOR"]} />,

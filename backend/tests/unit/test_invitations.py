@@ -165,8 +165,8 @@ def test_send_writes_a_brand_proposal_and_version_one(db, world):
     row = db.get(Proposal, out.proposal_id)
     assert row.initiated_by == InitiatedBy.BRAND and row.commercial_offer == Decimal("11000")
     assert row.message == "Hi Meera" and row.collaboration_model == "PAID"
-    assert row.deliverables == [{"content_type": "INSTAGRAM_REEL", "count": 1},
-                                {"content_type": "INSTAGRAM_STORY", "count": 2}]
+    assert row.deliverables == [{"content_type": "INSTAGRAM_REEL", "quantity": 1},
+                                {"content_type": "INSTAGRAM_STORY", "quantity": 2}]
     versions = list(db.execute(select(ProposalVersion)).scalars())
     assert len(versions) == 1 and versions[0].created_by_role == InitiatedBy.BRAND
     assert versions[0].amount == Decimal("11000")

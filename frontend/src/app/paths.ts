@@ -71,6 +71,23 @@ export const paths = {
     creatorDetail: (id: string) => `/dashboard/creators/${id}`,
     recommendations: "/dashboard/recommendations",
     proposals: "/dashboard/proposals",
+    /** E06: the brand's list filtered to one campaign. */
+    proposalsFor: (campaignId: string) => `/dashboard/proposals?campaign=${campaignId}`,
+    /** C02 / C04 (with C05 inside). */
+    proposalDetail: (id: string) => `/dashboard/proposals/${id}`,
+    /** C04 opened straight on one move (E06 "Accept / Counter / Decline"). */
+    proposalMove: (id: string, move: "accept" | "counter" | "decline") =>
+      `/dashboard/proposals/${id}?move=${move}`,
+    /** C06 Agreement (the C07 workspace comes with Flow 08). */
+    collaborationDetail: (id: string) => `/dashboard/collaborations/${id}`,
+    /** B12 for the creator: the campaign as matched to them (matching v3.1). */
+    opportunityDetail: (campaignId: string, creatorId: string) =>
+      `/dashboard/matches/${campaignId}/${creatorId}`,
+    /** C01 Apply to a campaign. */
+    opportunityApply: (campaignId: string) => `/dashboard/opportunities/${campaignId}/apply`,
+    /** E04 from a proposal: the creator as the brand sees them for that campaign. */
+    creatorDetailFor: (creatorId: string, campaignId: string) =>
+      `/dashboard/campaigns/${campaignId}/creators/${creatorId}`,
     creatorPortal: "/dashboard/creator-portal",
     brandPortal: "/dashboard/brand-portal",
     creatorSetup: {

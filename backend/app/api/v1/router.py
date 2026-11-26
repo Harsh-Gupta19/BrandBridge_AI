@@ -5,6 +5,7 @@ from app.api.v1.endpoints import (
     auth,
     brands,
     campaigns,
+    collaborations,
     creators,
     health,
     integrations,
@@ -24,6 +25,7 @@ api_router.include_router(creators.router)
 api_router.include_router(brands.router)
 api_router.include_router(campaigns.router)
 api_router.include_router(proposals.router)
+api_router.include_router(collaborations.router)
 api_router.include_router(recommendations.router)
 api_router.include_router(search.router)
 api_router.include_router(matching.router)

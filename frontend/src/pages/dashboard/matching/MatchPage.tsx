@@ -305,10 +305,11 @@ function CreatorView({ data }: { data: MatchDetail }) {
             <ThumbsDown aria-hidden />
             {trans("matching.detail.notForMe")}
           </Button>
-          <Button disabled title={trans("matching.detail.applyLater")}>
+          {/* B12 → C01 Apply to a campaign. */}
+          <Link to={paths.dashboard.opportunityApply(data.campaign_id)} className={buttonVariants()}>
             <Send aria-hidden />
             {trans("matching.detail.apply")}
-          </Button>
+          </Link>
         </div>
       </header>
       <InfoNotes notes={components.info} />

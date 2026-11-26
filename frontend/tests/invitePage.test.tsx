@@ -65,6 +65,7 @@ function open(path = "/c/c1/invite?creators=k1,k2") {
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
         <Route path="/c/:id/invite" element={<InvitePage />} />
+        <Route path="/dashboard/proposals" element={<p>E06 proposals inbox</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -130,7 +131,8 @@ describe("E05 Invite the shortlist (screens v8)", () => {
     expect(invite.mock.calls[0][2]).toEqual({
       creator_id: "k1", amount: 11000, message: "AI note for k1", status: "SUBMITTED", ai_draft_run_id: "run-1",
     });
-    expect(await screen.findByText("Sent 2 invitations")).toBeInTheDocument();
+    // Every invitation went out: on to E06 (the campaign's proposals).
+    expect(await screen.findByText("E06 proposals inbox")).toBeInTheDocument();
   });
 
   it("waits for the AI drafts before Send or Save, so the template is not sent by accident", async () => {

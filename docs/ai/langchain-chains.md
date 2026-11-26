@@ -84,10 +84,16 @@ The UI follows the post-login screens v8 exactly; nothing is added beyond them.
   The brand's draft names no prices: the amount is the "You offer" column. An invitation sent from
   an AI draft is stored with `proposals.ai_assisted = true` (the server checks the draft's run).
   See `docs/proposals/README.md`.
-- **Not on a screen yet**: the AI-assisted message of **C01 Apply** (same route, creator side) and
-  the AI reading behind **D08 Check what we pulled out** (`/campaigns/{id}/parse-brief`; the mock
-  blends quote 50 %, AI 30 %, known value 20 % into each row's Sure / Please check). Each wires in
-  when its screen is built; until then they are tested through the API.
+- **C01 Apply (creator)**: the same draft route on the creator's side ("AI-assisted draft",
+  Redraft, Save draft); `ai_assisted` is checked the same way.
+- **C06 Agreement**: `agreement_draft_v1` (`app/ai/chains/agreement_draft.py`, called from
+  `app/services/collaboration.py` when a proposal is accepted and on "Re-draft") rewrites the code's
+  template clauses in plain language; kept only when the clause count, every number and both names
+  check out, else the template. Logged as `PROPOSAL_DRAFT` with prompt `agreement_draft_v1`. Clause
+  sources (proposal / guidelines / profiles / template, the last flagged) are decided in code.
+- **Not on a screen yet**: the AI reading behind **D08 Check what we pulled out**
+  (`/campaigns/{id}/parse-brief`; the mock blends quote 50 %, AI 30 %, known value 20 % into each
+  row's Sure / Please check), tested through the API until its screen is built.
 
 ## Testing and evaluation
 

@@ -171,7 +171,7 @@ class InvitationService:
         amount = Decimal(str(body.amount)) if body.amount is not None else None
         message = (body.message or "").strip() or None
         deliverables = [{"content_type": str(d.get("content_type", "")),
-                         "count": int(d.get("count") or 1)}
+                         "quantity": int(d.get("count") or 1)}
                         for d in deliverable_lines(requirements)]
         status = ProposalStatus.SUBMITTED if sending else ProposalStatus.DRAFT
 
@@ -209,11 +209,15 @@ class InvitationService:
             created_at=proposal.created_at)
 
     def _ai_drafted(self, user: User, campaign_id: UUID, run_id: UUID | None) -> bool:
-        """True only for an AI-written draft (status OK) this brand asked for on this campaign;
-        a template draft or someone else's run does not count."""
-        if run_id is None:
-            return False
-        row: AIExecutionLog | None = self._logs.get(run_id)
-        return bool(row is not None and row.workflow_type == DRAFT_WORKFLOW
-                    and row.status == "OK" and row.actor_user_id == user.id
-                    and row.subject_id == campaign_id)
+        return ai_drafted(self._logs, user, campaign_id, run_id)
+
+
+def ai_drafted(logs: AILogRepository, user: User, campaign_id: UUID, run_id: UUID | None) -> bool:
+    """True only for an AI-written draft (status OK) this user asked for on this campaign;
+    a template draft or someone else's run does not count. Used by E05 and C01."""
+    if run_id is None:
+        return False
+    row: AIExecutionLog | None = logs.get(run_id)
+    return bool(row is not None and row.workflow_type == DRAFT_WORKFLOW
+                and row.status == "OK" and row.actor_user_id == user.id
+                and row.subject_id == campaign_id)

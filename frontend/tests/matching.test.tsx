@@ -304,7 +304,8 @@ describe("E02 / B12 match detail", () => {
     expect(screen.queryByText("For the brand")).not.toBeInTheDocument();
     expect(screen.queryByText(/Budget per creator/)).not.toBeInTheDocument();
     expect(screen.getByText("What they're asking for")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Apply/ })).toBeDisabled(); // later release
+    // B12 → C01 Apply.
+    expect(screen.getByRole("link", { name: /Apply/ })).toHaveAttribute("href", "/dashboard/opportunities/c1/apply");
     expect(screen.getByText("Deal: Paid")).toBeInTheDocument();
     expect(screen.getByText("Deliverables: 2 × Instagram Reel")).toBeInTheDocument();
     expect(screen.getByText("Paid within 15 days of delivery")).toBeInTheDocument();

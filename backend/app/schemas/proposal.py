@@ -10,6 +10,7 @@ Layer rule (Build Manual §3.1): must not import SQLAlchemy models.
 from __future__ import annotations
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
@@ -83,3 +84,296 @@ class InvitationOut(BaseModel):
     ai_assisted: bool
     match_score_id: UUID | None = None
     created_at: datetime | None = None
+
+
+# ---- Flow 07: proposals, the negotiation and the agreement (C01-C06, E06) ----
+
+
+class DeliverableIn(BaseModel):
+    content_type: str = Field(min_length=1, max_length=40)
+    quantity: int = Field(default=1, ge=1, le=50)
+    platform: str | None = Field(default=None, max_length=20)
+
+
+class ProposalCreate(BaseModel):
+    """A creator's pitch for a campaign (POST /campaigns/{id}/proposals)."""
+
+    message: str | None = Field(default=None, max_length=2000)
+    amount: Decimal | None = Field(default=None, ge=0, le=Decimal("99999999.99"))
+    deliverables: list[DeliverableIn] = Field(default_factory=list, max_length=20)
+    collaboration_model: str = Field(default="PAID", max_length=16)
+    match_score_id: UUID | None = None
+    # C01: "Save draft keeps status DRAFT"; Send is SUBMITTED.
+    status: Literal["SUBMITTED", "DRAFT"] = "SUBMITTED"
+    # The AI draft the message started from (C01 "AI-drafted message"); checked on the server.
+    ai_draft_run_id: UUID | None = None
+
+
+class CounterIn(BaseModel):
+    amount: Decimal | None = Field(default=None, ge=0, le=Decimal("99999999.99"))
+    deliverables: list[DeliverableIn] | None = Field(default=None, max_length=20)
+    message: str | None = Field(default=None, max_length=2000)
+
+
+class MessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class PartyOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class CampaignRefOut(BaseModel):
+    id: UUID
+    title: str
+    status: str
+
+
+class VersionOut(BaseModel):
+    version_no: int
+    amount: float | None
+    currency: str
+    deliverables: list[dict]
+    message: str | None
+    created_by_role: str
+    created_at: datetime | None
+
+
+class MessageOut(BaseModel):
+    id: UUID
+    sender_side: str  # BRAND | CREATOR | OTHER
+    body: str
+    created_at: datetime | None
+
+
+class ProposalPermissionsOut(BaseModel):
+    can_counter: bool
+    can_accept: bool
+    can_reject: bool
+    can_withdraw: bool
+    can_message: bool
+
+
+class ProposalSummaryOut(BaseModel):
+    id: UUID
+    campaign: CampaignRefOut
+    brand: PartyOut
+    creator: PartyOut
+    status: str
+    initiated_by: str
+    my_side: str  # BRAND | CREATOR
+    box: str  # incoming | outgoing, from my side
+    amount: float | None
+    currency: str
+    current_version: int
+    collaboration_model: str
+    collaboration_id: UUID | None
+    ai_assisted: bool
+    last_actor: str  # who wrote the current version: BRAND | CREATOR
+    waiting_on: str  # ME | THEM | NOBODY (closed), from my side
+    opening_amount: float | None  # the first version's amount, to show "15,000 -> 18,000"
+    match: float | None  # reciprocal score of the pair when the proposal came from a ranking
+    created_at: datetime | None
+    updated_at: datetime | None
+
+
+class CardLineOut(BaseModel):
+    """One deliverable of the offer priced at the creator's own card."""
+
+    content_type: str
+    quantity: int
+    platform: str | None = None
+    unit_rate: float | None  # cheapest active rate for this format; None = not on the card
+    line_total: float | None
+
+
+class MatchEvidenceOut(BaseModel):
+    kind: str
+    label: str
+    value_text: str | None
+
+
+class ProposalMatchOut(BaseModel):
+    """Why the creator was picked (C02): the stored score for this pair, never recomputed."""
+
+    rank: int | None
+    ranked: int  # how many creators were on the brand's list
+    reciprocal: float | None
+    brand_side: float | None
+    creator_side: float | None
+    evidence: list[MatchEvidenceOut]
+
+
+class ProposalContextOut(BaseModel):
+    """What both sides need beside the offer: the creator's card for the same bundle, the
+    brief in short, the two profiles and the match. Read-only; filled from stored rows."""
+
+    card_lines: list[CardLineOut]
+    card_total: float | None
+    cap: float | None  # the brief's per-creator cap (max_rate_inr)
+    budget_max: float | None
+    starts_on: date | None
+    ends_on: date | None
+    exclusivity_days: int | None
+    exclusivity_scope: str | None
+    constraints: list[str]
+    geographies: list[str]
+    languages: list[str]
+    brand_industry: str | None
+    brand_city: str | None
+    brand_website: str | None
+    brand_description: str | None
+    brand_verified: bool
+    brand_contact: str | None
+    payment_terms_days: int | None
+    creator_headline: str | None
+    creator_city: str | None
+    match: ProposalMatchOut | None
+
+
+class ProposalDetailOut(ProposalSummaryOut):
+    message: str | None
+    deliverables: list[dict]
+    match_score_id: UUID | None
+    responded_at: datetime | None
+    context: ProposalContextOut
+    versions: list[VersionOut]
+    messages: list[MessageOut]
+    permissions: ProposalPermissionsOut
+
+
+class ProposalListOut(BaseModel):
+    items: list[ProposalSummaryOut]
+    counts: dict[str, int]  # status -> rows (before the box / status filter)
+
+
+class ClauseSourceOut(BaseModel):
+    kind: str  # PROPOSAL | GUIDELINE | PROFILE | TEMPLATE
+    label: str  # "proposal v2", "guidelines.pdf p.14", "platform template"
+    flagged: bool = False  # True when the clause is not from the proposal or the guidelines
+
+
+class ClauseOut(BaseModel):
+    number: int
+    title: str
+    text: str
+    sources: list[ClauseSourceOut]
+
+
+class AgreementOut(BaseModel):
+    id: UUID
+    version: int
+    draft_text: str
+    clauses: list[ClauseOut]
+    evidence_refs: list[dict]
+    generated_by: str
+    status: str
+    brand_approved_at: datetime | None
+    creator_approved_at: datetime | None
+    created_at: datetime | None
+
+
+class CollaborationPermissionsOut(BaseModel):
+    next_status: str | None  # what my side may advance to, or None
+    can_cancel: bool
+    can_mark_paid: bool
+    can_draft_agreement: bool
+    can_approve_agreement: bool
+    can_message: bool
+
+
+class CollaborationSummaryOut(BaseModel):
+    id: UUID
+    campaign: CampaignRefOut
+    brand: PartyOut
+    creator: PartyOut
+    status: str
+    my_side: str
+    agreed_amount: float | None
+    currency: str
+    starts_on: date | None
+    ends_on: date | None
+    paid_at: datetime | None
+    created_at: datetime | None
+    agreement_status: str | None  # latest agreement's status, if any
+    # E07 board cards: who has approved the latest agreement, what is to be delivered, and
+    # (completed collaborations only) what the posts in the window did.
+    agreement_version: int | None = None
+    brand_approved_at: datetime | None = None
+    creator_approved_at: datetime | None = None
+    deliverables: list[dict] = Field(default_factory=list)
+    views: int | None = None
+    views_per_post: float | None = None
+    median_views: float | None = None
+
+
+class OutcomeOut(BaseModel):
+    """C08: my own rating (never the other side's), and the posts published in the
+    collaboration's window against the creator's median views before it."""
+
+    my_rating: int | None
+    my_note: str | None
+    my_again: str | None
+    other_rated: bool
+    posts: int  # posts published between the start and a week after the end
+    views: int | None  # their summed views; None when the platform shares none
+    views_per_post: float | None
+    median_views: float | None  # the creator's median before, from the latest snapshot
+    window_start: date | None
+    window_end: date | None
+
+
+class CollaborationDetailOut(CollaborationSummaryOut):
+    proposal_id: UUID
+    deliverables: list[dict]
+    context: ProposalContextOut | None
+    outcome: OutcomeOut | None  # only once the collaboration is completed
+    messages: list[MessageOut]
+    agreement: AgreementOut | None
+    permissions: CollaborationPermissionsOut
+
+
+class ApplyLineOut(BaseModel):
+    content_type: str
+    platform: str | None
+    quantity: int
+    unit_rate: float | None  # the creator's cheapest active rate; None = not on the card
+
+
+class ApplyCheckOut(BaseModel):
+    key: str  # floor | dates | slots | exclusivity
+    status: str  # OK | WARN | BLOCK | UNKNOWN
+    value: float | None
+
+
+class ApplyContextOut(BaseModel):
+    """C01: the brief's ask priced at the creator's own card, and the checks before sending.
+    The floor is the creator's own private minimum; only they see it here."""
+
+    campaign_id: UUID
+    creator_id: UUID  # the applying creator (B12 is /matches/{campaign}/{creator})
+    title: str
+    brand_name: str
+    brand_industry: str | None
+    brand_city: str | None
+    starts_on: date | None
+    ends_on: date | None
+    cap: float | None
+    exclusivity_days: int | None
+    exclusivity_scope: str | None
+    constraints: list[str]
+    lines: list[ApplyLineOut]
+    card_total: float | None
+    floor: float | None
+    slots_total: int | None
+    slots_used: int
+    checks: list[ApplyCheckOut]
+    match_score_id: UUID | None
+    reciprocal: float | None
+    open_proposal_id: UUID | None
+    draft: str
+    # The message above is the creator's saved draft (Save draft), not the suggestion.
+    saved_draft: bool = False
+    # B12: the brief in the brand's own words (falls back to the cleaned brief).
+    brief: str | None = None
