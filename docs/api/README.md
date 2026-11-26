@@ -31,7 +31,13 @@ mapped to HTTP status codes in the route; messages are plain language.
 | POST | `/auth/login` | Credentials → access token (refresh token in a cookie) |
 | POST | `/auth/refresh` | Refresh cookie → new access token |
 | POST | `/auth/logout` | Sign out |
-| GET | `/auth/me` | The signed-in user and roles |
+| GET | `/auth/me` | The signed-in user and roles, plus `active_role` and one profile summary per held role (`profiles`: role, profile_id, display_name, initials, status, completeness, publish_threshold, setup_step) |
+| PUT | `/auth/me/active-role` | Body `{role}` (CREATOR or BRAND; anything else 422). Stores the role chosen in the role switcher in `users.active_role`; 403 if the account doesn't hold it. Returns the same body as `GET /auth/me` |
+
+**Active role (`X-Active-Role`).** The app sends the active role on every request. One dependency
+(`deps.get_active_role`) checks it: a role the account doesn't hold → 403; no header → the stored
+`users.active_role` if still held, else CREATOR, else BRAND. Each endpoint still decides which roles
+it serves. See [docs/profiles/README.md](../profiles/README.md).
 
 Testing notes: [auth-testing.md](auth-testing.md).
 
@@ -65,6 +71,14 @@ With the flag off every route answers 404. A campaign that is not the caller's i
 `GET /campaigns/{id}` also returns `deliverable_suggestions`, `collaboration_model_suggestion` and
 `intent_reading` (D08). See [docs/matching/README.md](../matching/README.md).
 
+### Knowledge — `endpoints/knowledge.py`, behind `RAG_ENABLED`
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/knowledge/ask` | Ask your documents (brand) or a linked campaign's shared documents (creator). See [docs/rag](../rag/README.md) |
+| GET | `/knowledge/campaigns?brand_id=&limit=&offset=` | CREATOR (active role). B15a: the campaigns the creator can ask about (`chunk_search_repo.LINKED_CAMPAIGNS`: proposals, collaborations, match PASS) with link type, match %, and shared document counts (`ready`, `reading` = PENDING + PROCESSING, `failed`). Review-only campaigns are listed with `askable = false` (decision D2 open) |
+| GET | `/knowledge/campaigns/{campaign_id}` | CREATOR. One of the above, or 404 if the creator isn't linked to it (B12 / B16 use it to enable Ask) |
+
 ### Creator setup (A03 → B09) — `endpoints/creators.py`, CREATOR role
 
 | Method | Path | Notes |
@@ -73,6 +87,9 @@ With the flag off every route answers 404. A campaign that is not the caller's i
 | POST | `/creators` | First save |
 | PUT | `/creators/{creator_id}` | Save one setup step (only that step's sections) |
 | GET | `/creators/{creator_id}/content` | Posts read from the connected platforms |
+| GET | `/creators/me/content-insights` | B17. Posts read, content areas, paid share (split by intent), fixes, model status and stale reasons, and one card per content area. 404 with the content-analysis flag off |
+| GET | `/creators/me/content-insights/posts?filter=all\|cant_tell\|paid\|fixed&limit=&offset=` | B17. Each post with topic (MODEL / CREATOR / GATED), language and paid label from the models the summary used; a current human label wins. Counts per filter; failed and unread posts hidden and counted |
+| POST | `/creators/me/content-items/{item_id}/topic` | B17 Fix topic. Body `{category, subcategory?}` (taxonomy ids; 422 otherwise); 404 if the post isn't the creator's. Writes `content_item_human_labels` (source CREATOR, current caption hash) through `ContentStorageService.record_label`; the summary then reports `correction_not_applied` until the next refresh |
 
 Rules: `AGENTS.md` backend rule 3.
 

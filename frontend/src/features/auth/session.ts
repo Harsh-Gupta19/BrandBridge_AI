@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { queryClient } from "@/app/queryClient";
 import { trans } from "@/i18n";
 import { authService } from "@/services/Auth/authService";
-import type { AuthResponse, SelfServiceRole } from "@/services/Auth/types";
+import type { AuthResponse, MeResponse, SelfServiceRole } from "@/services/Auth/types";
 import { refreshAccessToken } from "@/services/apiClient";
 
 import { useAuthStore } from "./authStore";
@@ -25,17 +25,23 @@ export async function bootstrapSession() {
 }
 
 /**
- * After login / register: sign in, then ask GET /auth/me for the stored active role and the
- * profile summaries. If that call fails the user stays signed in with the default role.
+ * After login / register: ask GET /auth/me for the stored active role and the profile summaries
+ * BEFORE the session counts as signed in, then sign in and apply them in the same tick. Signing
+ * in first would let the sign-in page's guard redirect, and the first pages load, in the default
+ * role for a moment. If /auth/me fails the user is signed in with the default role.
  */
 export async function startSession(response: AuthResponse) {
-  useAuthStore.getState().signIn(response);
+  const store = useAuthStore.getState();
+  // The token only (status stays as it is), so the /auth/me call is authorised.
+  store.setAccessToken(response.tokens.access_token);
+  let me: MeResponse | null = null;
   try {
-    const { data } = await authService.me();
-    useAuthStore.getState().confirmUser(data);
+    me = (await authService.me()).data;
   } catch {
     // Signed in all the same; the next /auth/me (e.g. a reload) fills the switcher.
   }
+  useAuthStore.getState().signIn(response);
+  if (me) useAuthStore.getState().confirmUser(me);
 }
 
 /** Drops every cached query except the session's own, so nothing of the previous role shows. */

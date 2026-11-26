@@ -119,6 +119,17 @@ describe("authStore", () => {
     expect(useAuthStore.getState().activeRole).toBe("BRAND");
   });
 
+  it("startSession is not signed in until /auth/me has answered (no default-role moment)", async () => {
+    let resolve!: (value: AxiosResponse<MeResponse>) => void;
+    vi.spyOn(authService, "me").mockReturnValue(new Promise((done) => (resolve = done)));
+    const pending = startSession({ user: me(null), tokens });
+    // The token is there for the call, but the session isn't signed in yet.
+    expect(useAuthStore.getState()).toMatchObject({ status: "anonymous", accessToken: "t", activeRole: null });
+    resolve(ok(me("BRAND")));
+    await pending;
+    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", activeRole: "BRAND" });
+  });
+
   it("startSession stays signed in with the default when /auth/me fails", async () => {
     vi.spyOn(authService, "me").mockRejectedValue(new Error("offline"));
     await startSession({ user: me(null), tokens });
