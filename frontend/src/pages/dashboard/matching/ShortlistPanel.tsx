@@ -1,7 +1,9 @@
 import { CircleCheck, CircleX, Send } from "lucide-react";
+import { Link } from "react-router-dom";
 
+import { paths } from "@/app/paths";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -16,9 +18,14 @@ import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./ShortlistPanel.module.scss";
 
-/** E05 (v9 "Shortlist" card): the ticked creators with their asks, the total at their card rates
- * and the API's check against the campaign budget. Inviting comes with proposals (later). */
-export function ShortlistPanel({ campaignId, rows }: { campaignId: string; rows: RecommendationRow[] }) {
+/** E01's "Shortlist" card: the ticked creators with their asks, the total at their card rates,
+ * the API's check against the campaign budget, and Invite → E05 for the whole shortlist
+ * (`invite`, which can include creators shortlisted from E02 / E04). */
+export function ShortlistPanel({ campaignId, rows, invite = rows.map((row) => row.creator_id) }: {
+  campaignId: string;
+  rows: RecommendationRow[];
+  invite?: string[];
+}) {
   const check = useApi(matchingService.shortlistCheck);
   const ids = rows.map((row) => row.creator_id);
   const total = rows.reduce((sum, row) => sum + (row.price.ask ?? 0), 0);
@@ -64,11 +71,17 @@ export function ShortlistPanel({ campaignId, rows }: { campaignId: string; rows:
         </Button>
         {check.error && <ErrorScreen error={check.error} />}
         {check.data && <ShortlistResult result={check.data} />}
-        <Button disabled title={trans("matching.discover.inviteLater")}>
-          <Send aria-hidden />
-          {trans("matching.discover.invite", { count: rows.length })}
-        </Button>
-        <p className={common.hint}>{trans("matching.discover.inviteLater")}</p>
+        {invite.length > 0 ? (
+          <Link to={paths.dashboard.campaignInvite(campaignId, invite)} className={buttonVariants()}>
+            <Send aria-hidden />
+            {trans("matching.discover.invite", { count: invite.length })}
+          </Link>
+        ) : (
+          <Button disabled>
+            <Send aria-hidden />
+            {trans("matching.discover.invite", { count: 0 })}
+          </Button>
+        )}
         <p className={common.hint}>{trans("matching.stretchNote")}</p>
       </CardContent>
     </Card>

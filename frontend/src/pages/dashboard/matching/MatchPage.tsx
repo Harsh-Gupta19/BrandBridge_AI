@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Bookmark, Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Quote, Scale, Send, Sparkles, ThumbsDown, TriangleAlert } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Quote, Scale, Send, Sparkles, ThumbsDown, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -12,6 +12,7 @@ import { isAiChainsEnabled } from "@/features/ai/flags";
 import { InASentence, NumberCheckNote } from "@/features/ai/InASentence";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { InfoNotes } from "@/features/matching/InfoNotes";
+import { ShortlistActions } from "@/features/matching/ShortlistActions";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import {
   dateWindow,
@@ -217,19 +218,11 @@ function BrandView({ data }: { data: MatchDetail }) {
           {isAiChainsEnabled() && <NumberCheckNote />}
           <Card>
             <CardContent className={styles.actions}>
-              <Button disabled title={trans("matching.detail.actionsLater")}>
-                <Send aria-hidden />
-                {trans("matching.detail.invite")}
-              </Button>
-              <Button variant="outline" disabled title={trans("matching.detail.actionsLater")}>
-                <Bookmark aria-hidden />
-                {trans("matching.detail.shortlist")}
-              </Button>
+              <ShortlistActions campaignId={id} creatorId={data.creator_id} ranked={data.rank != null} layout="detail" />
               <Link to={paths.dashboard.campaignCreator(id, data.creator_id)} className={buttonVariants({ variant: "ghost" })}>
                 {trans("matching.detail.fullProfile")}
                 <ArrowRight aria-hidden />
               </Link>
-              <p className={common.hint}>{trans("matching.detail.actionsLater")}</p>
             </CardContent>
           </Card>
         </aside>

@@ -1,4 +1,4 @@
-import { BadgeCheck, Bookmark, CalendarDays, Eye, EyeOff, Flag, Heart, Layers, Lock, Play, Quote, ReceiptText, Send, Sparkles, Users } from "lucide-react";
+import { BadgeCheck, CalendarDays, Eye, EyeOff, Flag, Heart, Layers, Lock, Play, Quote, ReceiptText, Sparkles, Users } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -7,10 +7,10 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { Crumbs, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
+import { ShortlistActions } from "@/features/matching/ShortlistActions";
 import { bundleText, compactCount, dateWindow, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
@@ -84,14 +84,7 @@ function Profile({ data }: { data: CreatorBrandView }) {
               {trans("matching.profile.whyRanked", { rank: ordinal(data.rank) })}
             </Link>
           )}
-          <Button variant="outline" disabled title={trans("matching.profile.later")}>
-            <Bookmark aria-hidden />
-            {trans("matching.profile.shortlisted")}
-          </Button>
-          <Button disabled title={trans("matching.profile.later")}>
-            <Send aria-hidden />
-            {trans("matching.profile.invite")}
-          </Button>
+          <ShortlistActions campaignId={data.campaign_id} creatorId={data.creator_id} ranked={data.rank != null} />
         </div>
       </div>
 

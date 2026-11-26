@@ -12,3 +12,17 @@ export interface MatchExplanation {
   cache_hit: boolean;
   run_id: string | null;
 }
+
+/** E05 / C01 message draft. `source` "template" means the AI draft was not used (off, failed,
+ * or a number did not check out) and this is the plain letter. Never saved or sent. */
+export interface ProposalDraft {
+  sender: "brand" | "creator";
+  subject: string;
+  message: string;
+  source: "ai" | "template";
+  note: string | null;
+  prompt_version: string;
+  guideline_sources: string[];
+  sent: false;
+  run_id: string | null;
+}

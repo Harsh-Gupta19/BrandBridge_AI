@@ -24,6 +24,11 @@ export function matchingRoutes(enabled: boolean = isMatchingV2Enabled()): RouteO
           path: "campaigns/:id/exclusions",
           lazy: () => import("@/pages/dashboard/matching/CampaignExclusionsPage"),
         },
+        {
+          // E05 Invite the shortlist (?creators=id,id).
+          path: "campaigns/:id/invite",
+          lazy: () => import("@/pages/dashboard/matching/InvitePage"),
+        },
       ],
     },
     {
