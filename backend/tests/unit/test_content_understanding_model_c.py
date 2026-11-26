@@ -242,3 +242,82 @@ def test_export_bundle_and_base_weight_guard(tiny, monkeypatch):
     out = ex.export(folder, enc, root / "bundle", verify=False)
     names = (root / "bundle" / "SHA256SUMS").read_text()
     assert "heads.safetensors" in names and "label_maps.json" in names and out["files"] >= 5
+
+
+# ---------- structured features before chosen heads (D109, D111) ----------
+
+
+def test_text_only_configs_keep_their_hashes():
+    from app.ml.training.content_understanding.model_c import grid
+
+    assert grid.base("C1")[0].hash() == "635d162c"  # as before structured_heads existed
+    assert grid.base("C2")[0].hash() == "bf84076a"
+    assert "structured_heads" not in TrainConfig().to_dict()
+    cfg = TrainConfig(structured_heads=("category", "commercial_intent"))
+    assert TrainConfig.from_dict(cfg.to_dict()) == cfg
+    assert cfg.hash() != TrainConfig().hash()
+    assert cfg.structured_for("category") and not cfg.structured_for("intent")
+
+
+def test_structured_heads_must_be_model_heads():
+    with pytest.raises(ValueError):
+        TrainConfig(heads=("category",), structured_heads=("intent",))
+    with pytest.raises(ValueError):
+        TrainConfig(use_structured=True, structured_heads=("category",))
+
+
+def test_structured_features_reach_only_their_heads(tiny):
+    _, enc, _ = tiny
+    cfg = small(variant="C2", structured_heads=("category", "commercial_intent"))
+    model = mm.MultiTaskModel(mm.load_encoder(enc, cfg, verify=False), cfg, 5).eval()
+    hidden = model.encoder.config.hidden_size
+    assert model.heads["category"].in_features == hidden + 5
+    assert model.heads["commercial_intent"].in_features == hidden + 5
+    assert model.heads["intent"].in_features == hidden
+    ids, mask = torch.ones(2, 6, dtype=torch.long), torch.ones(2, 6, dtype=torch.long)
+    with torch.no_grad():
+        a = model(ids, mask, torch.zeros(2, 5))
+        b = model(ids, mask, torch.ones(2, 5))
+    assert not torch.allclose(a["category"], b["category"])
+    assert torch.equal(a["intent"], b["intent"])
+
+
+def test_keep_verdict_has_the_phase3_shape():
+    from app.ml.training.content_understanding.model_c import run as R
+
+    def d(diff, sig):
+        return {"subsets": {"pooled": {"diff": diff, "significant": sig}}}
+
+    base = {"category": d(0.0, False), "commercial_intent": d(0.0, False), "intent": d(0.0, False)}
+    assert not R.keep_verdict(base)
+    assert R.keep_verdict({**base, "category": d(0.02, True)})
+    assert R.keep_verdict({**base, "commercial_intent": d(0.03, True)})
+    assert not R.keep_verdict(
+        {**base, "category": d(0.02, True), "commercial_intent": d(-0.02, True)}
+    )
+    assert not R.keep_verdict({**base, "category": d(0.02, True), "intent": d(-0.01, True)})
+    assert not R.keep_verdict({**base, "intent": d(0.05, True)})  # only the structured heads gain
+
+
+def test_structured_mode_trains_one_trial_and_selects_by_the_check(tiny, monkeypatch):
+    from app.ml.training.content_understanding.model_c import run as R
+
+    root, enc, prep = tiny
+    rng = np.random.default_rng(3)
+    S = rng.normal(size=(len(prep.data.frame), 4)).astype(np.float32)
+    monkeypatch.setattr(prep, "structured", lambda: S)
+    ctx = R.Context(prep, root / "runs_structured", enc, "cpu", {})
+    ctx.runs_root.mkdir()
+    parent = R._train(ctx, small(variant="C2"))
+    out = R.structured(ctx)
+    check = json.loads((ctx.runs_root / out["run_id"] / R.STRUCTURED_CHECK).read_text())
+    assert check["parent"] == parent["run_id"] and set(check["heads"]) == set(HEADS)
+    assert check["keep"] == R.keep_verdict(check["heads"])
+    cfg = R._config(ctx, out["run_id"])
+    assert cfg.structured_heads == R.STRUCTURED_HEADS and cfg.lr_encoder == small().lr_encoder
+    assert R.best(ctx, text_only=True)[1] == parent["run_id"]
+    if not check["keep"]:
+        assert R.best(ctx)[1] == parent["run_id"]
+    # a second call reuses the finished trial (one trial only)
+    assert R.structured(ctx)["run_id"] == out["run_id"]
+    assert R._index(ctx).config_hash.nunique() == 2

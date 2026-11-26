@@ -91,13 +91,17 @@ class Prepared:
         self.structured_cache: dict[str, np.ndarray] = {}
 
     def structured(self) -> np.ndarray:
+        """A's structured features (as B+), standardised with train mean / SD."""
         if "s" not in self.structured_cache:
             S = structured(self.data, "category")
-            tr = self.data.split("train")
-            self.structured_cache["s"] = ((S - S[tr].mean(0)) / (S[tr].std(0) + 1e-6)).astype(
-                np.float32
-            )
+            mu, sd = self.structured_stats()
+            self.structured_cache["s"] = ((S - mu) / sd).astype(np.float32)
         return self.structured_cache["s"]
+
+    def structured_stats(self) -> tuple[np.ndarray, np.ndarray]:
+        S = structured(self.data, "category")
+        tr = self.data.split("train")
+        return S[tr].mean(0), S[tr].std(0) + 1e-6
 
     def input_ids(self, idx: np.ndarray, cfg: TrainConfig, epoch: int | None) -> list[np.ndarray]:
         """Cached tokens; in training, re-rendered with dropped tags where hashtag dropout fires."""
@@ -144,7 +148,7 @@ def _batch(prep: Prepared, idx, cfg, epoch, device) -> dict[str, torch.Tensor]:
     for h, Y in t.multi.items():
         b[h] = torch.from_numpy(Y[idx]).to(device)
         b[f"{h}_mask"] = torch.from_numpy(t.multi_mask[h][idx]).to(device)
-    if cfg.use_structured:
+    if cfg.wants_structured:
         b["structured"] = torch.from_numpy(prep.structured()[idx]).to(device)
     return b
 
@@ -256,7 +260,7 @@ def train_one(
         model = MultiTaskModel(
             load_encoder(prep.encoder_dir, cfg, verify=prep.verify),
             cfg,
-            prep.structured().shape[1] if cfg.use_structured else 0,
+            prep.structured().shape[1] if cfg.wants_structured else 0,
         ).to(device)
         enc_p, head_p = model.trainable()
         lr_enc = cfg.lr_lora if cfg.variant == "C1" else cfg.lr_encoder

@@ -54,8 +54,15 @@ class MultiTaskModel(nn.Module):
     def __init__(self, encoder: nn.Module, cfg: TrainConfig, n_structured: int = 0):
         super().__init__()
         self.encoder, self.cfg = encoder, cfg
-        hidden = encoder.config.hidden_size + n_structured
-        self.heads = nn.ModuleDict({h: nn.Linear(hidden, len(spec(h).labels)) for h in cfg.heads})
+        hidden = encoder.config.hidden_size
+        self.heads = nn.ModuleDict(
+            {
+                h: nn.Linear(
+                    hidden + (n_structured if cfg.structured_for(h) else 0), len(spec(h).labels)
+                )
+                for h in cfg.heads
+            }
+        )
         self.log_vars = (
             nn.Parameter(torch.zeros(len(cfg.heads)))
             if cfg.head_weighting == "uncertainty"
@@ -66,9 +73,13 @@ class MultiTaskModel(nn.Module):
         out = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
         m = attention_mask.unsqueeze(-1).to(out.dtype)
         pooled = (out * m).sum(1) / m.sum(1).clamp(min=1e-9)  # mean pooling
-        if structured is not None:
-            pooled = torch.cat([pooled, structured.to(pooled.dtype)], 1)
-        return {h: head(pooled) for h, head in self.heads.items()}
+        joined = (
+            torch.cat([pooled, structured.to(pooled.dtype)], 1) if structured is not None else None
+        )
+        return {
+            h: head(joined if joined is not None and self.cfg.structured_for(h) else pooled)
+            for h, head in self.heads.items()
+        }
 
     def trainable(self) -> tuple[list, list]:
         enc = [p for p in self.encoder.parameters() if p.requires_grad]

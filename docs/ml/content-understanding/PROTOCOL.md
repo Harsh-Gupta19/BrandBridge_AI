@@ -173,6 +173,7 @@ source; creator size.
 | 2026-11-26 | No pre-change `pg_dump` was taken before the `freeze_prep_2026-11-26` annotation steps | The planned step-7 backup file is not present in `~/brandbridge_backups` | The restore point is the post-freeze backup `bb-local-db_brandbridge_20261126T031120Z_post_freeze_dataset_v1.dump`; the pre-change state of the changed rows is kept as annotation history (new versions only) and in the C041 writer's `_before.jsonl` |
 | 2026-11-26 | Model C tuning (C1) runs on a T4 GPU instead of an L4 (D107) | No L4 or A100 capacity on Colab | GPU type recorded per run; accuracy comparable across GPU types (fp16 differences ≪ seed variance); the final 3 seeds of the selected configuration use one GPU type; timing / cost compared only within one GPU type |
 | 2026-11-26 | Model C gains one structured-features trial: A's structured features before the category and commercial-intent heads only, on the best text-only configuration (D109) | Phase 3 B+ − B: structured features helped only those two dimensions with trained heads | One trial inside the existing budget; eligible for selection only with a significant paired gain on those two heads |
+| 2026-11-26 | Keep rule of the structured-features trial updated (D111, replaces the rule in the entry above) | Project owner's instruction: Phase 3 verdict shape | Runs once after C1 and C2; kept only if category or commercial intent gains significantly and no head (those two or any other) loses significantly |
 
 ## Open items
 

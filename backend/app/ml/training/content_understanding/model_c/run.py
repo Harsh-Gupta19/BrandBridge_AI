@@ -7,6 +7,7 @@
     seeds(ctx)             # best overall config, seeds 14 and 15
     learning_curve(ctx)    # 10 / 25 / 50 % of train (100 % = the best run)
     mtl_vs_stl(ctx)        # single-task category and format with the best config
+    structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
     cost(ctx); export_best(ctx)
 
 Tuning runs are logged as approach "C"; extras as "C-seed", "C-lc", "C-stl" (outside the budget).
@@ -22,12 +23,16 @@ import pandas as pd
 import yaml
 
 from app.ml.training.content_understanding.experiments import data as D
+from app.ml.training.content_understanding.experiments import metrics as M
+from app.ml.training.content_understanding.experiments.labels import spec
 from app.ml.training.content_understanding.experiments.runs import INDEX
 from app.ml.training.content_understanding.model_c import grid
 from app.ml.training.content_understanding.model_c.config import TrainConfig
 from app.ml.training.content_understanding.model_c.train import Prepared, train_one
 
 ENCODER_FOLDER = "encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98"
+STRUCTURED_HEADS = ("category", "commercial_intent")  # where B+ helped the trained heads (D104)
+STRUCTURED_CHECK = "structured_check.json"
 
 
 @dataclass
@@ -70,7 +75,21 @@ def _config(ctx: Context, run_id: str) -> TrainConfig:
     )
 
 
-def best(ctx: Context, variants=("C1", "C2", "C3"), approach: str = "C") -> tuple[TrainConfig, str]:
+def _uses_structured(params: str) -> bool:
+    return bool(json.loads(params).get("structured_heads"))
+
+
+def _kept(ctx: Context, run_id: str) -> bool:
+    """A structured-features trial is eligible only if its check passed (D109, D111)."""
+    path = ctx.runs_root / run_id / STRUCTURED_CHECK
+    return path.exists() and bool(json.loads(path.read_text())["keep"])
+
+
+def best(
+    ctx: Context, variants=("C1", "C2", "C3"), approach: str = "C", *, text_only: bool = False
+) -> tuple[TrainConfig, str]:
+    """Best finished run by validation mean primary. Structured-features trials count only when
+    kept, and never when `text_only`."""
     idx = _index(ctx)
     done = idx[
         (idx.phase == "p4")
@@ -78,6 +97,10 @@ def best(ctx: Context, variants=("C1", "C2", "C3"), approach: str = "C") -> tupl
         & (idx.status == "done")
         & idx.variant.isin(variants)
     ]
+    if len(done):
+        structured_rows = done.params.map(_uses_structured)
+        eligible = ~structured_rows | (done.run_id.map(lambda r: _kept(ctx, r)) & (not text_only))
+        done = done[eligible]
     if done.empty:
         raise SystemExit(f"no finished {approach} runs for {variants}")
     row = done.loc[done.primary_value.astype(float).idxmax()]
@@ -158,7 +181,11 @@ def cost(ctx: Context, gpu_posts: int = 4096, cpu_posts: int = 512) -> dict[str,
     from app.ml.training.content_understanding.model_c.model import MultiTaskModel, load_encoder
 
     cfg, run_id = best(ctx)
-    model = MultiTaskModel(load_encoder(ctx.encoder_dir, cfg, verify=ctx.prep.verify), cfg)
+    model = MultiTaskModel(
+        load_encoder(ctx.encoder_dir, cfg, verify=ctx.prep.verify),
+        cfg,
+        ctx.prep.structured().shape[1] if cfg.wants_structured else 0,
+    )
     model.load_state_dict(
         torch.load(ctx.runs_root / run_id / "best.pt", map_location="cpu"), strict=False
     )
@@ -180,10 +207,78 @@ def cost(ctx: Context, gpu_posts: int = 4096, cpu_posts: int = 512) -> dict[str,
 def export_best(ctx: Context) -> dict[str, Any]:
     from app.ml.training.content_understanding.model_c.export import export
 
-    _, run_id = best(ctx)
+    cfg, run_id = best(ctx)
     return export(
         ctx.runs_root / run_id,
         ctx.encoder_dir,
         ctx.runs_root / "bundles" / run_id,
         verify=ctx.prep.verify,
+        structured_stats=ctx.prep.structured_stats() if cfg.wants_structured else None,
     )
+
+
+def _head_outputs(folder: Path, head: str, labels: list[str], post_ids=None):
+    """A run's stored validation scores (and per-post thresholds for tags / formats) of one head,
+    optionally reordered to `post_ids`."""
+    pred = pd.read_parquet(folder / f"predictions_val_{head}.parquet")
+    thr_path = folder / f"thresholds_{head}.json"
+    thr = np.asarray(json.loads(thr_path.read_text()), dtype=float) if thr_path.exists() else None
+    order = np.arange(len(pred))
+    if post_ids is not None:
+        order = pd.Series(np.arange(len(pred)), index=pred.post_id).loc[post_ids].to_numpy()
+    scores = pred[labels].to_numpy(np.float64)[order]
+    if thr is not None and thr.ndim == 2:
+        thr = thr[order]
+    return pred.post_id.to_numpy()[order], scores, thr
+
+
+def keep_verdict(heads: dict[str, dict[str, Any]], structured_heads=STRUCTURED_HEADS) -> bool:
+    """Phase 3 verdict shape (D111): keep if at least one structured head gains significantly
+    (pooled 95% interval excludes 0) and no head of the model loses significantly."""
+
+    def sig(d, sign):
+        p = d["subsets"]["pooled"]
+        return p["significant"] and sign * p["diff"] > 0
+
+    gains = any(sig(heads[h], +1) for h in structured_heads)
+    losses = any(sig(d, -1) for d in heads.values())
+    return gains and not losses
+
+
+def structured_check(ctx: Context, run_id: str, parent_id: str) -> dict[str, Any]:
+    """Paired validation difference (trial − text-only parent) on every head: same posts, same
+    thresholds as each run was scored with, creator bootstrap. Written to the trial's folder."""
+    frame = ctx.prep.data.frame.set_index("post_id", drop=False)
+    heads = {}
+    for h in _config(ctx, run_id).heads:
+        s = spec(h)
+        labels = list(s.labels)
+        ids, sa, ta = _head_outputs(ctx.runs_root / run_id, h, labels)
+        _, sb, tb = _head_outputs(ctx.runs_root / parent_id, h, labels, ids)
+        heads[h] = M.paired_difference(s, frame.loc[ids], sa, sb, ta, tb)
+    out = {
+        "run_id": run_id,
+        "parent": parent_id,
+        "rule": "D111",
+        "structured_heads": list(STRUCTURED_HEADS),
+        "keep": keep_verdict(heads),
+        "heads": heads,
+    }
+    (ctx.runs_root / run_id / STRUCTURED_CHECK).write_text(
+        json.dumps(out, indent=1, default=float) + "\n"
+    )
+    return out
+
+
+def structured(ctx: Context) -> dict[str, Any]:
+    """ONE trial after C1 and C2 are tuned: the best text-only configuration with A's structured
+    features before the category and commercial-intent heads only (the encoder and the other
+    heads stay text-only); inside that variant's budget (D109)."""
+    cfg, parent_id = best(ctx, ("C1", "C2"), text_only=True)
+    trial = replace(cfg, structured_heads=STRUCTURED_HEADS)
+    idx = _index(ctx)
+    used = idx[(idx.phase == "p4") & (idx.approach == "C") & (idx.variant == cfg.variant)]
+    already = used.params.map(_uses_structured).any() if len(used) else False
+    _budget_ok(ctx, cfg.variant, used.config_hash.nunique() + (0 if already else 1))
+    out = _train(ctx, trial)
+    return {**out, **structured_check(ctx, out["run_id"], parent_id)}

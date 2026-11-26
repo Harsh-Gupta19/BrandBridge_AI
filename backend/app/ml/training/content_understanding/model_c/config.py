@@ -32,7 +32,9 @@ class TrainConfig:
     lora_dropout: float = 0.1
     lora_targets: tuple[str, ...] = LORA_TARGETS
     unfreeze_top: int = 4
-    use_structured: bool = False
+    use_structured: bool = False  # A's structured features before every head
+    # A's structured features before these heads only; the encoder stays text-only (D109)
+    structured_heads: tuple[str, ...] = ()
     # loss
     label_smoothing: float = 0.05
     class_weight: str = "sqrt"  # sqrt inverse frequency | none
@@ -49,11 +51,22 @@ class TrainConfig:
             raise ValueError("variant must be C1, C2 or C3")
         if not set(self.heads) <= set(HEADS):
             raise ValueError("unknown head")
+        if not set(self.structured_heads) <= set(self.heads):
+            raise ValueError("structured_heads must be heads of the model")
+        if self.use_structured and self.structured_heads:
+            raise ValueError("use_structured already feeds every head")
         if self.multi_loss not in ("bce", "focal", "asymmetric") or self.head_weighting not in (
             "equal",
             "uncertainty",
         ):
             raise ValueError("unknown loss option")
+
+    def structured_for(self, head: str) -> bool:
+        return self.use_structured or head in self.structured_heads
+
+    @property
+    def wants_structured(self) -> bool:
+        return self.use_structured or bool(self.structured_heads)
 
     @property
     def alpha(self) -> int:
@@ -62,6 +75,10 @@ class TrainConfig:
     def to_dict(self) -> dict:
         d = asdict(self)
         d["heads"], d["lora_targets"] = list(self.heads), list(self.lora_targets)
+        if self.structured_heads:
+            d["structured_heads"] = list(self.structured_heads)
+        else:  # absent when unused: text-only configs keep the hashes (run ids) they had before
+            del d["structured_heads"]
         return d
 
     def hash(self) -> str:
@@ -71,4 +88,5 @@ class TrainConfig:
     def from_dict(cls, d: dict) -> "TrainConfig":
         d = dict(d)
         d["heads"], d["lora_targets"] = tuple(d["heads"]), tuple(d["lora_targets"])
+        d["structured_heads"] = tuple(d.get("structured_heads", ()))
         return cls(**d)

@@ -20,17 +20,29 @@ def _sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def export(run_folder: Path, encoder_dir: Path, out_dir: Path, *, verify: bool = True) -> dict:
+def export(
+    run_folder: Path,
+    encoder_dir: Path,
+    out_dir: Path,
+    *,
+    verify: bool = True,
+    structured_stats: tuple | None = None,
+) -> dict:
+    """`structured_stats` = (train mean, train SD) of A's structured features, needed (and saved in
+    the bundle) when the configuration feeds them to some heads (D109)."""
     from safetensors.torch import save_file
 
     cfg = TrainConfig.from_dict(
         yaml.safe_load((Path(run_folder) / "config.yaml").read_text())["params"]
     )
+    if cfg.wants_structured and structured_stats is None:
+        raise ValueError("this configuration uses structured features: pass structured_stats")
     out_dir = Path(out_dir)
     if out_dir.exists():
         raise FileExistsError(out_dir)
     out_dir.mkdir(parents=True)
-    model = MultiTaskModel(load_encoder(encoder_dir, cfg, verify=verify), cfg)
+    n_structured = len(structured_stats[0]) if cfg.wants_structured else 0
+    model = MultiTaskModel(load_encoder(encoder_dir, cfg, verify=verify), cfg, n_structured)
     model.load_state_dict(torch.load(run_folder / "best.pt", map_location="cpu"), strict=False)
     if cfg.variant == "C1":
         model.encoder.save_pretrained(out_dir / "adapter")
@@ -48,6 +60,24 @@ def export(run_folder: Path, encoder_dir: Path, out_dir: Path, *, verify: bool =
     (out_dir / "label_maps.json").write_text(
         json.dumps({h: list(spec(h).labels) for h in cfg.heads}, indent=1) + "\n"
     )
+    if cfg.wants_structured:
+        from app.ml.training.content_understanding.experiments.data import STRUCTURED
+
+        mu, sd = structured_stats
+        (out_dir / "structured_features.json").write_text(
+            json.dumps(
+                {
+                    "heads": [h for h in cfg.heads if cfg.structured_for(h)],
+                    "columns": list(STRUCTURED),
+                    "prior_columns": int(len(mu) - len(STRUCTURED)),
+                    "standardise": "(x - train_mean) / train_sd",
+                    "train_mean": [float(x) for x in mu],
+                    "train_sd": [float(x) for x in sd],
+                },
+                indent=1,
+            )
+            + "\n"
+        )
     shutil.copy2(
         Path(encoder_dir) / "encoder_reference.json", out_dir / "base_encoder_reference.json"
     )
