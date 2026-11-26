@@ -78,11 +78,16 @@ The UI follows the post-login screens v8 exactly; nothing is added beyond them.
   usable (AI off, failure, a number not in the evidence) the card is not shown and the evidence
   list stands alone (the mock's "evidence-only fallback, logged").
 - **B12 Creator campaign detail**: no AI text (the mock has none; "Why this suits you" is code).
-- **Not on a screen yet** (their mock screens are not built on main): the AI-assisted message of
-  **E05 Invite the shortlist** and **C01 Apply** (`/ai/proposals/draft`), and the AI reading behind
-  **D08 Check what we pulled out** (`/campaigns/{id}/parse-brief`; the mock blends quote 50 %,
-  AI 30 %, known value 20 % into each row's Sure / Please check). Each wires in when its screen is
-  built; until then they are tested through the API.
+- **E05 Invite the shortlist (brand)**, as in the mock: each creator's message starts as the
+  "AI-assisted draft" (`/ai/proposals/draft`), with Regenerate; with AI off, or when the draft is
+  not usable, the plain template ("Template draft"). Send and Save wait until the drafts are in.
+  The brand's draft names no prices: the amount is the "You offer" column. An invitation sent from
+  an AI draft is stored with `proposals.ai_assisted = true` (the server checks the draft's run).
+  See `docs/proposals/README.md`.
+- **Not on a screen yet**: the AI-assisted message of **C01 Apply** (same route, creator side) and
+  the AI reading behind **D08 Check what we pulled out** (`/campaigns/{id}/parse-brief`; the mock
+  blends quote 50 %, AI 30 %, known value 20 % into each row's Sure / Please check). Each wires in
+  when its screen is built; until then they are tested through the API.
 
 ## Testing and evaluation
 

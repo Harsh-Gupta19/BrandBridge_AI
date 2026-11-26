@@ -156,6 +156,7 @@ beforeEach(() => vi.stubEnv("VITE_MATCHING_V2_ENABLED", "true"));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  window.localStorage.clear(); // the shortlist is kept in the browser
 });
 
 describe("the flag", () => {
@@ -211,7 +212,8 @@ describe("E01 recommended creators", () => {
     expect(screen.getByRole("heading", { name: "2 creators, ranked" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "see who and why" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /See the 3 left out/ })).toBeInTheDocument();
-    for (const invite of screen.getAllByRole("button", { name: /Invite selected/ })) expect(invite).toBeDisabled();
+    // Nobody shortlisted yet: nothing to invite.
+    for (const invite of screen.getAllByRole("button", { name: /Invite selected \(0\)/ })) expect(invite).toBeDisabled();
     expect(screen.getAllByText(/a recommendation allowance, not permission to spend/).length).toBeGreaterThan(0);
   });
 
@@ -260,6 +262,10 @@ describe("E01 recommended creators", () => {
     const result = await screen.findByText("The total is over the stretch limit by ₹9,000.");
     expect(result.closest("[role=status]")).toBeInTheDocument();
     expect(screen.getByText("Total ask ₹50,000 of a ₹20,000 budget (stretch limit ₹41,000).")).toBeInTheDocument();
+    // Invite opens E05 for the shortlist, which is kept for E02 / E04.
+    for (const invite of screen.getAllByRole("link", { name: /Invite selected \(2\)/ }))
+      expect(invite).toHaveAttribute("href", "/dashboard/campaigns/c1/invite?creators=k1,k2");
+    expect(JSON.parse(window.localStorage.getItem("brandbridge.shortlist.c1") ?? "[]")).toEqual(["k1", "k2"]);
   });
 });
 
@@ -272,7 +278,9 @@ describe("E02 / B12 match detail", () => {
     expect(within(screen.getByTestId("bar-budget_fit")).getByText("0.200")).toBeInTheDocument();
     expect(within(screen.getByTestId("bar-values_fit")).getByText("No data yet: a neutral value")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Why this creator/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Invite/ })).toBeDisabled(); // later release
+    expect(screen.getByRole("button", { name: "Invite" })).toBeEnabled(); // → E05
+    await userEvent.click(screen.getByRole("button", { name: "Add to shortlist" }));
+    expect(screen.getByRole("button", { name: "Shortlisted" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Content signals are not in use yet: the content models are still being checked.")).toBeInTheDocument();
     expect(screen.getByLabelText("For information")).toHaveTextContent("Creator based outside the target area");
     expect(screen.getByText("Verified account")).toBeInTheDocument(); // the source label

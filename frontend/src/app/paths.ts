@@ -38,6 +38,9 @@ export const paths = {
     campaignExclusions: (id: string) => `/dashboard/campaigns/${id}/exclusions`,
     /** E04: a creator in a campaign's list, as the brand sees them. */
     campaignCreator: (id: string, creatorId: string) => `/dashboard/campaigns/${id}/creators/${creatorId}`,
+    /** E05: invite the shortlisted creators of a campaign. */
+    campaignInvite: (id: string, creatorIds: string[]) =>
+      `/dashboard/campaigns/${id}/invite?creators=${creatorIds.map(encodeURIComponent).join(",")}`,
     match: (campaignId: string, creatorId: string) =>
       `/dashboard/matches/${campaignId}/${creatorId}`,
     brandPublic: (id: string) => `/dashboard/brands/${id}`,
