@@ -1,0 +1,244 @@
+"""Model C: losses, inference, data determinism, LoRA wiring, train / resume / export on a tiny BERT."""
+
+import json
+import shutil
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+torch = pytest.importorskip("torch")
+transformers = pytest.importorskip("transformers")
+
+from app.ml.training.content_understanding.experiments.approaches import _parent_matrix  # noqa: E402
+from app.ml.training.content_understanding.experiments.data import Data  # noqa: E402
+from app.ml.training.content_understanding.experiments.labels import spec  # noqa: E402
+from app.ml.training.content_understanding.model_c import HEADS  # noqa: E402
+from app.ml.training.content_understanding.model_c import dataset as ds  # noqa: E402
+from app.ml.training.content_understanding.model_c import model as mm  # noqa: E402
+from app.ml.training.content_understanding.model_c import train as tr  # noqa: E402
+from app.ml.training.content_understanding.model_c.config import TrainConfig  # noqa: E402
+
+STAGED = (
+    Path(__file__).resolve().parents[3]
+    / ".local/output_01/runtime/AC/encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98"
+)
+needs_tokenizer = pytest.mark.skipif(
+    not (STAGED / "tokenizer.json").exists(), reason="pinned tokenizer not staged"
+)
+
+
+# ---------- losses and inference ----------
+
+
+def test_subcategory_loss_only_sees_the_gold_categorys_children():
+    cm = mm.children_mask()
+    cat = 0
+    kids = cm[cat]
+    logits = torch.zeros(1, cm.shape[1], requires_grad=True)
+    y = torch.tensor([int(torch.nonzero(kids)[0, 0])])
+    loss = mm.single_loss(logits, y, torch.ones(1), None, 0.05, kids[None])
+    loss.backward()
+    assert torch.isfinite(loss)
+    assert torch.all(logits.grad[0, ~kids] == 0) and torch.any(logits.grad[0, kids] != 0)
+
+
+def test_joint_subcategory_scores_sum_to_one_and_follow_the_category():
+    n_cat, n_sub = len(spec("category").labels), len(spec("subcategory").labels)
+    logits = {"category": torch.randn(5, n_cat), "subcategory": torch.randn(5, n_sub)}
+    out = mm.head_scores(logits)
+    assert np.allclose(out["subcategory"].sum(1), 1, atol=1e-5)
+    P = _parent_matrix()
+    cat_of_sub = P.argmax(1)
+    marg = np.stack([out["subcategory"][:, cat_of_sub == c].sum(1) for c in range(n_cat)], 1)
+    assert np.allclose(marg, out["category"], atol=1e-5)
+
+
+def test_weak_negatives_and_loss_variants():
+    lg = torch.zeros(2, 3)
+    Y = torch.tensor([[1.0, 0, 0], [0, 1, 0]])
+    rows, w = torch.tensor([True, True]), torch.ones(2)
+    full = mm.multi_loss(lg, Y, rows, w, 1.0, "bce")
+    weak = mm.multi_loss(lg, Y, rows, w, 0.1, "bce")
+    assert float(full) == pytest.approx(
+        float(weak)
+    )  # equal per-element loss: weights only rebalance
+    for kind in ("focal", "asymmetric"):
+        assert torch.isfinite(mm.multi_loss(torch.randn(2, 3), Y, rows, w, 0.3, kind))
+    assert float(mm.multi_loss(lg, Y, torch.tensor([False, False]), w, 0.3, "bce")) == 0
+
+
+def test_class_weights_and_deterministic_dropout_and_batches():
+    y, w = np.array([0, 0, 0, 1, -1]), np.ones(5, dtype=np.float32)
+    cw = ds.class_weights(y, w, 2, "sqrt")
+    assert cw[1] == pytest.approx(np.sqrt(3) * cw[0])
+    tags = ["a", "b", "c", "d", "e", "f"]
+    a = ds.dropped_tags(tags, 13, 0, "p1", 0.3)
+    assert a == ds.dropped_tags(tags, 13, 0, "p1", 0.3) and a != ds.dropped_tags(
+        tags, 13, 1, "p1", 0.9
+    )
+    idx, lengths = np.arange(500), np.random.default_rng(0).integers(5, 200, 500)
+    b1, b2 = ds.batches(idx, lengths, 32, 13, 2), ds.batches(idx, lengths, 32, 13, 2)
+    assert all((x == y).all() for x, y in zip(b1, b2, strict=True))
+    assert sorted(np.concatenate(b1).tolist()) == idx.tolist()
+
+
+# ---------- tiny encoder + synthetic posts ----------
+
+
+@pytest.fixture(scope="module")
+def tiny(tmp_path_factory):
+    if not (STAGED / "tokenizer.json").exists():
+        pytest.skip("pinned tokenizer not staged")
+    from transformers import BertConfig, BertModel
+
+    root = tmp_path_factory.mktemp("cu")
+    enc = root / "encoder"
+    torch.manual_seed(0)
+    BertModel(
+        BertConfig(
+            vocab_size=250037,
+            hidden_size=32,
+            num_hidden_layers=2,
+            num_attention_heads=2,
+            intermediate_size=64,
+            max_position_embeddings=512,
+        )
+    ).save_pretrained(enc)
+    for f in (
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "special_tokens_map.json",
+        "encoder_reference.json",
+    ):
+        shutil.copy2(STAGED / f, enc / f)
+    cat, sub, P = spec("category"), spec("subcategory"), _parent_matrix()
+    tags, fmts = spec("subject_tags").labels, spec("editorial_format").labels
+    rows, feats = [], []
+    for i in range(96):
+        c = i % 14
+        has_tag, has_fmt = i % 2 == 0, i % 3 != 0
+        rows.append(
+            {
+                "post_id": f"p{i:03d}",
+                "creator_pid": f"c{i % 12}",
+                "platform": "INSTAGRAM" if i % 2 else "YOUTUBE",
+                "split": "validation" if i >= 80 else "train",
+                "holdout": 64 <= i < 80,
+                "sample_weight": 1.0,
+                "category": cat.labels[c],
+                "category_state": "labeled",
+                "subcategory": sub.labels[int(np.flatnonzero(P[:, c])[0])],
+                "subcategory_state": "labeled",
+                "subject_tags": [tags[i % 5]] if has_tag else [],
+                "subject_tags_state": "labeled" if has_tag else "not_annotated",
+                "editorial_format": [fmts[i % 3]] if has_fmt else [],
+                "editorial_format_state": "labeled" if has_fmt else "not_annotated",
+                "intent": spec("intent").labels[i % 6],
+                "intent_state": "labeled",
+                "commercial_intent": spec("commercial_intent").labels[i % 4],
+                "commercial_intent_state": "labeled",
+            }
+        )
+        body = f"post {i} about {cat.labels[c].replace('_', ' ')}"
+        t = ["street food", "paneer"] if has_tag else []
+        feats.append(
+            {
+                "post_id": f"p{i:03d}",
+                "body_clean": body,
+                "tags_section": t,
+                "links_section": [],
+                "model_input_256": f"query: {body}" + (f" | Tags: {', '.join(t)}" if t else ""),
+            }
+        )
+    feat_dir = root / "features"
+    feat_dir.mkdir()
+    pd.DataFrame(feats).to_parquet(feat_dir / "features_trainval.parquet", index=False)
+    data = Data(frame=pd.DataFrame(rows), prior=np.zeros((96, 14), np.float32), vectors={})
+    prep = tr.Prepared(data, enc, feat_dir, root / "cache", verify=False)
+    return root, enc, prep
+
+
+def small(**kw) -> TrainConfig:
+    base = {"max_epochs": 1, "batch_size": 16, "fp16": False, "patience": 1}
+    return TrainConfig(**{**base, **kw})
+
+
+def test_lora_targets_attention_only_and_base_frozen(tiny):
+    pytest.importorskip("peft")
+    _, enc, _ = tiny
+    m = mm.MultiTaskModel(
+        mm.load_encoder(enc, small(variant="C1", lora_rank=4), verify=False), small(variant="C1")
+    )
+    trainable = [n for n, p in m.encoder.named_parameters() if p.requires_grad]
+    assert trainable and all("lora_" in n for n in trainable)
+    assert {n.split(".lora_")[0].split(".")[-1] for n in trainable} == {
+        "query",
+        "key",
+        "value",
+        "dense",
+    }
+    assert not any(".output.dense.lora" in n and "attention" not in n for n in trainable)
+
+
+def test_c2_unfreezes_only_the_top_layers(tiny):
+    _, enc, _ = tiny
+    e = mm.load_encoder(enc, small(variant="C2", unfreeze_top=1), verify=False)
+    assert all(p.requires_grad for p in e.encoder.layer[-1].parameters())
+    assert not any(p.requires_grad for p in e.encoder.layer[0].parameters())
+    assert not any(p.requires_grad for p in e.embeddings.parameters())
+
+
+@pytest.mark.parametrize("variant", ["C2", "C1"])
+def test_train_one_epoch_writes_metrics_predictions_and_is_idempotent(tiny, variant):
+    if variant == "C1":
+        pytest.importorskip("peft")
+    root, _, prep = tiny
+    runs = root / f"runs_{variant}"
+    run_id, metrics = tr.train_one(
+        small(variant=variant, lora_rank=4), prep, runs, device="cpu", n_boot=10
+    )
+    assert set(metrics["dimensions"]) == set(HEADS) and 0 <= metrics["headline_mean_primary"] <= 1
+    for h in HEADS:
+        assert (runs / run_id / f"predictions_val_{h}.parquet").exists()
+    assert json.loads((runs / run_id / "curves.json").read_text())[0]["epoch"] == 0
+    assert (
+        tr.train_one(small(variant=variant, lora_rank=4), prep, runs, device="cpu", n_boot=10)[0]
+        == run_id
+    )
+
+
+def test_resume_after_a_disconnect(tiny, monkeypatch):
+    root, _, prep = tiny
+    runs = root / "runs_resume"
+    real = tr.head_metric
+
+    def disconnect(*a, crossfit, **k):
+        if crossfit:  # validation stage: simulate the session dying after the epoch checkpoint
+            raise KeyboardInterrupt
+        return real(*a, crossfit=crossfit, **k)
+
+    monkeypatch.setattr(tr, "head_metric", disconnect)
+    with pytest.raises(KeyboardInterrupt):
+        tr.train_one(small(variant="C2", seed=21), prep, runs, device="cpu", n_boot=10)
+    folder = next(p for p in runs.iterdir() if p.is_dir() and (p / "last.pt").exists())
+    assert (folder / "status").read_text().strip() == "running"
+    monkeypatch.setattr(tr, "head_metric", real)
+    run_id, _ = tr.train_one(small(variant="C2", seed=21), prep, runs, device="cpu", n_boot=10)
+    assert run_id == folder.name and (folder / "status").read_text().strip() == "done"
+    assert json.loads((folder / "env.json").read_text())["resumes"][0]["from_epoch"] == 1
+
+
+def test_export_bundle_and_base_weight_guard(tiny, monkeypatch):
+    from app.ml.training.content_understanding.model_c import export as ex
+
+    root, enc, prep = tiny
+    runs = root / "runs_C2"
+    folder = next(p for p in runs.iterdir() if p.is_dir() and (p / "best.pt").exists())
+    with pytest.raises(RuntimeError):
+        ex.export(folder, enc, root / "bundle_refused", verify=False)
+    monkeypatch.setattr(ex, "ENCODER_WEIGHTS_SHA256", ex._sha(enc / "model.safetensors"))
+    out = ex.export(folder, enc, root / "bundle", verify=False)
+    names = (root / "bundle" / "SHA256SUMS").read_text()
+    assert "heads.safetensors" in names and "label_maps.json" in names and out["files"] >= 5

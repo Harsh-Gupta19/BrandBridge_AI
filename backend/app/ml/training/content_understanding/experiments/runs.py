@@ -45,11 +45,19 @@ def git_state() -> dict[str, Any]:
 
 def environment() -> dict[str, Any]:
     env: dict[str, Any] = {"python": platform.python_version(), "platform": platform.platform()}
-    for pkg in ("numpy", "pandas", "sklearn", "scipy", "torch"):
+    for pkg in ("numpy", "pandas", "sklearn", "scipy", "torch", "transformers", "peft"):
         try:
             env[pkg] = __import__(pkg).__version__
         except ImportError:
             env[pkg] = None
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            env["gpu"] = torch.cuda.get_device_name(0)
+            env["cuda"] = torch.version.cuda
+    except ImportError:
+        pass
     return env
 
 
@@ -126,6 +134,93 @@ class Run:
         run = cls(root, run_id, folder, meta)
         _write_index(root, {**meta, "status": "running"})
         return run
+
+    @classmethod
+    def resume_or_start(cls, root: Path, **kw) -> "Run":
+        """Reuse the unfinished (or finished) run of the same config, else start a new one."""
+        root = Path(root)
+        full = {
+            "phase": kw["phase"],
+            "approach": kw["approach"],
+            "variant": kw["variant"],
+            "dimension": kw["dimension"],
+            "seed": kw["seed"],
+            "params": kw["config"],
+            "inputs": kw["inputs"],
+        }
+        h = config_hash(full)
+        index = root / INDEX
+        if index.exists():
+            frame = pd.read_parquet(index)
+            same = frame[(frame.config_hash == h) & (frame.phase == kw["phase"])]
+            if len(same) and same.iloc[-1].status in ("running", "done"):
+                row = same.iloc[-1]
+                keys = (
+                    "run_id",
+                    "phase",
+                    "approach",
+                    "variant",
+                    "dimension",
+                    "seed",
+                    "config_hash",
+                    "git_sha",
+                    "git_dirty",
+                    "dataset_sha256",
+                    "preprocess_sha256",
+                    "started_at",
+                    "params",
+                )
+                return cls(root, row.run_id, root / row.run_id, {k: row[k] for k in keys})
+        return cls.start(root, **kw)
+
+    def is_done(self) -> bool:
+        status = self.folder / "status"
+        return status.exists() and status.read_text().strip() == "done"
+
+    def note_resume(self, epoch: int) -> None:
+        env = json.loads((self.folder / "env.json").read_text())
+        env.setdefault("resumes", []).append(
+            {"at": datetime.now(UTC).isoformat(), "from_epoch": epoch, **environment()}
+        )
+        (self.folder / "env.json").write_text(json.dumps(env, indent=1) + "\n")
+
+    def finish_multi(self, per_head: dict[str, dict[str, Any]], summary: dict[str, Any]) -> None:
+        """Multi-task run: metrics per head (Phase 3 format) + predictions per head."""
+        from app.ml.training.content_understanding.experiments.labels import spec
+
+        metrics: dict[str, Any] = {"dimensions": {}, "summary": summary}
+        for h, m in per_head.items():
+            scores, post_ids, thr = m.pop("_scores"), m.pop("_post_ids"), m.pop("_thr")
+            metrics["dimensions"][h] = m
+            pred = pd.DataFrame(np.asarray(scores, dtype=np.float32), columns=list(spec(h).labels))
+            pred.insert(0, "post_id", list(post_ids))
+            pred.to_parquet(
+                self.folder / f"predictions_val_{h}.parquet", index=False, compression="zstd"
+            )
+            if thr is not None:
+                (self.folder / f"thresholds_{h}.json").write_text(
+                    json.dumps(np.asarray(thr).tolist()) + "\n"
+                )
+        prim = {
+            h: m["subsets"]["pooled"][m["primary"]]["value"]
+            for h, m in metrics["dimensions"].items()
+        }
+        metrics["headline_mean_primary"] = float(np.mean(list(prim.values())))
+        (self.folder / "metrics.json").write_text(
+            json.dumps(metrics, indent=1, default=float) + "\n"
+        )
+        (self.folder / "status").write_text("done\n")
+        _write_index(
+            self.root,
+            {
+                **self.meta,
+                "status": "done",
+                "finished_at": datetime.now(UTC).isoformat(),
+                "primary": "mean_primary",
+                "primary_value": metrics["headline_mean_primary"],
+                **{f"p_{h}": v for h, v in prim.items()},
+            },
+        )
 
     def finish(
         self,
