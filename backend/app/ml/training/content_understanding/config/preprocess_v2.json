@@ -1,0 +1,185 @@
+{
+  "version": "preprocess_v2",
+  "templates": {
+    "tags_section": "query: {body} | Tags: {tags}",
+    "output01_sep": "query: {body} </s> {tags}"
+  },
+  "template": "tags_section",
+  "template_without_tags": "query: {body}",
+  "tags_joiner": ", ",
+  "max_lengths": [
+    128,
+    256,
+    512
+  ],
+  "default_max_length": 256,
+  "tags_token_budget": 32,
+  "special_tokens": 2,
+  "handle_placeholder": "@user",
+  "link_phrases": {
+    "marketplace": "(marketplace link)",
+    "affiliate": "(affiliate link)",
+    "social": "(social link)",
+    "video": "(video link)",
+    "payment_booking": "(payment link)",
+    "course_shop": "(shop link)",
+    "news_blog": "(news link)",
+    "other": "(link)"
+  },
+  "commercial_link_types": [
+    "marketplace",
+    "affiliate",
+    "payment_booking",
+    "course_shop"
+  ],
+  "affiliate_params": [
+    "tag",
+    "ref",
+    "ref_",
+    "affid",
+    "aff_id",
+    "affiliate",
+    "aff",
+    "affextparam1",
+    "linkcode",
+    "ascsubtag",
+    "clickid",
+    "subid",
+    "aff_sub",
+    "affiliate_id",
+    "partner_id"
+  ],
+  "affiliate_param_values": [
+    "affiliate",
+    "earnkaro",
+    "cuelinks",
+    "wishlink",
+    "inrdeals",
+    "geniuslink"
+  ],
+  "output01_asset_reuse": "generic seed = output01 reach_list; disclosure hashtags = output01 patterns.DISCLOSURE (app/core/output01_inputs.asset())",
+  "disclosure_hashtags_extra": [
+    "hosted",
+    "sponsoredby",
+    "paidcollab",
+    "giftedproduct"
+  ],
+  "generic_seed_extra": [
+    "youtuber",
+    "youtubechannel",
+    "subscribe",
+    "newvideo",
+    "like4like",
+    "follow4follow",
+    "followforfollow",
+    "instalike",
+    "instamood",
+    "reelsindia",
+    "trendingvideo",
+    "viralpost2024",
+    "explorepageready",
+    "foryourpage"
+  ],
+  "disclosure_line_patterns": [
+    "(?i)#(ad|ads|sponsored|paidpartnership|paidpromotion|gifted|collab|partnership|affiliate|hosted)\\b",
+    "(?i)\\bpaid\\s+partnership\\b",
+    "(?i)\\bsponsored\\s+(by|video|post|content)\\b",
+    "(?i)\\bthis\\s+(video|post|reel)\\s+is\\s+sponsored\\b",
+    "(?i)\\bin\\s+collaboration\\s+with\\b",
+    "(?i)\\bcollab(oration)?\\s+with\\b",
+    "(?i)\\bin\\s+(association|partnership)\\s+with\\b",
+    "(?i)\\bpartnered\\s+with\\b",
+    "(?i)\\bbrand\\s+(ambassador|partner)\\b",
+    "(?i)\\bgifted\\b",
+    "(?i)\\bpr\\s+package\\b",
+    "(?i)\\bthanks?\\s+(you\\s+)?to\\s+.{1,60}\\s+for\\s+(sending|gifting|sponsoring)\\b",
+    "(?i)\\baffiliate\\s+links?\\b",
+    "(?i)\\bcommissions?\\s+earned\\b"
+  ],
+  "coupon_line_patterns": [
+    "(?i)\\b(coupon|promo|discount|referral|voucher)\\s*code\\b",
+    "(?i)\\buse\\s+(my\\s+)?code\\b",
+    "(?i)\\bcode\\s*[:\\-–—]?\\s*[A-Z0-9]{3,}\\b",
+    "(?i)\\b\\d{1,2}\\s?%\\s*(off|discount|cashback)\\b",
+    "(?i)\\bflat\\s+(rs\\.?|₹)?\\s?\\d+\\s*off\\b"
+  ],
+  "boilerplate_rules": [
+    {
+      "name": "timestamp_chapter",
+      "patterns": [
+        "^\\s*[\\(\\[]?\\d{1,2}:\\d{2}(:\\d{2})?[\\)\\]]?(?!\\s*(am|pm|a\\.m|p\\.m)\\b)\\s*([-–—:|.)]\\s*)?\\S",
+        "(?i)^\\s*(timestamps?|chapters?|time\\s*stamps?)\\s*[:\\-–—]?\\s*$"
+      ]
+    },
+    {
+      "name": "social_contact",
+      "patterns": [
+        "(?i)^\\W*(follow|connect|find|reach|join|stalk)\\b.{0,40}\\b(me|us|on)\\b",
+        "(?i)^\\W*(instagram|insta|ig|facebook|fb|twitter|x|telegram|whatsapp|snapchat|linkedin|threads|website|web|blog|email|e-mail|mail|contact|discord|pinterest|tiktok|moj|josh|sharechat|koo)\\s*(id|page|handle|channel|group)?\\s*[:\\-–—=>»➡👉]",
+        "(?i)^\\W*for\\s+(business|collab\\w*|promotions?|paid\\s+promotions?|sponsorships?|brand\\s+deals?|enquir\\w*|inquir\\w*|bookings?)\\b",
+        "(?i)\\b(business|collab\\w*|work|promotion)\\s+(enquir\\w*|inquir\\w*)\\b",
+        "[\\w.+-]+@[\\w-]+\\.[\\w.]{2,}",
+        "(?:\\+91[\\s-]?)?(?<!\\d)[6-9]\\d{9}(?!\\d)",
+        "(?i)^\\W*(फॉलो|फ़ॉलो)\\s"
+      ],
+      "max_words": 30
+    },
+    {
+      "name": "subscribe_ask",
+      "patterns": [
+        "(?i)\\bsubscrib(e|ed|ing)\\b",
+        "(?i)\\bbell\\s+icon\\b",
+        "(?i)\\b(press|hit|click|tap|ring)\\b.{0,20}\\bbell\\b",
+        "(?i)\\bturn\\s+on\\s+(post\\s+)?notifications?\\b",
+        "(?i)\\blike\\s*,?\\s*(share|comment)\\b.{0,30}\\b(subscribe|follow)\\b",
+        "(?i)\\bdon'?t\\s+forget\\s+to\\s+(like|share|subscribe|comment)\\b",
+        "(सब्सक्राइब|सबस्क्राइब|चैनल\\s+को\\s+(लाइक|सब))"
+      ],
+      "max_words": 25
+    },
+    {
+      "name": "gear_music_credits",
+      "patterns": [
+        "(?i)^\\W*(music|bgm|background\\s+music|track|audio|soundtrack|music\\s+by|music\\s+credits?|credits?|camera|cam|lens|mic|microphone|gear|equipment|editing\\s+(software|app)|edited\\s+by|editor|video\\s+by|shot\\s+(by|on)|filmed\\s+(on|with|by)|dop|my\\s+gear|gear\\s+i\\s+use|my\\s+setup|laptop\\s+i\\s+use)\\s*[:\\-–—]",
+        "(?i)\\bprovided\\s+to\\s+youtube\\s+by\\b",
+        "(?i)\\b(creative\\s+commons|epidemic\\s*sound|bensound|incompetech|nocopyrightsounds|ncs\\s+release|royalty[\\s-]free\\s+music|licensed\\s+under)\\b"
+      ],
+      "max_words": 25
+    },
+    {
+      "name": "legal_disclaimer",
+      "patterns": [
+        "(?i)\\bdisclaimer\\b",
+        "(?i)\\bcopyright\\b|©",
+        "(?i)\\bfair\\s+use\\b|\\bsection\\s+107\\b",
+        "(?i)\\ball\\s+rights\\s+reserved\\b",
+        "(?i)\\bnot\\s+(a\\s+)?(financial|investment|medical|legal)\\s+advice\\b",
+        "(?i)\\bfor\\s+(educational|entertainment|informational)\\s+purposes?\\s+only\\b",
+        "(?i)\\bno\\s+copyright\\s+infringement\\b"
+      ]
+    }
+  ],
+  "repeated_line_min_chars": 10,
+  "tag_line": {
+    "min_hashtags": 3,
+    "min_share_of_words": 0.5
+  },
+  "generic_learning": {
+    "min_posts": 30,
+    "min_creators": 5,
+    "min_normalised_entropy": 0.8
+  },
+  "apply_unreviewed_generic_candidates": false,
+  "segmenter": {
+    "min_count": 5,
+    "max_word_length": 20,
+    "min_tag_length": 6,
+    "unknown_penalty_per_char": 1.5,
+    "split_margin": 2.0
+  },
+  "hashtag_prior": {
+    "folds": 5,
+    "min_posts": 5,
+    "smoothing_strength": 5.0
+  }
+}

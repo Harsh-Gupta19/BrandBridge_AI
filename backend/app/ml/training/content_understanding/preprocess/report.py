@@ -1,0 +1,342 @@
+"""preprocess_v2 stats report: aggregates only (no captions), train + validation.
+
+    python -m app.ml.training.content_understanding.preprocess.report \
+        --features ../data/content_understanding/features/preprocess_v2 \
+        --dataset ../data/content_understanding/dataset_v1 \
+        --out ../docs/ml/content-understanding/preprocess_v2_report.md
+"""
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+import regex
+
+from app.ml.training.content_understanding.card import md_table
+from app.ml.training.content_understanding.dataset_io import load_dataset
+from app.ml.training.content_understanding.preprocess import CONFIG_FILE
+from app.ml.training.content_understanding.preprocess.run import FEATURES_FILE, PRIVATE_FILE
+from app.ml.training.content_understanding.taxonomy import load_taxonomy
+
+RULES = [
+    "timestamp_chapter",
+    "social_contact",
+    "subscribe_ask",
+    "gear_music_credits",
+    "legal_disclaimer",
+    "link_only",
+    "repeated_line",
+]
+COMMERCIAL_LABELS = ("brand_sponsored", "affiliate_marketplace")
+TARGET_LINK_COVERAGE = 0.90
+
+
+def pct(x: float) -> str:
+    return f"{100 * x:.1f}%"
+
+
+def q(series: pd.Series, p: float) -> int:
+    return int(series.quantile(p)) if len(series) else 0
+
+
+def category_keywords() -> dict[str, list[regex.Pattern]]:
+    """Category -> keyword regexes: the d1 subject-tag `regex` rules grouped by home category."""
+    out: dict[str, list] = {}
+    for t in load_taxonomy()["terms"]:
+        rules = t.get("rules") or {}
+        if t["kind"] == "subject_tag" and rules.get("regex") and rules.get("home_category"):
+            out.setdefault(rules["home_category"], []).append(
+                regex.compile(rules["regex"], regex.I)
+            )
+    return out
+
+
+def signal_in_text(text: str, disclosure_res, cfg) -> bool:
+    phrases = [cfg["link_phrases"][t] for t in ("affiliate", "marketplace")]
+    return any(p in text for p in phrases) or any(r.search(text) for r in disclosure_res)
+
+
+def build_report(
+    f: pd.DataFrame, labels: pd.DataFrame, private: pd.DataFrame, manifest: dict
+) -> str:
+    cfg = json.loads(CONFIG_FILE.read_text())
+    disclosure_res = [regex.compile(p) for p in cfg["disclosure_line_patterns"]]
+    disclosure_res.append(
+        regex.compile(
+            r"(?i)\|\s*Tags:.*\b(ad|ads|sponsored|paidpartnership|gifted|collab|partnership|affiliate)\b"
+        )
+    )
+    f = f.merge(labels, on="post_id", how="left")
+    L = [
+        "# preprocess_v2 — stats report",
+        "",
+        "Aggregates only (no captions), train and validation of dataset_v1. Test is processed only "
+        "by the Phase 9 script. Everything learned (segmenter counts, generic-tag candidates, "
+        "domain list, hashtag prior) comes from train only.",
+        "",
+    ]
+    L += md_table(
+        ["Item", "Value"],
+        [
+            ["Built at", manifest["built_at"]],
+            ["Git commit", f"`{manifest['git_sha']}`"],
+            ["Config sha256", f"`{manifest['config_sha256']}`"],
+            ["Link domains sha256", f"`{manifest['link_domains_sha256']}`"],
+            ["Tokenizer sha256 (pinned e5)", f"`{manifest['tokenizer_sha256']}`"],
+            [
+                "Dataset",
+                f"{manifest['dataset']['version']} trainval `{manifest['dataset']['trainval_sha256'][:16]}…`",
+            ],
+            [
+                "Generic-tag candidates (for review)",
+                f"{manifest['hashtag_stoplist']['candidates']} (applied: {manifest['hashtag_stoplist']['applied_reviewed']} reviewed)",
+            ],
+        ],
+    )
+    groups = list(f.groupby(["platform", "split"]))
+
+    L += ["", "## Lengths and truncation", ""]
+    rows = []
+    for (plat, split), g in groups:
+        rows.append(
+            [
+                plat,
+                split,
+                f"{len(g):,}",
+                f"{q(g.chars_raw, 0.5)} / {q(g.chars_raw, 0.9)}",
+                f"{q(g.chars_body, 0.5)} / {q(g.chars_body, 0.9)}",
+                f"{q(g.body_tokens, 0.5)} / {q(g.body_tokens, 0.9)}",
+                pct(g.truncated_128.mean()),
+                pct(g.truncated_256.mean()),
+                pct(g.truncated_512.mean()),
+            ]
+        )
+    L += md_table(
+        [
+            "Platform",
+            "Split",
+            "Posts",
+            "Chars raw (median / p90)",
+            "Chars body",
+            "Body tokens",
+            "Truncated 128",
+            "256",
+            "512",
+        ],
+        rows,
+    )
+
+    L += [
+        "",
+        "## Lines removed per rule",
+        "",
+        "Share of posts with at least one removal by the rule, and removed lines per post.",
+        "",
+    ]
+    rows = []
+    for (plat, split), g in groups:
+        per = [Counter(rs) for rs in g.removed_rules]
+        cells = [
+            f"{pct(sum(1 for c in per if c[r]) / len(g))} ({sum(c[r] for c in per) / len(g):.2f})"
+            for r in RULES
+        ]
+        rows.append([plat, split, pct((g.n_lines_removed > 0).mean()), *cells])
+    L += md_table(["Platform", "Split", "Any removal", *RULES], rows)
+    L += [
+        "",
+        "Disclosure and coupon lines are never removed (property-tested). Lines that carry "
+        "commercial links (marketplace, affiliate, payment, shop) are kept and typed.",
+    ]
+
+    L += ["", "## Hashtags (mean per post)", ""]
+    rows = [
+        [
+            plat,
+            split,
+            f"{g.n_hashtags.mean():.2f}",
+            f"{g.n_hashtags_disclosure.mean():.2f}",
+            f"{g.n_hashtags_generic.mean():.2f}",
+            f"{g.n_hashtags_content.mean():.2f}",
+            f"{g.tags_kept_256.mean():.2f}",
+        ]
+        for (plat, split), g in groups
+    ]
+    L += md_table(
+        ["Platform", "Split", "All", "Disclosure", "Generic", "Content", "In Tags section (256)"],
+        rows,
+    )
+
+    L += ["", "## Links", ""]
+    rows, all_links = [], []
+    for (plat, split), g in groups:
+        links = [lk for ls in g.links for lk in ls]
+        all_links += links
+        n = len(links) or 1
+        src = Counter(lk["source"] for lk in links)
+        types = Counter(lk["type"] for lk in links)
+        rows.append(
+            [
+                plat,
+                split,
+                f"{len(links):,}",
+                pct(1 - src["fallback"] / n),
+                pct(1 - types["other"] / n),
+                pct(sum(lk["affiliate"] for lk in links) / n),
+            ]
+        )
+    L += md_table(
+        [
+            "Platform",
+            "Split",
+            "Links",
+            "Typed (list or pattern)",
+            "Not `other`",
+            "Affiliate-flagged",
+        ],
+        rows,
+    )
+    typed = 1 - Counter(lk["source"] for lk in all_links)["fallback"] / max(1, len(all_links))
+    L += [
+        "",
+        f"**Typed-link coverage, all posts: {pct(typed)}** (target ≥ {pct(TARGET_LINK_COVERAGE)}: "
+        f"{'met' if typed >= TARGET_LINK_COVERAGE else '**not met**'}). The committed list holds only domains "
+        "used by ≥ 5 train creators plus public platforms; the rest are creator-owned or rare domains "
+        "typed by path patterns or left `other`.",
+    ]
+
+    L += ["", "## Gate and empty bodies", ""]
+    rows = [
+        [
+            plat,
+            split,
+            pct(g.gate_unclear.mean()),
+            pct(g.body_empty.mean()),
+            f"{int((g.body_empty & ~g.gate_unclear).sum()):,}",
+        ]
+        for (plat, split), g in groups
+    ]
+    L += md_table(
+        [
+            "Platform",
+            "Split",
+            "gate_unclear",
+            "body_empty",
+            "body_empty with content tags (not gated)",
+        ],
+        rows,
+    )
+    be = f[f.body_empty & ~f.gate_unclear]
+    cats = (
+        be[be.category_state == "labeled"]
+        .groupby(["split", "category"])
+        .size()
+        .reset_index(name="n")
+    )
+    L += [
+        "",
+        "How body-empty posts with content tags are labelled (category, top 5 per split):",
+        "",
+    ]
+    rows = []
+    for split, g in cats.groupby("split"):
+        top = g.sort_values("n", ascending=False).head(5)
+        rows.append(
+            [
+                split,
+                f"{int(g.n.sum()):,}",
+                ", ".join(f"`{c}` {n}" for c, n in zip(top.category, top.n, strict=True)),
+            ]
+        )
+    L += md_table(["Split", "Posts", "Top categories"], rows)
+
+    L += ["", "## Signal checks", ""]
+    com = f[f.commercial_intent.isin(COMMERCIAL_LABELS)]
+    rows = []
+    for (plat, label), g in com.groupby(["platform", "commercial_intent"]):
+        feat = (
+            g.disclosure_present
+            | g.affiliate_flag
+            | g.coupon_present
+            | (g.n_links_affiliate + g.n_links_marketplace > 0)
+        )
+        text = g.model_input_256.map(lambda t: signal_in_text(t, disclosure_res, cfg))
+        rows.append(
+            [
+                plat,
+                label,
+                f"{len(g):,}",
+                pct(feat.mean()),
+                pct((feat & text).sum() / max(1, feat.sum())),
+            ]
+        )
+    L += md_table(
+        [
+            "Platform",
+            "Label",
+            "Posts",
+            "Signal in features (disclosure / affiliate / coupon / shop link)",
+            "…of those, signal also in model input (256)",
+        ],
+        rows,
+    )
+    L += [
+        "",
+        "A commercial post without any signal is a labelling or caption limit, not a preprocessing loss: "
+        "disclosure and coupon lines and commercial links are never removed.",
+    ]
+
+    kw = category_keywords()
+    priv = private.set_index("post_id")
+    rows = []
+    for (plat, split), g in groups:
+        g = g[g.category_state == "labeled"]
+        only_removed = any_match = 0
+        for pid, cat, body in zip(g.post_id, g.category, g.body_clean, strict=True):
+            pats = kw.get(cat)
+            if not pats:
+                continue
+            removed = " ".join(d["text"] for d in priv.at[pid, "removed_lines"])
+            in_body = any(p.search(body) for p in pats)
+            in_removed = bool(removed) and any(p.search(removed) for p in pats)
+            any_match += in_body or in_removed
+            only_removed += in_removed and not in_body
+        rows.append(
+            [
+                plat,
+                split,
+                f"{any_match:,}",
+                f"{only_removed:,}",
+                pct(only_removed / max(1, any_match)),
+            ]
+        )
+    L += [
+        "",
+        "Category keywords (the d1 subject-tag regexes of the labelled category) found **only** in removed lines:",
+        "",
+    ]
+    L += md_table(
+        ["Platform", "Split", "Posts with a keyword", "Only in removed lines", "Rate"], rows
+    )
+    return "\n".join(L) + "\n"
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--features", required=True, type=Path)
+    parser.add_argument("--dataset", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
+    args = parser.parse_args(argv)
+    f = pd.read_parquet(args.features / FEATURES_FILE)
+    private = pd.read_parquet(args.features / PRIVATE_FILE)
+    labels = load_dataset(args.dataset)[
+        ["post_id", "category", "category_state", "commercial_intent"]
+    ]
+    manifest = json.loads((args.features / "manifest.json").read_text())
+    args.out.write_text(build_report(f, labels, private, manifest))
+    print(json.dumps({"report": str(args.out), "rows": len(f)}))
+
+
+if __name__ == "__main__":
+    main()

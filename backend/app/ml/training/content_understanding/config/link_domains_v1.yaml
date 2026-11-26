@@ -1,0 +1,175 @@
+# Link domains -> link type, for preprocess_v2.
+# Committed list = domains used by >= 5 TRAIN creators in dataset_v1 (typed by hand) + well-known
+# public platforms. Creator-owned domains are NOT listed: they are typed by the patterns below
+# or fall back to `other`. The full train top-200 list stays in a git-ignored local file.
+# A host matches an entry exactly or as a subdomain (m.youtube.com -> youtube.com).
+version: link_domains_v1
+types: [marketplace, affiliate, social, video, payment_booking, course_shop, news_blog, other]
+
+domains:
+  # --- >= 5 train creators (dataset_v1, train split) ---
+  youtube.com: video
+  youtu.be: video
+  tiktok.com: video
+  open.spotify.com: video
+  soundcloud.com: video
+  music.amazon.in: video
+  amzn.to: affiliate
+  link.amazon: affiliate
+  amzn.urlgeni.us: affiliate
+  wishlink.com: affiliate
+  fkrt.it: affiliate
+  myhaulstore.com: affiliate
+  affiliate.meesho.com: affiliate
+  amazon.in: marketplace
+  amazon.com: marketplace
+  amzn.in: marketplace
+  amzn.eu: marketplace
+  meesho.com: marketplace
+  myntra.com: marketplace
+  flipkart.com: marketplace
+  dl.flipkart.com: marketplace
+  nykaa.com: marketplace
+  instagram.com: social
+  facebook.com: social
+  m.facebook.com: social
+  twitter.com: social
+  mobile.twitter.com: social
+  x.com: social
+  t.me: social
+  whatsapp.com: social
+  chat.whatsapp.com: social
+  wa.me: social
+  linkedin.com: social
+  discord.gg: social
+  plus.google.com: social
+  pinterest.com: social
+  in.pinterest.com: social
+  linktr.ee: social
+  tourkingdom.in: payment_booking
+  bit.ly: other
+  goo.gl: other
+  maps.app.goo.gl: other
+  shorturl.at: other
+  tinyurl.com: other
+  forms.gle: other
+  share.google: other
+  drive.google.com: other
+  play.google.com: other
+  apps.apple.com: other
+  app.adjust.net.in: other
+  odoo.com: other
+  creativecommons.org: other
+  epidemicsound.com: other
+  incompetech.com: other
+  bensound.com: other
+  # --- well-known public platforms ---
+  ajio.com: marketplace
+  tatacliq.com: marketplace
+  jiomart.com: marketplace
+  snapdeal.com: marketplace
+  firstcry.com: marketplace
+  purplle.com: marketplace
+  bigbasket.com: marketplace
+  blinkit.com: marketplace
+  zeptonow.com: marketplace
+  swiggy.com: marketplace
+  zomato.com: marketplace
+  croma.com: marketplace
+  lenskart.com: marketplace
+  geni.us: affiliate
+  ekaro.in: affiliate
+  earnkaro.com: affiliate
+  bitli.in: affiliate
+  clnk.in: affiliate
+  linksredirect.com: affiliate
+  inr.deals: affiliate
+  myntr.it: affiliate
+  fkrt.co: affiliate
+  fb.com: social
+  fb.me: social
+  instagr.am: social
+  telegram.me: social
+  snapchat.com: social
+  threads.net: social
+  sharechat.com: social
+  reddit.com: social
+  quora.com: social
+  lnkd.in: social
+  bio.link: social
+  beacons.ai: social
+  taplink.cc: social
+  vimeo.com: video
+  dailymotion.com: video
+  twitch.tv: video
+  jiosaavn.com: video
+  gaana.com: video
+  music.apple.com: video
+  spotify.com: video
+  wynk.in: video
+  hotstar.com: video
+  primevideo.com: video
+  netflix.com: video
+  mxplayer.in: video
+  zee5.com: video
+  sonyliv.com: video
+  topmate.io: payment_booking
+  rzp.io: payment_booking
+  razorpay.me: payment_booking
+  pages.razorpay.com: payment_booking
+  instamojo.com: payment_booking
+  imjo.in: payment_booking
+  cosmofeed.com: payment_booking
+  superprofile.bio: payment_booking
+  calendly.com: payment_booking
+  paytm.me: payment_booking
+  buymeacoffee.com: payment_booking
+  ko-fi.com: payment_booking
+  patreon.com: payment_booking
+  bookmyshow.com: payment_booking
+  graphy.com: course_shop
+  teachable.com: course_shop
+  udemy.com: course_shop
+  coursera.org: course_shop
+  classplusapp.com: course_shop
+  exlyapp.com: course_shop
+  kajabi.com: course_shop
+  thinkific.com: course_shop
+  gumroad.com: course_shop
+  unacademy.com: course_shop
+  skillshare.com: course_shop
+  etsy.com: course_shop
+  medium.com: news_blog
+  substack.com: news_blog
+  wikipedia.org: news_blog
+  ndtv.com: news_blog
+  indiatimes.com: news_blog
+  hindustantimes.com: news_blog
+  thehindu.com: news_blog
+  indianexpress.com: news_blog
+  news18.com: news_blog
+  bbc.com: news_blog
+  bbc.co.uk: news_blog
+  aajtak.in: news_blog
+  livemint.com: news_blog
+  moneycontrol.com: news_blog
+  t.co: other
+  cutt.ly: other
+  rb.gy: other
+  is.gd: other
+  ow.ly: other
+  docs.google.com: other
+
+# Host patterns (regex on the host) for domains not listed above.
+host_patterns:
+  - {pattern: '(^|\.)amazon\.[a-z.]+$', type: marketplace}
+  - {pattern: '(^|\.)flipkart\.[a-z.]+$', type: marketplace}
+  - {pattern: '\.myshopify\.com$', type: course_shop}
+  - {pattern: '(^|\.)(blogspot|wordpress)\.[a-z.]+$', type: news_blog}
+
+# Path patterns (regex on the path) for hosts still unmatched, e.g. creator-owned sites.
+path_patterns:
+  - {pattern: '(?i)/(shop|store|products?|collections|cart)(/|$)', type: course_shop}
+  - {pattern: '(?i)/(courses?|academy|learn|program|masterclass|workshop)(/|$)', type: course_shop}
+  - {pattern: '(?i)/(book|booking|appointment|consult\w*|pay|payment|checkout)(/|$)', type: payment_booking}
+  - {pattern: '(?i)/(blog|news|article|post)s?(/|$)', type: news_blog}

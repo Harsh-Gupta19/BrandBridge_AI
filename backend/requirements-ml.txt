@@ -6,3 +6,7 @@ sentence-transformers>=3.0.0,<4.0.0
 
 # Parquet reader for the freeze v1 training data (app.ml.bbdata).
 pyarrow>=17.0.0,<27.0.0
+
+# content understanding preprocess_v2 (same pins as requirements-worker.txt)
+regex==2024.11.6
+pyyaml==6.0.3
