@@ -30,7 +30,6 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  CATEGORIES,
   categoryLabel,
   CONTENT_FORMATS,
   CUSTOM_FORMAT_MAX,
@@ -39,6 +38,11 @@ import {
   MAX_TOPICS,
   platformName,
 } from "@/features/creators/setup/catalog";
+import {
+  categoryOf,
+  toTaxonomyIds,
+  useCategoryOptions,
+} from "@/features/taxonomy/categories";
 import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
@@ -100,7 +104,8 @@ const detectedFormats = (analysis: ContentAnalysis) =>
 function defaultsFrom(profile: CreatorProfile): ContentValues {
   const analysis = profile.content_analysis;
   return {
-    categories: profile.categories,
+    // Older category words are shown, and saved, as the taxonomy term they now mean.
+    categories: toTaxonomyIds(profile.categories).ids,
     content_topics: profile.content_topics,
     content_formats:
       profile.content_formats.length || analysis.status !== ContentAnalysisStatus.Ready
@@ -151,9 +156,15 @@ export function ContentPage() {
     previousStatus.current = status;
   }, [status, analysis, formState.dirtyFields.content_formats, getValues, setValue]);
 
+  const categoryOptions = useCategoryOptions();
+
   if (!profile || !analysis) return null;
 
   const categories = watch("categories");
+  // Each picked value is a category id or one of its subcategory ids.
+  const pickedIn = (categoryId: string) =>
+    categories.find((value) => categoryOf(value) === categoryId);
+  const categoriesUpdated = toTaxonomyIds(profile.categories).updated;
   const decision = watch("suggestion_decision");
   const connected = new Set(profile.social_accounts.map((account) => account.platform));
   const seenByFormat = new Map(
@@ -173,9 +184,9 @@ export function ContentPage() {
     }
     const picked = getValues("categories");
     const withCategories = [...picked];
-    for (const category of analysis.suggested_categories) {
-      if (withCategories.length < MAX_CATEGORIES && !withCategories.includes(category))
-        withCategories.push(category);
+    for (const category of toTaxonomyIds(analysis.suggested_categories).ids) {
+      const taken = withCategories.some((value) => categoryOf(value) === categoryOf(category));
+      if (withCategories.length < MAX_CATEGORIES && !taken) withCategories.push(category);
     }
     setValue("content_topics", merged, { shouldDirty: true });
     setValue("categories", withCategories, {
@@ -407,14 +418,19 @@ export function ContentPage() {
                       variant="outline"
                       size="sm"
                       spacing={2}
-                      value={field.value}
-                      onValueChange={(value) => field.onChange(value.slice(0, MAX_CATEGORIES))}
+                      value={field.value.map(categoryOf)}
+                      onValueChange={(value) =>
+                        // Keep a category's chosen subcategory when another pill is toggled.
+                        field.onChange(
+                          value.slice(0, MAX_CATEGORIES).map((id) => pickedIn(id) ?? id),
+                        )
+                      }
                       aria-labelledby="categories-label"
                       aria-describedby="categories-hint categories-error"
                       className={styles.categories}
                     >
-                      {CATEGORIES.map((category) => {
-                        const selected = categories.includes(category.value);
+                      {categoryOptions.map((category) => {
+                        const selected = pickedIn(category.value) !== undefined;
                         return (
                           <ToggleGroupItem
                             key={category.value}
@@ -423,11 +439,52 @@ export function ContentPage() {
                             className={styles.category}
                           >
                             {selected ? <Check aria-hidden /> : null}
-                            {trans(category.labelKey)}
+                            {category.label}
                           </ToggleGroupItem>
                         );
                       })}
                     </ToggleGroup>
+                    {categoryOptions
+                      .filter((category) => pickedIn(category.value) && category.subcategories.length)
+                      .map((category) => {
+                        const picked = pickedIn(category.value)!;
+                        return (
+                          <div key={category.value} className={styles.narrow}>
+                            <span className={styles.narrowLabel} id={`narrow-${category.value}`}>
+                              {trans("creatorSetup.content.narrow", { category: category.label })}
+                            </span>
+                            <ToggleGroup
+                              type="single"
+                              variant="outline"
+                              size="sm"
+                              spacing={2}
+                              value={picked === category.value ? "" : picked}
+                              onValueChange={(sub) =>
+                                field.onChange(
+                                  field.value.map((value) =>
+                                    value === picked ? sub || category.value : value,
+                                  ),
+                                )
+                              }
+                              aria-labelledby={`narrow-${category.value}`}
+                              className={styles.categories}
+                            >
+                              {category.subcategories.map((sub) => (
+                                <ToggleGroupItem
+                                  key={sub.value}
+                                  value={sub.value}
+                                  className={styles.subcategory}
+                                >
+                                  {sub.label}
+                                </ToggleGroupItem>
+                              ))}
+                            </ToggleGroup>
+                          </div>
+                        );
+                      })}
+                    {categoriesUpdated ? (
+                      <p className={common.hint}>{trans("creatorSetup.content.categoriesUpdated")}</p>
+                    ) : null}
                     <FieldDescription id="categories-hint">
                       {trans("creatorSetup.content.categoriesHint")}
                     </FieldDescription>

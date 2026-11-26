@@ -1,0 +1,4 @@
+version: gate-v1
+creator_side_gate: 0.5            # hypothesis; tune on creator-side validation labels
+opportunities_below_gate: demote  # "Worth a look" section, with the reason
+discover_below_gate: badge        # "unlikely to accept"

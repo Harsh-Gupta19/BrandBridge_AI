@@ -226,7 +226,10 @@ publish_threshold, sections[]}`, every `brand_profiles` column below, `field_sou
   "requirements": { "platforms": ["INSTAGRAM"], "content_types": ["INSTAGRAM_REEL","INSTAGRAM_STORY"],
     "geographies": ["Mumbai","Pune"], "languages": ["en","hi"], "target_age_min": 25,
     "target_age_max": 40, "min_followers": 20000, "category": null, "max_rate_inr": null,
-    "physical_attendance": false, "attendance_city": null },
+    "physical_attendance": false, "attendance_city": null,
+    "collaboration_model": "PAID", "strict_budget": false,
+    "deliverables": [{ "content_type": "INSTAGRAM_REEL", "count": 3 },
+                     { "content_type": "INSTAGRAM_STORY", "count": 2 }] },
     "is_discoverable": true },
   "competitors": [{ "competitor_id": "c-haldiram", "association_type": "PAID_PARTNERSHIP",
     "lookback_days": 90, "action": "EXCLUDE" }] }
@@ -291,11 +294,40 @@ is taken by `0010_creator_setup`, so it becomes the next revision (e.g. `0011_br
 | Budget · dates · objective | `campaigns.budget_min/max`, `starts_on/ends_on`, `objective` | Typed columns |
 | Platforms · deliverables | `campaigns.preferred_platforms`, `content_formats`; `campaign_requirements.platforms`, `content_types` | |
 | Places · languages · age · followers | `campaign_requirements.geographies`, `languages`, `target_age_min/max`, `min_followers` | |
+| Deal · counts · strict budget | `campaign_requirements.collaboration_model`, `deliverables`, `strict_budget` (0018) | Confirmed on D08 with the rest; see "Campaign terms" below |
 | Sure / Please check | `campaign_requirements.extraction_confidence` (JSONB) | `parser_version`, `parsed_at` on `campaigns` |
 | Confirmed | `campaigns.confirmed_at`, `campaign_requirements.confirmed_by_user_id/confirmed_at` | |
 | Preset · fairness | `campaign_discovery_policy.mode`, `enable_fairness_rerank`, `novelty_weight`, `diversity_lambda` | Weights kept in code |
 | Competitor rules (D08) | `campaign_competitor_policies` → `competitor_registry` | |
 | Discoverable (D08, Yes / No, default Yes) | `campaigns.is_discoverable` BOOLEAN NOT NULL DEFAULT TRUE | **Not in V6** — see §12 |
+
+**Campaign terms (0018, D08).** Three optional fields in `check.requirements`, returned in
+`requirements` on every campaign read:
+
+| Field | Values | Rule |
+|---|---|---|
+| `collaboration_model` | `PAID`, `AFFILIATE`, `BARTER`, `GIFTING` or `null` | Anything else is a 422, including the old `BARTER_PLUS_FEE` (also refused in a creator's `collaboration_types`) |
+| `deliverables` | `[{ "content_type": <deliverable>, "count": 1–20 }]`, at most 20 lines, one line per content type | A repeated content type or a count outside 1–20 is a 422 |
+| `strict_budget` | `true` / `false` (default `false`) | `true`: no budget stretch, the limit is `max_rate_inr` |
+
+`content_types` is kept in step with `deliverables`:
+- deliverables sent: `content_types` (and `campaigns.content_formats`) become their distinct types;
+- no deliverables (a client that only knows `content_types`): saved as before, `deliverables` stays `[]`;
+- the page sends back the deliverables it was shown, unchanged, with edited `content_types`: the
+  content types win, lines of removed types are dropped and a new type gets a count of 1.
+
+Reading the brief again clears `deliverables` (the counts are confirmed again) and keeps the deal
+model and `strict_budget`.
+
+**Older content types.** Rows stored before the deliverable names hold `REEL`, `STORY`, `POST`,
+`CAROUSEL`, `SHORT` or `VIDEO`. They are read as `INSTAGRAM_REEL`, `INSTAGRAM_STORY`,
+`INSTAGRAM_POST`, `INSTAGRAM_POST`, `YOUTUBE_SHORT` and `YOUTUBE_VIDEO` (`app/core/content_types.py`,
+which uses the rubric engine's table) in `requirements.content_types`, `content_formats` and the
+matching loaders. Nothing stored is changed; writes accept current values only; an unknown value
+is refused with its name.
+
+**Older objective.** A stored `CONSIDERATION` is read as `AWARENESS` by the campaign API and by
+scoring (same module). Nothing stored is changed until the brand confirms D08 again.
 
 ### 6.2 `social_accounts` change (from the brief and V6)
 

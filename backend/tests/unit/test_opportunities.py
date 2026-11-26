@@ -250,6 +250,28 @@ def test_missing_scoring_signals_are_explicit_and_do_not_become_perfect_scores()
     assert creator.observed_weight == 0.3
 
 
+def test_category_fit_goes_through_the_taxonomy_when_both_sides_have_a_reading():
+    def fit(campaign, creator):
+        brand, _, _ = reciprocal_fit(semantic=0.9, creator_categories=creator,
+                                     campaign_categories=campaign, accepted_categories=[],
+                                     budget_feasibility=1)
+        return brand.components["category_fit"]
+
+    # a new campaign (ids) against an old creator (words), and the other way round
+    assert fit(["food_and_cooking"], ["food"]) == 1
+    assert fit(["fitness"], ["health_and_wellness__yoga_and_meditation"]) == 1
+    # two subcategories of one category are close, not equal
+    assert fit(["food_and_cooking__recipes"], ["food_and_cooking__restaurants_and_eating_out"]) == 0.7
+    # the average over what the campaign wants
+    assert fit(["food", "travel"], ["food"]) == 0.5
+    assert fit(["food", "kids"], ["tech"]) == 0
+    assert fit(["entertainment", "comedy"], ["comedy"]) == 1  # resolved by the campaign's own list
+    # no taxonomy reading on one side: the labels are compared as text, as before
+    assert fit(["Food_Wellness"], ["food-wellness"]) == 1
+    assert fit(["Food_Wellness"], ["food"]) == 0
+    assert fit([], ["food"]) is None
+
+
 def test_category_preference_is_independent_of_what_creator_currently_posts():
     args = dict(semantic=0.9, creator_categories=["Food_Wellness"],
                 campaign_categories=["food-wellness"], budget_feasibility=1)

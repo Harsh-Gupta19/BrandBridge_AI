@@ -19,6 +19,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core.taxonomy.normalise import to_stored_ids
 from app.models.enums import ContentType, DataProvenance
 
 
@@ -382,10 +383,19 @@ class CreatorProfileFields(BaseModel):
             raise ValueError("country_code must be two letters")
         return value.upper()
 
-    @field_validator("languages", "categories", "content_topics")
+    @field_validator("languages", "content_topics")
     @classmethod
     def clean_tags(cls, value: list[str] | None) -> list[str] | None:
         return None if value is None else _clean_list(value, max_items=30, max_length=60)
+
+    @field_validator("categories")
+    @classmethod
+    def categories_are_taxonomy_ids(cls, value: list[str] | None) -> list[str] | None:
+        """Stored as taxonomy ids: an id is kept, an older word (food, fitness) becomes its id,
+        an ambiguous or unknown word is refused."""
+        if value is None:
+            return None
+        return to_stored_ids(_clean_list(value, max_items=30, max_length=60), what="category")
 
     @field_validator("custom_formats")
     @classmethod

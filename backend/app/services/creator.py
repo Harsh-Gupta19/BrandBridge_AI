@@ -25,6 +25,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.taxonomy.normalise import normalise_category
 from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_preference import CreatorPreference
@@ -92,8 +93,10 @@ _LEGACY_RATE_FORMATS: dict[tuple[Platform, ContentType], RateFormat] = {
     (Platform.BLUESKY, ContentType.POST): RateFormat.BLUESKY_POST,
 }
 
-# Category ids the YouTube adapter writes that the app spells differently.
-_CATEGORY_ALIASES = {"technology": "tech"}
+def _category_id(value: str) -> str:
+    """The taxonomy id of a category word ("technology" -> tech_and_gadgets)."""
+    ref = normalise_category(value)
+    return value if ref is None or ref.needs_confirmation else ref.id
 
 _VALID_STEPS = {step.value for step in CreatorSetupStep}
 _VALID_FORMATS = {fmt.value for fmt in ContentFormat}
@@ -287,8 +290,9 @@ class CreatorService:
                 code for value in profile.languages or [] if (code := language_code(value))
             )
         )
+        # What an adapter pre-filled is stored as taxonomy ids; a word with no reading is kept.
         profile.categories = list(
-            dict.fromkeys(_CATEGORY_ALIASES.get(c, c) for c in profile.categories or [])
+            dict.fromkeys(_category_id(c) for c in profile.categories or [])
         )
 
         # Analysis of every post of every connected account.

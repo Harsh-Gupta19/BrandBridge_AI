@@ -93,6 +93,21 @@
   @apply data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background;
 }
 
+// "Narrow it down": the optional subcategory of one picked category.
+.narrow {
+  @apply flex flex-col gap-1.5;
+}
+
+.narrowLabel {
+  @apply text-xs text-muted-foreground;
+}
+
+// A subcategory pill: lighter than a category pill, tinted when chosen.
+.subcategory {
+  @apply rounded-full px-3 text-xs;
+  @apply data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary;
+}
+
 // "You barely post about": categories with their share of posts.
 .littleTitle {
   @apply text-sm font-medium;

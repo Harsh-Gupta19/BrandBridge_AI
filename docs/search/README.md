@@ -247,8 +247,12 @@ do not populate embeddings. Creator Opportunities is available through both the 
 
 ## Initial local verification (14 November 2026)
 
-- Indexed 326 brands, 216 campaigns and 1,378 creators with E5 revision
-  `614241f622f53c4eeff9890bdc4f31cfecc418b3`.
+- Index: 326 brands, 216 campaigns and 1,381 creators, built with
+  `intfloat/multilingual-e5-small` @ `fd1525a9fd15316a2d503bf26ab031a61d056e98`
+  (`app.core.content_policy.ENCODER_REVISION`, the one encoder for search, RAG and content
+  intelligence; the encoder refuses any other snapshot).
+- History: the index was first built (14 November 2026, 1,378 creators) from the Hugging Face
+  cache folder `614241f622f53c4eeff9890bdc4f31cfecc418b3`, whose weights are byte-identical.
 - Exact brand/campaign names ranked first in smoke tests. English skincare queries
   returned plausible beauty brands/campaigns. One Hindi food query returned weak matches:
   multilingual relevance still needs validation and tuning.

@@ -7,3 +7,8 @@
 .askPanel {
   @apply max-w-3xl;
 }
+
+// Link to the campaign's recommended creators (Matching v3.1 flag).
+.recommendations {
+  @apply text-primary w-fit font-medium underline-offset-4 hover:underline;
+}

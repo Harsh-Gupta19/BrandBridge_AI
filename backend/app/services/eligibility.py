@@ -656,8 +656,20 @@ class EligibilityService:
         )
         return self.creator_facts(evidence_scope, creator_id=creator_id)
 
-    def run_for_campaign(self, campaign_id: UUID, *, persist: bool = True) -> EligibilityResult:
-        """Evaluate every discoverable creator against the campaign; replace its exclusion rows."""
+    def run_for_campaign(self, campaign_id: UUID, *, persist: bool = True):
+        """Evaluate every discoverable creator against the campaign with eligibility-v4 (all
+        rules, FAIL and REVIEW rows with ``outcome``); replaces the campaign's exclusion rows.
+        Returns the v4 ``EligibilityRun``. ``run_v3`` keeps the earlier engine for comparison."""
+        from app.services.eligibility_v4 import EligibilityV4Error, EligibilityV4Service
+
+        try:
+            return EligibilityV4Service(self._db).run_for_campaign(campaign_id, persist=persist)
+        except EligibilityV4Error as exc:
+            raise EligibilityError(str(exc)) from exc
+
+    def run_v3(self, campaign_id: UUID, *, persist: bool = False) -> EligibilityResult:
+        """eligibility-v3 (first FAIL ends the evaluation). Kept for the label cards, the current
+        Opportunities feed and the old-vs-v4 shadow comparison; it does not persist by default."""
         campaign = self.campaign_facts(campaign_id)
         unresolved = places.wanted_regions(campaign.geographies).unresolved
         if unresolved:

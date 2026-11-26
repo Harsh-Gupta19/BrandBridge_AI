@@ -91,6 +91,23 @@ class SearchIndexService:
             unchanged += int(not changed)
         return {"total": len(docs), "written": written, "unchanged": unchanged}
 
+    def read_partial(self, docs: list[SearchDocument]) -> tuple[np.ndarray, set[int], str]:
+        """Like ``read``, but an entity without a current vector does not fail the whole read:
+        its row is zeros and its index is returned in the missing set (keyword-only)."""
+        current = self.representations.current(docs)
+        vectors, missing = [], set()
+        for i, doc in enumerate(docs):
+            row = current.get((doc.kind, doc.id))
+            if row is None or row.version != representation_version(doc, self.encoder):
+                missing.add(i)
+                vectors.append(np.zeros(384, dtype=np.float32))
+            else:
+                vectors.append(row.vector)
+        return (
+            np.stack(vectors) if vectors else np.empty((0, 384), dtype=np.float32),
+            missing, corpus_version(docs, self.encoder),
+        )
+
     def read(self, docs: list[SearchDocument]) -> tuple[np.ndarray, str]:
         current = self.representations.current(docs)
         vectors = []
@@ -108,11 +125,15 @@ class SearchIndexService:
 # ---- Query relevance ranking ------------------------------------------------
 
 class SearchService:
-    def __init__(self, db: Session, encoder: SearchEncoder, *, semantic_floor: float = 0.75):
+    def __init__(self, db: Session, encoder: SearchEncoder, *, semantic_floor: float = 0.75,
+                 keyword_fallback: bool = False):
         self.repository = SearchRepository(db)
         self.encoder = encoder
         self.index = SearchIndexService(db, encoder)
         self.semantic_floor = semantic_floor
+        # Matching v3.1 (MATCHING_V2_ENABLED): an entity without a current vector is matched by
+        # keyword only instead of making the whole search unavailable.
+        self.keyword_fallback = keyword_fallback
 
     def search(
         self, request: SearchRequest, *, actor_kind: SearchKind | None = None
@@ -124,9 +145,15 @@ class SearchService:
             # Apply audience scope before vector loading, ranking, counts and pagination.
             # A kind=creator filter must never override this restriction.
             docs = [doc for doc in docs if doc.kind != SearchKind.CREATOR]
-        matrix, version = self.index.read(docs)
+        missing: set[int] = set()
+        if self.keyword_fallback:
+            matrix, missing, version = self.index.read_partial(docs)
+        else:
+            matrix, version = self.index.read(docs)
         vector = self.encoder.query(query)
         similarity = matrix @ vector if docs else np.array([])
+        for i in missing:
+            similarity[i] = -1.0  # never semantic: keyword relevance only
         lexical = [lexical_score(query, doc.title, doc.text) for doc in docs]
         # Both lists are ranked independently per entity type: creator volume cannot
         # crowd all brands/campaigns out of the candidate set. RRF scores are not probabilities.
@@ -157,16 +184,18 @@ class SearchService:
                 snippet=doc.text[:360], brand_id=doc.brand_id,
                 semantic_similarity=round(float(similarity[i]), 6),
                 lexical_score=round(lexical[i], 6), rank_score=round(scores[i], 8),
-                reason="Keyword and semantic relevance" if lexical[i] > 0
-                and similarity[i] >= self.semantic_floor else (
-                    "Keyword relevance" if lexical[i] > 0 else "Semantic relevance"
-                ),
+                reason=("Keyword relevance (no current vector for this entry)" if i in missing
+                        else "Keyword and semantic relevance" if lexical[i] > 0
+                        and similarity[i] >= self.semantic_floor else (
+                            "Keyword relevance" if lexical[i] > 0 else "Semantic relevance"
+                        )),
             ))
         return SearchResponse(
             query=query, items=items, total=len(ordered),
             counts={kind: counts[kind] for kind in SearchKind},
             encoder=self.encoder.name, encoder_revision=self.encoder.revision,
             corpus_version=version,
+            keyword_only=len(missing) if self.keyword_fallback else None,
             scope="Public brands and published campaigns" if actor_kind == SearchKind.CREATOR
             else "Public brands, published campaigns and discoverable creators",
         )

@@ -77,6 +77,18 @@ uv pip install --python .local/venvs/output03/bin/python -r .local/models/<relea
 | Prompt 4 | Local experiment, then Supabase | Choose the cluster role on the pair labels: build clusters with `--role passage` and `--role query`, encode each campaign once as `query:`, compare ROC-AUC and NDCG@5; choose `query` if within 0.01 AUC of passage (no re-encoding), else `passage`. Then `build-clusters --role <chosen> --all` (every creator with a current prediction from the active models; `--dry-run` first). |
 | Prompt 5 | Mayank's search files | Add the summary's content areas and top subject tags (names from the taxonomy, only with `sufficient_support`) to the creator search text, use cluster exemplars instead of recent captions, bump the recipe, rebuild creator vectors once. Two-level matching starts here. |
 
+### After activation (every time a content model is made active)
+
+Matching reads summaries and clusters only when **all** content models are active (Matching v3.1,
+`ContentSignalsService.matching_summary`). After an activation, in this order:
+
+1. `python -m scripts.content_intelligence refresh-summaries --all --dry-run`, check the count, then
+   `refresh-summaries --all`. This fills `intent_shares` / `intent_posts` (Phase 6b) in every
+   summary: summaries written before Phase 6b have no intent and count as missing until refreshed.
+2. `build-clusters --role <chosen> --all` (`--dry-run` first): clusters and their engagement.
+3. Regenerate matches (Discover `POST /recommendations/generate` per campaign, Opportunities
+   refresh), so every stored score is computed with the active models.
+
 ## 3a. Run on continue (worker `--watch`)
 
 When a creator reaches **What you create** (after "Save and continue" on the first-sync step) and

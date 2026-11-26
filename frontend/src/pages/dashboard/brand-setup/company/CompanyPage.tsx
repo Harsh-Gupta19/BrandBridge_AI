@@ -51,6 +51,14 @@ import {
   platformName,
 } from "@/features/creators/setup/catalog";
 import { initials } from "@/features/creators/setup/format";
+import {
+  categoryChoices,
+  categoryOf,
+  categoryName,
+  isLegacyCategory,
+  toTaxonomyIds,
+  useCategoryOptions,
+} from "@/features/taxonomy/categories";
 import { useAutosave } from "@/hooks/useAutosave";
 import { trans } from "@/i18n";
 import {
@@ -86,6 +94,7 @@ function createCompanySchema() {
       .max(120, trans("brandSetup.company.validation.nameTooLong")),
     industry: zod.string().min(1, trans("brandSetup.company.validation.industryRequired")),
     industry_other: zod.string().trim().max(120),
+    vertical: zod.string(),
     website_url: zod
       .string()
       .trim()
@@ -145,6 +154,10 @@ function defaultsFrom(profile: BrandProfile): CompanyValues {
       profile.industry && !INDUSTRIES.some((entry) => entry.value === profile.industry)
         ? profile.industry
         : "",
+    // An older word is shown as the category it now means; a too-broad one has to be re-picked.
+    vertical: categoryChoices(profile.vertical ?? "").length
+      ? ""
+      : categoryOf(toTaxonomyIds(profile.vertical ? [profile.vertical] : []).ids[0] ?? ""),
     website_url: profile.website_url ?? "",
     description: profile.description ?? "",
     country_code: country,
@@ -166,6 +179,7 @@ function toFields(values: CompanyValues): BrandProfileFields {
       values.industry === OTHER_INDUSTRY
         ? orNull(values.industry_other) ?? OTHER_INDUSTRY
         : orNull(values.industry),
+    ...(values.vertical ? { vertical: values.vertical } : {}),
     website_url: orNull(values.website_url),
     description: orNull(values.description),
     country_code: values.country_code,
@@ -218,6 +232,7 @@ export function CompanyPage() {
   });
   const { control, formState, watch, setValue } = form;
   const values = watch();
+  const categoryOptions = useCategoryOptions();
   const dirty = formState.dirtyFields;
 
   // Save as you type: send only the fields that are valid right now, as a draft.
@@ -508,6 +523,52 @@ export function CompanyPage() {
                   )}
                 />
               </div>
+
+              <Controller
+                control={control}
+                name="vertical"
+                render={({ field }) => {
+                  const stored = profile?.vertical ?? "";
+                  // An older word that is too broad now ("entertainment"): show its choices first.
+                  // A vertical is a category only (the column holds 32 characters), so a suggested
+                  // subcategory is offered as its category.
+                  const choices = categoryChoices(stored).map(categoryOf);
+                  const options = choices.length
+                    ? [
+                        ...categoryOptions.filter((entry) => choices.includes(entry.value)),
+                        ...categoryOptions.filter((entry) => !choices.includes(entry.value)),
+                      ]
+                    : categoryOptions;
+                  return (
+                    <Field>
+                      {label("vertical", trans("brandSetup.company.vertical"))}
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger
+                          id="vertical"
+                          className={common.fullWidth}
+                          aria-describedby="vertical-hint"
+                        >
+                          <SelectValue placeholder={trans("brandSetup.company.selectVertical")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {options.map((entry) => (
+                            <SelectItem key={entry.value} value={entry.value}>
+                              {entry.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FieldDescription id="vertical-hint">
+                        {choices.length && !field.value
+                          ? trans("brandSetup.company.verticalChoose", { value: stored })
+                          : isLegacyCategory(stored) && field.value === toTaxonomyIds([stored]).ids[0]
+                            ? `${categoryName(stored)} — ${trans("brandSetup.company.verticalUpdated")}`
+                            : trans("brandSetup.company.verticalHint")}
+                      </FieldDescription>
+                    </Field>
+                  );
+                }}
+              />
 
               <Controller
                 control={control}

@@ -1,0 +1,18 @@
+// E05 shortlist check beside the list.
+.panel {
+  @apply h-fit;
+}
+
+.body {
+  @apply flex flex-col gap-3;
+}
+
+// The API's verdict on the total.
+.result {
+  @apply flex items-start gap-2 rounded-lg border p-3 text-sm;
+}
+
+// The total is over the stretch limit.
+.resultFailing {
+  @apply border-destructive text-destructive bg-destructive/10;
+}

@@ -48,6 +48,39 @@ type StoredCampaign = Campaign & {
   funnel?: SeedFunnel;
 };
 
+// Mirrors brief_reader._budget_range: two amounts joined by "-", "to" or ("between …") "and" are
+// a budget only with a currency sign, "budget" just before, "rupees" just after, a unit or
+// "between"; the upper one is at least ₹1,000; followers, ages, days and per-creator fees are not.
+function budgetRange(text: string): { lower: number; upper: number; words: string } | null {
+  const cur = String.raw`(?:₹|(?<![a-z])(?:rs\.?|inr)(?![a-z]))`;
+  const amount = String.raw`(\d[\d,.]*)\s*(lakh|l|k|cr)?`;
+  const pattern = new RegExp(
+    String.raw`(\bbetween\s+)?(${cur})?\s?${amount}\s*(-|–|—|\bto\b|\band\b)\s*(${cur})?\s?${amount}(?![\w\d])`,
+    "gi",
+  );
+  const notMoney =
+    /^\s*\+?\s*(?:followers|subscribers|views|likes|years?|yrs?|days?|weeks?|months?|hours?|posts?|reels?|stor(?:y|ies)|videos?|creators?|%|percent|per\b|each\b|a creator)/i;
+  const month = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i;
+  for (const match of text.matchAll(pattern)) {
+    const [, between, cur1, low, unit1, joiner, cur2, high, unit2] = match;
+    const end = (match.index ?? 0) + match[0].length;
+    if (joiner.toLowerCase() === "and" && !between) continue;
+    const after = text.slice(end, end + 30);
+    if (notMoney.test(after) || (!unit2 && month.test(after.trim()))) continue;
+    const before = text.slice(Math.max(0, (match.index ?? 0) - 40), match.index ?? 0);
+    const money =
+      Boolean(cur1 || cur2 || between || unit1 || unit2) ||
+      /^\s*(?:rupees|rs\.?|inr)\b/i.test(after) ||
+      /\bbudget\b/i.test(before);
+    const lower = rupees(low, unit1 ?? unit2);
+    const upper = rupees(high, unit2 ?? unit1);
+    if (!money || Number.isNaN(lower) || Number.isNaN(upper) || Math.max(lower, upper) < 1000)
+      continue;
+    return { lower: Math.min(lower, upper), upper: Math.max(lower, upper), words: match[0].trim() };
+  }
+  return null;
+}
+
 function loadAll(): Record<string, StoredCampaign> {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}") as Record<string, StoredCampaign>;
@@ -105,30 +138,30 @@ const MONTHS = [
 const CITIES = ["Mumbai", "Delhi", "Bengaluru", "Bangalore", "Pune", "Hyderabad", "Chennai", "Kolkata", "Nagpur", "Jaipur", "Ahmedabad"];
 const STATES = ["Maharashtra", "Karnataka", "Tamil Nadu", "Telangana", "West Bengal", "Gujarat", "Rajasthan", "Uttar Pradesh"];
 
-/** Words in a brief → creator categories (the creator setup categories). */
+/** Words in a brief → taxonomy category ids (the backend reads more words; see brief_words.py). */
 const CATEGORY_WORDS: [RegExp, string][] = [
-  [/\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b/i, "food"],
-  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "health"],
-  [/\b(fitness|gym|workouts?|protein)\b/i, "fitness"],
-  [/\b(beauty|skincare|make-?up)\b/i, "beauty"],
+  [/\b(food|snacks?|recipes?|cook(?:ing|s)?|millets?|chips|kitchen|meals?)\b/i, "food_and_cooking"],
+  [/\b(health|healthy|nutrition|wellness|diet)\b/i, "health_and_wellness"],
+  [/\b(fitness|gym|workouts?|protein)\b/i, "health_and_wellness"],
+  [/\b(beauty|skincare|make-?up)\b/i, "beauty_and_personal_care"],
   [/\b(fashion|apparel|clothing|t-?shirts?|tees|style)\b/i, "fashion"],
   [/\b(travel|trips?)\b/i, "travel"],
-  [/\b(parents?|parenting|moms?|mums?|kids)\b/i, "parenting"],
-  [/\b(tech|gadgets?|apps?)\b/i, "tech"],
-  [/\b(gaming|gamers?)\b/i, "gaming"],
-  [/\b(finance|money|investing)\b/i, "finance"],
-  [/\b(festive|festival|diwali|gifting|lifestyle|home)\b/i, "lifestyle"],
+  [/\b(parents?|parenting|moms?|mums?|kids)\b/i, "kids_and_parenting"],
+  [/\b(tech|gadgets?|apps?)\b/i, "tech_and_gadgets"],
+  [/\b(gaming|gamers?)\b/i, "other__gaming"],
+  [/\b(finance|money|investing)\b/i, "education_and_finance__personal_finance_and_investing"],
+  [/\b(festive|festival|diwali|gifting|lifestyle|home)\b/i, "lifestyle_and_daily_life"],
 ];
 
 /** When the brief names no category, the product's category decides (brand_products.category). */
 const PRODUCT_CATEGORY_TO_CREATOR: Record<string, string[]> = {
-  snacks: ["food"],
-  beverages: ["food"],
-  skincare: ["beauty"],
-  apparel: ["fashion"],
-  supplements: ["fitness", "health"],
-  gadgets: ["tech"],
-  app_service: ["tech"],
+  snacks: ["food_and_cooking"],
+  beverages: ["food_and_cooking"],
+  skincare: ["beauty_and_personal_care__skincare"],
+  apparel: ["fashion__clothing_and_styling"],
+  supplements: ["health_and_wellness__nutrition_and_healthy_eating"],
+  gadgets: ["tech_and_gadgets__smartphones_and_gadgets"],
+  app_service: ["tech_and_gadgets__software_and_ai"],
 };
 const LANGUAGE_WORDS: Record<string, string> = {
   english: "en", hindi: "hi", marathi: "mr", tamil: "ta", telugu: "te", bengali: "bn", kannada: "kn",
@@ -182,23 +215,47 @@ export function readBrief(
     [/\b(awareness|reach|get the word out)\b/i, CampaignObjective.Awareness],
     [/\b(content|ugc|recipes?)\b/i, CampaignObjective.Content],
   ];
+  // A stated objective wins; then the sales words, as a suggestion to check; then the rules.
+  const statedValues: Record<string, CampaignObjective> = {
+    launch: CampaignObjective.Launch,
+    sales: CampaignObjective.Sales,
+    conversion: CampaignObjective.Sales,
+    conversions: CampaignObjective.Sales,
+    orders: CampaignObjective.Sales,
+    awareness: CampaignObjective.Awareness,
+    reach: CampaignObjective.Awareness,
+    content: CampaignObjective.Content,
+    ugc: CampaignObjective.Content,
+  };
+  const stated = text.match(
+    /\b(?:objective|goal|aim|focus|kpi)s?\s*(?:is|are|was|:|-|–)?\s*(?:to\s+)?(?:[\w']+\s+){0,3}?(launch\w*|sales|conversions?|orders|awareness|reach|content|ugc)\b/i,
+  );
+  const sales = text.match(
+    /\b(discount codes?|promo codes?|coupons?(?: codes?)?|buy now|shop now|per sale)\b/i,
+  );
   let objective: CampaignObjective | null = null;
-  for (const [pattern, value] of objectiveRules) {
-    const match = text.match(pattern);
-    if (match) {
-      objective = value;
-      add("objective", 0.9, span(text, match));
-      break;
+  if (stated) {
+    objective = statedValues[stated[1].toLowerCase()] ?? CampaignObjective.Launch;
+    add("objective", 0.95, span(text, stated));
+  } else if (sales) {
+    objective = CampaignObjective.Sales;
+    add("objective", 0.8, span(text, sales));
+  } else {
+    for (const [pattern, value] of objectiveRules) {
+      const match = text.match(pattern);
+      if (match) {
+        objective = value;
+        add("objective", 0.9, span(text, match));
+        break;
+      }
     }
+    if (!objective) add("objective", 0.4, null);
   }
-  if (!objective) add("objective", 0.4, null);
 
   // Budget: "₹2–3 lakh", "budget of 150000", "Rs 50k".
   let budget_min: number | null = null;
   let budget_max: number | null = null;
-  const range = text.match(
-    /(?:₹|rs\.?|inr)\s?([\d,.]+)\s*(lakh|l|k|cr)?\s*(?:-|–|to)\s*(?:₹|rs\.?|inr)?\s?([\d,.]+)\s*(lakh|l|k|cr)?/i,
-  );
+  const range = budgetRange(text);
   // A single amount that isn't a per-creator fee ("max 18k per creator" is read below).
   const single = [
     ...text.matchAll(
@@ -206,9 +263,8 @@ export function readBrief(
     ),
   ].find((match) => /\d/.test(match[1]));
   if (range) {
-    budget_min = rupees(range[1], range[2] ?? range[4]);
-    budget_max = rupees(range[3], range[4]);
-    add("budget", 0.93, span(text, range));
+    [budget_min, budget_max] = [range.lower, range.upper];
+    add("budget", 0.93, range.words);
   } else if (single) {
     budget_max = rupees(single[1], single[2]);
     // "around 3 lakh" is a guess at a total: ask the brand to check it.

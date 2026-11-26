@@ -12,6 +12,7 @@ from uuid import UUID, uuid4
 import pytest
 import sqlalchemy as sa
 
+from app.ai.embeddings.search_encoder import pinned_snapshot_available
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.core.config import settings
 from app.models.document import Document
@@ -137,7 +138,7 @@ def test_scope_is_enforced_in_sql_for_brands_and_creators(db, tmp_path):
 
 
 needs_encoder = pytest.mark.skipif(
-    not (settings.search_model_path / "config.json").is_file(),
+    not pinned_snapshot_available(settings.search_model_path),
     reason="pinned E5 snapshot not downloaded (SEARCH_MODEL_PATH)")
 
 

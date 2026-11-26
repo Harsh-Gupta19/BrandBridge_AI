@@ -23,6 +23,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_competitor_policy import CampaignCompetitorPolicy
@@ -43,15 +44,20 @@ from app.schemas.campaign import (
     CampaignStep,
     CampaignSummaryOut,
     CampaignWrite,
+    CategoryReadingOut,
     CompetitorAction,
     CompetitorAssociation,
     CompetitorEntryOut,
     CompetitorPolicyOut,
     CompetitorPolicyWrite,
+    DeliverableCount,
     DiscoveryModeApi,
     DiscoveryPolicyOut,
     DiscoveryWrite,
     ExtractionOut,
+    IntentReading,
+    IntentShare,
+    ModelSuggestion,
     RequirementsOut,
 )
 from app.services import brief_reader
@@ -194,7 +200,14 @@ class CampaignService:
         campaign = self._owned(user, campaign_id)
         profile = self._brands.get(campaign.brand_profile_id)
         assert profile is not None  # campaigns.brand_profile_id is a foreign key
-        return self._save(user, profile, campaign, body, new=False)
+        out = self._save(user, profile, campaign, body, new=False)
+        if body.check is not None and out.confirmed_at is not None and settings.matching_v2_enabled:
+            # Matching v3.1: confirming D08 generates the campaign's matches. A failure there is
+            # logged and never undoes the confirmation.
+            from app.services.discovery import generate_after_confirm
+
+            generate_after_confirm(self._db, campaign_id, user)
+        return out
 
     def _owned(self, user: User, campaign_id: UUID) -> Campaign:
         campaign = self._campaigns.get(campaign_id)
@@ -310,12 +323,22 @@ class CampaignService:
         requirements = self._requirements(campaign.id)
         for name, value in values.items():
             setattr(requirements, name, value)
+        # A new reading has new content types: the counts are confirmed again on D08. The deal
+        # model and strict_budget are the person's own choices and stay.
+        requirements.deliverables = []
         requirements.extraction_confidence = {
             "parser_version": brief_reader.PARSER_VERSION,
             "fields": [
                 {"field": e.field, "confidence": e.confidence, "source_span": e.source_span}
                 for e in reading.extraction
             ],
+            "category_readings": [
+                {"words": m.words, "term_id": m.id, "name": m.label,
+                 "subject_tags": m.subject_tag_ids}
+                for m in reading.category_matches
+            ],
+            "deliverable_suggestions": reading.deliverable_suggestions,
+            "collaboration_model_suggestion": reading.collaboration_model_suggestion,
         }
         requirements.confirmed_at = None
         requirements.confirmed_by_user_id = None
@@ -362,8 +385,14 @@ class CampaignService:
         campaign.budget_amount = campaign.budget_max
         campaign.starts_on = check.starts_on
         campaign.ends_on = check.ends_on
+        requirements = self._requirements(campaign.id)
+        content_types, deliverables = settle_deliverables(
+            [d.value for d in fields.content_types],
+            [line.model_dump(mode="json") for line in fields.deliverables],
+            list(requirements.deliverables or []),
+        )
         campaign.preferred_platforms = [p.value for p in fields.platforms]
-        campaign.content_formats = [d.value for d in fields.content_types]
+        campaign.content_formats = content_types
         campaign.creator_categories = list(fields.preferred_categories)
         campaign.is_discoverable = check.is_discoverable
         campaign.confirmed_at = confirmed_at
@@ -371,9 +400,10 @@ class CampaignService:
             campaign.status = CampaignStatus.READY
         campaign.setup_step = _later(campaign.setup_step, CampaignStep.SHORTLIST)
 
-        requirements = self._requirements(campaign.id)
         values = fields.model_dump(mode="json")
         values["max_rate_inr"] = _decimal(fields.max_rate_inr)
+        values["content_types"] = content_types
+        values["deliverables"] = deliverables
         for name, value in values.items():
             setattr(requirements, name, value)
         requirements.confirmed_at = confirmed_at
@@ -428,6 +458,10 @@ class CampaignService:
         extraction = (
             (requirements.extraction_confidence or {}).get("fields", []) if requirements else []
         )
+        readings = (
+            (requirements.extraction_confidence or {}).get("category_readings", [])
+            if requirements else []
+        )
         return CampaignOut(
             id=campaign.id,
             brand_profile_id=campaign.brand_profile_id,
@@ -446,6 +480,10 @@ class CampaignService:
             content_formats=campaign.content_formats or [],
             requirements=_present_requirements(requirements),
             extraction=[ExtractionOut(**entry) for entry in extraction],
+            category_readings=[CategoryReadingOut(**entry) for entry in readings],
+            deliverable_suggestions=_suggestions(requirements),
+            collaboration_model_suggestion=_model_suggestion(requirements),
+            intent_reading=_intent_reading(campaign),
             parser_version=campaign.parser_version,
             parsed_at=campaign.parsed_at,
             confirmed_at=campaign.confirmed_at,
@@ -477,6 +515,66 @@ class CampaignService:
         )
 
 
+def settle_deliverables(
+    content_types: list[str], deliverables: list[dict], stored: list[dict]
+) -> tuple[list[str], list[dict]]:
+    """Keep `content_types` and `deliverables` in step when D08 is saved.
+
+    - No deliverables (an older client): content_types as sent, deliverables stay [].
+    - Deliverables sent: content_types become their distinct types.
+    - The page echoes the requirements it was shown. A client that does not know deliverables
+      sends them back unchanged while the person edits content_types; then content_types win:
+      lines for removed types are dropped, a new type gets a count of 1.
+    """
+    if not deliverables:
+        return content_types, []
+    types = list(dict.fromkeys(line["content_type"] for line in deliverables))
+    echoed = deliverables == stored and bool(content_types) and set(content_types) != set(types)
+    if not echoed:
+        return types, deliverables
+    counts = {line["content_type"]: line["count"] for line in deliverables}
+    wanted = list(dict.fromkeys(content_types))
+    return wanted, [{"content_type": t, "count": counts.get(t, 1)} for t in wanted]
+
+
+def _model_suggestion(requirements: CampaignRequirement | None) -> ModelSuggestion | None:
+    stored = ((requirements.extraction_confidence or {}).get("collaboration_model_suggestion")
+              if requirements else None)
+    try:
+        return ModelSuggestion(**stored) if stored else None
+    except ValueError:  # a value the schema no longer accepts is not suggested
+        return None
+
+
+def _suggestions(requirements: CampaignRequirement | None) -> list[DeliverableCount]:
+    stored = ((requirements.extraction_confidence or {}).get("deliverable_suggestions") or []
+              if requirements else [])
+    out = []
+    for line in stored:
+        try:
+            out.append(DeliverableCount(**line))
+        except ValueError:  # a value the schema no longer accepts is not suggested
+            continue
+    return out
+
+
+def _intent_reading(campaign: Campaign) -> IntentReading | None:
+    """The intents the matching reads this campaign as wanting (objective + brief words)."""
+    from app.core import taxonomy
+    from app.core.content_types import current_objective
+    from app.core.matching.config import load_matching_config
+    from app.services.pair_engine import wanted_intents
+
+    settings = load_matching_config().scoring.intent
+    wanted, words = wanted_intents(current_objective(campaign.objective),
+                                   campaign.raw_brief or campaign.brief, settings)
+    names = {t["id"]: t["name"] for t in taxonomy.load()["terms"] if t.get("kind") == "intent"}
+    return IntentReading(
+        wanted=[IntentShare(id=k, name=names.get(k, k), share=round(v, 4))
+                for k, v in sorted(wanted.items(), key=lambda kv: (-kv[1], kv[0]))],
+        words_found=words)
+
+
 def _discovery_running(campaign: Campaign, funnel: Funnel) -> bool:
     """Published, but discovery hasn't written a score yet."""
     return campaign.status == CampaignStatus.PUBLISHED and not funnel.scored
@@ -501,6 +599,9 @@ def _present_requirements(requirements: CampaignRequirement | None) -> Requireme
         exclusivity_scope=requirements.exclusivity_scope,
         physical_attendance=requirements.physical_attendance,
         attendance_city=requirements.attendance_city,
+        collaboration_model=requirements.collaboration_model,
+        deliverables=requirements.deliverables or [],
+        strict_budget=bool(requirements.strict_budget),
         confirmed_at=requirements.confirmed_at,
     )
 

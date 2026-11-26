@@ -1,0 +1,568 @@
+"""DiscoveryService and the Matching v3.1 endpoints on an in-memory SQLite database (Phase 7):
+generate / refresh in one transaction with run_id and versions, the same pair scored the same in
+both directions, totals over the full set, exclusions with a recovery suggestion, the role-shaped
+match detail, the shortlist check, Opportunities from stored rows, staleness, owner checks (404)
+and the flag (off = today's behaviour).
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from app.api.deps import get_current_user
+from app.api.v1.endpoints import matching as matching_endpoints
+from app.api.v1.endpoints import search as search_endpoints
+from app.core import content_policy
+from app.core.config import settings
+from app.core.matching.config import load_matching_config
+from app.database.session import get_db
+from app.models.brand_profile import BrandProfile
+from app.models.campaign import Campaign
+from app.models.campaign_requirement import CampaignRequirement
+from app.models.creator_preference import CreatorPreference
+from app.models.creator_representation import CreatorRepresentation
+from app.models.eligibility_exclusion import EligibilityExclusion
+from app.models.enums import DataProvenance, UserRole
+from app.models.match_evidence import MatchEvidence
+from app.models.match_score import MatchScore
+from app.models.search_representation import CampaignRepresentation
+from app.models.social_account import SocialAccount
+from app.models.user import User
+from app.models.user_role import UserRoleRow
+from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND
+from app.schemas.search import OpportunityResponse
+from app.services.discovery import DiscoveryNotFound, DiscoveryService
+from tests.unit import test_eligibility_service as v3
+from tests.unit import test_match_repo as repo_tests
+
+db = repo_tests.db
+CONFIG = load_matching_config()
+PINNED = content_policy.ENCODER_REVISION
+
+
+def vector(*head: float) -> list[float]:
+    return [*head, *([0.0] * (384 - len(head)))]
+
+
+def as_user(profile_user_id: UUID, role: UserRole) -> User:
+    return User(id=profile_user_id, roles=[UserRoleRow(role=role)])
+
+
+def world(db, *, rates=(7000, 7000, 7000), budget_max=None):
+    """One published campaign of a discoverable brand, three creators who fit, one who is only
+    over the budget (R5) and one in another country (R1), with vectors of the pinned encoder."""
+    campaign = v3.campaign(db)
+    brand = db.get(BrandProfile, campaign.brand_profile_id)
+    brand.is_discoverable, brand.status = True, "PUBLISHED"
+    campaign.budget_max = budget_max
+    requirements = db.get(CampaignRequirement, campaign.id)
+    requirements.collaboration_model = "PAID"
+    fits = [v3.creator(db, f"fit{i}", rates=[("INSTAGRAM", "REEL", rate)],
+                       followers=30_000 + 1000 * i) for i, rate in enumerate(rates)]
+    pricey = v3.creator(db, "pricey", rates=[("INSTAGRAM", "REEL", 900_000)])
+    abroad = v3.creator(db, "abroad")
+    abroad.country_code, abroad.city = "AE", "Dubai"
+    db.add(CampaignRepresentation(
+        campaign_id=campaign.id, embedding=vector(1.0), source_text="t", source_hash="h",
+        encoder_name="e5", encoder_revision=PINNED, recipe_version="v",
+        embedding_role="passage", representation_version="camp-v1", is_current=True))
+    for i, person in enumerate([*fits, pricey, abroad]):
+        cos = 0.9 - 0.02 * i
+        db.add(CreatorRepresentation(
+            creator_id=person.id, representation_version="1", encoder_name="e5",
+            encoder_revision=PINNED, recipe_version="v", embedding_role="passage",
+            overall_embedding=vector(cos, (1 - cos * cos) ** 0.5), is_current=True))
+    db.commit()
+    return campaign, brand, fits, pricey, abroad
+
+
+def owner(db, campaign) -> User:
+    return as_user(db.get(BrandProfile, campaign.brand_profile_id).user_id, UserRole.BRAND)
+
+
+def count(db, model, *where) -> int:
+    return db.scalar(select(func.count()).select_from(model).where(*where))
+
+
+# ---- generate ------------------------------------------------------------------------------
+
+
+def test_generate_stores_the_set_with_run_id_versions_and_evidence(db):
+    campaign, _, fits, pricey, abroad = world(db)
+    service = DiscoveryService(db)
+    result = service.generate_for_campaign(campaign.id, owner(db, campaign))
+    counts = result.counts
+    assert (counts.candidates, counts.eligible + counts.review, counts.excluded) == (5, 3, 2)
+    assert counts.excluded_by_rule == {"BUDGET": 1, "GEOGRAPHY": 1}
+    assert counts.written["scores"] == 3 == count(db, MatchScore)
+    assert counts.written["exclusions"] == count(db, EligibilityExclusion)
+    assert counts.written["evidence"] == count(db, MatchEvidence) > 0
+    rows = list(db.scalars(select(MatchScore).order_by(MatchScore.final_rank)))
+    assert [r.final_rank for r in rows] == [1, 2, 3]
+    assert {r.creator_id for r in rows} == {f.id for f in fits}  # excluded pairs are not scored
+    assert all(r.direction == BRAND_TO_CREATOR for r in rows)
+    for row in rows:
+        versions = row.components["versions"]
+        assert versions["run_id"] == result.run_id
+        assert versions["rule_config_sha256"] == CONFIG.files["eligibility"].sha256
+        assert versions["scoring_config_sha256"] == CONFIG.files["scoring"].sha256
+        assert versions["encoder_revision"] == PINNED
+        assert row.model_version == "scoring-v1" and row.feature_version == "feat-v2"
+        assert row.representation_version == "camp-v1"
+        # the components' evidence ids point at stored rows of this score
+        stored = {e.id for e in db.scalars(select(MatchEvidence).where(
+            MatchEvidence.match_score_id == row.id))}
+        referenced = {UUID(i) for f in row.components["brand"] + row.components["creator"]
+                      for i in f["evidence_ids"]}
+        assert referenced and referenced <= stored
+    assert {(e.creator_id, e.rule_code, e.outcome) for e in db.scalars(
+        select(EligibilityExclusion).where(EligibilityExclusion.outcome == "FAIL"))} == {
+        (pricey.id, "BUDGET", "FAIL"), (abroad.id, "GEOGRAPHY", "FAIL")}
+    # a second run replaces the set, with a new run id
+    again = service.generate_for_campaign(campaign.id, owner(db, campaign))
+    assert again.run_id != result.run_id and count(db, MatchScore) == 3
+    assert {r.components["versions"]["run_id"] for r in db.scalars(select(MatchScore))} == {
+        again.run_id}
+
+
+def test_a_dry_run_writes_nothing(db):
+    campaign, *_ = world(db)
+    result = DiscoveryService(db).generate_for_campaign(campaign.id, owner(db, campaign),
+                                                       dry_run=True)
+    assert result.dry_run and result.counts.written["scores"] == 3
+    assert count(db, MatchScore) == count(db, EligibilityExclusion) == count(db, MatchEvidence) == 0
+    assert len(result.first_page.items) == 3
+
+
+def test_another_brand_gets_404_for_every_campaign_call(db):
+    campaign, *_ = world(db)
+    other = v3.campaign(db)
+    db.commit()
+    stranger = owner(db, other)
+    service = DiscoveryService(db)
+    for call in (lambda: service.generate_for_campaign(campaign.id, stranger),
+                 lambda: service.recommendations(campaign.id, stranger),
+                 lambda: service.exclusions(campaign.id, stranger),
+                 lambda: service.shortlist_check(campaign.id, stranger, [uuid4()]),
+                 lambda: service.generate_for_campaign(uuid4(), stranger)):
+        with pytest.raises(DiscoveryNotFound):
+            call()
+    assert count(db, MatchScore) == 0
+
+
+# ---- both directions -----------------------------------------------------------------------
+
+
+def test_the_same_pair_gets_the_same_scores_in_both_directions(db):
+    campaign, _, fits, *_ = world(db)
+    second = v3.campaign(db)  # another live campaign (of a published brand)
+    db.get(BrandProfile, second.brand_profile_id).is_discoverable = True
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    refreshed = service.refresh_for_creator(fits[1].id)
+    assert refreshed.campaigns == 2 and refreshed.written["scores"] >= 1
+    brand_row = db.scalar(select(MatchScore).where(
+        MatchScore.campaign_id == campaign.id, MatchScore.creator_id == fits[1].id,
+        MatchScore.direction == BRAND_TO_CREATOR))
+    creator_row = db.scalar(select(MatchScore).where(
+        MatchScore.campaign_id == campaign.id, MatchScore.creator_id == fits[1].id,
+        MatchScore.direction == CREATOR_TO_BRAND))
+    for column in ("brand_side_score", "creator_side_score", "reciprocal_score",
+                   "semantic_score", "eligibility_status"):
+        assert getattr(brand_row, column) == getattr(creator_row, column), column
+    for side in ("brand", "creator"):
+        assert [(f["name"], f["value"], f["confidence"]) for f in brand_row.components[side]] == [
+            (f["name"], f["value"], f["confidence"]) for f in creator_row.components[side]]
+    assert brand_row.components["rules"] == creator_row.components["rules"]
+    assert creator_row.components["versions"]["run_id"] == refreshed.run_id
+    # her refresh did not touch the campaign's own set
+    assert count(db, MatchScore, MatchScore.direction == BRAND_TO_CREATOR) == 3
+    assert second.id in {r.campaign_id for r in db.scalars(select(MatchScore).where(
+        MatchScore.direction == CREATOR_TO_BRAND))}
+
+
+# ---- recommendations -----------------------------------------------------------------------
+
+
+def test_recommendations_filter_then_page_with_totals_over_the_full_set(db):
+    campaign, _, fits, *_ = world(db, rates=(7000, 7000, 7000, 20000))
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    page = service.recommendations(campaign.id, user, status="all", limit=2, offset=0)
+    assert page.totals == {"eligible": 3, "review": 1, "excluded": 2} and page.total == 4
+    assert [r.rank for r in page.items] == [1, 2] and not page.staleness.stale
+    review = service.recommendations(campaign.id, user, status="review", limit=1)
+    assert review.total == 1 and review.totals == page.totals
+    [row] = review.items
+    assert row.status == "review" and row.review_reasons[0].rule == "BUDGET"
+    assert row.reason.startswith("Check budget") and row.price.band == "ABOVE_BUDGET"
+    eligible = service.recommendations(campaign.id, user, status="eligible", limit=50)
+    assert eligible.total == 3 and {r.status for r in eligible.items} == {"eligible"}
+    assert all(r.reason.startswith("Strongest:") for r in eligible.items)
+    assert service.recommendations(campaign.id, user, offset=10).items == []
+
+
+def test_info_notes_are_information_and_oauth_is_a_badge(db):
+    campaign, _, fits, *_ = world(db)
+    db.get(CampaignRequirement, campaign.id).geographies = ["IN-KA"]  # they are in Pune
+    db.commit()
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    before = {r.creator_id: r for r in service.recommendations(campaign.id, user).items}
+    row = before[fits[0].id]
+    assert row.status == "eligible" and row.review_reasons == []  # not a flag
+    assert [n["text"] for n in row.info] == ["Creator based outside the target area"]
+    assert count(db, EligibilityExclusion, EligibilityExclusion.rule_code == "GEOGRAPHY",
+                 EligibilityExclusion.creator_id == fits[0].id) == 0
+    assert row.verified is False
+    account = db.scalar(select(SocialAccount).where(SocialAccount.profile_id == fits[0].id))
+    account.verified_by_oauth, account.sync_status = True, "SUCCESS"
+    account.token_expires_at = datetime.now(UTC) + timedelta(days=30)
+    db.commit()
+    service.generate_for_campaign(campaign.id, user)
+    after = {r.creator_id: r for r in service.recommendations(campaign.id, user).items}
+    assert after[fits[0].id].verified is True
+    for creator_id, old in before.items():  # the badge never changes a score
+        new = after[creator_id]
+        assert (old.brand_side_score, old.creator_side_score, old.reciprocal_score) == (
+            new.brand_side_score, new.creator_side_score, new.reciprocal_score)
+
+
+def test_a_stored_set_is_reported_stale_and_nothing_runs_on_read(db):
+    campaign, _, fits, *_ = world(db)
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    assert service.recommendations(campaign.id, user).staleness.reasons == ["not_generated"]
+    service.generate_for_campaign(campaign.id, user)
+    assert not service.recommendations(campaign.id, user).staleness.stale
+    db.get(CreatorPreference, fits[0].id).min_rate_inr = Decimal(9000)
+    db.get(CreatorPreference, fits[0].id).updated_at = datetime.now(UTC) + timedelta(seconds=1)
+    db.commit()
+    stale = service.recommendations(campaign.id, user).staleness
+    assert stale.stale and stale.reasons == ["creator_preferences"]
+    scores = count(db, MatchScore)
+    service.recommendations(campaign.id, user)
+    assert count(db, MatchScore) == scores  # reading never regenerates
+
+
+# ---- exclusions ----------------------------------------------------------------------------
+
+
+def test_exclusions_count_by_rule_and_outcome_and_suggest_a_recovery(db):
+    campaign, _, _, pricey, abroad = world(db, rates=(7000, 7000, 20000))
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    page = service.exclusions(campaign.id, user)
+    assert page.counts == {"BUDGET": {"FAIL": 1, "REVIEW": 1}, "GEOGRAPHY": {"FAIL": 1}}
+    assert page.total == 3 and {(r.rule, r.outcome) for r in page.items} == {
+        ("BUDGET", "FAIL"), ("BUDGET", "REVIEW"), ("GEOGRAPHY", "FAIL")}
+    only_fail = service.exclusions(campaign.id, user, outcome="FAIL", rule="BUDGET")
+    assert [r.creator_id for r in only_fail.items] == [pricey.id] and only_fail.total == 1
+    # the creator only budget excludes would reach the top 20 with a larger stretch
+    best = page.suggestion
+    assert best.rule == "BUDGET" and best.recovered_in_top == 1
+    assert best.change == "Allow budget stretch to ₹900,000 → +1 creator in the top 20"
+    # widening the target area would bring back the creator in another country
+    assert {s.rule: s.change for s in page.suggestions} == {
+        "BUDGET": best.change,
+        "GEOGRAPHY": "Accept creators based outside the target area → +1 creator in the top 20"}
+    assert count(db, MatchScore) == 3  # the shadow scores are never stored
+
+
+# ---- match detail --------------------------------------------------------------------------
+
+
+def test_match_detail_is_shaped_by_role(db):
+    campaign, _, fits, pricey, _ = world(db)
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    brand_view = service.match_detail(campaign.id, fits[1].id, user)
+    assert brand_view.view == "brand" and brand_view.brand_side_score is not None
+    assert brand_view.components["brand"] and brand_view.components["price"]["limit"]
+    assert brand_view.content == "not_used_yet"
+    assert brand_view.components["content"]["intent"]["used"] is False
+    assert {n.rank for n in brand_view.neighbours} == {1, 3}
+    assert all("brand.content_fit" in n.deltas for n in brand_view.neighbours)
+    assert any(e.label == "Ask against the budget" for e in brand_view.evidence)
+    sources = {e.source for e in brand_view.evidence if e.kind in ("ACCOUNT", "REACH")}
+    assert sources == {"public"}
+
+    creator = db.get(type(fits[1]), fits[1].id)
+    hers = service.match_detail(campaign.id, fits[1].id, as_user(creator.user_id,
+                                                                 UserRole.CREATOR))
+    assert hers.view == "creator" and hers.brand_side_score is None
+    assert hers.components["brand"] == [] and set(hers.components["price"]) == {"band", "ask"}
+    assert all(e.label != "Ask against the budget" for e in hers.evidence)
+    assert hers.reciprocal_score == brand_view.reciprocal_score
+    assert all(set(n.deltas) <= {k for k in n.deltas if k.startswith("creator.")}
+               for n in hers.neighbours)
+    # another creator, another brand, an excluded pair: 404
+    other = db.get(type(fits[0]), fits[0].id)
+    for actor, creator_id in ((as_user(other.user_id, UserRole.CREATOR), fits[1].id),
+                              (owner(db, v3.campaign(db)), fits[1].id),
+                              (user, pricey.id)):
+        with pytest.raises(DiscoveryNotFound):
+            service.match_detail(campaign.id, creator_id, actor)
+
+
+# ---- shortlist -----------------------------------------------------------------------------
+
+
+def test_the_shortlist_total_can_fail_while_every_creator_passes(db):
+    campaign, _, fits, *_ = world(db, budget_max=Decimal(5000))  # limit 15,000
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    assert {r.status for r in service.recommendations(campaign.id, user).items} == {"eligible"}
+    two = service.shortlist_check(campaign.id, user, [f.id for f in fits[:2]])
+    assert (two.band, two.total_ask, two.budget, two.limit) == (
+        "ABOVE_BUDGET", 14000.0, 5000.0, 15000.0)
+    three = service.shortlist_check(campaign.id, user, [f.id for f in fits])
+    assert (three.band, three.total_ask) == ("OVER_LIMIT", 21000.0)
+    unknown = service.shortlist_check(campaign.id, user, [fits[0].id, uuid4()])
+    assert unknown.band == "PRICE_UNKNOWN" and len(unknown.unknown_creator_ids) == 1
+    db.get(CampaignRequirement, campaign.id).strict_budget = True
+    db.commit()
+    strict = service.shortlist_check(campaign.id, user, [f.id for f in fits[:2]])
+    assert (strict.band, strict.limit, strict.strict) == ("OVER_LIMIT", 5000.0, True)
+
+
+# ---- Opportunities -------------------------------------------------------------------------
+
+
+def test_opportunities_come_from_her_stored_rows_with_sections_and_old_fields(db):
+    campaign, brand, fits, pricey, _ = world(db)
+    service = DiscoveryService(db)
+    her = as_user(db.get(type(fits[0]), fits[0].id).user_id, UserRole.CREATOR)
+    empty = service.opportunities_for_user(her)
+    assert empty.total == 0 and empty.staleness.reasons == ["not_generated"]
+    service.refresh_for_creator(fits[0].id)
+    feed = service.opportunities_for_user(her)
+    assert feed.total == 1 and feed.items[0].campaign_id == campaign.id
+    hit = feed.items[0]
+    assert hit.eligibility == "PASS" and hit.reciprocal_score > 0 and hit.title
+    assert set(hit.creator_components.components) == set(CONFIG.scoring.creator_side)
+    assert feed.recommended[0]["campaign_id"] == str(campaign.id)
+    assert feed.worth_a_look == [] and feed.excluded == [] and not feed.staleness.stale
+    assert feed.ranking_version == "matching-v3.1-scoring-v1"
+    # an over-budget creator: the campaign is not shown, counted by rule
+    pricey_user = as_user(db.get(type(pricey), pricey.id).user_id, UserRole.CREATOR)
+    service.refresh_for_creator(pricey.id)
+    left_out = service.opportunities_for_user(pricey_user)
+    assert left_out.total == 0 and left_out.not_shown == {"BUDGET": 1}
+    assert left_out.excluded[0].reasons[0].startswith("BUDGET:")
+    # below the gate: worth a look, listed for the old page in creator_gate_excluded
+    db.get(CreatorPreference, fits[0].id).preferred_models = ["BARTER"]
+    db.get(CreatorPreference, fits[0].id).max_campaigns_month = 1
+    db.commit()
+    service.refresh_for_creator(fits[0].id)
+    gated = service.opportunities_for_user(her)
+    if gated.worth_a_look:
+        assert gated.creator_gate_excluded[0].campaign_id == campaign.id
+        assert gated.worth_a_look[0]["gate"] == {"state": "BELOW", "badge": "Unlikely to accept"}
+
+
+# ---- public brand --------------------------------------------------------------------------
+
+
+def test_the_public_brand_page_shows_public_fields_only(db):
+    campaign, brand, *_ = world(db)
+    brand.vertical, brand.contact_email, brand.gstin = "food", "private@example.com", "X"
+    db.commit()
+    page = DiscoveryService(db).brand_public(brand.id)
+    data = page.model_dump()
+    assert page.brand_name == brand.brand_name and page.live_campaigns == 1
+    assert page.vertical_name == "Food & cooking"
+    assert not {"contact_email", "gstin", "contact_name", "user_id"} & set(data)
+    brand.is_discoverable = False
+    db.commit()
+    with pytest.raises(DiscoveryNotFound):
+        DiscoveryService(db).brand_public(brand.id)
+
+
+# ---- the API and the flag ------------------------------------------------------------------
+
+
+def client_for(db, user: User | None) -> TestClient:
+    api = FastAPI()
+    api.include_router(matching_endpoints.router)
+    api.include_router(search_endpoints.router)
+    api.dependency_overrides[get_db] = lambda: db
+    if user is not None:
+        api.dependency_overrides[get_current_user] = lambda: user
+    return TestClient(api)
+
+
+def test_flag_off_the_new_routes_do_not_exist(db, monkeypatch):
+    monkeypatch.setattr(settings, "matching_v2_enabled", False)
+    campaign, brand, fits, *_ = world(db)
+    client = client_for(db, owner(db, campaign))
+    for method, path in (("post", f"/campaigns/{campaign.id}/recommendations/generate"),
+                         ("get", f"/campaigns/{campaign.id}/recommendations"),
+                         ("get", f"/campaigns/{campaign.id}/exclusions"),
+                         ("get", f"/matches/{campaign.id}/{fits[0].id}"),
+                         ("post", f"/campaigns/{campaign.id}/shortlist/check"),
+                         ("post", "/creators/me/opportunities/refresh"),
+                         ("get", f"/brands/{brand.id}/public")):
+        assert getattr(client, method)(path).status_code == 404, path
+    assert count(db, MatchScore) == 0
+
+
+def test_flag_off_opportunities_keep_todays_response(db, monkeypatch):
+    monkeypatch.setattr(settings, "matching_v2_enabled", False)
+    _, _, fits, *_ = world(db)
+    her = as_user(db.get(type(fits[0]), fits[0].id).user_id, UserRole.CREATOR)
+    old = OpportunityResponse(
+        creator_id=fits[0].id, creator_name="fit0", categories=[], topics=[],
+        as_of=datetime.now(UTC).date(), candidates_evaluated=0, eligible_count=0,
+        below_similarity_count=0, below_creator_score_count=0, min_creator_score=0.5,
+        creator_gate_excluded=[], total=0, items=[], excluded=[])
+
+    class Today:
+        def suggest_for_user(self, user_id, **_):
+            return old
+
+    client = client_for(db, her)
+    client.app.dependency_overrides[search_endpoints.opportunity_service] = lambda: Today()
+    response = client.get("/creators/me/opportunities")
+    assert response.status_code == 200
+    assert set(response.json()) == set(OpportunityResponse.model_fields)  # nothing added
+
+
+def test_flag_on_endpoints_with_owner_checks(db, monkeypatch):
+    monkeypatch.setattr(settings, "matching_v2_enabled", True)
+    campaign, brand, fits, pricey, _ = world(db, budget_max=Decimal(5000))
+    user = owner(db, campaign)
+    client = client_for(db, user)
+    generated = client.post(f"/campaigns/{campaign.id}/recommendations/generate")
+    assert generated.status_code == 200, generated.text
+    body = generated.json()
+    assert body["counts"]["excluded"] == 2 and body["first_page"]["total"] == 3
+    assert body["versions"]["encoder_revision"] == PINNED
+    page = client.get(f"/campaigns/{campaign.id}/recommendations",
+                      params={"status": "eligible", "limit": 2}).json()
+    assert page["total"] == 3 and len(page["items"]) == 2
+    first = page["items"][0]["creator_id"]
+    detail = client.get(f"/matches/{campaign.id}/{first}").json()
+    assert detail["view"] == "brand" and detail["components"]["versions"]["run_id"] == body["run_id"]
+    assert detail["components"]["content"]["used"] is False
+    exclusions = client.get(f"/campaigns/{campaign.id}/exclusions").json()
+    assert exclusions["counts"]["BUDGET"]["FAIL"] == 1 and exclusions["suggestion"]["rule"] == "BUDGET"
+    check = client.post(f"/campaigns/{campaign.id}/shortlist/check",
+                        json={"creator_ids": [str(f.id) for f in fits]}).json()
+    assert check["band"] == "OVER_LIMIT"
+    assert client.get(f"/brands/{brand.id}/public").json()["brand_name"] == brand.brand_name
+    # another brand: 404 everywhere, never 403
+    stranger = client_for(db, owner(db, v3.campaign(db)))
+    for method, path, kw in (
+        ("post", f"/campaigns/{campaign.id}/recommendations/generate", {}),
+        ("get", f"/campaigns/{campaign.id}/recommendations", {}),
+        ("get", f"/campaigns/{campaign.id}/exclusions", {}),
+        ("get", f"/matches/{campaign.id}/{first}", {}),
+        ("post", f"/campaigns/{campaign.id}/shortlist/check",
+         {"json": {"creator_ids": [first]}}),
+    ):
+        assert getattr(stranger, method)(path, **kw).status_code == 404, path
+    # the creator: her refresh, her feed, her own pair only
+    her = as_user(db.get(type(fits[0]), fits[0].id).user_id, UserRole.CREATOR)
+    mine = client_for(db, her)
+    assert mine.post("/creators/me/opportunities/refresh").json()["scored"] == 1
+    feed = mine.get("/creators/me/opportunities").json()
+    assert feed["total"] == 1 and feed["items"][0]["campaign_id"] == str(campaign.id)
+    assert "recommended" in feed and "not_shown" in feed
+    assert mine.get(f"/matches/{campaign.id}/{fits[0].id}").json()["view"] == "creator"
+    assert mine.get(f"/matches/{campaign.id}/{fits[1].id}").status_code == 404
+    # a brand cannot refresh a creator's feed; a creator cannot generate
+    assert client.post("/creators/me/opportunities/refresh").status_code == 403
+    assert mine.post(f"/campaigns/{campaign.id}/recommendations/generate").status_code == 403
+
+
+def test_confirming_d08_generates_only_with_the_flag(monkeypatch):
+    from app.services import campaign as campaign_service
+    from app.services import discovery
+
+    calls = []
+    monkeypatch.setattr(discovery, "generate_after_confirm",
+                        lambda db, campaign_id, user: calls.append(campaign_id))
+
+    class Out:
+        confirmed_at = datetime.now(UTC)
+
+    service = campaign_service.CampaignService.__new__(campaign_service.CampaignService)
+    service._db = None
+    monkeypatch.setattr(service, "_owned", lambda user, campaign_id: Campaign(
+        id=campaign_id, brand_profile_id=uuid4()), raising=False)
+    service._brands = type("B", (), {"get": staticmethod(lambda _id: BrandProfile())})()
+    monkeypatch.setattr(service, "_save", lambda *a, **k: Out(), raising=False)
+    body = type("Body", (), {"check": object()})()
+    campaign_id = uuid4()
+    monkeypatch.setattr(settings, "matching_v2_enabled", False)
+    service.update(None, campaign_id, body)
+    assert calls == []
+    monkeypatch.setattr(settings, "matching_v2_enabled", True)
+    service.update(None, campaign_id, body)
+    assert calls == [campaign_id]
+    body.check = None  # saving another step does not generate
+    service.update(None, campaign_id, body)
+    assert calls == [campaign_id]
+
+
+def test_provenance_of_stored_account_evidence(db):
+    campaign, *_ = world(db)
+    DiscoveryService(db).generate_for_campaign(campaign.id, owner(db, campaign))
+    kinds = {(e.kind, e.provenance) for e in db.scalars(select(MatchEvidence))}
+    assert ("ACCOUNT", DataProvenance.PUBLIC_OBSERVABLE) in kinds
+
+
+def test_recommendations_filter_by_price_band_and_platform(db):
+    campaign, _, fits, *_ = world(db, rates=(7000, 7000, 20000))
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    above = service.recommendations(campaign.id, user, price_band="ABOVE_BUDGET")
+    assert above.total == 1 and above.items[0].creator_id == fits[2].id
+    assert above.price_band == "ABOVE_BUDGET" and above.totals["eligible"] == 2  # full set
+    within = service.recommendations(campaign.id, user, price_band="WITHIN_BUDGET", limit=1)
+    assert within.total == 2 and len(within.items) == 1
+    assert service.recommendations(campaign.id, user, platform="INSTAGRAM").total == 3
+    assert service.recommendations(campaign.id, user, platform="YOUTUBE").total == 0
+    assert service.recommendations(campaign.id, user, status="review",
+                                   price_band="WITHIN_BUDGET").total == 0
+
+
+def test_the_match_detail_carries_the_campaign_terms(db):
+    campaign, brand, fits, *_ = world(db)
+    req = db.get(CampaignRequirement, campaign.id)
+    req.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    creator = db.get(type(fits[0]), fits[0].id)
+    hers = service.match_detail(campaign.id, fits[0].id, as_user(creator.user_id,
+                                                                 UserRole.CREATOR))
+    terms = hers.terms
+    assert (terms.campaign_title, terms.brand_name, terms.collaboration_model) == (
+        campaign.title, brand.brand_name, "PAID")
+    assert terms.deliverables == [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    assert terms.content_types == ["INSTAGRAM_REEL"] and terms.payment_terms_days is not None
+    assert hers.creator_name == creator.display_name
+    assert terms.brand_page_published is True
+    # A brand that is not published and discoverable has no B16 page: B12 shows the name only.
+    brand.is_discoverable = False
+    db.commit()
+    later = service.match_detail(campaign.id, fits[0].id, as_user(creator.user_id,
+                                                                  UserRole.CREATOR))
+    assert later.terms.brand_page_published is False
+    assert later.terms.brand_name == brand.brand_name

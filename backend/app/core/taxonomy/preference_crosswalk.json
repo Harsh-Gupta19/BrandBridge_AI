@@ -1,0 +1,296 @@
+{
+  "taxonomy_version": "1.1-draft",
+  "status": "USED at read time by the creator-side category_pref feature (Phase 6 decision, 25 Nov 2026); not written to any row",
+  "purpose": "creator_preferences.accepted_categories hold product and industry words, not taxonomy categories. category_pref reads them through this table. A word maps cleanly when it lists at least one taxonomy id; a word with no ids, or a word not in the table, is unmapped and counts as missing. Rule R6 does not use it.",
+  "accepted_to_taxonomy": {
+    "Consumer Electronics": {
+      "taxonomy_ids": [
+        "tech_and_gadgets__smartphones_and_gadgets"
+      ],
+      "approved": false
+    },
+    "Food & Beverages": {
+      "taxonomy_ids": [
+        "food_and_cooking"
+      ],
+      "approved": false
+    },
+    "Fashion & Accessories": {
+      "taxonomy_ids": [
+        "fashion"
+      ],
+      "approved": false
+    },
+    "Entertainment & OTT": {
+      "taxonomy_ids": [
+        "film_and_tv",
+        "music_and_dance",
+        "comedy"
+      ],
+      "approved": false
+    },
+    "Apps & Software": {
+      "taxonomy_ids": [
+        "tech_and_gadgets__software_and_ai"
+      ],
+      "approved": false
+    },
+    "Beauty & Personal Care": {
+      "taxonomy_ids": [
+        "beauty_and_personal_care"
+      ],
+      "approved": false
+    },
+    "Home & Living": {
+      "taxonomy_ids": [
+        "lifestyle_and_daily_life__home_and_interiors"
+      ],
+      "approved": false
+    },
+    "Sportswear": {
+      "taxonomy_ids": [
+        "health_and_wellness__health_and_fitness_products",
+        "fashion__clothing_and_styling"
+      ],
+      "approved": false
+    },
+    "Music & Audio": {
+      "taxonomy_ids": [
+        "music_and_dance"
+      ],
+      "approved": false
+    },
+    "Health & Fitness": {
+      "taxonomy_ids": [
+        "health_and_wellness"
+      ],
+      "approved": false
+    },
+    "Gadgets & Technology": {
+      "taxonomy_ids": [
+        "tech_and_gadgets"
+      ],
+      "approved": false
+    },
+    "Kitchen & Appliances": {
+      "taxonomy_ids": [
+        "food_and_cooking__cooking_techniques_and_kitchen",
+        "tech_and_gadgets__home_appliances_and_products"
+      ],
+      "approved": false
+    },
+    "E-commerce": {
+      "taxonomy_ids": [
+        "lifestyle_and_daily_life__shopping_and_products"
+      ],
+      "approved": false
+    },
+    "Skincare": {
+      "taxonomy_ids": [
+        "beauty_and_personal_care__skincare"
+      ],
+      "approved": false
+    },
+    "Grocery & Delivery": {
+      "taxonomy_ids": [
+        "food_and_cooking"
+      ],
+      "approved": false
+    },
+    "Jewellery": {
+      "taxonomy_ids": [
+        "fashion__accessories_and_jewellery"
+      ],
+      "approved": false
+    },
+    "Haircare": {
+      "taxonomy_ids": [
+        "beauty_and_personal_care__haircare"
+      ],
+      "approved": false
+    },
+    "Footwear": {
+      "taxonomy_ids": [
+        "fashion__clothing_and_styling"
+      ],
+      "approved": false
+    },
+    "Wellness": {
+      "taxonomy_ids": [
+        "health_and_wellness"
+      ],
+      "approved": false
+    },
+    "Education": {
+      "taxonomy_ids": [
+        "education_and_finance"
+      ],
+      "approved": false
+    },
+    "Nutrition & Supplements": {
+      "taxonomy_ids": [
+        "health_and_wellness__nutrition_and_healthy_eating"
+      ],
+      "approved": false
+    },
+    "Travel & Hospitality": {
+      "taxonomy_ids": [
+        "travel"
+      ],
+      "approved": false
+    },
+    "Telecom": {
+      "taxonomy_ids": [
+        "tech_and_gadgets"
+      ],
+      "approved": false
+    },
+    "Airlines": {
+      "taxonomy_ids": [
+        "travel"
+      ],
+      "approved": false
+    },
+    "Restaurants & Cafes": {
+      "taxonomy_ids": [
+        "food_and_cooking__restaurants_and_eating_out"
+      ],
+      "approved": false
+    },
+    "Luggage & Travel Gear": {
+      "taxonomy_ids": [
+        "travel"
+      ],
+      "approved": false
+    },
+    "Baby & Kids Products": {
+      "taxonomy_ids": [
+        "kids_and_parenting"
+      ],
+      "approved": false
+    },
+    "Toys & Games": {
+      "taxonomy_ids": [
+        "kids_and_parenting__toys_and_play"
+      ],
+      "approved": false
+    },
+    "Wearables": {
+      "taxonomy_ids": [
+        "tech_and_gadgets__smartphones_and_gadgets",
+        "health_and_wellness__health_and_fitness_products"
+      ],
+      "approved": false
+    },
+    "Gaming": {
+      "taxonomy_ids": [
+        "other__gaming"
+      ],
+      "approved": false
+    },
+    "Travel cards & Fintech": {
+      "taxonomy_ids": [
+        "education_and_finance__personal_finance_and_investing",
+        "travel"
+      ],
+      "approved": false
+    },
+    "Health & Wellness": {
+      "taxonomy_ids": [
+        "health_and_wellness"
+      ],
+      "approved": false
+    },
+    "Home cooking": {
+      "taxonomy_ids": [
+        "food_and_cooking__recipes"
+      ],
+      "approved": false
+    },
+    "Children's Books": {
+      "taxonomy_ids": [
+        "kids_and_parenting__kids_learning"
+      ],
+      "approved": false
+    },
+    "Organic & Natural": {
+      "taxonomy_ids": [],
+      "approved": false
+    },
+    "Cameras & Creator Gear": {
+      "taxonomy_ids": [
+        "tech_and_gadgets__smartphones_and_gadgets"
+      ],
+      "approved": false
+    },
+    "Stationery": {
+      "taxonomy_ids": [
+        "education_and_finance"
+      ],
+      "approved": false
+    },
+    "Art Supplies": {
+      "taxonomy_ids": [
+        "other__art_and_crafts"
+      ],
+      "approved": false
+    },
+    "Automotive": {
+      "taxonomy_ids": [
+        "other__auto_and_vehicles"
+      ],
+      "approved": false
+    },
+    "Riding Gear": {
+      "taxonomy_ids": [
+        "other__auto_and_vehicles"
+      ],
+      "approved": false
+    },
+    "Banking & Insurance": {
+      "taxonomy_ids": [
+        "education_and_finance__personal_finance_and_investing"
+      ],
+      "approved": false
+    },
+    "Fintech": {
+      "taxonomy_ids": [
+        "education_and_finance__personal_finance_and_investing"
+      ],
+      "approved": false
+    },
+    "EV & Clean Energy": {
+      "taxonomy_ids": [
+        "other__auto_and_vehicles"
+      ],
+      "approved": false
+    },
+    "Pet Care": {
+      "taxonomy_ids": [],
+      "approved": false
+    },
+    "Sustainable Products": {
+      "taxonomy_ids": [],
+      "approved": false
+    }
+  },
+  "excluded_are_brand_safety_terms": {
+    "note": "No taxonomy category describes these; they need their own list of product restrictions, not a category mapping.",
+    "values": [
+      "Alcohol",
+      "Adult content",
+      "Tobacco",
+      "Gambling",
+      "Betting apps",
+      "Crypto",
+      "Real-money gaming",
+      "Loan apps",
+      "Political campaigns",
+      "Junk food",
+      "Weight-loss pills",
+      "Fairness creams",
+      "Non-vegetarian food",
+      "Fast fashion"
+    ]
+  }
+}
