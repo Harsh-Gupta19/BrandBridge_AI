@@ -12,6 +12,8 @@
 # Checked to resolve for Python 3.12 on manylinux x86_64 from wheels only (Colab's platform).
 
 torch==2.6.0
+# matches torch 2.6.0; Colab's preinstalled torchvision/timm otherwise break transformers' imports
+torchvision==0.21.0
 transformers==4.48.3
 tokenizers==0.21.0
 huggingface-hub==0.28.1
