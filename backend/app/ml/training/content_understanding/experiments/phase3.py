@@ -67,6 +67,15 @@ B0_VARIANTS = {False: ("majority", "prior"), True: ("empty", "most_frequent")}
 STOCHASTIC = {("B", "mlp"), ("B+", "mlp"), ("B0", "prior")}
 
 
+def configure(*, dataset=None, features=None, vectors=None, runs=None) -> None:
+    """Point the runner at other folders (e.g. staged inputs on Colab, a Drive runs folder)."""
+    global DATASET, FEATURES, VECTORS, RUNS
+    DATASET = Path(dataset) if dataset else DATASET
+    FEATURES = Path(features) if features else FEATURES
+    VECTORS = Path(vectors) if vectors else VECTORS
+    RUNS = Path(runs) if runs else RUNS
+
+
 def input_hashes() -> dict[str, str]:
     ds = json.loads((DATASET / "manifest.json").read_text())
     fm = json.loads((FEATURES / "manifest.json").read_text())
@@ -126,35 +135,116 @@ def one_trial(approach, variant, dim, params, seed, data, cache, inputs) -> tupl
     try:
         t0 = time.time()
         out = scores_for(approach, variant, s, data, params, seed, cache)
-        val = data.frame[ap.rows(data, s, True).val]
-        thr_matrix, fitted = None, None
-        if s.multi and not (approach == "B0"):
-            thr_matrix, fitted = T.cross_fit(
-                s.gold(val),
-                out["scores"],
-                val.sample_weight.to_numpy(float),
-                val.creator_pid.to_numpy(),
-            )
-        elif s.multi:
-            thr_matrix = 0.5
-        metrics = M.evaluate(
-            s, val, out["scores"], thr_matrix, category_pred=out.get("category_pred")
-        )
-        metrics["seconds"] = round(time.time() - t0, 1)
-        metrics["fit_info"] = {
-            k: v for k, v in out.items() if k in ("epochs", "holdout_loss", "threshold_on")
-        }
-        run.finish(
-            metrics,
-            val.post_id,
-            out["scores"],
-            s.labels,
-            thresholds={"cross_fitted": fitted} if fitted else {"fixed": 0.5 if s.multi else None},
-        )
-        return run.run_id, metrics["subsets"]["pooled"][PRIMARY[dim]]["value"]
+        return _finish(run, approach, s, data, out, t0)
     except Exception as exc:
         run.fail(exc)
         raise
+
+
+def _finish(run, approach, s, data, out, t0) -> tuple[str, float]:
+    """Thresholds (cross-fitted for tags / format), metrics, run folder. Main process only."""
+    dim = s.name
+    val = data.frame[ap.rows(data, s, True).val]
+    thr_matrix, fitted = None, None
+    if s.multi and not (approach == "B0"):
+        thr_matrix, fitted = T.cross_fit(
+            s.gold(val),
+            out["scores"],
+            val.sample_weight.to_numpy(float),
+            val.creator_pid.to_numpy(),
+        )
+    elif s.multi:
+        thr_matrix = 0.5
+    metrics = M.evaluate(s, val, out["scores"], thr_matrix, category_pred=out.get("category_pred"))
+    metrics["seconds"] = round(time.time() - t0, 1)
+    metrics["fit_info"] = {
+        k: v for k, v in out.items() if k in ("epochs", "holdout_loss", "threshold_on")
+    }
+    run.finish(
+        metrics,
+        val.post_id,
+        out["scores"],
+        s.labels,
+        thresholds={"cross_fitted": fitted} if fitted else {"fixed": 0.5 if s.multi else None},
+    )
+    return run.run_id, metrics["subsets"]["pooled"][PRIMARY[dim]]["value"]
+
+
+def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any]]:
+    """Approach A with joblib parallelism, resume-safe (finished trials are skipped).
+
+    Every pending trial's config.yaml is written before any training; single-label trials of a
+    dimension are fitted in parallel, one-vs-rest labels of tags / format in parallel within a
+    trial; scoring and run folders stay in the main process (one writer of runs_index). Each fit
+    uses one BLAS thread, so the results equal a serial run.
+    """
+    from joblib import Parallel, delayed
+
+    RUNS.mkdir(parents=True, exist_ok=True)
+    data = D.load(DATASET, FEATURES, None)
+    inputs, cache, log = input_hashes(), {}, []
+    for dim in dims or list(DIMENSIONS):
+        s = spec(dim)
+        kind = ap.text_kind(dim)
+        if kind not in cache:
+            cache[kind] = ap.TfidfFeatures(data, kind)
+        X = cache[kind].with_structured(data, dim)
+        runs, pending = [], []
+        for params in grid("A", "tfidf-lr", s.multi):
+            run = Run.resume_or_start(
+                RUNS,
+                phase="p3",
+                approach="A",
+                variant="tfidf-lr",
+                dimension=dim,
+                seed=SEED,
+                config=params,
+                inputs=inputs,
+            )
+            runs.append(run)
+            if not run.is_done():
+                pending.append((run, params))
+        print(
+            json.dumps({"dimension": dim, "trials": len(runs), "pending": len(pending)}), flush=True
+        )
+        if not s.multi and pending:
+            t0 = time.time()
+            work = [ap.single_inputs(s, data, X, p) for _, p in pending]
+            probs = Parallel(n_jobs=n_jobs, backend="loky", max_nbytes="1M")(
+                delayed(ap.fit_single)(
+                    Xt, y, w, Xv, p["C"], p.get("max_iter", 300), SEED, len(s.labels)
+                )
+                for (Xt, y, w, Xv), (_, p) in zip(work, pending, strict=True)
+            )
+            for (run, params), pr in zip(pending, probs, strict=True):
+                try:
+                    rid, val = _finish(run, "A", s, data, ap.finish_single(s, pr), t0)
+                    log.append(
+                        {
+                            "dimension": dim,
+                            "params": params,
+                            PRIMARY[dim]: round(val, 4),
+                            "run_id": rid,
+                        }
+                    )
+                    print(json.dumps(log[-1]), flush=True)
+                except Exception as exc:
+                    run.fail(exc)
+                    raise
+        for run, params in pending if s.multi else []:
+            t0 = time.time()
+            try:
+                out = ap.linear(s, data, X, params, SEED, n_jobs=n_jobs)
+                rid, val = _finish(run, "A", s, data, out, t0)
+                log.append(
+                    {"dimension": dim, "params": params, PRIMARY[dim]: round(val, 4), "run_id": rid}
+                )
+                print(json.dumps(log[-1]), flush=True)
+            except Exception as exc:
+                run.fail(exc)
+                raise
+        del X
+    return log
 
 
 def run_variant(approach: str, variant: str, dims: list[str], data, cache) -> list[dict[str, Any]]:

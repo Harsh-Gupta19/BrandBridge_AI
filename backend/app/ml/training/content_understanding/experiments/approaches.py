@@ -194,43 +194,82 @@ def _proba_full(clf, X, n_classes):
     return out
 
 
-def linear(s: DimSpec, data: Data, X, params: dict[str, Any], seed: int) -> dict[str, Any]:
-    """Logistic regression for A (sparse X) and B/B+ probe (dense X). Uses all of train."""
+def fit_single(X_tr, y, w, X_va, C: float, max_iter: int, seed: int, n_classes: int) -> np.ndarray:
+    """One multinomial logistic regression; one BLAS thread, so serial == parallel exactly."""
     from sklearn.linear_model import LogisticRegression
+    from threadpoolctl import threadpool_limits
 
-    r = rows(data, s, True)
-    sw = data.frame.sample_weight.to_numpy(dtype=float)
-    L = len(s.labels)
-    X_tr, X_va = X[r.train], X[r.val]
-    if not s.multi:
-        y = _targets(s, data, r.train)
-        w = sw[r.train] * (
-            sqrt_class_weights(y, sw[r.train], L) if params.get("class_weight") == "sqrt" else 1.0
-        )
+    with threadpool_limits(1):
+        clf = LogisticRegression(C=C, max_iter=max_iter, tol=1e-3, random_state=seed)
+        clf.fit(X_tr, y, sample_weight=w)
+        return _proba_full(clf, X_va, n_classes)
+
+
+def fit_binary(X_tr, y, w, X_va, C: float, max_iter: int, seed: int) -> np.ndarray:
+    """One one-vs-rest label (liblinear for sparse A, lbfgs for dense B); one BLAS thread."""
+    from sklearn.linear_model import LogisticRegression
+    from threadpoolctl import threadpool_limits
+
+    with threadpool_limits(1):
         clf = LogisticRegression(
-            C=params["C"], max_iter=params.get("max_iter", 300), tol=1e-3, random_state=seed
+            C=C,
+            max_iter=max_iter,
+            tol=1e-3,
+            random_state=seed,
+            solver="liblinear" if sp.issparse(X_tr) else "lbfgs",
         )
         clf.fit(X_tr, y, sample_weight=w)
-        probs = _proba_full(clf, X_va, L)
-        if s.name == "subcategory":
-            probs, cats = parent_consistent(probs)
-            return {"scores": probs, "category_pred": cats}
-        return {"scores": probs}
+        return clf.predict_proba(X_va)[:, 1]
+
+
+def single_inputs(s: DimSpec, data: Data, X, params: dict[str, Any]):
+    r = rows(data, s, True)
+    sw = data.frame.sample_weight.to_numpy(dtype=float)
+    y = _targets(s, data, r.train)
+    w = sw[r.train] * (
+        sqrt_class_weights(y, sw[r.train], len(s.labels))
+        if params.get("class_weight") == "sqrt"
+        else 1.0
+    )
+    return X[r.train], y, w, X[r.val]
+
+
+def finish_single(s: DimSpec, probs: np.ndarray) -> dict[str, Any]:
+    if s.name == "subcategory":
+        probs, cats = parent_consistent(probs)
+        return {"scores": probs, "category_pred": cats}
+    return {"scores": probs}
+
+
+def linear(
+    s: DimSpec, data: Data, X, params: dict[str, Any], seed: int, n_jobs: int = 1
+) -> dict[str, Any]:
+    """Logistic regression for A (sparse X) and B/B+ probe (dense X). Uses all of train.
+    `n_jobs` parallelises the one-vs-rest labels (joblib/loky); results equal the serial run."""
+    max_iter = params.get("max_iter", 300)
+    if not s.multi:
+        X_tr, y, w, X_va = single_inputs(s, data, X, params)
+        return finish_single(
+            s, fit_single(X_tr, y, w, X_va, params["C"], max_iter, seed, len(s.labels))
+        )
+    r = rows(data, s, True)
+    sw = data.frame.sample_weight.to_numpy(dtype=float)
+    X_tr, X_va = X[r.train], X[r.val]
     Y = _targets(s, data, r.train)
     W = _multi_weights(Y, sw[r.train], params["weak_neg"])
-    probs = np.zeros((int(r.val.sum()), L))
-    for j in range(L):
-        if not Y[:, j].any():
-            continue
-        clf = LogisticRegression(
-            C=params["C"],
-            max_iter=params.get("max_iter", 300),
-            tol=1e-3,
-            solver="liblinear" if sp.issparse(X) else "lbfgs",
-            random_state=seed,
+    probs = np.zeros((int(r.val.sum()), len(s.labels)))
+    todo = [j for j in range(len(s.labels)) if Y[:, j].any()]
+    if n_jobs == 1:
+        cols = [fit_binary(X_tr, Y[:, j], W[:, j], X_va, params["C"], max_iter, seed) for j in todo]
+    else:
+        from joblib import Parallel, delayed
+
+        cols = Parallel(n_jobs=n_jobs, backend="loky", max_nbytes="1M")(
+            delayed(fit_binary)(X_tr, Y[:, j], W[:, j], X_va, params["C"], max_iter, seed)
+            for j in todo
         )
-        clf.fit(X_tr, Y[:, j], sample_weight=W[:, j])
-        probs[:, j] = clf.predict_proba(X_va)[:, 1]
+    for j, c in zip(todo, cols, strict=True):
+        probs[:, j] = c
     return {"scores": probs}
 
 

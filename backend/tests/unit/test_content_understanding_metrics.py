@@ -260,3 +260,47 @@ def test_production_decisions_map_to_our_labels():
         and tags[1].max() == 0
     )
     assert spec("language").labels[score_matrix("language", preds)[0].argmax()] == "hinglish"
+
+
+# ---------- approach A on Colab: parallel == serial, merging runs ----------
+
+
+def test_parallel_fits_equal_serial_fits_exactly():
+    import scipy.sparse as sp
+    from joblib import Parallel, delayed
+
+    from app.ml.training.content_understanding.experiments import approaches as ap
+
+    rng = np.random.default_rng(11)
+    X = sp.random(300, 400, density=0.05, random_state=11, format="csr", dtype=np.float32)
+    y = rng.integers(0, 4, 300)
+    w = rng.choice([1.0, 0.5], 300)
+    serial = [ap.fit_single(X[:200], y[:200], w[:200], X[200:], C, 300, 13, 4) for C in (0.5, 2.0)]
+    par = Parallel(n_jobs=2, backend="loky", max_nbytes="1K")(
+        delayed(ap.fit_single)(X[:200], y[:200], w[:200], X[200:], C, 300, 13, 4)
+        for C in (0.5, 2.0)
+    )
+    assert all(np.array_equal(a, b) for a, b in zip(serial, par, strict=True))
+    yb = (y == 1).astype(int)
+    s1 = ap.fit_binary(X[:200], yb[:200], w[:200], X[200:], 1.0, 300, 13)
+    (s2,) = Parallel(n_jobs=2, backend="loky", max_nbytes="1K")(
+        [delayed(ap.fit_binary)(X[:200], yb[:200], w[:200], X[200:], 1.0, 300, 13)]
+    )
+    assert np.array_equal(s1, s2)
+
+
+def test_merge_runs_copies_missing_and_keeps_finished_rows(tmp_path):
+    src, dst = tmp_path / "colab", tmp_path / "local"
+    for root, status in ((src, "done"), (dst, "running")):
+        root.mkdir()
+        (root / "r1").mkdir()
+        (root / "r1" / "status").write_text(status + "\n")
+        pd.DataFrame([{"run_id": "r1", "status": status}]).to_parquet(root / R.INDEX, index=False)
+    (src / "r2").mkdir()
+    pd.DataFrame(
+        [{"run_id": "r1", "status": "done"}, {"run_id": "r2", "status": "done"}]
+    ).to_parquet(src / R.INDEX, index=False)
+    out = R.merge_runs(src, dst)
+    merged = pd.read_parquet(dst / R.INDEX).set_index("run_id")
+    assert out["copied_folders"] == 1 and (dst / "r2").exists()
+    assert merged.loc["r1", "status"] == "done" and len(merged) == 2

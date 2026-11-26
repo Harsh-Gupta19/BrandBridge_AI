@@ -62,7 +62,7 @@ def _copy(src: Path, dst: Path) -> None:
         shutil.copy2(src, dst)
 
 
-def stage_inputs(drive_root: Path, work: Path) -> dict[str, Any]:
+def stage_inputs(drive_root: Path, work: Path, *, encoder: bool = True) -> dict[str, Any]:
     """Copy dataset (train+validation), preprocess_v2 features and the pinned encoder to `work`."""
     drive_root, work = Path(drive_root), Path(work)
     ds_src = drive_root / DATASET_FOLDER
@@ -78,6 +78,12 @@ def stage_inputs(drive_root: Path, work: Path) -> dict[str, Any]:
     shutil.copy2(ft_src / "SHA256SUMS", work / "preprocess_v2" / "SHA256SUMS")
     verify(work / "preprocess_v2", ft_sums)
 
+    if not encoder:  # e.g. approach A (CPU, TF-IDF) needs no encoder
+        return {
+            "dataset_v1": work / "dataset_v1",
+            "preprocess_v2": work / "preprocess_v2",
+            "checked": {"dataset": len(DATASET_FILES), "features": len(ft_sums)},
+        }
     enc_src = drive_root / "encoder" / ENCODER_FOLDER
     ref = json.loads((enc_src / "encoder_reference.json").read_text())
     enc_sums = {n: f["sha256"] for n, f in ref["files"].items()}

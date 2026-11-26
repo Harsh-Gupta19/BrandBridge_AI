@@ -287,3 +287,27 @@ def export_to_git(root: Path, results_dir: Path, run_ids: list[str] | None = Non
         for name in ("config.yaml", "metrics.json"):
             (dst / name).write_bytes((Path(root) / run_id / name).read_bytes())
     return len(done)
+
+
+def merge_runs(src_root: Path, dst_root: Path) -> dict[str, int]:
+    """Bring runs from another runs folder (e.g. Colab's runs_p3_A on Drive) into `dst_root`:
+    copy run folders that are missing and append their index rows (one row per run_id; a finished
+    row wins over a running or failed one)."""
+    import shutil
+
+    src_root, dst_root = Path(src_root), Path(dst_root)
+    src = pd.read_parquet(src_root / INDEX)
+    copied = 0
+    for run_id in src.run_id:
+        if not (dst_root / run_id).exists() and (src_root / run_id).exists():
+            shutil.copytree(src_root / run_id, dst_root / run_id)
+            copied += 1
+    dst_path = dst_root / INDEX
+    dst = pd.read_parquet(dst_path) if dst_path.exists() else pd.DataFrame()
+    both = pd.concat([dst, src], ignore_index=True)
+    both["_rank"] = both.status.map({"done": 2, "running": 1, "failed": 0}).fillna(0)
+    merged = both.sort_values("_rank").drop_duplicates("run_id", keep="last").drop(columns="_rank")
+    tmp = dst_path.with_suffix(".tmp")
+    merged.to_parquet(tmp, index=False)
+    os.replace(tmp, dst_path)
+    return {"copied_folders": copied, "index_rows": len(merged), "from_source": len(src)}

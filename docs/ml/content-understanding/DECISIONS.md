@@ -37,6 +37,11 @@ The owner's entries first drafted as D80–D89 are D83–D92 here (owner D80 →
 | D90 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D87: text to be pasted._ | |
 | D91 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D88: text to be pasted._ | |
 | D92 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D89: text to be pasted._ | |
+| D93 | 2026-11-26 | 3 | Docker Desktop is quit while Phase 3 runs locally; `bb-local-db` was stopped cleanly first (shutdown checkpoint) and stays down until the project owner says otherwise. | 8 GB RAM: Docker's VM drove swap, and swap shrank free disk towards the 3 GB stop (D76). |
+| D94 | 2026-11-26 | 3 | Locally, B+ kNN and B+ MLP finish; approach A is not run on the local machine. The background job's parent shell was stopped so A could not start; B+ MLP is started separately from a clean commit after B+ kNN ends. | A needs about 2.6 GB of RAM for hours; the local machine cannot hold it without swapping the disk full. |
+| D95 | 2026-11-26 | 3 | Approach A runs on a Colab CPU High-RAM runtime through `03_run_A.ipynb`, writing to its own Drive folder `runs_p3_A/` with its own `runs_index.parquet`; it is merged into the local Phase 3 index afterwards (`runs.merge_runs`); resume-safe, finished trials are skipped. | Moves the memory-heavy approach off the local machine without changing it. |
+| D96 | 2026-11-26 | 3 | A's parallelism: joblib (loky, `n_jobs=-1`) across a dimension's single-label trials and across the one-vs-rest labels of tags / format; every fit runs with one BLAS thread, so results equal a serial run exactly (unit-tested); every pending trial's `config.yaml` is written before any training; only the main process writes run folders and the index. | Faster on many cores with results identical to scikit-learn serial. |
+| D97 | 2026-11-26 | 3 | Caches in `~/Library/Caches` are cleared only if free disk falls below 3 GB again after Docker is quit, and only after the list has been shown to the project owner. | Disk recovered to 6.6 GB once Docker was quit. |
 
 ## Viva questions
 
