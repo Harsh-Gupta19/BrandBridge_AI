@@ -86,3 +86,28 @@ Rules for AI coding assistants:
    plain language; details go to the log only.
 9. **Tests.** New behaviour gets tests in `backend/tests/unit` (in-memory SQLite with JSONB compiled
    as JSON; see `tests/unit/test_creator_api.py`). Run `pytest` and `ruff check` before finishing.
+
+## Content understanding experiment
+
+Research work that classifies captions into seven dimensions (plan:
+`docs/ml/content-understanding/PLAN.md`). It runs alongside the application and must not
+change it.
+
+1. **Summarise before editing.** Read the plan and the relevant code, write a short summary of
+   what will change, and wait for approval before editing files.
+2. **Production stays untouched.** No changes to the worker, the API, the Output01/02/03
+   runtimes (`backend/app/ml/inference/output0*`), `experiments/output_0{1,2,3}/`, and no
+   `model_versions` rows. Deploying a selected model is a separate, later plan.
+3. **No writes to application tables or Supabase.** Read the local database only. Annotation
+   changes are made only as new versions in the local `annotation` schema, never in place.
+4. **The test split is never read before the one-time final test run.** The split is
+   `creator_profiles.ml_split`. Tune and select on validation only.
+5. **No data, models or credentials in git.** Exports, runs and checkpoints stay local or in the
+   private Drive folder (pseudonymised creator ids; no handles or names).
+6. **Notebooks are thin runners.** They install `backend/requirements-colab.txt`, mount Drive
+   and call `app.ml.training.content_understanding`; the logic and its tests live in the
+   package. Notebooks are committed without outputs.
+7. **Reuse existing modules** instead of copying them: `PinnedContentEncoder`
+   (`app/ml/inference/content_encoder.py`), the encoder pin in `app/core/content_policy.py`,
+   the Output01 preprocessing (`app/core/output01_inputs.py`), `app/ml/evaluation/metrics.py`,
+   the creator split (`app/services/creator_split.py`) and `app/ml/training/prose_groups.py`.

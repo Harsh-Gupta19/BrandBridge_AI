@@ -1,0 +1,60 @@
+# Content understanding experiment — plan
+
+**Experiment plan (full document):** _link to be added_.
+
+This page tracks the experiment that classifies captions into seven dimensions: category,
+subcategory, subject tags, editorial format, intent, commercial intent and language. It uses
+taxonomy `1.1-draft` and the pinned encoder
+`intfloat/multilingual-e5-small@fd1525a9fd15316a2d503bf26ab031a61d056e98`
+(`app/core/content_policy.py`).
+
+## Research only: production stays untouched
+
+This experiment does not change the running application. Specifically:
+
+- no rows in `model_versions`, and no writes to `content_item_predictions`,
+  `content_item_embeddings`, `creator_profiles.content_analysis` or any other application table;
+- no changes to the worker, the API, the Output01/02/03 runtimes
+  (`backend/app/ml/inference/output0*`) or `experiments/output_0{1,2,3}/`;
+- no Supabase access.
+
+The current Output01/02/03 models are reference baselines. Putting a selected model into the
+application is a separate plan, written after model selection.
+
+## Data
+
+| Item | Rule |
+|---|---|
+| Source | Human and AI annotations in the local PostgreSQL `annotation` schema (local only, not part of the application's migrations), joined to `public.creator_content_items` |
+| Contract | A frozen Parquet export plus a manifest (row counts, SHA-256 hashes, source revision, split version). Training reads only the export, never the database. |
+| Split | `creator_profiles.ml_split`, the creator-level profile split ([../creator-splits.md](../creator-splits.md)). The test split is not read until the one-time final test run. |
+| Duplicates | Prose-group weights and overlap flags from `app.ml.training.prose_groups` ([../prose-group-training.md](../prose-group-training.md)) |
+| Drive | A private folder. Creator ids are pseudonymised; no handles or names. |
+| Annotation changes | Only as new versions in the `annotation` schema; never in place |
+
+## Phases
+
+| Phase | Title | Status |
+|---|---|---|
+| 0 | Foundations: prose groups on the profile split, repository rules, package skeleton, Colab requirements | done |
+| 1 | _from the experiment plan_ | — |
+| 2 | _from the experiment plan_ | — |
+| 3 | _from the experiment plan_ | — |
+| 4 | _from the experiment plan_ | — |
+| 5 | _from the experiment plan_ | — |
+| 6 | _from the experiment plan_ | — |
+| 7 | _from the experiment plan_ | — |
+| 8 | _from the experiment plan_ | — |
+| 9 | _from the experiment plan_ | — |
+| 10 | _from the experiment plan_ | — |
+
+## Where things live
+
+| What | Path |
+|---|---|
+| Code | `backend/app/ml/training/content_understanding/` |
+| Versioned config (link domains, hashtag stoplist) | `backend/app/ml/training/content_understanding/config/` |
+| Colab runners (thin; they call the package) | `notebooks/model_experiments/content_understanding/` |
+| Run records (`config.yaml`, `metrics.json`) | `experiments/2026-11-26_content-understanding/` |
+| Colab dependencies | `backend/requirements-colab.txt` |
+| Unit tests | `backend/tests/unit/test_content_understanding_*.py` |
