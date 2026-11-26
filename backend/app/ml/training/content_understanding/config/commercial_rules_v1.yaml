@@ -1,0 +1,55 @@
+# Commercial-intent rules (Phase 5, D112 / D113 / D117). First match wins, in the order listed;
+# the matching rule is recorded as rule_name. No organic rule. Frozen before validation is read:
+# patterns were written and checked on TRAIN only. A rule is kept if its validation precision
+# (point estimate) is >= 0.90; its creator-bootstrap CI is always reported (flag if lower < 0.90).
+#
+# Inputs (preprocess_v2, frozen): body_clean (disclosure and coupon lines are protected there),
+# hashtags_disclosure, affiliate_flag and the typed-link counts. preprocess_v2's own
+# disclosure_present flag is not used (its list mixes sponsorship and affiliate wording).
+#
+# Order evidence (TRAIN, commercial-labelled posts): 222 posts match both a sponsorship and an
+# affiliate pattern; annotators labelled 182 brand_sponsored, 13 affiliate_marketplace,
+# 27 organic -> C1 before C2. C3 (self-selling) comes last.
+#
+# Pattern evidence (TRAIN precision for the rule's label, posts matched):
+#   sponsorship hashtags 3375 / 3423 = 0.986;  "paid partnership" 105 / 105;
+#   "in collaboration with" 87 / 92 = 0.95. Sponsorship lines below 0.90 on train were left out of
+#   C1: "sponsored by/video/post/content" 0.56, "collab(oration) with" 0.88, "in association /
+#   partnership with" 0.13, "partnered with" 0.40, "brand ambassador/partner" 0.06, "gifted" 0.27,
+#   "pr package" (4 posts), "thanks to ... for sending" (1 post).
+#   C2 and C3 follow the owner's specification as written; no subset reached 0.90 on train
+#   (affiliate wording 0.24, affiliate link / parameter 0.21, "use my code/link" + marketplace
+#   0.18, payment / booking / course / shop link 0.17, self-selling phrases 0.35), so they are
+#   expected to fail the validation test; they are measured, not tuned.
+version: commercial_rules_v1
+rules:
+  - name: C1_disclosure
+    label: brand_sponsored
+    hashtags: [ad, ads, sponsored, paidpartnership, paidpromotion, advertisement, partnership,
+               collab, collaboration, hosted, pr, gifted, sponsorship, brandambassador,
+               paidcollab, sponsoredby, giftedproduct]
+    patterns:
+      - '(?i)\bpaid\s+partnership\b'
+      - '(?i)\bin\s+collaboration\s+with\b'
+  - name: C2_affiliate
+    label: affiliate_marketplace
+    hashtags: [affiliate, affiliatelink, commissionearned, commissionsearned]
+    patterns:
+      - '(?i)\baffiliate\s+links?\b'
+      - '(?i)\bcommissions?\s+earned\b'
+    link_counts: [n_links_affiliate]
+    flags: [affiliate_flag]
+    combos:
+      - patterns: ['(?i)\buse\s+(my\s+)?(code|link)\b']
+        link_counts: [n_links_marketplace]
+        context_patterns: ['(?i)\b(amazon|amzn|flipkart|myntra|nykaa|meesho|ajio|tata\s?cliq)\b']
+  - name: C3_self_selling
+    label: self_promotion
+    patterns:
+      - '(?i)\bmy\s+(new\s+)?(course|shop|store|ebook|e-book|masterclass|workshop|merch)\b'
+      - '(?i)\bbook\s+(a|your)\s+(session|call|slot|consultation|appointment)\b'
+      - '(?i)\bdm\s+(me\s+)?(to|for)\s+(order|book|enrol|enroll|buy|purchase)\b'
+      - '(?i)\benrol+\s+now\b'
+      - '(?i)\blink\s+in\s+(my\s+)?bio\s+to\s+(buy|order|book|shop|enrol|enroll)\b'
+      - '(?i)\bjoin\s+my\s+(class|course|batch|workshop|programme|program)\b'
+    link_counts: [n_links_payment_booking, n_links_course_shop]

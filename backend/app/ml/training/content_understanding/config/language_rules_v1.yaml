@@ -1,0 +1,30 @@
+# Language script rules (Phase 5, D118). Shares of letters by script in language_input
+# (cleaned body only), as experiments.data.script_shares. First match wins, in the order listed;
+# posts no kept rule decides go to the language model. A rule is kept if its validation
+# precision (point estimate) is >= 0.90 (creator-bootstrap CI reported, flagged if lower < 0.90).
+# Thresholds were chosen on TRAIN only (highest train precision per rule), frozen before
+# validation is read.
+#
+# TRAIN evidence (language-labelled posts, precision for the rule's label):
+#   no letters                      -> unclear   209 / 338 = 0.62 (113 labelled english)
+#   other Indic share >= 0.3        -> other     778 / 857 = 0.91 (0.5: 0.89, 0.7: 0.88)
+#   Devanagari share >= 0.9         -> hindi     2772 / 3431 = 0.81 (0.5: 0.64 ... 0.8: 0.77)
+#   0.1 <= Devanagari < 0.6, Latin  -> hinglish  6001 / 9330 = 0.64 (other bands 0.55-0.63)
+#   Latin only: 52,847 train posts (english 39,519, hinglish 10,728, hindi 1,416 romanised,
+#   other 672, unclear 512): decided by the model.
+version: language_rules_v1
+rules:
+  - name: L_no_letters
+    label: unclear
+    no_letters: true
+  - name: L_other_indic
+    label: other_indian_languages_and_dialects
+    min_other_indic: 0.3
+  - name: L_devanagari
+    label: hindi
+    min_devanagari: 0.9
+  - name: L_mixed
+    label: hinglish
+    min_devanagari: 0.1
+    max_devanagari: 0.6
+    min_latin: 0.0001
