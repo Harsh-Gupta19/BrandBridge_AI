@@ -2,6 +2,8 @@ import { api } from "@/services/apiClient";
 
 import type {
   ApplyContext,
+  CampaignResults,
+  CollaborationBoard,
   CollaborationDetail,
   CounterIn,
   Invitation,
@@ -10,9 +12,10 @@ import type {
   ProposalCreate,
   ProposalDetail,
   ProposalList,
+  RatingIn,
 } from "./types";
 
-// Proposals and the agreement. Paths are relative to /api/v1.
+// Proposals and collaborations. Paths are relative to /api/v1.
 export const proposalService = {
   /** E05: the shortlist to invite, with card totals, a template message and open proposals. */
   invitePage: (signal: AbortSignal, campaignId: string, creatorIds: string[]) =>
@@ -44,13 +47,23 @@ export const proposalService = {
   message: (signal: AbortSignal, id: string, body: string) =>
     api.post<ProposalDetail>(`/proposals/${id}/messages`, { body }, { signal }),
 
-  /** C06: the collaboration with its agreement. */
+  board: (signal: AbortSignal) => api.get<CollaborationBoard>("/collaborations", { signal }),
+  /** C06 agreement, C07 workspace, C08 delivered. */
   collaboration: (signal: AbortSignal, id: string) =>
     api.get<CollaborationDetail>(`/collaborations/${id}`, { signal }),
+  updateCollaboration: (
+    signal: AbortSignal,
+    id: string,
+    body: { status?: string | null; paid?: boolean | null },
+  ) => api.patch<CollaborationDetail>(`/collaborations/${id}`, body, { signal }),
   collaborationMessage: (signal: AbortSignal, id: string, body: string) =>
     api.post<CollaborationDetail>(`/collaborations/${id}/messages`, { body }, { signal }),
   draftAgreement: (signal: AbortSignal, id: string) =>
     api.post<CollaborationDetail>(`/collaborations/${id}/agreement/draft`, null, { signal }),
   approveAgreement: (signal: AbortSignal, id: string) =>
     api.post<CollaborationDetail>(`/collaborations/${id}/agreement/approve`, null, { signal }),
+  campaignResults: (signal: AbortSignal, campaignId: string) =>
+    api.get<CampaignResults>(`/campaigns/${campaignId}/results`, { signal }),
+  rateCollaboration: (signal: AbortSignal, id: string, body: RatingIn) =>
+    api.post<CollaborationDetail>(`/collaborations/${id}/rating`, body, { signal }),
 };

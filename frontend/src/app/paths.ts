@@ -3,6 +3,7 @@ import {
   Building2,
   CircleUserRound,
   FileText,
+  Handshake,
   House,
   type LucideIcon,
   Megaphone,
@@ -78,7 +79,14 @@ export const paths = {
     /** C04 opened straight on one move (E06 "Accept / Counter / Decline"). */
     proposalMove: (id: string, move: "accept" | "counter" | "decline") =>
       `/dashboard/proposals/${id}?move=${move}`,
-    /** C06 Agreement (the C07 workspace comes with Flow 08). */
+    /** E08 Campaign results, creator by creator. */
+    campaignResults: (id: string) => `/dashboard/campaigns/${id}/results`,
+    /** E07 Collaborations board (C07 workspace cards for the creator). */
+    collaborations: "/dashboard/collaborations",
+    /** E07 board for one campaign. */
+    collaborationsFor: (campaignId: string) =>
+      `/dashboard/collaborations?campaign_id=${campaignId}`,
+    /** C06 Agreement, C07 Active workspace, C08 Delivered and measured. */
     collaborationDetail: (id: string) => `/dashboard/collaborations/${id}`,
     /** B12 for the creator: the campaign as matched to them (matching v3.1). */
     opportunityDetail: (campaignId: string, creatorId: string) =>
@@ -139,6 +147,7 @@ export const dashboardNavItems: NavItem[] = [
     enabled: isMatchingV2Enabled,
   },
   { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },
+  { to: paths.dashboard.collaborations, labelKey: "nav.collaborations", icon: Handshake },
   {
     to: paths.dashboard.knowledge,
     labelKey: "nav.knowledge",

@@ -1,0 +1,141 @@
+// E08 · Campaign results.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title, subline; Export report and New campaign on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+}
+
+// Reach, link clicks, cost per 1k, delivered.
+.stats {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.stat {
+  @apply grid gap-1 rounded-lg border bg-card p-4;
+}
+
+.statValue {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+// ---- Creator by creator ----
+
+.table {
+  @apply overflow-x-auto;
+}
+
+// One creator: name, rank, match, paid, expected, actual, cost per 1k, rating.
+.tr {
+  @apply grid min-w-[42rem] grid-cols-[minmax(8rem,1.6fr)_2.5rem_3.5rem_5rem_4rem_4rem_4rem_5.5rem] items-center gap-3 border-b py-2.5 text-sm last:border-b-0;
+}
+
+a.tr {
+  @apply rounded-md transition-colors hover:bg-muted/60;
+}
+
+.thead {
+  @apply py-1.5 text-xs text-muted-foreground;
+}
+
+.right {
+  @apply text-right;
+}
+
+.strong {
+  @apply font-semibold;
+}
+
+.who {
+  @apply flex items-center gap-2;
+}
+
+.avatar {
+  @apply inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.matchBadge {
+  @apply bg-primary/10 text-primary;
+}
+
+.stars {
+  @apply inline-flex gap-0.5;
+}
+
+.star {
+  @apply size-3.5 text-muted-foreground;
+}
+
+.starOn {
+  @apply fill-current text-warning;
+}
+
+// The note under the table about the best performer.
+.callout {
+  @apply mt-3 grid grid-cols-[auto_1fr] items-start gap-2 rounded-md bg-primary/10 px-3 py-2 text-sm;
+}
+
+// A stat note that beat the forecast.
+.good {
+  @apply text-success;
+}
+
+// ---- Did rank predict performance? ----
+
+.cardHeadRow {
+  @apply flex flex-row items-start justify-between gap-2;
+}
+
+// rank · name · bar with a 1x tick · ratio.
+.ratioRow {
+  @apply grid grid-cols-[3.5rem_8rem_1fr_3rem] items-center gap-3 text-sm;
+}
+
+.ratioTrack {
+  @apply relative block h-2 rounded-full bg-muted;
+}
+
+.ratioFill {
+  @apply block h-full rounded-full bg-success;
+}
+
+.ratioBelow {
+  @apply bg-warning;
+}
+
+// The "on forecast" mark at 1x.
+.ratioTick {
+  @apply absolute -top-1 block h-4 w-0.5 bg-foreground;
+}
+
+// ---- Side cards ----
+
+.bigNumber {
+  @apply font-heading text-3xl font-semibold tabular-nums;
+}
+
+.facts {
+  @apply grid gap-1.5 border-t pt-3 text-sm;
+}
+
+.next {
+  @apply grid divide-y;
+}
+
+.nextRow {
+  @apply grid grid-cols-[5.5rem_1fr] gap-3 py-2.5 text-sm;
+}
+
+.nextLabel {
+  @apply text-xs font-semibold tracking-wide text-muted-foreground uppercase;
+}

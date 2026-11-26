@@ -1,6 +1,7 @@
 """Proposals and the agreement on SQLite (Flow 07): the state machine, who may act, the
 collaboration and agreement v1 created on accept (C05), the agreement's sources and approval
-(C06), drafts seen only by their author, and the LangChain agreement rewrite with its checks.
+(C06), drafts seen only by their author, the LangChain agreement rewrite with its checks, and
+Flow 08: the kanban (E07), status moves (C07), the private rating (C08) and results (E08).
 
     pytest tests/unit/test_proposals.py
 """
@@ -47,6 +48,7 @@ TABLES = {
     "campaign_requirements", "proposals", "proposal_versions", "messages", "collaborations",
     "agreements", "match_scores", "match_evidence", "documents", "document_chunks", "rate_card_items",
     "collaboration_outcomes", "ai_execution_logs", "model_versions",
+    "social_accounts", "social_metric_snapshots", "creator_content_items",
 }  # fmt: skip
 PASSWORD = "millet2026"
 
@@ -424,3 +426,53 @@ def test_agreement_with_ai_off_is_the_template_and_logged(client, world, session
         row = db.query(AIExecutionLog).filter_by(subject_type="collaboration").one()
         assert (row.status, row.error_category, str(row.subject_id)) == (
             "FALLBACK", "unconfigured", cid)
+
+
+def test_kanban_delivery_rating_and_results(client, world):
+    """Flow 08, from the review branch's end-to-end test (its kanban, C08 and E08 part)."""
+    brand = login(client, "aarav@aurumfoods.in")
+    rival = login(client, "rival@nourishbites.in")
+    creator = login(client, "priya@example.com")
+    campaign = world["launch"]
+    cid = _accepted(client, world)
+
+    board = client.get("/api/v1/collaborations", headers=brand).json()
+    assert board["total"] == 1 and list(board["columns"]) == ["ACTIVE", "IN_PRODUCTION", "IN_REVIEW", "COMPLETED", "CANCELLED"]  # fmt: skip
+    card = board["columns"]["ACTIVE"][0]
+    assert card["id"] == cid and card["agreed_amount"] == 18000.0 and card["my_side"] == "BRAND"
+    assert card["creator"]["name"] == "Priya" and card["agreement_version"] == 1
+    assert card["brand_approved_at"] is None and card["views"] is None
+    assert client.get("/api/v1/collaborations", headers=creator).json()["columns"]["ACTIVE"][0]["my_side"] == "CREATOR"  # fmt: skip
+
+    # Kanban: the creator delivers, the brand completes and records the payment.
+    detail = client.get(f"/api/v1/collaborations/{cid}", headers=creator).json()
+    assert detail["permissions"]["next_status"] == "IN_PRODUCTION"
+    assert client.get(f"/api/v1/collaborations/{cid}", headers=brand).json()["permissions"]["next_status"] is None  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "IN_REVIEW"}, headers=creator).status_code == 409  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "IN_PRODUCTION"}, headers=creator).json()["status"] == "IN_PRODUCTION"  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "IN_REVIEW"}, headers=brand).status_code == 409  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "IN_REVIEW"}, headers=creator).json()["status"] == "IN_REVIEW"  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "COMPLETED"}, headers=creator).status_code == 409  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"paid": True}, headers=creator).status_code == 403  # fmt: skip
+    done = client.patch(f"/api/v1/collaborations/{cid}", json={"status": "COMPLETED", "paid": True}, headers=brand).json()  # fmt: skip
+    assert done["status"] == "COMPLETED" and done["paid_at"] and done["permissions"]["next_status"] is None  # fmt: skip
+    assert client.patch(f"/api/v1/collaborations/{cid}", json={"status": "CANCELLED"}, headers=brand).status_code == 409  # fmt: skip
+    assert client.post(f"/api/v1/collaborations/{cid}/agreement/draft", headers=brand).status_code == 409  # fmt: skip
+
+    # C08: each side rates privately; the other side only learns that a rating exists.
+    assert done["outcome"]["posts"] == 0 and done["outcome"]["my_rating"] is None
+    rated = client.post(f"/api/v1/collaborations/{cid}/rating", json={"rating": 5, "note": "Fast approvals", "again": "YES"}, headers=creator)  # fmt: skip
+    assert rated.status_code == 200, rated.text
+    assert rated.json()["outcome"]["my_rating"] == 5 and rated.json()["outcome"]["my_again"] == "YES"
+    seen = client.get(f"/api/v1/collaborations/{cid}", headers=brand).json()["outcome"]
+    assert seen["other_rated"] is True and seen["my_rating"] is None and seen["my_note"] is None
+    assert client.post(f"/api/v1/collaborations/{cid}/rating", json={"rating": 6}, headers=brand).status_code == 422  # fmt: skip
+
+    # E08: the owning brand sees the campaign creator by creator; nobody else does.
+    results = client.get(f"/api/v1/campaigns/{campaign}/results", headers=brand)
+    assert results.status_code == 200, results.text
+    r = results.json()
+    assert r["total"] == 1 and r["completed"] == 1 and r["committed"] == 18000.0 and r["paid_total"] == 18000.0  # fmt: skip
+    assert r["rows"][0]["creator_name"] == "Priya" and r["rows"][0]["posts"] == 0
+    assert client.get(f"/api/v1/campaigns/{campaign}/results", headers=rival).status_code == 403
+    assert client.get(f"/api/v1/campaigns/{campaign}/results", headers=creator).status_code == 403

@@ -88,6 +88,11 @@ export const router = createBrowserRouter([
                     path: "campaigns/:id",
                     lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
                   },
+                  {
+                    // E08 Campaign results (the API answers the owning brand only).
+                    path: "campaigns/:id/results",
+                    lazy: () => import("@/pages/dashboard/campaigns/results/CampaignResultsPage"),
+                  },
                   ...matchingRoutes(),
                   {
                     path: "creators",
@@ -112,7 +117,12 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/proposals/ProposalDetailPage"),
                   },
                   {
-                    // C06 Agreement.
+                    // E07 Collaborations board (the creator's cards too).
+                    path: "collaborations",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationsPage"),
+                  },
+                  {
+                    // C06 Agreement, C07 Active workspace, C08 Delivered and measured.
                     path: "collaborations/:id",
                     lazy: () => import("@/pages/dashboard/collaborations/CollaborationDetailPage"),
                   },

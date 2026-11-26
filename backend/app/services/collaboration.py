@@ -1,8 +1,14 @@
-"""Collaborations: the agreement (C06) and the collaboration's messages.
+"""Collaborations: the kanban (E07), status moves and messages (C07), the outcome and rating
+(C08), campaign results (E08) and the agreement (C06).
 
 A collaboration exists only because a proposal was accepted (``ProposalService.accept``), which
-also drafts agreement v1 here (C05: one transaction). The workspace, status moves and results
-(C07, C08, E07, E08) come with Flow 08.
+also drafts agreement v1 here (C05: one transaction). Status moves one column at a time, by the
+side that owns that move:
+
+    ACTIVE ──creator──> IN_PRODUCTION ──creator──> IN_REVIEW ──brand──> COMPLETED
+    any open column ──either──> CANCELLED
+
+Nothing is sent or paid by the system; ``paid_at`` is the brand saying so.
 
 The agreement is readable terms drafted from the accepted proposal version and the brand's
 guideline passages (``evidence_refs`` say which): numbered template clauses from stored facts,
@@ -20,7 +26,8 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from datetime import time as day_time
 from typing import Any
 from uuid import UUID
 
@@ -36,8 +43,9 @@ from app.models.agreement import Agreement
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.collaboration import Collaboration
+from app.models.collaboration_outcome import CollaborationOutcome
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import InitiatedBy
+from app.models.enums import CollaborationStatus, InitiatedBy
 from app.models.message import Message
 from app.models.user import User
 from app.repositories.brand_repo import BrandRepository
@@ -45,16 +53,22 @@ from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.collaboration_repo import CollaborationRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.proposal_repo import ProposalRepository
+from app.repositories.social_repo import SocialRepository
 from app.schemas.proposal import (
     AgreementOut,
     CampaignRefOut,
+    CampaignResultRowOut,
+    CampaignResultsOut,
     ClauseOut,
     ClauseSourceOut,
+    CollaborationBoardOut,
     CollaborationDetailOut,
     CollaborationPermissionsOut,
     CollaborationSummaryOut,
     MessageOut,
+    OutcomeOut,
     PartyOut,
+    RatingIn,
 )
 from app.services.ai_chain_support import log_chain
 from app.services.proposal import ProposalService, quantity_of
@@ -63,7 +77,8 @@ from app.services.proposal_draft import GuidelineLoader, retrieve_guidelines
 
 BRAND = InitiatedBy.BRAND.value
 CREATOR = InitiatedBy.CREATOR.value
-# (from, to) -> the side allowed to make that move (used by the permissions; moves are Flow 08)
+COLUMNS = [s.value for s in CollaborationStatus]  # kanban order, left to right
+# (from, to) -> the side allowed to make that move
 TRANSITIONS: dict[tuple[str, str], str] = {
     ("ACTIVE", "IN_PRODUCTION"): CREATOR,
     ("IN_PRODUCTION", "IN_REVIEW"): CREATOR,
@@ -239,16 +254,178 @@ class CollaborationService:
         self._campaigns = CampaignRepository(db)
         self._brands = BrandRepository(db)
         self._creators = CreatorRepository(db)
+        self._social = SocialRepository(db)
         self._guidelines = guidelines or retrieve_guidelines(db)
         self._model = model
 
     # ---- read ------------------------------------------------------------------------
+
+    def board(self, user: User) -> CollaborationBoardOut:
+        brand = self._brands.get_by_user(user.id)
+        creator = self._creators.get_by_user(user.id)
+        rows: list[tuple[Collaboration, str]] = []
+        if brand is not None:
+            rows += [(c, BRAND) for c in self._collaborations.list_for_brand(brand.id)]
+        if creator is not None:
+            rows += [(c, CREATOR) for c in self._collaborations.list_for_creator(creator.id)]
+        columns: dict[str, list[CollaborationSummaryOut]] = {c: [] for c in COLUMNS}
+        for collaboration, side in rows:
+            summary = self._summary(collaboration, side)
+            columns.setdefault(summary.status, []).append(summary)
+        return CollaborationBoardOut(columns=columns, total=len(rows))
 
     def get(self, user: User, collaboration_id: UUID) -> CollaborationDetailOut:
         collaboration, parties = self._load(user, collaboration_id)
         return self._detail(collaboration, parties)
 
     # ---- changes ---------------------------------------------------------------------
+
+    def results(self, user: User, campaign_id: UUID) -> CampaignResultsOut:
+        """E08 for the owning brand: every collaboration of the campaign with its numbers."""
+        campaign = self._campaigns.get(campaign_id)
+        if campaign is None:
+            raise CollaborationError("Campaign not found.")
+        brand = self._brands.get_by_user(user.id)
+        if brand is None or campaign.brand_profile_id != brand.id:
+            raise CollaborationForbiddenError("This is not your campaign.")
+        proposals = ProposalService(self._db)
+        rows: list[CampaignResultRowOut] = []
+        for collaboration in self._collaborations.list_for_campaign(campaign_id):
+            status = _status(collaboration.status)
+            if status == "CANCELLED":
+                continue
+            creator = self._creators.get(collaboration.creator_id)
+            proposal = self._proposals.get(collaboration.accepted_proposal_id)
+            match = proposals.context(proposal).match if proposal else None
+            parties = Parties(campaign=campaign, brand=brand, creator=creator, my_side=BRAND)
+            outcome = self._outcome(collaboration, parties)
+            amount = _float(collaboration.agreed_amount)
+            views = outcome.views if outcome else None
+            rows.append(
+                CampaignResultRowOut(
+                    collaboration_id=collaboration.id,
+                    creator_id=collaboration.creator_id,
+                    creator_name=creator.display_name if creator else "",
+                    status=status,
+                    rank=match.rank if match else None,
+                    match=match.reciprocal if match else None,
+                    amount=amount,
+                    paid=collaboration.paid_at is not None,
+                    posts=outcome.posts if outcome else None,
+                    views=views,
+                    views_per_post=outcome.views_per_post if outcome else None,
+                    median_views=outcome.median_views if outcome else None,
+                    cost_per_1k=(amount / views * 1000) if amount and views else None,
+                    my_rating=outcome.my_rating if outcome else None,
+                )
+            )
+        rows.sort(key=lambda r: (r.rank is None, r.rank or 0))
+        counted = [r.views for r in rows if r.views is not None]
+        views_total = sum(counted) if counted else None
+        spent_on_counted = sum(r.amount or 0 for r in rows if r.views is not None)
+        return CampaignResultsOut(
+            campaign_id=campaign.id,
+            title=campaign.title,
+            status=_status(campaign.status),
+            ends_on=campaign.ends_on,
+            budget_max=_float(campaign.budget_max),
+            committed=sum(r.amount or 0 for r in rows),
+            paid_total=sum(r.amount or 0 for r in rows if r.paid),
+            completed=sum(1 for r in rows if r.status == "COMPLETED"),
+            total=len(rows),
+            views=views_total,
+            cost_per_1k=(spent_on_counted / views_total * 1000) if views_total else None,
+            rows=rows,
+        )
+
+    def rate(self, user: User, collaboration_id: UUID, body: RatingIn) -> CollaborationDetailOut:
+        """Record my side's rating of a completed collaboration; rating again replaces it."""
+        collaboration, parties = self._load(user, collaboration_id)
+        if _status(collaboration.status) != "COMPLETED":
+            raise CollaborationConflictError("Rate the collaboration once the work is complete.")
+        outcome = self._collaborations.outcome_for(collaboration.accepted_proposal_id)
+        if outcome is None:
+            outcome = self._collaborations.add_outcome(
+                CollaborationOutcome(
+                    proposal_id=collaboration.accepted_proposal_id,
+                    accepted=True,
+                    completed=True,
+                    outcome_metrics={},
+                )
+            )
+        side = parties.my_side.lower()
+        if parties.my_side == BRAND:
+            outcome.brand_rating = body.rating
+        else:
+            outcome.creator_rating = body.rating
+        metrics = dict(outcome.outcome_metrics or {})
+        metrics[f"{side}_note"] = body.note
+        metrics[f"{side}_again"] = body.again
+        metrics[f"{side}_rated_at"] = datetime.now(UTC).isoformat()
+        outcome.outcome_metrics = metrics
+        outcome.completed = True
+        self._db.commit()
+        return self.get(user, collaboration_id)
+
+    def _outcome(self, collaboration: Collaboration, parties: Parties) -> OutcomeOut | None:
+        if _status(collaboration.status) != "COMPLETED":
+            return None
+        row = self._collaborations.outcome_for(collaboration.accepted_proposal_id)
+        metrics = dict(row.outcome_metrics or {}) if row else {}
+        mine = parties.my_side == BRAND
+        my_rating = (row.brand_rating if mine else row.creator_rating) if row else None
+        other_rating = (row.creator_rating if mine else row.brand_rating) if row else None
+        side = parties.my_side.lower()
+        start_day = collaboration.starts_on or collaboration.created_at.date()
+        end_day = (collaboration.ends_on or datetime.now(UTC).date()) + timedelta(days=7)
+        start = datetime.combine(start_day, day_time.min, tzinfo=UTC)
+        end = datetime.combine(end_day, day_time.min, tzinfo=UTC)
+        posts = self._social.content_between(collaboration.creator_id, start, end)
+        counted = [p.view_count for p in posts if p.view_count is not None]
+        views = sum(counted) if counted else None
+        accounts = self._social.accounts_for([collaboration.creator_id]).get(
+            collaboration.creator_id, []
+        )
+        snapshots = self._social.latest_snapshots([a.id for a in accounts])
+        medians = [float(s.median_views) for s in snapshots.values() if s.median_views is not None]
+        return OutcomeOut(
+            my_rating=my_rating,
+            my_note=metrics.get(f"{side}_note"),
+            my_again=metrics.get(f"{side}_again"),
+            other_rated=other_rating is not None,
+            posts=len(posts),
+            views=views,
+            views_per_post=(views / len(counted)) if counted else None,
+            median_views=max(medians) if medians else None,
+            window_start=start_day,
+            window_end=end_day,
+        )
+
+    # ---- changes ---------------------------------------------------------------------
+
+    def update(
+        self, user: User, collaboration_id: UUID, *, status: str | None, paid: bool | None
+    ) -> CollaborationDetailOut:
+        collaboration, parties = self._load(user, collaboration_id)
+        current = _status(collaboration.status)
+        if status is not None and status != current:
+            if current in TERMINAL:
+                raise CollaborationConflictError(f"This collaboration is {current.lower()}.")
+            if status == "CANCELLED":
+                collaboration.status = CollaborationStatus.CANCELLED
+            elif TRANSITIONS.get((current, status)) == parties.my_side:
+                collaboration.status = CollaborationStatus(status)
+            else:
+                raise CollaborationConflictError(
+                    f"{current.replace('_', ' ').title()} cannot move to "
+                    f"{status.replace('_', ' ').lower()} from your side."
+                )
+        if paid is not None:
+            if parties.my_side != BRAND:
+                raise CollaborationForbiddenError("Only the brand records a payment.")
+            collaboration.paid_at = datetime.now(UTC) if paid else None
+        self._db.commit()
+        return self.get(user, collaboration_id)
 
     def add_message(self, user: User, collaboration_id: UUID, body: str) -> CollaborationDetailOut:
         collaboration, _parties = self._load(user, collaboration_id)
@@ -370,14 +547,25 @@ class CollaborationService:
         parties = Parties(campaign=campaign, brand=brand, creator=creator, my_side=side)
         return collaboration, parties
 
-    def _summary(self, collaboration: Collaboration, side: str) -> CollaborationSummaryOut:
-        """The collaboration's header facts (posts and views come with Flow 08)."""
+    def _summary(
+        self,
+        collaboration: Collaboration,
+        side: str,
+        *,
+        outcome: OutcomeOut | None = None,
+        with_outcome: bool = True,
+    ) -> CollaborationSummaryOut:
+        """One board card. ``outcome`` is passed by the detail, which has it already;
+        otherwise a completed collaboration's posts are read here for the Live column."""
         campaign = self._campaigns.get(collaboration.campaign_id)
         brand = self._brands.get(collaboration.brand_id)
         creator = self._creators.get(collaboration.creator_id)
         agreement = self._collaborations.latest_agreement(collaboration.id)
         proposal = self._proposals.get(collaboration.accepted_proposal_id)
         amount = collaboration.agreed_amount
+        if outcome is None and with_outcome and campaign and brand and creator:
+            parties = Parties(campaign=campaign, brand=brand, creator=creator, my_side=side)
+            outcome = self._outcome(collaboration, parties)
         return CollaborationSummaryOut(
             id=collaboration.id,
             campaign=CampaignRefOut(
@@ -402,10 +590,16 @@ class CollaborationService:
             brand_approved_at=agreement.brand_approved_at if agreement else None,
             creator_approved_at=agreement.creator_approved_at if agreement else None,
             deliverables=list((proposal.deliverables if proposal else None) or []),
+            views=outcome.views if outcome else None,
+            views_per_post=outcome.views_per_post if outcome else None,
+            median_views=outcome.median_views if outcome else None,
         )
 
     def _detail(self, collaboration: Collaboration, parties: Parties) -> CollaborationDetailOut:
-        summary = self._summary(collaboration, parties.my_side)
+        outcome = self._outcome(collaboration, parties)
+        summary = self._summary(
+            collaboration, parties.my_side, outcome=outcome, with_outcome=False
+        )
         proposal = self._proposals.get(collaboration.accepted_proposal_id)
         agreement = self._collaborations.latest_agreement(collaboration.id)
         status = summary.status
@@ -453,7 +647,7 @@ class CollaborationService:
             **summary.model_dump(),
             proposal_id=collaboration.accepted_proposal_id,
             context=ProposalService(self._db).context(proposal) if proposal else None,
-            outcome=None,
+            outcome=outcome,
             messages=messages,
             agreement=agreement_out,
             permissions=permissions,
