@@ -47,7 +47,7 @@ application is a separate plan, written after model selection.
 | 7 | Creator profile | — |
 | 8 | Extensibility | — |
 | 9 | Selection and one-time test | — |
-| 10 | Integration plan and Lab Station | — |
+| 10 | Integration plan and Monastery (read-only results page `/monastery`, `monastery_snapshot_vN.json`) | — |
 
 ## Label notes
 
