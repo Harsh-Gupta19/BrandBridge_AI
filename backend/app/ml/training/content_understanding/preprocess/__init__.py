@@ -107,7 +107,11 @@ def load_assets(
 
 
 def _body(text: str, ts, links, assets: Assets, *, keep_inline: bool) -> str:
-    """Kept text -> one-line body: links as phrases, @user, inline tags as words, trailing dropped."""
+    """Kept text -> one-line body: links as phrases, @user, inline tags as words, trailing dropped.
+
+    Every inserted value is padded with spaces so it never fuses with a neighbour
+    (e.g. "@name#tag" -> "@user tag", not "@usertag"); whitespace is collapsed after.
+    """
     edits = []
     inline_starts = {a for a, _, _ in ts.inline_spans}
     link_spans = [(m.start(), m.end()) for m, _ in links]
@@ -115,9 +119,9 @@ def _body(text: str, ts, links, assets: Assets, *, keep_inline: bool) -> str:
         if not keep_inline:
             edits.append((a, b, " "))
         elif ts.classes[tag] == CONTENT:
-            edits.append((a, b, assets.segmenter.segment(ts.original[tag])))
+            edits.append((a, b, " " + assets.segmenter.segment(ts.original[tag]) + " "))
         else:
-            edits.append((a, b, ts.original[tag]))
+            edits.append((a, b, " " + ts.original[tag] + " "))
     for m in HASHTAG.finditer(text):  # every hashtag outside a URL that is not inline: trailing
         if m.start() not in inline_starts and not any(a <= m.start() < b for a, b in link_spans):
             edits.append((m.start(), m.end(), " "))
@@ -126,7 +130,7 @@ def _body(text: str, ts, links, assets: Assets, *, keep_inline: bool) -> str:
         edits.append((m.start(), m.start() + len(core), " " + assets.typer.phrase(link) + " "))
     for m in HANDLE.finditer(text):
         if not any(a <= m.start() < b for a, b in link_spans):
-            edits.append((m.start(), m.end(), assets.cfg["handle_placeholder"]))
+            edits.append((m.start(), m.end(), " " + assets.cfg["handle_placeholder"] + " "))
     edits = _non_overlapping(edits)
     return " ".join(replace_spans(text, edits).split())
 

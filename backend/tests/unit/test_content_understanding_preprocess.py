@@ -430,8 +430,8 @@ def test_chapter_mode_switch(assets):
 @pytest.mark.parametrize(
     ("caption", "body", "mentions"),
     [
-        ("funny ads in entertainment@comedy fun", "funny ads in entertainment@user fun", 1),
-        ("Hook Step | With @first@second_name.", "Hook Step | With @user@user.", 2),
+        ("funny ads in entertainment@comedy fun", "funny ads in entertainment @user fun", 1),
+        ("Hook Step | With @first@second_name.", "Hook Step | With @user @user .", 2),
         (
             "Write to a.b@mail.co.in for details on the recipe and the ingredients we used today",
             None,
@@ -450,3 +450,8 @@ def test_no_handle_or_email_reaches_the_model_text(assets, caption, body, mentio
     assert r["mention_count"] == mentions
     if body is not None:
         assert r["body_clean"] == body
+
+
+def test_inserted_values_never_fuse(assets):
+    r = run(assets, "Look @name#paneer tikka")
+    assert r["body_clean"] == "Look @user paneer tikka"
