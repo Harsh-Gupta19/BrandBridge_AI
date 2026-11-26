@@ -70,6 +70,7 @@ from app.services.content_analysis import analyse_content, language_code, sample
 from app.services.creator_setup import (
     PUBLISH_THRESHOLD,
     SECTION_WEIGHTS,
+    Completeness,
     CompletenessFacts,
     advance,
     compute_completeness,
@@ -165,6 +166,11 @@ class CreatorService:
 
     def get_profile_for(self, user: User) -> CreatorProfile | None:
         return self._creators.get_by_user(user.id)
+
+    def completeness(self, profile: CreatorProfile) -> Completeness:
+        """Worked out afresh, the same value as ``CreatorProfileOut.completeness.score``."""
+        accounts = self._social.list_connected_accounts(profile.id)
+        return compute_completeness(self._facts(profile, accounts))
 
     def get_mine(self, user: User) -> CreatorProfileOut | None:
         profile = self._creators.get_by_user(user.id)

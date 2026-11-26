@@ -15,9 +15,9 @@ import logging
 import time
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 
-from app.api.deps import CurrentUser, DbSession
+from app.api.deps import ActiveRole, CurrentUser, DbSession
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn
@@ -51,19 +51,13 @@ def get_knowledge_service(db: DbSession) -> KnowledgeApiService:
     return KnowledgeApiService(db)
 
 
-def asking_role(
-    user: CurrentUser,
-    active_role: Annotated[UserRole | None, Header(alias="X-Active-Role")] = None,
-) -> UserRole:
-    if active_role is not None:
-        if not user.has_role(active_role) or active_role not in (UserRole.BRAND,
-                                                                 UserRole.CREATOR):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, "That role is not active on your account.")
+def asking_role(active_role: ActiveRole) -> UserRole:
+    # deps.get_active_role checks X-Active-Role against the user's roles; only brands and
+    # creators ask.
+    if active_role in (UserRole.BRAND, UserRole.CREATOR):
         return active_role
-    if user.has_role(UserRole.CREATOR):
-        return UserRole.CREATOR
-    if user.has_role(UserRole.BRAND):
-        return UserRole.BRAND
+    if active_role is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "That role is not active on your account.")
     raise HTTPException(status.HTTP_403_FORBIDDEN, "Only brands and creators can ask questions.")
 
 
