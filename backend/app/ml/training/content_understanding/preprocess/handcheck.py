@@ -36,11 +36,13 @@ VERDICTS = "OK / over_removed / under_removed"
 def stratified(frame: pd.DataFrame, n: int, seed: str) -> pd.DataFrame:
     """Round-robin over (length tertile, language, category) strata, deterministic order."""
     frame = frame.assign(
-        _len=pd.qcut(frame.chars_raw.rank(method="first"), 3, labels=["short", "medium", "long"])
+        len_bucket=pd.qcut(
+            frame.chars_raw.rank(method="first"), 3, labels=["short", "medium", "long"]
+        )
     )
     strata = defaultdict(list)
     for row in frame.itertuples(index=False):
-        key = (row._len, row.language, row.category)
+        key = (row.len_bucket, row.language, row.category)
         strata[key].append(row)
     for key in strata:
         strata[key].sort(key=lambda r: hashlib.sha256((seed + r.post_id).encode()).hexdigest())

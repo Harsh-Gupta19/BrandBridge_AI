@@ -57,9 +57,16 @@ def category_keywords() -> dict[str, list[regex.Pattern]]:
     return out
 
 
-def signal_in_text(text: str, disclosure_res, cfg) -> bool:
-    phrases = [cfg["link_phrases"][t] for t in ("affiliate", "marketplace")]
-    return any(p in text for p in phrases) or any(r.search(text) for r in disclosure_res)
+def signal_in_text(row, text: str, disclosure_res, coupon_res, cfg) -> bool:
+    """Does any signal THIS post has in its features survive in the model text?"""
+    words = set(regex.findall(r"[\p{L}\p{N}_]+", text.lower()))
+    if set(row.hashtags_disclosure) & words:
+        return True
+    if any(r.search(text) for r in disclosure_res) or (
+        row.coupon_present and any(r.search(text) for r in coupon_res)
+    ):
+        return True
+    return any(cfg["link_phrases"][t] in text for t in ("affiliate", "marketplace"))
 
 
 def build_report(
@@ -67,11 +74,7 @@ def build_report(
 ) -> str:
     cfg = json.loads(CONFIG_FILE.read_text())
     disclosure_res = [regex.compile(p) for p in cfg["disclosure_line_patterns"]]
-    disclosure_res.append(
-        regex.compile(
-            r"(?i)\|\s*Tags:.*\b(ad|ads|sponsored|paidpartnership|gifted|collab|partnership|affiliate)\b"
-        )
-    )
+    coupon_res = [regex.compile(p) for p in cfg["coupon_line_patterns"]]
     f = f.merge(labels, on="post_id", how="left")
     L = [
         "# preprocess_v2 — stats report",
@@ -101,6 +104,18 @@ def build_report(
     )
     groups = list(f.groupby(["platform", "split"]))
 
+    leak = regex.compile(r"@(?!user\b)[\p{L}\p{N}_]|[\p{L}\p{N}._%+-]+@(?!user\b)[\p{L}\p{N}-]+\.")
+    cols = ["body_clean", "language_input", *[c for c in f.columns if c.startswith("model_input_")]]
+    leaks = int(f[cols].apply(lambda r: any(leak.search(str(v)) for v in r), axis=1).sum())
+    L += [
+        "",
+        "## Privacy check",
+        "",
+        f"Posts whose body, language input or any model input still holds an @handle or an email "
+        f"(anything other than `@user`): **{leaks:,}** of {len(f):,}. Raw handles and removed-line text "
+        "live only in features_private.parquet.",
+        "",
+    ]
     L += ["", "## Lengths and truncation", ""]
     rows = []
     for (plat, split), g in groups:
@@ -277,14 +292,19 @@ def build_report(
             | g.coupon_present
             | (g.n_links_affiliate + g.n_links_marketplace > 0)
         )
-        text = g.model_input_256.map(lambda t: signal_in_text(t, disclosure_res, cfg))
         rows.append(
-            [
-                plat,
-                label,
-                f"{len(g):,}",
-                pct(feat.mean()),
-                pct((feat & text).sum() / max(1, feat.sum())),
+            [plat, label, f"{len(g):,}", pct(feat.mean())]
+            + [
+                pct(
+                    sum(
+                        signal_in_text(
+                            r, getattr(r, f"model_input_{n}"), disclosure_res, coupon_res, cfg
+                        )
+                        for r in g[feat].itertuples(index=False)
+                    )
+                    / max(1, feat.sum())
+                )
+                for n in (128, 256, 512)
             ]
         )
     L += md_table(
@@ -293,34 +313,40 @@ def build_report(
             "Label",
             "Posts",
             "Signal in features (disclosure / affiliate / coupon / shop link)",
-            "…of those, signal also in model input (256)",
+            "…of those, also in model input 128",
+            "256",
+            "512",
         ],
         rows,
     )
     L += [
         "",
         "A commercial post without any signal is a labelling or caption limit, not a preprocessing loss: "
-        "disclosure and coupon lines and commercial links are never removed.",
+        "disclosure and coupon lines and commercial links are never removed. A signal missing from the "
+        "model input is lost to head truncation (it sits late in a long caption); the features keep it.",
     ]
 
     kw = category_keywords()
     priv = private.set_index("post_id")
-    rows, chapter = [], {}
+    rows, chapter, by_rule = [], {}, Counter()
     for (plat, split), g in groups:
         g = g[g.category_state == "labeled"]
         only_removed = any_match = only_chapter = 0
-        for pid, cat, body in zip(g.post_id, g.category, g.body_clean, strict=True):
+        for pid, cat, body, tags in zip(
+            g.post_id, g.category, g.body_clean, g.tags_section, strict=True
+        ):
             pats = kw.get(cat)
             if not pats:
                 continue
+            kept = body + " " + " ".join(tags)
             lines = priv.at[pid, "removed_lines"]
-            removed = " ".join(d["text"] for d in lines)
-            chapters = " ".join(d["text"] for d in lines if d["rule"] == "timestamp_chapter")
-            in_body = any(p.search(body) for p in pats)
-            in_removed = bool(removed) and any(p.search(removed) for p in pats)
-            any_match += in_body or in_removed
-            only_removed += in_removed and not in_body
-            only_chapter += bool(chapters) and not in_body and any(p.search(chapters) for p in pats)
+            in_kept = any(p.search(kept) for p in pats)
+            hit_rules = {d["rule"] for d in lines if any(p.search(d["text"]) for p in pats)}
+            any_match += in_kept or bool(hit_rules)
+            if hit_rules and not in_kept:
+                only_removed += 1
+                by_rule.update(hit_rules)
+                only_chapter += "timestamp_chapter" in hit_rules
         rows.append(
             [
                 plat,
@@ -334,12 +360,15 @@ def build_report(
             chapter[split] = (only_chapter, len(g))
     L += [
         "",
-        "Category keywords (the d1 subject-tag regexes of the labelled category) found **only** in removed lines:",
+        "Category keywords (the d1 subject-tag regexes of the labelled category) found **only** in removed lines "
+        "(not in the kept body nor in the Tags section):",
         "",
     ]
     L += md_table(
         ["Platform", "Split", "Posts with a keyword", "Only in removed lines", "Rate"], rows
     )
+    L += ["", "By removing rule (a post can count under more than one):", ""]
+    L += md_table(["Rule", "Posts"], [[r, f"{n:,}"] for r, n in by_rule.most_common()])
     n_only = sum(v[0] for v in chapter.values())
     n_yt = sum(v[1] for v in chapter.values()) or 1
     rate = n_only / n_yt
