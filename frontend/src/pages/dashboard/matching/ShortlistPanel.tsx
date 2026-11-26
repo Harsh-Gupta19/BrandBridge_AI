@@ -1,41 +1,74 @@
-import { CircleCheck, CircleX } from "lucide-react";
+import { CircleCheck, CircleX, Send } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { ErrorScreen } from "@/components/ErrorScreen";
-import { rupees } from "@/features/matching/format";
+import { percent, rupees, toneOf } from "@/features/matching/format";
+import { InitialsAvatar } from "@/features/matching/MatchParts";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { matchingService } from "@/services/Matching/matchingService";
-import type { ShortlistCheck } from "@/services/Matching/types";
+import type { RecommendationRow, ShortlistCheck } from "@/services/Matching/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import styles from "./ShortlistPanel.module.scss";
 
-/** E05: the selected creators' total ask against the campaign budget (checked by the API). */
-export function ShortlistPanel({ campaignId, creatorIds }: { campaignId: string; creatorIds: string[] }) {
+/** E05 (v9 "Shortlist" card): the ticked creators with their asks, the total at their card rates
+ * and the API's check against the campaign budget. Inviting comes with proposals (later). */
+export function ShortlistPanel({ campaignId, rows }: { campaignId: string; rows: RecommendationRow[] }) {
   const check = useApi(matchingService.shortlistCheck);
+  const ids = rows.map((row) => row.creator_id);
+  const total = rows.reduce((sum, row) => sum + (row.price.ask ?? 0), 0);
+  const unknown = rows.some((row) => row.price.ask == null);
   return (
     <Card className={styles.panel}>
-      <CardHeader>
-        <CardTitle>{trans("matching.shortlist.title")}</CardTitle>
-        <CardDescription>{trans("matching.shortlist.help")}</CardDescription>
+      <CardHeader className={styles.header}>
+        <CardTitle>{trans("matching.discover.shortlistTitle")}</CardTitle>
+        <Badge variant="secondary" className={styles.count}>
+          {trans("matching.discover.selected", { count: rows.length })}
+        </Badge>
       </CardHeader>
       <CardContent className={styles.body}>
-        <p className={common.mutedText}>
-          {trans("matching.shortlist.selected", { count: creatorIds.length })}
-        </p>
-        <Button
-          disabled={!creatorIds.length || check.isLoading}
-          onClick={() => void check.execute(campaignId, creatorIds)}
-        >
+        {rows.length === 0 ? (
+          <p className={common.hint}>{trans("matching.discover.shortlistEmpty")}</p>
+        ) : (
+          <ul className={styles.people}>
+            {rows.map((row) => (
+              <li key={row.creator_id} className={styles.person}>
+                <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
+                <span className={styles.personText}>
+                  <span className={styles.personName}>{row.creator_name ?? "—"}</span>
+                  <span className={common.hint}>
+                    {trans("matching.discover.rankMatch", {
+                      rank: row.rank ?? "–",
+                      match: percent(row.reciprocal_score),
+                    })}
+                  </span>
+                </span>
+                <span className={styles.personAsk}>{row.price.ask != null ? `₹${rupees(row.price.ask)}` : "–"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className={styles.total}>
+          <span>{trans("matching.discover.totalAtRates")}</span>
+          <span className={styles.totalValue}>{unknown ? "–" : `₹${rupees(total)}`}</span>
+        </div>
+        <p className={common.hint}>{trans("matching.discover.totalHint")}</p>
+        <Button variant="outline" disabled={!ids.length || check.isLoading} onClick={() => void check.execute(campaignId, ids)}>
           {check.isLoading && <Spinner aria-hidden />}
-          {trans("matching.shortlist.check")}
+          {trans("matching.discover.checkTotal")}
         </Button>
         {check.error && <ErrorScreen error={check.error} />}
         {check.data && <ShortlistResult result={check.data} />}
+        <Button disabled title={trans("matching.discover.inviteLater")}>
+          <Send aria-hidden />
+          {trans("matching.discover.invite", { count: rows.length })}
+        </Button>
+        <p className={common.hint}>{trans("matching.discover.inviteLater")}</p>
         <p className={common.hint}>{trans("matching.stretchNote")}</p>
       </CardContent>
     </Card>

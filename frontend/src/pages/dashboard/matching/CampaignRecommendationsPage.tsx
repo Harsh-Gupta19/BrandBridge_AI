@@ -1,5 +1,5 @@
-import { BadgeCheck, RefreshCw, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BadgeCheck, BarChart3, Check, Download, Fingerprint, Flag, RefreshCw, Scale, Search, Send, TriangleAlert, UserX } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -7,29 +7,20 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { InfoNotes } from "@/features/matching/InfoNotes";
-import { ScoreTrio } from "@/features/matching/ScoreTrio";
-import { percent, priceLabel, ruleName } from "@/features/matching/format";
+import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
+import { bundleText, compactCount, priceLabel, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
-import { trans } from "@/i18n";
+import { Trans, trans } from "@/i18n";
 import { matchingService } from "@/services/Matching/matchingService";
-import type {
-  MatchPlatform,
-  PriceBand,
-  RecommendationRow,
-  StatusFilter,
-} from "@/services/Matching/types";
+import type { MatchPlatform, PriceBand, RecommendationRow } from "@/services/Matching/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
@@ -38,53 +29,140 @@ import { ShortlistPanel } from "./ShortlistPanel";
 import styles from "./CampaignRecommendationsPage.module.scss";
 
 const PAGE = 20;
-const STATUSES: StatusFilter[] = ["all", "eligible", "review"];
-const BANDS: PriceBand[] = ["WITHIN_BUDGET", "ABOVE_BUDGET", "PRICE_UNKNOWN"];
+const BANDS = ["WITHIN_BUDGET", "ABOVE_BUDGET", "PRICE_UNKNOWN"] as const;
 const PLATFORMS: MatchPlatform[] = ["INSTAGRAM", "YOUTUBE", "BLUESKY"];
 const ANY = "any";
 
-/** E01 Recommended creators, with the E05 shortlist check. Everything shown comes from the API. */
+/** "₹7,000 under your cap" / "₹2,000 over your cap" / "exactly your cap". */
+function capLine(row: RecommendationRow): string {
+  const { ask, budget } = row.price;
+  if (ask == null) return trans("matching.discover.noPrice");
+  if (budget == null) return trans("matching.discover.noCap");
+  if (Math.abs(ask - budget) < 1) return trans("matching.discover.exactly");
+  return ask < budget
+    ? trans("matching.discover.under", { amount: rupees(budget - ask) })
+    : trans("matching.discover.over", { amount: rupees(ask - budget) });
+}
+
+function evidenceLine(row: RecommendationRow): string {
+  const c = row.creator;
+  if (!c || c.followers == null) return trans("matching.discover.noNumbers");
+  const followers = c.followers.toLocaleString("en-IN");
+  return c.engagement_rate == null
+    ? trans("matching.discover.evidenceNoEngagement", { followers, date: shortDate(c.as_of) })
+    : trans("matching.discover.evidence", {
+        followers,
+        engagement: (c.engagement_rate * 100).toFixed(1),
+        date: shortDate(c.as_of),
+      });
+}
+
+const platformName = (p: string): string =>
+  (PLATFORMS as string[]).includes(p) ? trans(`matching.discover.platformNames.${p as MatchPlatform}`) : p;
+
+const ordinal = (n: number | null): string => {
+  if (n == null) return "–";
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${tail}`;
+};
+
+/** E01 Discover · Ranked list (v9): the stored ranking with its evidence, each side's fit and the
+ * shortlist (E05). Every number comes from the API; nothing is re-scored here. */
 export function CampaignRecommendationsPage() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const status = (params.get("status") as StatusFilter | null) ?? "all";
   const band = (params.get("price") as PriceBand | null) ?? null;
   const platform = (params.get("platform") as MatchPlatform | null) ?? null;
+  const hideFlagged = params.get("flagged") === "hide";
   const offset = Math.max(0, Number(params.get("offset") ?? 0) || 0);
-  const [selected, setSelected] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [selected, setSelected] = useState<Record<string, RecommendationRow>>({});
 
   const page = useApi(matchingService.recommendations);
-  const generate = useApi(matchingService.generate, {
-    onSuccess: () => void page.execute(id, { status, price_band: band, platform, offset }),
-  });
+  const status = hideFlagged ? "eligible" : "all";
   const { execute } = page;
+  const load = () => void execute(id, { status, price_band: band, platform, limit: PAGE, offset });
+  const generate = useApi(matchingService.generate, { onSuccess: load });
   useEffect(() => {
     void execute(id, { status, price_band: band, platform, limit: PAGE, offset });
   }, [execute, id, status, band, platform, offset]);
 
-  const setFilter = (key: string, value: string | null) => {
+  const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
-    if (value && value !== ANY && value !== "all") next.set(key, value);
+    if (value && value !== ANY) next.set(key, value);
     else next.delete(key);
-    next.delete("offset");
+    if (key !== "offset") next.delete("offset");
     setParams(next);
   };
-  const toggle = (creatorId: string, on: boolean) =>
-    setSelected((current) =>
-      on ? [...new Set([...current, creatorId])] : current.filter((c) => c !== creatorId),
-    );
 
-  if (page.error) return <ErrorScreen error={page.error} onRetry={() => void execute(id, {})} />;
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (page.data?.items ?? []).filter(
+      (row) =>
+        (!verifiedOnly || row.verified) &&
+        (!needle ||
+          (row.creator_name ?? "").toLowerCase().includes(needle) ||
+          (row.creator?.city ?? "").toLowerCase().includes(needle)),
+    );
+  }, [page.data, query, verifiedOnly]);
+
+  if (page.error) return <ErrorScreen error={page.error} onRetry={load} />;
   if (!page.data) return <PageLoader />;
   const data = page.data;
+  const campaign = data.campaign;
+  const ranked = data.totals.eligible + data.totals.review;
+  const reach = ranked + data.totals.excluded;
   const notGenerated = data.staleness.reasons.includes("not_generated");
+  const bundle = bundleText(campaign?.deliverables);
+  const shortlisted = Object.values(selected);
+  const pageAsks = data.items.reduce((sum, row) => sum + (row.price.ask ?? 0), 0);
+  const toggle = (row: RecommendationRow, on: boolean) =>
+    setSelected((current) => {
+      const next = { ...current };
+      if (on) next[row.creator_id] = row;
+      else delete next[row.creator_id];
+      return next;
+    });
 
   return (
     <div className={styles.root}>
-      <header className={common.pageHeader}>
-        <p className={common.pageEyebrow}>{trans("matching.recommendations.eyebrow")}</p>
-        <h1 className={common.pageTitle}>{trans("matching.recommendations.title")}</h1>
-        <p className={common.pageDescription}>{trans("matching.recommendations.description")}</p>
+      <Crumbs
+        items={[
+          { label: trans("matching.discover.crumbCampaigns"), to: paths.dashboard.campaigns },
+          { label: campaign?.title ?? "—", to: paths.dashboard.campaignDetail(id) },
+          { label: trans("matching.discover.crumbDiscover") },
+        ]}
+      />
+      <header className={styles.header}>
+        <div className={common.stackTight}>
+          <h1 className={common.pageTitle}>{trans("matching.discover.title", { count: ranked })}</h1>
+          <p className={common.pageDescription}>
+            <Trans
+              k="matching.discover.subtitle"
+              values={{
+                reach,
+                excluded: data.totals.excluded,
+                date: shortDate(data.staleness.computed_at),
+                link: (text) => (
+                  <Link className={styles.accentLink} to={paths.dashboard.campaignExclusions(id)}>
+                    {text}
+                  </Link>
+                ),
+              }}
+            />
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          <Button variant="outline" disabled title={trans("matching.discover.inviteLater")}>
+            <Download aria-hidden />
+            {trans("matching.discover.export")}
+          </Button>
+          <Button disabled title={trans("matching.discover.inviteLater")}>
+            <Send aria-hidden />
+            {trans("matching.discover.invite", { count: shortlisted.length })}
+          </Button>
+        </div>
       </header>
 
       {(data.staleness.stale || generate.isLoading) && (
@@ -96,12 +174,7 @@ export function CampaignRecommendationsPage() {
                 ? trans("matching.generating")
                 : trans(notGenerated ? "matching.notGenerated" : "matching.stale")}
             </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={generate.isLoading}
-              onClick={() => void generate.execute(id)}
-            >
+            <Button size="sm" variant="outline" disabled={generate.isLoading} onClick={() => void generate.execute(id)}>
               {generate.isLoading ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
               {trans("matching.refresh")}
             </Button>
@@ -110,205 +183,238 @@ export function CampaignRecommendationsPage() {
       )}
       {generate.error && <ErrorScreen error={generate.error} />}
 
-      <div className={styles.summary}>
-        <p className={common.mutedText}>
-          {trans("matching.status.eligible")}: {data.totals.eligible} ·{" "}
-          {trans("matching.status.review")}: {data.totals.review}
-        </p>
-        <Link className={common.link} to={paths.dashboard.campaignExclusions(id)}>
-          {trans("matching.recommendations.excludedLink", { count: data.totals.excluded })}
-        </Link>
-      </div>
-      <p className={common.hint}>{trans("matching.stretchNote")}</p>
-
-      <section className={styles.filters} aria-label={trans("matching.recommendations.filters")}>
-        <FilterSelect
-          label={trans("matching.recommendations.statusLabel")}
-          value={status}
-          options={STATUSES.map((s) => [
-            s,
-            s === "all" ? trans("matching.recommendations.statusAll") : trans(`matching.status.${s}`),
-          ])}
-          onChange={(value) => setFilter("status", value)}
-        />
-        <FilterSelect
-          label={trans("matching.recommendations.priceLabel")}
-          value={band ?? ANY}
-          options={[
-            [ANY, trans("matching.recommendations.priceAll")],
-            ...BANDS.map((b): [string, string] => [b, priceLabel({ band: b })]),
-          ]}
-          onChange={(value) => setFilter("price", value)}
-        />
-        <FilterSelect
-          label={trans("matching.recommendations.platformLabel")}
-          value={platform ?? ANY}
-          options={[
-            [ANY, trans("matching.recommendations.platformAll")],
-            ...PLATFORMS.map((p): [string, string] => [p, p.charAt(0) + p.slice(1).toLowerCase()]),
-          ]}
-          onChange={(value) => setFilter("platform", value)}
-        />
-      </section>
+      <Card className={styles.toolbar}>
+        <CardContent className={styles.toolbarRow}>
+          <label className={styles.search}>
+            <Search aria-hidden className={common.iconSmall} />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={trans("matching.discover.searchPlaceholder")}
+              aria-label={trans("matching.discover.searchPlaceholder")}
+              className={styles.searchInput}
+            />
+          </label>
+          <Select value={band ?? ANY} onValueChange={(value) => setParam("price", value)}>
+            <SelectTrigger className={styles.select} aria-label={trans("matching.recommendations.priceLabel")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ANY}>{trans("matching.recommendations.priceAll")}</SelectItem>
+              {BANDS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {trans(`matching.discover.bands.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className={styles.divider} aria-hidden />
+          <div className={styles.chips} role="group" aria-label={trans("matching.recommendations.platformLabel")}>
+            {PLATFORMS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={platform === value}
+                className={mergeClassProp(styles.chip, platform === value && styles.chipOn)}
+                onClick={() => setParam("platform", platform === value ? null : value)}
+              >
+                {platform === value && <Check aria-hidden className={common.iconSmall} />}
+                {trans(`matching.discover.platformNames.${value}`)}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={verifiedOnly}
+              className={mergeClassProp(styles.chip, verifiedOnly && styles.chipOn)}
+              onClick={() => setVerifiedOnly((on) => !on)}
+            >
+              {trans("matching.discover.verifiedOnly")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={hideFlagged}
+              className={mergeClassProp(styles.chip, hideFlagged && styles.chipOn)}
+              onClick={() => setParam("flagged", hideFlagged ? null : "hide")}
+            >
+              {trans("matching.discover.hideFlagged")}
+            </button>
+          </div>
+          <label className={styles.fairness} title={trans("matching.discover.fairnessHint")}>
+            <span>{trans("matching.discover.fairness")}</span>
+            <Switch disabled aria-label={trans("matching.discover.fairness")} />
+          </label>
+        </CardContent>
+      </Card>
 
       <div className={styles.layout}>
-        <section className={styles.list} aria-busy={page.isLoading}>
-          {data.items.length === 0 && <p>{trans("matching.recommendations.empty")}</p>}
-          {data.items.map((row) => (
-            <RecommendationCard
-              key={row.creator_id}
-              row={row}
-              checked={selected.includes(row.creator_id)}
-              onCheck={(on) => toggle(row.creator_id, on)}
-            />
-          ))}
-          <div className={styles.pager}>
-            {offset > 0 && (
-              <Button
-                variant="outline"
-                onClick={() => setFilter("offset", String(Math.max(0, offset - PAGE)) || null)}
-              >
-                {trans("matching.recommendations.previous")}
-              </Button>
-            )}
-            {data.total > 0 && (
-              <span className={common.mutedText}>
-                {trans("matching.recommendations.shown", {
-                  from: offset + 1,
-                  to: Math.min(offset + PAGE, data.total),
-                  total: data.total,
-                })}
-              </span>
-            )}
-            {offset + PAGE < data.total && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  next.set("offset", String(offset + PAGE));
-                  setParams(next);
-                }}
-              >
-                {trans("matching.recommendations.next")}
-              </Button>
-            )}
+        <Card className={styles.list}>
+          <div className={styles.listHead} aria-hidden>
+            <span />
+            <span>#</span>
+            <span>{trans("matching.discover.columns.creator")}</span>
+            <span>{trans("matching.discover.columns.bundle")}</span>
+            <span>{trans("matching.discover.columns.fit")}</span>
+            <span className={styles.right}>{trans("matching.discover.columns.match")}</span>
           </div>
-        </section>
-        <ShortlistPanel campaignId={id} creatorIds={selected} />
+          {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
+          {visible.map((row) => {
+            const flagged = row.review_reasons.length > 0;
+            const isSelected = Boolean(selected[row.creator_id]);
+            const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <article key={row.creator_id} className={mergeClassProp(styles.row, isSelected && styles.rowSelected)}>
+                <div className={styles.rowMain}>
+                  <Checkbox
+                    checked={isSelected}
+                    onCheckedChange={(on) => toggle(row, on === true)}
+                    aria-label={trans("matching.recommendations.select", { name: row.creator_name ?? row.creator_id })}
+                  />
+                  <span className={styles.rank}>{row.rank ?? "—"}</span>
+                  <div className={styles.who}>
+                    <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
+                    <div className={styles.whoText}>
+                      <p className={styles.name}>
+                        <Link to={paths.dashboard.campaignCreator(id, row.creator_id)} className={styles.nameLink}>
+                          {row.creator_name ?? row.creator_id}
+                        </Link>
+                        {row.verified && (
+                          <Badge variant="outline" className={common.badgeSuccess}>
+                            <BadgeCheck aria-hidden />
+                            {trans("matching.discover.verified")}
+                          </Badge>
+                        )}
+                        {flagged && (
+                          <Badge variant="outline" className={common.badgeWarning}>
+                            <Flag aria-hidden />
+                            {trans(row.review_reasons.length === 1 ? "matching.discover.flags" : "matching.discover.flagsMany", {
+                              count: row.review_reasons.length,
+                            })}
+                          </Badge>
+                        )}
+                      </p>
+                      {where && <p className={common.hint}>{where}</p>}
+                    </div>
+                  </div>
+                  <div className={styles.bundle}>
+                    <p className={styles.ask}>{row.price.ask != null ? `₹${rupees(row.price.ask)}` : priceLabel(row.price)}</p>
+                    {bundle && <p className={common.hint}>{bundle}</p>}
+                    <p className={common.hint}>{capLine(row)}</p>
+                  </div>
+                  <FitBars
+                    mine={row.brand_side_score}
+                    theirs={row.creator_side_score}
+                    mineLabel={trans("matching.discover.forYou")}
+                    theirsLabel={trans("matching.discover.forThem")}
+                  />
+                  <div className={styles.right}>
+                    <MatchPill value={row.reciprocal_score} />
+                  </div>
+                </div>
+                <p className={styles.evidence}>{evidenceLine(row)}</p>
+                {flagged && (
+                  <div className={styles.flagBox}>
+                    <Flag aria-hidden className={common.iconSmall} />
+                    <ul className={styles.flagList}>
+                      {row.review_reasons.map((flag) => (
+                        <li key={`${flag.rule}-${flag.detail}`}>
+                          <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
+                      {trans("matching.discover.whyRanked", { rank: ordinal(row.rank) })} →
+                    </Link>
+                  </div>
+                )}
+                {!flagged && row.gate.badge && (
+                  <div className={styles.infoBox}>
+                    <Scale aria-hidden className={common.iconSmall} />
+                    <span>{row.gate.badge}</span>
+                  </div>
+                )}
+                <InfoNotes notes={row.info} />
+              </article>
+            );
+          })}
+          <footer className={styles.pager}>
+            <span className={common.hint}>
+              {trans("matching.discover.showing", {
+                shown: Math.min(offset + data.items.length, data.total),
+                total: data.total,
+                selected: shortlisted.length,
+              })}
+            </span>
+            <span className={common.row}>
+              <Button variant="outline" size="sm" disabled={offset === 0} onClick={() => setParam("offset", String(Math.max(0, offset - PAGE)))}>
+                {trans("matching.discover.previous")}
+              </Button>
+              <Button variant="outline" size="sm" disabled={offset + PAGE >= data.total} onClick={() => setParam("offset", String(offset + PAGE))}>
+                {trans("matching.discover.next")}
+              </Button>
+            </span>
+          </footer>
+        </Card>
+
+        <aside className={styles.side}>
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <BarChart3 aria-hidden className={common.iconMuted} />
+                {trans("matching.discover.numbersTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={styles.facts}>
+              <dl className={styles.factList}>
+                <div className={styles.fact}>
+                  <dt>{trans("matching.discover.inReach")}</dt>
+                  <dd>{trans("matching.discover.inReachValue", { count: reach })}</dd>
+                </div>
+                <div className={styles.fact}>
+                  <dt>{trans("matching.discover.passed")}</dt>
+                  <dd>{trans("matching.discover.passedValue", { count: ranked })}</dd>
+                </div>
+                <div className={styles.fact}>
+                  <dt>{trans("matching.discover.budgetLabel")}</dt>
+                  <dd>
+                    {campaign?.budget_max != null
+                      ? trans("matching.discover.budgetValue", {
+                          count: data.items.length,
+                          sum: compactCount(pageAsks),
+                          budget: rupees(campaign.budget_max),
+                        })
+                      : trans("matching.discover.budgetNone")}
+                  </dd>
+                </div>
+              </dl>
+              <Link to={paths.dashboard.campaignExclusions(id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <UserX aria-hidden />
+                {trans("matching.discover.seeLeftOut", { count: data.totals.excluded })}
+              </Link>
+            </CardContent>
+          </Card>
+
+          <ShortlistPanel campaignId={id} rows={shortlisted} />
+
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Fingerprint aria-hidden className={common.iconMuted} />
+                {trans("matching.discover.savedTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              <p className={styles.savedBody}>
+                {trans("matching.discover.savedBody", { date: shortDate(data.staleness.computed_at) })}
+              </p>
+              <p className={common.hint}>{trans("matching.discover.savedHint")}</p>
+              {data.run_id && <p className={common.hint}>{trans("matching.discover.run", { run: data.run_id.slice(0, 8) })}</p>}
+            </CardContent>
+          </Card>
+        </aside>
       </div>
     </div>
-  );
-}
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: [string, string][];
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className={styles.filter}>
-      <span className={common.hint}>{label}</span>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger aria-label={label} className={styles.filterTrigger}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map(([key, text]) => (
-            <SelectItem key={key} value={key}>
-              {text}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
-  );
-}
-
-function RecommendationCard({
-  row,
-  checked,
-  onCheck,
-}: {
-  row: RecommendationRow;
-  checked: boolean;
-  onCheck: (on: boolean) => void;
-}) {
-  const name = row.creator_name ?? row.creator_id;
-  return (
-    <Card>
-      <CardContent className={styles.row}>
-        <div className={styles.rowHead}>
-          <Checkbox
-            checked={checked}
-            onCheckedChange={(value) => onCheck(value === true)}
-            aria-label={trans("matching.recommendations.select", { name })}
-          />
-          <span className={styles.rank}>
-            {row.rank != null && trans("matching.recommendations.rank", { rank: row.rank })}
-          </span>
-          <h2 className={common.sectionHeading}>{name}</h2>
-          <Badge
-            variant="outline"
-            className={row.status === "eligible" ? common.badgeSuccess : common.badgeWarning}
-          >
-            {trans(`matching.status.${row.status}`)}
-          </Badge>
-          {row.gate.state === "BELOW" && (
-            <Badge variant="outline" className={styles.unlikely}>
-              {trans("matching.unlikely")}
-            </Badge>
-          )}
-          {row.verified && (
-            <Badge variant="outline" className={styles.verified}>
-              <BadgeCheck aria-hidden />
-              {trans("matching.verified")}
-            </Badge>
-          )}
-        </div>
-        <ScoreTrio
-          brand={row.brand_side_score}
-          creator={row.creator_side_score}
-          overall={row.reciprocal_score}
-        />
-        <p
-          className={mergeClassProp(
-            styles.price,
-            row.price.band === "PRICE_UNKNOWN" && styles.priceUnknown,
-          )}
-        >
-          {priceLabel(row.price)}
-        </p>
-        {/* A row to review lists its flags; the one-line reason would only repeat the first. */}
-        {row.review_reasons.length === 0 && <p className={common.mutedText}>{row.reason}</p>}
-        {row.review_reasons.length > 0 && (
-          <ul className={styles.flags}>
-            {row.review_reasons.map((flag) => (
-              <li key={`${flag.rule}-${flag.detail}`}>
-                <TriangleAlert aria-hidden className={common.iconSmall} />
-                <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
-              </li>
-            ))}
-          </ul>
-        )}
-        <InfoNotes notes={row.info} />
-        <div className={styles.rowFoot}>
-          <span className={common.hint}>
-            {trans("matching.coverage", {
-              percent: percent(((row.coverage.brand ?? 0) + (row.coverage.creator ?? 0)) / 2),
-            })}
-          </span>
-          <Link className={common.link} to={paths.dashboard.match(row.campaign_id, row.creator_id)}>
-            {trans("matching.recommendations.open")}
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
   );
 }
 

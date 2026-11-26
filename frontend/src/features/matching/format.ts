@@ -1,5 +1,7 @@
+import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { type TranslationKey, trans } from "@/i18n";
-import type { PriceBand } from "@/services/Matching/types";
+import type { Deliverable } from "@/services/Campaigns/types";
+import type { DeliverableLine, PriceBand } from "@/services/Matching/types";
 
 // Labels for API values. Numbers are shown as the API sent them; nothing is recomputed here.
 
@@ -47,3 +49,49 @@ export const topIntents = (wanted: Record<string, number>, n = 2): string[] =>
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, n)
     .map(([id]) => intentName(id));
+
+/** "MI" from "Meera Iyer"; "?" when there is no name. */
+export const initials = (name: string | null | undefined): string =>
+  (name ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("") || "?";
+
+/** "1,84,200" followers, compact: "18.4k", "1.2M". */
+export function compactCount(value: number | null | undefined): string {
+  if (value == null) return "–";
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(value);
+}
+
+/** "12 Oct" from an ISO date or datetime. */
+export function shortDate(value: string | null | undefined): string {
+  if (!value) return "–";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "–"
+    : date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+
+/** "12–26 Oct" / "28 Dec – 5 Jan" / "–". */
+export function dateWindow(start: string | null | undefined, end: string | null | undefined): string {
+  if (!start && !end) return "–";
+  return `${shortDate(start)} – ${shortDate(end)}`;
+}
+
+/** "Instagram Reel + 2 × Instagram Story". */
+export function bundleText(lines: DeliverableLine[] | undefined): string {
+  return (lines ?? [])
+    .map((line) => {
+      const label = deliverableLabel(line.content_type as Deliverable);
+      return line.count > 1 ? `${line.count} × ${label}` : label;
+    })
+    .join(" + ");
+}
+
+
+/** A stable small number from an id, to pick an avatar tone. */
+export const toneOf = (id: string): number => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);

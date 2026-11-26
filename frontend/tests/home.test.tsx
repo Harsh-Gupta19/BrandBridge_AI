@@ -7,6 +7,8 @@ import { useAuthStore } from "@/features/auth/authStore";
 import { HomePage } from "@/pages/dashboard/home/HomePage";
 import { brandService } from "@/services/Brands/brandService";
 import type { BrandProfile } from "@/services/Brands/types";
+import { campaignService } from "@/services/Campaigns/campaignService";
+import { CampaignStatus, CampaignStep, type CampaignSummary } from "@/services/Campaigns/types";
 import { creatorService } from "@/services/Creators/creatorService";
 import {
   type CreatorProfile,
@@ -117,5 +119,96 @@ describe("HomePage (setup hub)", () => {
     expect(screen.getByText("15%")).toBeInTheDocument();
     const next = screen.getByText("Next").closest("a");
     expect(next).toHaveAttribute("href", "/dashboard/setup/brand/company");
+  });
+});
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+function campaignFixture(overrides: Partial<CampaignSummary>): CampaignSummary {
+  return {
+    id: "c-1",
+    title: "Millet Munchies — Diwali",
+    product_name: "Aurum Gifting Box",
+    product_id: null,
+    status: CampaignStatus.Published,
+    step: CampaignStep.Shortlist,
+    starts_on: "2026-10-12",
+    ends_on: "2026-10-26",
+    budget_max: 300000,
+    matched: 200,
+    invited: 6,
+    signed: 2,
+    committed_spend_inr: 51500,
+    discovery_running: false,
+    updated_at: daysAgo(1),
+    ...overrides,
+  };
+}
+
+function mockCampaigns(rows: CampaignSummary[]) {
+  return vi.spyOn(campaignService, "listMine").mockResolvedValue({
+    data: rows,
+    status: 200,
+  } as AxiosResponse<CampaignSummary[]>);
+}
+
+const completeBrand = () =>
+  brandFixture({ completeness: { ...brandFixture().completeness, score: 0.85 } });
+
+describe("HomePage (D05 brand home)", () => {
+  it("shows the dashboard to a brand at least 60 % complete", async () => {
+    signInAs(["BRAND"]);
+    mockBrand(completeBrand());
+    mockCampaigns([
+      campaignFixture({}),
+      campaignFixture({
+        id: "c-2",
+        title: "Jowar relaunch",
+        product_name: "Jowar Puffs",
+        status: CampaignStatus.Parsed,
+        step: CampaignStep.CheckBrief,
+        starts_on: null,
+        ends_on: null,
+        matched: 0,
+        invited: 0,
+        signed: 0,
+        committed_spend_inr: 0,
+        updated_at: daysAgo(6),
+      }),
+    ]);
+    renderHome();
+
+    expect(await screen.findByRole("heading", { name: "Aurum Foods" })).toBeInTheDocument();
+    expect(screen.getByText("Live campaigns")).toBeInTheDocument();
+    expect(await screen.findByText(/has been in draft for 6 days/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Check and confirm" })).toHaveAttribute(
+      "href",
+      "/dashboard/campaigns/c-2/review",
+    );
+    expect(screen.getByRole("link", { name: "Jowar relaunch" })).toBeInTheDocument();
+    expect(screen.getByText("₹2,48,500")).toBeInTheDocument();
+    expect(screen.getByText("33%")).toBeInTheDocument();
+    expect(screen.getByText("You're all caught up.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Continue brand setup/ })).not.toBeInTheDocument();
+  });
+
+  it("offers a first campaign when there are none", async () => {
+    signInAs(["BRAND"]);
+    mockBrand(completeBrand());
+    mockCampaigns([]);
+    renderHome();
+
+    expect(await screen.findByText("No campaigns yet")).toBeInTheDocument();
+    expect(screen.queryByText("Needs attention")).not.toBeInTheDocument();
+  });
+
+  it("keeps the checklist for a brand below 60 %", async () => {
+    signInAs(["BRAND"]);
+    mockBrand(brandFixture());
+    const list = mockCampaigns([]);
+    renderHome();
+
+    expect(await screen.findByRole("button", { name: /Continue brand setup/ })).toBeInTheDocument();
+    expect(list).not.toHaveBeenCalled();
   });
 });

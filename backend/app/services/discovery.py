@@ -46,7 +46,11 @@ from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND, MatchRepository
 from app.schemas.discovery import (
+    BrandCampaign,
     BrandPublic,
+    CampaignSummary,
+    CreatorBrandView,
+    CreatorSnapshot,
     EvidenceOut,
     ExclusionPage,
     ExclusionRow,
@@ -57,6 +61,7 @@ from app.schemas.discovery import (
     MatchTerms,
     Neighbour,
     OpportunitiesV2,
+    PriceLine,
     PriceSummary,
     RecommendationPage,
     RecommendationRow,
@@ -212,7 +217,8 @@ def short_reason(components: Mapping[str, Any], review: Sequence[ReviewReason]) 
 def recommendation_row(*, campaign_id: UUID, creator_id: UUID, creator_name: str | None,
                        rank: int | None, eligibility_status: str, sb: float, sc: float,
                        sr: float, components: Mapping[str, Any], review: list[ReviewReason],
-                       verified: bool) -> RecommendationRow:
+                       verified: bool, creator: CreatorSnapshot | None = None
+                       ) -> RecommendationRow:
     gate = components.get("gate") or {}
     price = components.get("price") or {}
     below = gate.get("state") == "BELOW"
@@ -223,11 +229,13 @@ def recommendation_row(*, campaign_id: UUID, creator_id: UUID, creator_name: str
         gate=GateBadge(state=gate.get("state", "PASS"),
                        badge="Unlikely to accept" if below else None),
         price=PriceSummary(band=price.get("band"), ask=price.get("ask"),
+                           budget=price.get("budget"), limit=price.get("limit"),
                            overrun_inr=price.get("overrun_inr"),
                            overrun_pct=price.get("overrun_pct")),
         coverage=dict(components.get("coverage") or {}),
         reason=short_reason(components, review),
         review_reasons=review, info=list(components.get("info") or []), verified=verified,
+        creator=creator,
     )
 
 
@@ -271,6 +279,135 @@ class DiscoveryService:
         if profile is None:
             raise DiscoveryNotFound("Create your creator profile to see opportunities.")
         return profile
+
+    def _snapshots(self, creator_ids: Sequence[UUID], platforms: Sequence[str] | None
+                   ) -> dict[UUID, CreatorSnapshot]:
+        """City, languages, platforms and the best account's numbers on the campaign's
+        platforms (any platform when it names none), for the E01 evidence line."""
+        ids = list(creator_ids)
+        profiles = self._matches.creators(ids)
+        accounts = self._matches.accounts_for(ids, now=datetime.now(UTC))
+        wanted = {str(p).upper() for p in platforms or []}
+        out = {}
+        for creator_id, profile in profiles.items():
+            facts = accounts.get(creator_id, [])
+            best = None
+            for fact in facts:
+                platform = _status(fact.account.platform).upper()
+                followers = fact.snapshot.followers if fact.snapshot else None
+                if followers is None or (wanted and platform not in wanted):
+                    continue
+                if best is None or followers > best.snapshot.followers:
+                    best = fact
+            rate = best.snapshot.engagement_rate if best else None
+            out[creator_id] = CreatorSnapshot(
+                city=profile.city, languages=list(profile.languages or []),
+                platforms=sorted({_status(f.account.platform).upper() for f in facts}),
+                followers=best.snapshot.followers if best else None,
+                engagement_rate=float(rate) if rate is not None else None,
+                as_of=best.snapshot.captured_at if best else None)
+        return out
+
+    def creator_brand_view(self, campaign_id: UUID, creator_id: UUID, actor: User
+                           ) -> CreatorBrandView:
+        """E04 for the campaign's owner: a creator in the campaign's stored set (ranked or left
+        out), with public facts only."""
+        campaign = self._own_campaign(campaign_id, actor)
+        rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id,
+                                        creator_ids=[creator_id])
+        fails, _ = self._matches.exclusions_for(campaign_id=campaign_id,
+                                                creator_ids=[creator_id], outcome="FAIL")
+        profile = self._matches.creators([creator_id]).get(creator_id)
+        if profile is None or (not rows and not fails):
+            raise DiscoveryNotFound("This creator is not in the campaign's list.")
+        row = rows[0] if rows else None
+        components = (row.components or {}) if row else {}
+        price = components.get("price") or {}
+        accounts = self._matches.accounts_for([creator_id], now=datetime.now(UTC)).get(
+            creator_id, [])
+        prefs = self._creators.preferences_for([creator_id]).get(creator_id)
+        start, end = campaign.starts_on, campaign.ends_on
+        blocked = [
+            {"starts_on": b.start_date.isoformat(), "ends_on": b.end_date.isoformat(),
+             "status": _status(b.status)}
+            for b in self._creators.availability_for([creator_id]).get(creator_id, [])
+            if _status(b.status) != "AVAILABLE" and start and end
+            and b.start_date <= end and b.end_date >= start]
+        requirements = self._campaigns.get_requirements(campaign_id)
+        refs = [normalise_category(c) for c in profile.categories or []]
+        return CreatorBrandView(
+            creator_id=creator_id, campaign_id=campaign_id, campaign_title=campaign.title,
+            display_name=profile.display_name, headline=profile.headline, city=profile.city,
+            languages=list(profile.languages or []),
+            categories=[display_name(r.subcategory_id or r.category_id) for r in refs
+                        if r is not None and not r.needs_confirmation],
+            content_topics=list(profile.content_topics or []),
+            content_formats=[_status(f) for f in profile.content_formats or []],
+            verified=any(f.verified for f in accounts),
+            accounts=[{
+                "platform": _status(f.account.platform), "handle": f.account.handle,
+                "verified": bool(f.verified),
+                "followers": f.snapshot.followers if f.snapshot else None,
+                "median_views": float(f.snapshot.median_views)
+                if f.snapshot and f.snapshot.median_views is not None else None,
+                "engagement_rate": float(f.snapshot.engagement_rate)
+                if f.snapshot and f.snapshot.engagement_rate is not None else None,
+                "posts_sampled": f.snapshot.sample_size if f.snapshot else None,
+                "as_of": f.snapshot.captured_at if f.snapshot else None}
+                for f in accounts],
+            rates=[{"platform": _status(r.platform), "content_type": _status(r.content_type),
+                    "label": r.label, "amount": float(r.rate_amount),
+                    "negotiable": bool(r.is_negotiable)}
+                   for r in self._creators.active_rates_for([creator_id]).get(creator_id, [])],
+            deliverables=_deliverable_lines(requirements),
+            price=PriceSummary(band=price.get("band"), ask=price.get("ask"),
+                               budget=price.get("budget"), limit=price.get("limit"),
+                               overrun_inr=price.get("overrun_inr"),
+                               overrun_pct=price.get("overrun_pct")),
+            starts_on=start, ends_on=end, blocked=blocked,
+            max_campaigns_month=prefs.max_campaigns_month if prefs else None,
+            responds_within_hours=prefs.responds_within_hours if prefs else None,
+            content_restrictions=list(prefs.content_restrictions or []) if prefs else [],
+            values_statement=prefs.values_statement if prefs else None,
+            recent_posts=[{
+                "published_at": p.published_at, "media_type": _status(p.media_type)
+                if p.media_type else None, "caption": (p.caption or "")[:140],
+                "views": p.view_count, "likes": p.like_count,
+                "sponsored": _status(p.organic_or_sponsored).upper() != "ORGANIC",
+                "brand": p.brand_entity}
+                for p in self._matches.recent_posts(creator_id)],
+            rank=row.final_rank if row else None,
+            status=STATUS[_status(row.eligibility_status)] if row else None,
+            reciprocal_score=float(row.reciprocal_score) if row else None,
+            review_reasons=self._review_rows(campaign_id, [creator_id]).get(creator_id, []),
+            excluded_by=sorted({f.rule_code for f in fails}))
+
+    def _campaign_summary(self, campaign) -> CampaignSummary:
+        requirements = self._campaigns.get_requirements(campaign.id)
+        return CampaignSummary(
+            id=campaign.id, title=campaign.title, status=_status(campaign.status),
+            deliverables=list(requirements.deliverables or []) if requirements else [],
+            budget_min=float(campaign.budget_min) if campaign.budget_min is not None else None,
+            budget_max=float(campaign.budget_max) if campaign.budget_max is not None else None,
+            confirmed_at=requirements.confirmed_at if requirements else None)
+
+    def _price_lines(self, creator_id: UUID, deliverables: Sequence[Mapping[str, Any]]
+                     ) -> list[PriceLine]:
+        """Each deliverable at the creator's own active rate (the lowest when several)."""
+        rates: dict[tuple[str, str], float] = {}  # (platform, content type) -> lowest rate
+        for item in self._creators.active_rates_for([creator_id]).get(creator_id, []):
+            key = (_status(item.platform).upper(), _status(item.content_type).upper())
+            amount = float(item.rate_amount)
+            rates[key] = min(amount, rates.get(key, amount))
+        lines = []
+        for line in deliverables:
+            kind = str(line.get("content_type", "")).upper()  # e.g. INSTAGRAM_REEL
+            count = int(line.get("count") or 1)
+            platform, _, content = kind.partition("_")
+            rate = rates.get((platform, content))
+            lines.append(PriceLine(content_type=kind, count=count, rate=rate,
+                                   total=rate * count if rate is not None else None))
+        return lines
 
     def _names(self, creator_ids: Sequence[UUID]) -> dict[UUID, str]:
         return {i: p.display_name for i, p in self._matches.creators(list(creator_ids)).items()}
@@ -467,6 +604,8 @@ class DiscoveryService:
         failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
         ids = [r.creator_id for r in page.rows]
         names = self._names(ids)
+        campaign = self._campaigns.get(campaign_id)
+        snapshots = self._snapshots(ids, campaign.preferred_platforms if campaign else None)
         review = self._review_rows(campaign_id, ids)
         evidence = self._matches.evidence_for([r.id for r in page.rows])
         items = [
@@ -477,7 +616,8 @@ class DiscoveryService:
                 sb=float(r.brand_side_score), sc=float(r.creator_side_score),
                 sr=float(r.reciprocal_score), components=r.components or {},
                 review=review.get(r.creator_id, []),
-                verified=verified_from(evidence.get(r.id, [])))
+                verified=verified_from(evidence.get(r.id, [])),
+                creator=snapshots.get(r.creator_id))
             for r in page.rows
         ]
         all_rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
@@ -491,7 +631,8 @@ class DiscoveryService:
                     "review": page.totals.get("REVIEW_REQUIRED", 0),
                     "excluded": len({row.creator_id for row in failed})},
             limit=limit, offset=offset, items=items,
-            staleness=self.staleness_for_campaign(campaign_id, all_rows), run_id=run_id)
+            staleness=self.staleness_for_campaign(campaign_id, all_rows), run_id=run_id,
+            campaign=self._campaign_summary(campaign) if campaign else None)
 
     # ---- exclusions (E03) -----------------------------------------------------------------
 
@@ -615,11 +756,21 @@ class DiscoveryService:
             if requirements else [],
             starts_on=campaign.starts_on, ends_on=campaign.ends_on,
             payment_terms_days=owner_brand.default_payment_terms_days if owner_brand else None,
-            brand_page_published=brand_page_published(owner_brand))
+            brand_page_published=brand_page_published(owner_brand),
+            brief=campaign.raw_brief or campaign.brief,
+            brand_city=owner_brand.city if owner_brand else None,
+            languages=list(requirements.languages or []) if requirements else [],
+            rules=[str(r) for r in (requirements.mandatory_constraints or [])]
+            if requirements else [],
+            budget_per_creator=float(requirements.max_rate_inr)
+            if requirements is not None and requirements.max_rate_inr is not None else None,
+            price_lines=self._price_lines(creator_id, _deliverable_lines(requirements)))
         return MatchDetail(
             view=view, campaign_id=campaign_id, creator_id=creator_id, direction=row.direction,
             rank=row.final_rank, status=STATUS[_status(row.eligibility_status)],
-            brand_side_score=_float(row.brand_side_score) if view == "brand" else None,
+            # The overall brand-side fit is shown to both sides (B11 / B12 "For them"); only the
+            # brand's per-feature weighting stays hidden from the creator (components.brand).
+            brand_side_score=_float(row.brand_side_score),
             creator_side_score=float(row.creator_side_score),
             reciprocal_score=float(row.reciprocal_score), components=components,
             evidence=items, review_reasons=review,
@@ -756,6 +907,24 @@ class DiscoveryService:
                 reasons=[short_reason(components, reasons)],
             )
 
+        requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
+        brands = {c.brand_profile_id: self._brands.get(c.brand_profile_id) for c in live}
+
+        def card(campaign_id: UUID) -> dict[str, Any]:
+            """What the B11 card shows besides the scores: brand, window, brief, terms."""
+            campaign = by_id[campaign_id]
+            req = requirements.get(campaign_id)
+            brand = brands.get(campaign.brand_profile_id)
+            return {"brand_id": str(campaign.brand_profile_id),
+                    "brand_name": brand.brand_name if brand else None,
+                    "starts_on": campaign.starts_on.isoformat() if campaign.starts_on else None,
+                    "ends_on": campaign.ends_on.isoformat() if campaign.ends_on else None,
+                    "budget_per_creator": float(req.max_rate_inr)
+                    if req is not None and req.max_rate_inr is not None else None,
+                    "brief_excerpt": (campaign.brief or campaign.raw_brief or "")[:280],
+                    "deliverables": list(req.deliverables or []) if req else [],
+                    "languages": list(req.languages or []) if req else []}
+
         def section(row: MatchScore) -> dict[str, Any]:
             return recommendation_row(
                 campaign_id=row.campaign_id, creator_id=row.creator_id, creator_name=None,
@@ -764,7 +933,8 @@ class DiscoveryService:
                 sr=float(row.reciprocal_score), components=row.components or {},
                 review=review.get(row.campaign_id, []),
                 verified=verified_from(evidence.get(row.id, [])),
-            ).model_dump(mode="json") | {"title": by_id[row.campaign_id].title}
+            ).model_dump(mode="json") | {"title": by_id[row.campaign_id].title} | card(
+                row.campaign_id)
 
         not_shown: Counter[str] = Counter()
         for reasons in fails.values():
@@ -798,10 +968,11 @@ class DiscoveryService:
 
     # ---- public brand page ----------------------------------------------------------------
 
-    def brand_public(self, brand_id: UUID) -> BrandPublic:
+    def brand_public(self, brand_id: UUID, actor: User | None = None) -> BrandPublic:
         brand = self._brands.get(brand_id)
         if not brand_page_published(brand):
             raise DiscoveryNotFound("Brand not found.")
+        viewer = self._creators.get_by_user(actor.id) if actor is not None else None
         ref = normalise_category(brand.vertical) if brand.vertical else None
         live = [c for c in self._campaigns.list_for_brand(brand.id, CampaignStatus.PUBLISHED)
                 if c.is_discoverable]
@@ -812,12 +983,66 @@ class DiscoveryService:
             if ref is not None and not ref.needs_confirmation else None,
             description=brand.description, website_url=brand.website_url,
             logo_uri=brand.logo_uri, city=brand.city, country_code=brand.country_code,
-            live_campaigns=len(live))
+            live_campaigns=len(live),
+            open_campaigns=self._brand_campaigns(live, actor),
+            viewer_creator_id=viewer.id if viewer is not None else None,
+            products=[{"name": p.name, "price_inr": float(p.price_inr)
+                       if p.price_inr is not None else None}
+                      for p in self._brands.list_products(brand.id)
+                      if _status(p.status) == "ACTIVE"],
+            accounts=self._brand_accounts(brand.id))
+
+    def _brand_campaigns(self, live, actor: User | None) -> list[BrandCampaign]:
+        """The brand's open campaigns, with the signed-in creator's stored match or the rules
+        that left them out (nothing is computed on read)."""
+        profile = self._creators.get_by_user(actor.id) if actor is not None else None
+        ids = [c.id for c in live]
+        scores = ({r.campaign_id: r for r in self._matches.scores_for(
+            direction=CREATOR_TO_BRAND, creator_id=profile.id, campaign_ids=ids)}
+            if profile is not None and ids else {})
+        fails: dict[UUID, set[str]] = defaultdict(set)
+        if profile is not None and ids:
+            rows, _ = self._matches.exclusions_for(creator_id=profile.id, campaign_ids=ids,
+                                                   outcome="FAIL")
+            for row in rows:
+                fails[row.campaign_id].add(row.rule_code)
+        products = self._campaigns.product_names([c.product_id for c in live if c.product_id])
+        out = []
+        for c in live:
+            req = self._campaigns.get_requirements(c.id)
+            score = scores.get(c.id)
+            out.append(BrandCampaign(
+                id=c.id, title=c.title, product=products.get(c.product_id),
+                starts_on=c.starts_on, ends_on=c.ends_on,
+                deliverables=list(req.deliverables or []) if req else [],
+                budget_per_creator=float(req.max_rate_inr)
+                if req is not None and req.max_rate_inr is not None else None,
+                your_match=float(score.reciprocal_score) if score is not None else None,
+                not_eligible=sorted(fails.get(c.id, set()))))
+        return out
+
+    def _brand_accounts(self, brand_id: UUID) -> list[dict[str, Any]]:
+        accounts = self._brands.list_accounts(brand_id)
+        snapshots = self._brands.latest_snapshots([a.id for a in accounts])
+        return [{"platform": _status(a.platform), "handle": a.handle,
+                 "verified": bool(a.verified_by_oauth),
+                 "followers": snapshots[a.id].followers if a.id in snapshots else None}
+                for a in accounts]
 
 
 def brand_page_published(brand) -> bool:
     """B16 shows a brand only once it is PUBLISHED and discoverable."""
     return brand is not None and bool(brand.is_discoverable) and _status(brand.status) == "PUBLISHED"
+
+
+def _deliverable_lines(requirements) -> list[dict[str, Any]]:
+    """The confirmed deliverables with counts; a campaign confirmed before counts existed has only
+    content types, read as one of each."""
+    if requirements is None:
+        return []
+    if requirements.deliverables:
+        return list(requirements.deliverables)
+    return [{"content_type": t, "count": 1} for t in current_content_types(requirements.content_types)]
 
 
 def generate_after_confirm(db: Session, campaign_id: UUID, actor: User,

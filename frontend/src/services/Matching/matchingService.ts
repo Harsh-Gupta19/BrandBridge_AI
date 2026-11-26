@@ -1,6 +1,7 @@
 import { api } from "@/services/apiClient";
 
 import type {
+  CreatorBrandView,
   BrandPublic,
   ExclusionPage,
   GenerateResult,
@@ -55,6 +56,9 @@ export const matchingService = {
   match: (signal: AbortSignal, campaignId: string, creatorId: string) =>
     api.get<MatchDetail>(`/matches/${campaignId}/${creatorId}`, { signal }),
   /** E05: the shortlist's total ask against the campaign budget. */
+  /** E04: a creator in the campaign's list, as its brand sees them. */
+  creatorForBrand: (signal: AbortSignal, campaignId: string, creatorId: string) =>
+    api.get<CreatorBrandView>(`/campaigns/${campaignId}/creators/${creatorId}`, { signal }),
   shortlistCheck: (signal: AbortSignal, campaignId: string, creatorIds: string[]) =>
     api.post<ShortlistCheck>(
       `/campaigns/${campaignId}/shortlist/check`,

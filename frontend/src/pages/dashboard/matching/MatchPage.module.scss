@@ -1,6 +1,6 @@
 // E02 / B12 match explanation.
 .root {
-  @apply text-foreground flex max-w-5xl flex-col gap-4;
+  @apply text-foreground flex flex-col gap-4;
 }
 
 // The OAuth badge: information only.
@@ -75,7 +75,7 @@
 
 // One fact with its source label.
 .evidenceItem {
-  @apply flex flex-wrap items-center justify-between gap-2;
+  @apply flex flex-wrap items-center gap-3 border-b py-3 last:border-b-0;
 }
 
 .neighbours {
@@ -98,4 +98,178 @@
 // An exclusivity or workload clash.
 .clash {
   @apply text-warning text-sm;
+}
+
+// ---- v9 layout (E02 and B12) ----
+
+// Title block on the left, navigation or actions on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+// The page title with the match pill and badges inline.
+.headline {
+  @apply font-heading flex flex-wrap items-center gap-3 text-3xl font-semibold;
+}
+
+// The main column and the side column.
+.layout {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem];
+}
+
+// Cards in the main column.
+.main {
+  @apply flex flex-col gap-4;
+}
+
+// Cards in the side column.
+.side {
+  @apply flex flex-col gap-4;
+}
+
+// "The two sides, separately": both sides and the summary.
+.sides {
+  @apply flex flex-col gap-4;
+}
+
+// The summary under the two sides.
+.summary {
+  @apply bg-muted rounded-lg p-3 text-sm;
+}
+
+// Body text in a card.
+.body {
+  @apply text-sm;
+}
+
+// The kind of an evidence line ("Reach", "Price").
+.kind {
+  @apply bg-success/10 text-success min-w-20 justify-center;
+}
+
+// The evidence line itself.
+.evidenceText {
+  @apply flex-1 text-sm;
+}
+
+// "Why not just the average?" table.
+.compare {
+  @apply w-full text-sm;
+
+  th {
+    @apply text-muted-foreground pb-2 text-left text-xs font-medium;
+  }
+
+  td {
+    @apply border-t py-2 align-top tabular-nums;
+
+    :global(span) {
+      @apply block;
+    }
+  }
+}
+
+// This creator's row.
+.compareSelf {
+  @apply bg-primary/5;
+}
+
+// The match column.
+.compareMatch {
+  @apply font-semibold;
+}
+
+// Invite / shortlist / profile.
+.actions {
+  @apply flex flex-col gap-2;
+}
+
+// Brand mark with the campaign title (B12).
+.campaignHead {
+  @apply flex items-center gap-4;
+}
+
+// Match pill, Not for me and Apply (B12).
+.headActions {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// The brief, word for word.
+.brief {
+  @apply border-l-4 pl-4 text-base italic;
+}
+
+// Deliverables priced from the creator's rates.
+.priceTable {
+  @apply w-full text-sm;
+
+  th {
+    @apply text-muted-foreground border-b pb-2 text-left text-xs font-medium;
+  }
+
+  td {
+    @apply border-b py-3;
+  }
+
+  th:not(:first-child),
+  td:not(:first-child) {
+    @apply text-right tabular-nums;
+  }
+}
+
+// "Your card total".
+.totalRow {
+  @apply font-semibold;
+}
+
+// "Their per-creator cap".
+.capRow {
+  @apply text-muted-foreground;
+}
+
+// How the card total sits against the cap.
+.capNote {
+  @apply bg-success/10 border-success/30 flex items-center gap-2 rounded-lg border p-3 text-sm;
+}
+
+// The brand's content rules.
+.ruleList {
+  @apply flex flex-col text-sm;
+
+  li {
+    @apply flex items-center gap-2 border-t py-3 first:border-t-0;
+  }
+}
+
+// The match pill beside each side's fit.
+.suitsScores {
+  @apply flex items-center gap-4;
+}
+
+// "Worth weighing" (amber).
+.weighing {
+  @apply bg-warning/10 border-warning/40 flex gap-3 rounded-xl border p-4 text-sm;
+}
+
+// Its title.
+.weighingTitle {
+  @apply mb-1 font-medium;
+}
+
+// Its reasons.
+.weighingList {
+  @apply flex flex-col gap-1;
+}
+
+// About the brand: label / value rows.
+.about {
+  @apply flex flex-col text-sm;
+
+  div {
+    @apply grid grid-cols-[6rem_1fr] gap-2 py-1.5;
+  }
+
+  dt {
+    @apply text-muted-foreground text-xs font-medium tracking-wide uppercase;
+  }
 }

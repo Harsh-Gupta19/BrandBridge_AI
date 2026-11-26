@@ -31,6 +31,31 @@ export interface InfoNote {
   detail?: string | null;
 }
 
+export interface DeliverableLine {
+  content_type: string;
+  count: number;
+}
+
+export interface CreatorSnapshot {
+  city: string | null;
+  languages: string[];
+  platforms: string[];
+  followers: number | null;
+  /** 0–1 */
+  engagement_rate: number | null;
+  as_of: string | null;
+}
+
+export interface CampaignSummary {
+  id: string;
+  title: string;
+  status: string;
+  deliverables: DeliverableLine[];
+  budget_min: number | null;
+  budget_max: number | null;
+  confirmed_at: string | null;
+}
+
 export interface RecommendationRow {
   campaign_id: string;
   creator_id: string;
@@ -44,6 +69,9 @@ export interface RecommendationRow {
   price: {
     band: PriceBand | null;
     ask: number | null;
+    /** The campaign's budget per creator and the suggested stretch limit. */
+    budget?: number | null;
+    limit?: number | null;
     overrun_inr: number | null;
     overrun_pct: number | null;
   };
@@ -53,6 +81,17 @@ export interface RecommendationRow {
   info: InfoNote[];
   verified: boolean;
   title?: string;
+  /** Public facts for the evidence line (E01). */
+  creator?: CreatorSnapshot | null;
+  /** B11 card fields (Opportunities sections only). */
+  brand_id?: string;
+  brand_name?: string | null;
+  starts_on?: string | null;
+  ends_on?: string | null;
+  brief_excerpt?: string;
+  deliverables?: DeliverableLine[];
+  languages?: string[];
+  budget_per_creator?: number | null;
 }
 
 export interface RecommendationPage {
@@ -67,6 +106,7 @@ export interface RecommendationPage {
   items: RecommendationRow[];
   staleness: Staleness;
   run_id: string | null;
+  campaign?: CampaignSummary | null;
 }
 
 export interface GenerateResult {
@@ -190,6 +230,12 @@ export interface MatchTerms {
   payment_terms_days: number | null;
   /** False: the brand has no public page yet (B16), so B12 shows its name without a link. */
   brand_page_published?: boolean;
+  brief?: string | null;
+  brand_city?: string | null;
+  languages?: string[];
+  rules?: string[];
+  budget_per_creator?: number | null;
+  price_lines?: { content_type: string; count: number; rate: number | null; total: number | null }[];
 }
 
 export interface MatchDetail {
@@ -232,6 +278,9 @@ export interface OpportunitySection extends RecommendationRow {
 export interface OpportunitiesV2 {
   creator_name: string;
   total: number;
+  /** Live campaigns looked at, and those that left the creator out (with reasons). */
+  candidates_evaluated?: number;
+  excluded?: { campaign_id: string; title: string; reasons: string[] }[];
   recommended: OpportunitySection[];
   worth_a_look: OpportunitySection[];
   not_shown: Record<string, number>;
@@ -258,4 +307,72 @@ export interface BrandPublic {
   city: string | null;
   country_code: string;
   live_campaigns: number;
+  open_campaigns?: BrandCampaign[];
+  /** The signed-in creator's own profile id (links to B12). */
+  viewer_creator_id?: string | null;
+  products?: { name: string; price_inr: number | null }[];
+  accounts?: { platform: string; handle: string | null; verified: boolean; followers: number | null }[];
+}
+
+export interface BrandCampaign {
+  id: string;
+  title: string;
+  product: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  deliverables: DeliverableLine[];
+  budget_per_creator: number | null;
+  /** The signed-in creator's stored match (Sr), when there is one. */
+  your_match: number | null;
+  /** Rule codes that left the creator out. */
+  not_eligible: string[];
+}
+
+/** E04: a creator as the campaign's brand sees them (public facts only). */
+export interface CreatorBrandView {
+  creator_id: string;
+  campaign_id: string;
+  campaign_title: string;
+  display_name: string;
+  headline: string | null;
+  city: string | null;
+  languages: string[];
+  categories: string[];
+  content_topics: string[];
+  content_formats: string[];
+  verified: boolean;
+  accounts: {
+    platform: string;
+    handle: string | null;
+    verified: boolean;
+    followers: number | null;
+    median_views: number | null;
+    engagement_rate: number | null;
+    posts_sampled: number | null;
+    as_of: string | null;
+  }[];
+  rates: { platform: string; content_type: string; label: string | null; amount: number; negotiable: boolean }[];
+  deliverables: DeliverableLine[];
+  price: RecommendationRow["price"];
+  starts_on: string | null;
+  ends_on: string | null;
+  blocked: { starts_on: string; ends_on: string; status: string }[];
+  max_campaigns_month: number | null;
+  responds_within_hours: number | null;
+  content_restrictions: string[];
+  values_statement: string | null;
+  recent_posts: {
+    published_at: string | null;
+    media_type: string | null;
+    caption: string;
+    views: number | null;
+    likes: number | null;
+    sponsored: boolean;
+    brand: string | null;
+  }[];
+  rank: number | null;
+  status: MatchStatus | null;
+  reciprocal_score: number | null;
+  review_reasons: ReviewReason[];
+  excluded_by: string[];
 }

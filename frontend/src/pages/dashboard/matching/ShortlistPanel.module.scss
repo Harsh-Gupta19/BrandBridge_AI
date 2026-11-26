@@ -16,3 +16,48 @@
 .resultFailing {
   @apply border-destructive text-destructive bg-destructive/10;
 }
+
+// The card title with the selected count on the right.
+.header {
+  @apply flex flex-row items-center justify-between;
+}
+
+// "2 selected".
+.count {
+  @apply bg-primary/10 text-primary;
+}
+
+// The ticked creators.
+.people {
+  @apply flex flex-col gap-3;
+}
+
+// One ticked creator: avatar, name and rank, ask.
+.person {
+  @apply flex items-center gap-3;
+}
+
+// Name over rank and match.
+.personText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+// The creator's name.
+.personName {
+  @apply truncate text-sm font-medium;
+}
+
+// The creator's ask.
+.personAsk {
+  @apply font-heading text-sm font-semibold tabular-nums;
+}
+
+// "Total at their card rates" and the sum.
+.total {
+  @apply flex items-center justify-between border-t pt-3 text-sm font-medium;
+}
+
+// The total amount.
+.totalValue {
+  @apply font-heading font-semibold tabular-nums;
+}
