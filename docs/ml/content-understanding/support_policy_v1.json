@@ -1,0 +1,3368 @@
+{
+ "policy": {
+  "train_posts": 50,
+  "train_creators": 10,
+  "eval_posts": 20,
+  "eval_creators": 5
+ },
+ "dimensions": {
+  "category": {
+   "food_and_cooking": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 9309,
+     "creators": 334
+    },
+    "validation": {
+     "posts": 2381,
+     "creators": 68
+    },
+    "test": {
+     "posts": 1582,
+     "creators": 58
+    }
+   },
+   "health_and_wellness": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 9828,
+     "creators": 287
+    },
+    "validation": {
+     "posts": 1710,
+     "creators": 49
+    },
+    "test": {
+     "posts": 992,
+     "creators": 65
+    }
+   },
+   "beauty_and_personal_care": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 6515,
+     "creators": 270
+    },
+    "validation": {
+     "posts": 1716,
+     "creators": 50
+    },
+    "test": {
+     "posts": 301,
+     "creators": 39
+    }
+   },
+   "fashion": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 6532,
+     "creators": 221
+    },
+    "validation": {
+     "posts": 1568,
+     "creators": 44
+    },
+    "test": {
+     "posts": 517,
+     "creators": 40
+    }
+   },
+   "travel": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 7209,
+     "creators": 257
+    },
+    "validation": {
+     "posts": 1434,
+     "creators": 58
+    },
+    "test": {
+     "posts": 453,
+     "creators": 35
+    }
+   },
+   "tech_and_gadgets": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 8363,
+     "creators": 270
+    },
+    "validation": {
+     "posts": 1857,
+     "creators": 51
+    },
+    "test": {
+     "posts": 614,
+     "creators": 46
+    }
+   },
+   "music_and_dance": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 7553,
+     "creators": 243
+    },
+    "validation": {
+     "posts": 1858,
+     "creators": 49
+    },
+    "test": {
+     "posts": 826,
+     "creators": 44
+    }
+   },
+   "comedy": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2775,
+     "creators": 159
+    },
+    "validation": {
+     "posts": 610,
+     "creators": 23
+    },
+    "test": {
+     "posts": 171,
+     "creators": 30
+    }
+   },
+   "film_and_tv": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1461,
+     "creators": 103
+    },
+    "validation": {
+     "posts": 259,
+     "creators": 19
+    },
+    "test": {
+     "posts": 232,
+     "creators": 21
+    }
+   },
+   "kids_and_parenting": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 4735,
+     "creators": 164
+    },
+    "validation": {
+     "posts": 850,
+     "creators": 36
+    },
+    "test": {
+     "posts": 266,
+     "creators": 24
+    }
+   },
+   "education_and_finance": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1823,
+     "creators": 171
+    },
+    "validation": {
+     "posts": 439,
+     "creators": 44
+    },
+    "test": {
+     "posts": 89,
+     "creators": 22
+    }
+   },
+   "lifestyle_and_daily_life": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 6756,
+     "creators": 523
+    },
+    "validation": {
+     "posts": 1308,
+     "creators": 106
+    },
+    "test": {
+     "posts": 629,
+     "creators": 96
+    }
+   },
+   "spirituality_and_motivation": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1113,
+     "creators": 174
+    },
+    "validation": {
+     "posts": 122,
+     "creators": 29
+    },
+    "test": {
+     "posts": 120,
+     "creators": 44
+    }
+   },
+   "other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1035,
+     "creators": 130
+    },
+    "validation": {
+     "posts": 198,
+     "creators": 33
+    },
+    "test": {
+     "posts": 106,
+     "creators": 35
+    }
+   }
+  },
+  "subcategory": {
+   "food_and_cooking__cooking_techniques_and_kitchen": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 569,
+     "creators": 132
+    },
+    "validation": {
+     "posts": 73,
+     "creators": 18
+    },
+    "test": {
+     "posts": 36,
+     "creators": 13
+    }
+   },
+   "food_and_cooking__food_experiences_and_challenges": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1248,
+     "creators": 209
+    },
+    "validation": {
+     "posts": 209,
+     "creators": 41
+    },
+    "test": {
+     "posts": 207,
+     "creators": 38
+    }
+   },
+   "food_and_cooking__recipes": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 6199,
+     "creators": 188
+    },
+    "validation": {
+     "posts": 1779,
+     "creators": 46
+    },
+    "test": {
+     "posts": 1139,
+     "creators": 43
+    }
+   },
+   "food_and_cooking__restaurants_and_eating_out": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 895,
+     "creators": 141
+    },
+    "validation": {
+     "posts": 266,
+     "creators": 32
+    },
+    "test": {
+     "posts": 139,
+     "creators": 32
+    }
+   },
+   "food_and_cooking__food_and_cooking_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 346,
+     "creators": 161
+    },
+    "validation": {
+     "posts": 52,
+     "creators": 30
+    },
+    "test": {
+     "posts": 53,
+     "creators": 26
+    }
+   },
+   "health_and_wellness__fitness_and_workouts": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 3094,
+     "creators": 168
+    },
+    "validation": {
+     "posts": 624,
+     "creators": 27
+    },
+    "test": {
+     "posts": 352,
+     "creators": 35
+    }
+   },
+   "health_and_wellness__health_and_fitness_products": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 525,
+     "creators": 120
+    },
+    "validation": {
+     "posts": 51,
+     "creators": 19
+    },
+    "test": {
+     "posts": 26,
+     "creators": 16
+    }
+   },
+   "health_and_wellness__mental_wellbeing": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 456,
+     "creators": 110
+    },
+    "validation": {
+     "posts": 77,
+     "creators": 14
+    },
+    "test": {
+     "posts": 29,
+     "creators": 13
+    }
+   },
+   "health_and_wellness__nutrition_and_healthy_eating": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 963,
+     "creators": 124
+    },
+    "validation": {
+     "posts": 171,
+     "creators": 24
+    },
+    "test": {
+     "posts": 188,
+     "creators": 30
+    }
+   },
+   "health_and_wellness__remedies_and_medical_information": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1020,
+     "creators": 104
+    },
+    "validation": {
+     "posts": 116,
+     "creators": 18
+    },
+    "test": {
+     "posts": 143,
+     "creators": 27
+    }
+   },
+   "health_and_wellness__weight_management": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 365,
+     "creators": 108
+    },
+    "validation": {
+     "posts": 42,
+     "creators": 19
+    },
+    "test": {
+     "posts": 42,
+     "creators": 17
+    }
+   },
+   "health_and_wellness__yoga_and_meditation": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2983,
+     "creators": 97
+    },
+    "validation": {
+     "posts": 563,
+     "creators": 17
+    },
+    "test": {
+     "posts": 166,
+     "creators": 23
+    }
+   },
+   "health_and_wellness__health_and_wellness_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 380,
+     "creators": 123
+    },
+    "validation": {
+     "posts": 57,
+     "creators": 24
+    },
+    "test": {
+     "posts": 37,
+     "creators": 11
+    }
+   },
+   "beauty_and_personal_care__beauty_products_and_fragrances": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 380,
+     "creators": 127
+    },
+    "validation": {
+     "posts": 88,
+     "creators": 24
+    },
+    "test": {
+     "posts": 21,
+     "creators": 9
+    }
+   },
+   "beauty_and_personal_care__grooming": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 144,
+     "creators": 55
+    },
+    "validation": {
+     "posts": 22,
+     "creators": 13
+    },
+    "test": {
+     "posts": 8,
+     "creators": 6
+    }
+   },
+   "beauty_and_personal_care__haircare": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1166,
+     "creators": 185
+    },
+    "validation": {
+     "posts": 231,
+     "creators": 38
+    },
+    "test": {
+     "posts": 58,
+     "creators": 21
+    }
+   },
+   "beauty_and_personal_care__makeup": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1702,
+     "creators": 164
+    },
+    "validation": {
+     "posts": 680,
+     "creators": 36
+    },
+    "test": {
+     "posts": 80,
+     "creators": 25
+    }
+   },
+   "beauty_and_personal_care__skincare": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2807,
+     "creators": 204
+    },
+    "validation": {
+     "posts": 618,
+     "creators": 39
+    },
+    "test": {
+     "posts": 131,
+     "creators": 27
+    }
+   },
+   "beauty_and_personal_care__beauty_and_personal_care_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 240,
+     "creators": 104
+    },
+    "validation": {
+     "posts": 60,
+     "creators": 25
+    },
+    "test": {
+     "posts": 3,
+     "creators": 3
+    }
+   },
+   "fashion__accessories_and_jewellery": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 414,
+     "creators": 83
+    },
+    "validation": {
+     "posts": 60,
+     "creators": 21
+    },
+    "test": {
+     "posts": 13,
+     "creators": 9
+    }
+   },
+   "fashion__clothing_and_styling": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 4628,
+     "creators": 187
+    },
+    "validation": {
+     "posts": 1076,
+     "creators": 41
+    },
+    "test": {
+     "posts": 341,
+     "creators": 33
+    }
+   },
+   "fashion__fashion_shopping": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 448,
+     "creators": 93
+    },
+    "validation": {
+     "posts": 54,
+     "creators": 22
+    },
+    "test": {
+     "posts": 41,
+     "creators": 14
+    }
+   },
+   "fashion__tailoring_and_sewing": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 698,
+     "creators": 28
+    },
+    "validation": {
+     "posts": 327,
+     "creators": 12
+    },
+    "test": {
+     "posts": 101,
+     "creators": 4
+    }
+   },
+   "fashion__fashion_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 262,
+     "creators": 81
+    },
+    "validation": {
+     "posts": 47,
+     "creators": 13
+    },
+    "test": {
+     "posts": 19,
+     "creators": 4
+    }
+   },
+   "travel__accommodation": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 840,
+     "creators": 112
+    },
+    "validation": {
+     "posts": 110,
+     "creators": 25
+    },
+    "test": {
+     "posts": 36,
+     "creators": 15
+    }
+   },
+   "travel__destinations_and_travel_vlogs": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2581,
+     "creators": 183
+    },
+    "validation": {
+     "posts": 544,
+     "creators": 39
+    },
+    "test": {
+     "posts": 142,
+     "creators": 24
+    }
+   },
+   "travel__heritage_and_culture": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 792,
+     "creators": 128
+    },
+    "validation": {
+     "posts": 171,
+     "creators": 28
+    },
+    "test": {
+     "posts": 37,
+     "creators": 9
+    }
+   },
+   "travel__itineraries_and_travel_advice": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1823,
+     "creators": 125
+    },
+    "validation": {
+     "posts": 384,
+     "creators": 32
+    },
+    "test": {
+     "posts": 138,
+     "creators": 18
+    }
+   },
+   "travel__nature_and_adventure": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 544,
+     "creators": 118
+    },
+    "validation": {
+     "posts": 98,
+     "creators": 28
+    },
+    "test": {
+     "posts": 26,
+     "creators": 12
+    }
+   },
+   "travel__travel_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 573,
+     "creators": 139
+    },
+    "validation": {
+     "posts": 119,
+     "creators": 34
+    },
+    "test": {
+     "posts": 71,
+     "creators": 14
+    }
+   },
+   "tech_and_gadgets__home_appliances_and_products": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 330,
+     "creators": 105
+    },
+    "validation": {
+     "posts": 98,
+     "creators": 24
+    },
+    "test": {
+     "posts": 100,
+     "creators": 15
+    }
+   },
+   "tech_and_gadgets__smartphones_and_gadgets": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 4468,
+     "creators": 227
+    },
+    "validation": {
+     "posts": 791,
+     "creators": 41
+    },
+    "test": {
+     "posts": 254,
+     "creators": 34
+    }
+   },
+   "tech_and_gadgets__software_and_ai": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1012,
+     "creators": 147
+    },
+    "validation": {
+     "posts": 426,
+     "creators": 32
+    },
+    "test": {
+     "posts": 99,
+     "creators": 20
+    }
+   },
+   "tech_and_gadgets__tech_help_and_troubleshooting": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2085,
+     "creators": 133
+    },
+    "validation": {
+     "posts": 439,
+     "creators": 26
+    },
+    "test": {
+     "posts": 126,
+     "creators": 21
+    }
+   },
+   "tech_and_gadgets__tech_news": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 201,
+     "creators": 33
+    },
+    "validation": {
+     "posts": 19,
+     "creators": 8
+    },
+    "test": {
+     "posts": 15,
+     "creators": 6
+    }
+   },
+   "tech_and_gadgets__tech_and_gadgets_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 257,
+     "creators": 93
+    },
+    "validation": {
+     "posts": 71,
+     "creators": 25
+    },
+    "test": {
+     "posts": 19,
+     "creators": 4
+    }
+   },
+   "music_and_dance__dance": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1309,
+     "creators": 99
+    },
+    "validation": {
+     "posts": 537,
+     "creators": 20
+    },
+    "test": {
+     "posts": 247,
+     "creators": 28
+    }
+   },
+   "music_and_dance__devotional_music": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 392,
+     "creators": 51
+    },
+    "validation": {
+     "posts": 64,
+     "creators": 6
+    },
+    "test": {
+     "posts": 92,
+     "creators": 10
+    }
+   },
+   "music_and_dance__regional_and_folk_music": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 730,
+     "creators": 55
+    },
+    "validation": {
+     "posts": 109,
+     "creators": 11
+    },
+    "test": {
+     "posts": 83,
+     "creators": 10
+    }
+   },
+   "music_and_dance__songs_and_music_general": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 4732,
+     "creators": 189
+    },
+    "validation": {
+     "posts": 1099,
+     "creators": 40
+    },
+    "test": {
+     "posts": 372,
+     "creators": 22
+    }
+   },
+   "music_and_dance__theatre_and_stage": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 226,
+     "creators": 14
+    },
+    "validation": {
+     "posts": 20,
+     "creators": 4
+    },
+    "test": {
+     "posts": 17,
+     "creators": 8
+    }
+   },
+   "music_and_dance__music_and_dance_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 59,
+     "creators": 36
+    },
+    "validation": {
+     "posts": 6,
+     "creators": 6
+    },
+    "test": {
+     "posts": 8,
+     "creators": 6
+    }
+   },
+   "comedy__family_and_relationship_comedy": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 438,
+     "creators": 97
+    },
+    "validation": {
+     "posts": 66,
+     "creators": 13
+    },
+    "test": {
+     "posts": 38,
+     "creators": 17
+    }
+   },
+   "comedy__sketches_and_skits": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1441,
+     "creators": 134
+    },
+    "validation": {
+     "posts": 383,
+     "creators": 20
+    },
+    "test": {
+     "posts": 51,
+     "creators": 7
+    }
+   },
+   "comedy__comedy_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 665,
+     "creators": 110
+    },
+    "validation": {
+     "posts": 117,
+     "creators": 17
+    },
+    "test": {
+     "posts": 72,
+     "creators": 22
+    }
+   },
+   "film_and_tv__film_and_tv_content": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 996,
+     "creators": 79
+    },
+    "validation": {
+     "posts": 209,
+     "creators": 17
+    },
+    "test": {
+     "posts": 217,
+     "creators": 18
+    }
+   },
+   "film_and_tv__horror_and_story_narration": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 405,
+     "creators": 35
+    },
+    "validation": {
+     "posts": 36,
+     "creators": 7
+    },
+    "test": {
+     "posts": 13,
+     "creators": 6
+    }
+   },
+   "film_and_tv__film_and_tv_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 58,
+     "creators": 26
+    },
+    "validation": {
+     "posts": 14,
+     "creators": 6
+    },
+    "test": {
+     "posts": 2,
+     "creators": 2
+    }
+   },
+   "kids_and_parenting__kids_learning": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1084,
+     "creators": 83
+    },
+    "validation": {
+     "posts": 293,
+     "creators": 18
+    },
+    "test": {
+     "posts": 57,
+     "creators": 12
+    }
+   },
+   "kids_and_parenting__kids_stories_and_animation": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 656,
+     "creators": 54
+    },
+    "validation": {
+     "posts": 87,
+     "creators": 10
+    },
+    "test": {
+     "posts": 84,
+     "creators": 7
+    }
+   },
+   "kids_and_parenting__parenting_and_baby_care": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 812,
+     "creators": 102
+    },
+    "validation": {
+     "posts": 191,
+     "creators": 21
+    },
+    "test": {
+     "posts": 11,
+     "creators": 5
+    }
+   },
+   "kids_and_parenting__rhymes_and_kids_music": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 507,
+     "creators": 21
+    },
+    "validation": {
+     "posts": 24,
+     "creators": 5
+    },
+    "test": {
+     "posts": 1,
+     "creators": 1
+    }
+   },
+   "kids_and_parenting__toys_and_play": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1458,
+     "creators": 105
+    },
+    "validation": {
+     "posts": 209,
+     "creators": 26
+    },
+    "test": {
+     "posts": 108,
+     "creators": 13
+    }
+   },
+   "kids_and_parenting__kids_and_parenting_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 193,
+     "creators": 77
+    },
+    "validation": {
+     "posts": 40,
+     "creators": 17
+    },
+    "test": {
+     "posts": 4,
+     "creators": 3
+    }
+   },
+   "education_and_finance__academic_subjects_and_gk": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 613,
+     "creators": 98
+    },
+    "validation": {
+     "posts": 237,
+     "creators": 33
+    },
+    "test": {
+     "posts": 23,
+     "creators": 11
+    }
+   },
+   "education_and_finance__business_and_entrepreneurship": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 159,
+     "creators": 39
+    },
+    "validation": {
+     "posts": 17,
+     "creators": 8
+    },
+    "test": {
+     "posts": 6,
+     "creators": 4
+    }
+   },
+   "education_and_finance__exam_preparation": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 351,
+     "creators": 42
+    },
+    "validation": {
+     "posts": 95,
+     "creators": 19
+    },
+    "test": {
+     "posts": 16,
+     "creators": 5
+    }
+   },
+   "education_and_finance__language_learning": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 165,
+     "creators": 28
+    },
+    "validation": {
+     "posts": 28,
+     "creators": 10
+    },
+    "test": {
+     "posts": 25,
+     "creators": 6
+    }
+   },
+   "education_and_finance__personal_finance_and_investing": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 314,
+     "creators": 39
+    },
+    "validation": {
+     "posts": 5,
+     "creators": 4
+    },
+    "test": {
+     "posts": 14,
+     "creators": 4
+    }
+   },
+   "education_and_finance__education_and_finance_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 210,
+     "creators": 74
+    },
+    "validation": {
+     "posts": 53,
+     "creators": 22
+    },
+    "test": {
+     "posts": 4,
+     "creators": 4
+    }
+   },
+   "lifestyle_and_daily_life__daily_life_and_vlogs": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2641,
+     "creators": 306
+    },
+    "validation": {
+     "posts": 565,
+     "creators": 56
+    },
+    "test": {
+     "posts": 240,
+     "creators": 52
+    }
+   },
+   "lifestyle_and_daily_life__family_and_relationships": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1028,
+     "creators": 230
+    },
+    "validation": {
+     "posts": 183,
+     "creators": 43
+    },
+    "test": {
+     "posts": 138,
+     "creators": 38
+    }
+   },
+   "lifestyle_and_daily_life__festivals_culture_and_religion": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 813,
+     "creators": 249
+    },
+    "validation": {
+     "posts": 177,
+     "creators": 55
+    },
+    "test": {
+     "posts": 56,
+     "creators": 29
+    }
+   },
+   "lifestyle_and_daily_life__home_and_interiors": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1037,
+     "creators": 227
+    },
+    "validation": {
+     "posts": 159,
+     "creators": 40
+    },
+    "test": {
+     "posts": 80,
+     "creators": 27
+    }
+   },
+   "lifestyle_and_daily_life__shopping_and_products": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 436,
+     "creators": 158
+    },
+    "validation": {
+     "posts": 63,
+     "creators": 29
+    },
+    "test": {
+     "posts": 32,
+     "creators": 18
+    }
+   },
+   "lifestyle_and_daily_life__lifestyle_and_daily_life_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 274,
+     "creators": 131
+    },
+    "validation": {
+     "posts": 69,
+     "creators": 35
+    },
+    "test": {
+     "posts": 29,
+     "creators": 17
+    }
+   },
+   "spirituality_and_motivation__religion_and_devotion": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 265,
+     "creators": 58
+    },
+    "validation": {
+     "posts": 22,
+     "creators": 4
+    },
+    "test": {
+     "posts": 56,
+     "creators": 15
+    }
+   },
+   "spirituality_and_motivation__self_development_and_motivation": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 370,
+     "creators": 106
+    },
+    "validation": {
+     "posts": 50,
+     "creators": 17
+    },
+    "test": {
+     "posts": 39,
+     "creators": 29
+    }
+   },
+   "spirituality_and_motivation__spiritual_practice_and_philosophy": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 298,
+     "creators": 34
+    },
+    "validation": {
+     "posts": 19,
+     "creators": 3
+    },
+    "test": {
+     "posts": 20,
+     "creators": 7
+    }
+   },
+   "spirituality_and_motivation__spirituality_and_motivation_other": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 134,
+     "creators": 65
+    },
+    "validation": {
+     "posts": 26,
+     "creators": 17
+    },
+    "test": {
+     "posts": 3,
+     "creators": 2
+    }
+   },
+   "other__art_and_crafts": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 281,
+     "creators": 34
+    },
+    "validation": {
+     "posts": 59,
+     "creators": 9
+    },
+    "test": {
+     "posts": 5,
+     "creators": 4
+    }
+   },
+   "other__auto_and_vehicles": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 325,
+     "creators": 56
+    },
+    "validation": {
+     "posts": 70,
+     "creators": 14
+    },
+    "test": {
+     "posts": 22,
+     "creators": 12
+    }
+   },
+   "other__gaming": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 283,
+     "creators": 33
+    },
+    "validation": {
+     "posts": 28,
+     "creators": 9
+    },
+    "test": {
+     "posts": 2,
+     "creators": 2
+    }
+   },
+   "other__other_other": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 137,
+     "creators": 47
+    },
+    "validation": {
+     "posts": 40,
+     "creators": 13
+    },
+    "test": {
+     "posts": 77,
+     "creators": 25
+    }
+   }
+  },
+  "subject_tags": {
+   "baking_and_desserts": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1523,
+     "creators": 165
+    },
+    "validation": {
+     "posts": 381,
+     "creators": 31
+    },
+    "test": {
+     "posts": 246,
+     "creators": 39
+    }
+   },
+   "breakfast": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 564,
+     "creators": 121
+    },
+    "validation": {
+     "posts": 186,
+     "creators": 26
+    },
+    "test": {
+     "posts": 129,
+     "creators": 21
+    }
+   },
+   "chicken_and_non_veg": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1380,
+     "creators": 142
+    },
+    "validation": {
+     "posts": 252,
+     "creators": 34
+    },
+    "test": {
+     "posts": 197,
+     "creators": 35
+    }
+   },
+   "chutney_and_pickles": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 226,
+     "creators": 69
+    },
+    "validation": {
+     "posts": 65,
+     "creators": 13
+    },
+    "test": {
+     "posts": 52,
+     "creators": 17
+    }
+   },
+   "curries_and_dal": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1336,
+     "creators": 132
+    },
+    "validation": {
+     "posts": 318,
+     "creators": 31
+    },
+    "test": {
+     "posts": 224,
+     "creators": 36
+    }
+   },
+   "festive_food": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 208,
+     "creators": 96
+    },
+    "validation": {
+     "posts": 62,
+     "creators": 24
+    },
+    "test": {
+     "posts": 52,
+     "creators": 24
+    }
+   },
+   "healthy_food": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 123,
+     "creators": 84
+    },
+    "validation": {
+     "posts": 27,
+     "creators": 17
+    },
+    "test": {
+     "posts": 37,
+     "creators": 20
+    }
+   },
+   "paneer": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 283,
+     "creators": 93
+    },
+    "validation": {
+     "posts": 70,
+     "creators": 16
+    },
+    "test": {
+     "posts": 63,
+     "creators": 16
+    }
+   },
+   "rice_and_biryani": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 672,
+     "creators": 129
+    },
+    "validation": {
+     "posts": 144,
+     "creators": 27
+    },
+    "test": {
+     "posts": 116,
+     "creators": 30
+    }
+   },
+   "snacks": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 577,
+     "creators": 138
+    },
+    "validation": {
+     "posts": 207,
+     "creators": 31
+    },
+    "test": {
+     "posts": 160,
+     "creators": 35
+    }
+   },
+   "street_food": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 537,
+     "creators": 121
+    },
+    "validation": {
+     "posts": 128,
+     "creators": 27
+    },
+    "test": {
+     "posts": 127,
+     "creators": 33
+    }
+   },
+   "asana": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1118,
+     "creators": 73
+    },
+    "validation": {
+     "posts": 188,
+     "creators": 11
+    },
+    "test": {
+     "posts": 120,
+     "creators": 19
+    }
+   },
+   "breathwork": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 739,
+     "creators": 70
+    },
+    "validation": {
+     "posts": 142,
+     "creators": 13
+    },
+    "test": {
+     "posts": 51,
+     "creators": 19
+    }
+   },
+   "diet": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 646,
+     "creators": 134
+    },
+    "validation": {
+     "posts": 77,
+     "creators": 22
+    },
+    "test": {
+     "posts": 118,
+     "creators": 25
+    }
+   },
+   "health_claims": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1716,
+     "creators": 154
+    },
+    "validation": {
+     "posts": 330,
+     "creators": 26
+    },
+    "test": {
+     "posts": 248,
+     "creators": 37
+    }
+   },
+   "mindset": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 404,
+     "creators": 105
+    },
+    "validation": {
+     "posts": 59,
+     "creators": 18
+    },
+    "test": {
+     "posts": 43,
+     "creators": 21
+    }
+   },
+   "mobility_and_flexibility": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 655,
+     "creators": 75
+    },
+    "validation": {
+     "posts": 78,
+     "creators": 13
+    },
+    "test": {
+     "posts": 48,
+     "creators": 18
+    }
+   },
+   "pain_relief": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 610,
+     "creators": 99
+    },
+    "validation": {
+     "posts": 71,
+     "creators": 14
+    },
+    "test": {
+     "posts": 55,
+     "creators": 21
+    }
+   },
+   "strength_training": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1750,
+     "creators": 127
+    },
+    "validation": {
+     "posts": 307,
+     "creators": 24
+    },
+    "test": {
+     "posts": 224,
+     "creators": 29
+    }
+   },
+   "weight_loss": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 602,
+     "creators": 86
+    },
+    "validation": {
+     "posts": 73,
+     "creators": 15
+    },
+    "test": {
+     "posts": 65,
+     "creators": 23
+    }
+   },
+   "acne": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 175,
+     "creators": 74
+    },
+    "validation": {
+     "posts": 35,
+     "creators": 16
+    },
+    "test": {
+     "posts": 5,
+     "creators": 3
+    }
+   },
+   "face_packs_and_masks": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 384,
+     "creators": 80
+    },
+    "validation": {
+     "posts": 72,
+     "creators": 16
+    },
+    "test": {
+     "posts": 24,
+     "creators": 10
+    }
+   },
+   "glow_and_brightening": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 602,
+     "creators": 117
+    },
+    "validation": {
+     "posts": 107,
+     "creators": 21
+    },
+    "test": {
+     "posts": 57,
+     "creators": 18
+    }
+   },
+   "hair_growth_and_hair_fall": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 293,
+     "creators": 97
+    },
+    "validation": {
+     "posts": 47,
+     "creators": 18
+    },
+    "test": {
+     "posts": 17,
+     "creators": 11
+    }
+   },
+   "lip_care": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 281,
+     "creators": 90
+    },
+    "validation": {
+     "posts": 119,
+     "creators": 19
+    },
+    "test": {
+     "posts": 22,
+     "creators": 12
+    }
+   },
+   "pigmentation_and_dark_spots": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 509,
+     "creators": 111
+    },
+    "validation": {
+     "posts": 140,
+     "creators": 26
+    },
+    "test": {
+     "posts": 32,
+     "creators": 14
+    }
+   },
+   "serums_and_creams": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 895,
+     "creators": 147
+    },
+    "validation": {
+     "posts": 198,
+     "creators": 28
+    },
+    "test": {
+     "posts": 41,
+     "creators": 20
+    }
+   },
+   "blouse_and_neck_designs": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 348,
+     "creators": 35
+    },
+    "validation": {
+     "posts": 216,
+     "creators": 11
+    },
+    "test": {
+     "posts": 24,
+     "creators": 3
+    }
+   },
+   "budget_fashion_hauls": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 479,
+     "creators": 80
+    },
+    "validation": {
+     "posts": 66,
+     "creators": 24
+    },
+    "test": {
+     "posts": 18,
+     "creators": 10
+    }
+   },
+   "ethnic_wear": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1450,
+     "creators": 127
+    },
+    "validation": {
+     "posts": 382,
+     "creators": 29
+    },
+    "test": {
+     "posts": 146,
+     "creators": 19
+    }
+   },
+   "seasonal_wear": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 320,
+     "creators": 54
+    },
+    "validation": {
+     "posts": 36,
+     "creators": 9
+    },
+    "test": {
+     "posts": 5,
+     "creators": 3
+    }
+   },
+   "western_wear": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 806,
+     "creators": 122
+    },
+    "validation": {
+     "posts": 224,
+     "creators": 26
+    },
+    "test": {
+     "posts": 68,
+     "creators": 20
+    }
+   },
+   "beaches": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 147,
+     "creators": 45
+    },
+    "validation": {
+     "posts": 32,
+     "creators": 16
+    },
+    "test": {
+     "posts": 12,
+     "creators": 6
+    }
+   },
+   "budget_travel": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 699,
+     "creators": 92
+    },
+    "validation": {
+     "posts": 109,
+     "creators": 20
+    },
+    "test": {
+     "posts": 49,
+     "creators": 12
+    }
+   },
+   "camping": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 198,
+     "creators": 42
+    },
+    "validation": {
+     "posts": 8,
+     "creators": 5
+    },
+    "test": {
+     "posts": 6,
+     "creators": 3
+    }
+   },
+   "mountains_and_valleys": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 506,
+     "creators": 89
+    },
+    "validation": {
+     "posts": 84,
+     "creators": 20
+    },
+    "test": {
+     "posts": 20,
+     "creators": 6
+    }
+   },
+   "pilgrimage_and_temples": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 586,
+     "creators": 107
+    },
+    "validation": {
+     "posts": 103,
+     "creators": 19
+    },
+    "test": {
+     "posts": 33,
+     "creators": 10
+    }
+   },
+   "road_trips": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 278,
+     "creators": 71
+    },
+    "validation": {
+     "posts": 85,
+     "creators": 16
+    },
+    "test": {
+     "posts": 7,
+     "creators": 5
+    }
+   },
+   "sightseeing": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 259,
+     "creators": 78
+    },
+    "validation": {
+     "posts": 72,
+     "creators": 20
+    },
+    "test": {
+     "posts": 67,
+     "creators": 15
+    }
+   },
+   "train_and_bus_journeys": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 446,
+     "creators": 70
+    },
+    "validation": {
+     "posts": 67,
+     "creators": 14
+    },
+    "test": {
+     "posts": 13,
+     "creators": 8
+    }
+   },
+   "apps": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 762,
+     "creators": 125
+    },
+    "validation": {
+     "posts": 255,
+     "creators": 27
+    },
+    "test": {
+     "posts": 93,
+     "creators": 20
+    }
+   },
+   "battery_and_charging": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1336,
+     "creators": 187
+    },
+    "validation": {
+     "posts": 250,
+     "creators": 34
+    },
+    "test": {
+     "posts": 85,
+     "creators": 32
+    }
+   },
+   "budget_phones": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 505,
+     "creators": 101
+    },
+    "validation": {
+     "posts": 114,
+     "creators": 21
+    },
+    "test": {
+     "posts": 24,
+     "creators": 7
+    }
+   },
+   "camera": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 854,
+     "creators": 125
+    },
+    "validation": {
+     "posts": 113,
+     "creators": 27
+    },
+    "test": {
+     "posts": 71,
+     "creators": 16
+    }
+   },
+   "desk_and_gadget_setup": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 398,
+     "creators": 113
+    },
+    "validation": {
+     "posts": 84,
+     "creators": 23
+    },
+    "test": {
+     "posts": 22,
+     "creators": 14
+    }
+   },
+   "phone_settings_and_tricks": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 786,
+     "creators": 112
+    },
+    "validation": {
+     "posts": 152,
+     "creators": 24
+    },
+    "test": {
+     "posts": 61,
+     "creators": 13
+    }
+   },
+   "repair": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 335,
+     "creators": 37
+    },
+    "validation": {
+     "posts": 59,
+     "creators": 8
+    },
+    "test": {
+     "posts": 38,
+     "creators": 4
+    }
+   },
+   "specifications": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 601,
+     "creators": 134
+    },
+    "validation": {
+     "posts": 47,
+     "creators": 25
+    },
+    "test": {
+     "posts": 58,
+     "creators": 23
+    }
+   },
+   "bollywood": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 206,
+     "creators": 33
+    },
+    "validation": {
+     "posts": 109,
+     "creators": 9
+    },
+    "test": {
+     "posts": 35,
+     "creators": 7
+    }
+   },
+   "choreography": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 669,
+     "creators": 33
+    },
+    "validation": {
+     "posts": 301,
+     "creators": 10
+    },
+    "test": {
+     "posts": 122,
+     "creators": 14
+    }
+   },
+   "remix": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 464,
+     "creators": 92
+    },
+    "validation": {
+     "posts": 128,
+     "creators": 20
+    },
+    "test": {
+     "posts": 8,
+     "creators": 4
+    }
+   },
+   "retro_and_classic_songs": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 189,
+     "creators": 18
+    },
+    "validation": {
+     "posts": 113,
+     "creators": 5
+    },
+    "test": {
+     "posts": 32,
+     "creators": 8
+    }
+   },
+   "romantic_songs": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 242,
+     "creators": 49
+    },
+    "validation": {
+     "posts": 98,
+     "creators": 12
+    },
+    "test": {
+     "posts": 51,
+     "creators": 11
+    }
+   },
+   "husband_wife_comedy": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 106,
+     "creators": 23
+    },
+    "validation": {
+     "posts": 18,
+     "creators": 4
+    },
+    "test": {
+     "posts": 5,
+     "creators": 3
+    }
+   },
+   "jokes": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 195,
+     "creators": 31
+    },
+    "validation": {
+     "posts": 50,
+     "creators": 6
+    },
+    "test": {
+     "posts": 11,
+     "creators": 5
+    }
+   },
+   "pranks": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 51,
+     "creators": 22
+    },
+    "validation": {
+     "posts": 60,
+     "creators": 4
+    },
+    "test": {
+     "posts": 5,
+     "creators": 3
+    }
+   },
+   "relatable_comedy": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1162,
+     "creators": 101
+    },
+    "validation": {
+     "posts": 196,
+     "creators": 13
+    },
+    "test": {
+     "posts": 88,
+     "creators": 20
+    }
+   },
+   "film_cast_and_releases": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 229,
+     "creators": 45
+    },
+    "validation": {
+     "posts": 75,
+     "creators": 12
+    },
+    "test": {
+     "posts": 53,
+     "creators": 12
+    }
+   },
+   "ghost_and_haunted": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 154,
+     "creators": 17
+    },
+    "validation": {
+     "posts": 2,
+     "creators": 2
+    },
+    "test": {
+     "posts": 21,
+     "creators": 7
+    }
+   },
+   "alphabet_and_phonics": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 253,
+     "creators": 45
+    },
+    "validation": {
+     "posts": 15,
+     "creators": 8
+    },
+    "test": {
+     "posts": 4,
+     "creators": 3
+    }
+   },
+   "animals": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 182,
+     "creators": 55
+    },
+    "validation": {
+     "posts": 42,
+     "creators": 12
+    },
+    "test": {
+     "posts": 19,
+     "creators": 11
+    }
+   },
+   "baby_names": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 128,
+     "creators": 16
+    },
+    "validation": {
+     "posts": 130,
+     "creators": 5
+    },
+    "test": {
+     "posts": 0,
+     "creators": 0
+    }
+   },
+   "cartoons": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 251,
+     "creators": 39
+    },
+    "validation": {
+     "posts": 22,
+     "creators": 4
+    },
+    "test": {
+     "posts": 68,
+     "creators": 5
+    }
+   },
+   "counting_and_numbers": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 170,
+     "creators": 33
+    },
+    "validation": {
+     "posts": 15,
+     "creators": 9
+    },
+    "test": {
+     "posts": 2,
+     "creators": 2
+    }
+   },
+   "vehicle_play": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 490,
+     "creators": 63
+    },
+    "validation": {
+     "posts": 45,
+     "creators": 11
+    },
+    "test": {
+     "posts": 31,
+     "creators": 10
+    }
+   },
+   "vocabulary": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 437,
+     "creators": 61
+    },
+    "validation": {
+     "posts": 186,
+     "creators": 11
+    },
+    "test": {
+     "posts": 31,
+     "creators": 9
+    }
+   },
+   "english_learning": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 188,
+     "creators": 32
+    },
+    "validation": {
+     "posts": 32,
+     "creators": 13
+    },
+    "test": {
+     "posts": 17,
+     "creators": 5
+    }
+   },
+   "investing_and_markets": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 148,
+     "creators": 21
+    },
+    "validation": {
+     "posts": 2,
+     "creators": 2
+    },
+    "test": {
+     "posts": 0,
+     "creators": 0
+    }
+   },
+   "maths": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 178,
+     "creators": 29
+    },
+    "validation": {
+     "posts": 36,
+     "creators": 11
+    },
+    "test": {
+     "posts": 2,
+     "creators": 1
+    }
+   },
+   "science": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 182,
+     "creators": 52
+    },
+    "validation": {
+     "posts": 109,
+     "creators": 20
+    },
+    "test": {
+     "posts": 11,
+     "creators": 8
+    }
+   },
+   "birthdays_and_celebrations": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 473,
+     "creators": 172
+    },
+    "validation": {
+     "posts": 90,
+     "creators": 33
+    },
+    "test": {
+     "posts": 31,
+     "creators": 17
+    }
+   },
+   "gifts": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 160,
+     "creators": 77
+    },
+    "validation": {
+     "posts": 41,
+     "creators": 21
+    },
+    "test": {
+     "posts": 7,
+     "creators": 5
+    }
+   },
+   "home_cleaning_and_organising": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 116,
+     "creators": 50
+    },
+    "validation": {
+     "posts": 19,
+     "creators": 12
+    },
+    "test": {
+     "posts": 3,
+     "creators": 2
+    }
+   },
+   "morning_and_daily_routine": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 361,
+     "creators": 97
+    },
+    "validation": {
+     "posts": 36,
+     "creators": 18
+    },
+    "test": {
+     "posts": 13,
+     "creators": 10
+    }
+   },
+   "puja_and_rituals": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 127,
+     "creators": 60
+    },
+    "validation": {
+     "posts": 25,
+     "creators": 13
+    },
+    "test": {
+     "posts": 12,
+     "creators": 9
+    }
+   },
+   "village_life": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 96,
+     "creators": 37
+    },
+    "validation": {
+     "posts": 44,
+     "creators": 13
+    },
+    "test": {
+     "posts": 11,
+     "creators": 5
+    }
+   },
+   "weddings": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 162,
+     "creators": 65
+    },
+    "validation": {
+     "posts": 18,
+     "creators": 9
+    },
+    "test": {
+     "posts": 31,
+     "creators": 8
+    }
+   },
+   "success_and_confidence": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 120,
+     "creators": 52
+    },
+    "validation": {
+     "posts": 14,
+     "creators": 11
+    },
+    "test": {
+     "posts": 33,
+     "creators": 22
+    }
+   },
+   "cars_and_bikes": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 250,
+     "creators": 50
+    },
+    "validation": {
+     "posts": 56,
+     "creators": 12
+    },
+    "test": {
+     "posts": 17,
+     "creators": 10
+    }
+   },
+   "drawing_and_painting": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 205,
+     "creators": 24
+    },
+    "validation": {
+     "posts": 34,
+     "creators": 5
+    },
+    "test": {
+     "posts": 2,
+     "creators": 1
+    }
+   },
+   "mobile_games": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 133,
+     "creators": 20
+    },
+    "validation": {
+     "posts": 4,
+     "creators": 3
+    },
+    "test": {
+     "posts": 1,
+     "creators": 1
+    }
+   },
+   "arts_and_crafts": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 483,
+     "creators": 110
+    },
+    "validation": {
+     "posts": 150,
+     "creators": 30
+    },
+    "test": {
+     "posts": 39,
+     "creators": 14
+    }
+   },
+   "community_and_social_causes": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 146,
+     "creators": 95
+    },
+    "validation": {
+     "posts": 26,
+     "creators": 18
+    },
+    "test": {
+     "posts": 35,
+     "creators": 20
+    }
+   },
+   "daily_life": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1366,
+     "creators": 265
+    },
+    "validation": {
+     "posts": 301,
+     "creators": 50
+    },
+    "test": {
+     "posts": 164,
+     "creators": 48
+    }
+   },
+   "family_and_relationships": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1271,
+     "creators": 411
+    },
+    "validation": {
+     "posts": 265,
+     "creators": 79
+    },
+    "test": {
+     "posts": 183,
+     "creators": 65
+    }
+   },
+   "festivals": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1384,
+     "creators": 414
+    },
+    "validation": {
+     "posts": 290,
+     "creators": 93
+    },
+    "test": {
+     "posts": 176,
+     "creators": 65
+    }
+   },
+   "nutrition": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 862,
+     "creators": 215
+    },
+    "validation": {
+     "posts": 131,
+     "creators": 35
+    },
+    "test": {
+     "posts": 183,
+     "creators": 40
+    }
+   },
+   "religion_and_devotion": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 577,
+     "creators": 142
+    },
+    "validation": {
+     "posts": 103,
+     "creators": 28
+    },
+    "test": {
+     "posts": 145,
+     "creators": 41
+    }
+   },
+   "shopping": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 687,
+     "creators": 257
+    },
+    "validation": {
+     "posts": 141,
+     "creators": 62
+    },
+    "test": {
+     "posts": 271,
+     "creators": 76
+    }
+   },
+   "storytelling": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 298,
+     "creators": 77
+    },
+    "validation": {
+     "posts": 38,
+     "creators": 14
+    },
+    "test": {
+     "posts": 32,
+     "creators": 14
+    }
+   }
+  },
+  "editorial_format": {
+   "tutorial_and_how_to": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 8741,
+     "creators": 706
+    },
+    "validation": {
+     "posts": 2244,
+     "creators": 158
+    },
+    "test": {
+     "posts": 909,
+     "creators": 131
+    }
+   },
+   "tips_and_hacks": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 6350,
+     "creators": 789
+    },
+    "validation": {
+     "posts": 1404,
+     "creators": 170
+    },
+    "test": {
+     "posts": 733,
+     "creators": 142
+    }
+   },
+   "review": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 7864,
+     "creators": 839
+    },
+    "validation": {
+     "posts": 1700,
+     "creators": 193
+    },
+    "test": {
+     "posts": 624,
+     "creators": 135
+    }
+   },
+   "unboxing_and_setup": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 845,
+     "creators": 162
+    },
+    "validation": {
+     "posts": 146,
+     "creators": 36
+    },
+    "test": {
+     "posts": 88,
+     "creators": 21
+    }
+   },
+   "comparison": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1827,
+     "creators": 414
+    },
+    "validation": {
+     "posts": 334,
+     "creators": 85
+    },
+    "test": {
+     "posts": 134,
+     "creators": 58
+    }
+   },
+   "haul_and_try_on": {
+    "trainable": true,
+    "measurable": false,
+    "train": {
+     "posts": 375,
+     "creators": 88
+    },
+    "validation": {
+     "posts": 62,
+     "creators": 25
+    },
+    "test": {
+     "posts": 15,
+     "creators": 9
+    }
+   },
+   "explainer_and_q_and_a": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1773,
+     "creators": 372
+    },
+    "validation": {
+     "posts": 344,
+     "creators": 81
+    },
+    "test": {
+     "posts": 265,
+     "creators": 69
+    }
+   },
+   "vlog_and_personal_experience": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 9307,
+     "creators": 934
+    },
+    "validation": {
+     "posts": 2165,
+     "creators": 203
+    },
+    "test": {
+     "posts": 899,
+     "creators": 137
+    }
+   },
+   "skit": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1747,
+     "creators": 278
+    },
+    "validation": {
+     "posts": 333,
+     "creators": 42
+    },
+    "test": {
+     "posts": 91,
+     "creators": 21
+    }
+   },
+   "performance": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 3160,
+     "creators": 276
+    },
+    "validation": {
+     "posts": 725,
+     "creators": 56
+    },
+    "test": {
+     "posts": 429,
+     "creators": 50
+    }
+   },
+   "story_narration": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1277,
+     "creators": 223
+    },
+    "validation": {
+     "posts": 185,
+     "creators": 45
+    },
+    "test": {
+     "posts": 130,
+     "creators": 22
+    }
+   },
+   "transformation_before_after": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1338,
+     "creators": 346
+    },
+    "validation": {
+     "posts": 216,
+     "creators": 63
+    },
+    "test": {
+     "posts": 108,
+     "creators": 48
+    }
+   },
+   "news_and_announcements": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1138,
+     "creators": 272
+    },
+    "validation": {
+     "posts": 184,
+     "creators": 55
+    },
+    "test": {
+     "posts": 165,
+     "creators": 49
+    }
+   },
+   "behind_the_scenes": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 881,
+     "creators": 195
+    },
+    "validation": {
+     "posts": 171,
+     "creators": 38
+    },
+    "test": {
+     "posts": 87,
+     "creators": 32
+    }
+   },
+   "challenge": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 550,
+     "creators": 125
+    },
+    "validation": {
+     "posts": 55,
+     "creators": 21
+    },
+    "test": {
+     "posts": 33,
+     "creators": 19
+    }
+   },
+   "poetry_and_shayari": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 495,
+     "creators": 138
+    },
+    "validation": {
+     "posts": 119,
+     "creators": 32
+    },
+    "test": {
+     "posts": 48,
+     "creators": 14
+    }
+   }
+  },
+  "intent": {
+   "teach": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 20560,
+     "creators": 926
+    },
+    "validation": {
+     "posts": 5249,
+     "creators": 197
+    },
+    "test": {
+     "posts": 1954,
+     "creators": 174
+    }
+   },
+   "inform": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 18957,
+     "creators": 1025
+    },
+    "validation": {
+     "posts": 3906,
+     "creators": 218
+    },
+    "test": {
+     "posts": 1659,
+     "creators": 195
+    }
+   },
+   "entertain": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 10072,
+     "creators": 591
+    },
+    "validation": {
+     "posts": 2041,
+     "creators": 120
+    },
+    "test": {
+     "posts": 1040,
+     "creators": 91
+    }
+   },
+   "share_experience": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 10903,
+     "creators": 937
+    },
+    "validation": {
+     "posts": 2414,
+     "creators": 204
+    },
+    "test": {
+     "posts": 1023,
+     "creators": 155
+    }
+   },
+   "inspire": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2590,
+     "creators": 414
+    },
+    "validation": {
+     "posts": 448,
+     "creators": 80
+    },
+    "test": {
+     "posts": 235,
+     "creators": 70
+    }
+   },
+   "engage": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 2132,
+     "creators": 664
+    },
+    "validation": {
+     "posts": 435,
+     "creators": 135
+    },
+    "test": {
+     "posts": 252,
+     "creators": 103
+    }
+   }
+  },
+  "commercial_intent": {
+   "brand_sponsored": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 3720,
+     "creators": 816
+    },
+    "validation": {
+     "posts": 732,
+     "creators": 182
+    },
+    "test": {
+     "posts": 349,
+     "creators": 105
+    }
+   },
+   "affiliate_marketplace": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 1835,
+     "creators": 245
+    },
+    "validation": {
+     "posts": 504,
+     "creators": 54
+    },
+    "test": {
+     "posts": 257,
+     "creators": 50
+    }
+   },
+   "self_promotion": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 3315,
+     "creators": 389
+    },
+    "validation": {
+     "posts": 519,
+     "creators": 71
+    },
+    "test": {
+     "posts": 402,
+     "creators": 77
+    }
+   },
+   "organic": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 65397,
+     "creators": 1124
+    },
+    "validation": {
+     "posts": 14460,
+     "creators": 239
+    },
+    "test": {
+     "posts": 5964,
+     "creators": 230
+    }
+   }
+  },
+  "language": {
+   "english": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 42325,
+     "creators": 1085
+    },
+    "validation": {
+     "posts": 8843,
+     "creators": 234
+    },
+    "test": {
+     "posts": 3807,
+     "creators": 221
+    }
+   },
+   "hinglish": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 19882,
+     "creators": 762
+    },
+    "validation": {
+     "posts": 4623,
+     "creators": 175
+    },
+    "test": {
+     "posts": 1956,
+     "creators": 155
+    }
+   },
+   "hindi": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 8094,
+     "creators": 552
+    },
+    "validation": {
+     "posts": 1942,
+     "creators": 116
+    },
+    "test": {
+     "posts": 693,
+     "creators": 74
+    }
+   },
+   "other_indian_languages_and_dialects": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 3871,
+     "creators": 211
+    },
+    "validation": {
+     "posts": 769,
+     "creators": 45
+    },
+    "test": {
+     "posts": 464,
+     "creators": 47
+    }
+   },
+   "unclear": {
+    "trainable": true,
+    "measurable": true,
+    "train": {
+     "posts": 835,
+     "creators": 212
+    },
+    "validation": {
+     "posts": 133,
+     "creators": 42
+    },
+    "test": {
+     "posts": 140,
+     "creators": 48
+    }
+   }
+  }
+ }
+}

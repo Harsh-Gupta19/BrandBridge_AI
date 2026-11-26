@@ -102,6 +102,29 @@ def support_status(stats: dict[str, dict[str, int]]) -> dict[str, Any]:
     return {"trainable": trainable, "measurable": measurable}
 
 
+def support_policy(frame: pd.DataFrame) -> dict[str, Any]:
+    """Per dimension: labels with their trainable / measurable status and posts / creators per split.
+
+    Category `unclear` (the gate label) and intent `unclear` are not head classes and are left out.
+    """
+    out: dict[str, Any] = {"policy": SUPPORT, "dimensions": {}}
+    for dim in LABEL_COLUMNS:
+        stats = per_label_split(frame, dim)
+        labels = [
+            x
+            for x in taxonomy_order(dim)
+            if not (dim in ("category", "intent") and x == GATE_CATEGORY)
+        ]
+        out["dimensions"][dim] = {
+            x: {
+                **support_status(stats.get(x, {})),
+                **{s: stats.get(x, {}).get(s, {"posts": 0, "creators": 0}) for s in SPLITS},
+            }
+            for x in labels
+        }
+    return out
+
+
 def md_table(header: list[str], rows: list[list[Any]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
     lines += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
@@ -443,6 +466,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--counts-csv", type=Path)
     parser.add_argument(
+        "--support-json", type=Path, help="write the support-policy result (labels + counts)"
+    )
+    parser.add_argument(
         "--notes", type=Path, help="JSON with extra notes and tag/subcategory pairs"
     )
     args = parser.parse_args(argv)
@@ -488,6 +514,8 @@ def main(argv: list[str] | None = None) -> None:
         "notes": extra.get("notes", []),
     }
     args.out.write_text(build_card(frame, manifest, extras))
+    if args.support_json:
+        args.support_json.write_text(json.dumps(support_policy(frame), indent=1) + "\n")
     if args.counts_csv:
         counts = pd.concat([label_counts(frame, d) for d in LABEL_COLUMNS])
         counts.to_csv(args.counts_csv, index=False)
