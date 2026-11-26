@@ -39,13 +39,14 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { isAiChainsEnabled } from "@/features/ai/flags";
+import { isAiChainsEnabled, isAiWorkflowEnabled } from "@/features/ai/flags";
 import { bundleText, dateWindow, percent, rupees, toneOf } from "@/features/matching/format";
 import { Crumbs, InitialsAvatar } from "@/features/matching/MatchParts";
 import { useShortlist } from "@/features/matching/useShortlist";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { aiService } from "@/services/Ai/aiService";
+import { workflowService } from "@/services/Ai/workflowService";
 import { normalizeError } from "@/services/apiError";
 import { proposalService } from "@/services/Proposals/proposalService";
 import { type InviteCreator, MESSAGE_LIMIT } from "@/services/Proposals/types";
@@ -80,7 +81,7 @@ const rowFrom = (item: InviteCreator): Row => ({
         : "",
   message: item.draft_message ?? item.template_message,
   draft: item.draft_message ?? item.template_message,
-  source: item.draft_message != null ? "saved" : "template",
+  source: item.draft_message == null ? "template" : item.draft_ai_assisted ? "ai" : "saved",
   runId: null,
   drafting: false,
 });
@@ -144,6 +145,30 @@ export function InvitePage() {
   );
   useEffect(() => () => aborts.current.forEach((c) => c.abort()), []);
 
+  // With the LangGraph flow on (F12), the drafts come from one graph run instead: it starts on the
+  // shortlist, stops at the human-approval interrupt, and the brand's Invite (E01 / E02 / E04)
+  // is the approval that resumes it; the draft node saves each AI draft as a DRAFT invitation,
+  // which the page then reloads. Same screen, same badge. A failed run falls back to the chain.
+  const workflowRan = useRef(false);
+  const runWorkflow = useCallback(
+    async (creatorIds: string[]) => {
+      const controller = new AbortController();
+      aborts.current.push(controller);
+      creatorIds.forEach((c) => update(c, { drafting: true }));
+      try {
+        const { data: run } = await workflowService.start(controller.signal, id, creatorIds);
+        if (run.state !== "waiting_for_approval") throw new Error(run.state);
+        await workflowService.approve(controller.signal, run.run_id, creatorIds);
+        return true;
+      } catch {
+        if (controller.signal.aborted) return false;
+        creatorIds.forEach((c) => void draftFor(c, false));
+        return false;
+      }
+    },
+    [id, update, draftFor],
+  );
+
   const page = useApi(proposalService.invitePage, {
     onSuccess: (data) => {
       const next = data.creators.map(rowFrom);
@@ -155,13 +180,21 @@ export function InvitePage() {
           next.findIndex((r) => !r.item.open_proposal),
         ),
       );
-      if (aiOn)
-        next
-          .filter((r) => !r.item.open_proposal && r.source === "template")
-          .forEach((r) => void draftFor(r.item.creator_id, false));
+      const waiting = next
+        .filter((r) => !r.item.open_proposal && r.source === "template")
+        .map((r) => r.item.creator_id);
+      if (!aiOn || !waiting.length) return;
+      if (isAiWorkflowEnabled() && !workflowRan.current) {
+        workflowRan.current = true;
+        void runWorkflow(waiting).then((ok) => {
+          if (ok) void load(id, creatorIdsRef.current);
+        });
+      } else waiting.forEach((c) => void draftFor(c, false));
     },
   });
   const { execute: load } = page;
+  const creatorIdsRef = useRef(creatorIds);
+  creatorIdsRef.current = creatorIds;
   useEffect(() => {
     if (creatorIds.length) void load(id, creatorIds);
   }, [load, id, creatorIds]);

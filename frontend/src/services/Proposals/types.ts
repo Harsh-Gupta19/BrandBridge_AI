@@ -20,6 +20,8 @@ export interface InviteCreator {
   draft_proposal_id: string | null;
   draft_amount: number | null;
   draft_message: string | null;
+  /** The saved draft started from the AI (the LangGraph flow saves its drafts this way). */
+  draft_ai_assisted: boolean;
 }
 
 export interface InvitePage {

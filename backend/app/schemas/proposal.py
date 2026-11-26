@@ -45,6 +45,8 @@ class InviteCreatorOut(BaseModel):
     draft_proposal_id: UUID | None = None
     draft_amount: float | None = None
     draft_message: str | None = None
+    # The saved draft started from the AI (the LangGraph flow saves its drafts this way).
+    draft_ai_assisted: bool = False
 
 
 class InvitePageOut(BaseModel):

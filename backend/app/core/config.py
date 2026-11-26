@@ -94,6 +94,12 @@ class Settings(BaseSettings):
     ai_cost_per_1k_input_tokens: float = 0
     ai_cost_per_1k_output_tokens: float = 0
 
+    # LangGraph campaign-match flow (Build Manual F12; docs/architecture/langgraph-workflow.md):
+    # /ai/campaign-match routes. Off: 404. Needs AI_CHAINS_ENABLED and MATCHING_V2_ENABLED too.
+    ai_workflow_enabled: bool = False
+    # How many top matches the flow explains before the approval stop.
+    ai_workflow_top_n: int = 5
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.
