@@ -9,6 +9,7 @@ regexes, emoji helpers, generic list and disclosure pattern are reused.
 
 import hashlib
 import json
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -45,8 +46,8 @@ VERSION = "preprocess_v2"
 CONFIG_FILE = CONFIG_DIR / "preprocess_v2.json"
 DOMAINS_FILE = CONFIG_DIR / "link_domains_v1.yaml"
 STOPLIST_FILE = CONFIG_DIR / "hashtag_stoplist_v1.json"
-CONFIG_SHA256 = "717868bab4b47d09a2f7307d96c38b4e10b6b6a32a14e91aeb4296cda6f4be08"
-DOMAINS_SHA256 = "5bea66b57b061cc244977f94f4ca15391a8d271b98bdb349e2b83af047a5d3cc"
+CONFIG_SHA256 = "e8030005dba998193a25d4403f5c6512e48b83392c81b6c61035309083c7ef27"
+DOMAINS_SHA256 = "a77d4412e42c6e8c0eaf9bca5da23f1055ae91185389751b5476ef26ea62e274"
 
 
 class ConfigPinError(ValueError):
@@ -139,6 +140,28 @@ def _non_overlapping(edits):
     return out
 
 
+TIMESTAMP = re.compile(r"^\W*\d{1,2}:\d{2}(:\d{2})?\W*")
+
+
+def _kept_lines(decisions, cfg: dict[str, Any]) -> list[str]:
+    """Kept lines; with chapter_mode `titles_one_line` the chapter titles (timestamps stripped)
+    come back as one line at the first chapter's position."""
+    if cfg["chapter_mode"] == "remove":
+        return [d.text for d in decisions if d.rule is None]
+    if cfg["chapter_mode"] != "titles_one_line":
+        raise ValueError("unknown chapter_mode")
+    titles = [TIMESTAMP.sub("", d.text).strip() for d in decisions if d.rule == "timestamp_chapter"]
+    titles = [t for t in titles if t]
+    out, placed = [], False
+    for d in decisions:
+        if d.rule is None:
+            out.append(d.text)
+        elif d.rule == "timestamp_chapter" and not placed and titles:
+            out.append("Chapters: " + "; ".join(titles))
+            placed = True
+    return out
+
+
 def _strip_placeholders(body: str, assets: Assets) -> str:
     for phrase in assets.cfg["link_phrases"].values():
         body = body.replace(phrase, " ")
@@ -152,7 +175,7 @@ def preprocess_post(post: Mapping[str, Any], assets: Assets) -> dict[str, Any]:
     text = normalise(post.get("caption"))
     lines = split_lines(text)
     decisions = assets.rules.decide(lines)
-    kept_text = "\n".join(d.text for d in decisions if d.rule is None)
+    kept_text = "\n".join(_kept_lines(decisions, cfg))
     removed = [d for d in decisions if d.rule is not None]
 
     all_links = [(m, assets.typer.classify(m[0])) for m in URL.finditer(text)]
@@ -209,6 +232,7 @@ def preprocess_post(post: Mapping[str, Any], assets: Assets) -> dict[str, Any]:
                 "type": link.type,
                 "affiliate": link.affiliate,
                 "source": link.source,
+                "shape": link.shape,
             }
             for _, link in all_links
         ],

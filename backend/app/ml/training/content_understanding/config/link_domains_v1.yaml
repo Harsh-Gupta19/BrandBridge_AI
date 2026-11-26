@@ -4,7 +4,7 @@
 # or fall back to `other`. The full train top-200 list stays in a git-ignored local file.
 # A host matches an entry exactly or as a subdomain (m.youtube.com -> youtube.com).
 version: link_domains_v1
-types: [marketplace, affiliate, social, video, payment_booking, course_shop, news_blog, other]
+types: [marketplace, affiliate, social, video, payment_booking, course_shop, news_blog, shortener, other]
 
 domains:
   # --- >= 5 train creators (dataset_v1, train split) ---
@@ -47,13 +47,13 @@ domains:
   in.pinterest.com: social
   linktr.ee: social
   tourkingdom.in: payment_booking
-  bit.ly: other
-  goo.gl: other
-  maps.app.goo.gl: other
-  shorturl.at: other
-  tinyurl.com: other
+  bit.ly: shortener
+  goo.gl: shortener
+  maps.app.goo.gl: shortener
+  shorturl.at: shortener
+  tinyurl.com: shortener
   forms.gle: other
-  share.google: other
+  share.google: shortener
   drive.google.com: other
   play.google.com: other
   apps.apple.com: other
@@ -153,12 +153,36 @@ domains:
   aajtak.in: news_blog
   livemint.com: news_blog
   moneycontrol.com: news_blog
-  t.co: other
-  cutt.ly: other
-  rb.gy: other
-  is.gd: other
-  ow.ly: other
+  t.co: shortener
+  cutt.ly: shortener
+  rb.gy: shortener
+  is.gd: shortener
+  ow.ly: shortener
   docs.google.com: other
+  # public shortener services -> shortener (never expanded; no network calls)
+  bitly.com: shortener
+  bit.do: shortener
+  tiny.cc: shortener
+  t.ly: shortener
+  buff.ly: shortener
+  rebrand.ly: shortener
+  v.gd: shortener
+  s.id: shortener
+  dub.sh: shortener
+  short.gy: shortener
+  bl.ink: shortener
+  qr.ae: shortener
+  # public link-in-bio services -> social
+  lnk.bio: social
+  campsite.bio: social
+  solo.to: social
+  msha.ke: social
+  allmylinks.com: social
+  hoo.be: social
+  linkin.bio: social
+  linkr.bio: social
+  koji.to: social
+  carrd.co: social
 
 # Host patterns (regex on the host) for domains not listed above.
 host_patterns:

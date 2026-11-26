@@ -35,16 +35,23 @@ class LineRules:
         self.repeat_min = cfg["repeated_line_min_chars"]
         self.typer = typer
 
+    @staticmethod
+    def without_urls(line: str) -> str:
+        """Rules read the words of a line, never the text inside its URLs."""
+        return URL.sub(" ", line)
+
     def is_disclosure(self, line: str) -> bool:
-        return any(p.search(line) for p in self.disclosure)
+        text = self.without_urls(line)
+        return any(p.search(text) for p in self.disclosure)
 
     def is_coupon(self, line: str) -> bool:
-        return any(p.search(line) for p in self.coupon)
+        text = self.without_urls(line)
+        return any(p.search(text) for p in self.coupon)
 
     def protected(self, line: str) -> str | None:
-        if any(p.search(line) for p in self.disclosure):
+        if self.is_disclosure(line):
             return "disclosure"
-        if any(p.search(line) for p in self.coupon):
+        if self.is_coupon(line):
             return "coupon"
         return None
 
@@ -76,11 +83,12 @@ class LineRules:
             rule = None
             if guard is None and not self.is_tag_line(line):
                 n_words = len(line.split())
+                words = self.without_urls(line)
                 rule = next(
                     (
                         name
                         for name, pats, cap in self.rules
-                        if (cap is None or n_words <= cap) and any(p.search(line) for p in pats)
+                        if (cap is None or n_words <= cap) and any(p.search(words) for p in pats)
                     ),
                     None,
                 )

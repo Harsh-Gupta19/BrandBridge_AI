@@ -15,6 +15,23 @@ class Link:
     type: str
     affiliate: bool
     source: str  # "list" | "host_pattern" | "path_pattern" | "fallback"
+    shape: str = ""  # TLD class / path depth / query; never the domain name
+
+
+COMMON_TLDS = {"com", "in", "org", "net", "co", "io", "me", "app", "info"}
+
+
+def url_shape(host: str, path: str, query: str) -> str:
+    if not host:
+        return "unparseable"
+    if regex.fullmatch(r"[\d.]+|\[[0-9a-f:]+\]", host):
+        tld = "IP address"
+    else:
+        last = host.rsplit(".", 1)[-1]
+        tld = f".{last}" if last in COMMON_TLDS else "other TLD"
+    depth = len([seg for seg in path.split("/") if seg])
+    where = "domain only" if depth == 0 else "1 path segment" if depth == 1 else "2+ path segments"
+    return f"{tld} | {where} | {'query' if query else 'no query'}"
 
 
 class LinkTyper:
@@ -75,7 +92,13 @@ class LinkTyper:
             or any(v in (val or "").lower() for v in self.affiliate_values)
             for k, val in params
         )
-        return Link(domain=host, type=kind, affiliate=affiliate, source=source)
+        return Link(
+            domain=host,
+            type=kind,
+            affiliate=affiliate,
+            source=source,
+            shape=url_shape(host, path, query),
+        )
 
     def phrase(self, link: Link) -> str:
         return self.phrases[link.type]

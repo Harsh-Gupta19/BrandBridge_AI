@@ -42,14 +42,18 @@ def q(series: pd.Series, p: float) -> int:
 
 
 def category_keywords() -> dict[str, list[regex.Pattern]]:
-    """Category -> keyword regexes: the d1 subject-tag `regex` rules grouped by home category."""
+    """Category id -> keyword regexes: the d1 subject-tag `regex` rules grouped by home category.
+
+    `home_category` holds the category NAME; it is mapped to the id. Cross-cutting tags are skipped.
+    """
+    terms = load_taxonomy()["terms"]
+    name_to_id = {t["name"]: t["id"] for t in terms if t["kind"] == "category"}
     out: dict[str, list] = {}
-    for t in load_taxonomy()["terms"]:
+    for t in terms:
         rules = t.get("rules") or {}
-        if t["kind"] == "subject_tag" and rules.get("regex") and rules.get("home_category"):
-            out.setdefault(rules["home_category"], []).append(
-                regex.compile(rules["regex"], regex.I)
-            )
+        home = name_to_id.get(rules.get("home_category"))
+        if t["kind"] == "subject_tag" and rules.get("regex") and home:
+            out.setdefault(home, []).append(regex.compile(rules["regex"], regex.I))
     return out
 
 
@@ -182,6 +186,7 @@ def build_report(
                 split,
                 f"{len(links):,}",
                 pct(1 - src["fallback"] / n),
+                pct(types["shortener"] / n),
                 pct(1 - types["other"] / n),
                 pct(sum(lk["affiliate"] for lk in links) / n),
             ]
@@ -192,6 +197,7 @@ def build_report(
             "Split",
             "Links",
             "Typed (list or pattern)",
+            "Shortened",
             "Not `other`",
             "Affiliate-flagged",
         ],
@@ -203,8 +209,18 @@ def build_report(
         f"**Typed-link coverage, all posts: {pct(typed)}** (target ≥ {pct(TARGET_LINK_COVERAGE)}: "
         f"{'met' if typed >= TARGET_LINK_COVERAGE else '**not met**'}). The committed list holds only domains "
         "used by ≥ 5 train creators plus public platforms; the rest are creator-owned or rare domains "
-        "typed by path patterns or left `other`.",
+        "typed by path patterns or left `other`. Shortener services are typed `shortener` "
+        "(never expanded).",
     ]
+    shapes = Counter(lk.get("shape", "") for lk in all_links if lk["source"] == "fallback")
+    L += [
+        "",
+        "Untyped remainder by URL shape (TLD class | path depth | query); no domain names:",
+        "",
+    ]
+    L += md_table(
+        ["URL shape", "Links"], [[k or "unknown", f"{v:,}"] for k, v in shapes.most_common()]
+    )
 
     L += ["", "## Gate and empty bodies", ""]
     rows = [
@@ -289,19 +305,22 @@ def build_report(
 
     kw = category_keywords()
     priv = private.set_index("post_id")
-    rows = []
+    rows, chapter = [], {}
     for (plat, split), g in groups:
         g = g[g.category_state == "labeled"]
-        only_removed = any_match = 0
+        only_removed = any_match = only_chapter = 0
         for pid, cat, body in zip(g.post_id, g.category, g.body_clean, strict=True):
             pats = kw.get(cat)
             if not pats:
                 continue
-            removed = " ".join(d["text"] for d in priv.at[pid, "removed_lines"])
+            lines = priv.at[pid, "removed_lines"]
+            removed = " ".join(d["text"] for d in lines)
+            chapters = " ".join(d["text"] for d in lines if d["rule"] == "timestamp_chapter")
             in_body = any(p.search(body) for p in pats)
             in_removed = bool(removed) and any(p.search(removed) for p in pats)
             any_match += in_body or in_removed
             only_removed += in_removed and not in_body
+            only_chapter += bool(chapters) and not in_body and any(p.search(chapters) for p in pats)
         rows.append(
             [
                 plat,
@@ -311,6 +330,8 @@ def build_report(
                 pct(only_removed / max(1, any_match)),
             ]
         )
+        if plat == "YOUTUBE":
+            chapter[split] = (only_chapter, len(g))
     L += [
         "",
         "Category keywords (the d1 subject-tag regexes of the labelled category) found **only** in removed lines:",
@@ -319,6 +340,28 @@ def build_report(
     L += md_table(
         ["Platform", "Split", "Posts with a keyword", "Only in removed lines", "Rate"], rows
     )
+    n_only = sum(v[0] for v in chapter.values())
+    n_yt = sum(v[1] for v in chapter.values()) or 1
+    rate = n_only / n_yt
+    L += [
+        "",
+        "### Chapter-title decision",
+        "",
+        "Rule: if a category keyword appears **only** in removed chapter lines for more than 2% of "
+        "YouTube train/validation posts, the default becomes `titles_one_line` (strip timestamps, keep "
+        "chapter titles as one line) and `remove` becomes the Phase 6 ablation.",
+        "",
+    ]
+    L += md_table(
+        ["Split", "YouTube posts (labelled category)", "Keyword only in chapter lines", "Rate"],
+        [[s_, f"{n:,}", f"{o:,}", pct(o / max(1, n))] for s_, (o, n) in sorted(chapter.items())]
+        + [["train + validation", f"{n_yt:,}", f"{n_only:,}", pct(rate)]],
+    )
+    L += [
+        "",
+        f"**Decision: `{cfg['chapter_mode']}`** ({pct(rate)} {'>' if rate > 0.02 else '≤'} 2%). "
+        f"The other mode stays available as the config switch `chapter_mode` for Phase 6.",
+    ]
     return "\n".join(L) + "\n"
 
 

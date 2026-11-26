@@ -386,3 +386,42 @@ def test_real_tokenizer_budgets():
             r[f"model_input_{length}"].startswith("query: ")
             and "| Tags: paneer" in r[f"model_input_{length}"]
         )
+
+
+# ---------- shorteners, link-in-bio, URL shape, chapter mode ----------
+
+
+@pytest.mark.parametrize(
+    ("caption", "kind", "phrase"),
+    [
+        ("Watch: https://bit.ly/x", "shortener", "(shortened link)"),
+        ("Recipe: https://tinyurl.com/abc", "shortener", "(shortened link)"),
+        ("All links: https://linktr.ee/someone", "social", "(social link)"),
+        ("Chat: https://wa.me/919999999999", "social", "(social link)"),
+        ("Join: https://t.me/group", "social", "(social link)"),
+        ("Buy: https://amzn.to/abc", "affiliate", "(affiliate link)"),
+        ("Buy: https://fkrt.it/abc", "affiliate", "(affiliate link)"),
+    ],
+)
+def test_public_shorteners_and_link_in_bio_are_typed(assets, caption, kind, phrase):
+    r = run(assets, caption)
+    assert [lk["type"] for lk in r["links"]] == [kind]
+    assert r["links"][0]["source"] == "list" and phrase in r["body_clean"]
+
+
+def test_url_shape_never_contains_the_domain():
+    from app.ml.training.content_understanding.preprocess.links import url_shape
+
+    assert url_shape("my-own-site.in", "/a/b", "x=1") == ".in | 2+ path segments | query"
+    assert url_shape("weird.xyz", "", "") == "other TLD | domain only | no query"
+    assert url_shape("10.0.0.1", "/p", "") == "IP address | 1 path segment | no query"
+
+
+def test_chapter_mode_switch(assets):
+    caption = "Paneer recipe\n0:00 Intro\n2:15 Making the gravy\nEnjoy"
+    assert "Intro" not in run(assets, caption)["body_clean"]
+    alt = pp.Assets(**{**assets.__dict__, "cfg": {**assets.cfg, "chapter_mode": "titles_one_line"}})
+    r = pp.preprocess_post({"caption": caption, "stored_hashtags": []}, alt)
+    assert "Chapters: Intro; Making the gravy" in r["body_clean"]
+    assert r["removed_rules"] == ["timestamp_chapter", "timestamp_chapter"]
+    assert r["body_clean"].index("Chapters") < r["body_clean"].index("Enjoy")

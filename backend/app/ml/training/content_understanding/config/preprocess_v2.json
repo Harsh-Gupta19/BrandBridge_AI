@@ -24,6 +24,7 @@
     "payment_booking": "(payment link)",
     "course_shop": "(shop link)",
     "news_blog": "(news link)",
+    "shortener": "(shortened link)",
     "other": "(link)"
   },
   "commercial_link_types": [
@@ -159,6 +160,11 @@
       ]
     }
   ],
+  "chapter_mode": "remove",
+  "chapter_modes": {
+    "remove": "drop timestamp chapter lines (default; keyword-only-in-chapters rate 0.10% < 2%)",
+    "titles_one_line": "strip timestamps, keep the titles as one line 'Chapters: a; b' (Phase 6 ablation)"
+  },
   "repeated_line_min_chars": 10,
   "tag_line": {
     "min_hashtags": 3,
