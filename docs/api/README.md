@@ -48,6 +48,23 @@ campaign excerpts, side/reciprocal scores, review flags and omission reasons. Th
 cannot select another creator ID. Frontend routes: `/dashboard/search` and
 `/dashboard/opportunities`. See [search implementation](../search/README.md).
 
+### Matching v3.1 — `endpoints/matching.py`, behind `MATCHING_V2_ENABLED`
+
+With the flag off every route answers 404. A campaign that is not the caller's is 404 (never 403).
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/campaigns/{id}/recommendations/generate` | BRAND owner. Scores every discoverable creator and stores the set (both directions) in one transaction; returns counts and `run_id`. |
+| GET | `/campaigns/{id}/recommendations?status=&price_band=&platform=&limit=&offset=` | BRAND owner (E01). The stored ranking, filtered then paged; totals over the full set; `staleness`. `price_band` = WITHIN_BUDGET / ABOVE_BUDGET / PRICE_UNKNOWN; `platform` = INSTAGRAM / YOUTUBE / BLUESKY. |
+| GET | `/campaigns/{id}/exclusions?rule=&outcome=&limit=&offset=` | BRAND owner (E03). Left out (`outcome=FAIL`) and flagged (`REVIEW`), counts by rule × outcome, one recovery suggestion. |
+| GET | `/matches/{campaign_id}/{creator_id}` | The campaign owner gets the brand view (E02); the creator gets the creator's view (B12): contributions, price, content, rules, evidence, campaign terms, neighbours. |
+| POST | `/campaigns/{id}/shortlist/check` | BRAND owner (E05). The selected creators' total ask against the budget and the suggested stretch. |
+| POST | `/creators/me/opportunities/refresh` | CREATOR. Rescores the signed-in creator against every live campaign. With the flag on, `GET /creators/me/opportunities` reads the stored set (Recommended / Worth a look / Not shown). |
+| GET | `/brands/{brand_id}/public` | Public fields of a PUBLISHED, discoverable brand (B16); otherwise 404. |
+
+`GET /campaigns/{id}` also returns `deliverable_suggestions`, `collaboration_model_suggestion` and
+`intent_reading` (D08). See [docs/matching/README.md](../matching/README.md).
+
 ### Creator setup (A03 → B09) — `endpoints/creators.py`, CREATOR role
 
 | Method | Path | Notes |

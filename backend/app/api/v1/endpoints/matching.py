@@ -5,7 +5,7 @@ GET  /campaigns/{id}/recommendations            the stored ranking, filtered the
 GET  /campaigns/{id}/exclusions                 who was left out, by rule x outcome (E03)
 GET  /matches/{campaign_id}/{creator_id}        one pair, shaped for the brand or the creator (E02)
 POST /campaigns/{id}/shortlist/check            the shortlist's total against the budget (E05)
-POST /creators/me/opportunities/refresh         score her against live campaigns (B11)
+POST /creators/me/opportunities/refresh         score the creator against live campaigns (B11)
 GET  /brands/{brand_id}/public                  public brand fields only
 
 With the flag off every route answers 404, as before it existed. A campaign that is not the
