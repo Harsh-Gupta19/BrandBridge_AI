@@ -38,7 +38,7 @@ application is a separate plan, written after model selection.
 | Phase | Title | Status |
 |---|---|---|
 | 0 | Protocol (repository foundations done: prose groups on the profile split, rules, package skeleton, Colab requirements) | in progress |
-| 1 | Data freeze (`dataset_v1`) | — |
+| 1 | Data freeze (`dataset_v1`) | frozen 2026-11-26: [dataset card](dataset_v1_card.md) |
 | 2 | Preprocessing (`preprocess_v2`) | — |
 | 3 | Baselines (B0, Z, A, B, B+) | — |
 | 4 | Fine-tuned model C | — |
@@ -66,3 +66,6 @@ application is a separate plan, written after model selection.
 | Run records (`config.yaml`, `metrics.json`) | `experiments/2026-11-26_content-understanding/` |
 | Colab dependencies | `backend/requirements-colab.txt` |
 | Unit tests | `backend/tests/unit/test_content_understanding_*.py` |
+| Dataset export (git-ignored) | `data/content_understanding/dataset_v1/` (`python -m app.ml.training.content_understanding.export`) |
+| Dataset card, label counts | [dataset_v1_card.md](dataset_v1_card.md), `dataset_v1_label_counts.csv` (`python -m app.ml.training.content_understanding.card`) |
+| Taxonomy v1.2 candidates | [taxonomy_v1_2_notes.md](taxonomy_v1_2_notes.md) |
