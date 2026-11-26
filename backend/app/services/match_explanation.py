@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.chains.base import DEFAULT_MODEL
 from app.ai.chains.explain_match import explain_match
-from app.ai.chains.grounding_numbers import ungrounded_numbers
+from app.ai.chains.grounding_numbers import numbers_in, ungrounded_numbers
 from app.ai.prompts.explain_match_v1 import (
     PROMPT_VERSION,
     CampaignFacts,
@@ -67,7 +67,7 @@ def cache_key(detail: MatchDetail) -> str | None:
     return f"{detail.match_score_id}:{detail.view}:{PROMPT_VERSION}"
 MAX_SIGNALS_PER_SIDE = 5
 MAX_EVIDENCE = 8
-STRONG, WEAK = 60, 40  # percent
+STRONG = 60  # percent: a signal the template sentence names
 
 
 def _percent(value: Any) -> int:
@@ -133,18 +133,13 @@ def match_evidence(detail: MatchDetail) -> MatchEvidence:
     )
 
 
-def template_explanation(facts: MatchEvidence) -> tuple[str, list[str], list[str]]:
-    status = ("It meets the campaign's rules." if facts.status == "eligible"
-              else "It needs a quick review before going ahead.")
-    summary = f"Overall match: {facts.scores.overall_pct} %. {status}"
-    strengths = [f"{s.name}: {s.value_pct} %" for s in facts.signals if s.value_pct >= STRONG][:3]
-    watch_outs = [f.detail or f.rule for f in facts.review_flags][:3]
-    if not watch_outs:
-        watch_outs = [f"{s.name} is low ({s.value_pct} %)" for s in facts.signals
-                      if s.value_pct < WEAK][:3]
-    if not watch_outs:
-        watch_outs = [f"Not known yet: {m}" for m in facts.missing][:2]
-    return summary, strengths, watch_outs
+def template_explanation(facts: MatchEvidence) -> str:
+    """A plain sentence for API callers (the LangGraph flow) when the model's is not usable.
+    E02 does not show it: the screen falls back to the evidence list only."""
+    strong = [f"{s.name.lower()} {s.value_pct} %" for s in facts.signals if s.value_pct >= STRONG]
+    reason = f", with {' and '.join(strong[:2])}" if strong else ""
+    status = "" if facts.status == "eligible" else " It needs a quick review before going ahead."
+    return f"Overall match {facts.scores.overall_pct} %{reason}.{status}"
 
 
 class MatchExplanationService:
@@ -170,21 +165,17 @@ class MatchExplanationService:
         facts = match_evidence(detail)
         run = explain_match(facts, model=self._model)
         reason, violations = run.failure, []
-        if run.output is not None:
-            text = " ".join([run.output.summary, *run.output.strengths, *run.output.watch_outs])
-            if ungrounded_numbers(text, facts_json(facts)):
-                reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
+        if run.output is not None and ungrounded_numbers(run.output.summary, facts_json(facts)):
+            reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
         run_id = self._log(actor, campaign_id, run, reason, violations, started, correlation_id)
         if reason is None and run.output is not None:
-            out = MatchExplanationOut(summary=run.output.summary, strengths=run.output.strengths,
-                                      watch_outs=run.output.watch_outs, source="ai",
-                                      prompt_version=PROMPT_VERSION, run_id=run_id)
+            out = MatchExplanationOut(summary=run.output.summary,
+                                      numbers_checked=len(numbers_in(run.output.summary)),
+                                      source="ai", prompt_version=PROMPT_VERSION, run_id=run_id)
             if key:  # only model text that passed the check; a failure is tried again next time
                 self._cache.set(key, out.model_dump(mode="json", exclude={"run_id"}))
         else:
-            summary, strengths, watch_outs = template_explanation(facts)
-            out = MatchExplanationOut(summary=summary, strengths=strengths,
-                                      watch_outs=watch_outs, source="template",
+            out = MatchExplanationOut(summary=template_explanation(facts), source="template",
                                       note=note_for(reason), prompt_version=PROMPT_VERSION,
                                       run_id=run_id)
         self._db.commit()

@@ -1,53 +1,50 @@
-// AI cards: "Why this match?" and the draft on the match page, the brief reading on D08.
+// E02 "In a sentence" and its right-column note (screens v8).
 
 // Card title with its icon.
 .title {
   @apply flex items-center gap-2;
 }
 
-// The explanation's one or two sentences.
-.summary {
-  @apply text-sm leading-6;
+// Title on the left, the "AI-generated" badge on the right.
+.sentenceHeader {
+  @apply flex flex-row items-center justify-between gap-2;
 }
 
-// "What fits" and "What to check" side by side on wide screens.
-.lists {
-  @apply grid gap-4 md:grid-cols-2;
+// The "AI-generated" label.
+.aiBadge {
+  @apply gap-1 text-xs font-medium;
 }
 
-// One list of short points.
-.points {
-  @apply list-disc space-y-1 pl-5 text-sm;
+// The sentence itself: larger text, room between lines for the highlighted numbers.
+.sentence {
+  @apply text-lg leading-8;
 }
 
-// The draft's message box: tall enough for the whole letter.
-.message {
-  @apply min-h-64;
+// A checked number inside the sentence.
+.number {
+  @apply rounded bg-success/10 px-1 text-foreground;
 }
 
-// The draft failed to load.
-.error {
-  @apply text-destructive;
+// Placeholder lines while the sentence is written.
+.lineSkeleton {
+  @apply h-5 w-full;
 }
 
-// ---- Brief reading (D08) ----
-
-// The list of suggestions the AI read in the brief.
-.suggestions {
-  @apply flex flex-col divide-y rounded-lg border;
+.lineSkeletonShort {
+  @apply h-5 w-2/3;
 }
 
-// One suggestion: the field and value on the left, confidence and "Use" on the right.
-.suggestion {
-  @apply flex flex-wrap items-center justify-between gap-3 px-3 py-2;
+// "If a number does not check out": a quiet, muted card.
+.note {
+  @apply bg-muted/60;
 }
 
-// The field's name.
-.suggestionLabel {
-  @apply text-xs font-semibold text-muted-foreground;
+// Icon beside the note's text.
+.noteRow {
+  @apply flex items-start gap-3;
 }
 
-// The value the AI read.
-.suggestionValue {
-  @apply text-sm font-medium;
+// The note's title.
+.noteTitle {
+  @apply text-sm font-semibold;
 }

@@ -191,9 +191,8 @@ def explainer(db, llm, found=None, cache=None):
 
 
 def good_explanation() -> ExplanationOutput:
-    return ExplanationOutput(summary="A 72 % match: the ask of ₹25,000 is within budget.",
-                             strengths=["Budget fit 90 %"],
-                             watch_outs=["Available from 5 January", "Engagement is not known"])
+    return ExplanationOutput(summary="A 72 % match: budget fit 90 % with an ask of ₹25,000. "
+                                     "One flag: available from 5 January.")
 
 
 def test_the_payload_is_typed_and_has_no_names():
@@ -219,6 +218,7 @@ def test_explanation_from_the_model_is_cached_and_logged(db):
     out = explainer(db, llm, cache=cache).explain(CAMPAIGN, CREATOR, ACTOR,
                                                   correlation_id="corr-1")
     assert (out.source, out.note, out.cache_hit) == ("ai", None, False)
+    assert out.numbers_checked == 4  # 72, 90, 25000, 5: E02 "4 numbers checked"
     [row] = logs(db)
     assert (row.workflow_type, row.status, row.correlation_id) == ("EXPLAIN", "OK",
                                                                    "corr-1")
@@ -269,10 +269,9 @@ def test_injected_text_is_data_and_its_number_is_still_checked(db):
 
 def test_no_model_uses_the_template(db):
     out = explainer(db, None).explain(CAMPAIGN, CREATOR, ACTOR)
-    assert out.source == "template"
-    assert out.summary == "Overall match: 72 %. It needs a quick review before going ahead."
-    assert out.strengths == ["Budget fit: 90 %", "Category fit: 75 %"]
-    assert out.watch_outs == ["Available from 5 January"]
+    assert out.source == "template" and out.numbers_checked == 0  # E02 shows evidence only
+    assert out.summary == ("Overall match 72 %, with budget fit 90 % and category fit 75 %. "
+                           "It needs a quick review before going ahead.")
     assert "isn't set up" in out.note and logs(db)[0].error_category == "unconfigured"
 
 

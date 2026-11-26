@@ -19,14 +19,17 @@ TextSource = Literal["ai", "template"]
 
 
 class MatchExplanationOut(BaseModel):
+    """E02 "In a sentence". ``source`` template means the model's sentence was not shown (off,
+    failed, or a number did not check out): E02 then shows the evidence list only."""
+
     summary: str
-    strengths: list[str] = []
-    watch_outs: list[str] = []
+    # How many numbers in the sentence were checked against the facts (E02 "N numbers checked").
+    numbers_checked: int = 0
     source: TextSource
-    # Plain-language reason the template was used (no technical detail); None when source is ai.
+    # Plain-language reason the model's sentence is not shown; None when source is ai.
     note: str | None = None
     prompt_version: str
-    # True when the text was read from match_explanations (written once per match and viewer).
+    # True when the cached text for this match row and viewer was reused (Build Manual F9).
     cache_hit: bool = False
     run_id: UUID | None = None
 

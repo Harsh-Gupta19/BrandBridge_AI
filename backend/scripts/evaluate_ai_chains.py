@@ -92,7 +92,7 @@ def evaluate_explanations(campaign_id: UUID, limit: int) -> dict[str, Any]:
             if run.output is None:
                 outcomes[f"fallback:{run.failure}"] += 1
                 continue
-            text = " ".join([run.output.summary, *run.output.strengths, *run.output.watch_outs])
+            text = run.output.summary
             if ungrounded_numbers(text, facts_json(facts)):
                 hallucinated += 1
                 outcomes["fallback:ungrounded"] += 1

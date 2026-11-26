@@ -79,9 +79,9 @@ class MatchEvidence(_Facts):
 
 
 class ExplanationOutput(BaseModel):
-    summary: str = Field(min_length=1, max_length=500)
-    strengths: list[str] = Field(default_factory=list, max_length=3)
-    watch_outs: list[str] = Field(default_factory=list, max_length=3)
+    """The E02 "In a sentence" text (one sentence, plus "One flag: ..." when flagged)."""
+
+    summary: str = Field(min_length=1, max_length=400)
 
 
 def facts_json(evidence: MatchEvidence) -> str:

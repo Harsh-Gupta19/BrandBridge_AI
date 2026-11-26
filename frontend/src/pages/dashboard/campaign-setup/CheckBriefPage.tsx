@@ -47,8 +47,6 @@ import {
   OBJECTIVES,
   SURE_CONFIDENCE,
 } from "@/features/campaigns/campaignFlow";
-import { BriefReadingCard } from "@/features/ai/BriefReadingCard";
-import { isAiChainsEnabled } from "@/features/ai/flags";
 import { rulesFrom, toPolicyWrites } from "@/features/campaigns/competitorRules";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
 import { categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
@@ -59,7 +57,6 @@ import {
 } from "@/features/taxonomy/categories";
 import { platformName } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
-import type { BriefField, BriefSuggestion } from "@/services/Ai/types";
 import {
   type Campaign,
   CampaignObjective,
@@ -394,13 +391,6 @@ export function CheckBriefPage() {
     />
   );
 
-  // F6: an AI suggestion fills one form field; numbers go in as text, like typing them.
-  const applyAiReading = (field: BriefField, value: BriefSuggestion["value"]) =>
-    form.setValue(field, (typeof value === "number" ? String(value) : value) as never, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-
   const addRule = () => {
     const rule = newRule.trim();
     if (!rule) return;
@@ -483,10 +473,6 @@ export function CheckBriefPage() {
               : trans("campaign.check.needsCheck", { count: needsCheck })}
         </span>
       </p>
-
-      {isAiChainsEnabled() && (
-        <BriefReadingCard campaignId={campaign.id} current={values} onApply={applyAiReading} />
-      )}
 
       <form ref={formRef} id="check-form" onSubmit={submit} noValidate className={common.stackLarge}>
         <Controller

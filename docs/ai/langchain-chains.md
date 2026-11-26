@@ -7,9 +7,9 @@ through the schema-checked call `extract_with_stats` (`app/ai/llm/structured.py`
 
 | Flow | Manual | Route | Who | Prompt | Service | Fallback |
 | --- | --- | --- | --- | --- | --- | --- |
-| "Why this match?" | F9 | `POST /matches/{campaign_id}/{creator_id}/explain` | the campaign's brand, the matched creator | `explain_match_v1` | `app/services/match_explanation.py` | template from the same facts |
-| Invitation / proposal draft | F10 | `POST /ai/proposals/draft` | either side of a stored match | `proposal_draft_v1` | `app/services/proposal_draft.py` | template letter |
-| Brief parser (D08 pre-fill) | F6 | `POST /campaigns/{campaign_id}/parse-brief` | the campaign's brand | `campaign_parser_v1` | `app/services/brief_parse.py` | none: D08 keeps the rule-based reading |
+| E02 "In a sentence" | F9 | `POST /matches/{campaign_id}/{creator_id}/explain` | the campaign's brand (the API also answers the matched creator) | `explain_match_v1` | `app/services/match_explanation.py` | E02 shows the evidence list only |
+| Invitation / proposal draft (for E05 / C01) | F10 | `POST /ai/proposals/draft` | either side of a stored match | `proposal_draft_v1` | `app/services/proposal_draft.py` | template letter |
+| Brief parser (for D08) | F6 | `POST /campaigns/{campaign_id}/parse-brief` | the campaign's brand | `campaign_parser_v1` | `app/services/brief_parse.py` | none: D08 keeps the rule-based reading |
 | Run status | §6 | `GET /ai/runs/{run_id}` | the user who made the call | — | `app/services/ai_runs.py` | — |
 
 Code: chains in `app/ai/chains/` (`base.py` runs one chain), prompts in `app/ai/prompts/` (prompt
@@ -70,22 +70,29 @@ The explanation and draft routes also need `MATCHING_V2_ENABLED` (they read stor
 
 ## Screens
 
-- Match page (E02 brand / B12 creator): "Why this match?" at the top of the main column (loads by
-  itself); "Invitation draft" (brand) or "Proposal draft" (creator) at its end ("Write a draft").
-  The component bars and evidence under it stay the actual explanation.
-- Check the brief (D08): "AI reading of the brief" ("Read the brief with AI"): only values that
-  differ from the form, each with Sure / Please check (0.7) and the brief's words; "Use" fills the
-  field; nothing is saved until the brand saves the step.
+The UI follows the post-login screens v8 exactly; nothing is added beyond them.
+
+- **E02 Why this creator (brand)**, as in the mock: an "In a sentence" card at the top of the
+  main column (one AI sentence, "AI-generated" badge, the numbers highlighted, "N numbers checked")
+  and the "If a number does not check out" note in the right column. When the sentence is not
+  usable (AI off, failure, a number not in the evidence) the card is not shown and the evidence
+  list stands alone (the mock's "evidence-only fallback, logged").
+- **B12 Creator campaign detail**: no AI text (the mock has none; "Why this suits you" is code).
+- **Not on a screen yet** (their mock screens are not built on main): the AI-assisted message of
+  **E05 Invite the shortlist** and **C01 Apply** (`/ai/proposals/draft`), and the AI reading behind
+  **D08 Check what we pulled out** (`/campaigns/{id}/parse-brief`; the mock blends quote 50 %,
+  AI 30 %, known value 20 % into each row's Sure / Please check). Each wires in when its screen is
+  built; until then they are tested through the API.
 
 ## Testing and evaluation
 
 - Unit: `pytest tests/unit/test_ai_chains.py tests/unit/test_ai_api.py tests/unit/test_evaluate_ai_chains.py`.
 - PostgreSQL: `TEST_DATABASE_URL=<empty local db> pytest tests/integration/test_ai_chains_pg.py`.
 - Frontend: `npx vitest run tests/aiCards.test.tsx`.
-- Manual, two users (a brand and a creator matched to it): log in as the brand, open the match,
-  check the explanation's numbers against the page, write a draft; open Check the brief and read
-  it with AI. Log in as the creator, open the same match URL: her own explanation, a proposal
-  draft, no brand weighting; another creator's URL gives "not found"; 403 on parse-brief.
+- Manual: as the brand, open a match (E02): "In a sentence" with its numbers checked, matching
+  the evidence below. As the matched creator, the same URL (B12) shows no AI text. Drafts and the
+  brief parser: Swagger (`/docs`) as brand and as creator; another creator's match gives 404,
+  the creator gets 403 on parse-brief.
 - Evaluation (read-only, calls the model): `python -m scripts.evaluate_ai_chains explanations
   --campaign <id> --limit 20` (hallucinated-number count, fallback rate, p50 / p95 latency) and
   `python -m scripts.evaluate_ai_chains briefs --file tests/fixtures/ai/briefs_sample.json` (field
