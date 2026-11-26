@@ -1,0 +1,149 @@
+"""Experiment metrics, thresholds and run folders (synthetic data; no dataset needed)."""
+
+import numpy as np
+import pandas as pd
+import pytest
+from sklearn.metrics import f1_score
+
+from app.ml.training.content_understanding.experiments import metrics as M
+from app.ml.training.content_understanding.experiments import runs as R
+from app.ml.training.content_understanding.experiments import thresholds as T
+from app.ml.training.content_understanding.experiments.labels import DimSpec
+
+
+def frame(n, seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {
+            "creator_pid": [f"c{i}" for i in rng.integers(0, 30, n)],
+            "platform": rng.choice(["INSTAGRAM", "YOUTUBE"], n),
+            "sample_weight": rng.choice([1.0, 0.5, 0.25], n),
+        }
+    )
+
+
+def single_spec(L=4, measurable=None):
+    return DimSpec("category", tuple(f"l{i}" for i in range(L)), tuple(measurable or [True] * L))
+
+
+def test_single_label_f1_matches_sklearn_weighted():
+    rng = np.random.default_rng(1)
+    n, L = 600, 4
+    f = frame(n)
+    spec = single_spec(L)
+    f["category"] = [f"l{i}" for i in rng.integers(0, L, n)]
+    scores = rng.random((n, L))
+    out = M.evaluate(spec, f, scores, n_boot=200)
+    gold, pred = spec.gold(f), scores.argmax(1)
+    exp_macro = f1_score(gold, pred, average="macro", sample_weight=f.sample_weight)
+    exp_micro = f1_score(gold, pred, average="micro", sample_weight=f.sample_weight)
+    pooled = out["subsets"]["pooled"]
+    assert pooled["macro_f1"]["value"] == pytest.approx(exp_macro)
+    assert pooled["micro_f1"]["value"] == pytest.approx(exp_micro)
+    lo, hi = pooled["macro_f1"]["ci95"]
+    assert lo <= pooled["macro_f1"]["value"] <= hi
+    ig = out["subsets"]["instagram"]["macro_f1"]["value"]
+    yt = out["subsets"]["youtube"]["macro_f1"]["value"]
+    assert out["subsets"]["platform_mean"]["macro_f1"]["value"] == pytest.approx((ig + yt) / 2)
+
+
+def test_headline_macro_uses_measurable_labels_only():
+    rng = np.random.default_rng(2)
+    n = 400
+    f = frame(n)
+    f["category"] = [f"l{i}" for i in rng.integers(0, 3, n)]
+    scores = rng.random((n, 3))
+    spec = single_spec(3, [True, True, False])
+    gold, pred = spec.gold(f), scores.argmax(1)
+    exp = f1_score(gold, pred, labels=[0, 1], average="macro", sample_weight=f.sample_weight)
+    out = M.evaluate(spec, f, scores, n_boot=50)
+    assert out["subsets"]["pooled"]["macro_f1"]["value"] == pytest.approx(exp)
+    assert [r["label"] for r in out["low_support_labels"]] == ["l2"]
+
+
+def test_multi_label_f1_and_top2_rule():
+    rng = np.random.default_rng(3)
+    n, L = 500, 5
+    f = frame(n)
+    gold = rng.random((n, L)) > 0.7
+    gold[np.arange(n), rng.integers(0, L, n)] = True
+    f["editorial_format"] = [[f"l{j}" for j in np.flatnonzero(g)] for g in gold]
+    spec = DimSpec("editorial_format", tuple(f"l{i}" for i in range(L)), (True,) * L)
+    scores = rng.random((n, L))
+    pred = M.predict(spec, scores, np.full(L, 0.2))
+    assert pred.sum(1).max() <= 2
+    out = M.evaluate(spec, f, scores, np.full(L, 0.2), n_boot=50)
+    exp = f1_score(gold, pred, average="micro", sample_weight=f.sample_weight)
+    assert out["subsets"]["pooled"]["micro_f1"]["value"] == pytest.approx(exp)
+    assert 0 <= out["subsets"]["pooled"]["secondary"]["recall_at_2"] <= 1
+
+
+def test_paired_difference_of_identical_systems_is_zero():
+    rng = np.random.default_rng(4)
+    n = 300
+    f = frame(n)
+    f["category"] = [f"l{i}" for i in rng.integers(0, 4, n)]
+    s = rng.random((n, 4))
+    out = M.paired_difference(single_spec(), f, s, s, n_boot=100)
+    assert out["subsets"]["pooled"]["diff"] == 0 and not out["subsets"]["pooled"]["significant"]
+    better = s.copy()
+    better[np.arange(n), single_spec().gold(f)] += 5
+    out = M.paired_difference(single_spec(), f, better, s, n_boot=100)
+    assert out["subsets"]["pooled"]["significant"] and out["subsets"]["pooled"]["diff"] > 0
+
+
+def test_threshold_cross_fit_uses_the_other_fold():
+    rng = np.random.default_rng(5)
+    n = 400
+    creators = np.array([f"c{i}" for i in rng.integers(0, 40, n)])
+    gold = rng.random((n, 2)) > 0.6
+    scores = np.clip(gold * 0.6 + rng.random((n, 2)) * 0.5, 0, 1)
+    per_post, fitted = T.cross_fit(gold, scores, np.ones(n), creators)
+    folds = np.array([T.creator_fold(c) for c in creators])
+    assert np.allclose(per_post[folds == 0], fitted["fold_1"]) and np.allclose(
+        per_post[folds == 1], fitted["fold_0"]
+    )
+
+
+def test_run_folder_writes_config_first_and_index(tmp_path):
+    run = R.Run.start(
+        tmp_path,
+        phase="p3",
+        approach="B0",
+        variant="majority",
+        dimension="category",
+        seed=13,
+        config={"x": 1},
+        inputs={"dataset": "abc"},
+    )
+    assert (run.folder / "config.yaml").exists() and (
+        run.folder / "status"
+    ).read_text() == "running\n"
+    rng = np.random.default_rng(6)
+    f = frame(100)
+    f["category"] = [f"l{i}" for i in rng.integers(0, 4, 100)]
+    scores = rng.random((100, 4))
+    run.finish(
+        M.evaluate(single_spec(), f, scores, n_boot=20),
+        range(100),
+        scores,
+        ["l0", "l1", "l2", "l3"],
+    )
+    failed = R.Run.start(
+        tmp_path,
+        phase="p3",
+        approach="A",
+        variant="x",
+        dimension="category",
+        seed=13,
+        config={"y": 2},
+        inputs={},
+    )
+    failed.fail(ValueError("boom"))
+    index = pd.read_parquet(tmp_path / R.INDEX).set_index("run_id")
+    assert (
+        index.loc[run.run_id, "status"] == "done" and index.loc[failed.run_id, "status"] == "failed"
+    )
+    assert pd.read_parquet(run.folder / "predictions_val.parquet").shape == (100, 5)
+    out = tmp_path / "git_results"
+    assert R.export_to_git(tmp_path, out) == 1 and (out / run.run_id / "metrics.json").exists()
