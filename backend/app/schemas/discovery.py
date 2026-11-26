@@ -210,6 +210,8 @@ class MatchDetail(BaseModel):
     computed_at: datetime | None = None
     creator_name: str | None = None
     terms: MatchTerms | None = None
+    # The match_scores row shown; "Why this match?" is cached per row (Build Manual F9).
+    match_score_id: UUID | None = None
 
 
 class ShortlistCheckIn(BaseModel):

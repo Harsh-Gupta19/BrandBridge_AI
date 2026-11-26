@@ -777,7 +777,8 @@ class DiscoveryService:
             content=content if content.get("used") else "not_used_yet",
             neighbours=self._neighbours(row, sides), verified=verified_from(evidence),
             computed_at=_aware(row.computed_at),
-            creator_name=self._names([creator_id]).get(creator_id), terms=terms)
+            creator_name=self._names([creator_id]).get(creator_id), terms=terms,
+            match_score_id=row.id)
 
     def _neighbours(self, row: MatchScore, sides: Sequence[str]) -> list[Neighbour]:
         if row.final_rank is None:

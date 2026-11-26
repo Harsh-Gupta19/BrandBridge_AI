@@ -8,6 +8,8 @@ import { PageLoader } from "@/components/PageLoader";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { isAiChainsEnabled } from "@/features/ai/flags";
+import { InASentence, NumberCheckNote } from "@/features/ai/InASentence";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { InfoNotes } from "@/features/matching/InfoNotes";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
@@ -135,6 +137,7 @@ function BrandView({ data }: { data: MatchDetail }) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
+          {isAiChainsEnabled() && <InASentence campaignId={id} creatorId={data.creator_id} />}
           <Flags data={data} />
           <EvidenceCard data={data} />
           <Card>
@@ -211,6 +214,7 @@ function BrandView({ data }: { data: MatchDetail }) {
               <p className={styles.body}>{trans("matching.detail.averageText")}</p>
             </CardContent>
           </Card>
+          {isAiChainsEnabled() && <NumberCheckNote />}
           <Card>
             <CardContent className={styles.actions}>
               <Button disabled title={trans("matching.detail.actionsLater")}>

@@ -1,0 +1,50 @@
+// E02 "In a sentence" and its right-column note (screens v8).
+
+// Card title with its icon.
+.title {
+  @apply flex items-center gap-2;
+}
+
+// Title on the left, the "AI-generated" badge on the right.
+.sentenceHeader {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+// The "AI-generated" label.
+.aiBadge {
+  @apply gap-1 text-xs font-medium;
+}
+
+// The sentence itself: larger text, room between lines for the highlighted numbers.
+.sentence {
+  @apply text-lg leading-8;
+}
+
+// A checked number inside the sentence.
+.number {
+  @apply rounded bg-success/10 px-1 text-foreground;
+}
+
+// Placeholder lines while the sentence is written.
+.lineSkeleton {
+  @apply h-5 w-full;
+}
+
+.lineSkeletonShort {
+  @apply h-5 w-2/3;
+}
+
+// "If a number does not check out": a quiet, muted card.
+.note {
+  @apply bg-muted/60;
+}
+
+// Icon beside the note's text.
+.noteRow {
+  @apply flex items-start gap-3;
+}
+
+// The note's title.
+.noteTitle {
+  @apply text-sm font-semibold;
+}

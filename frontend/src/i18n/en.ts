@@ -637,6 +637,18 @@ export const en = {
       seeRecommendations: "See recommended creators",
     },
   },
+  ai: {
+    sentence: {
+      title: "In a sentence",
+      badge: "AI-generated",
+      loading: "Writing the sentence",
+      checked: "$count numbers checked",
+      checkedHint: "Every number in the sentence was checked against the real figures below before you saw it.",
+      noteTitle: "If a number does not check out",
+      noteBody:
+        "Had the AI written a number that is not in the evidence, our check would have caught it. You would see only the evidence list, never a sentence with a wrong number, and we note each time it happens.",
+    },
+  },
   knowledge: {
     eyebrow: "Brand",
     title: "Knowledge",
