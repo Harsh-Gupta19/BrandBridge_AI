@@ -6,13 +6,12 @@ import {
   House,
   type LucideIcon,
   Megaphone,
-  Search,
   Sparkles,
-  UserRoundPen,
-  Users,
+  UserSearch,
 } from "lucide-react";
 
 import { isRagEnabled } from "@/features/knowledge/flags";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import type { TranslationKey } from "@/i18n";
 import type { UserRole } from "@/services/Auth/types";
 
@@ -34,7 +33,11 @@ export const paths = {
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
     /** Matching v3.1 (VITE_MATCHING_V2_ENABLED): E01 + E05, E03, E02 / B12, B16. */
     campaignRecommendations: (id: string) => `/dashboard/campaigns/${id}/recommendations`,
+    /** Matching v3.1: the brand's Discover tab (its live campaigns → E01). */
+    discover: "/dashboard/discover",
     campaignExclusions: (id: string) => `/dashboard/campaigns/${id}/exclusions`,
+    /** E04: a creator in a campaign's list, as the brand sees them. */
+    campaignCreator: (id: string, creatorId: string) => `/dashboard/campaigns/${id}/creators/${creatorId}`,
     match: (campaignId: string, creatorId: string) =>
       `/dashboard/matches/${campaignId}/${creatorId}`,
     brandPublic: (id: string) => `/dashboard/brands/${id}`,
@@ -96,18 +99,26 @@ export type NavItem = {
   enabled?: () => boolean;
 };
 
+// The second header row (v9): each role sees its own tabs. Search lives in the header, Home holds
+// the setup checklist or the dashboard, so the old Search / Portal / Creators / Recommendations
+// tabs are gone (their pages stay reachable by URL).
 export const dashboardNavItems: NavItem[] = [
   { to: paths.dashboard.home, labelKey: "nav.home", icon: House },
-  { to: paths.dashboard.search, labelKey: "search.title", icon: Search },
   {
     to: paths.dashboard.opportunities,
     labelKey: "opportunities.title",
     icon: Sparkles,
     roles: ["CREATOR"],
   },
-  { to: paths.dashboard.creatorPortal, labelKey: "nav.creatorPortal", icon: UserRoundPen },
-  { to: paths.dashboard.brandPortal, labelKey: "nav.brandPortal", icon: Building2 },
-  { to: paths.dashboard.campaigns, labelKey: "nav.campaigns", icon: Megaphone },
+  { to: paths.dashboard.campaigns, labelKey: "nav.campaigns", icon: Megaphone, roles: ["BRAND"] },
+  {
+    to: paths.dashboard.discover,
+    labelKey: "matching.discover.nav",
+    icon: UserSearch,
+    roles: ["BRAND"],
+    enabled: isMatchingV2Enabled,
+  },
+  { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },
   {
     to: paths.dashboard.knowledge,
     labelKey: "nav.knowledge",
@@ -115,8 +126,6 @@ export const dashboardNavItems: NavItem[] = [
     roles: ["BRAND"],
     enabled: isRagEnabled,
   },
-  { to: paths.dashboard.creators, labelKey: "nav.creators", icon: Users },
-  { to: paths.dashboard.recommendations, labelKey: "nav.recommendations", icon: Sparkles },
-  { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },
-  { to: paths.dashboard.profile, labelKey: "nav.profile", icon: CircleUserRound },
+  { to: paths.dashboard.profile, labelKey: "nav.myProfile", icon: CircleUserRound, roles: ["CREATOR"] },
+  { to: paths.dashboard.profile, labelKey: "nav.brandProfile", icon: Building2, roles: ["BRAND"] },
 ];

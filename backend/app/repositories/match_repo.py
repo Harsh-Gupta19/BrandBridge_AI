@@ -740,3 +740,11 @@ class MatchRepository:
         for row in self._db.execute(stmt).scalars():
             clusters.setdefault(row.creator_id, []).append(row)
         return clusters
+
+    def recent_posts(self, creator_id: UUID, limit: int = 5) -> list:
+        """The creator's newest stored posts (E04 "Recent work")."""
+        from app.models.creator_content_item import CreatorContentItem
+
+        stmt = (select(CreatorContentItem).where(CreatorContentItem.creator_id == creator_id)
+                .order_by(CreatorContentItem.published_at.desc().nulls_last()).limit(limit))
+        return list(self._db.execute(stmt).scalars())

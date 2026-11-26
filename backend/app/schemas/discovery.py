@@ -33,8 +33,22 @@ class GateBadge(BaseModel):
 class PriceSummary(BaseModel):
     band: str | None = None
     ask: float | None = None
+    budget: float | None = None  # the campaign's budget per creator
+    limit: float | None = None  # the suggested stretch limit
     overrun_inr: float | None = None
     overrun_pct: float | None = None
+
+
+class CreatorSnapshot(BaseModel):
+    """Public facts for the E01 evidence line: where, which languages and platforms, and the
+    numbers of the best account on the campaign's platforms, with the date they were read."""
+
+    city: str | None = None
+    languages: list[str] = []
+    platforms: list[str] = []
+    followers: int | None = None
+    engagement_rate: float | None = None  # 0-1
+    as_of: datetime | None = None
 
 
 class RecommendationRow(BaseModel):
@@ -53,6 +67,19 @@ class RecommendationRow(BaseModel):
     review_reasons: list[ReviewReason] = []  # why a REVIEW pair is flagged
     info: list[dict[str, Any]] = []  # information only, never a flag
     verified: bool = False  # an OAuth-connected account is behind the numbers (badge only)
+    creator: CreatorSnapshot | None = None
+
+
+class CampaignSummary(BaseModel):
+    """The campaign a list belongs to (breadcrumb, header, bundle and budget lines)."""
+
+    id: UUID
+    title: str
+    status: str
+    deliverables: list[dict[str, Any]] = []
+    budget_min: float | None = None
+    budget_max: float | None = None
+    confirmed_at: datetime | None = None
 
 
 class RecommendationPage(BaseModel):
@@ -67,6 +94,7 @@ class RecommendationPage(BaseModel):
     items: list[RecommendationRow]
     staleness: Staleness
     run_id: str | None = None
+    campaign: CampaignSummary | None = None
 
 
 class GenerateCounts(BaseModel):
@@ -134,6 +162,13 @@ class Neighbour(BaseModel):
     deltas: dict[str, float]  # this pair's feature value minus the neighbour's
 
 
+class PriceLine(BaseModel):
+    content_type: str
+    count: int
+    rate: float | None = None  # None: the creator has no active rate for it
+    total: float | None = None
+
+
 class MatchTerms(BaseModel):
     """The campaign's confirmed terms, for B12 (the creator's view) and E02."""
 
@@ -148,6 +183,12 @@ class MatchTerms(BaseModel):
     payment_terms_days: int | None = None  # the brand's default
     # B16 exists only for a PUBLISHED, discoverable brand; otherwise B12 shows the name, unlinked.
     brand_page_published: bool = False
+    brief: str | None = None  # the brief, word for word (B12)
+    brand_city: str | None = None
+    languages: list[str] = []
+    rules: list[str] = []  # the brand's content rules, which become agreement clauses
+    budget_per_creator: float | None = None
+    price_lines: list[PriceLine] = []  # the deliverables priced from the creator's own rates
 
 
 class MatchDetail(BaseModel):
@@ -207,6 +248,54 @@ class RefreshResult(BaseModel):
     written: dict[str, int]
 
 
+class CreatorBrandView(BaseModel):
+    """E04: a creator as the campaign's brand sees them. Public facts only: never the minimum
+    rate, blocked brands or contact details."""
+
+    creator_id: UUID
+    campaign_id: UUID
+    campaign_title: str
+    display_name: str
+    headline: str | None = None
+    city: str | None = None
+    languages: list[str] = []
+    categories: list[str] = []  # display names
+    content_topics: list[str] = []
+    content_formats: list[str] = []
+    verified: bool = False
+    accounts: list[dict[str, Any]] = []  # platform, handle, verified, followers, views, ...
+    rates: list[dict[str, Any]] = []  # platform, content_type, label, amount, negotiable
+    deliverables: list[dict[str, Any]] = []
+    price: PriceSummary
+    starts_on: date | None = None
+    ends_on: date | None = None
+    blocked: list[dict[str, Any]] = []  # busy / away ranges inside the campaign window
+    max_campaigns_month: int | None = None
+    responds_within_hours: int | None = None
+    content_restrictions: list[str] = []
+    values_statement: str | None = None
+    recent_posts: list[dict[str, Any]] = []
+    rank: int | None = None
+    status: Literal["eligible", "review"] | None = None
+    reciprocal_score: float | None = None
+    review_reasons: list[ReviewReason] = []
+    excluded_by: list[str] = []  # rule codes, when the rules left the creator out
+
+
+class BrandCampaign(BaseModel):
+    """One open campaign on B16, with the signed-in creator's match when there is one."""
+
+    id: UUID
+    title: str
+    product: str | None = None
+    starts_on: date | None = None
+    ends_on: date | None = None
+    deliverables: list[dict[str, Any]] = []
+    budget_per_creator: float | None = None
+    your_match: float | None = None  # Sr of the creator's stored pair
+    not_eligible: list[str] = []  # rule codes that left the creator out
+
+
 class BrandPublic(BaseModel):
     id: UUID
     brand_name: str
@@ -219,3 +308,7 @@ class BrandPublic(BaseModel):
     city: str | None = None
     country_code: str
     live_campaigns: int = 0
+    open_campaigns: list[BrandCampaign] = []
+    viewer_creator_id: UUID | None = None  # the signed-in creator's profile (links to B12)
+    products: list[dict[str, Any]] = []  # active products: name, price_inr
+    accounts: list[dict[str, Any]] = []  # platform, handle, verified (signed in), followers

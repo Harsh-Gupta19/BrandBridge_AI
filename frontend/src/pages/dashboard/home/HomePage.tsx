@@ -4,6 +4,7 @@ import { ErrorScreen } from "@/components/ErrorScreen";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuthStore } from "@/features/auth/authStore";
+import { BRAND_PUBLISH_THRESHOLD, brandCompletenessScore } from "@/features/brands/setup/brandSetupFlow";
 import { PUBLISH_THRESHOLD } from "@/features/creators/setup/setupFlow";
 import { useApi } from "@/hooks/useApi";
 import { trans, type TranslationKey } from "@/i18n";
@@ -12,7 +13,9 @@ import { creatorService } from "@/services/Creators/creatorService";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
+import { BrandDashboard } from "./BrandDashboard";
 import { BrandSetupCard } from "./BrandSetupCard";
+import { CreatorDashboard } from "./CreatorDashboard";
 import { CreatorSetupCard, CreatorSetupCardSkeleton } from "./CreatorSetupCard";
 
 import styles from "./HomePage.module.scss";
@@ -37,6 +40,20 @@ export function HomePage() {
 
   const creatorProfile = useApi(creatorService.getMine, { immediate: isCreator });
   const brandProfile = useApi(brandService.getMine, { immediate: isBrand });
+
+  // B10: a creator whose profile is at least 60 % complete gets the dashboard, not the checklist.
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const viewingAs = activeRole ?? user?.roles[0];
+  const creator = creatorProfile.data;
+  if (viewingAs === "CREATOR" && creator && creator.completeness.score >= PUBLISH_THRESHOLD) {
+    return <CreatorDashboard profile={creator} />;
+  }
+  // D05: the same for a brand whose profile is at least 60 % complete.
+  const brand = brandProfile.data;
+  const brandThreshold = brand?.completeness.publish_threshold ?? BRAND_PUBLISH_THRESHOLD;
+  if (viewingAs === "BRAND" && brand && brandCompletenessScore(brand) >= brandThreshold) {
+    return <BrandDashboard profile={brand} />;
+  }
 
   const title = both
     ? trans("home.titleBoth")

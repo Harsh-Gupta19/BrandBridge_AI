@@ -194,29 +194,34 @@ describe("E01 recommended creators", () => {
     open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
     expect(screen.getByRole("status")).toBeInTheDocument(); // PageLoader
     resolve(response(page()));
-    const first = (await screen.findByText("Priya Cooks")).closest("[data-slot=card]") as HTMLElement;
-    expect(within(first).getByText("0.79")).toBeInTheDocument();
-    expect(within(first).getByText("Within budget")).toBeInTheDocument();
-    const second = screen.getByText("Arjun Eats").closest("[data-slot=card]") as HTMLElement;
-    expect(within(second).getByText("Above budget +₹5,000 (25%)")).toBeInTheDocument();
-    expect(within(second).getByText("Unlikely to accept")).toBeInTheDocument();
+    const first = (await screen.findByText("Priya Cooks")).closest("article") as HTMLElement;
+    expect(within(first).getByText("79%")).toBeInTheDocument(); // Sr as stored
+    expect(within(first).getByText("82%")).toBeInTheDocument(); // Sb: for you
+    expect(within(first).getByText("₹8,000")).toBeInTheDocument();
+    const second = screen.getByText("Arjun Eats").closest("article") as HTMLElement;
+    expect(within(second).getByText("₹25,000")).toBeInTheDocument();
     expect(within(second).getByText("Verified")).toBeInTheDocument();
+    expect(within(second).getByText("1 flag")).toBeInTheDocument();
     // REVIEW reason as a flag; INFO as plain information
     expect(within(second).getByText("Budget")).toBeInTheDocument();
+    expect(within(second).getByText(/Why ranked 2nd/)).toBeInTheDocument();
     expect(within(second).getByLabelText("For information")).toHaveTextContent(
       "Creator based outside the target area",
     );
-    expect(screen.getByText("3 creators left out or flagged — see why")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "2 creators, ranked" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "see who and why" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /See the 3 left out/ })).toBeInTheDocument();
+    for (const invite of screen.getAllByRole("button", { name: /Invite selected/ })) expect(invite).toBeDisabled();
     expect(screen.getAllByText(/a recommendation allowance, not permission to spend/).length).toBeGreaterThan(0);
   });
 
   it("filters send the right query", async () => {
     const call = vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
-    open("/c/c1?status=review&price=ABOVE_BUDGET&platform=YOUTUBE", "/c/:id", <CampaignRecommendationsPage />);
+    open("/c/c1?flagged=hide&price=ABOVE_BUDGET&platform=YOUTUBE", "/c/:id", <CampaignRecommendationsPage />);
     await waitFor(() => expect(call).toHaveBeenCalled());
     expect(call.mock.calls[0].slice(1)).toEqual([
       "c1",
-      { status: "review", price_band: "ABOVE_BUDGET", platform: "YOUTUBE", limit: 20, offset: 0 },
+      { status: "eligible", price_band: "ABOVE_BUDGET", platform: "YOUTUBE", limit: 20, offset: 0 },
     ]);
   });
 
@@ -250,7 +255,7 @@ describe("E01 recommended creators", () => {
     open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
     await userEvent.click(await screen.findByRole("checkbox", { name: "Shortlist Priya Cooks" }));
     await userEvent.click(screen.getByRole("checkbox", { name: "Shortlist Arjun Eats" }));
-    await userEvent.click(screen.getByRole("button", { name: "Check total" }));
+    await userEvent.click(screen.getByRole("button", { name: "Check against budget" }));
     expect(check).toHaveBeenCalledWith(expect.anything(), "c1", ["k1", "k2"]);
     const result = await screen.findByText("The total is over the stretch limit by ₹9,000.");
     expect(result.closest("[role=status]")).toBeInTheDocument();
@@ -266,7 +271,8 @@ describe("E02 / B12 match detail", () => {
     expect(within(bar).getByText("0.400")).toBeInTheDocument(); // 0.8 × 0.5 from the API
     expect(within(screen.getByTestId("bar-budget_fit")).getByText("0.200")).toBeInTheDocument();
     expect(within(screen.getByTestId("bar-values_fit")).getByText("No data yet: a neutral value")).toBeInTheDocument();
-    expect(screen.getByText("Scores are relative to this campaign's pool of creators.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Why this creator/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Invite/ })).toBeDisabled(); // later release
     expect(screen.getByText("Content signals are not in use yet: the content models are still being checked.")).toBeInTheDocument();
     expect(screen.getByLabelText("For information")).toHaveTextContent("Creator based outside the target area");
     expect(screen.getByText("Verified account")).toBeInTheDocument(); // the source label
@@ -286,10 +292,11 @@ describe("E02 / B12 match detail", () => {
       })),
     );
     open("/m/c1/k1", "/m/:campaignId/:creatorId", <MatchPage />);
-    expect(await screen.findByText("Why this campaign")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Millet launch/ })).toBeInTheDocument();
     expect(screen.queryByText("For the brand")).not.toBeInTheDocument();
     expect(screen.queryByText(/Budget per creator/)).not.toBeInTheDocument();
-    expect(screen.getByText("Your estimated earnings: ₹25,000 (from your own rates)")).toBeInTheDocument();
+    expect(screen.getByText("What they're asking for")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Apply/ })).toBeDisabled(); // later release
     expect(screen.getByText("Deal: Paid")).toBeInTheDocument();
     expect(screen.getByText("Deliverables: 2 × Instagram Reel")).toBeInTheDocument();
     expect(screen.getByText("Paid within 15 days of delivery")).toBeInTheDocument();
@@ -345,15 +352,17 @@ describe("E03 left out and flagged", () => {
   };
 
   it("shows FAIL and REVIEW counts by rule and the recovery suggestion", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
     const call = vi.spyOn(matchingService, "exclusions").mockResolvedValue(response(exclusions));
     open("/x/c1", "/x/:id", <CampaignExclusionsPage />);
-    expect(await screen.findByText("Allow budget stretch to ₹50,000 → +4 creators in the top 20")).toBeInTheDocument();
+    expect(await screen.findByText(/Allow budget stretch to ₹50,000/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "3 creators were left out" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Rule" })).toBeInTheDocument();
-    const budget = screen.getByRole("button", { name: "Budget" }).closest("tr") as HTMLElement;
-    expect(within(budget).getByRole("button", { name: "2" })).toBeInTheDocument();
-    expect(within(budget).getByRole("button", { name: "1" })).toBeInTheDocument();
+    const budget = screen.getAllByText("Budget")[0].closest("tr") as HTMLElement;
+    expect(within(budget).getByText("2")).toBeInTheDocument(); // FAIL
+    expect(within(budget).getByText("1")).toBeInTheDocument(); // REVIEW
     expect(screen.getByText("Kabir")).toBeInTheDocument();
-    await userEvent.click(within(budget).getByRole("button", { name: "2" }));
+    await userEvent.click(within(budget).getByRole("button", { name: "Show" }));
     await waitFor(() =>
       expect(call).toHaveBeenLastCalledWith(expect.anything(), "c1", { rule: "BUDGET", outcome: "FAIL" }),
     );
@@ -361,6 +370,7 @@ describe("E03 left out and flagged", () => {
   });
 
   it("shows the empty state", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
     vi.spyOn(matchingService, "exclusions").mockResolvedValue(
       response({ ...exclusions, counts: {}, items: [], total: 0, suggestion: null }),
     );
@@ -384,7 +394,10 @@ describe("B11 opportunities sections", () => {
     open("/o", "/o", <OpportunitiesPage />);
     expect(await screen.findByText("Millet launch")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Worth a look" })).getByText("Sneaker sprint")).toBeInTheDocument();
-    expect(screen.getByText("Budget: 3")).toBeInTheDocument();
+    const missed = screen.getByText("Why 3 didn't reach you").closest("[data-slot=card]") as HTMLElement;
+    expect(within(missed).getByText("Budget")).toBeInTheDocument();
+    expect(within(missed).getAllByText("3").length).toBeGreaterThan(0);
+    for (const save of screen.getAllByRole("button", { name: /Save/ })) expect(save).toBeDisabled(); // later
     expect(screen.queryByText("For the brand")).not.toBeInTheDocument();
   });
 
@@ -416,14 +429,19 @@ describe("B16 brand page", () => {
       response({ id: "b1", brand_name: "Aurum Foods", industry: "Food", vertical: "food_and_cooking", vertical_name: "Food & cooking", description: "Millet snacks", website_url: null, logo_uri: null, city: "Pune", country_code: "IN", live_campaigns: 2 }),
     );
     open("/b/b1", "/b/:id", <BrandPublicPage />);
-    expect(await screen.findByText("Aurum Foods")).toBeInTheDocument();
-    expect(screen.getByText("2 live campaigns")).toBeInTheDocument();
-    expect(screen.getByText("Works with creators in Food & cooking")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Aurum Foods" })).toBeInTheDocument();
+    expect(screen.getByText("Food & cooking · Pune")).toBeInTheDocument();
+    expect(screen.getByText("Millet snacks")).toBeInTheDocument();
+    expect(screen.getByText("No open campaigns right now.")).toBeInTheDocument();
+    expect(screen.getByText("No completed collaborations yet.")).toBeInTheDocument();
   });
 
-  it("shows an error", async () => {
-    vi.spyOn(matchingService, "brandPublic").mockRejectedValue(failure(404));
+  it("an unpublished brand (404) reads as not taking creators yet; other errors can be retried", async () => {
+    vi.spyOn(matchingService, "brandPublic").mockRejectedValueOnce(failure(404));
     open("/b/b1", "/b/:id", <BrandPublicPage />);
+    expect(await screen.findByText("This brand isn't taking creators yet")).toBeInTheDocument();
+    vi.spyOn(matchingService, "brandPublic").mockRejectedValueOnce(failure(500));
+    open("/b/b2", "/b/:id", <BrandPublicPage />);
     expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
   });
 });

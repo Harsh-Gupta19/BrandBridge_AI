@@ -302,7 +302,8 @@ def test_match_detail_is_shaped_by_role(db):
     creator = db.get(type(fits[1]), fits[1].id)
     hers = service.match_detail(campaign.id, fits[1].id, as_user(creator.user_id,
                                                                  UserRole.CREATOR))
-    assert hers.view == "creator" and hers.brand_side_score is None
+    assert hers.view == "creator" and hers.brand_side_score is not None
+    assert hers.components["brand"] == []  # the brand's weighting stays hidden
     assert hers.components["brand"] == [] and set(hers.components["price"]) == {"band", "ask"}
     assert all(e.label != "Ask against the budget" for e in hers.evidence)
     assert hers.reciprocal_score == brand_view.reciprocal_score
@@ -566,3 +567,90 @@ def test_the_match_detail_carries_the_campaign_terms(db):
                                                                   UserRole.CREATOR))
     assert later.terms.brand_page_published is False
     assert later.terms.brand_name == brand.brand_name
+
+
+# ---- fields for the v9 screens (E01 evidence line, B11 cards, B12 terms, B16 lists) ---------
+
+
+def test_rows_carry_the_creator_evidence_line_the_cap_and_the_campaign(db):
+    campaign, brand, fits, *_ = world(db, budget_max=Decimal("100000"))
+    req = db.get(CampaignRequirement, campaign.id)
+    req.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    page = service.recommendations(campaign.id, owner(db, campaign))
+    assert page.campaign.title == campaign.title
+    assert page.campaign.deliverables == [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    row = next(r for r in page.items if r.creator_id == fits[0].id)
+    assert row.creator.followers == 30_000 and "INSTAGRAM" in row.creator.platforms
+    assert row.creator.as_of is not None
+    assert row.price.budget is not None and row.price.limit is not None
+
+
+def test_the_creator_view_has_the_brief_rules_and_deliverables_at_her_own_rates(db):
+    campaign, brand, fits, *_ = world(db)
+    req = db.get(CampaignRequirement, campaign.id)
+    req.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    req.mandatory_constraints = ["No medical claims"]
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    creator = db.get(type(fits[0]), fits[0].id)
+    terms = service.match_detail(campaign.id, fits[0].id,
+                                 as_user(creator.user_id, UserRole.CREATOR)).terms
+    assert terms.rules == ["No medical claims"]
+    assert [(p.content_type, p.count, p.rate, p.total) for p in terms.price_lines] == [
+        ("INSTAGRAM_REEL", 2, 7000.0, 14000.0)]
+    service.refresh_for_creator(fits[0].id)
+    feed = service.opportunities_for_user(as_user(creator.user_id, UserRole.CREATOR))
+    card = (feed.recommended or feed.worth_a_look)[0]
+    assert card["brand_name"] == brand.brand_name and card["deliverables"]
+    assert card["starts_on"] is None or isinstance(card["starts_on"], str)
+
+
+def test_the_brand_page_lists_open_campaigns_with_the_creators_match(db):
+    campaign, brand, fits, pricey, _ = world(db)
+    service = DiscoveryService(db)
+    service.refresh_for_creator(fits[0].id)
+    service.refresh_for_creator(pricey.id)
+    fit_user = as_user(db.get(type(fits[0]), fits[0].id).user_id, UserRole.CREATOR)
+    page = service.brand_public(brand.id, fit_user)
+    assert [c.title for c in page.open_campaigns] == [campaign.title]
+    assert page.open_campaigns[0].your_match is not None
+    assert page.viewer_creator_id == fits[0].id
+    left_out = service.brand_public(
+        brand.id, as_user(db.get(type(pricey), pricey.id).user_id, UserRole.CREATOR))
+    assert left_out.open_campaigns[0].your_match is None
+    assert "BUDGET" in left_out.open_campaigns[0].not_eligible
+    anonymous = service.brand_public(brand.id)
+    assert anonymous.open_campaigns[0].your_match is None
+    assert isinstance(page.products, list) and isinstance(page.accounts, list)
+
+
+def test_e04_shows_a_listed_creator_to_the_campaign_owner_with_public_facts_only(db):
+    campaign, brand, fits, pricey, _ = world(db)
+    campaign.starts_on = datetime.now(UTC).date() + timedelta(days=30)
+    campaign.ends_on = campaign.starts_on + timedelta(days=14)
+    db.commit()
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    from app.models.creator_availability import CreatorAvailability
+
+    db.add(CreatorAvailability(creator_id=fits[0].id, start_date=campaign.starts_on,
+                               end_date=campaign.starts_on, status="UNAVAILABLE"))
+    db.commit()
+    view = service.creator_brand_view(campaign.id, fits[0].id, owner(db, campaign))
+    assert view.display_name and view.rank is not None and view.reciprocal_score is not None
+    assert view.blocked and view.blocked[0]["status"] == "UNAVAILABLE"
+    assert view.accounts and view.accounts[0]["followers"] == 30_000
+    assert [r["amount"] for r in view.rates] == [7000.0]
+    data = view.model_dump()
+    assert not {"min_rate_inr", "excluded_brand_ids", "contact_email"} & set(data)
+    left_out = service.creator_brand_view(campaign.id, pricey.id, owner(db, campaign))
+    assert left_out.rank is None and "BUDGET" in left_out.excluded_by
+    stranger = as_user(uuid4(), UserRole.BRAND)
+    with pytest.raises(DiscoveryNotFound):
+        service.creator_brand_view(campaign.id, fits[0].id, stranger)
+    with pytest.raises(DiscoveryNotFound):
+        service.creator_brand_view(campaign.id, uuid4(), owner(db, campaign))

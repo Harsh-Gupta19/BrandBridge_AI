@@ -1,4 +1,4 @@
-import { BadgeCheck, TriangleAlert } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bookmark, Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Quote, Scale, Send, Sparkles, ThumbsDown, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -6,11 +6,13 @@ import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { InfoNotes } from "@/features/matching/InfoNotes";
-import { ScoreTrio } from "@/features/matching/ScoreTrio";
+import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import {
+  dateWindow,
   featureName,
   intentName,
   modelName,
@@ -19,7 +21,9 @@ import {
   rupees,
   ruleName,
   score,
+  shortDate,
   sourceName,
+  toneOf,
   topIntents,
 } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
@@ -44,149 +48,438 @@ export function MatchPage() {
   if (match.error)
     return <ErrorScreen error={match.error} onRetry={() => void execute(campaignId, creatorId)} />;
   if (!match.data) return <PageLoader />;
-  const data = match.data;
-  const own = data.view === "creator";
-  const components = data.components;
+  return match.data.view === "creator" ? <CreatorView data={match.data} /> : <BrandView data={match.data} />;
+}
 
+const ordinal = (n: number | null): string => {
+  if (n == null) return "–";
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${tail}`;
+};
+
+function Flags({ data }: { data: MatchDetail }) {
+  if (data.review_reasons.length === 0) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{trans("matching.match.flags")}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className={styles.flags}>
+          {data.review_reasons.map((flag) => (
+            <li key={`${flag.rule}-${flag.detail}`}>
+              <TriangleAlert aria-hidden className={common.iconSmall} />
+              <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** E02 Discover · Why this creator (v8 / v9 layout). */
+function BrandView({ data }: { data: MatchDetail }) {
+  const components = data.components;
+  const id = data.campaign_id;
+  const name = data.creator_name ?? data.creator_id;
+  const sb = data.brand_side_score ?? 0;
+  const before = data.neighbours.find((n) => n.rank != null && data.rank != null && n.rank < data.rank);
+  const after = data.neighbours.find((n) => n.rank != null && data.rank != null && n.rank > data.rank);
   return (
     <div className={styles.root}>
-      <header className={common.pageHeader}>
-        <p className={common.pageEyebrow}>{data.terms?.campaign_title}</p>
-        <h1 className={common.pageTitle}>
-          {trans(own ? "matching.match.titleCreator" : "matching.match.titleBrand")}
-          {!own && data.creator_name ? `: ${data.creator_name}` : ""}
-        </h1>
-        <div className={common.rowWrap}>
-          <Badge
-            variant="outline"
-            className={data.status === "eligible" ? common.badgeSuccess : common.badgeWarning}
-          >
-            {trans(`matching.status.${data.status}`)}
-          </Badge>
-          {components.gate?.state === "BELOW" && !own && (
-            <Badge variant="outline">{trans("matching.unlikely")}</Badge>
-          )}
-          {data.verified && (
-            <Badge variant="outline" className={styles.verified}>
-              <BadgeCheck aria-hidden />
-              {trans("matching.verified")}
+      <Crumbs
+        items={[
+          { label: trans("matching.discover.crumbCampaigns"), to: paths.dashboard.campaigns },
+          { label: data.terms?.campaign_title ?? "—", to: paths.dashboard.campaignDetail(id) },
+          { label: trans("matching.discover.crumbDiscover"), to: paths.dashboard.campaignRecommendations(id) },
+          { label: name },
+        ]}
+      />
+      <header className={styles.header}>
+        <div className={common.stackTight}>
+          <h1 className={styles.headline}>
+            {trans("matching.match.titleBrand")}: {name}
+            <MatchPill value={data.reciprocal_score} label={false} large />
+            <Badge variant="outline" className={data.status === "eligible" ? common.badgeSuccess : common.badgeWarning}>
+              {trans(`matching.status.${data.status}`)}
             </Badge>
+            {data.verified && (
+              <Badge variant="outline" className={styles.verified}>
+                <BadgeCheck aria-hidden />
+                {trans("matching.verified")}
+              </Badge>
+            )}
+          </h1>
+          <p className={common.pageDescription}>
+            {[trans("matching.detail.whyRanked", { rank: ordinal(data.rank) }), trans("matching.detail.matchedOn", { date: shortDate(data.computed_at) })].join(" · ")}
+          </p>
+        </div>
+        <div className={common.rowWrap}>
+          {before && (
+            <Link to={paths.dashboard.match(id, before.creator_id)} className={buttonVariants({ variant: "outline" })}>
+              <ChevronLeft aria-hidden />
+              {trans("matching.detail.rankLabel", { rank: before.rank ?? "–" })}
+            </Link>
+          )}
+          {after && (
+            <Link to={paths.dashboard.match(id, after.creator_id)} className={buttonVariants({ variant: "outline" })}>
+              {trans("matching.detail.rankLabel", { rank: after.rank ?? "–" })}
+              <ChevronRight aria-hidden />
+            </Link>
           )}
         </div>
       </header>
-
-      <ScoreTrio
-        brand={data.brand_side_score}
-        creator={data.creator_side_score}
-        overall={data.reciprocal_score}
-        own={own}
-      />
-      {!own && <p className={common.hint}>{trans("matching.poolNote")}</p>}
-
-      {data.review_reasons.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{trans("matching.match.flags")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className={styles.flags}>
-              {data.review_reasons.map((flag) => (
-                <li key={`${flag.rule}-${flag.detail}`}>
-                  <TriangleAlert aria-hidden className={common.iconSmall} />
-                  <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      {components.gate?.state === "BELOW" && <p className={common.hint}>{trans("matching.unlikely")}</p>}
       <InfoNotes notes={components.info} />
 
-      <div className={styles.columns}>
-        {!own && components.brand.length > 0 && (
-          <Contributions
-            title={trans("matching.match.brandSide")}
-            features={components.brand}
-            total={data.brand_side_score ?? 0}
-          />
-        )}
-        <Contributions
-          title={trans(own ? "matching.match.creatorSideOwn" : "matching.match.creatorSide")}
-          features={components.creator}
-          total={data.creator_side_score}
-        />
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <Flags data={data} />
+          <EvidenceCard data={data} />
+          <Card>
+            <CardHeader>
+              <CardTitle>{trans("matching.detail.sidesTitle")}</CardTitle>
+              <CardDescription>{trans("matching.detail.sidesHint")}</CardDescription>
+            </CardHeader>
+            <CardContent className={styles.sides}>
+              <div className={styles.columns}>
+                {components.brand.length > 0 && (
+                  <Contributions title={trans("matching.match.brandSide")} features={components.brand} total={sb} />
+                )}
+                <Contributions title={trans("matching.match.creatorSide")} features={components.creator} total={data.creator_side_score} />
+              </div>
+              <p className={styles.summary}>
+                {trans("matching.detail.sidesSummary", {
+                  match: percent(data.reciprocal_score),
+                  mine: percent(sb),
+                  theirs: percent(data.creator_side_score),
+                })}
+              </p>
+            </CardContent>
+          </Card>
+          <PriceBlock components={components} own={false} />
+          <ContentBlock data={data} own={false} />
+          <RulesBlock rules={components.rules} />
+        </div>
+
+        <aside className={styles.side}>
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Scale aria-hidden className={common.iconMuted} />
+                {trans("matching.detail.averageTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              <table className={styles.compare}>
+                <thead>
+                  <tr>
+                    <th>{trans("matching.detail.colCreator")}</th>
+                    <th>{trans("matching.detail.colYou")}</th>
+                    <th>{trans("matching.detail.colThem")}</th>
+                    <th>{trans("matching.detail.colAvg")}</th>
+                    <th>{trans("matching.detail.colMatch")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className={styles.compareSelf}>
+                    <td>
+                      {name}
+                      <span className={common.hint}>{trans("matching.detail.rankLabel", { rank: data.rank ?? "–" })}</span>
+                    </td>
+                    <td>{percent(sb)}%</td>
+                    <td>{percent(data.creator_side_score)}%</td>
+                    <td>{percent((sb + data.creator_side_score) / 2)}%</td>
+                    <td className={styles.compareMatch}>{percent(data.reciprocal_score)}%</td>
+                  </tr>
+                  {data.neighbours.map((n) => (
+                    <tr key={n.creator_id}>
+                      <td>
+                        <Link to={paths.dashboard.match(id, n.creator_id)} className={common.link}>
+                          {trans("matching.detail.rankLabel", { rank: n.rank ?? "–" })}
+                        </Link>
+                      </td>
+                      <td>–</td>
+                      <td>–</td>
+                      <td>–</td>
+                      <td className={styles.compareMatch}>{percent(n.reciprocal_score)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className={styles.body}>{trans("matching.detail.averageText")}</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className={styles.actions}>
+              <Button disabled title={trans("matching.detail.actionsLater")}>
+                <Send aria-hidden />
+                {trans("matching.detail.invite")}
+              </Button>
+              <Button variant="outline" disabled title={trans("matching.detail.actionsLater")}>
+                <Bookmark aria-hidden />
+                {trans("matching.detail.shortlist")}
+              </Button>
+              <Link to={paths.dashboard.campaignCreator(id, data.creator_id)} className={buttonVariants({ variant: "ghost" })}>
+                {trans("matching.detail.fullProfile")}
+                <ArrowRight aria-hidden />
+              </Link>
+              <p className={common.hint}>{trans("matching.detail.actionsLater")}</p>
+            </CardContent>
+          </Card>
+        </aside>
       </div>
+    </div>
+  );
+}
 
-      {own && data.terms && <Terms data={data} />}
-      <PriceBlock components={components} own={own} />
-      <ContentBlock data={data} own={own} />
-      <RulesBlock rules={components.rules} />
+function EvidenceCard({ data }: { data: MatchDetail }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{trans("matching.detail.evidenceTitle")}</CardTitle>
+        <CardDescription>{trans("matching.detail.evidenceHint")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul className={styles.evidence}>
+          {data.evidence
+            .filter((item) => item.kind !== "INFO")
+            .map((item) => (
+              <li key={item.id} className={styles.evidenceItem}>
+                <Badge variant="outline" className={styles.kind}>
+                  {item.kind.charAt(0) + item.kind.slice(1).toLowerCase()}
+                </Badge>
+                <span className={styles.evidenceText}>
+                  {item.label}
+                  {item.value_text ? `: ${item.value_text}` : ""}
+                  {item.value_numeric != null && !item.value_text ? `: ${item.value_numeric.toLocaleString("en-IN")}` : ""}
+                </span>
+                <Badge variant="outline" className={item.source === "oauth" ? styles.verified : undefined}>
+                  {sourceName(item.source)}
+                </Badge>
+              </li>
+            ))}
+        </ul>
+      </CardContent>
+    </Card>
+  );
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{trans("matching.match.evidence")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className={styles.evidence}>
-            {data.evidence
-              .filter((item) => item.kind !== "INFO")
-              .map((item) => (
-                <li key={item.id} className={styles.evidenceItem}>
-                  <span>
-                    {item.label}
-                    {item.value_text ? `: ${item.value_text}` : ""}
-                    {item.value_numeric != null && !item.value_text
-                      ? `: ${item.value_numeric.toLocaleString("en-IN")}`
-                      : ""}
-                  </span>
-                  <Badge variant="outline" className={item.source === "oauth" ? styles.verified : undefined}>
-                    {sourceName(item.source)}
-                  </Badge>
-                </li>
-              ))}
-          </ul>
-        </CardContent>
-      </Card>
+/** B12 Creator campaign detail (v9 layout). */
+function CreatorView({ data }: { data: MatchDetail }) {
+  const components = data.components;
+  const terms = data.terms;
+  const brand = terms?.brand_name ?? "—";
+  const lines = terms?.price_lines ?? [];
+  const priced = lines.every((line) => line.total != null);
+  const cardTotal = lines.reduce((sum, line) => sum + (line.total ?? 0), 0);
+  const cap = terms?.budget_per_creator ?? null;
+  const sb = data.brand_side_score;
+  const capNote =
+    !priced || cap == null || lines.length === 0
+      ? null
+      : Math.abs(cap - cardTotal) < 1
+        ? trans("matching.detail.atCap")
+        : cap > cardTotal
+          ? trans("matching.detail.underCap", { amount: rupees(cap - cardTotal) })
+          : trans("matching.detail.overCap", { amount: rupees(cardTotal - cap) });
+  return (
+    <div className={styles.root}>
+      <Crumbs items={[{ label: trans("matching.detail.opportunities"), to: paths.dashboard.opportunities }, { label: terms?.campaign_title ?? "—" }]} />
+      <header className={styles.header}>
+        <div className={styles.campaignHead}>
+          <InitialsAvatar name={brand} tone={toneOf(terms?.brand_id ?? data.campaign_id)} square />
+          <div className={common.stackTight}>
+            <h1 className={styles.headline}>
+              {terms?.campaign_title ?? trans("matching.match.titleCreator")}
+              <Badge variant="outline" className={data.status === "eligible" ? common.badgeSuccess : common.badgeWarning}>
+                {trans(`matching.status.${data.status}`)}
+              </Badge>
+            </h1>
+            <p className={common.pageDescription}>
+              {[brand, terms?.brand_city, dateWindow(terms?.starts_on, terms?.ends_on)].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+        </div>
+        <div className={styles.headActions}>
+          <MatchPill value={data.reciprocal_score} large />
+          <Button variant="outline" disabled title={trans("matching.detail.applyLater")}>
+            <ThumbsDown aria-hidden />
+            {trans("matching.detail.notForMe")}
+          </Button>
+          <Button disabled title={trans("matching.detail.applyLater")}>
+            <Send aria-hidden />
+            {trans("matching.detail.apply")}
+          </Button>
+        </div>
+      </header>
+      <InfoNotes notes={components.info} />
 
-      {data.neighbours.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{trans("matching.match.neighbours")}</CardTitle>
-          </CardHeader>
-          <CardContent className={styles.neighbours}>
-            {data.neighbours.map((n) => (
-              <div key={`${n.campaign_id}-${n.creator_id}`} className={common.stackTight}>
-                <strong>
-                  {trans("matching.match.neighbourRank", { rank: n.rank ?? "–" })} ·{" "}
-                  {score(n.reciprocal_score)}
-                </strong>
-                <ul className={styles.deltas}>
-                  {Object.entries(n.deltas)
-                    .filter(([, delta]) => Math.abs(delta) >= 0.01)
-                    .map(([key, delta]) => (
-                      <li key={key} className={delta > 0 ? styles.deltaUp : styles.deltaDown}>
-                        {featureName(key.split(".")[1])} {delta > 0 ? "+" : ""}
-                        {delta.toFixed(2)}
-                      </li>
-                    ))}
+      <div className={styles.layout}>
+        <div className={styles.main}>
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Quote aria-hidden className={common.iconMuted} />
+                {trans("matching.detail.briefTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              {terms?.brief && <blockquote className={styles.brief}>{terms.brief}</blockquote>}
+              <p className={common.hint}>{trans("matching.detail.briefHint")}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{trans("matching.detail.askingTitle")}</CardTitle>
+              <CardDescription>{trans("matching.detail.askingHint")}</CardDescription>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              <table className={styles.priceTable}>
+                <thead>
+                  <tr>
+                    <th>{trans("matching.detail.colDeliverable")}</th>
+                    <th>{trans("matching.detail.colQty")}</th>
+                    <th>{trans("matching.detail.colRate")}</th>
+                    <th>{trans("matching.detail.colLine")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line) => (
+                    <tr key={line.content_type}>
+                      <td>{deliverableLabel(line.content_type as Deliverable)}</td>
+                      <td>{line.count}</td>
+                      <td>{line.rate != null ? `₹${rupees(line.rate)}` : trans("matching.detail.noRate")}</td>
+                      <td>{line.total != null ? `₹${rupees(line.total)}` : "–"}</td>
+                    </tr>
+                  ))}
+                  <tr className={styles.totalRow}>
+                    <td colSpan={3}>{trans("matching.detail.cardTotal")}</td>
+                    <td>{priced && lines.length ? `₹${rupees(cardTotal)}` : "–"}</td>
+                  </tr>
+                  {cap != null && (
+                    <tr className={styles.capRow}>
+                      <td colSpan={3}>{trans("matching.detail.theirCap")}</td>
+                      <td>₹{rupees(cap)}</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+              {capNote && (
+                <p className={styles.capNote}>
+                  <CircleCheck aria-hidden className={common.iconSmall} />
+                  {capNote}
+                </p>
+              )}
+              {terms && <Terms data={data} />}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{trans("matching.detail.rulesTitle")}</CardTitle>
+              <CardDescription>{trans("matching.detail.rulesHint")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {terms?.rules?.length ? (
+                <ul className={styles.ruleList}>
+                  {terms.rules.map((rule) => (
+                    <li key={rule}>
+                      <CircleAlert aria-hidden className={common.iconSmall} />
+                      {rule}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={common.hint}>{trans("matching.detail.noRules")}</p>
+              )}
+            </CardContent>
+          </Card>
+          <ContentBlock data={data} own />
+        </div>
+
+        <aside className={styles.side}>
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Sparkles aria-hidden className={common.iconMuted} />
+                {trans("matching.detail.suitsTitle")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              <div className={styles.suitsScores}>
+                <MatchPill value={data.reciprocal_score} label={false} large />
+                <FitBars
+                  mine={data.creator_side_score}
+                  theirs={sb}
+                  mineLabel={trans("matching.discover.forYou")}
+                  theirsLabel={trans("matching.discover.forThem")}
+                />
+              </div>
+              <p className={common.hint}>
+                {trans("matching.detail.suitsSummary", {
+                  match: percent(data.reciprocal_score),
+                  mine: percent(data.creator_side_score),
+                  theirs: percent(sb),
+                  brand,
+                })}
+              </p>
+              <Contributions title={trans("matching.match.creatorSideOwn")} features={components.creator} total={data.creator_side_score} />
+            </CardContent>
+          </Card>
+          {data.review_reasons.length > 0 && (
+            <div className={styles.weighing}>
+              <TriangleAlert aria-hidden className={common.iconSmall} />
+              <div>
+                <p className={styles.weighingTitle}>{trans("matching.detail.weighingTitle")}</p>
+                <ul className={styles.weighingList}>
+                  {data.review_reasons.map((flag) => (
+                    <li key={`${flag.rule}-${flag.detail}`}>
+                      <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
+                    </li>
+                  ))}
                 </ul>
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {own && data.terms && data.terms.brand_page_published && (
-        <Link className={common.link} to={paths.dashboard.brandPublic(data.terms.brand_id)}>
-          {trans("matching.match.brandLink")}
-        </Link>
-      )}
-      {own && data.terms && !data.terms.brand_page_published && (
-        <p className={common.mutedText}>
-          {data.terms.brand_name && <strong>{data.terms.brand_name}</strong>}{" "}
-          {trans("matching.match.brandUnpublished")}
-        </p>
-      )}
+            </div>
+          )}
+          <Card>
+            <CardHeader>
+              <CardTitle className={common.cardTitleWithIcon}>
+                <Building2 aria-hidden className={common.iconMuted} />
+                {trans("matching.detail.aboutTitle", { brand })}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className={common.stackTight}>
+              <dl className={styles.about}>
+                {terms?.brand_city && (
+                  <div>
+                    <dt>{trans("matching.detail.basedIn")}</dt>
+                    <dd>{terms.brand_city}</dd>
+                  </div>
+                )}
+                {terms?.payment_terms_days != null && (
+                  <div>
+                    <dt>{trans("matching.detail.paysWithin")}</dt>
+                    <dd>{trans("matching.detail.paysDays", { days: terms.payment_terms_days })}</dd>
+                  </div>
+                )}
+              </dl>
+              {terms && terms.brand_page_published ? (
+                <Link className={common.link} to={paths.dashboard.brandPublic(terms.brand_id)}>
+                  {trans("matching.match.brandLink")}
+                </Link>
+              ) : (
+                <p className={common.mutedText}>
+                  {terms?.brand_name && <strong>{terms.brand_name}</strong>} {trans("matching.match.brandUnpublished")}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+          <p className={common.hint}>{trans("matching.detail.applyLater")}</p>
+        </aside>
+      </div>
     </div>
   );
 }

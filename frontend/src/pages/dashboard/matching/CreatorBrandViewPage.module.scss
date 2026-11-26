@@ -1,0 +1,219 @@
+// E04 Discover · Creator profile, brand view (v9).
+.root {
+  @apply text-foreground flex flex-col gap-4;
+}
+
+// Breadcrumb on the left, Why ranked / Shortlist / Invite on the right.
+.topBar {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// "Why ranked 2nd" (a quiet link with an icon).
+.accentLink {
+  @apply flex items-center gap-1.5 text-sm font-medium underline-offset-2 hover:underline;
+}
+
+// ---- Profile card ----
+
+// Avatar, name and lines, match and platforms.
+.identity {
+  @apply flex flex-wrap items-center gap-4;
+}
+
+// Name, handle line and headline.
+.identityText {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+
+// The creator's name with badges.
+.name {
+  @apply font-heading flex flex-wrap items-center gap-2 text-2xl font-semibold;
+}
+
+// The creator's own one-line description.
+.headline {
+  @apply text-base;
+}
+
+// Match for this campaign and the platforms.
+.matchSide {
+  @apply flex flex-col items-end gap-2;
+}
+
+// "Match for this campaign" with the pill.
+.matchRow {
+  @apply flex items-center gap-2;
+}
+
+// Platform marks and "not connected".
+.platforms {
+  @apply flex items-center gap-2;
+}
+
+// ---- Stats ----
+
+// Followers, median views, engagement, accounts.
+.stats {
+  @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+// One stat card.
+.stat {
+  @apply flex flex-col gap-1;
+}
+
+// The stat's label with its icon.
+.statLabel {
+  @apply text-muted-foreground flex items-center gap-1.5 text-sm;
+}
+
+// The big number.
+.statValue {
+  @apply font-heading text-3xl font-semibold tabular-nums;
+}
+
+// ---- Layout ----
+
+// The main column and the side column.
+.layout {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem];
+}
+
+// Cards in the main column.
+.main {
+  @apply flex flex-col gap-4;
+}
+
+// Cards in the side column.
+.side {
+  @apply flex flex-col gap-4;
+}
+
+// Category and topic chips.
+.chips {
+  @apply flex flex-wrap gap-2;
+}
+
+// A tinted note under the chips.
+.note {
+  @apply bg-muted rounded-lg p-3 text-sm;
+}
+
+// ---- Recent work ----
+
+// The newest posts.
+.posts {
+  @apply flex flex-col;
+
+  li {
+    @apply flex items-center gap-4 border-t py-3 first:border-t-0;
+  }
+}
+
+// A play tile standing in for the thumbnail.
+.thumb {
+  @apply bg-muted text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded-md;
+}
+
+// Date, type and label over the caption.
+.postText {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+
+// "22 Sep · reel · Organic".
+.postMeta {
+  @apply text-muted-foreground flex flex-wrap items-center gap-2 text-xs;
+}
+
+// The caption (first line).
+.caption {
+  @apply truncate text-sm font-medium;
+}
+
+// The creator's values statement.
+.quote {
+  @apply border-l-4 pl-4 text-base italic;
+}
+
+// ---- Rate card ----
+
+// One platform's rates.
+.rateGroup {
+  @apply flex flex-col gap-2;
+}
+
+// The platform's name.
+.rateHead {
+  @apply text-muted-foreground text-xs font-semibold tracking-wide uppercase;
+}
+
+// Rate lines.
+.rates {
+  @apply flex flex-col gap-2 text-sm;
+
+  li {
+    @apply flex items-center justify-between gap-2;
+  }
+}
+
+// "Negotiable".
+.negotiable {
+  @apply ml-2;
+}
+
+// "Your bundle" against the cap.
+.bundle {
+  @apply bg-primary/10 flex items-center justify-between gap-3 rounded-lg p-3 text-sm;
+
+  > span:first-child {
+    @apply flex flex-col;
+  }
+}
+
+// "Your bundle".
+.bundleTitle {
+  @apply font-medium;
+}
+
+// Amount over the cap line.
+.bundleRight {
+  @apply flex flex-col items-end;
+}
+
+// The bundle amount.
+.bundleAmount {
+  @apply font-heading text-lg font-semibold tabular-nums;
+}
+
+// "= your cap".
+.bundleCap {
+  @apply text-primary text-xs;
+}
+
+// ---- Availability and hidden ----
+
+// Label / value rows.
+.facts {
+  @apply flex flex-col text-sm;
+
+  div {
+    @apply grid grid-cols-[6rem_1fr] gap-2 border-b py-2.5 last:border-b-0;
+  }
+
+  dt {
+    @apply text-muted-foreground text-xs font-medium tracking-wide uppercase;
+  }
+}
+
+// What the brand cannot see.
+.hiddenList {
+  @apply flex flex-col gap-2 text-sm;
+
+  li {
+    @apply flex items-center gap-2;
+
+    span {
+      @apply flex-1;
+    }
+  }
+}

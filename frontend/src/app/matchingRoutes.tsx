@@ -11,9 +11,14 @@ export function matchingRoutes(enabled: boolean = isMatchingV2Enabled()): RouteO
     {
       element: <RequireAuth roles={["BRAND"]} />,
       children: [
+        { path: "discover", lazy: () => import("@/pages/dashboard/matching/DiscoverPage") },
         {
           path: "campaigns/:id/recommendations",
           lazy: () => import("@/pages/dashboard/matching/CampaignRecommendationsPage"),
+        },
+        {
+          path: "campaigns/:id/creators/:creatorId",
+          lazy: () => import("@/pages/dashboard/matching/CreatorBrandViewPage"),
         },
         {
           path: "campaigns/:id/exclusions",

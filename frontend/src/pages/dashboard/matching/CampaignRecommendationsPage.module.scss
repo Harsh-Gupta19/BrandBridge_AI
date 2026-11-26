@@ -1,98 +1,222 @@
-// E01 recommended creators.
+// E01 Discover · Ranked list (v9).
 .root {
   @apply text-foreground flex flex-col gap-4;
 }
 
 // ---- Header ----
 
-// "These results are out of date" with the Refresh button.
+// Title and subtitle on the left, Export / Invite on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+// Export and Invite selected.
+.headerActions {
+  @apply flex flex-wrap gap-2;
+}
+
+// A link in the brand colour ("see who and why", "Why ranked 2nd").
+.accentLink {
+  @apply text-primary font-medium underline-offset-2 hover:underline;
+}
+
+// The stale / not generated notice.
 .stale {
   @apply border-warning;
 }
 
+// Notice text with the refresh button on the right.
 .staleRow {
   @apply flex flex-wrap items-center justify-between gap-3;
 }
 
-// Totals and the link to the excluded creators.
-.summary {
-  @apply flex flex-wrap items-center justify-between gap-2;
-}
-
 // ---- Filters ----
 
-.filters {
-  @apply flex flex-wrap gap-3;
+// The filter bar.
+.toolbar {
+  @apply py-3;
 }
 
-// One filter: label over a select.
-.filter {
-  @apply flex flex-col gap-1;
+// Search, price, platform chips and the fairness switch in one line.
+.toolbarRow {
+  @apply flex flex-wrap items-center gap-3;
 }
 
-.filterTrigger {
-  @apply min-w-40;
-}
+// The search box with its icon.
+.search {
+  @apply text-muted-foreground relative flex w-56 items-center;
 
-// ---- List ----
-
-// The list beside the shortlist panel on wide screens.
-.layout {
-  @apply grid gap-4 lg:grid-cols-[1fr_20rem];
-}
-
-.list {
-  @apply flex flex-col gap-3;
-}
-
-// One creator.
-.row {
-  @apply flex flex-col gap-2;
-}
-
-// Checkbox, rank, name and badges.
-.rowHead {
-  @apply flex flex-wrap items-center gap-2;
-}
-
-.rank {
-  @apply text-muted-foreground text-sm tabular-nums;
-}
-
-// "Unlikely to accept" below the creator-side gate.
-.unlikely {
-  @apply text-muted-foreground;
-}
-
-// The OAuth badge: information only.
-.verified {
-  @apply text-success;
-}
-
-// The price band line.
-.price {
-  @apply text-sm font-medium;
-}
-
-.priceUnknown {
-  @apply text-muted-foreground;
-}
-
-// REVIEW reasons: things to check.
-.flags {
-  @apply text-warning flex flex-col gap-1 text-sm;
-
-  li {
-    @apply flex items-center gap-1.5;
+  svg {
+    @apply pointer-events-none absolute left-3;
   }
 }
 
-// Coverage and the "why" link.
-.rowFoot {
-  @apply flex flex-wrap items-center justify-between gap-2;
+// The search input, padded for the icon.
+.searchInput {
+  @apply pl-9;
 }
 
-// Previous / next.
+// The price filter.
+.select {
+  @apply w-44;
+}
+
+// A thin divider between the selects and the chips.
+.divider {
+  @apply bg-border hidden h-6 w-px md:block;
+}
+
+// The platform and status chips.
+.chips {
+  @apply flex flex-wrap gap-2;
+}
+
+// One chip.
+.chip {
+  @apply hover:bg-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors;
+}
+
+// A chip that is on.
+.chipOn {
+  @apply bg-foreground text-background hover:bg-foreground border-transparent;
+}
+
+// "Give newer creators a fair chance" with its switch.
+.fairness {
+  @apply text-muted-foreground ml-auto flex items-center gap-2 text-sm;
+}
+
+// ---- Layout ----
+
+// The ranked list and the side column.
+.layout {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+// The list card.
+.list {
+  @apply gap-0 overflow-hidden py-0;
+}
+
+// Column titles over the rows.
+.listHead {
+  @apply text-muted-foreground hidden grid-cols-[1.5rem_2rem_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(11rem,1.1fr)_4rem] gap-3 border-b px-5 py-3 text-xs font-medium md:grid;
+}
+
+// Right-aligned cell.
+.right {
+  @apply flex justify-end text-right;
+}
+
+// No creator matches the filters.
+.empty {
+  @apply text-muted-foreground px-5 py-8 text-center text-sm;
+}
+
+// ---- One creator ----
+
+// A creator row with its evidence and flags.
+.row {
+  @apply flex flex-col gap-2 border-b px-5 py-4;
+}
+
+// A ticked row.
+.rowSelected {
+  @apply bg-primary/5;
+}
+
+// Checkbox, rank, who, bundle, fit, match.
+.rowMain {
+  @apply grid grid-cols-[1.5rem_2rem_1fr] items-center gap-3 md:grid-cols-[1.5rem_2rem_minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(11rem,1.1fr)_4rem];
+}
+
+// The rank number.
+.rank {
+  @apply font-heading text-lg font-semibold tabular-nums;
+}
+
+// Avatar with name and place.
+.who {
+  @apply flex min-w-0 items-center gap-3;
+}
+
+// Name line over the place line.
+.whoText {
+  @apply flex min-w-0 flex-col gap-0.5;
+}
+
+// The creator's name with badges.
+.name {
+  @apply flex flex-wrap items-center gap-2 font-medium;
+}
+
+// The name links to E02.
+.nameLink {
+  @apply underline-offset-2 hover:underline;
+}
+
+// Ask, bundle and the cap line.
+.bundle {
+  @apply flex flex-col gap-0.5;
+}
+
+// The ask amount.
+.ask {
+  @apply font-heading font-semibold tabular-nums;
+}
+
+// "18,400 followers · 6.2 % engagement as of 09 Oct".
+.evidence {
+  @apply text-muted-foreground pl-[4.25rem] text-sm;
+}
+
+// A flagged creator's reasons (amber).
+.flagBox {
+  @apply bg-warning/10 border-warning/40 ml-[4.25rem] flex flex-wrap items-start gap-2 rounded-lg border p-3 text-sm;
+}
+
+// The flag reasons.
+.flagList {
+  @apply flex flex-1 flex-col gap-1;
+}
+
+// A neutral note (e.g. below the creator gate).
+.infoBox {
+  @apply bg-muted ml-[4.25rem] flex items-center gap-2 rounded-lg p-3 text-sm;
+}
+
+// "Showing 20 of 200" and the pager.
 .pager {
-  @apply flex items-center gap-3;
+  @apply flex flex-wrap items-center justify-between gap-3 px-5 py-4;
+}
+
+// ---- Side column ----
+
+// The cards beside the list.
+.side {
+  @apply flex flex-col gap-4;
+}
+
+// "This list, in numbers".
+.facts {
+  @apply flex flex-col gap-4;
+}
+
+// Label / value rows.
+.factList {
+  @apply flex flex-col;
+}
+
+// One fact.
+.fact {
+  @apply grid grid-cols-[6rem_1fr] gap-2 border-b py-2.5 text-sm last:border-b-0;
+
+  dt {
+    @apply text-muted-foreground text-xs font-medium tracking-wide uppercase;
+  }
+}
+
+// "Each creator keeps the numbers they were ranked on".
+.savedBody {
+  @apply text-sm;
 }

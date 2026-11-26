@@ -25,6 +25,7 @@ from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.discovery import (
     BrandPublic,
+    CreatorBrandView,
     ExclusionPage,
     GenerateResult,
     MatchDetail,
@@ -108,6 +109,13 @@ def match(campaign_id: UUID, creator_id: UUID, user: CurrentUser,
     return _call(service.match_detail, campaign_id, creator_id, user)
 
 
+@router.get("/campaigns/{campaign_id}/creators/{creator_id}", response_model=CreatorBrandView,
+            summary="A creator in the campaign's list, as its brand sees them (E04)")
+def creator_brand_view(campaign_id: UUID, creator_id: UUID, user: Brand,
+                       service: Discovery) -> CreatorBrandView:
+    return _call(service.creator_brand_view, campaign_id, creator_id, user)
+
+
 @router.post("/campaigns/{campaign_id}/shortlist/check", response_model=ShortlistCheckOut,
              summary="The shortlist's total ask against the campaign budget (E05)")
 def shortlist_check(campaign_id: UUID, body: ShortlistCheckIn, user: Brand,
@@ -124,4 +132,4 @@ def refresh_opportunities(user: Creator, service: Discovery) -> RefreshResult:
 @router.get("/brands/{brand_id}/public", response_model=BrandPublic,
             summary="Public brand fields only")
 def brand_public(brand_id: UUID, user: CurrentUser, service: Discovery) -> BrandPublic:
-    return _call(service.brand_public, brand_id)
+    return _call(service.brand_public, brand_id, user)
