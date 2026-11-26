@@ -145,6 +145,14 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash-lite"
     llm_api_key: SecretStr | None = None
     llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+    # A second OpenAI-compatible provider the LangChain chains switch to when the first one is
+    # unavailable, overloaded, times out or fails (e.g. Groq: https://api.groq.com/openai/v1,
+    # llama-3.3-70b-versatile). Empty: no fallback. Same temperature, timeout and token budget;
+    # no reasoning_effort. Its key is never logged or returned either.
+    llm_fallback_provider: str | None = None
+    llm_fallback_base_url: str | None = None
+    llm_fallback_model: str | None = None
+    llm_fallback_api_key: SecretStr | None = None
     llm_temperature: float = 0
     llm_timeout_seconds: float = 8
     llm_max_tokens: int = 400
@@ -234,7 +242,8 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("llm_api_key", mode="before")
+    @field_validator("llm_api_key", "llm_fallback_api_key", "llm_fallback_provider",
+                     "llm_fallback_base_url", "llm_fallback_model", mode="before")
     @classmethod
     def blank_llm_key_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

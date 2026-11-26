@@ -98,7 +98,8 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
               fallback_reason: str | None, violations: list[str], latency_ms: int,
               correlation_id: str | None = None, cache_hit: bool = False) -> UUID | None:
     """Add the log row (the caller commits) and return its id, the run id. A logging failure
-    never fails the request (it returns None)."""
+    never fails the request (it returns None). When the fallback provider answered, provider
+    and model are the fallback's and details.provider_fallback says why."""
     stats = run.stats if run is not None else None
     called = bool(stats and stats.attempts)
     try:
@@ -122,6 +123,8 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
                 "fallback": "template" if fallback_reason else "none",
                 "violations": violations,
                 "timings_ms": {"llm": stats.latency_ms if stats else 0, "total": latency_ms},
+                # the first provider failed and the fallback provider answered (or tried)
+                "provider_fallback": run.fell_back_from if run is not None else None,
             },
         ))
         return row.id

@@ -27,9 +27,16 @@ text in `<name>.md`, typed payload and output in `<name>.py`), the number check 
 - **It never produces a number.** Any number in the model's text that is not in the facts drops
   the text (FALLBACK, `NUMBER_NOT_IN_FACTS`). The brief parser accepts a number only when it is
   written in the brief, and a category only from the taxonomy.
-- **Same match, same text.** A model-written explanation that passed the check is stored in
-  `match_explanations` (migration `0019`) per (match_scores row, viewer, prompt version) and shown
-  again unchanged; a regenerated match is a new row. A failed call is not stored.
+- **Same match, same text.** A model-written explanation that passed the check is cached per
+  (match_scores row, viewer, prompt version), as F9 says, for `AI_EXPLANATION_CACHE_SECONDS`. No
+  table: the data dictionary keeps the facts (`match_evidence`), and the narrative is "generated on
+  demand from evidence". A regenerated match is a new row, so a new text. A failure is not cached.
+- **Two providers.** Gemini first (`LLM_*`); when it is unavailable, overloaded, times out, refuses
+  the key or fails, the same request goes once to the fallback (`LLM_FALLBACK_*`, Groq
+  `qwen/qwen3.8-27b` locally). A content block is not retried elsewhere. The number check and the
+  templates apply to both; the log row names the model that answered and
+  `details.provider_fallback` says why the first was skipped. Only the chains use the fallback
+  (document Q&A keeps one provider).
 - **Who sees what.** The explanation and the draft load the pair through
   `DiscoveryService.match_detail` (404 for anyone else); the creator's facts never carry the
   brand's per-signal weighting. Draft guidelines come from the RAG retriever in the sender's own
@@ -51,7 +58,9 @@ text in `<name>.md`, typed payload and output in `<name>.py`), the number check 
 | --- | --- | --- |
 | `AI_CHAINS_ENABLED` | `false` | Off: every route above answers 404 |
 | `AI_CHAIN_TIMEOUT_SECONDS` | `8` | Per model call |
-| `AI_CHAIN_MAX_RETRIES` | `0` | Provider retries (the wrapper still does one repair retry) |
+| `AI_CHAIN_MAX_RETRIES` | `2` | Provider retries on a transient error such as 503 (the wrapper also does one repair retry) |
+| `AI_EXPLANATION_CACHE_SECONDS` | `86400` | How long an explanation is reused (in memory) |
+| `LLM_FALLBACK_PROVIDER`, `_BASE_URL`, `_MODEL`, `_API_KEY` | empty | Second provider for the chains; empty = none. Groq: `openai_compatible`, `https://api.groq.com/openai/v1`, a model your key lists at `/models` |
 | `AI_CHAIN_MAX_TOKENS` | `1200` | Output budget |
 | `AI_GUIDELINE_CHUNKS` | `3` | Brand-document excerpts for a draft (needs `RAG_ENABLED`) |
 | `AI_COST_PER_1K_INPUT_TOKENS`, `AI_COST_PER_1K_OUTPUT_TOKENS` | `0` | USD prices for `estimated_cost`; 0 = not estimated |
@@ -84,5 +93,5 @@ The explanation and draft routes also need `MATCHING_V2_ENABLED` (they read stor
 
 ## Supabase
 
-Migration `0019_match_explanations` adds one table; run it with the usual review (up / down / up on
-a local copy first). Nothing else changes in the database.
+Nothing to run: no table, column or migration (the head stays `0018_matching_inputs`). Deploy needs
+only the settings above (`AI_CHAINS_ENABLED`, the `LLM_*` and optional `LLM_FALLBACK_*` keys).

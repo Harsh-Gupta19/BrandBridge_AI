@@ -478,3 +478,70 @@ def test_a_wrong_day_cannot_borrow_the_month(db):
     service, _ = drafter(db, llm)
     assert service.draft(ACTOR, CAMPAIGN, CREATOR).source == "template"
     assert '"starts_on": "5 December 2026"' in human(llm)
+
+
+# ---- fallback provider (LLM_FALLBACK_*) ----
+
+class BlockedLLM:
+    """Answers with a content-filter finish reason and no parsed output."""
+
+    def __init__(self):
+        self.calls = []
+
+    def with_structured_output(self, schema, *, method, include_raw):
+        fake = self
+
+        class Runnable:
+            def invoke(self, messages):
+                fake.calls.append(messages)
+                raw = AIMessage(content="", response_metadata={"finish_reason": "content_filter"})
+                return {"raw": raw, "parsed": None, "parsing_error": None}
+
+        return Runnable()
+
+
+def test_the_fallback_answers_when_the_first_provider_fails():
+    first, second = FakeLLM(RuntimeError("503")), FakeLLM(good_explanation())
+    run = run_chain(ExplanationOutput, [AIMessage(content="x")], model=first, fallback=second)
+    assert run.ok and run.fell_back_from == "error" and len(second.calls) == 1
+
+
+def test_the_fallback_is_not_called_when_the_first_answers():
+    second = FakeLLM()
+    run = run_chain(ExplanationOutput, [], model=FakeLLM(good_explanation()), fallback=second)
+    assert run.ok and run.fell_back_from is None and second.calls == []
+
+
+def test_a_block_is_not_retried_with_another_provider():
+    second = FakeLLM(good_explanation())
+    run = run_chain(ExplanationOutput, [], model=BlockedLLM(), fallback=second)
+    assert run.failure == "blocked" and second.calls == []
+
+
+def test_both_failing_keeps_the_first_reason_and_no_model_means_the_fallback():
+    run = run_chain(ExplanationOutput, [], model=FakeLLM(RuntimeError("a")),
+                    fallback=FakeLLM(RuntimeError("b")))
+    assert (run.ok, run.failure, run.fell_back_from) == (False, "error", "error")
+    only_fallback = run_chain(ExplanationOutput, [], model=None,
+                              fallback=FakeLLM(good_explanation()))
+    assert only_fallback.ok and only_fallback.fell_back_from == "unconfigured"
+
+
+def test_a_given_model_never_reaches_a_real_fallback(monkeypatch):
+    import app.ai.chains.base as base
+
+    monkeypatch.setattr(base, "chain_fallback_model",
+                        lambda: (_ for _ in ()).throw(AssertionError("built a real fallback")))
+    assert not run_chain(ExplanationOutput, [], model=FakeLLM(RuntimeError("x"))).ok
+
+
+def test_the_log_says_the_fallback_answered(db):
+    from app.services.ai_chain_support import log_chain
+
+    run = run_chain(ExplanationOutput, [], model=FakeLLM(RuntimeError("503")),
+                    fallback=FakeLLM(good_explanation()))
+    log_chain(db, workflow="EXPLAIN", actor_user_id=None, subject_type=None, subject_id=None,
+              prompt_version="explain_match_v1", run=run, fallback_reason=None, violations=[],
+              latency_ms=5)
+    [row] = logs(db)
+    assert (row.status, row.details["provider_fallback"]) == ("OK", "error")

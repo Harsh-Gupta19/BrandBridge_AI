@@ -9,6 +9,8 @@ dropped, so no question text, chunk text or answer text can be stored:
     chunks       [{"id": <uuid string>, "score": <number>}], at most MAX_CHUNKS
     violations   [<code>], codes from VIOLATION_CODES only
     timings_ms   {"retrieve" | "llm" | "total": <number>}
+    provider_fallback  one of PROVIDER_FAILURES: why the first LLM provider was skipped and the
+                 fallback provider answered (the row's model is the fallback's)
 
 Layer rule: repositories own SQL; they do not commit or call other layers.
 """
@@ -30,6 +32,8 @@ FALLBACKS = frozenset({"none", "extractive", "search_only", "template"})
 VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED",
                              "NUMBER_NOT_IN_FACTS"})
 TIMING_KEYS = frozenset({"retrieve", "llm", "total"})
+PROVIDER_FAILURES = frozenset({"unconfigured", "timeout", "rate_limited", "auth", "unavailable",
+                               "invalid_output", "error"})
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -69,6 +73,8 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
     if isinstance(timings, dict):
         out["timings_ms"] = {k: round(n, 1) for k, v in timings.items()
                              if k in TIMING_KEYS and (n := _number(v)) is not None}
+    if details.get("provider_fallback") in PROVIDER_FAILURES:
+        out["provider_fallback"] = details["provider_fallback"]
     return out
 
 
