@@ -33,6 +33,7 @@ from app.ml.training.content_understanding.experiments.phase3 import (
 )
 from app.ml.training.content_understanding.experiments.runs import INDEX
 
+REF_THRESHOLD = 1e-9  # = prod_reference.EPS: every listed label counts
 SUBSETS = ("pooled", "instagram", "youtube", "platform_mean")
 NAMES = {
     ("B0", "majority"): "B0 majority",
@@ -67,6 +68,8 @@ def load_scores(run_id: str, val: pd.DataFrame, s) -> tuple[np.ndarray, Any]:
     thr = json.loads((folder / "thresholds.json").read_text())
     if not s.multi:
         return scores, None
+    if "production_decision" in thr:  # production's listed labels (scores > 0), as scored (D79)
+        return scores, REF_THRESHOLD
     if "cross_fitted" in thr and thr["cross_fitted"]:
         f = thr["cross_fitted"]
         folds = np.array([T.creator_fold(c) for c in val.creator_pid])
@@ -119,7 +122,7 @@ def build(data: D.Data) -> dict[str, Any]:
         paired = []
         families = {}
         for (a, v), val_ in best_by.items():
-            if a in ("A", "B", "B+") and (a not in families or val_[2] > families[a][2][2]):
+            if a in ("A", "B", "B+") and (a not in families or val_[2] > families[a][1][2]):
                 families[a] = ((a, v), val_)
         keys = sorted(families)
         for i, x in enumerate(keys):
@@ -132,8 +135,58 @@ def build(data: D.Data) -> dict[str, Any]:
             "posts": len(val),
             "rows": rows,
             "paired": paired,
+            "structured": structured_effect(s, val, done[done.dimension == dim]),
         }
     return out
+
+
+def structured_effect(s, val: pd.DataFrame, done: pd.DataFrame) -> list[dict[str, Any]]:
+    """B+ − B for each head (same head, same budget; only the structured features differ):
+    the best seed-13 trial of each, paired creator bootstrap on the same posts."""
+    out = []
+    for head in ("probe", "knn", "mlp"):
+        best = {}
+        for approach in ("B+", "B"):
+            g = done[(done.approach == approach) & (done.variant == head) & (done.seed == 13)]
+            if len(g):
+                best[approach] = g.loc[g.primary_value.idxmax()]
+        if len(best) < 2:
+            continue
+        (sa, ta), (sb, tb) = (load_scores(best[a].run_id, val, s) for a in ("B+", "B"))
+        d = M.paired_difference(s, val, sa, sb, ta, tb)
+        out.append(
+            {
+                "head": head,
+                "b_plus": float(best["B+"].primary_value),
+                "b": float(best["B"].primary_value),
+                **d,
+            }
+        )
+    return out
+
+
+VERDICT_HEADS = ("probe", "mlp")  # trained heads, as in model C; kNN is a distance, not a head
+
+
+def structured_verdict(rows: list[dict[str, Any]]) -> str:
+    """Over the trained heads (probe, MLP): 'helps' if one gains significantly and none loses
+    significantly (pooled), 'hurts' in the mirror case, 'mixed' if both, else 'no clear effect'.
+    kNN is shown but not counted: appending structured columns changes its distance (D104)."""
+    rows = [r for r in rows if r.get("head", "probe") in VERDICT_HEADS]
+    up = any(
+        r["subsets"]["pooled"]["significant"] and r["subsets"]["pooled"]["diff"] > 0 for r in rows
+    )
+    down = any(
+        r["subsets"]["pooled"]["significant"] and r["subsets"]["pooled"]["diff"] < 0 for r in rows
+    )
+    return {(True, False): "helps", (False, True): "hurts", (True, True): "mixed"}.get(
+        (up, down), "no clear effect"
+    )
+
+
+def best_candidate(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The best row that is a selection candidate (rows are sorted best first; REF excluded)."""
+    return next((r for r in rows if r["approach"] != "REF"), None)
 
 
 def fmt(v: dict | None) -> str:
@@ -167,14 +220,42 @@ def markdown(board: dict[str, Any], inputs: dict[str, str]) -> str:
     L += [
         "## Best system per dimension",
         "",
-        "| Dimension | Metric | Best | Pooled | Platform mean |",
-        "|---|---|---|---|---|",
+        "Best candidate = best Phase 3 system; production today is a reference only (it may have "
+        "been trained on validation posts) and is never a selection candidate.",
+        "",
+        "| Dimension | Metric | Best candidate | Pooled | Platform mean | Production today (possible overlap) |",
+        "|---|---|---|---|---|---|",
     ]
     for dim, d in board["dimensions"].items():
-        if d["rows"]:
-            b = d["rows"][0]
+        b, ref = (
+            best_candidate(d["rows"]),
+            next((r for r in d["rows"] if r["approach"] == "REF"), None),
+        )
+        if b:
             L.append(
-                f"| {dim} | {d['primary']} | {b['system']} | {fmt(b['pooled'])} | {fmt(b.get('platform_mean'))} |"
+                f"| {dim} | {d['primary']} | {b['system']} | {fmt(b['pooled'])} | "
+                f"{fmt(b.get('platform_mean'))} | {fmt(ref['pooled']) if ref else '—'} |"
+            )
+    L += [
+        "",
+        "## Structured features: B+ − B per head",
+        "",
+        "Same head and trial budget, with and without the structured features; best seed-13 trial "
+        "of each, paired creator bootstrap (\\* = interval excludes 0). Verdict per dimension: "
+        "over probe and MLP (the trained heads, as in model C): *helps* if one gains significantly "
+        "and none loses, *hurts* in the mirror case, *mixed* if both. kNN is shown but not counted: "
+        "appending the structured columns changes its distance, not a learned weight (D104).",
+        "",
+        "| Dimension | Head | B+ | B | Δ pooled | Instagram | YouTube | Verdict |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for dim, d in board["dimensions"].items():
+        verdict = structured_verdict(d.get("structured", []))
+        for r in d.get("structured", []):
+            L.append(
+                f"| {dim} | {r['head']} | {r['b_plus']:.3f} | {r['b']:.3f} | "
+                f"{paired_cell(r['subsets']['pooled'])} | {paired_cell(r['subsets']['instagram'])} | "
+                f"{paired_cell(r['subsets']['youtube'])} | {verdict} |"
             )
     for dim, d in board["dimensions"].items():
         L += [
@@ -216,16 +297,16 @@ def markdown(board: dict[str, Any], inputs: dict[str, str]) -> str:
 
 
 def examples(data: D.Data, board: dict[str, Any], n: int = 8) -> list[dict[str, Any]]:
-    """A few validation posts (public YouTube / Instagram public or synthetic): cleaned body
-    (handles already @user, links typed), gold labels and the best system's prediction."""
+    """A few synthetic validation posts: cleaned body (handles already @user, links typed), gold
+    labels and the best system's prediction. Public posts are never quoted in a committed file:
+    their text can name the creator (a channel name, a first name), which no rule removes (D105)."""
     f = data.frame[data.validation]
     pick = sorted(f.post_id, key=lambda p: hashlib.sha256(("monastery:" + p).encode()).hexdigest())
-    chosen, per_platform = [], {"YOUTUBE": 0, "INSTAGRAM": 0}
+    chosen = []
     for pid in pick:
         row = f[f.post_id == pid].iloc[0]
-        if per_platform[row.platform] >= n // 2 or not row.body_clean or len(row.body_clean) < 40:
+        if row.data_provenance != "SYNTHETIC" or not row.body_clean or len(row.body_clean) < 40:
             continue
-        per_platform[row.platform] += 1
         ex = {
             "ref": f"ex{len(chosen) + 1:02d}",
             "platform": row.platform,
@@ -237,10 +318,10 @@ def examples(data: D.Data, board: dict[str, Any], n: int = 8) -> list[dict[str, 
         for dim in ("category", "subcategory", "intent", "commercial_intent", "language"):
             s = spec(dim)
             d = board["dimensions"][dim]
-            if row[f"{dim}_state"] != "labeled" or not d["rows"]:
+            best = best_candidate(d["rows"])
+            if row[f"{dim}_state"] != "labeled" or best is None:
                 continue
             ex["gold"][dim] = row[dim]
-            best = d["rows"][0]
             pred = pd.read_parquet(RUNS / best["run_id"] / "predictions_val.parquet").set_index(
                 "post_id"
             )
@@ -278,6 +359,10 @@ def snapshot(board: dict[str, Any], data: D.Data, inputs: dict[str, str]) -> dic
                 for r in d["rows"]
             ],
             "paired": d["paired"],
+            "structured_features": {
+                "per_head": d.get("structured", []),
+                "verdict": structured_verdict(d.get("structured", [])),
+            },
         }
         for dim, d in board["dimensions"].items()
     }
@@ -291,7 +376,7 @@ def snapshot(board: dict[str, Any], data: D.Data, inputs: dict[str, str]) -> dic
             "Instagram is mostly synthetic; YouTube is all public (platform ≈ provenance).",
             "Tags/formats: absent labels count as negatives, so precision is a lower bound.",
             "Headline macro-F1 over measurable labels only; low-support labels separate.",
-            "Examples: cleaned body text; handles appear only as the placeholder @user; links as their type.",
+            "Examples: synthetic posts only (public captions can name their creator); cleaned body text, handles as @user, links as their type.",
         ],
         "leaderboard": slim,
         "examples": examples(data, board),

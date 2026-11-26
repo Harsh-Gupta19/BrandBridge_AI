@@ -276,11 +276,19 @@ def test_parallel_fits_equal_serial_fits_exactly():
     y = rng.integers(0, 4, 300)
     w = rng.choice([1.0, 0.5], 300)
     serial = [ap.fit_single(X[:200], y[:200], w[:200], X[200:], C, 300, 13, 4) for C in (0.5, 2.0)]
-    par = Parallel(n_jobs=2, backend="loky", max_nbytes="1K")(
-        delayed(ap.fit_single)(X[:200], y[:200], w[:200], X[200:], C, 300, 13, 4)
-        for C in (0.5, 2.0)
+    from app.ml.training.content_understanding.experiments import phase3
+
+    # as run_A: results arrive in any order, tagged with their position (D100)
+    par = dict(
+        Parallel(n_jobs=2, backend="loky", max_nbytes="1K", return_as="generator_unordered")(
+            delayed(phase3._indexed)(
+                i, ap.fit_single, X[:200], y[:200], w[:200], X[200:], C, 300, 13, 4
+            )
+            for i, C in enumerate((0.5, 2.0))
+        )
     )
-    assert all(np.array_equal(a, b) for a, b in zip(serial, par, strict=True))
+    assert sorted(par) == [0, 1]
+    assert all(np.array_equal(serial[i], par[i]) for i in (0, 1))
     yb = (y == 1).astype(int)
     s1 = ap.fit_binary(X[:200], yb[:200], w[:200], X[200:], 1.0, 300, 13)
     (s2,) = Parallel(n_jobs=2, backend="loky", max_nbytes="1K")(
@@ -318,3 +326,59 @@ def test_safe_jobs_respects_memory_and_cores(monkeypatch):
     assert phase3.safe_jobs(-1, 1.0) == 8  # capped by cores
     assert phase3.safe_jobs(2, 1.0) == 2
     assert phase3.safe_jobs(-1, 100.0) == 1  # never below one worker
+
+
+def test_structured_verdict_needs_a_significant_pooled_change():
+    from app.ml.training.content_understanding.experiments.leaderboard import structured_verdict
+
+    def row(diff, sig):
+        return {"subsets": {"pooled": {"diff": diff, "significant": sig}}}
+
+    assert structured_verdict([]) == "no clear effect"
+    assert structured_verdict([row(0.02, False), row(-0.01, False)]) == "no clear effect"
+    assert structured_verdict([row(0.02, True), row(-0.01, False)]) == "helps"
+    assert structured_verdict([row(-0.02, True), row(0.0, False)]) == "hurts"
+    assert structured_verdict([row(0.02, True), row(-0.02, True)]) == "mixed"
+    knn = {**row(-0.3, True), "head": "knn"}
+    assert structured_verdict([row(0.02, True), knn]) == "helps"  # kNN is not counted
+
+
+def test_snapshot_examples_quote_synthetic_posts_only():
+    from types import SimpleNamespace
+
+    from app.ml.training.content_understanding.experiments import leaderboard as lb
+
+    dims = ("category", "subcategory", "intent", "commercial_intent", "language")
+    rows = []
+    for i in range(6):
+        prov = "SYNTHETIC" if i % 2 else "PUBLIC_OBSERVABLE"
+        rows.append(
+            {
+                "post_id": f"p{i}",
+                "platform": "INSTAGRAM" if i % 2 else "YOUTUBE",
+                "data_provenance": prov,
+                "body_clean": f"post {i} by SomeChannelName with enough words to be quoted here",
+                **{d: None for d in dims},
+                **{f"{d}_state": "not_annotated" for d in dims},
+            }
+        )
+    frame = pd.DataFrame(rows)
+    data = SimpleNamespace(frame=frame, validation=np.ones(len(frame), bool))
+    board = {"dimensions": {d: {"rows": []} for d in dims}}
+    ex = lb.examples(data, board, n=8)
+    assert len(ex) == 3
+    assert {e["provenance"] for e in ex} == {"SYNTHETIC"}
+
+
+def test_best_candidate_skips_the_production_reference():
+    from app.ml.training.content_understanding.experiments.leaderboard import best_candidate
+
+    rows = [{"approach": "REF", "system": "ref"}, {"approach": "A", "system": "a"}]
+    assert best_candidate(rows)["system"] == "a"
+    assert best_candidate(rows[:1]) is None
+
+
+def test_reference_threshold_matches_the_production_reference():
+    from app.ml.training.content_understanding.experiments import leaderboard, prod_reference
+
+    assert leaderboard.REF_THRESHOLD == prod_reference.EPS

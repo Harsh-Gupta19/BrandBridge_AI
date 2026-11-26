@@ -189,6 +189,11 @@ def safe_jobs(requested: int, per_fit_gb: float) -> int:
     return max(1, min(n, int((avail - RESERVE_GB) // max(per_fit_gb, 0.1))))
 
 
+def _indexed(i: int, fn, *args):
+    """Run fn(*args) and tag the result with its position (results may arrive in any order)."""
+    return i, fn(*args)
+
+
 def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any]]:
     """Approach A with joblib parallelism, resume-safe (finished trials are skipped).
 
@@ -242,19 +247,35 @@ def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any
                 for _, p in pending
             ]
             # + lbfgs' float64 copy of the training rows (value + index per non-zero)
-            per_fit = LBFGS_COPIES * X.shape[1] * len(s.labels) * 8 / 1e9 + X_tr.nnz * 12 / 1e9 + 0.5
+            per_fit = (
+                LBFGS_COPIES * X.shape[1] * len(s.labels) * 8 / 1e9 + X_tr.nnz * 12 / 1e9 + 0.5
+            )
             jobs = safe_jobs(n_jobs, per_fit)
             print(
                 json.dumps({"dimension": dim, "workers": jobs, "per_fit_gb": round(per_fit, 1)}),
                 flush=True,
             )
-            probs = Parallel(n_jobs=jobs, backend="loky", max_nbytes="1M")(
-                delayed(ap.fit_single)(
-                    X_tr, y, w, X_va, p["C"], p.get("max_iter", 300), SEED, len(s.labels)
+            # Results arrive as each fit ends (not all at once), so every trial is saved and
+            # printed as soon as it finishes; a crash loses only the fits still running (D100).
+            done_fits = Parallel(
+                n_jobs=jobs, backend="loky", max_nbytes="1M", return_as="generator_unordered"
+            )(
+                delayed(_indexed)(
+                    i,
+                    ap.fit_single,
+                    X_tr,
+                    y,
+                    w,
+                    X_va,
+                    p["C"],
+                    p.get("max_iter", 300),
+                    SEED,
+                    len(s.labels),
                 )
-                for w, (_, p) in zip(weights, pending, strict=True)
+                for i, (w, (_, p)) in enumerate(zip(weights, pending, strict=True))
             )
-            for (run, params), pr in zip(pending, probs, strict=True):
+            for i, pr in done_fits:
+                run, params = pending[i]
                 try:
                     rid, val = _finish(run, "A", s, data, ap.finish_single(s, pr), t0)
                     log.append(
