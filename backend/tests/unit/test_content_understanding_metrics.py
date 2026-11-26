@@ -304,3 +304,16 @@ def test_merge_runs_copies_missing_and_keeps_finished_rows(tmp_path):
     merged = pd.read_parquet(dst / R.INDEX).set_index("run_id")
     assert out["copied_folders"] == 1 and (dst / "r2").exists()
     assert merged.loc["r1", "status"] == "done" and len(merged) == 2
+
+
+def test_safe_jobs_respects_memory_and_cores(monkeypatch):
+    import psutil
+
+    from app.ml.training.content_understanding.experiments import phase3
+
+    monkeypatch.setattr(psutil, "virtual_memory", lambda: type("M", (), {"available": 46e9})())
+    monkeypatch.setattr("os.cpu_count", lambda: 8)
+    assert phase3.safe_jobs(-1, 7.6) == 5  # (46 - 6) // 7.6
+    assert phase3.safe_jobs(-1, 1.0) == 8  # capped by cores
+    assert phase3.safe_jobs(2, 1.0) == 2
+    assert phase3.safe_jobs(-1, 100.0) == 1  # never below one worker

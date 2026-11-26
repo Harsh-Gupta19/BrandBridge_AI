@@ -170,6 +170,25 @@ def _finish(run, approach, s, data, out, t0) -> tuple[str, float]:
     return run.run_id, metrics["subsets"]["pooled"][PRIMARY[dim]]["value"]
 
 
+LBFGS_COPIES = 24  # lbfgs history (2 x 10) + coefficients, gradient and work arrays
+RESERVE_GB = 6.0
+
+
+def safe_jobs(requested: int, per_fit_gb: float) -> int:
+    """Workers that fit in free RAM: min(cores or requested, (available - reserve) / per fit)."""
+    import os
+
+    try:
+        import psutil
+
+        avail = psutil.virtual_memory().available / 1e9
+    except ImportError:
+        avail = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_AVPHYS_PAGES") / 1e9
+    cores = os.cpu_count() or 1
+    n = cores if requested in (-1, None) else min(requested, cores)
+    return max(1, min(n, int((avail - RESERVE_GB) // max(per_fit_gb, 0.1))))
+
+
 def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any]]:
     """Approach A with joblib parallelism, resume-safe (finished trials are skipped).
 
@@ -209,12 +228,30 @@ def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any
         )
         if not s.multi and pending:
             t0 = time.time()
-            work = [ap.single_inputs(s, data, X, p) for _, p in pending]
-            probs = Parallel(n_jobs=n_jobs, backend="loky", max_nbytes="1M")(
-                delayed(ap.fit_single)(
-                    Xt, y, w, Xv, p["C"], p.get("max_iter", 300), SEED, len(s.labels)
+            r = ap.rows(data, s, True)
+            X_tr, X_va = X[r.train], X[r.val]  # sliced once, shared by every trial (memmapped)
+            sw = data.frame.sample_weight.to_numpy(dtype=float)[r.train]
+            y = s.gold(data.frame[r.train])
+            weights = [
+                sw
+                * (
+                    ap.sqrt_class_weights(y, sw, len(s.labels))
+                    if p.get("class_weight") == "sqrt"
+                    else 1.0
                 )
-                for (Xt, y, w, Xv), (_, p) in zip(work, pending, strict=True)
+                for _, p in pending
+            ]
+            per_fit = LBFGS_COPIES * X.shape[1] * len(s.labels) * 8 / 1e9 + 0.5
+            jobs = safe_jobs(n_jobs, per_fit)
+            print(
+                json.dumps({"dimension": dim, "workers": jobs, "per_fit_gb": round(per_fit, 1)}),
+                flush=True,
+            )
+            probs = Parallel(n_jobs=jobs, backend="loky", max_nbytes="1M")(
+                delayed(ap.fit_single)(
+                    X_tr, y, w, X_va, p["C"], p.get("max_iter", 300), SEED, len(s.labels)
+                )
+                for w, (_, p) in zip(weights, pending, strict=True)
             )
             for (run, params), pr in zip(pending, probs, strict=True):
                 try:
@@ -234,7 +271,18 @@ def run_A(dims: list[str] | None = None, n_jobs: int = -1) -> list[dict[str, Any
         for run, params in pending if s.multi else []:
             t0 = time.time()
             try:
-                out = ap.linear(s, data, X, params, SEED, n_jobs=n_jobs)
+                r = ap.rows(data, s, True)
+                per_fit = (
+                    X[r.train].nnz * 16 / 1e9 + 0.3
+                )  # liblinear keeps its own copy of the rows
+                jobs = safe_jobs(n_jobs, per_fit)
+                print(
+                    json.dumps(
+                        {"dimension": dim, "workers": jobs, "per_fit_gb": round(per_fit, 1)}
+                    ),
+                    flush=True,
+                )
+                out = ap.linear(s, data, X, params, SEED, n_jobs=jobs)
                 rid, val = _finish(run, "A", s, data, out, t0)
                 log.append(
                     {"dimension": dim, "params": params, PRIMARY[dim]: round(val, 4), "run_id": rid}
