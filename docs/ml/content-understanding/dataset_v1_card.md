@@ -7,15 +7,15 @@ Research only (see [PLAN.md](PLAN.md)). Aggregated counts; no captions. Test is 
 | Item | Value |
 |---|---|
 | Exported at (UTC) | 2026-11-26T02:46:16.177522+00:00 |
-| Git commit | `f2898a14842554d0c833ef3fe36eb1ddd522b9bb` (dirty: False) |
+| Git commit | `8f91a599e8605b8892bf4b2dc27db6567767cc58` (dirty: False) |
 | Source | local PostgreSQL: annotation.content_post_annotations (current rows) |
 | Split | creator_profiles.ml_split |
 | Field states | field_state_v1 (run `freeze_prep_2026-11-26_field_state`) |
 | Taxonomy | `brandbridge_taxonomy_v1_1_draft_defs_d1.json` sha256 `ae44cc730dda29dfe602f54d92ad3f7f431f95ffb457a42b290edc99915f831b` |
 | Encoder (for later phases) | `intfloat/multilingual-e5-small@fd1525a9fd15316a2d503bf26ab031a61d056e98` |
 | Creator ids | pseudonymised (HMAC-SHA256, local salt not exported) |
-| `dataset_v1_trainval.parquet` | 91,317 rows, sha256 `065bae952a00d6cfb5a3e70e27371d43a423688df78ab72b11e4a880d26a66ec` |
-| `dataset_v1_test.parquet` | 7,060 rows, sha256 `e50cb5d378f20894b81fdeab95709fff2ca5beaf12047d50bf7e818db83529b1` (sealed) |
+| `dataset_v1_trainval.parquet` | 91,317 rows, sha256 `78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f` |
+| `dataset_v1_test.parquet` | 7,060 rows, sha256 `7e1a43d56f8bcc0cb72aeb2a8adee070b8a93d60e6628deb153c732efeb658c7` (sealed) |
 
 ## Posts and creators
 
@@ -33,13 +33,13 @@ YT = YouTube (all public), IG pub = public Instagram, IG syn = synthetic Instagr
 
 ## Label source
 
-| Split | imported (workbook) | AI-finalised |
-|---|---|---|
-| train | 36,928 | 38,079 |
-| validation | 8,109 | 8,201 |
-| test | 2,161 | 4,899 |
+| Split | imported (`label_source`) | AI-finalised (`label_source`) | imported (`label_source_pre_freeze`) | AI-finalised (`label_source_pre_freeze`) |
+|---|---|---|---|---|
+| train | 36,928 | 38,079 | 37,201 | 37,806 |
+| validation | 8,109 | 8,201 | 8,162 | 8,148 |
+| test | 2,161 | 4,899 | 2,176 | 4,884 |
 
-AI-finalised and imported labels count equally (weight 1.0). AI-finalised is not human verification. The C041 step re-labelled 341 imported rows as AI-finalised (the second-pass writer's rule); their earlier versions are kept in history.
+AI-finalised and imported labels count equally (weight 1.0). AI-finalised is not human verification. The C041 step re-labelled 341 imported rows as AI-finalised (the second-pass writer's rule); `label_source_pre_freeze` keeps each post's source before the freeze prep, and the earlier versions are kept in history.
 
 ## Field states and masks
 
@@ -206,6 +206,8 @@ Invalid = before the platform's launch or after the export time.
 ## Other notes
 
 - Freeze prep run `freeze_prep_2026-11-26`, three steps, each one transaction with a count check: `_c041`, `_t005_corrections`, `_field_state`. Every change is a new annotation version; history kept (251,588 rows, 98,377 current).
+- Freeze-prep scripts archive (local `.local` scripts, reports, pre-change backups; not in git; kept next to dataset_v1 on the private Drive folder): `archive/freeze_prep_2026-11-26_scripts.tar.gz`, 16 files, sha256 `94932c8991895fbc9f4bc8b8b5584857952c88c3d360a0fd039afe3cdbd12e05`.
+- Re-export 2026-11-26 (`--replace-verified`): added `label_source_pre_freeze` only; without it both files reproduced the previous SHA-256 byte for byte (labels, states and masks unchanged). Previous files and manifest are in `dataset_v1/superseded/`.
 - C041 (missing tags/formats second pass) saved for all 500 posts (474 train/validation, 26 test): 384 fills (186 tags, 198 formats), 272 review-only decisions. 42 posts whose rows changed after the writer's baseline export were validated against their current rows (`--current-snapshot`); fills were applied on top of the live rows; 0 field decisions skipped, 0 wrong-home decisions excluded (the 3 earlier failures came from category changes made after the export).
 - C041 `category_adjudication_required` (subject tags): 10 posts ({'train': 9, 'test': 1}); not adjudicated, current category kept, tags masked (`not_annotated`). Train/validation post ids: `07095be5-07ef-594b-b411-51337b82c6ed`, `07e63c49-d1d3-52a5-8058-ebc9325d1632`, `083d855a-cd82-5e25-9d51-0ed3bf638f2b`, `08bb6b39-fc78-567d-b0f2-0066aa532907`, `08bd46f9-70b6-5da8-9873-0c502db75b0b`, `08ee4c20-e4e5-58ab-96bc-7b48edad1991`, `094452ec-78db-55ec-ae9f-139b1bb1ef34`, `0988d4f0-92ed-52db-bf66-2eb5ff58b97c`, `0c25fb6e-d3ec-5f84-8402-e0327368a3d2`; test: 1 (count only).
 - T005: 2 reviewed test corrections applied (one formats field, one tags field); prior versions kept.
