@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0018_matching_inputs"
+    assert head == "0019_caption_prose_groups"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -29,6 +29,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "USING hnsw" in sql
     assert "VECTOR(384)" in sql
     assert "CREATE TABLE user_roles" in sql
+    assert "CREATE VIEW content_item_prose_metadata" in sql
+    assert "hashtag_removed_exact_v1" in sql
     assert "CREATE TABLE wall_follows" in sql
     assert "fk_proposals_match_score_id" in sql
     assert "CREATE TABLE social_connections" in sql
@@ -127,4 +129,5 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
+    assert "DROP VIEW content_item_prose_metadata" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()
