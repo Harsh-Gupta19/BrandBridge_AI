@@ -4,6 +4,9 @@ Every decision of the experiment, in order. Entries are appended, never rewritte
 decision gets a new entry that names the one it replaces. Protocol changes after the lock also go
 into the deviation log of [PROTOCOL.md](PROTOCOL.md) (section 9).
 
+Numbering: D-numbers are assigned in order by Claude; the project owner sends decision text only.
+The owner's entries first drafted as D80–D89 are D83–D92 here (owner D80 → D83 … owner D89 → D92).
+
 | Id | Date | Phase | Decision | Reason |
 |---|---|---|---|---|
 | D01–D65 | 2026-11-26 | 0–2 | _Entries D01–D65 (Phases 0–2) to be pasted by the project owner._ | |
@@ -24,4 +27,21 @@ into the deviation log of [PROTOCOL.md](PROTOCOL.md) (section 9).
 | D80 | 2026-11-26 | 4 | Model C LoRA (C1) targets attention q, k, v, o: modules `query`, `key`, `value` and `attention.output.dense` of the BERT encoder (not the feed-forward `output.dense`); alpha = 2 × rank, dropout 0.1; recorded in each run's config. | Approved scope; names verified on the pinned architecture. |
 | D81 | 2026-11-26 | 4 | Model C grids: C1 = rank {8, 16} × LoRA lr {1e-4, 2e-4, 4e-4} × weak-negative {0.1, 0.3}; C2 = encoder lr {1e-5, 2e-5, 4e-5} × head lr {5e-4, 1e-3} × weak-negative {0.1, 0.3}; then 4 variants on each best (focal BCE, asymmetric BCE, uncertainty weighting, weak-negative 1.0): 16 ≤ 20 per variant. C3 ≤ 6. Seeds, learning curve and multi- vs single-task are extras outside the budget, logged as C-seed / C-lc / C-stl. | Budget per variant (approved). |
 | D82 | 2026-11-26 | 4 | Model C training details: subcategory trained over the gold category's children only (label smoothing over those children), inference p(cat)·p(sub\|cat); early stopping on the mean primary metric across heads on the 10% creator holdout (tags / format thresholds tuned on the holdout for stopping only); validation scored once at the best epoch with Phase 3 metrics and cross-fitted thresholds; hashtag dropout deterministic per (seed, epoch, post, tag), re-rendered with the frozen preprocess code; checkpoints every epoch (atomic), resume from the last complete epoch; the pinned base weights' hash is re-checked at export. | Approved design; resume-safe and leakage-free. |
-| D83–D89 | 2026-11-26 | 4 | _Entries D83–D89 to be pasted by the project owner._ | |
+| D83 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D80: text to be pasted._ | |
+| D84 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D81: text to be pasted._ | |
+| D85 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D82: text to be pasted._ | |
+| D86 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D83: text to be pasted._ | |
+| D87 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D84: text to be pasted._ | |
+| D88 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D85: text to be pasted._ | |
+| D89 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D86: text to be pasted._ | |
+| D90 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D87: text to be pasted._ | |
+| D91 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D88: text to be pasted._ | |
+| D92 | 2026-11-26 | 4 | _Project owner's entry, originally numbered D89: text to be pasted._ | |
+
+## Viva questions
+
+Questions to prepare for the viva, with where the answer lives.
+
+| Id | Question | Where the answer is |
+|---|---|---|
+| Q01 | _Text to be pasted by the project owner._ | |
