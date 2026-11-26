@@ -29,10 +29,37 @@ def test_colab_requirements_keep_the_worker_pins():
     assert "transformers==4.48.3" in lines
 
 
+def _committed_notebooks():
+    """The notebooks as committed (HEAD); working copies may hold local run outputs, which the
+    nbstripout filter removes at commit time. Falls back to the working files without git."""
+    import subprocess
+
+    rel = NOTEBOOKS.relative_to(REPO)
+    try:
+        names = subprocess.run(
+            ["git", "ls-files", str(rel)], cwd=REPO, capture_output=True, text=True, check=True
+        ).stdout.split()
+        for name in names:
+            if name.endswith(".ipynb"):
+                blob = subprocess.run(
+                    ["git", "show", f"HEAD:{name}"],
+                    cwd=REPO,
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout
+                yield Path(name).name, json.loads(blob)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        for path in NOTEBOOKS.rglob("*.ipynb"):
+            if ".ipynb_checkpoints" not in path.parts:
+                yield path.name, json.loads(path.read_text(encoding="utf-8"))
+
+
 def test_committed_notebooks_have_no_outputs():
-    for path in NOTEBOOKS.rglob("*.ipynb"):
-        if ".ipynb_checkpoints" in path.parts:
-            continue
-        for cell in json.loads(path.read_text(encoding="utf-8")).get("cells", []):
-            assert not cell.get("outputs"), f"{path.name}: strip outputs before committing"
-            assert cell.get("execution_count") is None, f"{path.name}: execution counts left"
+    seen = 0
+    for name, nb in _committed_notebooks():
+        seen += 1
+        for cell in nb.get("cells", []):
+            assert not cell.get("outputs"), f"{name}: strip outputs before committing"
+            assert cell.get("execution_count") is None, f"{name}: execution counts left"
+    assert seen >= 3
