@@ -19,9 +19,10 @@ from typing import Any
 import pandas as pd
 
 from app.ml.training.content_understanding.dataset_io import (
+    frame_sha256,
     load_dataset,
     read_manifest,
-    sha256_file,
+    split_parts,
 )
 from app.ml.training.content_understanding.dataset_rows import LABEL_COLUMNS, SPLITS
 from app.ml.training.content_understanding.taxonomy import GATE_CATEGORY, load_taxonomy
@@ -183,15 +184,32 @@ def build_card(frame: pd.DataFrame, manifest: dict[str, Any], extras: dict[str, 
     # Label source
     L += ["", "## Label source", ""]
     src = frame.groupby(["split", "label_source"]).size().unstack(fill_value=0)
+    pre = frame.groupby(["split", "label_source_pre_freeze"]).size().unstack(fill_value=0)
     L += md_table(
-        ["Split", "imported (workbook)", "AI-finalised"],
-        [[s, f"{src.loc[s].get('imported', 0):,}", f"{src.loc[s].get('ai', 0):,}"] for s in SPLITS],
+        [
+            "Split",
+            "imported (`label_source`)",
+            "AI-finalised (`label_source`)",
+            "imported (`label_source_pre_freeze`)",
+            "AI-finalised (`label_source_pre_freeze`)",
+        ],
+        [
+            [
+                s,
+                f"{src.loc[s].get('imported', 0):,}",
+                f"{src.loc[s].get('ai', 0):,}",
+                f"{pre.loc[s].get('imported', 0):,}",
+                f"{pre.loc[s].get('ai', 0):,}",
+            ]
+            for s in SPLITS
+        ],
     )
     L += [
         "",
         "AI-finalised and imported labels count equally (weight 1.0). AI-finalised is not human "
         f"verification. The C041 step re-labelled {extras['c041_status_changed']} imported rows as "
-        "AI-finalised (the second-pass writer's rule); their earlier versions are kept in history.",
+        "AI-finalised (the second-pass writer's rule); `label_source_pre_freeze` keeps each post's "
+        "source before the freeze prep, and the earlier versions are kept in history.",
     ]
 
     # Field states
@@ -419,16 +437,6 @@ def noise_rows(frame: pd.DataFrame, pairs: list[tuple[str, str]]) -> list[list[A
     return rows
 
 
-def frame_sha256(part: pd.DataFrame) -> str:
-    """SHA-256 of a frame serialised exactly as write_dataset writes it."""
-    import tempfile
-
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "part.parquet"
-        part.sort_values("post_id").reset_index(drop=True).to_parquet(path, index=False)
-        return sha256_file(path)
-
-
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path)
@@ -445,7 +453,6 @@ def main(argv: list[str] | None = None) -> None:
     from sqlalchemy import create_engine, text
 
     from app.core.config import settings
-    from app.ml.training.content_understanding.dataset_io import TEST_FILE, TRAINVAL_FILE
     from app.ml.training.content_understanding.dataset_rows import build_rows
     from app.ml.training.content_understanding.export import read_records
     from app.ml.training.content_understanding.pseudonym import load_or_create_salt
@@ -467,11 +474,7 @@ def main(argv: list[str] | None = None) -> None:
     frame = pd.DataFrame(build_rows(records, load_or_create_salt(), exported_at))
     # The sealed test file is never opened: the rebuilt rows must serialise to the exact
     # bytes recorded in the manifest, for both files.
-    parts = {
-        TRAINVAL_FILE: frame[frame["split"].isin(["train", "validation"])],
-        TEST_FILE: frame[frame["split"] == "test"],
-    }
-    for name, part in parts.items():
+    for name, part in split_parts(frame).items():
         if frame_sha256(part) != manifest["files"][name]["sha256"]:
             raise SystemExit(f"Rebuilt rows differ from {name}; the database changed after export")
     extra = json.loads(args.notes.read_text()) if args.notes else {}

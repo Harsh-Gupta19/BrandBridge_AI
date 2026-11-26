@@ -28,6 +28,7 @@ def record(post_id, split="train", creator="creator-1", group="g1", **overrides)
         "prose_group_id": group,
         "crosses_profile_splits": False,
         "status": "imported_finalized",
+        "pre_freeze_status": "imported_finalized",
         "run_id": "freeze_prep_2026-11-26_field_state",
         "category_id": "food_and_cooking",
         "subcategory_id": "food_and_cooking__recipes",
@@ -141,3 +142,30 @@ def test_changed_file_is_refused_and_overwrite_is_refused(written):
         dio.load_dataset(path)
     with pytest.raises(FileExistsError):
         dio.write_dataset([], path, {})
+
+
+def test_pre_freeze_label_source_is_kept():
+    (row,) = dr.build_rows([record("p1", status="model_prediction")], SALT, NOW)
+    assert row["label_source"] == "ai" and row["label_source_pre_freeze"] == "imported"
+    with pytest.raises(dr.DatasetBuildError):
+        dr.build_rows([record("p2", pre_freeze_status=None)], SALT, NOW)
+
+
+def test_manifest_records_label_column_hashes(written):
+    _, manifest = written
+    assert all(len(f["label_columns_sha256"]) == 64 for f in manifest["files"].values())
+
+
+def test_replace_verified_allows_added_columns_only(written):
+    from app.ml.training.content_understanding.export import verify_unchanged_labels
+
+    _, manifest = written
+    recs = [record("p1"), record("p2", split="validation"), record("p3", split="test")]
+    rows = dr.build_rows(recs, SALT, NOW)
+    for r in rows:
+        r["new_column"] = 1
+    old = {**manifest, "columns": [c for c in manifest["columns"]]}
+    assert verify_unchanged_labels(rows, old)["added_columns"] == ["new_column"]
+    rows[0]["intent"] = "inform"
+    with pytest.raises(SystemExit):
+        verify_unchanged_labels(rows, old)

@@ -34,6 +34,38 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def split_parts(frame: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """The two files: train+validation, and the sealed test split."""
+    return {
+        TRAINVAL_FILE: frame[frame["split"].isin(["train", "validation"])],
+        TEST_FILE: frame[frame["split"] == "test"],
+    }
+
+
+def frame_sha256(part: pd.DataFrame) -> str:
+    """SHA-256 of a frame serialised exactly as write_dataset writes it (no file kept)."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "part.parquet"
+        part.sort_values("post_id").reset_index(drop=True).to_parquet(path, index=False)
+        return sha256_file(path)
+
+
+def label_columns(frame: pd.DataFrame) -> list[str]:
+    """post_id plus every label, field-state and mask-reason column."""
+    from app.ml.training.content_understanding.dataset_rows import LABEL_COLUMNS
+
+    cols = ["post_id"]
+    for dim in LABEL_COLUMNS:
+        cols += [dim, f"{dim}_state", f"{dim}_mask_reason"]
+    return [c for c in cols if c in frame.columns]
+
+
+def label_columns_sha256(part: pd.DataFrame) -> str:
+    return frame_sha256(part[label_columns(part)])
+
+
 def write_dataset(
     rows: list[dict[str, Any]], out_dir: Path, metadata: dict[str, Any]
 ) -> dict[str, Any]:
@@ -43,10 +75,7 @@ def write_dataset(
     if any(p.exists() for p in targets):
         raise FileExistsError(f"{out_dir} already holds a dataset; write a new version instead")
     frame = pd.DataFrame(rows)
-    parts = {
-        TRAINVAL_FILE: frame[frame["split"].isin(["train", "validation"])],
-        TEST_FILE: frame[frame["split"] == "test"],
-    }
+    parts = split_parts(frame)
     files = {}
     for name, part in parts.items():
         part = part.sort_values("post_id").reset_index(drop=True)
@@ -56,6 +85,7 @@ def write_dataset(
             "rows": len(part),
             "rows_by_split": dict(Counter(part["split"])),
             "sealed": name == TEST_FILE,
+            "label_columns_sha256": label_columns_sha256(part),
         }
     manifest = {**metadata, "files": files, "columns": list(frame.columns)}
     (out_dir / MANIFEST_FILE).write_text(json.dumps(manifest, indent=2, default=str) + "\n")

@@ -62,6 +62,12 @@ def has_title(caption: str | None, metrics: Mapping[str, Any] | None) -> bool:
     return bool(isinstance(title, str) and title.strip() and (caption or "").startswith(title))
 
 
+def _source(status: str | None) -> str:
+    if status not in ("imported_finalized", "model_prediction"):
+        raise DatasetBuildError("unknown or missing pre-freeze label status")
+    return "imported" if status == "imported_finalized" else "ai"
+
+
 def build_row(rec: Mapping[str, Any], salt: bytes, exported_at: datetime) -> dict[str, Any]:
     split = rec["ml_split"]
     if split not in SPLITS:
@@ -88,6 +94,8 @@ def build_row(rec: Mapping[str, Any], salt: bytes, exported_at: datetime) -> dic
         "prose_crosses_splits_all_posts": bool(rec["crosses_profile_splits"]),
         "label_status": rec["status"],
         "label_source": "imported" if rec["status"] == "imported_finalized" else "ai",
+        # Before freeze prep: the C041 second-pass writer re-marked 341 imported rows as AI.
+        "label_source_pre_freeze": _source(rec["pre_freeze_status"]),
         "annotation_run_id": rec["run_id"],
     }
     for dim, column in LABEL_COLUMNS.items():
