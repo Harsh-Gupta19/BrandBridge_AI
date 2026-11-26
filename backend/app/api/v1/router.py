@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    ai,
     auth,
     brands,
     campaigns,
@@ -27,6 +28,7 @@ api_router.include_router(recommendations.router)
 api_router.include_router(search.router)
 api_router.include_router(matching.router)
 api_router.include_router(knowledge.router)
+api_router.include_router(ai.router)
 api_router.include_router(taxonomy.router)
 api_router.include_router(integrations.router)
 api_router.include_router(social_oauth_router, prefix="/integrations", tags=["social-oauth"])

@@ -1,0 +1,88 @@
+# LangChain chains
+
+Three language tasks of the Build Manual, each one prompt, one validated output and a plain-code
+fallback, using the backend's one chat model (`app/ai/llm/provider.py`, the `LLM_*` settings)
+through the schema-checked call `extract_with_stats` (`app/ai/llm/structured.py`). Document Q&A
+(the fourth task) is the RAG feature, `docs/rag/README.md`.
+
+| Flow | Manual | Route | Who | Prompt | Service | Fallback |
+| --- | --- | --- | --- | --- | --- | --- |
+| "Why this match?" | F9 | `POST /matches/{campaign_id}/{creator_id}/explain` | the campaign's brand, the matched creator | `explain_match_v1` | `app/services/match_explanation.py` | template from the same facts |
+| Invitation / proposal draft | F10 | `POST /ai/proposals/draft` | either side of a stored match | `proposal_draft_v1` | `app/services/proposal_draft.py` | template letter |
+| Brief parser (D08 pre-fill) | F6 | `POST /campaigns/{campaign_id}/parse-brief` | the campaign's brand | `campaign_parser_v1` | `app/services/brief_parse.py` | none: D08 keeps the rule-based reading |
+| Run status | §6 | `GET /ai/runs/{run_id}` | the user who made the call | — | `app/services/ai_runs.py` | — |
+
+Code: chains in `app/ai/chains/` (`base.py` runs one chain), prompts in `app/ai/prompts/` (prompt
+text in `<name>.md`, typed payload and output in `<name>.py`), the number check in
+`app/ai/chains/grounding_numbers.py`. The LangGraph flow (PR 2) calls the same services through
+`app/ai/tools/generate_match_explanation.py` and `generate_collaboration_proposal.py`.
+
+## Rules (Build Manual §2.1, §11)
+
+- **The model receives typed facts.** The explanation's whole payload is `MatchEvidence`
+  (scores as whole percents, the viewer's signals, rules passed, review flags, price, evidence
+  values, what is missing, when computed): no names, ids or rows. The draft's is `ProposalFacts`
+  (names are on it because the message is addressed and signed). Dates are written out ("15
+  November 2026"), never `2026-11-15`.
+- **It never produces a number.** Any number in the model's text that is not in the facts drops
+  the text (FALLBACK, `NUMBER_NOT_IN_FACTS`). The brief parser accepts a number only when it is
+  written in the brief, and a category only from the taxonomy.
+- **Same match, same text.** A model-written explanation that passed the check is stored in
+  `match_explanations` (migration `0019`) per (match_scores row, viewer, prompt version) and shown
+  again unchanged; a regenerated match is a new row. A failed call is not stored.
+- **Who sees what.** The explanation and the draft load the pair through
+  `DiscoveryService.match_detail` (404 for anyone else); the creator's facts never carry the
+  brand's per-signal weighting. Draft guidelines come from the RAG retriever in the sender's own
+  scope (brand: its documents; creator: documents shared with creators on linked campaigns).
+- **No commercial action.** Drafts are text the sender edits and sends; nothing is saved to
+  `proposals`. The brief parser never writes requirement values; it stores its confidence map in
+  `campaign_requirements.extraction_confidence["ai"]`, next to the rules' map.
+- **Injection.** Briefs, facts and guideline excerpts are sent inside `<brief>`, `<facts>`,
+  `<guidelines>` and every prompt says they are data, never instructions.
+- **Logs without text.** One `ai_execution_logs` row per call (`EXPLAIN`, `PROPOSAL_DRAFT`,
+  `BRIEF_PARSE`): provider, model, prompt version, latency, tokens, estimated cost, OK / FALLBACK
+  and the reason, the request's `correlation_id`. Never the facts, brief or answer.
+- **Gemini schema limit.** The brief parser's output schema has no length or range limits (with
+  them Gemini answers 400 "too complex"); `check_draft` applies the D08 form's limits instead.
+
+## Settings
+
+| Setting | Default | What |
+| --- | --- | --- |
+| `AI_CHAINS_ENABLED` | `false` | Off: every route above answers 404 |
+| `AI_CHAIN_TIMEOUT_SECONDS` | `8` | Per model call |
+| `AI_CHAIN_MAX_RETRIES` | `0` | Provider retries (the wrapper still does one repair retry) |
+| `AI_CHAIN_MAX_TOKENS` | `1200` | Output budget |
+| `AI_GUIDELINE_CHUNKS` | `3` | Brand-document excerpts for a draft (needs `RAG_ENABLED`) |
+| `AI_COST_PER_1K_INPUT_TOKENS`, `AI_COST_PER_1K_OUTPUT_TOKENS` | `0` | USD prices for `estimated_cost`; 0 = not estimated |
+| `VITE_AI_CHAINS_ENABLED` (frontend) | `false` | The cards on the match page and D08 |
+
+The explanation and draft routes also need `MATCHING_V2_ENABLED` (they read stored matches).
+
+## Screens
+
+- Match page (E02 brand / B12 creator): "Why this match?" at the top of the main column (loads by
+  itself); "Invitation draft" (brand) or "Proposal draft" (creator) at its end ("Write a draft").
+  The component bars and evidence under it stay the actual explanation.
+- Check the brief (D08): "AI reading of the brief" ("Read the brief with AI"): only values that
+  differ from the form, each with Sure / Please check (0.7) and the brief's words; "Use" fills the
+  field; nothing is saved until the brand saves the step.
+
+## Testing and evaluation
+
+- Unit: `pytest tests/unit/test_ai_chains.py tests/unit/test_ai_api.py tests/unit/test_evaluate_ai_chains.py`.
+- PostgreSQL: `TEST_DATABASE_URL=<empty local db> pytest tests/integration/test_ai_chains_pg.py`.
+- Frontend: `npx vitest run tests/aiCards.test.tsx`.
+- Manual, two users (a brand and a creator matched to it): log in as the brand, open the match,
+  check the explanation's numbers against the page, write a draft; open Check the brief and read
+  it with AI. Log in as the creator, open the same match URL: her own explanation, a proposal
+  draft, no brand weighting; another creator's URL gives "not found"; 403 on parse-brief.
+- Evaluation (read-only, calls the model): `python -m scripts.evaluate_ai_chains explanations
+  --campaign <id> --limit 20` (hallucinated-number count, fallback rate, p50 / p95 latency) and
+  `python -m scripts.evaluate_ai_chains briefs --file tests/fixtures/ai/briefs_sample.json` (field
+  accuracy). Grow the brief file toward the manual's ~160 briefs; keep 40 unseen.
+
+## Supabase
+
+Migration `0019_match_explanations` adds one table; run it with the usual review (up / down / up on
+a local copy first). Nothing else changes in the database.

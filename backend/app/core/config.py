@@ -77,6 +77,23 @@ class Settings(BaseSettings):
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
 
+    # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
+    # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
+    # template, or the rule-based reading already on D08) when the model is off or fails.
+    ai_chains_enabled: bool = False
+    ai_chain_timeout_seconds: float = 8
+    ai_chain_max_retries: int = 2  # retries for a transient provider error (503 UNAVAILABLE)
+    ai_chain_max_tokens: int = 1200
+    # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
+    # process (Build Manual F9 cache; no table: the narrative is generated on demand).
+    ai_explanation_cache_seconds: int = 86400
+    # Brand-document excerpts a proposal draft may draw on (needs RAG documents; 0 = none).
+    ai_guideline_chunks: int = 3
+    # Cost estimate written to ai_execution_logs.estimated_cost (provider price per 1,000
+    # tokens, in USD); 0 leaves it empty.
+    ai_cost_per_1k_input_tokens: float = 0
+    ai_cost_per_1k_output_tokens: float = 0
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.

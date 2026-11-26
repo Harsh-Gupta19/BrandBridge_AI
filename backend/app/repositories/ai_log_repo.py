@@ -18,14 +18,17 @@ from __future__ import annotations
 import math
 import re
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.ai_execution_log import AIExecutionLog
 
 ROUTES = frozenset({"DOCUMENT", "SEARCH", "OPPORTUNITIES", "OUT_OF_SCOPE"})
-FALLBACKS = frozenset({"none", "extractive", "search_only"})
-VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED"})
+# "template": a LangChain chain's plain-code text was used (docs/ai/langchain-chains.md).
+FALLBACKS = frozenset({"none", "extractive", "search_only", "template"})
+VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED",
+                             "NUMBER_NOT_IN_FACTS"})
 TIMING_KEYS = frozenset({"retrieve", "llm", "total"})
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -78,3 +81,6 @@ class AILogRepository:
         self._db.add(log)
         self._db.flush()
         return log
+
+    def get(self, log_id: UUID) -> AIExecutionLog | None:
+        return self._db.get(AIExecutionLog, log_id)

@@ -8,6 +8,9 @@ import { PageLoader } from "@/components/PageLoader";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { isAiChainsEnabled } from "@/features/ai/flags";
+import { ProposalDraftCard } from "@/features/ai/ProposalDraftCard";
+import { WhyThisMatch } from "@/features/ai/WhyThisMatch";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { InfoNotes } from "@/features/matching/InfoNotes";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
@@ -135,6 +138,7 @@ function BrandView({ data }: { data: MatchDetail }) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
+          {isAiChainsEnabled() && <WhyThisMatch campaignId={id} creatorId={data.creator_id} />}
           <Flags data={data} />
           <EvidenceCard data={data} />
           <Card>
@@ -161,6 +165,7 @@ function BrandView({ data }: { data: MatchDetail }) {
           <PriceBlock components={components} own={false} />
           <ContentBlock data={data} own={false} />
           <RulesBlock rules={components.rules} />
+          {isAiChainsEnabled() && <ProposalDraftCard campaignId={id} creatorId={data.creator_id} sender="brand" />}
         </div>
 
         <aside className={styles.side}>
@@ -318,6 +323,7 @@ function CreatorView({ data }: { data: MatchDetail }) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
+          {isAiChainsEnabled() && <WhyThisMatch campaignId={data.campaign_id} creatorId={data.creator_id} />}
           <Card>
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>
@@ -398,6 +404,9 @@ function CreatorView({ data }: { data: MatchDetail }) {
             </CardContent>
           </Card>
           <ContentBlock data={data} own />
+          {isAiChainsEnabled() && (
+            <ProposalDraftCard campaignId={data.campaign_id} creatorId={data.creator_id} sender="creator" />
+          )}
         </div>
 
         <aside className={styles.side}>

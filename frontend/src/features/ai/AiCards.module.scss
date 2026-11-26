@@ -1,0 +1,53 @@
+// AI cards: "Why this match?" and the draft on the match page, the brief reading on D08.
+
+// Card title with its icon.
+.title {
+  @apply flex items-center gap-2;
+}
+
+// The explanation's one or two sentences.
+.summary {
+  @apply text-sm leading-6;
+}
+
+// "What fits" and "What to check" side by side on wide screens.
+.lists {
+  @apply grid gap-4 md:grid-cols-2;
+}
+
+// One list of short points.
+.points {
+  @apply list-disc space-y-1 pl-5 text-sm;
+}
+
+// The draft's message box: tall enough for the whole letter.
+.message {
+  @apply min-h-64;
+}
+
+// The draft failed to load.
+.error {
+  @apply text-destructive;
+}
+
+// ---- Brief reading (D08) ----
+
+// The list of suggestions the AI read in the brief.
+.suggestions {
+  @apply flex flex-col divide-y rounded-lg border;
+}
+
+// One suggestion: the field and value on the left, confidence and "Use" on the right.
+.suggestion {
+  @apply flex flex-wrap items-center justify-between gap-3 px-3 py-2;
+}
+
+// The field's name.
+.suggestionLabel {
+  @apply text-xs font-semibold text-muted-foreground;
+}
+
+// The value the AI read.
+.suggestionValue {
+  @apply text-sm font-medium;
+}
