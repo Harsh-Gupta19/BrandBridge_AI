@@ -2,8 +2,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Hourglass, Info, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
 import { z as zod } from "zod";
 
+import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -47,7 +49,7 @@ import { formatDateTime, toWholePercent } from "@/features/creators/setup/format
 import { contentSuggestion } from "@/features/creators/setup/suggestions";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { useApi } from "@/hooks/useApi";
-import { trans } from "@/i18n";
+import { Trans, trans } from "@/i18n";
 import {
   type ContentAnalysis,
   ContentAnalysisStatus,
@@ -235,28 +237,46 @@ export function ContentPage() {
     <div className={styles.root}>
       <SetupColumns
         aside={
-          running && !modelsEnabled ? (
-            <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
-              <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
-              <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
-            </RailCard>
-          ) : (
-            <RailCard
-              icon={ShieldCheck}
-              title={trans("creatorSetup.content.rail.suggestTitle")}
-              subtitle={trans("creatorSetup.content.rail.suggestSubtitle")}
-            >
-              <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
-              <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
-                {trans("creatorSetup.content.rail.basedOn", {
-                  count: (modelsEnabled && models.data?.summary?.posts.total) || analysis.posts_total,
-                })}
-              </RailFact>
-              <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
-                {trans("creatorSetup.content.rail.choice")}
-              </RailFact>
-            </RailCard>
-          )
+          <>
+            {running && !modelsEnabled ? (
+              <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
+                <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
+                <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
+              </RailCard>
+            ) : (
+              <RailCard
+                icon={ShieldCheck}
+                title={trans("creatorSetup.content.rail.suggestTitle")}
+                subtitle={trans("creatorSetup.content.rail.suggestSubtitle")}
+              >
+                <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
+                <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
+                  {trans("creatorSetup.content.rail.basedOn", {
+                    count: (modelsEnabled && models.data?.summary?.posts.total) || analysis.posts_total,
+                  })}
+                </RailFact>
+                <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
+                  {trans("creatorSetup.content.rail.choice")}
+                </RailFact>
+              </RailCard>
+            )}
+            {modelsEnabled ? (
+              <RailCard icon={Info} title={trans("contentInsights.somethingWrongTitle")}>
+                <p>
+                  <Trans
+                    k="contentInsights.somethingWrong"
+                    values={{
+                      link: (text) => (
+                        <Link className={common.link} to={paths.dashboard.profileContent}>
+                          {text}
+                        </Link>
+                      ),
+                    }}
+                  />
+                </p>
+              </RailCard>
+            ) : null}
+          </>
         }
       >
         {modelsEnabled ? (

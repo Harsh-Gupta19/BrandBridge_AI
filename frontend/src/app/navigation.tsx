@@ -57,6 +57,11 @@ export const router = createBrowserRouter([
                     element: <RequireActiveRole role="CREATOR" />,
                     children: [
                       {
+                        // B17 · Content insights (behind VITE_CONTENT_ANALYSIS_ENABLED).
+                        path: "profile/content",
+                        lazy: () => import("@/pages/dashboard/profile/content/ContentInsightsPage"),
+                      },
+                      {
                         path: "opportunities",
                         lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
                       },

@@ -29,6 +29,8 @@ export const paths = {
     /** Brand: documents and "ask your documents" (behind VITE_RAG_ENABLED). */
     knowledge: "/dashboard/knowledge",
     profile: "/dashboard/profile",
+    /** B17 · Content insights (creator). */
+    profileContent: "/dashboard/profile/content",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
     /** Matching v3.1 (VITE_MATCHING_V2_ENABLED): E01 + E05, E03, E02 / B12, B16. */

@@ -240,7 +240,11 @@ export function CreatorProfilePage() {
         <Link className={styles.tab} to={setup.basics}>
           {trans("myProfile.creator.tabs.profile")}
         </Link>
-        {/* "Content insights" (B17) joins these tabs in Phase 4. */}
+        {contentAnalysisOn() && (
+          <Link className={styles.tab} to={paths.dashboard.profileContent}>
+            {trans("myProfile.creator.tabs.insights")}
+          </Link>
+        )}
         <Link className={styles.tab} to={setup.ratesAvailability}>
           {trans("myProfile.creator.tabs.rates")}
         </Link>
@@ -302,7 +306,23 @@ export function CreatorProfilePage() {
           {/* Content insights: hidden with content analysis off (the card hides itself when the
               API answers "disabled"). */}
           {contentAnalysisOn() && (
-            <CreatorModelSummary compact creatorId={profile.id} accounts={profile.social_accounts} />
+            <CreatorModelSummary
+              compact
+              creatorId={profile.id}
+              accounts={profile.social_accounts}
+              footer={
+                <>
+                  <Link
+                    to={paths.dashboard.profileContent}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    {trans("contentInsights.openInsights")}
+                    <ArrowRight data-icon="inline-end" />
+                  </Link>
+                  <span className={common.hint}>{trans("contentInsights.fixThere")}</span>
+                </>
+              }
+            />
           )}
 
           <Card>
