@@ -113,8 +113,8 @@ def environment() -> dict[str, Any]:
     for pkg in ("transformers", "sentence_transformers", "sklearn", "pandas", "numpy"):
         try:
             info[pkg] = __import__(pkg).__version__
-        except ImportError:
-            info[pkg] = None
+        except Exception as exc:  # e.g. a torchvision built for another torch breaks imports
+            info[pkg] = f"import failed: {type(exc).__name__}: {str(exc)[:120]}"
     return info
 
 
