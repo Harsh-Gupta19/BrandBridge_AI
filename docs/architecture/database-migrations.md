@@ -23,6 +23,11 @@ implementation tasks.
 | `0017_rag_documents` | RAG v1: `documents` gains brand / product / campaign links, visibility, title, language, ingest error and `updated_at`, plus checks and one copy per brand file; `document_chunks` gains pages, section title, `text_sha256`, a generated full-text `tsv` (GIN), encoder revision and role, and a nullable embedding; `ai_execution_logs` gains `cache_hit` and the whitelisted `details` JSON. See [../rag/README.md](../rag/README.md) §13. |
 | `0018_matching_inputs` | Matching v3.1 inputs, **no new table**: `brand_profiles.ml_split` / `ml_split_assigned_at` (the data freeze split, splits_v1) and `ck_brand_vertical` widened to the taxonomy category ids; `campaign_requirements.collaboration_model`, `deliverables`, `strict_budget`; `eligibility_exclusions.outcome` (FAIL / REVIEW) + index; `match_evidence.source_table` / `source_id`; `creator_content_clusters.engagement`. Downgrade refused while any of them holds data. See [../matching/0018_matching_inputs.md](../matching/0018_matching_inputs.md). |
 
+Revision `0019_caption_prose_groups` adds the live `content_item_prose_metadata`
+view for duplicate-aware training. It adds no table or source column; downgrade
+drops only the view. See [prose-group training](../ml/prose-group-training.md).
+The view is intentionally not an ORM table and does not affect table autogeneration.
+
 The enumerated tables total **38**, including the five foundation tables. The manual's
 “37 tables” headline does not match its complete list. Both `brand_products` and
 `integration_sync_logs` are named in §5.2 but have no detailed DDL later in Part 5;
@@ -69,7 +74,7 @@ alembic upgrade head
 alembic current
 ```
 
-The current revision should be `0011_brand_presence`.
+The current revision should be `0019_caption_prose_groups`.
 
 To inspect SQL without connecting:
 
@@ -142,7 +147,7 @@ decision: [ADR 008](../decisions/008-lean-content-intelligence-storage.md).
 - **Supabase:** guarded `docs/content_intelligence/sql/0015_upgrade.sql`, `0015_verify.sql`
   (16 checks) and `0015_rollback.sql`; order in
   [content_intelligence/RUNBOOK.md](../content_intelligence/RUNBOOK.md).
-- `tests/unit/test_migration_contract.py` asserts the single head (now `0018_matching_inputs`);
+- `tests/unit/test_migration_contract.py` asserts the single head (now `0019_caption_prose_groups`);
   `tests/integration/test_migrations.py` lists the 0014 and 0015 tables.
 
 ## Downgrade behavior
