@@ -742,8 +742,28 @@ export const en = {
     brandProfile: "Brand profile",
     searchPlaceholder: "Search campaigns, creators, brands…",
     searchLabel: "Search",
-    roleLabel: "Viewing as",
     roles: { CREATOR: "Creator", BRAND: "Brand", ADMIN: "Admin" },
+  },
+
+  // A03 role switcher (header menu) and the "page of your other role" card.
+  roleSwitcher: {
+    title: "Switch role",
+    trigger: "$role · $name",
+    menuLabel: "Account and role, $role",
+    roleCaps: { CREATOR: "CREATOR", BRAND: "BRAND" },
+    roleNoun: { CREATOR: "creator", BRAND: "brand" },
+    status: { NOT_STARTED: "not started", DRAFT: "in progress", PUBLISHED: "published" },
+    progress: "$role · $status · $percent% set up",
+    notStarted: "$role · not started",
+    unnamed: "Your $role profile",
+    activeMark: "Active role",
+    accountSettings: "Account settings",
+    addRole: "Add another role",
+    bothHeld: "both held",
+    failed: "Couldn't switch role. Please try again.",
+    guardTitle: "This page belongs to your $role profile",
+    guardBody: "You're working as a $current right now. Switch to open this page.",
+    guardAction: "Switch to $role",
   },
 
   auth: {

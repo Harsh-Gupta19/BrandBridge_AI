@@ -124,12 +124,13 @@ def test_me_shape_for_a_creator_whose_setup_has_not_started(client: TestClient) 
     ]
 
 
-def test_me_brand_only(client: TestClient) -> None:
+def test_me_brand_only(client: TestClient, session_factory: sessionmaker[Session]) -> None:
     headers = register(
         client,
         {**VALID, "email": "aurum@example.com", "role": None, "roles": ["BRAND"],
          "brand_profile": MULTI_PROFILE["brand_profile"]},
     )
+    set_status(session_factory, BrandProfile, "DRAFT")
     body = client.get(ME, headers=headers).json()
     assert body["active_role"] == "BRAND"
     [profile] = body["profiles"]
@@ -137,10 +138,36 @@ def test_me_brand_only(client: TestClient) -> None:
     assert profile["display_name"] == "Priya Studio" and profile["initials"] == "PS"
 
 
+def test_a_profile_made_at_registration_counts_as_not_started(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    """Like GET /brands/me (404 while NOT_STARTED): no id, 0 %, the registration name kept."""
+    headers = dual(client)
+    set_status(session_factory, CreatorProfile, "NOT_STARTED")
+    with session_factory() as db:
+        assert db.scalars(select(BrandProfile)).one().status == "NOT_STARTED"
+    creator, brand = client.get(ME, headers=headers).json()["profiles"]
+    assert brand == {
+        "role": "BRAND",
+        "profile_id": None,
+        "display_name": "Priya Studio",
+        "initials": "PS",
+        "status": "NOT_STARTED",
+        "completeness": 0.0,
+        "publish_threshold": 0.6,
+        "setup_step": None,
+    }
+    assert (creator["profile_id"], creator["status"], creator["completeness"]) == (
+        None, "NOT_STARTED", 0.0)
+    assert creator["display_name"] == "Priya"
+
+
 def test_me_dual_role_lists_both_profiles_with_live_completeness(
     client: TestClient, session_factory: sessionmaker[Session]
 ) -> None:
-    body = client.get(ME, headers=dual(client)).json()
+    headers = dual(client)
+    set_status(session_factory, BrandProfile, "DRAFT")  # setup started
+    body = client.get(ME, headers=headers).json()
     assert [p["role"] for p in body["profiles"]] == ["CREATOR", "BRAND"]
     creator, brand = body["profiles"]
     with session_factory() as db:
@@ -169,6 +196,7 @@ def test_me_default_active_role(
 ) -> None:
     headers = dual(client)
     set_scores(monkeypatch, creator_score, brand_score)
+    set_status(session_factory, BrandProfile, "DRAFT")  # both setups started
     if published is not None:
         set_status(session_factory, published, "PUBLISHED")
     assert client.get(ME, headers=headers).json()["active_role"] == expected

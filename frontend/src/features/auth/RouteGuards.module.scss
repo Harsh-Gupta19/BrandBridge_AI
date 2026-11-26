@@ -1,0 +1,9 @@
+// RequireActiveRole: "This page belongs to your creator profile — Switch to Creator".
+.root {
+  @apply text-foreground flex justify-center px-4 py-12;
+}
+
+// The switch card, kept narrow.
+.card {
+  @apply w-full max-w-lg;
+}

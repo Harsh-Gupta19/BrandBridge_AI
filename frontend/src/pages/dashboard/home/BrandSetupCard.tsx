@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { useAuthStore } from "@/features/auth/authStore";
+import { switchActiveRole } from "@/features/auth/session";
 import {
   BRAND_PUBLISH_THRESHOLD,
   BRAND_SECTIONS,
@@ -47,7 +47,6 @@ const statusIcon = {
 
 // A03 brand card: the brand profile's three steps, how complete it is, and where to pick up.
 export function BrandSetupCard({ profile }: { profile: BrandProfile | null }) {
-  const setActiveRole = useAuthStore((state) => state.setActiveRole);
   const { navigateTo } = useAppNavigate();
 
   const status = profile?.status ?? BrandProfileStatus.NotStarted;
@@ -60,8 +59,9 @@ export function BrandSetupCard({ profile }: { profile: BrandProfile | null }) {
     ({ section }) => brandSectionStatus(profile, section) === SectionStatus.Done,
   ).length;
 
+  // A03: switch to the brand role first (stored on the server), then open the page.
   const go = (to: string) => {
-    setActiveRole("BRAND");
+    void switchActiveRole("BRAND");
     navigateTo(to);
   };
 
@@ -133,7 +133,7 @@ export function BrandSetupCard({ profile }: { profile: BrandProfile | null }) {
                 {reachable ? (
                   <Link
                     to={pathForBrandStep(firstBrandStepOf(section))}
-                    onClick={() => setActiveRole("BRAND")}
+                    onClick={() => void switchActiveRole("BRAND")}
                     className={mergeClassProp(styles.step, styles.stepLink, isNext && styles.stepNext)}
                   >
                     {row}

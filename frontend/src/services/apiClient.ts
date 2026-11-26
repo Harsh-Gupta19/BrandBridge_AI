@@ -17,9 +17,14 @@ export const api = axios.create({
   },
 });
 
+/** The header the API reads for "which role is this request acting in" (deps.get_active_role). */
+export const ACTIVE_ROLE_HEADER = "X-Active-Role";
+
 api.interceptors.request.use((config) => {
-  const { accessToken } = useAuthStore.getState();
+  const { accessToken, activeRole } = useAuthStore.getState();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  // Every call says which role it acts in, so two tabs can work in different roles.
+  if (activeRole) config.headers[ACTIVE_ROLE_HEADER] = activeRole;
   return config;
 });
 

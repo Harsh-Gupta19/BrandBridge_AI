@@ -18,21 +18,6 @@
   @apply w-fit shrink-0;
 }
 
-// The role switcher (Creator / Brand).
-.role {
-  @apply w-auto gap-2;
-}
-
-// The role when the user holds only one.
-.roleStatic {
-  @apply flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium;
-}
-
-// The coloured dot before the role.
-.roleDot {
-  @apply bg-success size-2 rounded-full;
-}
-
 // The header search, centred and growing.
 .search {
   @apply relative order-last flex w-full items-center md:order-none md:mx-auto md:max-w-xl md:flex-1;

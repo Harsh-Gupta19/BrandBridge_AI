@@ -30,6 +30,7 @@ from app.services.creator import CreatorService
 # The roles that have a profile and can be switched to. ADMIN is granted out of band.
 SWITCHABLE_ROLES = (UserRole.CREATOR, UserRole.BRAND)  # order = the tie-break
 PUBLISHED = "PUBLISHED"
+NOT_STARTED = "NOT_STARTED"
 
 
 class RoleNotHeldError(Exception):
@@ -142,8 +143,10 @@ class ProfileSummaryService:
 
     def _creator(self, user: User) -> RoleProfileSummary:
         profile = CreatorRepository(self._db).get_by_user(user.id)
-        if profile is None:
-            return _not_started(UserRole.CREATOR, user, creator_setup.PUBLISH_THRESHOLD)
+        if profile is None or profile.status == NOT_STARTED:
+            return _not_started(UserRole.CREATOR, user, creator_setup.PUBLISH_THRESHOLD,
+                                row=profile is not None,
+                                name=profile.display_name if profile else None)
         score = CreatorService(self._db).completeness(profile).score
         return RoleProfileSummary(
             role=UserRole.CREATOR,
@@ -158,8 +161,12 @@ class ProfileSummaryService:
 
     def _brand(self, user: User) -> RoleProfileSummary:
         profile = BrandRepository(self._db).get_by_user(user.id)
-        if profile is None:
-            return _not_started(UserRole.BRAND, user, brand_setup.PUBLISH_THRESHOLD)
+        # Like GET /brands/me: a profile made at registration counts as not started until its
+        # first setup save.
+        if profile is None or profile.status == NOT_STARTED:
+            return _not_started(UserRole.BRAND, user, brand_setup.PUBLISH_THRESHOLD,
+                                row=profile is not None,
+                                name=profile.brand_name if profile else None)
         score = BrandService(self._db).completeness(profile).score
         return RoleProfileSummary(
             role=UserRole.BRAND,
@@ -173,13 +180,17 @@ class ProfileSummaryService:
         )
 
 
-def _not_started(role: UserRole, user: User, threshold: float) -> RoleProfileSummary:
+def _not_started(
+    role: UserRole, user: User, threshold: float, *, row: bool = False, name: str | None = None
+) -> RoleProfileSummary:
+    """No profile row (status None), or a row still NOT_STARTED (status kept, name from
+    registration kept): no id, 0 % complete, no step."""
     return RoleProfileSummary(
         role=role,
         profile_id=None,
-        display_name=None,
-        initials=initials(None, user.email),
-        status=None,
+        display_name=name or None,
+        initials=initials(name, user.email),
+        status=NOT_STARTED if row else None,
         completeness=0.0,
         publish_threshold=threshold,
         setup_step=None,

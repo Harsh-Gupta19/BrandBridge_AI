@@ -1,5 +1,4 @@
 import { api } from "@/services/apiClient";
-import { useAuthStore } from "@/features/auth/authStore";
 
 export type SearchKind = "brand" | "campaign" | "creator";
 
@@ -40,17 +39,11 @@ export interface OpportunityResult {
   creator_gate_excluded: { campaign_id: string; title: string; reasons: string[] }[];
 }
 
-function roleHeaders() {
-  const { activeRole, user } = useAuthStore.getState();
-  const role = activeRole ?? user?.roles[0];
-  return role ? { "X-Active-Role": role } : undefined;
-}
-
+// The active role (X-Active-Role) is added to every request by the apiClient interceptor.
 export const searchService = {
   search: (signal: AbortSignal, q: string, kind?: SearchKind, offset = 0) =>
     api.get<SearchResult>("/search", {
       signal,
-      headers: roleHeaders(),
       params: { q, kind, offset, limit: 10 },
     }),
   opportunities: (signal: AbortSignal, offset = 0) =>

@@ -2,7 +2,7 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { RouteErrorScreen, RouteErrorScreenFullPage } from "@/components/ErrorScreen";
 
-import { AnonymousOnly, RequireAuth } from "@/features/auth/RouteGuards";
+import { AnonymousOnly, RequireActiveRole, RequireAuth } from "@/features/auth/RouteGuards";
 import type { BrandSetupRouteHandle } from "@/pages/dashboard/brand-setup/BrandSetupLayout";
 import type { CampaignRouteHandle } from "@/pages/dashboard/campaign-setup/CampaignFlowLayout";
 import type { SetupRouteHandle } from "@/pages/dashboard/creator-setup/CreatorSetupLayout";
@@ -54,7 +54,7 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/search/SearchPage"),
                   },
                   {
-                    element: <RequireAuth roles={["CREATOR"]} />,
+                    element: <RequireActiveRole role="CREATOR" />,
                     children: [
                       {
                         path: "opportunities",
@@ -67,7 +67,7 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
                   {
-                    element: <RequireAuth roles={["BRAND"]} />,
+                    element: <RequireActiveRole role="BRAND" />,
                     children: [
                       {
                         path: "knowledge",
@@ -101,7 +101,7 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
                   },
                   {
-                    element: <RequireAuth roles={["CREATOR"]} />,
+                    element: <RequireActiveRole role="CREATOR" />,
                     children: [
                       {
                         path: "creator-portal",
@@ -165,7 +165,7 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
-                    element: <RequireAuth roles={["BRAND"]} />,
+                    element: <RequireActiveRole role="BRAND" />,
                     children: [
                       {
                         // D05 · Brand home.

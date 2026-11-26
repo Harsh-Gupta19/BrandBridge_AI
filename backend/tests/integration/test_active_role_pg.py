@@ -35,9 +35,11 @@ def _user(db, *roles: UserRole, creator=False, brand=False) -> User:
     db.add(user)
     db.flush()
     if creator:
-        db.add(CreatorProfile(id=uuid4(), user_id=user.id, display_name="Priya Raman"))
+        db.add(CreatorProfile(id=uuid4(), user_id=user.id, display_name="Priya Raman",
+                              status="DRAFT"))
     if brand:
-        db.add(BrandProfile(id=uuid4(), user_id=user.id, brand_name=f"Aurum {uuid4().hex[:6]}"))
+        db.add(BrandProfile(id=uuid4(), user_id=user.id, brand_name=f"Aurum {uuid4().hex[:6]}",
+                            status="DRAFT"))  # setup started
     db.flush()
     return user
 
