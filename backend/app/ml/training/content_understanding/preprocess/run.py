@@ -84,6 +84,7 @@ def main(argv: list[str] | None = None) -> None:
         pre.append(
             {
                 "content_tags": [t for t in ts.ordered if ts.classes[t] == CONTENT],
+                "tags": list(ts.ordered),
                 "creator_pid": r.creator_pid,
                 "category": r.category if r.category_state == "labeled" else None,
             }
@@ -104,7 +105,15 @@ def main(argv: list[str] | None = None) -> None:
     )
     target.write_text(json.dumps(stoplist, indent=1, ensure_ascii=False) + "\n")
 
-    assets = load_assets(tok, counts)  # seed + reviewed generic tags only
+    lang_cfg = cfg["language_hashtags"]
+    lang_tags = learn.language_hashtags(
+        pre, lang_cfg["names"], lang_cfg["min_posts"], lang_cfg["min_creators"]
+    )
+    (art / "language_hashtags_v1.json").write_text(
+        json.dumps(lang_tags, indent=1, ensure_ascii=False) + "\n"
+    )
+    # seed + reviewed generic tags; language tags from train (feature for the language model only)
+    assets = load_assets(tok, counts, language_tags=[t["tag"] for t in lang_tags])
     rows, private = [], []
     for r in data.itertuples(index=False):
         out = preprocess_post(
@@ -176,6 +185,7 @@ def main(argv: list[str] | None = None) -> None:
             "applied_reviewed": len(reviewed_generic_tags()),
         },
         "tokenizer_sha256": tok.sha256,
+        "language_hashtags": len(lang_tags),
         "files": {
             p.name: sha256_file(p)
             for p in [args.out / FEATURES_FILE, args.out / PRIVATE_FILE, *sorted(art.iterdir())]

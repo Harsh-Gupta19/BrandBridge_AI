@@ -149,3 +149,22 @@ def hashtag_prior(
         vec, used = _post_prior(p["content_tags"], full, k)
         out[p["post_id"]] = ([round(float(x), 6) for x in vec], used)
     return out, {t: [round(float(x), 6) for x in v] for t, v in full.items()}
+
+
+def language_hashtags(
+    posts: Sequence[dict[str, Any]], names: Sequence[str], min_posts: int, min_creators: int
+) -> list[dict[str, Any]]:
+    """Train hashtags that name a language (equal to, or starting / ending with, a language name,
+    e.g. hindi, hindishorts, tamilsong), seen in >= min_posts posts from >= min_creators creators.
+    posts: train rows with `tags` (all classes) and `creator_pid`."""
+    n, creators = Counter(), defaultdict(set)
+    for p in posts:
+        for tag in set(p["tags"]):
+            if any(tag == x or tag.startswith(x) or tag.endswith(x) for x in names):
+                n[tag] += 1
+                creators[tag].add(p["creator_pid"])
+    return [
+        {"tag": t, "posts": c, "creators": len(creators[t])}
+        for t, c in sorted(n.items(), key=lambda kv: (-kv[1], kv[0]))
+        if c >= min_posts and len(creators[t]) >= min_creators
+    ]

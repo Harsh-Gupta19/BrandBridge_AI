@@ -1,8 +1,8 @@
 """Text normalisation for preprocess_v2 (pure, deterministic).
 
 Reuses Output01's span-aware regexes and emoji helpers from the frozen experiments package
-(unchanged): HASHTAG, URL, EMOJI, collapse_emoji, replace_spans. HANDLE is stricter here
-(see below) so that no handle or email reaches the model text.
+(unchanged): URL, EMOJI, collapse_emoji, replace_spans. HANDLE and HASHTAG are stricter here
+(see below).
 """
 
 import unicodedata
@@ -14,7 +14,6 @@ from app.ml.inference.repository_path import ensure_experiments_importable
 ensure_experiments_importable()
 from experiments.output_01.portable.brandbridge_output01.preprocessing import (  # noqa: E402
     EMOJI,
-    HASHTAG,
     URL,
     collapse_emoji,
     replace_spans,
@@ -40,6 +39,12 @@ SPACES = regex.compile(r"[^\S\n]+")
 REPEATED_PUNCT = regex.compile(r"([!?,;:~*=_\-•|·])\1+")
 LONG_DOTS = regex.compile(r"\.{4,}")
 LETTER = regex.compile(r"\p{L}")
+
+# Stricter than Output01's HASHTAG: the first character must be a letter or digit (so the keycap
+# emoji "#️⃣" is not a tag); letters, combining marks (Devanagari matras, viramas), digits, "_" and
+# ZWNJ/ZWJ continue the tag.
+TAG_CHARS = r"[\p{L}\p{N}][\p{L}\p{M}\p{N}_\u200c\u200d]*"
+HASHTAG = regex.compile(r"#(" + TAG_CHARS + r")")
 
 # Stricter than Output01's HANDLE (which skips an "@" glued to a letter, e.g. "word@name" or
 # "@a@b"): every email address, then every "@" + handle characters, wherever it appears.

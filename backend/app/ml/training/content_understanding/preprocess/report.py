@@ -66,11 +66,15 @@ def signal_in_text(row, text: str, disclosure_res, coupon_res, cfg) -> bool:
         row.coupon_present and any(r.search(text) for r in coupon_res)
     ):
         return True
-    return any(cfg["link_phrases"][t] in text for t in ("affiliate", "marketplace"))
+    return any(cfg["link_phrases"][t].strip("()") in text for t in ("affiliate", "marketplace"))
 
 
 def build_report(
-    f: pd.DataFrame, labels: pd.DataFrame, private: pd.DataFrame, manifest: dict
+    f: pd.DataFrame,
+    labels: pd.DataFrame,
+    private: pd.DataFrame,
+    manifest: dict,
+    handcheck: pd.DataFrame | None = None,
 ) -> str:
     cfg = json.loads(CONFIG_FILE.read_text())
     disclosure_res = [regex.compile(p) for p in cfg["disclosure_line_patterns"]]
@@ -114,6 +118,36 @@ def build_report(
         f"Posts whose body, language input or any model input still holds an @handle or an email "
         f"(anything other than `@user`): **{leaks:,}** of {len(f):,}. Raw handles and removed-line text "
         "live only in features_private.parquet.",
+        "",
+    ]
+    if handcheck is not None:
+        v = Counter(handcheck.verdict.fillna("").str.strip())
+        L += [
+            "## Hand-check",
+            "",
+            f"{len(handcheck)} stratified train posts (100 YouTube, 50 Instagram) checked by the project owner "
+            f"on the build of commit `b930243`: "
+            + ", ".join(f"{k or 'blank'} {n}" for k, n in v.most_common())
+            + f" ({pct(v.get('over_removed', 0) / len(handcheck))} over-removed, "
+            f"{pct(v.get('under_removed', 0) / len(handcheck))} under-removed). Changes made after the "
+            "check (Devanagari / keycap hashtags, truncated stored tags, the Links section, reviewed "
+            "generic tags) are covered by golden tests.",
+            "",
+        ]
+    st = f[["n_stored_tags_truncated", "has_language_hashtag"]].assign(
+        links=f.links_section.map(len) > 0
+    )
+    L += [
+        "## Hashtag and Links-section notes",
+        "",
+        f"- Platform-stored tags dropped as cut-off prefixes of a caption tag (mostly Devanagari cut at the "
+        f"first vowel sign): **{int(st.n_stored_tags_truncated.sum()):,}** tags in "
+        f"{int((st.n_stored_tags_truncated > 0).sum()):,} posts. The stored lists come from the platform "
+        "adapters (production, unchanged); Output01 merges these fragments today.",
+        f"- Posts with a language hashtag (feature for the language model only): "
+        f"{pct(st.has_language_hashtag.mean())}; language hashtags learned from train: "
+        f"{manifest.get('language_hashtags', 'n/a')}.",
+        f"- Posts with a Links section: {pct(st.links.mean())}.",
         "",
     ]
     L += ["", "## Lengths and truncation", ""]
@@ -399,6 +433,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--features", required=True, type=Path)
     parser.add_argument("--dataset", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--handcheck-csv", type=Path, help="filled handcheck_v1.csv")
     args = parser.parse_args(argv)
     f = pd.read_parquet(args.features / FEATURES_FILE)
     private = pd.read_parquet(args.features / PRIVATE_FILE)
@@ -406,7 +441,8 @@ def main(argv: list[str] | None = None) -> None:
         ["post_id", "category", "category_state", "commercial_intent"]
     ]
     manifest = json.loads((args.features / "manifest.json").read_text())
-    args.out.write_text(build_report(f, labels, private, manifest))
+    hc = pd.read_csv(args.handcheck_csv) if args.handcheck_csv else None
+    args.out.write_text(build_report(f, labels, private, manifest, hc))
     print(json.dumps({"report": str(args.out), "rows": len(f)}))
 
 

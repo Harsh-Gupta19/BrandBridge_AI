@@ -1,11 +1,24 @@
 {
   "version": "preprocess_v2",
   "templates": {
-    "tags_section": "query: {body} | Tags: {tags}",
-    "output01_sep": "query: {body} </s> {tags}"
+    "tags_section": {
+      "prefix": "query: ",
+      "separator": " | ",
+      "labels": {
+        "tags": "Tags: ",
+        "links": "Links: "
+      }
+    },
+    "output01_sep": {
+      "prefix": "query: ",
+      "separator": " </s> ",
+      "labels": {
+        "tags": "",
+        "links": ""
+      }
+    }
   },
   "template": "tags_section",
-  "template_without_tags": "query: {body}",
   "tags_joiner": ", ",
   "max_lengths": [
     128,
@@ -14,6 +27,11 @@
   ],
   "default_max_length": 256,
   "tags_token_budget": 32,
+  "links_token_budget": 8,
+  "section_order": [
+    "tags",
+    "links"
+  ],
   "special_tokens": 2,
   "handle_placeholder": "@user",
   "link_phrases": {
@@ -165,6 +183,20 @@
     "remove": "drop timestamp chapter lines (default; keyword-only-in-chapters rate 0.10% < 2%)",
     "titles_one_line": "strip timestamps, keep the titles as one line 'Chapters: a; b' (Phase 6 ablation)"
   },
+  "disabled_rules": [],
+  "ablations": {
+    "keep_chapter_titles": {
+      "chapter_mode": "titles_one_line"
+    },
+    "keep_legal_lines": {
+      "disabled_rules": [
+        "legal_disclaimer"
+      ]
+    },
+    "output01_separator": {
+      "template": "output01_sep"
+    }
+  },
   "repeated_line_min_chars": 10,
   "tag_line": {
     "min_hashtags": 3,
@@ -174,6 +206,35 @@
     "min_posts": 30,
     "min_creators": 5,
     "min_normalised_entropy": 0.8
+  },
+  "language_hashtags": {
+    "note": "feature for the language model only (not used by content heads)",
+    "names": [
+      "hindi",
+      "hinglish",
+      "english",
+      "punjabi",
+      "tamil",
+      "telugu",
+      "marathi",
+      "bengali",
+      "bangla",
+      "gujarati",
+      "kannada",
+      "malayalam",
+      "odia",
+      "oriya",
+      "bhojpuri",
+      "haryanvi",
+      "rajasthani",
+      "urdu",
+      "assamese",
+      "nepali",
+      "maithili",
+      "konkani"
+    ],
+    "min_posts": 5,
+    "min_creators": 3
   },
   "apply_unreviewed_generic_candidates": false,
   "segmenter": {

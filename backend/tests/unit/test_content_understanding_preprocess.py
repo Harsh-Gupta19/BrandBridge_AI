@@ -222,10 +222,22 @@ def test_removed_lines_are_logged_with_rule(assets):
     ]
 
 
-def test_output01_separator_is_a_switch(assets):
-    text = build_input.render("body", ["tag"], assets.cfg, template="output01_sep")
-    assert text == "query: body </s> tag"
-    assert build_input.render("body", ["tag"], assets.cfg) == "query: body | Tags: tag"
+def test_sections_and_separator_switch(assets):
+    secs = {"tags": ["paneer"], "links": ["affiliate link"]}
+    assert (
+        build_input.render("body", secs, assets.cfg)
+        == "query: body | Tags: paneer | Links: affiliate link"
+    )
+    assert (
+        build_input.render("body", {"links": ["video link"]}, assets.cfg)
+        == "query: body | Links: video link"
+    )
+    assert build_input.render("body", {}, assets.cfg) == "query: body"
+    assert (
+        build_input.render("", secs, assets.cfg) == "query: | Tags: paneer | Links: affiliate link"
+    )
+    alt = build_input.render("body", secs, assets.cfg, template="output01_sep")
+    assert alt == "query: body </s> paneer </s> affiliate link"
 
 
 def test_config_and_domains_are_pinned():
@@ -455,3 +467,115 @@ def test_no_handle_or_email_reaches_the_model_text(assets, caption, body, mentio
 def test_inserted_values_never_fuse(assets):
     r = run(assets, "Look @name#paneer tikka")
     assert r["body_clean"] == "Look @user paneer tikka"
+
+
+# ---------- Devanagari, keycap, truncated stored tags ----------
+
+
+@pytest.mark.parametrize(
+    ("caption", "stored", "content", "truncated"),
+    [
+        ("भोले बाबा\n#महाकाल", ["मह"], ["महाकाल"], 1),
+        ("जय हो\n#हर_हर_महादेव", ["हर_हर_मह"], ["हर_हर_महादेव"], 1),
+        ("पूजा\n#मंदिर #शिवलिंग", ["म", "श"], ["मंदिर", "शिवलिंग"], 2),
+        ("दीया\n#दीपावली", ["दीपावली"], ["दीपावली"], 0),
+        ("ok\n#क्\u200dष", [], ["क्\u200dष"], 0),
+        ("Steps #️⃣ one two", [], [], 0),
+        ("Views #1millionviews", [], ["1millionviews"], 0),
+        ("Odd #_hidden tag", [], [], 0),
+    ],
+)
+def test_devanagari_and_keycap_hashtags(assets, caption, stored, content, truncated):
+    r = run(assets, caption, stored)
+    assert r["hashtags_content"] == content
+    assert r["n_stored_tags_truncated"] == truncated
+
+
+def test_stored_tag_not_in_caption_is_kept(assets):
+    assert "foodie" in run(assets, "Lunch", ["foodie"])["hashtags_content"]
+
+
+# ---------- Links section ----------
+
+
+def test_links_section_types_and_affiliate(assets):
+    r = run(assets, "Buy: https://www.amazon.in/dp/B0?tag=x-21\nWatch: https://youtu.be/x")
+    assert r["links_section"] == ["marketplace link", "video link", "affiliate link"]
+    assert r["model_input_256"].endswith("| Links: marketplace link, video link, affiliate link")
+
+
+def test_links_section_survives_truncation_and_budget(assets):
+    r = run(assets, LONG + "\nBuy: https://amzn.to/x\n#paneer")
+    for n in (128, 256, 512):
+        assert r[f"truncated_{n}"] and "| Links: affiliate link" in r[f"model_input_{n}"]
+    many = " ".join(
+        f"https://{d}/x"
+        for d in [
+            "amzn.to",
+            "youtu.be",
+            "instagram.com",
+            "topmate.io",
+            "medium.com",
+            "bit.ly",
+            "unknown.example",
+            "graphy.com",
+        ]
+    )
+    assert (
+        FakeTokenizer().count(
+            ", ".join(
+                run(assets, "Links " + many)["links_section"][
+                    : run(assets, "Links " + many)["links_kept_256"]
+                ]
+            )
+        )
+        <= 8
+    )
+
+
+def test_no_links_no_section(assets):
+    assert "Links:" not in run(assets, "Plain caption")["model_input_256"]
+
+
+# ---------- ablations ----------
+
+
+def test_registered_ablations():
+    names = set(pp.load_assets(FakeTokenizer(), COUNTS, generic_extra=[]).cfg["ablations"])
+    assert names == {"keep_chapter_titles", "keep_legal_lines", "output01_separator"}
+    cap = "Paneer\n0:00 Intro\nDisclaimer: not financial advice\n#paneer"
+    base = pp.preprocess_post(
+        {"caption": cap}, pp.load_assets(FakeTokenizer(), COUNTS, generic_extra=[])
+    )
+    chap = pp.preprocess_post(
+        {"caption": cap},
+        pp.load_assets(FakeTokenizer(), COUNTS, generic_extra=[], ablation="keep_chapter_titles"),
+    )
+    legal = pp.preprocess_post(
+        {"caption": cap},
+        pp.load_assets(FakeTokenizer(), COUNTS, generic_extra=[], ablation="keep_legal_lines"),
+    )
+    sep = pp.preprocess_post(
+        {"caption": cap},
+        pp.load_assets(FakeTokenizer(), COUNTS, generic_extra=[], ablation="output01_separator"),
+    )
+    assert "Chapters: Intro" in chap["body_clean"] and "Intro" not in base["body_clean"]
+    assert "Disclaimer" in legal["body_clean"] and "Disclaimer" not in base["body_clean"]
+    assert "</s>" in sep["model_input_256"] and "| Tags:" in base["model_input_256"]
+    assert base["ablation"] is None and legal["ablation"] == "keep_legal_lines"
+
+
+# ---------- language hashtags ----------
+
+
+def test_language_hashtags_flag_and_learning():
+    a = pp.load_assets(
+        FakeTokenizer(), COUNTS, generic_extra=["hindi"], language_tags=["hindi", "tamilsong"]
+    )
+    r = pp.preprocess_post({"caption": "Gaana\n#hindi #tamilsong #paneer"}, a)
+    assert r["language_hashtags"] == ["hindi", "tamilsong"] and r["has_language_hashtag"]
+    assert "hindi" not in r["tags_section"]  # generic: out of the model text, still a language flag
+    posts = [{"tags": ["hindishorts", "food"], "creator_pid": f"c{i}"} for i in range(6)]
+    posts += [{"tags": ["tamilx"], "creator_pid": "c1"} for _ in range(9)]
+    out = learn.language_hashtags(posts, ["hindi", "tamil"], 5, 3)
+    assert [o["tag"] for o in out] == ["hindishorts"]

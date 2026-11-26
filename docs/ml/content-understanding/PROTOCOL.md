@@ -169,7 +169,8 @@ source; creator size.
 
 | Date | Change | Reason | Effect |
 |---|---|---|---|
-| | | | |
+| 2026-11-26 | preprocess_v2 typed-link coverage is 87.2%, below the 90% target; accepted | The committed `link_domains_v1.yaml` lists only domains used by ≥ 5 train creators plus public platforms; creator-owned domains stay private (local file only) and are typed by URL patterns or left `other` | ~13% of links (mostly creator-owned sites) carry the generic `(link)` phrase; the untyped remainder is reported by URL shape in the preprocess_v2 report |
+| 2026-11-26 | No pre-change `pg_dump` was taken before the `freeze_prep_2026-11-26` annotation steps | The planned step-7 backup file is not present in `~/brandbridge_backups` | The restore point is the post-freeze backup `bb-local-db_brandbridge_20261126T031120Z_post_freeze_dataset_v1.dump`; the pre-change state of the changed rows is kept as annotation history (new versions only) and in the C041 writer's `_before.jsonl` |
 
 ## Open items
 

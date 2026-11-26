@@ -1,4 +1,6 @@
-"""Hashtags: extract and merge (as Output01), classify disclosure -> generic -> content (pure).
+"""Hashtags: extract and merge, classify disclosure -> generic -> content (pure).
+
+Stored tags that are cut-off prefixes of a caption tag are dropped (counted).
 
 Inline vs trailing follows Output01: a hashtag before the last real word of the text is inline
 (it stays in the sentence as words, without "#"); after it, or only in the stored list, trailing.
@@ -13,10 +15,15 @@ from typing import Any
 
 import regex
 
-from app.ml.training.content_understanding.preprocess.text import HASHTAG, URL, replace_spans
+from app.ml.training.content_understanding.preprocess.text import (
+    HASHTAG,
+    TAG_CHARS,
+    URL,
+    replace_spans,
+)
 
 WORD = regex.compile(r"[\p{L}\p{M}\p{N}_]+")
-TAG_OK = regex.compile(r"[\p{L}\p{M}\p{N}_]+")
+TAG_OK = regex.compile(TAG_CHARS)
 
 DISCLOSURE, GENERIC, CONTENT = "disclosure", "generic", "content"
 
@@ -32,6 +39,7 @@ class TagSet:
     classes: dict[str, str] = field(default_factory=dict)
     inline_spans: list[tuple[int, int, str]] = field(default_factory=list)  # in the text
     trailing: list[str] = field(default_factory=list)  # normalised, order kept
+    stored_truncated: int = 0  # stored tags dropped as cut-off prefixes of a caption tag
 
 
 class HashtagClassifier:
@@ -57,11 +65,17 @@ def extract(text: str, stored: list[str] | None, classifier: HashtagClassifier) 
     url_spans = [(m.start(), m.end()) for m in URL.finditer(text)]
     found = [m for m in HASHTAG.finditer(text) if not any(a <= m.start() < b for a, b in url_spans)]
     ts = TagSet()
-    for raw in [m[1] for m in found] + list(stored or []):
+    caption_tags = [norm_tag(m[1]) for m in found]
+    for i, raw in enumerate([m[1] for m in found] + list(stored or [])):
         if not isinstance(raw, str):
             continue
         tag = norm_tag(raw)
         if not tag or not TAG_OK.fullmatch(tag) or tag in ts.classes:
+            continue
+        if i >= len(found) and any(t != tag and t.startswith(tag) for t in caption_tags):
+            # Platform-stored lists cut Devanagari tags at the first vowel sign ("#महाकाल" ->
+            # "मह"); such a prefix of a caption tag is a fragment, not a tag.
+            ts.stored_truncated += 1
             continue
         ts.ordered.append(tag)
         ts.original[tag] = raw.lstrip("#")

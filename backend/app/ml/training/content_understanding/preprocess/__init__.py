@@ -46,7 +46,7 @@ VERSION = "preprocess_v2"
 CONFIG_FILE = CONFIG_DIR / "preprocess_v2.json"
 DOMAINS_FILE = CONFIG_DIR / "link_domains_v1.yaml"
 STOPLIST_FILE = CONFIG_DIR / "hashtag_stoplist_v1.json"
-CONFIG_SHA256 = "e8030005dba998193a25d4403f5c6512e48b83392c81b6c61035309083c7ef27"
+CONFIG_SHA256 = "dc671760e58271bbb8adecc59899ad541c7b34c093ad285fdff501c00691f474"
 DOMAINS_SHA256 = "a77d4412e42c6e8c0eaf9bca5da23f1055ae91185389751b5476ef26ea62e274"
 
 
@@ -78,6 +78,8 @@ class Assets:
     tokenizer: TextTokenizer
     config_sha256: str
     domains_sha256: str
+    language_tags: frozenset[str] = frozenset()
+    ablation: str | None = None
 
 
 def load_assets(
@@ -85,12 +87,17 @@ def load_assets(
     unigram_counts: Mapping[str, int],
     generic_extra: Iterable[str] | None = None,
     *,
+    language_tags: Iterable[str] = (),
+    ablation: str | None = None,
     check_pins: bool = True,
 ) -> Assets:
+    """`ablation`: a name from the config's `ablations` (Phase 6); its keys override the config."""
     cfg_sha, dom_sha = sha256_bytes(CONFIG_FILE), sha256_bytes(DOMAINS_FILE)
     if check_pins and (cfg_sha != CONFIG_SHA256 or dom_sha != DOMAINS_SHA256):
         raise ConfigPinError("preprocess_v2 config changed; make a new version instead")
     cfg = json.loads(CONFIG_FILE.read_text())
+    if ablation is not None:
+        cfg = {**cfg, **cfg["ablations"][ablation]}
     domains = yaml.safe_load(DOMAINS_FILE.read_text())
     typer = LinkTyper(domains, cfg)
     extra = reviewed_generic_tags() if generic_extra is None else list(generic_extra)
@@ -103,7 +110,19 @@ def load_assets(
         tokenizer=tokenizer,
         config_sha256=cfg_sha,
         domains_sha256=dom_sha,
+        language_tags=frozenset(language_tags),
+        ablation=ablation,
     )
+
+
+def link_items(all_links, cfg: dict[str, Any]) -> list[str]:
+    """Links section: distinct link types in config order, + "affiliate link" if any is flagged."""
+    present = {link.type for _, link in all_links}
+    items = [cfg["link_phrases"][t].strip("()") for t in cfg["link_phrases"] if t in present]
+    affiliate = cfg["link_phrases"]["affiliate"].strip("()")
+    if any(link.affiliate for _, link in all_links) and affiliate not in items:
+        items.append(affiliate)
+    return items
 
 
 def _body(text: str, ts, links, assets: Assets, *, keep_inline: bool) -> str:
@@ -208,6 +227,8 @@ def preprocess_post(post: Mapping[str, Any], assets: Assets) -> dict[str, Any]:
             tags_section.append(seg[t])
 
     content_tags = [t for t in ts.ordered if ts.classes[t] == CONTENT]
+    links_section = link_items(all_links, cfg)
+    language_tags = [t for t in ts.ordered if t in assets.language_tags]
     body_empty = not has_letters(prose_only)
     gate_unclear = body_empty and not any(has_letters(t) for t in content_tags)
     protected = Counter(d.protected for d in decisions if d.protected)
@@ -229,6 +250,10 @@ def preprocess_post(post: Mapping[str, Any], assets: Assets) -> dict[str, Any]:
         "n_hashtags_disclosure": classes[DISCLOSURE],
         "n_hashtags_generic": classes[GENERIC],
         "n_hashtags_content": classes[CONTENT],
+        "n_stored_tags_truncated": ts.stored_truncated,
+        "language_hashtags": language_tags,  # language model only
+        "has_language_hashtag": bool(language_tags),
+        "links_section": links_section,
         "mention_count": len(handles),
         "links": [
             {
@@ -257,13 +282,15 @@ def preprocess_post(post: Mapping[str, Any], assets: Assets) -> dict[str, Any]:
         "chars_body": len(body),
         "body_tokens": assets.tokenizer.count(body),
         "config_sha256": assets.config_sha256,
+        "ablation": assets.ablation,
     }
     for length in cfg["max_lengths"]:
-        built = build_input.build(body, tags_section, assets.tokenizer, length, cfg)
+        built = build_input.build(body, tags_section, links_section, assets.tokenizer, length, cfg)
         row[f"model_input_{length}"] = built["text"]
         row[f"truncated_{length}"] = built["truncated"]
         row[f"tokens_{length}"] = built["tokens"]
         row[f"tags_kept_{length}"] = built["tags_kept"]
+        row[f"links_kept_{length}"] = built["links_kept"]
         row[f"input_hash_{length}"] = built["input_hash"]
     row["private"] = {
         "raw_handles": handles,

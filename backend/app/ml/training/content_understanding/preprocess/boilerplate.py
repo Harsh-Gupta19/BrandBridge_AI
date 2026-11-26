@@ -26,9 +26,11 @@ class LineRules:
     def __init__(self, cfg: dict[str, Any], typer: LinkTyper) -> None:
         self.disclosure = [regex.compile(p) for p in cfg["disclosure_line_patterns"]]
         self.coupon = [regex.compile(p) for p in cfg["coupon_line_patterns"]]
+        disabled = set(cfg.get("disabled_rules", []))
         self.rules = [
             (r["name"], [regex.compile(p) for p in r["patterns"]], r.get("max_words"))
             for r in cfg["boilerplate_rules"]
+            if r["name"] not in disabled
         ]
         self.tag_line_cfg = cfg["tag_line"]
         self.commercial = set(cfg["commercial_link_types"])

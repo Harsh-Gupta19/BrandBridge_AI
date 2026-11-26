@@ -18,7 +18,7 @@
     "health_and_wellness": 149,
     "tech_and_gadgets": 111
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -31,7 +31,7 @@
     "health_and_wellness": 33,
     "comedy": 31
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -44,7 +44,7 @@
     "film_and_tv": 27,
     "other": 26
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -57,7 +57,7 @@
     "food_and_cooking": 16,
     "tech_and_gadgets": 11
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -70,8 +70,9 @@
     "tech_and_gadgets": 17,
     "kids_and_parenting": 17
    },
-   "reviewed": false,
-   "generic": true
+   "reviewed": true,
+   "generic": false,
+   "reason": "artefact: keycap emoji read as a hashtag (fixed: a tag must start with a letter or digit)"
   },
   {
    "tag": "shortfeed",
@@ -83,7 +84,7 @@
     "kids_and_parenting": 8,
     "fashion": 7
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -96,7 +97,7 @@
     "music_and_dance": 5,
     "spirituality_and_motivation": 4
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -109,7 +110,7 @@
     "health_and_wellness": 5,
     "spirituality_and_motivation": 4
    },
-   "reviewed": false,
+   "reviewed": true,
    "generic": true
   },
   {
@@ -122,8 +123,26 @@
     "travel": 6,
     "lifestyle_and_daily_life": 4
    },
-   "reviewed": false,
-   "generic": true
+   "reviewed": true,
+   "generic": false,
+   "reason": "artefact: platform-stored Devanagari tag cut at the first vowel sign (fixed: truncated stored tags dropped)"
   }
- ]
+ ],
+ "review": {
+  "by": "project owner",
+  "date": "2026-11-26",
+  "accepted_generic": [
+   "hindi",
+   "hindishorts",
+   "instagramreels",
+   "reelsviral",
+   "shortfeed",
+   "viralshort",
+   "youtubeindia"
+  ],
+  "rejected": [
+   "मह",
+   "️⃣"
+  ]
+ }
 }
