@@ -78,3 +78,16 @@ docs/**/screens/
 # Local design references (V8 screens PDF, V6 data-map workbook): shared outside git.
 docs/architecture/TechArchitecture_UIWireframe/BrandBridge_PostLogin_Screens_v8.pdf
 docs/architecture/TechArchitecture_UIWireframe/BrandBridge_Database_Tables_and_Columns_API_Mapping_V6.xlsx
+
+# Content understanding experiment (docs/ml/content-understanding/PLAN.md): data, runs and
+# models stay local or on the private Drive folder. *.parquet is already ignored above.
+.ipynb_checkpoints/
+/experiments/2026-11-26_content-understanding/data/
+/experiments/2026-11-26_content-understanding/runs/
+/experiments/2026-11-26_content-understanding/models/
+/notebooks/model_experiments/content_understanding/data/
+/notebooks/model_experiments/content_understanding/runs/
+/notebooks/model_experiments/content_understanding/models/
+/backend/app/ml/training/content_understanding/data/
+/backend/app/ml/training/content_understanding/runs/
+/backend/app/ml/training/content_understanding/models/

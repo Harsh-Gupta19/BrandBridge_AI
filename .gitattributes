@@ -1,2 +1,7 @@
 # Shell scripts must keep LF endings or bash fails on $'\r'.
 *.sh text eol=lf
+
+# Content understanding notebooks are committed without outputs. The filter is defined per clone
+# by `nbstripout --install` (notebooks/model_experiments/content_understanding/README.md); a unit
+# test also fails on committed outputs.
+notebooks/model_experiments/content_understanding/**/*.ipynb filter=nbstripout diff=ipynb

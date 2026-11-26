@@ -1,0 +1,31 @@
+# Content understanding experiment on Google Colab (research only; never installed in the API
+# or the worker). Plan: docs/ml/content-understanding/PLAN.md
+#
+# Encoder: intfloat/multilingual-e5-small, pinned revision
+# fd1525a9fd15316a2d503bf26ab031a61d056e98 (app/core/content_policy.py). Load it with that
+# revision, never "main".
+#
+# torch, transformers, tokenizers, huggingface-hub, safetensors, numpy, scipy, scikit-learn,
+# pandas, pyarrow and pyyaml use the worker's exact versions (requirements-worker.txt), so
+# vectors and preprocessing match the Output01 runtime. Installing them replaces Colab's
+# preinstalled versions: restart the runtime once after `pip install -r`.
+# Checked to resolve for Python 3.12 on manylinux x86_64 from wheels only (Colab's platform).
+
+torch==2.6.0
+transformers==4.48.3
+tokenizers==0.21.0
+huggingface-hub==0.28.1
+safetensors==0.5.3
+
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.6.1
+pandas==2.3.3
+pyarrow==26.0.1
+pyyaml==6.0.3
+tqdm==4.70.1
+
+# Experiment-only additions
+peft==0.14.0
+accelerate==1.3.0
+hdbscan==0.8.40
