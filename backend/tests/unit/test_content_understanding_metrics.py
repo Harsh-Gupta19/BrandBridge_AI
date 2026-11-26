@@ -147,3 +147,47 @@ def test_run_folder_writes_config_first_and_index(tmp_path):
     assert pd.read_parquet(run.folder / "predictions_val.parquet").shape == (100, 5)
     out = tmp_path / "git_results"
     assert R.export_to_git(tmp_path, out) == 1 and (out / run.run_id / "metrics.json").exists()
+
+
+# ---------- approach helpers ----------
+
+
+def test_parent_consistent_picks_a_child_of_the_predicted_category():
+    from app.ml.training.content_understanding.experiments import approaches as ap
+    from app.ml.training.content_understanding.experiments.labels import spec
+
+    sub, cat = spec("subcategory"), spec("category")
+    rng = np.random.default_rng(7)
+    scores = rng.random((50, len(sub.labels)))
+    cat_scores = rng.random((50, len(cat.labels)))
+    out, cats = ap.parent_consistent(scores, cat_scores)
+    P = ap._parent_matrix()
+    assert (cats == cat_scores.argmax(1)).all()
+    assert (P[out.argmax(1), cats] == 1).all()
+    assert np.allclose(out.sum(1), 1)
+
+
+def test_sqrt_class_weights_and_weak_negatives():
+    from app.ml.training.content_understanding.experiments import approaches as ap
+
+    y = np.array([0, 0, 0, 0, 1])
+    w = ap.sqrt_class_weights(y, np.ones(5), 2)
+    assert w[4] == pytest.approx(2 * w[0]) and np.average(w) == pytest.approx(1)
+    Y = np.array([[True, False], [False, True]])
+    assert ap._multi_weights(Y, np.array([1.0, 0.5]), 0.3).tolist() == [[1.0, 0.3], [0.15, 0.5]]
+
+
+def test_trial_budget_never_exceeds_20():
+    from app.ml.training.content_understanding.experiments.phase3 import grid
+
+    for approach, variant in [
+        ("A", "tfidf-lr"),
+        ("B", "probe"),
+        ("B", "knn"),
+        ("B", "mlp"),
+        ("B+", "mlp"),
+        ("Z", "name"),
+        ("B0", "majority"),
+    ]:
+        for multi in (False, True):
+            assert 1 <= len(grid(approach, variant, multi)) <= 20
