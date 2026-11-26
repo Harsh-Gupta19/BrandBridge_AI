@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300" width="380" height="300" font-family="sans-serif" font-size="11">
+<rect width="380" height="300" fill="#ffffff"/>
+<text x="190.0" y="16" text-anchor="middle" font-weight="bold">commercial_intent: reliability after calibration</text>
+<rect x="48" y="28" width="320" height="232" fill="none" stroke="#999"/>
+<text x="48.0" y="274" text-anchor="middle">0.0</text>
+<text x="44" y="264.0" text-anchor="end">0.00</text>
+<text x="112.0" y="274" text-anchor="middle">0.2</text>
+<text x="44" y="217.6" text-anchor="end">0.20</text>
+<text x="176.0" y="274" text-anchor="middle">0.4</text>
+<text x="44" y="171.2" text-anchor="end">0.40</text>
+<text x="240.0" y="274" text-anchor="middle">0.6</text>
+<text x="44" y="124.80000000000001" text-anchor="end">0.60</text>
+<text x="304.0" y="274" text-anchor="middle">0.8</text>
+<text x="44" y="78.39999999999998" text-anchor="end">0.80</text>
+<text x="368.0" y="274" text-anchor="middle">1.0</text>
+<text x="44" y="32.0" text-anchor="end">1.00</text>
+<text x="208.0" y="294" text-anchor="middle">confidence</text>
+<text x="12" y="144.0" text-anchor="middle" transform="rotate(-90 12 144.0)">accuracy</text>
+<line x1="48" y1="260.0" x2="368" y2="28.0" stroke="#bbb" stroke-dasharray="4 3"/>
+<polyline points="150.5,105.3 167.6,217.8 189.1,180.2 210.0,144.1 229.5,124.6 251.7,113.9 273.0,95.5 293.6,85.3 315.9,67.4 337.4,52.2 363.8,31.3" fill="none" stroke="#1f6feb" stroke-width="1.8"/>
+<text x="56" y="42" fill="#1f6feb">A (ECE 0.003)</text>
+<polyline points="146.7,167.2 167.3,180.2 189.2,138.0 209.8,133.4 229.4,119.1 251.2,112.0 272.2,96.5 294.0,76.0 315.5,65.7 337.3,49.1 362.7,32.6" fill="none" stroke="#d4730b" stroke-width="1.8"/>
+<text x="56" y="55" fill="#d4730b">B (ECE 0.007)</text>
+<polyline points="167.5,136.3 189.0,156.9 209.9,126.0 229.4,122.2 250.8,106.3 272.6,90.1 294.2,77.9 315.4,64.0 337.3,47.8 362.5,32.1" fill="none" stroke="#2e9e5b" stroke-width="1.8"/>
+<text x="56" y="68" fill="#2e9e5b">B+ (ECE 0.007)</text>
+</svg>

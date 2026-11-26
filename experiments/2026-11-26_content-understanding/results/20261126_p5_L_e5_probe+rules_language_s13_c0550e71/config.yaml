@@ -1,0 +1,19 @@
+phase: p5
+approach: L
+variant: e5_probe+rules
+dimension: language
+seed: 13
+params:
+  C: 16
+  class_weight: none
+  max_iter: 1000
+  lexicon_words: 1081
+  extras: ratio, lang hashtag, scripts, no letters
+  rules: language_rules_v1
+  rules_sha256: d6bfa30dd6598f58e8e83f9107be0a637dc16ba9dd3236303aa81edd190a8fe9
+  kept:
+  - L_other_indic
+inputs:
+  dataset: 78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f
+  preprocess: e4f137ea107e4d837763957dfe42abd405fe219ec674af9c0fe62558c5cc7292
+  vectors: e022c3acf27659472742ab28c3fcf90b944117d186e04e53ebfc82c11f0f7822

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300" width="380" height="300" font-family="sans-serif" font-size="11">
+<rect width="380" height="300" fill="#ffffff"/>
+<text x="190.0" y="16" text-anchor="middle" font-weight="bold">intent: reliability after calibration</text>
+<rect x="48" y="28" width="320" height="232" fill="none" stroke="#999"/>
+<text x="48.0" y="274" text-anchor="middle">0.0</text>
+<text x="44" y="264.0" text-anchor="end">0.00</text>
+<text x="112.0" y="274" text-anchor="middle">0.2</text>
+<text x="44" y="217.6" text-anchor="end">0.20</text>
+<text x="176.0" y="274" text-anchor="middle">0.4</text>
+<text x="44" y="171.2" text-anchor="end">0.40</text>
+<text x="240.0" y="274" text-anchor="middle">0.6</text>
+<text x="44" y="124.80000000000001" text-anchor="end">0.60</text>
+<text x="304.0" y="274" text-anchor="middle">0.8</text>
+<text x="44" y="78.39999999999998" text-anchor="end">0.80</text>
+<text x="368.0" y="274" text-anchor="middle">1.0</text>
+<text x="44" y="32.0" text-anchor="end">1.00</text>
+<text x="208.0" y="294" text-anchor="middle">confidence</text>
+<text x="12" y="144.0" text-anchor="middle" transform="rotate(-90 12 144.0)">accuracy</text>
+<line x1="48" y1="260.0" x2="368" y2="28.0" stroke="#bbb" stroke-dasharray="4 3"/>
+<polyline points="128.2,260.0 146.5,165.8 166.7,155.9 187.2,151.7 208.4,140.2 229.2,127.8 250.6,115.2 272.0,99.3 293.3,75.9 315.3,67.2 336.8,55.3 362.3,34.6" fill="none" stroke="#1f6feb" stroke-width="1.8"/>
+<text x="56" y="42" fill="#1f6feb">A (ECE 0.015)</text>
+<polyline points="128.6,202.0 147.4,188.1 166.8,160.0 187.5,155.8 209.4,142.5 229.2,120.7 250.7,113.8 272.7,96.2 293.8,75.4 315.4,62.2 336.9,51.5 359.6,35.2" fill="none" stroke="#d4730b" stroke-width="1.8"/>
+<text x="56" y="55" fill="#d4730b">B (ECE 0.010)</text>
+<polyline points="129.1,105.3 147.5,200.9 166.2,170.0 188.0,157.3 208.6,146.8 229.2,128.6 250.3,110.8 272.1,93.8 293.4,77.0 315.3,65.0 336.7,51.1 359.9,35.5" fill="none" stroke="#2e9e5b" stroke-width="1.8"/>
+<text x="56" y="68" fill="#2e9e5b">B+ (ECE 0.009)</text>
+</svg>
