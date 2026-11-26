@@ -208,3 +208,55 @@ def test_no_prediction_counts_as_a_miss():
             sample_weight=f.sample_weight,
         )
     )
+
+
+# ---------- production reference mapping ----------
+
+
+def test_production_decisions_map_to_our_labels():
+    from types import SimpleNamespace as NS
+
+    from app.ml.training.content_understanding.experiments.labels import spec
+    from app.ml.training.content_understanding.experiments.prod_reference import score_matrix
+
+    lab = lambda i, s: NS(id=i, score=s)  # noqa: E731
+    completed = NS(
+        status="completed",
+        category_top3=[lab("food_and_cooking", 0.7), lab("travel", 0.2)],
+        subcategory=lab("food_and_cooking__recipes", 0.6),
+        subject_tags=[lab("breakfast", 0.8)],
+        editorial_format=[],
+        intent=lab("unclear", 0.9),
+    )
+    gated = NS(
+        status="gated",
+        category_top3=[],
+        subcategory=None,
+        subject_tags=[],
+        editorial_format=[],
+        intent=None,
+    )
+    preds = {
+        "01": [completed, gated],
+        "02": [
+            NS(
+                commercial_intent="brand_sponsored",
+                probabilities={"organic": 0.6, "brand_sponsored": 0.3},
+            ),
+            NS(commercial_intent=None, probabilities={}),
+        ],
+        "03": [NS(language_group="hinglish", score=0.7), NS(language_group=None, score=None)],
+    }
+    cat = score_matrix("category", preds)
+    assert spec("category").labels[cat[0].argmax()] == "food_and_cooking" and cat[1].max() == 0
+    assert score_matrix("intent", preds).max() == 0  # `unclear` is not a head class: no prediction
+    com = score_matrix("commercial_intent", preds)
+    assert (
+        spec("commercial_intent").labels[com[0].argmax()] == "brand_sponsored"
+    )  # final decision wins
+    tags = score_matrix("subject_tags", preds)
+    assert (
+        tags[0, spec("subject_tags").index["breakfast"]] == pytest.approx(0.8)
+        and tags[1].max() == 0
+    )
+    assert spec("language").labels[score_matrix("language", preds)[0].argmax()] == "hinglish"
