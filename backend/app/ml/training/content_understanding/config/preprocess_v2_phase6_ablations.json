@@ -1,0 +1,9 @@
+{
+  "version": "preprocess_v2_phase6_ablations_v1",
+  "note": "Extra Phase 6 ablations merged over preprocess_v2's frozen config (D130); the default output is unchanged.",
+  "ablations": {
+    "boilerplate_off": {
+      "line_rules_off": true
+    }
+  }
+}

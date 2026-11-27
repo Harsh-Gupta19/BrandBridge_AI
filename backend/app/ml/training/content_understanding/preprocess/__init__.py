@@ -89,15 +89,19 @@ def load_assets(
     *,
     language_tags: Iterable[str] = (),
     ablation: str | None = None,
+    extra_ablations: Mapping[str, dict] | None = None,
     check_pins: bool = True,
 ) -> Assets:
-    """`ablation`: a name from the config's `ablations` (Phase 6); its keys override the config."""
+    """`ablation`: a name from the config's `ablations` (Phase 6), or from `extra_ablations`
+    (e.g. config/preprocess_v2_phase6_ablations.json, D130); its keys override the config. The
+    frozen config file itself is never changed."""
     cfg_sha, dom_sha = sha256_bytes(CONFIG_FILE), sha256_bytes(DOMAINS_FILE)
     if check_pins and (cfg_sha != CONFIG_SHA256 or dom_sha != DOMAINS_SHA256):
         raise ConfigPinError("preprocess_v2 config changed; make a new version instead")
     cfg = json.loads(CONFIG_FILE.read_text())
     if ablation is not None:
-        cfg = {**cfg, **cfg["ablations"][ablation]}
+        registry = {**cfg["ablations"], **(extra_ablations or {})}
+        cfg = {**cfg, **registry[ablation]}
     domains = yaml.safe_load(DOMAINS_FILE.read_text())
     typer = LinkTyper(domains, cfg)
     extra = reviewed_generic_tags() if generic_extra is None else list(generic_extra)

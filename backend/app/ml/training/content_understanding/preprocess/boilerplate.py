@@ -36,6 +36,9 @@ class LineRules:
         self.commercial = set(cfg["commercial_link_types"])
         self.repeat_min = cfg["repeated_line_min_chars"]
         self.typer = typer
+        # Phase 6 ablation "boilerplate_off" (D130): no line is removed at all. Absent from the
+        # frozen preprocess_v2 config, so the default output is unchanged.
+        self.off = bool(cfg.get("line_rules_off", False))
 
     @staticmethod
     def without_urls(line: str) -> str:
@@ -83,7 +86,7 @@ class LineRules:
         for i, line in enumerate(lines):
             guard = self.protected(line)
             rule = None
-            if guard is None and not self.is_tag_line(line):
+            if guard is None and not self.off and not self.is_tag_line(line):
                 n_words = len(line.split())
                 words = self.without_urls(line)
                 rule = next(
