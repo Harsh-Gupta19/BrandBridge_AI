@@ -1,0 +1,2 @@
+# Topic 5 reporting tools (figures). Kept apart from backend/.venv.
+matplotlib==3.10.7
