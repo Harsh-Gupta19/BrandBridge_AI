@@ -148,15 +148,39 @@ def tune(ctx: Context, variant: str) -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("mean_primary", ascending=False)
 
 
+def edge_followup(edge_rows: list[dict], base_rows: list[dict]) -> dict | None:
+    """D137: the best edge trial if it beats the best C2 base trial (equal weighting) on the
+    validation mean primary (the metric `tune` uses to choose a base for its variants)."""
+    if not edge_rows or not base_rows:
+        return None
+    best_edge = max(edge_rows, key=lambda r: r["mean_primary"])
+    best_base = max(base_rows, key=lambda r: r["mean_primary"])
+    return best_edge if best_edge["mean_primary"] > best_base["mean_primary"] else None
+
+
 def c2_edge(ctx: Context) -> pd.DataFrame:
     """D136: two C2 trials beyond the grid edge (encoder 8e-5 / head 1e-3; encoder 4e-5 /
-    head 2e-3), inside C2's budget; finished trials are skipped."""
+    head 2e-3). D137: if one beats the best C2 base trial, ONE more trial = that edge config +
+    uncertainty weighting (C2 <= 13); otherwise none. Finished trials are skipped."""
     trials = grid.c2_edge()
     idx = _index(ctx)
     used = idx[(idx.phase == "p4") & (idx.approach == "C") & (idx.variant == "C2")]
-    new = [c for c in trials if c.hash() not in set(used.params.map(_cfg_hash))]
-    _budget_ok(ctx, "C2", used.config_hash.nunique() + len(new))
-    return pd.DataFrame([_train(ctx, cfg) for cfg in trials])
+    done_hashes = set(used.params.map(_cfg_hash)) if len(used) else set()
+    new = [c for c in trials if c.hash() not in done_hashes]
+    _budget_ok(ctx, "C2", used.config_hash.nunique() + len(new) + 1)
+    edge_rows = [_train(ctx, cfg) for cfg in trials]
+    base_rows = [_train(ctx, cfg) for cfg in grid.base("C2")]  # finished: read back, not retrained
+    win = edge_followup(edge_rows, base_rows)
+    rows = list(edge_rows)
+    if win is not None:
+        rows.append(_train(ctx, replace(_config(ctx, win["run_id"]), head_weighting="uncertainty")))
+    decision = {
+        "best_base_mean_primary": max(r["mean_primary"] for r in base_rows),
+        "best_edge_mean_primary": max(r["mean_primary"] for r in edge_rows),
+        "uncertainty_followup": win["run_id"] if win else None,
+    }
+    print(json.dumps({"c2_edge_decision": decision}), flush=True)
+    return pd.DataFrame(rows)
 
 
 def _cfg_hash(params: str) -> str:

@@ -373,3 +373,15 @@ def test_c2_edge_trials_extend_the_best_corner():
         for c in edge
     )  # fmt: skip
     assert not {c.hash() for c in edge} & {c.hash() for c in grid.base("C2")}
+
+
+def test_edge_followup_only_when_an_edge_trial_beats_the_best_base():
+    from app.ml.training.content_understanding.model_c import run as R
+
+    base = [{"run_id": "b1", "mean_primary": 0.75}, {"run_id": "b6", "mean_primary": 0.7589}]
+    assert R.edge_followup([{"run_id": "e1", "mean_primary": 0.7580}], base) is None
+    win = R.edge_followup(
+        [{"run_id": "e1", "mean_primary": 0.7601}, {"run_id": "e2", "mean_primary": 0.7550}], base
+    )
+    assert win["run_id"] == "e1"
+    assert R.edge_followup([], base) is None
