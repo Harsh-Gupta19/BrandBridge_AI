@@ -458,3 +458,42 @@ def test_choice_rule_and_final_config_on_tiny(tiny):
     cfg, run_id = R.final_config(ctx)
     assert cfg.variant == out["chosen"] and not cfg.structured_heads
     assert run_id == (c1 if out["chosen"] == "C1" else c2)["run_id"]
+
+
+# ---------- Phase 8: hidden labels and vector extraction (D157) ----------
+
+
+def test_hidden_labels_keep_default_hashes():
+    from app.ml.training.content_understanding.model_c import grid
+
+    assert "hidden_labels" not in TrainConfig().to_dict()
+    assert grid.base("C1")[0].hash() == "635d162c"
+    cfg = TrainConfig(variant="C2", hidden_labels=("street_food",))
+    assert TrainConfig.from_dict(cfg.to_dict()) == cfg
+
+
+def test_hidden_targets_switch_and_extraction(tiny):
+    from app.ml.training.content_understanding.experiments.phase8 import hidden as HD
+    from app.ml.training.content_understanding.model_c import run as R
+
+    root, enc, prep = tiny
+    ctx = R.Context(prep, root / "runs_p8", enc, "cpu", {})
+    ctx.runs_root.mkdir()
+    cfg = small(variant="C2", hidden_labels=tuple(HD.HIDDEN.values()))
+    with pytest.raises(ValueError):  # targets are not hidden yet
+        tr.train_one(cfg, prep, ctx.runs_root, device="cpu", n_boot=10)
+    try:
+        prep.hide_labels(True)
+        assert prep.hidden_labels == tuple(HD.HIDDEN.values())
+        row = R._train(ctx, cfg, "C-p8")
+    finally:
+        prep.hide_labels(False)
+    assert prep.hidden_labels == ()
+    out = R.c_extract(ctx, row["run_id"], batch_size=32)
+    folder = ctx.runs_root / row["run_id"]
+    vecs = np.load(folder / "c_vectors.npy")
+    assert (
+        vecs.shape == (len(prep.data.frame), out["dim"]) and np.isfinite(vecs.astype(float)).all()
+    )
+    defs = json.loads((folder / "c_definition_vectors.json").read_text())
+    assert set(defs) == set(HD.HIDDEN) and len(defs["subject_tags"]) == out["dim"]

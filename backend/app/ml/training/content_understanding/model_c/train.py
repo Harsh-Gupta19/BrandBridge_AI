@@ -92,8 +92,20 @@ class Prepared:
         self.renderer = None
         self.structured_cache: dict[str, np.ndarray] = {}
         self.cache_dir = Path(cache_dir)
+        self.hidden_labels: tuple[str, ...] = ()
         self.active_input = "default"
         self._default = (self.render, self.tokens, self.lengths)
+
+    def hide_labels(self, hidden: bool) -> None:
+        """Phase 8 (D157): training targets without the three held-out labels, or back to all."""
+        from app.ml.training.content_understanding.experiments.phase8 import hidden as HD
+
+        if hidden:
+            self.targets = ds.targets(HD.with_frame(self.data, HD.hide(self.data.frame)))
+            self.hidden_labels = tuple(HD.HIDDEN.values())
+        else:
+            self.targets = ds.targets(self.data)
+            self.hidden_labels = ()
 
     def use_input(self, variant: str, frame_path: Path | None = None) -> None:
         """Switch every post's input (train AND validation) to a Phase 6 variant (D140): the
@@ -264,6 +276,10 @@ def train_one(
     dimension: str = "multitask",
     n_boot: int = 1000,
 ) -> tuple[str, dict[str, Any]]:
+    if tuple(cfg.hidden_labels) != tuple(getattr(prep, "hidden_labels", ())):
+        raise ValueError(
+            f"config hides {cfg.hidden_labels!r} but the prepared targets hide {prep.hidden_labels!r}"
+        )
     if cfg.input_variant != getattr(prep, "active_input", "default"):
         raise ValueError(
             f"config input {cfg.input_variant!r} but prepared input {prep.active_input!r}"

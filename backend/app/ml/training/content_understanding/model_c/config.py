@@ -47,6 +47,8 @@ class TrainConfig:
     train_fraction: float = 1.0
     # Phase 6 input ablation confirmed on C (D140): default | tags_off | boilerplate_off | len512
     input_variant: str = "default"
+    # Phase 8 (D157): labels hidden from the training targets (C-p8 run); empty = none
+    hidden_labels: tuple[str, ...] = ()
     notes: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -86,6 +88,10 @@ class TrainConfig:
             del d["structured_heads"]
         if d["input_variant"] == "default":  # absent by default: hashes unchanged
             del d["input_variant"]
+        if d["hidden_labels"]:
+            d["hidden_labels"] = list(d["hidden_labels"])
+        else:  # absent by default: hashes unchanged
+            del d["hidden_labels"]
         return d
 
     def hash(self) -> str:
@@ -97,4 +103,5 @@ class TrainConfig:
         d["heads"], d["lora_targets"] = tuple(d["heads"]), tuple(d["lora_targets"])
         d["structured_heads"] = tuple(d.get("structured_heads", ()))
         d.setdefault("input_variant", "default")
+        d["hidden_labels"] = tuple(d.get("hidden_labels", ()))
         return cls(**d)

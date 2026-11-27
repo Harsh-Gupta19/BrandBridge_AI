@@ -10,6 +10,7 @@
     c2_edge(ctx)           # 2 C2 trials beyond the grid edge, before the structured trial (D136)
     structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
     c1_long(ctx)           # C1's best with up to 15 epochs (D142)
+    c_hidden(ctx); c_extract(ctx)   # Phase 8: final config without the 3 held-out labels (D157)
     c_ablations(ctx, DRIVE / "phase6" / "c_inputs")  # top 3 Phase 6 ablations on C2's best (D140)
     cost(ctx); export_best(ctx)
 
@@ -349,6 +350,76 @@ def learning_curve(ctx: Context) -> pd.DataFrame:
     rows = [_train(ctx, replace(cfg, train_fraction=f), "C-lc") for f in (0.1, 0.25, 0.5)]
     rows.append({"run_id": run_id, "train_fraction": 1.0, "note": "final configuration"})
     return pd.DataFrame(rows)
+
+
+def c_hidden(ctx: Context) -> dict[str, Any]:
+    """D157: the final configuration trained with the three held-out labels hidden from the
+    targets (approach "C-p8", outside the tuning budget, like seeds)."""
+    cfg, run_id = final_config(ctx)
+    from app.ml.training.content_understanding.experiments.phase8 import hidden as HD
+
+    trial = replace(cfg, hidden_labels=tuple(HD.HIDDEN.values()))
+    try:
+        ctx.prep.hide_labels(True)
+        row = _train(ctx, trial, "C-p8")
+    finally:
+        ctx.prep.hide_labels(False)
+    return {**row, "full_run": run_id}
+
+
+def c_extract(ctx: Context, run_id: str | None = None, batch_size: int = 256) -> dict[str, Any]:
+    """Pooled (mean) encoder vectors of a C run for every train + validation post, plus the three
+    held-out labels' definition texts ("passage: " name + definition), for the CPU few-shot
+    methods (D157). Default: the latest finished C-p8 run. Written into the run's folder."""
+    import torch
+
+    from app.ml.training.content_understanding import embed
+    from app.ml.training.content_understanding.experiments.phase8 import hidden as HD
+    from app.ml.training.content_understanding.model_c import dataset as ds
+    from app.ml.training.content_understanding.model_c.model import MultiTaskModel, load_encoder
+
+    if run_id is None:
+        idx = _index(ctx)
+        g = idx[(idx.approach == "C-p8") & (idx.status == "done")]
+        run_id = g.sort_values("finished_at").run_id.iloc[-1]
+    cfg = _config(ctx, run_id)
+    model = MultiTaskModel(load_encoder(ctx.encoder_dir, cfg, verify=ctx.prep.verify), cfg).to(
+        ctx.device
+    )
+    model.load_state_dict(
+        torch.load(ctx.runs_root / run_id / "best.pt", map_location=ctx.device), strict=False
+    )
+    model.eval()
+
+    @torch.no_grad()
+    def pooled(token_lists):
+        ids, mask = ds.pad(token_lists, ctx.prep.tokenizer.pad_token_id)
+        ids, mask = torch.from_numpy(ids).to(ctx.device), torch.from_numpy(mask).to(ctx.device)
+        with torch.autocast(device_type="cuda" if str(ctx.device).startswith("cuda") else "cpu",
+                            dtype=torch.float16, enabled=str(ctx.device).startswith("cuda")):  # fmt: skip
+            out = model.encoder(input_ids=ids, attention_mask=mask).last_hidden_state
+        m = mask.unsqueeze(-1).to(out.dtype)
+        return ((out * m).sum(1) / m.sum(1).clamp(min=1e-9)).float().cpu().numpy()
+
+    n = len(ctx.prep.data.frame)
+    order = np.argsort(ctx.prep.lengths, kind="stable")
+    vecs = np.zeros((n, model.encoder.config.hidden_size), dtype=np.float32)
+    for start in range(0, n, batch_size):
+        b = order[start : start + batch_size]
+        vecs[b] = pooled([ctx.prep.tokens[i].astype(np.int64) for i in b])
+    texts = embed.label_texts("name_definition")
+    defs = {}
+    for dim, lab in HD.HIDDEN.items():
+        text = dict(texts[dim])[lab]
+        tok = ctx.prep.tokenizer(text, truncation=True, max_length=256)["input_ids"]
+        defs[dim] = pooled([np.asarray(tok, dtype=np.int64)])[0].tolist()
+    folder = ctx.runs_root / run_id
+    np.save(folder / "c_vectors.npy", vecs.astype(np.float16))
+    pd.DataFrame({"post_id": ctx.prep.data.frame.post_id}).to_parquet(
+        folder / "c_vectors_index.parquet", index=False
+    )
+    (folder / "c_definition_vectors.json").write_text(json.dumps(defs) + "\n")
+    return {"run_id": run_id, "posts": n, "dim": int(vecs.shape[1])}
 
 
 def cost(ctx: Context, gpu_posts: int = 4096, cpu_posts: int = 512) -> dict[str, Any]:
