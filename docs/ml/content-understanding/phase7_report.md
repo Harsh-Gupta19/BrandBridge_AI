@@ -1,6 +1,6 @@
 # Phase 7 — creator profiles (validation)
 
-Validation creators with ≥ 10 labelled category posts (production `MIN_COMPLETED_POSTS`). Predicted profiles from stored validation predictions (calibrated, Phase 5 code) vs the **reference profile from the annotated labels of the same posts** — the reference carries the same label noise (D145–D147): agreement measures consistency with the annotation, not with the truth. Primary metric (protocol section 4): primary-niche top-1 agreement (top-2 with it); content-area Jaccard is the key secondary. Ties (paired creator-bootstrap CI includes 0) go to the simpler method, M1 < M2 < M3 < M4. 95% intervals: 1,000 creator resamples. **C is provisional (C2's single best) until the C1 / C2 choice (D143).**
+Validation creators with ≥ 10 labelled category posts (production `MIN_COMPLETED_POSTS`). Predicted profiles from stored validation predictions (calibrated, Phase 5 code) vs the **reference profile from the annotated labels of the same posts** — the reference carries the same label noise (D145–D147): agreement measures consistency with the annotation, not with the truth. Primary metric (protocol section 4): primary-niche top-1 agreement (top-2 with it); content-area Jaccard is the key secondary. Ties (paired creator-bootstrap CI includes 0) go to the simpler method, M1 < M2 < M3 < M4. 95% intervals: 1,000 creator resamples.
 
 Methods: M1 hard counts (production today); M2 calibrated probabilities; M3 M2 × within-creator 1/n × recency; M4 M3 without abstaining posts. Decisions: category fit = category in content areas (14 per creator); R4 = language group in the creator's languages (share ≥ 0.10, ≥ 3 posts); sponsored-heavy = sponsored share (brand_sponsored + affiliate) > 0.35 (production `reciprocal.authenticity` tolerance).
 
@@ -13,7 +13,7 @@ Creators whose posts are mostly public. Synthetic-majority and AI-finalised-majo
 | A (M1) | 152 | 0.967 [0.934, 0.993] | 0.987 | 0.901 [0.866, 0.931] | 0.91 | 0.66 |
 | B (M1) | 152 | 0.954 [0.914, 0.980] | 0.993 | 0.905 [0.872, 0.935] | 0.87 | 0.43 |
 | B+ (M1) | 152 | 0.967 [0.934, 0.993] | 0.987 | 0.902 [0.868, 0.933] | 0.91 | 0.66 |
-| C (M1) | 152 | 0.967 [0.934, 0.993] | 0.980 | 0.915 [0.882, 0.944] | 0.91 | 0.48 |
+| C (M1) | 152 | 0.980 [0.954, 1.000] | 0.987 | 0.906 [0.871, 0.937] | 0.91 | 0.44 |
 
 **Least reliable output: sponsored-heavy** (authenticity input; κ 0.43–0.66 over all creators, few positive creators) — treat it as a weak signal.
 
@@ -154,41 +154,41 @@ Slices (M1):
 
 | Method | Top-1 niche | In top-2 | Content-area Jaccard | Category share MAE / JS | Language MAE / JS | Sponsored MAE | Category fit agr. / κ | R4 agr. / κ | Sponsored-heavy agr. / κ |
 |---|---|---|---|---|---|---|---|---|---|
-| M1 | 0.978 [0.961, 0.996] | 0.987 | 0.933 [0.908, 0.953] | 0.0076 / 0.0259 | 0.0274 / 0.0241 | 0.0247 | 0.987 / 0.93 | 0.962 / 0.92 | 0.969 / 0.45 |
-| M2 | 0.978 [0.961, 0.996] | 0.991 | 0.933 [0.910, 0.953] | 0.0098 / 0.0327 | 0.0311 / 0.0275 | 0.0423 | 0.987 / 0.93 | 0.956 / 0.91 | 0.952 / 0.34 |
-| M3 | 0.978 [0.961, 0.996] | 0.991 | 0.915 [0.889, 0.939] | 0.0113 / 0.0357 | 0.0423 / 0.0346 | 0.0490 | 0.984 / 0.91 | 0.951 / 0.90 | 0.952 / 0.34 |
-| M4 | 0.974 [0.952, 0.991] | 0.987 | 0.907 [0.876, 0.934] | 0.0105 / 0.0334 | 0.0435 / 0.0335 | 0.0394 | 0.983 / 0.90 | 0.953 / 0.90 | 0.969 / 0.45 |
+| M1 | 0.987 [0.969, 1.000] | 0.991 | 0.929 [0.904, 0.950] | 0.0074 / 0.0240 | 0.0274 / 0.0241 | 0.0248 | 0.986 / 0.92 | 0.962 / 0.92 | 0.965 / 0.41 |
+| M2 | 0.983 [0.965, 0.996] | 0.991 | 0.934 [0.910, 0.955] | 0.0103 / 0.0340 | 0.0311 / 0.0275 | 0.0448 | 0.988 / 0.93 | 0.956 / 0.91 | 0.965 / 0.49 |
+| M3 | 0.983 [0.965, 0.996] | 0.991 | 0.913 [0.888, 0.936] | 0.0117 / 0.0367 | 0.0423 / 0.0346 | 0.0505 | 0.984 / 0.91 | 0.951 / 0.90 | 0.965 / 0.49 |
+| M4 | 0.974 [0.952, 0.991] | 0.987 | 0.883 [0.853, 0.913] | 0.0108 / 0.0333 | 0.0435 / 0.0335 | 0.0444 | 0.979 / 0.88 | 0.953 / 0.90 | 0.961 / 0.38 |
 
 Recency half-life (M3), public-only and synthetic-only profiles (D150): top-1 by H; Δ vs H = ∞ (\* = significant).
 
 | Posts | Creators | H = 90 | 180 | 365 | ∞ |
 |---|---|---|---|---|---|
-| public_observable | 192 | 0.922 (-0.016) | 0.932 (-0.005) | 0.938 (+0.000) | 0.938 |
+| public_observable | 192 | 0.943 (-0.010) | 0.943 (-0.010) | 0.953 (+0.000) | 0.953 |
 | synthetic | 187 | 1.000 (+0.000) | 1.000 (+0.000) | 1.000 (+0.000) | 1.000 |
 
 Stability (147 creators with ≥ 50 labelled posts; profile from n posts vs the reference from all; random = mean of 20 draws):
 
 | n | Top-1 random | Top-1 most recent | Jaccard random | Jaccard most recent | Share MAE random |
 |---|---|---|---|---|---|
-| 5 | 0.957 | 0.932 | 0.812 | 0.816 | 0.0175 |
-| 10 | 0.974 | 0.946 | 0.862 | 0.857 | 0.0136 |
-| 20 | 0.985 | 0.966 | 0.892 | 0.875 | 0.0105 |
-| 50 | 0.993 | 0.973 | 0.917 | 0.877 | 0.0074 |
+| 5 | 0.957 | 0.932 | 0.814 | 0.812 | 0.0171 |
+| 10 | 0.974 | 0.946 | 0.863 | 0.859 | 0.0136 |
+| 20 | 0.985 | 0.966 | 0.892 | 0.877 | 0.0104 |
+| 50 | 0.995 | 0.973 | 0.914 | 0.873 | 0.0074 |
 
 Slices (M1):
 
 | Slice | Creators | Top-1 | Jaccard |
 |---|---|---|---|
-| platform: INSTAGRAM | 90 | 0.978 | 0.941 |
-| platform: YOUTUBE | 139 | 0.978 | 0.928 |
-| provenance: PUBLIC_OBSERVABLE | 152 | 0.967 | 0.915 |
-| provenance: SYNTHETIC | 77 | 1.000 | 0.969 |
-| label source: ai | 122 | 1.000 | 0.949 |
-| label source: imported | 107 | 0.953 | 0.914 |
-| size: 10-49 | 82 | 0.951 | 0.913 |
-| size: 50+ | 147 | 0.993 | 0.944 |
-| main language: english | 142 | 0.972 | 0.920 |
-| main language: hindi | 21 | 0.952 | 0.917 |
-| main language: hinglish | 59 | 1.000 | 0.962 |
+| platform: INSTAGRAM | 90 | 0.989 | 0.936 |
+| platform: YOUTUBE | 139 | 0.986 | 0.925 |
+| provenance: PUBLIC_OBSERVABLE | 152 | 0.980 | 0.906 |
+| provenance: SYNTHETIC | 77 | 1.000 | 0.976 |
+| label source: ai | 122 | 1.000 | 0.941 |
+| label source: imported | 107 | 0.972 | 0.916 |
+| size: 10-49 | 82 | 0.963 | 0.910 |
+| size: 50+ | 147 | 1.000 | 0.940 |
+| main language: english | 142 | 0.986 | 0.922 |
+| main language: hindi | 21 | 0.952 | 0.881 |
+| main language: hinglish | 59 | 1.000 | 0.956 |
 | main language: other_indian_languages_and_dialects | 6 | 1.000 | 1.000 |
 | main language: unclear | 1 | 1.000 | 1.000 |

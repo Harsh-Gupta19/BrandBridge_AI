@@ -70,7 +70,15 @@ def discovery_section(dis: dict) -> list[str]:
           f"noise share {real['noise_share']:.2f})", "",
           "Counts and keywords only (words used by ≥ 5 creators); example texts are on the private Drive.", "",
           "| Cluster | Posts | Creators | Top predicted subcategory | YouTube share | Keywords |", "|---|---|---|---|---|---|"]  # fmt: skip
-    for c in real["clusters"][:30]:
+    keep = [c for c in real["clusters"] if c["posts"] >= 15 and c["creators"] >= 5]
+    L.insert(
+        len(L) - 2,
+        f"Only clusters meeting the lifecycle threshold (≥ 15 posts from ≥ 5 creators, "
+        f"`label_lifecycle.md`) are listed: {len(keep)} of {len(real['clusters'])}; the others come "
+        "from 1–4 creators (style, not topic) and are counted only.",
+    )
+    L.insert(len(L) - 2, "")
+    for c in keep:
         L.append(
             f"| {c['cluster']} | {c['posts']} | {c['creators']} | {c['top_predicted_subcategory']} | "
             f"{c['platform_share_youtube']:.2f} | {', '.join(c['keywords'])} |"

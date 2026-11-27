@@ -1,14 +1,14 @@
 {
  "name": "monastery_snapshot_v4",
  "phase": 7,
- "generated_at": "2026-11-27T14:27:24.562785+00:00",
+ "generated_at": "2026-11-27T16:38:18.776500+00:00",
  "split": "validation (the test file is never read)",
  "notes": [
   "Reference profiles use the same (noisy) annotated labels as the predictions' targets.",
   "Primary: primary-niche top-1 agreement; key secondary: content-area Jaccard.",
   "No creator ids or captions: aggregate rates only."
  ],
- "provisional_c": true,
+ "provisional_c": false,
  "systems": {
   "A": {
    "chosen_method": "M1",
@@ -52,14 +52,14 @@
   "C": {
    "chosen_method": "M1",
    "half_life_days": null,
-   "top1": 0.9781659388646288,
-   "jaccard": 0.9330422125181951,
+   "top1": 0.9868995633187773,
+   "jaccard": 0.9294032023289666,
    "r4_kappa": 0.9215267185305964,
    "stability_top1_random": {
-    "5": 0.9568027210884353,
-    "10": 0.9738095238095238,
-    "20": 0.9850340136054422,
-    "50": 0.992517006802721
+    "5": 0.9571428571428572,
+    "10": 0.9741496598639455,
+    "20": 0.9846938775510204,
+    "50": 0.9948979591836735
    }
   }
  }
