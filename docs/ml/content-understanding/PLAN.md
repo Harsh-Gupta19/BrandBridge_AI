@@ -43,7 +43,7 @@ application is a separate plan, written after model selection.
 | 3 | Baselines (B0, Z, A, B, B+) | done 2026-11-26: [phase3_leaderboard.md](phase3_leaderboard.md), [monastery_snapshot_v1.json](monastery_snapshot_v1.json) |
 | 4 | Fine-tuned model C | C1 (16 trials) and C2 (9) done 2026-11-27: [phase4_c1_summary.md](phase4_c1_summary.md), [phase4_c2_summary.md](phase4_c2_summary.md); next: extended C1, structured trial, seeds / learning curve / MTL vs STL / cost / export (D134) |
 | 5 | Rules, calibration, abstain | A / B / B+ done 2026-11-27: [phase5_report.md](phase5_report.md), [monastery_snapshot_v3.json](monastery_snapshot_v3.json); model C to add (M1, M4) |
-| 6 | Ablations and error analysis | — |
+| 6 | Ablations and error analysis | B ablations, slices, confusion done 2026-11-27: [phase6_report.md](phase6_report.md); error sheet with the project owner for coding; top 2–3 ablations to confirm on C |
 | 7 | Creator profile | — |
 | 8 | Extensibility | — |
 | 9 | Selection and one-time test | — |

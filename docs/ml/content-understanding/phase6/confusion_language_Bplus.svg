@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 350" width="360" height="350" font-family="sans-serif" font-size="10">
+<rect width="360" height="350" fill="#fff"/>
+<text x="180.0" y="16" text-anchor="middle" font-weight="bold" font-size="12">language — B+</text>
+<text x="226" y="55" text-anchor="end">english</text>
+<text x="244" y="156" transform="rotate(60 244 156)">english</text>
+<rect x="230" y="40" width="22" height="22" fill="rgb(65,65,255)" stroke="#eee"><title>english → english: 0.949</title></rect>
+<rect x="252" y="40" width="22" height="22" fill="rgb(255,247,247)" stroke="#eee"><title>english → hinglish: 0.036</title></rect>
+<rect x="274" y="40" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>english → hindi: 0.005</title></rect>
+<rect x="296" y="40" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>english → other_indian_languages_and_dialects: 0.008</title></rect>
+<rect x="318" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>english → unclear: 0.002</title></rect>
+<text x="226" y="77" text-anchor="end">hinglish</text>
+<text x="266" y="156" transform="rotate(60 266 156)">hinglish</text>
+<rect x="230" y="62" width="22" height="22" fill="rgb(255,236,236)" stroke="#eee"><title>hinglish → english: 0.092</title></rect>
+<rect x="252" y="62" width="22" height="22" fill="rgb(90,90,255)" stroke="#eee"><title>hinglish → hinglish: 0.824</title></rect>
+<rect x="274" y="62" width="22" height="22" fill="rgb(255,239,239)" stroke="#eee"><title>hinglish → hindi: 0.079</title></rect>
+<rect x="296" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>hinglish → other_indian_languages_and_dialects: 0.004</title></rect>
+<rect x="318" y="62" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>hinglish → unclear: 0.000</title></rect>
+<text x="226" y="99" text-anchor="end">hindi</text>
+<text x="288" y="156" transform="rotate(60 288 156)">hindi</text>
+<rect x="230" y="84" width="22" height="22" fill="rgb(255,243,243)" stroke="#eee"><title>hindi → english: 0.055</title></rect>
+<rect x="252" y="84" width="22" height="22" fill="rgb(255,203,203)" stroke="#eee"><title>hindi → hinglish: 0.257</title></rect>
+<rect x="274" y="84" width="22" height="22" fill="rgb(121,121,255)" stroke="#eee"><title>hindi → hindi: 0.670</title></rect>
+<rect x="296" y="84" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>hindi → other_indian_languages_and_dialects: 0.016</title></rect>
+<rect x="318" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>hindi → unclear: 0.002</title></rect>
+<text x="226" y="121" text-anchor="end">other_indian_languages_and_diale</text>
+<text x="310" y="156" transform="rotate(60 310 156)">other_indian_languages_and_diale</text>
+<rect x="230" y="106" width="22" height="22" fill="rgb(255,220,220)" stroke="#eee"><title>other_indian_languages_and_dialects → english: 0.174</title></rect>
+<rect x="252" y="106" width="22" height="22" fill="rgb(255,233,233)" stroke="#eee"><title>other_indian_languages_and_dialects → hinglish: 0.106</title></rect>
+<rect x="274" y="106" width="22" height="22" fill="rgb(255,229,229)" stroke="#eee"><title>other_indian_languages_and_dialects → hindi: 0.127</title></rect>
+<rect x="296" y="106" width="22" height="22" fill="rgb(138,138,255)" stroke="#eee"><title>other_indian_languages_and_dialects → other_indian_languages_and_dialects: 0.583</title></rect>
+<rect x="318" y="106" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>other_indian_languages_and_dialects → unclear: 0.010</title></rect>
+<text x="226" y="143" text-anchor="end">unclear</text>
+<text x="332" y="156" transform="rotate(60 332 156)">unclear</text>
+<rect x="230" y="128" width="22" height="22" fill="rgb(255,164,164)" stroke="#eee"><title>unclear → english: 0.451</title></rect>
+<rect x="252" y="128" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>unclear → hinglish: 0.023</title></rect>
+<rect x="274" y="128" width="22" height="22" fill="rgb(255,227,227)" stroke="#eee"><title>unclear → hindi: 0.136</title></rect>
+<rect x="296" y="128" width="22" height="22" fill="rgb(255,239,239)" stroke="#eee"><title>unclear → other_indian_languages_and_dialects: 0.076</title></rect>
+<rect x="318" y="128" width="22" height="22" fill="rgb(192,192,255)" stroke="#eee"><title>unclear → unclear: 0.314</title></rect>
+<text x="230" y="342">rows: gold (row-normalised, weighted); columns: predicted; blue = correct, red = confusion</text>
+</svg>

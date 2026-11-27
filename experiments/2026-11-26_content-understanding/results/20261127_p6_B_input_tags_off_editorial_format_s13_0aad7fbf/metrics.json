@@ -1,0 +1,258 @@
+{
+ "dimension": "editorial_format",
+ "primary": "micro_f1",
+ "posts": 9578,
+ "creators": 235,
+ "n_boot": 1000,
+ "subsets": {
+  "pooled": {
+   "posts": 9578,
+   "macro_f1": {
+    "value": 0.7596060606558258,
+    "ci95": [
+     0.725893766350966,
+     0.7831704056422282
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.7584882977588765,
+    "ci95": [
+     0.7239615481919635,
+     0.7820298046673337
+    ]
+   },
+   "micro_f1": {
+    "value": 0.8227797277296623,
+    "ci95": [
+     0.8045005137809764,
+     0.8417098984164356
+    ]
+   },
+   "secondary": {
+    "recall_at_2": 0.9251199030349794,
+    "map": 0.8180767470374372
+   }
+  },
+  "instagram": {
+   "posts": 5068,
+   "macro_f1": {
+    "value": 0.8010935502755338,
+    "ci95": [
+     0.7857771678657224,
+     0.8708646817691595
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.8135252033833129,
+    "ci95": [
+     0.7991660948741148,
+     0.879473702984549
+    ]
+   },
+   "micro_f1": {
+    "value": 0.9341121888490576,
+    "ci95": [
+     0.9238739841843523,
+     0.9438191284361881
+    ]
+   },
+   "secondary": {
+    "recall_at_2": 0.9849529381984737,
+    "map": 0.8312634927993539
+   }
+  },
+  "youtube": {
+   "posts": 4510,
+   "macro_f1": {
+    "value": 0.55757861003959,
+    "ci95": [
+     0.5142622204114867,
+     0.5858712772468835
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.5477299469121156,
+    "ci95": [
+     0.5047090681729296,
+     0.5779732175667397
+    ]
+   },
+   "micro_f1": {
+    "value": 0.7245249260343087,
+    "ci95": [
+     0.6894867958454532,
+     0.7567424569978423
+    ]
+   },
+   "secondary": {
+    "recall_at_2": 0.8750231139661314,
+    "map": 0.6075882842493817
+   }
+  },
+  "platform_mean": {
+   "macro_f1": {
+    "value": 0.6793360801575619,
+    "ci95": [
+     0.6552126317875809,
+     0.7213842371801295
+    ]
+   },
+   "macro_f1_all_labels": {
+    "value": 0.6806275751477142,
+    "ci95": [
+     0.6576594532747553,
+     0.7195313976674822
+    ]
+   },
+   "micro_f1": {
+    "value": 0.8293185574416831,
+    "ci95": [
+     0.8121382910715248,
+     0.8461790211053198
+    ]
+   }
+  }
+ },
+ "per_label": [
+  {
+   "label": "tutorial_and_how_to",
+   "measurable": true,
+   "posts": 2244,
+   "precision": 0.8376,
+   "recall": 0.8667,
+   "f1": 0.8519
+  },
+  {
+   "label": "tips_and_hacks",
+   "measurable": true,
+   "posts": 1404,
+   "precision": 0.8966,
+   "recall": 0.811,
+   "f1": 0.8517
+  },
+  {
+   "label": "review",
+   "measurable": true,
+   "posts": 1700,
+   "precision": 0.8807,
+   "recall": 0.8704,
+   "f1": 0.8755
+  },
+  {
+   "label": "unboxing_and_setup",
+   "measurable": true,
+   "posts": 146,
+   "precision": 0.9292,
+   "recall": 0.8805,
+   "f1": 0.9042
+  },
+  {
+   "label": "comparison",
+   "measurable": true,
+   "posts": 334,
+   "precision": 0.8217,
+   "recall": 0.8159,
+   "f1": 0.8188
+  },
+  {
+   "label": "haul_and_try_on",
+   "measurable": false,
+   "posts": 62,
+   "precision": 0.6292,
+   "recall": 0.9032,
+   "f1": 0.7417
+  },
+  {
+   "label": "explainer_and_q_and_a",
+   "measurable": true,
+   "posts": 344,
+   "precision": 0.5374,
+   "recall": 0.5817,
+   "f1": 0.5587
+  },
+  {
+   "label": "vlog_and_personal_experience",
+   "measurable": true,
+   "posts": 2165,
+   "precision": 0.8018,
+   "recall": 0.8649,
+   "f1": 0.8322
+  },
+  {
+   "label": "skit",
+   "measurable": true,
+   "posts": 333,
+   "precision": 0.7375,
+   "recall": 0.8987,
+   "f1": 0.8102
+  },
+  {
+   "label": "performance",
+   "measurable": true,
+   "posts": 725,
+   "precision": 0.798,
+   "recall": 0.8362,
+   "f1": 0.8167
+  },
+  {
+   "label": "story_narration",
+   "measurable": true,
+   "posts": 185,
+   "precision": 0.7146,
+   "recall": 0.8347,
+   "f1": 0.77
+  },
+  {
+   "label": "transformation_before_after",
+   "measurable": true,
+   "posts": 216,
+   "precision": 0.9062,
+   "recall": 0.677,
+   "f1": 0.7751
+  },
+  {
+   "label": "news_and_announcements",
+   "measurable": true,
+   "posts": 184,
+   "precision": 0.6544,
+   "recall": 0.6525,
+   "f1": 0.6535
+  },
+  {
+   "label": "behind_the_scenes",
+   "measurable": true,
+   "posts": 171,
+   "precision": 0.8533,
+   "recall": 0.8446,
+   "f1": 0.8489
+  },
+  {
+   "label": "challenge",
+   "measurable": true,
+   "posts": 55,
+   "precision": 0.4,
+   "recall": 0.6364,
+   "f1": 0.4912
+  },
+  {
+   "label": "poetry_and_shayari",
+   "measurable": true,
+   "posts": 119,
+   "precision": 0.5388,
+   "recall": 0.5324,
+   "f1": 0.5356
+  }
+ ],
+ "low_support_labels": [
+  {
+   "label": "haul_and_try_on",
+   "measurable": false,
+   "posts": 62,
+   "precision": 0.6292,
+   "recall": 0.9032,
+   "f1": 0.7417
+  }
+ ],
+ "seconds": 0.4,
+ "fit_info": {}
+}

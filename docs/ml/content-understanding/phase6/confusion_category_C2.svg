@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 558 548" width="558" height="548" font-family="sans-serif" font-size="10">
+<rect width="558" height="548" fill="#fff"/>
+<text x="279.0" y="16" text-anchor="middle" font-weight="bold" font-size="12">category — C2</text>
+<text x="226" y="55" text-anchor="end">food_and_cooking</text>
+<text x="244" y="354" transform="rotate(60 244 354)">food_and_cooking</text>
+<rect x="230" y="40" width="22" height="22" fill="rgb(63,63,255)" stroke="#eee"><title>food_and_cooking → food_and_cooking: 0.958</title></rect>
+<rect x="252" y="40" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>food_and_cooking → health_and_wellness: 0.010</title></rect>
+<rect x="274" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>food_and_cooking → fashion: 0.002</title></rect>
+<rect x="318" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>food_and_cooking → travel: 0.004</title></rect>
+<rect x="340" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>food_and_cooking → tech_and_gadgets: 0.004</title></rect>
+<rect x="362" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → music_and_dance: 0.000</title></rect>
+<rect x="384" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>food_and_cooking → comedy: 0.003</title></rect>
+<rect x="406" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → film_and_tv: 0.000</title></rect>
+<rect x="428" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>food_and_cooking → kids_and_parenting: 0.000</title></rect>
+<rect x="450" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → education_and_finance: 0.000</title></rect>
+<rect x="472" y="40" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>food_and_cooking → lifestyle_and_daily_life: 0.019</title></rect>
+<rect x="494" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → spirituality_and_motivation: 0.000</title></rect>
+<rect x="516" y="40" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>food_and_cooking → other: 0.000</title></rect>
+<text x="226" y="77" text-anchor="end">health_and_wellness</text>
+<text x="266" y="354" transform="rotate(60 266 354)">health_and_wellness</text>
+<rect x="230" y="62" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>health_and_wellness → food_and_cooking: 0.023</title></rect>
+<rect x="252" y="62" width="22" height="22" fill="rgb(66,66,255)" stroke="#eee"><title>health_and_wellness → health_and_wellness: 0.945</title></rect>
+<rect x="274" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → beauty_and_personal_care: 0.003</title></rect>
+<rect x="296" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → fashion: 0.002</title></rect>
+<rect x="318" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → travel: 0.001</title></rect>
+<rect x="340" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → tech_and_gadgets: 0.002</title></rect>
+<rect x="362" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → music_and_dance: 0.002</title></rect>
+<rect x="384" y="62" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>health_and_wellness → comedy: 0.000</title></rect>
+<rect x="406" y="62" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>health_and_wellness → film_and_tv: 0.000</title></rect>
+<rect x="428" y="62" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>health_and_wellness → kids_and_parenting: 0.005</title></rect>
+<rect x="450" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → education_and_finance: 0.001</title></rect>
+<rect x="472" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>health_and_wellness → lifestyle_and_daily_life: 0.002</title></rect>
+<rect x="494" y="62" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>health_and_wellness → spirituality_and_motivation: 0.015</title></rect>
+<rect x="516" y="62" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>health_and_wellness → other: 0.000</title></rect>
+<text x="226" y="99" text-anchor="end">beauty_and_personal_care</text>
+<text x="288" y="354" transform="rotate(60 288 354)">beauty_and_personal_care</text>
+<rect x="230" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → food_and_cooking: 0.001</title></rect>
+<rect x="252" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → health_and_wellness: 0.004</title></rect>
+<rect x="274" y="84" width="22" height="22" fill="rgb(60,60,255)" stroke="#eee"><title>beauty_and_personal_care → beauty_and_personal_care: 0.973</title></rect>
+<rect x="296" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → fashion: 0.004</title></rect>
+<rect x="318" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → travel: 0.001</title></rect>
+<rect x="340" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → tech_and_gadgets: 0.001</title></rect>
+<rect x="362" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → music_and_dance: 0.002</title></rect>
+<rect x="384" y="84" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>beauty_and_personal_care → comedy: 0.000</title></rect>
+<rect x="406" y="84" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>beauty_and_personal_care → film_and_tv: 0.000</title></rect>
+<rect x="428" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → kids_and_parenting: 0.001</title></rect>
+<rect x="450" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → education_and_finance: 0.001</title></rect>
+<rect x="472" y="84" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>beauty_and_personal_care → lifestyle_and_daily_life: 0.010</title></rect>
+<rect x="494" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>beauty_and_personal_care → spirituality_and_motivation: 0.002</title></rect>
+<rect x="516" y="84" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>beauty_and_personal_care → other: 0.000</title></rect>
+<text x="226" y="121" text-anchor="end">fashion</text>
+<text x="310" y="354" transform="rotate(60 310 354)">fashion</text>
+<rect x="230" y="106" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>fashion → food_and_cooking: 0.000</title></rect>
+<rect x="252" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → health_and_wellness: 0.001</title></rect>
+<rect x="274" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → beauty_and_personal_care: 0.002</title></rect>
+<rect x="296" y="106" width="22" height="22" fill="rgb(58,58,255)" stroke="#eee"><title>fashion → fashion: 0.983</title></rect>
+<rect x="318" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → travel: 0.003</title></rect>
+<rect x="340" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → tech_and_gadgets: 0.001</title></rect>
+<rect x="362" y="106" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>fashion → music_and_dance: 0.000</title></rect>
+<rect x="384" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → comedy: 0.001</title></rect>
+<rect x="406" y="106" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>fashion → film_and_tv: 0.000</title></rect>
+<rect x="428" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → kids_and_parenting: 0.001</title></rect>
+<rect x="450" y="106" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>fashion → education_and_finance: 0.000</title></rect>
+<rect x="472" y="106" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>fashion → lifestyle_and_daily_life: 0.005</title></rect>
+<rect x="494" y="106" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>fashion → spirituality_and_motivation: 0.000</title></rect>
+<rect x="516" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>fashion → other: 0.003</title></rect>
+<text x="226" y="143" text-anchor="end">travel</text>
+<text x="332" y="354" transform="rotate(60 332 354)">travel</text>
+<rect x="230" y="128" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>travel → food_and_cooking: 0.011</title></rect>
+<rect x="252" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → health_and_wellness: 0.001</title></rect>
+<rect x="274" y="128" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>travel → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → fashion: 0.004</title></rect>
+<rect x="318" y="128" width="22" height="22" fill="rgb(67,67,255)" stroke="#eee"><title>travel → travel: 0.939</title></rect>
+<rect x="340" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → tech_and_gadgets: 0.002</title></rect>
+<rect x="362" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → music_and_dance: 0.002</title></rect>
+<rect x="384" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → comedy: 0.001</title></rect>
+<rect x="406" y="128" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>travel → film_and_tv: 0.005</title></rect>
+<rect x="428" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → kids_and_parenting: 0.004</title></rect>
+<rect x="450" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → education_and_finance: 0.004</title></rect>
+<rect x="472" y="128" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>travel → lifestyle_and_daily_life: 0.009</title></rect>
+<rect x="494" y="128" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>travel → spirituality_and_motivation: 0.014</title></rect>
+<rect x="516" y="128" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>travel → other: 0.004</title></rect>
+<text x="226" y="165" text-anchor="end">tech_and_gadgets</text>
+<text x="354" y="354" transform="rotate(60 354 354)">tech_and_gadgets</text>
+<rect x="230" y="150" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>tech_and_gadgets → food_and_cooking: 0.001</title></rect>
+<rect x="252" y="150" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>tech_and_gadgets → health_and_wellness: 0.003</title></rect>
+<rect x="274" y="150" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>tech_and_gadgets → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="150" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>tech_and_gadgets → fashion: 0.006</title></rect>
+<rect x="318" y="150" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>tech_and_gadgets → travel: 0.003</title></rect>
+<rect x="340" y="150" width="22" height="22" fill="rgb(71,71,255)" stroke="#eee"><title>tech_and_gadgets → tech_and_gadgets: 0.917</title></rect>
+<rect x="362" y="150" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>tech_and_gadgets → music_and_dance: 0.000</title></rect>
+<rect x="384" y="150" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>tech_and_gadgets → comedy: 0.000</title></rect>
+<rect x="406" y="150" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>tech_and_gadgets → film_and_tv: 0.000</title></rect>
+<rect x="428" y="150" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>tech_and_gadgets → kids_and_parenting: 0.018</title></rect>
+<rect x="450" y="150" width="22" height="22" fill="rgb(255,248,248)" stroke="#eee"><title>tech_and_gadgets → education_and_finance: 0.034</title></rect>
+<rect x="472" y="150" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>tech_and_gadgets → lifestyle_and_daily_life: 0.004</title></rect>
+<rect x="494" y="150" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>tech_and_gadgets → spirituality_and_motivation: 0.001</title></rect>
+<rect x="516" y="150" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>tech_and_gadgets → other: 0.014</title></rect>
+<text x="226" y="187" text-anchor="end">music_and_dance</text>
+<text x="376" y="354" transform="rotate(60 376 354)">music_and_dance</text>
+<rect x="230" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → food_and_cooking: 0.000</title></rect>
+<rect x="252" y="172" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>music_and_dance → health_and_wellness: 0.000</title></rect>
+<rect x="274" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → beauty_and_personal_care: 0.002</title></rect>
+<rect x="296" y="172" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>music_and_dance → fashion: 0.000</title></rect>
+<rect x="318" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → travel: 0.002</title></rect>
+<rect x="340" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → tech_and_gadgets: 0.001</title></rect>
+<rect x="362" y="172" width="22" height="22" fill="rgb(57,57,255)" stroke="#eee"><title>music_and_dance → music_and_dance: 0.986</title></rect>
+<rect x="384" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → comedy: 0.001</title></rect>
+<rect x="406" y="172" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>music_and_dance → film_and_tv: 0.000</title></rect>
+<rect x="428" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → kids_and_parenting: 0.001</title></rect>
+<rect x="450" y="172" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>music_and_dance → education_and_finance: 0.000</title></rect>
+<rect x="472" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → lifestyle_and_daily_life: 0.004</title></rect>
+<rect x="494" y="172" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>music_and_dance → spirituality_and_motivation: 0.003</title></rect>
+<rect x="516" y="172" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>music_and_dance → other: 0.000</title></rect>
+<text x="226" y="209" text-anchor="end">comedy</text>
+<text x="398" y="354" transform="rotate(60 398 354)">comedy</text>
+<rect x="230" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → food_and_cooking: 0.003</title></rect>
+<rect x="252" y="194" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>comedy → health_and_wellness: 0.000</title></rect>
+<rect x="274" y="194" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>comedy → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="194" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>comedy → fashion: 0.000</title></rect>
+<rect x="318" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → travel: 0.002</title></rect>
+<rect x="340" y="194" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>comedy → tech_and_gadgets: 0.000</title></rect>
+<rect x="362" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → music_and_dance: 0.002</title></rect>
+<rect x="384" y="194" width="22" height="22" fill="rgb(62,62,255)" stroke="#eee"><title>comedy → comedy: 0.962</title></rect>
+<rect x="406" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → film_and_tv: 0.004</title></rect>
+<rect x="428" y="194" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>comedy → kids_and_parenting: 0.013</title></rect>
+<rect x="450" y="194" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>comedy → education_and_finance: 0.000</title></rect>
+<rect x="472" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → lifestyle_and_daily_life: 0.004</title></rect>
+<rect x="494" y="194" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>comedy → spirituality_and_motivation: 0.002</title></rect>
+<rect x="516" y="194" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>comedy → other: 0.008</title></rect>
+<text x="226" y="231" text-anchor="end">film_and_tv</text>
+<text x="420" y="354" transform="rotate(60 420 354)">film_and_tv</text>
+<rect x="230" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → food_and_cooking: 0.000</title></rect>
+<rect x="252" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → health_and_wellness: 0.000</title></rect>
+<rect x="274" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → fashion: 0.000</title></rect>
+<rect x="318" y="216" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>film_and_tv → travel: 0.012</title></rect>
+<rect x="340" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → tech_and_gadgets: 0.000</title></rect>
+<rect x="362" y="216" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>film_and_tv → music_and_dance: 0.008</title></rect>
+<rect x="384" y="216" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>film_and_tv → comedy: 0.000</title></rect>
+<rect x="406" y="216" width="22" height="22" fill="rgb(81,81,255)" stroke="#eee"><title>film_and_tv → film_and_tv: 0.868</title></rect>
+<rect x="428" y="216" width="22" height="22" fill="rgb(255,238,238)" stroke="#eee"><title>film_and_tv → kids_and_parenting: 0.084</title></rect>
+<rect x="450" y="216" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>film_and_tv → education_and_finance: 0.004</title></rect>
+<rect x="472" y="216" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>film_and_tv → lifestyle_and_daily_life: 0.004</title></rect>
+<rect x="494" y="216" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>film_and_tv → spirituality_and_motivation: 0.012</title></rect>
+<rect x="516" y="216" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>film_and_tv → other: 0.008</title></rect>
+<text x="226" y="253" text-anchor="end">kids_and_parenting</text>
+<text x="442" y="354" transform="rotate(60 442 354)">kids_and_parenting</text>
+<rect x="230" y="238" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>kids_and_parenting → food_and_cooking: 0.003</title></rect>
+<rect x="252" y="238" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>kids_and_parenting → health_and_wellness: 0.007</title></rect>
+<rect x="274" y="238" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>kids_and_parenting → beauty_and_personal_care: 0.003</title></rect>
+<rect x="296" y="238" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>kids_and_parenting → fashion: 0.000</title></rect>
+<rect x="318" y="238" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>kids_and_parenting → travel: 0.000</title></rect>
+<rect x="340" y="238" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>kids_and_parenting → tech_and_gadgets: 0.000</title></rect>
+<rect x="362" y="238" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>kids_and_parenting → music_and_dance: 0.000</title></rect>
+<rect x="384" y="238" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>kids_and_parenting → comedy: 0.008</title></rect>
+<rect x="406" y="238" width="22" height="22" fill="rgb(255,249,249)" stroke="#eee"><title>kids_and_parenting → film_and_tv: 0.027</title></rect>
+<rect x="428" y="238" width="22" height="22" fill="rgb(77,77,255)" stroke="#eee"><title>kids_and_parenting → kids_and_parenting: 0.889</title></rect>
+<rect x="450" y="238" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>kids_and_parenting → education_and_finance: 0.012</title></rect>
+<rect x="472" y="238" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>kids_and_parenting → lifestyle_and_daily_life: 0.018</title></rect>
+<rect x="494" y="238" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>kids_and_parenting → spirituality_and_motivation: 0.012</title></rect>
+<rect x="516" y="238" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>kids_and_parenting → other: 0.023</title></rect>
+<text x="226" y="275" text-anchor="end">education_and_finance</text>
+<text x="464" y="354" transform="rotate(60 464 354)">education_and_finance</text>
+<rect x="230" y="260" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>education_and_finance → food_and_cooking: 0.002</title></rect>
+<rect x="252" y="260" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>education_and_finance → health_and_wellness: 0.014</title></rect>
+<rect x="274" y="260" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>education_and_finance → beauty_and_personal_care: 0.014</title></rect>
+<rect x="296" y="260" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>education_and_finance → fashion: 0.000</title></rect>
+<rect x="318" y="260" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>education_and_finance → travel: 0.014</title></rect>
+<rect x="340" y="260" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>education_and_finance → tech_and_gadgets: 0.024</title></rect>
+<rect x="362" y="260" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>education_and_finance → music_and_dance: 0.000</title></rect>
+<rect x="384" y="260" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>education_and_finance → comedy: 0.000</title></rect>
+<rect x="406" y="260" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>education_and_finance → film_and_tv: 0.000</title></rect>
+<rect x="428" y="260" width="22" height="22" fill="rgb(255,243,243)" stroke="#eee"><title>education_and_finance → kids_and_parenting: 0.055</title></rect>
+<rect x="450" y="260" width="22" height="22" fill="rgb(92,92,255)" stroke="#eee"><title>education_and_finance → education_and_finance: 0.815</title></rect>
+<rect x="472" y="260" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>education_and_finance → lifestyle_and_daily_life: 0.005</title></rect>
+<rect x="494" y="260" width="22" height="22" fill="rgb(255,244,244)" stroke="#eee"><title>education_and_finance → spirituality_and_motivation: 0.051</title></rect>
+<rect x="516" y="260" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>education_and_finance → other: 0.005</title></rect>
+<text x="226" y="297" text-anchor="end">lifestyle_and_daily_life</text>
+<text x="486" y="354" transform="rotate(60 486 354)">lifestyle_and_daily_life</text>
+<rect x="230" y="282" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>lifestyle_and_daily_life → food_and_cooking: 0.018</title></rect>
+<rect x="252" y="282" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>lifestyle_and_daily_life → health_and_wellness: 0.007</title></rect>
+<rect x="274" y="282" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>lifestyle_and_daily_life → beauty_and_personal_care: 0.008</title></rect>
+<rect x="296" y="282" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>lifestyle_and_daily_life → fashion: 0.015</title></rect>
+<rect x="318" y="282" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>lifestyle_and_daily_life → travel: 0.018</title></rect>
+<rect x="340" y="282" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>lifestyle_and_daily_life → tech_and_gadgets: 0.022</title></rect>
+<rect x="362" y="282" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>lifestyle_and_daily_life → music_and_dance: 0.015</title></rect>
+<rect x="384" y="282" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>lifestyle_and_daily_life → comedy: 0.011</title></rect>
+<rect x="406" y="282" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>lifestyle_and_daily_life → film_and_tv: 0.005</title></rect>
+<rect x="428" y="282" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>lifestyle_and_daily_life → kids_and_parenting: 0.012</title></rect>
+<rect x="450" y="282" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>lifestyle_and_daily_life → education_and_finance: 0.017</title></rect>
+<rect x="472" y="282" width="22" height="22" fill="rgb(89,89,255)" stroke="#eee"><title>lifestyle_and_daily_life → lifestyle_and_daily_life: 0.828</title></rect>
+<rect x="494" y="282" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>lifestyle_and_daily_life → spirituality_and_motivation: 0.014</title></rect>
+<rect x="516" y="282" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>lifestyle_and_daily_life → other: 0.006</title></rect>
+<text x="226" y="319" text-anchor="end">spirituality_and_motivation</text>
+<text x="508" y="354" transform="rotate(60 508 354)">spirituality_and_motivation</text>
+<rect x="230" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → food_and_cooking: 0.000</title></rect>
+<rect x="252" y="304" width="22" height="22" fill="rgb(255,241,241)" stroke="#eee"><title>spirituality_and_motivation → health_and_wellness: 0.066</title></rect>
+<rect x="274" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → fashion: 0.000</title></rect>
+<rect x="318" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → travel: 0.000</title></rect>
+<rect x="340" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → tech_and_gadgets: 0.000</title></rect>
+<rect x="362" y="304" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>spirituality_and_motivation → music_and_dance: 0.008</title></rect>
+<rect x="384" y="304" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>spirituality_and_motivation → comedy: 0.025</title></rect>
+<rect x="406" y="304" width="22" height="22" fill="rgb(255,248,248)" stroke="#eee"><title>spirituality_and_motivation → film_and_tv: 0.033</title></rect>
+<rect x="428" y="304" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>spirituality_and_motivation → kids_and_parenting: 0.008</title></rect>
+<rect x="450" y="304" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>spirituality_and_motivation → education_and_finance: 0.016</title></rect>
+<rect x="472" y="304" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>spirituality_and_motivation → lifestyle_and_daily_life: 0.025</title></rect>
+<rect x="494" y="304" width="22" height="22" fill="rgb(91,91,255)" stroke="#eee"><title>spirituality_and_motivation → spirituality_and_motivation: 0.820</title></rect>
+<rect x="516" y="304" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>spirituality_and_motivation → other: 0.000</title></rect>
+<text x="226" y="341" text-anchor="end">other</text>
+<text x="530" y="354" transform="rotate(60 530 354)">other</text>
+<rect x="230" y="326" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>other → food_and_cooking: 0.000</title></rect>
+<rect x="252" y="326" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>other → health_and_wellness: 0.010</title></rect>
+<rect x="274" y="326" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>other → beauty_and_personal_care: 0.000</title></rect>
+<rect x="296" y="326" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>other → fashion: 0.000</title></rect>
+<rect x="318" y="326" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>other → travel: 0.016</title></rect>
+<rect x="340" y="326" width="22" height="22" fill="rgb(255,243,243)" stroke="#eee"><title>other → tech_and_gadgets: 0.057</title></rect>
+<rect x="362" y="326" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>other → music_and_dance: 0.005</title></rect>
+<rect x="384" y="326" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>other → comedy: 0.005</title></rect>
+<rect x="406" y="326" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>other → film_and_tv: 0.005</title></rect>
+<rect x="428" y="326" width="22" height="22" fill="rgb(255,241,241)" stroke="#eee"><title>other → kids_and_parenting: 0.068</title></rect>
+<rect x="450" y="326" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>other → education_and_finance: 0.010</title></rect>
+<rect x="472" y="326" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>other → lifestyle_and_daily_life: 0.021</title></rect>
+<rect x="494" y="326" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>other → spirituality_and_motivation: 0.000</title></rect>
+<rect x="516" y="326" width="22" height="22" fill="rgb(94,94,255)" stroke="#eee"><title>other → other: 0.802</title></rect>
+<text x="230" y="540">rows: gold (row-normalised, weighted); columns: predicted; blue = correct, red = confusion</text>
+</svg>

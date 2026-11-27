@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 382 372" width="382" height="372" font-family="sans-serif" font-size="10">
+<rect width="382" height="372" fill="#fff"/>
+<text x="191.0" y="16" text-anchor="middle" font-weight="bold" font-size="12">intent — A</text>
+<text x="226" y="55" text-anchor="end">teach</text>
+<text x="244" y="178" transform="rotate(60 244 178)">teach</text>
+<rect x="230" y="40" width="22" height="22" fill="rgb(74,74,255)" stroke="#eee"><title>teach → teach: 0.903</title></rect>
+<rect x="252" y="40" width="22" height="22" fill="rgb(255,238,238)" stroke="#eee"><title>teach → inform: 0.081</title></rect>
+<rect x="274" y="40" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>teach → entertain: 0.006</title></rect>
+<rect x="296" y="40" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>teach → share_experience: 0.008</title></rect>
+<rect x="318" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>teach → inspire: 0.002</title></rect>
+<rect x="340" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>teach → engage: 0.001</title></rect>
+<text x="226" y="77" text-anchor="end">inform</text>
+<text x="266" y="178" transform="rotate(60 266 178)">inform</text>
+<rect x="230" y="62" width="22" height="22" fill="rgb(255,224,224)" stroke="#eee"><title>inform → teach: 0.151</title></rect>
+<rect x="252" y="62" width="22" height="22" fill="rgb(106,106,255)" stroke="#eee"><title>inform → inform: 0.744</title></rect>
+<rect x="274" y="62" width="22" height="22" fill="rgb(255,249,249)" stroke="#eee"><title>inform → entertain: 0.026</title></rect>
+<rect x="296" y="62" width="22" height="22" fill="rgb(255,241,241)" stroke="#eee"><title>inform → share_experience: 0.069</title></rect>
+<rect x="318" y="62" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>inform → inspire: 0.007</title></rect>
+<rect x="340" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>inform → engage: 0.003</title></rect>
+<text x="226" y="99" text-anchor="end">entertain</text>
+<text x="288" y="178" transform="rotate(60 288 178)">entertain</text>
+<rect x="230" y="84" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>entertain → teach: 0.014</title></rect>
+<rect x="252" y="84" width="22" height="22" fill="rgb(255,243,243)" stroke="#eee"><title>entertain → inform: 0.059</title></rect>
+<rect x="274" y="84" width="22" height="22" fill="rgb(76,76,255)" stroke="#eee"><title>entertain → entertain: 0.894</title></rect>
+<rect x="296" y="84" width="22" height="22" fill="rgb(255,250,250)" stroke="#eee"><title>entertain → share_experience: 0.021</title></rect>
+<rect x="318" y="84" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>entertain → inspire: 0.007</title></rect>
+<rect x="340" y="84" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>entertain → engage: 0.005</title></rect>
+<text x="226" y="121" text-anchor="end">share_experience</text>
+<text x="310" y="178" transform="rotate(60 310 178)">share_experience</text>
+<rect x="230" y="106" width="22" height="22" fill="rgb(255,247,247)" stroke="#eee"><title>share_experience → teach: 0.039</title></rect>
+<rect x="252" y="106" width="22" height="22" fill="rgb(255,224,224)" stroke="#eee"><title>share_experience → inform: 0.153</title></rect>
+<rect x="274" y="106" width="22" height="22" fill="rgb(255,252,252)" stroke="#eee"><title>share_experience → entertain: 0.014</title></rect>
+<rect x="296" y="106" width="22" height="22" fill="rgb(98,98,255)" stroke="#eee"><title>share_experience → share_experience: 0.783</title></rect>
+<rect x="318" y="106" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>share_experience → inspire: 0.008</title></rect>
+<rect x="340" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>share_experience → engage: 0.002</title></rect>
+<text x="226" y="143" text-anchor="end">inspire</text>
+<text x="332" y="178" transform="rotate(60 332 178)">inspire</text>
+<rect x="230" y="128" width="22" height="22" fill="rgb(255,225,225)" stroke="#eee"><title>inspire → teach: 0.148</title></rect>
+<rect x="252" y="128" width="22" height="22" fill="rgb(255,223,223)" stroke="#eee"><title>inspire → inform: 0.160</title></rect>
+<rect x="274" y="128" width="22" height="22" fill="rgb(255,240,240)" stroke="#eee"><title>inspire → entertain: 0.071</title></rect>
+<rect x="296" y="128" width="22" height="22" fill="rgb(255,238,238)" stroke="#eee"><title>inspire → share_experience: 0.081</title></rect>
+<rect x="318" y="128" width="22" height="22" fill="rgb(147,147,255)" stroke="#eee"><title>inspire → inspire: 0.539</title></rect>
+<rect x="340" y="128" width="22" height="22" fill="rgb(255,255,255)" stroke="#eee"><title>inspire → engage: 0.000</title></rect>
+<text x="226" y="165" text-anchor="end">engage</text>
+<text x="354" y="178" transform="rotate(60 354 178)">engage</text>
+<rect x="230" y="150" width="22" height="22" fill="rgb(255,238,238)" stroke="#eee"><title>engage → teach: 0.082</title></rect>
+<rect x="252" y="150" width="22" height="22" fill="rgb(255,213,213)" stroke="#eee"><title>engage → inform: 0.207</title></rect>
+<rect x="274" y="150" width="22" height="22" fill="rgb(255,230,230)" stroke="#eee"><title>engage → entertain: 0.120</title></rect>
+<rect x="296" y="150" width="22" height="22" fill="rgb(255,235,235)" stroke="#eee"><title>engage → share_experience: 0.097</title></rect>
+<rect x="318" y="150" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>engage → inspire: 0.009</title></rect>
+<rect x="340" y="150" width="22" height="22" fill="rgb(158,158,255)" stroke="#eee"><title>engage → engage: 0.485</title></rect>
+<text x="230" y="364">rows: gold (row-normalised, weighted); columns: predicted; blue = correct, red = confusion</text>
+</svg>

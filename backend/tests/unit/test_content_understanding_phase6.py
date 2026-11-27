@@ -90,3 +90,61 @@ def test_cpu_and_gpu_vectors_go_to_separate_roots(tmp_path):
         EV.embed_variant(tmp_path / "default.parquet", tmp_path, tmp_path / "phase6", device="cuda")
     with pytest.raises(ValueError):
         EV.embed_variant(tmp_path / "default.parquet", tmp_path, tmp_path / "other", device="cpu")
+
+
+# ---------- Phase 6 analysis helpers ----------
+
+
+def test_confusion_rows_are_normalised_and_top_pairs_sorted():
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.labels import spec
+    from app.ml.training.content_understanding.experiments.phase6 import run as P6
+
+    labels = list(spec("commercial_intent").labels)
+    val = pd.DataFrame({
+        "commercial_intent": ["organic", "organic", "affiliate_marketplace", "brand_sponsored"],
+        "commercial_intent_state": ["labeled"] * 4,
+        "sample_weight": [1.0, 1.0, 2.0, 1.0],
+    })  # fmt: skip
+    scores = np.zeros((4, len(labels)))
+    for i, lab in enumerate(["organic", "affiliate_marketplace", "organic", "brand_sponsored"]):
+        scores[i, labels.index(lab)] = 1.0
+    out = P6.confusion("commercial_intent", val, scores)
+    rows = np.array(out["row_normalised"])
+    org, aff = labels.index("organic"), labels.index("affiliate_marketplace")
+    assert rows[org, org] == 0.5 and rows[org, aff] == 0.5 and rows[aff, org] == 1.0
+    assert out["top_confusions"][0] == {"gold": "affiliate_marketplace", "predicted": "organic",
+                                        "share_of_gold": 1.0, "weight": 2.0}  # fmt: skip
+
+
+def test_error_sample_fills_the_confusion_quota_then_balances_platforms():
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.phase6 import run as P6
+
+    n = 200
+    errs = pd.DataFrame({
+        "post_id": [f"p{i:03d}" for i in range(n)],
+        "platform": ["INSTAGRAM" if i % 2 else "YOUTUBE" for i in range(n)],
+        "_gold": ["affiliate_marketplace" if i % 7 == 0 else "self_promotion" for i in range(n)],
+        "_pred": ["organic" if i % 7 == 0 else "brand_sponsored" for i in range(n)],
+    })  # fmt: skip
+    got = P6.sample_errors("commercial_intent", errs)
+    assert len(got) == P6.PER_HEAD and got.post_id.is_unique
+    pair = got._gold.isin({"affiliate_marketplace", "organic"}) & got._pred.isin(
+        {"affiliate_marketplace", "organic"}
+    )
+    assert pair.sum() >= 20
+    assert abs(int((got.platform == "INSTAGRAM").sum()) - P6.PER_HEAD // 2) <= 3
+
+
+def test_creator_size_buckets_and_codebook():
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.phase6 import run as P6
+
+    f = pd.DataFrame({"creator_pid": ["a"] * 3 + ["b"] * 12 + ["c"] * 60, "post_id": range(75)})
+    sizes = P6.creator_size(f)
+    assert sizes.iloc[0] == "1-9" and sizes.iloc[3] == "10-49" and sizes.iloc[-1] == "50+"
+    assert set(P6.CODEBOOK) == {"G1", "G2", "T1", "C1", "C2", "P1", "P2", "L1", "M1", "R1", "O"}

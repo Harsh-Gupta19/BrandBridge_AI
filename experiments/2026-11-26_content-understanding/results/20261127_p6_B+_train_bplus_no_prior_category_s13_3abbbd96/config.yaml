@@ -1,0 +1,20 @@
+phase: p6
+approach: B+
+variant: train_bplus_no_prior
+dimension: category
+seed: 13
+params:
+  head: mlp
+  dropout: 0.3
+  lr: 0.003
+  weight_decay: 0.0001
+  vectors: phase6_gpu/default
+  prior: false
+  seeds:
+  - 13
+  - 14
+  - 15
+inputs:
+  dataset: 78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f
+  preprocess: e4f137ea107e4d837763957dfe42abd405fe219ec674af9c0fe62558c5cc7292
+  vectors: e022c3acf27659472742ab28c3fcf90b944117d186e04e53ebfc82c11f0f7822

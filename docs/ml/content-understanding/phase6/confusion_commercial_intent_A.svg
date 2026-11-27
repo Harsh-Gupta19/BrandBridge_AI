@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 338 328" width="338" height="328" font-family="sans-serif" font-size="10">
+<rect width="338" height="328" fill="#fff"/>
+<text x="169.0" y="16" text-anchor="middle" font-weight="bold" font-size="12">commercial_intent — A</text>
+<text x="226" y="55" text-anchor="end">brand_sponsored</text>
+<text x="244" y="134" transform="rotate(60 244 134)">brand_sponsored</text>
+<rect x="230" y="40" width="22" height="22" fill="rgb(58,58,255)" stroke="#eee"><title>brand_sponsored → brand_sponsored: 0.981</title></rect>
+<rect x="252" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>brand_sponsored → affiliate_marketplace: 0.002</title></rect>
+<rect x="274" y="40" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>brand_sponsored → self_promotion: 0.002</title></rect>
+<rect x="296" y="40" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>brand_sponsored → organic: 0.016</title></rect>
+<text x="226" y="77" text-anchor="end">affiliate_marketplace</text>
+<text x="266" y="134" transform="rotate(60 266 134)">affiliate_marketplace</text>
+<rect x="230" y="62" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>affiliate_marketplace → brand_sponsored: 0.002</title></rect>
+<rect x="252" y="62" width="22" height="22" fill="rgb(173,173,255)" stroke="#eee"><title>affiliate_marketplace → affiliate_marketplace: 0.410</title></rect>
+<rect x="274" y="62" width="22" height="22" fill="rgb(255,249,249)" stroke="#eee"><title>affiliate_marketplace → self_promotion: 0.028</title></rect>
+<rect x="296" y="62" width="22" height="22" fill="rgb(255,142,142)" stroke="#eee"><title>affiliate_marketplace → organic: 0.560</title></rect>
+<text x="226" y="99" text-anchor="end">self_promotion</text>
+<text x="288" y="134" transform="rotate(60 288 134)">self_promotion</text>
+<rect x="230" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>self_promotion → brand_sponsored: 0.004</title></rect>
+<rect x="252" y="84" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>self_promotion → affiliate_marketplace: 0.004</title></rect>
+<rect x="274" y="84" width="22" height="22" fill="rgb(149,149,255)" stroke="#eee"><title>self_promotion → self_promotion: 0.529</title></rect>
+<rect x="296" y="84" width="22" height="22" fill="rgb(255,162,162)" stroke="#eee"><title>self_promotion → organic: 0.462</title></rect>
+<text x="226" y="121" text-anchor="end">organic</text>
+<text x="310" y="134" transform="rotate(60 310 134)">organic</text>
+<rect x="230" y="106" width="22" height="22" fill="rgb(255,254,254)" stroke="#eee"><title>organic → brand_sponsored: 0.000</title></rect>
+<rect x="252" y="106" width="22" height="22" fill="rgb(255,253,253)" stroke="#eee"><title>organic → affiliate_marketplace: 0.007</title></rect>
+<rect x="274" y="106" width="22" height="22" fill="rgb(255,251,251)" stroke="#eee"><title>organic → self_promotion: 0.018</title></rect>
+<rect x="296" y="106" width="22" height="22" fill="rgb(59,59,255)" stroke="#eee"><title>organic → organic: 0.975</title></rect>
+<text x="230" y="320">rows: gold (row-normalised, weighted); columns: predicted; blue = correct, red = confusion</text>
+</svg>
