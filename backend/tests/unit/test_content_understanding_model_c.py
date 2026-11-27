@@ -251,7 +251,8 @@ def test_text_only_configs_keep_their_hashes():
     from app.ml.training.content_understanding.model_c import grid
 
     assert grid.base("C1")[0].hash() == "635d162c"  # as before structured_heads existed
-    assert grid.base("C2")[0].hash() == "bf84076a"
+    # C2's configs changed on purpose before any C2 trial ran (D126-D128); only C1's finished
+    # trials must keep their hashes.
     assert "structured_heads" not in TrainConfig().to_dict()
     cfg = TrainConfig(structured_heads=("category", "commercial_intent"))
     assert TrainConfig.from_dict(cfg.to_dict()) == cfg
@@ -351,7 +352,11 @@ def test_c2_grid_is_trimmed_from_c1_results():
         (lr, lh) for lr in (1e-5, 2e-5, 4e-5) for lh in (5e-4, 1e-3)
     }
     assert all(c.multi_loss == "bce" and c.variant == "C2" for c in c2)
+    assert all(c.max_epochs == 10 and c.patience == 2 for c in c2)  # D127
     extra = grid.variants_for("C2", c2[0])
-    assert [c.multi_loss for c in extra] == ["asymmetric"] and len(c2) + len(extra) == 7
+    assert [c.head_weighting for c in extra] == ["uncertainty"] and len(c2) + len(extra) == 7
+    assert extra[0].multi_loss == "bce"  # D128: uncertainty weighting, not asymmetric
+    ext = grid.extended(grid.base("C1")[0])
+    assert ext.max_epochs == 10 and ext.hash() != grid.base("C1")[0].hash()
     assert len(grid.variants_for("C1", grid.base("C1")[0])) == 4  # C1 unchanged
     assert len(grid.base("C1")) == 12 and grid.base("C1")[0].hash() == "635d162c"

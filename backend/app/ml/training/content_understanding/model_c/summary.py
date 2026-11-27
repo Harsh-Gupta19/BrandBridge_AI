@@ -4,9 +4,11 @@
         --c-runs ../data/content_understanding/runs_p4_c1_copy --variant C1 \
         --out ../docs/ml/content-understanding/phase4_c1_summary.md
 
-Per dimension: the C trial with the best validation primary metric for that head vs the best
-seed-13 Phase 3 A trial, re-evaluated on the same posts with the Phase 3 metrics (each run's own
-stored thresholds), and the paired creator-bootstrap difference (pooled, Instagram, YouTube).
+C's SINGLE best configuration (one multi-task model: the trial with the best validation mean
+primary over heads, D129) vs the best seed-13 Phase 3 A trial per dimension, re-evaluated on the
+same posts with the Phase 3 metrics (each run's own stored thresholds), with the paired
+creator-bootstrap difference (pooled, Instagram, YouTube). The best trial per head is shown only
+as an upper bound (it would need a different model per head).
 Also the 10% creator-holdout curves of every trial (early stopping signal, D68).
 """
 
@@ -59,10 +61,11 @@ def best_a(dim: str) -> pd.Series:
 def compare(data: D.Data, c_runs: Path, variant: str) -> dict[str, Any]:
     trials = c_trials(c_runs, variant)
     out: dict[str, Any] = {"variant": variant, "trials": int(len(trials)), "dimensions": {}}
+    best = trials.loc[trials.primary_value.astype(float).idxmax()]  # one model for all heads
     for dim in HEADS:
         s = spec(dim)
         labels = list(s.labels)
-        best = trials.loc[trials[f"p_{dim}"].astype(float).idxmax()]
+        head_max = trials.loc[trials[f"p_{dim}"].astype(float).idxmax()]
         ids, sc, tc = _head_outputs(Path(c_runs) / best.run_id, dim, labels)
         val = data.frame.set_index("post_id", drop=False).loc[ids]
         a_row = best_a(dim)
@@ -81,6 +84,11 @@ def compare(data: D.Data, c_runs: Path, variant: str) -> dict[str, Any]:
             "c": {k: mc["subsets"][k][PRIMARY[dim]] for k in SUBSETS},
             "a": {k: ma["subsets"][k][PRIMARY[dim]] for k in SUBSETS},
             "c_minus_a": {k: d["subsets"][k] for k in SUBSETS},
+            "per_head_max_upper_bound": {
+                "run_id": head_max.run_id,
+                "config": label_of(head_max.cfg),
+                "pooled": float(head_max[f"p_{dim}"]),
+            },
         }
     overall = trials.loc[trials.primary_value.astype(float).idxmax()]
     out["best_overall"] = {
@@ -114,24 +122,28 @@ def _d(v: dict) -> str:
 
 def markdown(res: dict[str, Any]) -> str:
     v = res["variant"]
+    b = res["best_overall"]
     L = [
         f"# Phase 4 — model {v} vs A (validation)",
         "",
-        f"{res['trials']} finished {v} trials (T4, D107). Per dimension: the {v} trial with the best "
-        "validation primary metric for that head vs the best Phase 3 A trial, on the same posts, "
-        "each with its own stored (cross-fitted) thresholds; Δ = C − A, paired creator bootstrap "
-        "(1,000; \\* = interval excludes 0). Picking the best trial per head is optimistic for C "
-        "(selection among 16 on validation); the single best overall configuration is "
-        f"**{res['best_overall']['config']}** (mean primary {res['best_overall']['mean_primary']:.4f}).",
+        f"{res['trials']} finished {v} trials (T4, D107). Comparison and selection use {v}'s "
+        f"**single best configuration** — one multi-task model, the trial with the best validation "
+        f"mean primary over heads (D129): **{b['config']}** (mean primary {b['mean_primary']:.4f}). "
+        "It is compared with the best Phase 3 A trial per dimension on the same posts, each with "
+        "its own stored (cross-fitted) thresholds; Δ = C − A, paired creator bootstrap (1,000; "
+        "\\* = interval excludes 0). The last column is the best trial for that head alone: an "
+        "upper bound only (a different model per head; picked among the trials on validation).",
         "",
-        "| Dimension | Metric | C config | C pooled | A pooled | Δ pooled | Δ Instagram | Δ YouTube |",
+        "| Dimension | Metric | C (single best config) | A | Δ pooled | Δ Instagram | Δ YouTube | Per-head max (upper bound) |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for dim, d in res["dimensions"].items():
+        ub = d["per_head_max_upper_bound"]
         L.append(
-            f"| {dim} | {d['primary']} | {d['c_config']} | {_ci(d['c']['pooled'])} | "
+            f"| {dim} | {d['primary']} | {_ci(d['c']['pooled'])} | "
             f"{_ci(d['a']['pooled'])} | {_d(d['c_minus_a']['pooled'])} | "
-            f"{_d(d['c_minus_a']['instagram'])} | {_d(d['c_minus_a']['youtube'])} |"
+            f"{_d(d['c_minus_a']['instagram'])} | {_d(d['c_minus_a']['youtube'])} | "
+            f"{ub['pooled']:.3f} ({ub['config']}) |"
         )
     L += [
         "",

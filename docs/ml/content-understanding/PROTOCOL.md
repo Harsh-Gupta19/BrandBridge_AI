@@ -174,6 +174,7 @@ source; creator size.
 | 2026-11-26 | Model C tuning (C1) runs on a T4 GPU instead of an L4 (D107) | No L4 or A100 capacity on Colab | GPU type recorded per run; accuracy comparable across GPU types (fp16 differences ≪ seed variance); the final 3 seeds of the selected configuration use one GPU type; timing / cost compared only within one GPU type |
 | 2026-11-26 | Model C gains one structured-features trial: A's structured features before the category and commercial-intent heads only, on the best text-only configuration (D109) | Phase 3 B+ − B: structured features helped only those two dimensions with trained heads | One trial inside the existing budget; eligible for selection only with a significant paired gain on those two heads |
 | 2026-11-26 | Keep rule of the structured-features trial updated (D111, replaces the rule in the entry above) | Project owner's instruction: Phase 3 verdict shape | Runs once after C1 and C2; kept only if category or commercial intent gains significantly and no head (those two or any other) loses significantly |
+| 2026-11-27 | Model C: up to 10 epochs with early stopping (patience 2) on the creator holdout for C2 and one extended C1 trial, instead of the design's 3–5 epochs (D127); comparisons and selection use C's single best configuration (D129) | Every C1 trial peaked at its last epoch on the holdout (decided from holdout curves, not validation); one model serves all heads | C1 budget 17 ≤ 20; C2 7 trials; per-head maxima reported only as an upper bound |
 
 ## Open items
 

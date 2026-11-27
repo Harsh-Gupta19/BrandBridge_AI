@@ -1,15 +1,15 @@
 # Phase 4 — model C1 vs A (validation)
 
-16 finished C1 trials (T4, D107). Per dimension: the C1 trial with the best validation primary metric for that head vs the best Phase 3 A trial, on the same posts, each with its own stored (cross-fitted) thresholds; Δ = C − A, paired creator bootstrap (1,000; \* = interval excludes 0). Picking the best trial per head is optimistic for C (selection among 16 on validation); the single best overall configuration is **r16 lr 0.0004 wn 0.1 bce uncertainty** (mean primary 0.7495).
+16 finished C1 trials (T4, D107). Comparison and selection use C1's **single best configuration** — one multi-task model, the trial with the best validation mean primary over heads (D129): **r16 lr 0.0004 wn 0.1 bce uncertainty** (mean primary 0.7495). It is compared with the best Phase 3 A trial per dimension on the same posts, each with its own stored (cross-fitted) thresholds; Δ = C − A, paired creator bootstrap (1,000; \* = interval excludes 0). The last column is the best trial for that head alone: an upper bound only (a different model per head; picked among the trials on validation).
 
-| Dimension | Metric | C config | C pooled | A pooled | Δ pooled | Δ Instagram | Δ YouTube |
+| Dimension | Metric | C (single best config) | A | Δ pooled | Δ Instagram | Δ YouTube | Per-head max (upper bound) |
 |---|---|---|---|---|---|---|---|
-| category | macro_f1 | r16 lr 0.0004 wn 1 bce | 0.881 [0.846, 0.903] | 0.887 [0.853, 0.906] | -0.006 [-0.022, +0.010] | -0.021 [-0.068, +0.016] | -0.007 [-0.026, +0.018] |
-| subcategory | macro_f1 | r16 lr 0.0004 wn 0.3 bce | 0.657 [0.630, 0.674] | 0.627 [0.598, 0.645] | +0.030 [+0.010, +0.051] * | -0.001 [-0.017, +0.022] | +0.042 [+0.017, +0.068] * |
-| subject_tags | macro_f1 | r16 lr 0.0004 wn 0.1 bce uncertainty | 0.609 [0.582, 0.625] | 0.681 [0.658, 0.698] | -0.072 [-0.093, -0.058] * | -0.092 [-0.130, -0.072] * | -0.061 [-0.088, -0.043] * |
-| editorial_format | micro_f1 | r16 lr 0.0004 wn 0.1 bce uncertainty | 0.860 [0.843, 0.875] | 0.832 [0.813, 0.852] | +0.028 [+0.016, +0.041] * | +0.008 [+0.002, +0.014] * | +0.051 [+0.029, +0.075] * |
-| intent | macro_f1 | r16 lr 0.0004 wn 0.1 asymmetric | 0.790 [0.771, 0.808] | 0.757 [0.735, 0.778] | +0.033 [+0.018, +0.050] * | +0.018 [+0.005, +0.033] * | +0.067 [+0.041, +0.093] * |
-| commercial_intent | macro_f1 | r8 lr 0.0004 wn 0.1 bce | 0.734 [0.683, 0.784] | 0.748 [0.683, 0.805] | -0.014 [-0.049, +0.021] | +0.039 [-0.044, +0.102] | -0.081 [-0.158, -0.020] * |
+| category | macro_f1 | 0.880 [0.846, 0.903] | 0.887 [0.853, 0.906] | -0.007 [-0.022, +0.010] | -0.004 [-0.039, +0.018] | -0.009 [-0.028, +0.015] | 0.881 (r16 lr 0.0004 wn 1 bce) |
+| subcategory | macro_f1 | 0.650 [0.622, 0.666] | 0.627 [0.598, 0.645] | +0.023 [+0.001, +0.045] * | -0.007 [-0.022, +0.019] | +0.035 [+0.008, +0.063] * | 0.657 (r16 lr 0.0004 wn 0.3 bce) |
+| subject_tags | macro_f1 | 0.609 [0.582, 0.625] | 0.681 [0.658, 0.698] | -0.072 [-0.093, -0.058] * | -0.092 [-0.130, -0.072] * | -0.061 [-0.088, -0.043] * | 0.609 (r16 lr 0.0004 wn 0.1 bce uncertainty) |
+| editorial_format | micro_f1 | 0.860 [0.843, 0.875] | 0.832 [0.813, 0.852] | +0.028 [+0.016, +0.041] * | +0.008 [+0.002, +0.014] * | +0.051 [+0.029, +0.075] * | 0.860 (r16 lr 0.0004 wn 0.1 bce uncertainty) |
+| intent | macro_f1 | 0.786 [0.766, 0.803] | 0.757 [0.735, 0.778] | +0.029 [+0.012, +0.046] * | +0.016 [+0.001, +0.032] * | +0.063 [+0.036, +0.089] * | 0.790 (r16 lr 0.0004 wn 0.1 asymmetric) |
+| commercial_intent | macro_f1 | 0.712 [0.663, 0.763] | 0.748 [0.683, 0.805] | -0.036 [-0.079, +0.005] | +0.027 [-0.054, +0.096] | -0.074 [-0.149, -0.010] * | 0.734 (r8 lr 0.0004 wn 0.1 bce) |
 
 ## Holdout curves (10% creator holdout of train, mean primary over heads)
 
