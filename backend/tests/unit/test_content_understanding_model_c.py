@@ -497,3 +497,25 @@ def test_hidden_targets_switch_and_extraction(tiny):
     )
     defs = json.loads((folder / "c_definition_vectors.json").read_text())
     assert set(defs) == set(HD.HIDDEN) and len(defs["subject_tags"]) == out["dim"]
+
+
+def test_bundle_reloads_to_the_same_predictions(tiny, monkeypatch, tmp_path):
+    pytest.importorskip("peft")
+    from app.ml.training.content_understanding.model_c import export as ex
+
+    root, enc, prep = tiny
+    runs = root / "runs_C1"
+    folder = next(p for p in runs.iterdir() if p.is_dir() and (p / "best.pt").exists())
+    monkeypatch.setattr(ex, "ENCODER_WEIGHTS_SHA256", ex._sha(enc / "model.safetensors"))
+    ex.export(folder, enc, tmp_path / "bundle", verify=False)
+    model, cfg = ex.load_bundle(tmp_path / "bundle", enc, verify=False)
+    ref = mm.MultiTaskModel(mm.load_encoder(enc, cfg, verify=False), cfg)
+    ref.load_state_dict(torch.load(folder / "best.pt", map_location="cpu"), strict=False)
+    ref.eval()
+    idx = np.flatnonzero(prep.data.validation)
+    a = tr.predict(model, prep, idx, cfg, "cpu")
+    b = tr.predict(ref, prep, idx, cfg, "cpu")
+    assert all(np.allclose(a[h], b[h], atol=1e-6) for h in a)
+    (tmp_path / "bundle" / "label_maps.json").write_text("{}")
+    with pytest.raises(RuntimeError):
+        ex.load_bundle(tmp_path / "bundle", enc, verify=False)

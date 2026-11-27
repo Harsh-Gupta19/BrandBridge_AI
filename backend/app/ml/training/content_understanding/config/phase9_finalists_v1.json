@@ -1,0 +1,285 @@
+{
+ "version": "phase9_finalists_v1",
+ "dimensions": {
+  "category": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_category_s13_4bf4357f",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 4,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.8868891754710768
+   },
+   "B": {
+    "run_id": "20261126_p3_B_mlp_category_s13_e3488dc5",
+    "approach": "B",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.003,
+     "weight_decay": 0.0
+    },
+    "validation_primary": 0.8630741722938289
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_mlp_category_s13_b7e670d2",
+    "approach": "B+",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.003,
+     "weight_decay": 0.0001
+    },
+    "validation_primary": 0.8796607153667162
+   }
+  },
+  "subcategory": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_subcategory_s13_6eee15e0",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 16,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.6270560132750806
+   },
+   "B": {
+    "run_id": "20261126_p3_B_probe_subcategory_s13_03b17e9f",
+    "approach": "B",
+    "variant": "probe",
+    "params": {
+     "C": 3,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.6248049972782038
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_probe_subcategory_s13_14e5cc7c",
+    "approach": "B+",
+    "variant": "probe",
+    "params": {
+     "C": 30,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.603293635026629
+   }
+  },
+  "subject_tags": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_subject_tags_s13_c69810a1",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 4,
+     "weak_neg": 1.0
+    },
+    "validation_primary": 0.6811002490915242
+   },
+   "B": {
+    "run_id": "20261126_p3_B_mlp_subject_tags_s13_bb691b46",
+    "approach": "B",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.1,
+     "lr": 0.003,
+     "weak_neg": 0.1
+    },
+    "validation_primary": 0.6520187414651251
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_mlp_subject_tags_s13_5376afec",
+    "approach": "B+",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.1,
+     "lr": 0.003,
+     "weak_neg": 0.3
+    },
+    "validation_primary": 0.6434261042409409
+   }
+  },
+  "editorial_format": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_editorial_format_s13_6d0a80c7",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 4,
+     "weak_neg": 0.3
+    },
+    "validation_primary": 0.8319208600182203
+   },
+   "B": {
+    "run_id": "20261126_p3_B_mlp_editorial_format_s13_6260aadd",
+    "approach": "B",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.003,
+     "weak_neg": 0.3
+    },
+    "validation_primary": 0.8289967304025032
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_mlp_editorial_format_s13_1f84a72d",
+    "approach": "B+",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.1,
+     "lr": 0.003,
+     "weak_neg": 1.0
+    },
+    "validation_primary": 0.8178759798492768
+   }
+  },
+  "intent": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_intent_s13_190e844e",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 4,
+     "class_weight": "none"
+    },
+    "validation_primary": 0.7573331227930442
+   },
+   "B": {
+    "run_id": "20261126_p3_B_mlp_intent_s13_084dab9e",
+    "approach": "B",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.1,
+     "lr": 0.003,
+     "weight_decay": 0.0
+    },
+    "validation_primary": 0.7582414277587134
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_mlp_intent_s13_7b1a0bc9",
+    "approach": "B+",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.001,
+     "weight_decay": 0.0
+    },
+    "validation_primary": 0.7406157033128346
+   }
+  },
+  "commercial_intent": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_commercial_intent_s13_546d36f9",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 16,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.7482225045865568
+   },
+   "B": {
+    "run_id": "20261126_p3_B_probe_commercial_intent_s13_da033adb",
+    "approach": "B",
+    "variant": "probe",
+    "params": {
+     "C": 0.3,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.6684059830456469
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_probe_commercial_intent_s13_650ae85e",
+    "approach": "B+",
+    "variant": "probe",
+    "params": {
+     "C": 3,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.7139221077914302
+   }
+  },
+  "language": {
+   "A": {
+    "run_id": "20261126_p3_A_tfidf-lr_language_s13_4a9475d9",
+    "approach": "A",
+    "variant": "tfidf-lr",
+    "params": {
+     "C": 1,
+     "class_weight": "sqrt"
+    },
+    "validation_primary": 0.738056608779638
+   },
+   "B": {
+    "run_id": "20261126_p3_B_mlp_language_s13_81b681ca",
+    "approach": "B",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.003,
+     "weight_decay": 0.0001
+    },
+    "validation_primary": 0.6968013474878616
+   },
+   "B+": {
+    "run_id": "20261126_p3_B+_mlp_language_s13_c01b6042",
+    "approach": "B+",
+    "variant": "mlp",
+    "params": {
+     "dropout": 0.3,
+     "lr": 0.001,
+     "weight_decay": 0.0
+    },
+    "validation_primary": 0.7065596969398746
+   }
+  }
+ },
+ "language_model": {
+  "run_id": "20261126_p5_L_char_lr_language_s13_4c0b2542",
+  "approach": "L",
+  "variant": "char_lr",
+  "params": {
+   "C": 2,
+   "class_weight": "sqrt",
+   "extras": "ratio, lang hashtag, scripts, no letters",
+   "lexicon_words": 1081
+  },
+  "validation_primary": 0.7465582756568436
+ },
+ "rules": {
+  "commercial": {
+   "file": "commercial_rules_v1.yaml",
+   "sha256": "391fbc7ebc8fc3b191208a76f67f80bbf490444e99015f5b7ecae420923c5d5d",
+   "kept": [
+    "C1_disclosure"
+   ]
+  },
+  "language": {
+   "file": "language_rules_v1.yaml",
+   "sha256": "d6bfa30dd6598f58e8e83f9107be0a637dc16ba9dd3236303aa81edd190a8fe9",
+   "kept": [
+    "L_other_indic"
+   ]
+  },
+  "mode": "M4 hybrid: model, overridden where a kept rule fires"
+ },
+ "romanised_hindi_sha256": "09df7265e5c1055ba76172cb20bc516edd92d06ec512d5495b8d339805df5b17",
+ "c1": {
+  "seeds": {
+   "13": "20261127_p4_C_C1_multitask_s13_6965d8b6",
+   "14": "20261127_p4_C-seed_C1_multitask_s14_77e93e41",
+   "15": "20261127_p4_C-seed_C1_multitask_s15_3af5839b"
+  },
+  "deployed_seed": 13,
+  "bundle": "runs_p4/bundles/20261127_p4_C_C1_multitask_s13_6965d8b6",
+  "heads": "all but language (C has no language head)"
+ },
+ "references": [
+  "B0",
+  "Z",
+  "production today (possible overlap)",
+  "C1 3-seed mean \u00b1 SD"
+ ]
+}

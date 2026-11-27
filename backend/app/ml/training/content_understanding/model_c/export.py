@@ -104,3 +104,37 @@ def export(
         "bytes": sum(p.stat().st_size for p in files),
         "sha256sums": _sha(out_dir / "SHA256SUMS"),
     }
+
+
+def load_bundle(bundle_dir: Path, encoder_dir: Path, *, verify: bool = True):
+    """Rebuild the exported model (D166): checks SHA256SUMS, rebuilds the pinned base encoder,
+    loads the LoRA adapter (C1) or the trained encoder layers (C2 / C3) and the heads. Returns
+    (model in eval mode, TrainConfig). Structured-feature bundles are not supported here."""
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    bundle_dir = Path(bundle_dir)
+    for line in (bundle_dir / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split(None, 1)
+        if _sha(bundle_dir / name) != digest:
+            raise RuntimeError(f"bundle file changed: {name}")
+    meta = json.loads((bundle_dir / "config.json").read_text())
+    cfg = TrainConfig.from_dict(meta["config"])
+    if cfg.wants_structured:
+        raise NotImplementedError("bundles with structured features need their feature stats")
+    model = MultiTaskModel(load_encoder(encoder_dir, cfg, verify=verify), cfg)
+    if cfg.variant == "C1":
+        adapter = bundle_dir / "adapter"
+        weights = adapter / "adapter_model.safetensors"
+        state = (
+            load_file(str(weights))
+            if weights.exists()
+            else torch.load(adapter / "adapter_model.bin")
+        )
+        set_peft_model_state_dict(model.encoder, state)
+    else:
+        model.encoder.load_state_dict(
+            load_file(str(bundle_dir / "encoder_trained.safetensors")), strict=False
+        )
+    model.heads.load_state_dict(load_file(str(bundle_dir / "heads.safetensors")))
+    return model.eval(), cfg
