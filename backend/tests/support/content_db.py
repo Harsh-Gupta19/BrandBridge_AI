@@ -1,8 +1,8 @@
 """In-memory SQLite database with the content-intelligence tables, for unit tests.
 
 The 0015 "one current row" unique indexes are partial on PostgreSQL only, so they are recreated
-with the same WHERE for SQLite. The shared worker advisory lock is PostgreSQL-only; tests record
-its calls in session.info["locks"] instead.
+with the same WHERE for SQLite. The shared worker advisory lock and the exclusive watch lock are
+PostgreSQL-only; tests record their calls in session.info["locks"] instead.
 """
 
 from __future__ import annotations
@@ -66,6 +66,12 @@ def open_session(monkeypatch):
                         lambda self: locks.append("hold"))
     monkeypatch.setattr(ContentIntelligenceRepository, "release_worker_lock",
                         lambda self: locks.append("release"))
+    # The exclusive watch lock: free unless a test sets session.info["watch_lock_taken"].
+    monkeypatch.setattr(ContentIntelligenceRepository, "try_watch_lock",
+                        lambda self: not self.db.info.get("watch_lock_taken")
+                        and (locks.append("watch") or True))
+    monkeypatch.setattr(ContentIntelligenceRepository, "release_watch_lock",
+                        lambda self: locks.append("unwatch"))
     session = Session(engine)
     session.info["locks"] = locks
     return engine, session

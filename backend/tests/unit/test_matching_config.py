@@ -221,7 +221,8 @@ def test_missing_file_repeated_key_and_unknown_scoring_name(config_dir):
 
 def test_another_scoring_version_loads_by_name(config_dir):
     _edit(config_dir, "scoring-v1.yaml", lambda d: d.update(version="scoring-v2"))
-    (config_dir / "scoring-v1.yaml").rename(config_dir / "scoring-v2.yaml")
+    # replace(), not rename(): rename() refuses to overwrite an existing file on Windows.
+    (config_dir / "scoring-v1.yaml").replace(config_dir / "scoring-v2.yaml")
     mc.load_matching_config.cache_clear()
     c = mc.load_matching_config("scoring-v2", config_dir)
     assert c.versions["scoring"] == "scoring-v2" and c.files["scoring"].file == "scoring-v2.yaml"

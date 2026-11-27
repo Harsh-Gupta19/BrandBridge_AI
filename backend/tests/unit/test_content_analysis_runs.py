@@ -1,7 +1,11 @@
 """Run on continue: POST /creators/{id}/content-analysis/run and `worker --watch` (SQLite, stub
 runtimes; no model is loaded)."""
 
+import json
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -220,6 +224,67 @@ def test_watch_keeps_going_after_a_tick_error_and_stops_on_interrupt(db):
     assert restored == [True]
     assert '"error": "ConnectionError"' in seen["out"][0]
     assert "unreachable" not in "".join(seen["out"])
+
+
+def test_watch_holds_the_watch_lock_per_tick_and_logs_one_line_per_tick(db):
+    profile, _ = creator(db, CAPTIONS)
+    record_request(profile, datetime(2026, 11, 22, tzinfo=UTC))
+    db.commit()
+    report, seen = watch_once(db)
+    assert report["outcomes"] == {"no_models": 1}
+    locks = db.info["locks"]
+    assert locks.index("watch") < locks.index("hold") and locks[-1] == "unwatch"
+    tick, result = (json.loads(line) for line in seen["out"])  # each output is one JSON line
+    assert all("\n" not in line for line in seen["out"])
+    assert tick["tick"] == 1 and tick["seconds"] >= 0 and result["watch"] is True
+
+
+def test_a_second_watcher_skips_while_another_holds_the_lock(db):
+    register(db, OUTPUT01, COMMERCIAL, LANGUAGE)
+    profile, _ = creator(db, CAPTIONS)
+    record_request(profile, datetime(2026, 11, 22, tzinfo=UTC))
+    db.commit()
+    db.info["watch_lock_taken"] = True  # another container is answering the queue
+    report, seen = watch_once(db)
+    assert report["outcomes"] == {} and report["ticks_skipped_another_watcher"] == 1
+    assert json.loads(seen["out"][0])["skipped"] == "another_watcher"
+    assert "hold" not in db.info["locks"]  # no model run was started
+    db.refresh(profile)
+    assert profile.content_analysis["run_request"]["completed_at"] is None
+
+
+# ---- queue-count (the scheduled job's pre-check) -------------------------------------------------
+
+def test_queue_count_prints_the_open_requests_the_watch_would_take(db):
+    test_creator, _ = creator(db, CAPTIONS)
+    train_creator, _ = creator(db, CAPTIONS)
+    done, _ = creator(db, CAPTIONS)
+    in_split(db, test_creator, "test")
+    in_split(db, train_creator, "train")
+    for profile in (test_creator, train_creator, done):
+        record_request(profile, datetime(2026, 11, 22, tzinfo=UTC))
+    db.commit()
+    ContentAnalysisQueue(db).close(done.id, done.content_analysis["run_request"]["requested_at"],
+                                   "completed")
+
+    d, seen = deps(db)
+    assert cli.main(["queue-count"], d) == 2
+    assert cli.main(["queue-count", "--split", "test"], d) == 1
+    assert cli.main(["queue-count", "--split", "validation"], d) == 0
+    assert seen["out"] == ["2", "1", "0"]  # a bare number, for the job script
+    assert db.info["locks"] == []  # no lock, no worker
+
+
+def test_queue_count_imports_no_model_runtime():
+    code = ("import sys; from scripts import content_intelligence as c; "
+            "c.parser().parse_args(['queue-count']); "
+            "from app.services.content_analysis_runs import ContentAnalysisQueue; "
+            "heavy = [m for m in ('torch', 'transformers', 'sentence_transformers', 'sklearn', "
+            "'xgboost', 'app.services.content_worker') if m in sys.modules]; "
+            "print(','.join(heavy))")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                          cwd=Path(__file__).resolve().parents[2], timeout=120, check=True)
+    assert done.stdout.strip() == ""
 
 
 @pytest.mark.parametrize("argv", [["worker", "--split", "test"],
