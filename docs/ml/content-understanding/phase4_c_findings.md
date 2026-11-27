@@ -35,3 +35,11 @@ base 0.7715; Tags off 0.7608; boilerplate off 0.7730; 512 tokens 0.7715.
 
 Confirmed on C: the Tags section matters (4 heads); 512 tokens does not help; boilerplate
 cleaning is a wash. 18 comparisons: single small effects are exploratory.
+
+## Multi-task design (not tested here)
+
+Model C is one multi-task model (a shared encoder, one head per dimension). That is a **design
+choice** in this experiment: the multi-task vs single-task comparison planned in protocol
+section 7 was moved to the follow-up experiment (D154), so no claim is made that multi-task beats
+single-task heads.
+

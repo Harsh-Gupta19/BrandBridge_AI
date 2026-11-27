@@ -5,15 +5,15 @@
     tune(ctx, "C2")        # 6 base (weak-neg 0.1, 10 epochs), + uncertainty weighting (7, D128)
     c3(ctx)                # ≤ 6, only if time allows
     seeds(ctx)             # final config (D143 choice + D144 structured verdict), seeds 14, 15
+    # multi- vs single-task is not run here: moved to the follow-up experiment (D154)
     learning_curve(ctx)    # 10 / 25 / 50 % of train (100 % = the best run)
-    mtl_vs_stl(ctx)        # single-task category and format with the best config
     c2_edge(ctx)           # 2 C2 trials beyond the grid edge, before the structured trial (D136)
     structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
     c1_long(ctx)           # C1's best with up to 15 epochs (D142)
     c_ablations(ctx, DRIVE / "phase6" / "c_inputs")  # top 3 Phase 6 ablations on C2's best (D140)
     cost(ctx); export_best(ctx)
 
-Tuning runs are logged as approach "C"; extras as "C-seed", "C-lc", "C-stl" (outside the budget);
+Tuning runs are logged as approach "C"; extras as "C-seed", "C-lc" (outside the budget);
 input ablations as "C-abl" (inside the C2 budget, never selected, D140).
 """
 
@@ -348,16 +348,6 @@ def learning_curve(ctx: Context) -> pd.DataFrame:
     cfg, run_id = final_config(ctx)
     rows = [_train(ctx, replace(cfg, train_fraction=f), "C-lc") for f in (0.1, 0.25, 0.5)]
     rows.append({"run_id": run_id, "train_fraction": 1.0, "note": "final configuration"})
-    return pd.DataFrame(rows)
-
-
-def mtl_vs_stl(ctx: Context) -> pd.DataFrame:
-    cfg, run_id = final_config(ctx)
-    rows = [
-        _train(ctx, replace(cfg, heads=(h,), structured_heads=tuple(x for x in cfg.structured_heads if x == h)), "C-stl")
-        for h in ("category", "editorial_format")
-    ]  # fmt: skip
-    rows.append({"run_id": run_id, "note": "multi-task (final configuration)"})
     return pd.DataFrame(rows)
 
 

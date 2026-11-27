@@ -38,13 +38,14 @@
 | T1;C1 | 0 | 0 | 0 | 1 | 0 | 1 |
 | both wrong (G1 + M1) | 0 | 2 | 12 | 1 | 1 | 16 |
 
-## Caveats
+## Caveats and limitations
 
 - **Single coder.** Every code comes from one person (the project owner).
 - **Anchoring.** The coder saw the model's prediction next to the gold label, which can inflate G1 ("gold wrong") — the noise-adjusted estimates below are therefore optimistic upper bounds for the model, not corrected scores.
 - **The 25-item self-recheck measures consistency, not this bias:** a coder can be consistently anchored.
 - **Future gold set: blind double annotation** — two annotators, model output hidden, adjudicated disagreements (commercial intent first, D148).
 - **Every test result carries the label-noise note** (D147): on the weak heads, about half of the sampled validation errors were coded as label problems.
+- **No relabelling in this experiment** (D155): the gold labels have known errors, but dataset_v1 stays frozen until this experiment's results are reported. Relabelling, guideline fixes and a blind double-annotated gold set are a separate follow-up experiment planned from these results (priority: commercial intent, then language, then subcategory).
 
 ## Where the G1 rows come from (label source before the freeze, platform, provenance)
 

@@ -107,11 +107,15 @@ CAVEATS = [
     "adjudicated disagreements (commercial intent first, D148).",
     "**Every test result carries the label-noise note** (D147): on the weak heads, about half "
     "of the sampled validation errors were coded as label problems.",
+    "**No relabelling in this experiment** (D155): the gold labels have known errors, but "
+    "dataset_v1 stays frozen until this experiment's results are reported. Relabelling, "
+    "guideline fixes and a blind double-annotated gold set are a separate follow-up experiment "
+    "planned from these results (priority: commercial intent, then language, then subcategory).",
 ]
 
 
 def noise_markdown(noise: dict) -> list[str]:
-    L = ["", "## Caveats", ""] + [f"- {c}" for c in CAVEATS]
+    L = ["", "## Caveats and limitations", ""] + [f"- {c}" for c in CAVEATS]
     L += [
         "",
         "## Where the G1 rows come from (label source before the freeze, platform, provenance)",

@@ -41,7 +41,7 @@ application is a separate plan, written after model selection.
 | 1 | Data freeze (`dataset_v1`) | frozen 2026-11-26: [dataset card](dataset_v1_card.md) |
 | 2 | Preprocessing (`preprocess_v2`) | frozen 2026-11-26 at `8774e88` ([stats report](preprocess_v2_report.md); hand-check 150/150 OK) |
 | 3 | Baselines (B0, Z, A, B, B+) | done 2026-11-26: [phase3_leaderboard.md](phase3_leaderboard.md), [monastery_snapshot_v1.json](monastery_snapshot_v1.json) |
-| 4 | Fine-tuned model C | C1 (16 trials) and C2 (9) done 2026-11-27: [phase4_c1_summary.md](phase4_c1_summary.md), [phase4_c2_summary.md](phase4_c2_summary.md); next: extended C1, structured trial, seeds / learning curve / MTL vs STL / cost / export (D134) |
+| 4 | Fine-tuned model C | C1 (16 trials) and C2 (9) done 2026-11-27: [phase4_c1_summary.md](phase4_c1_summary.md), [phase4_c2_summary.md](phase4_c2_summary.md); GPU order: c1_long → seeds → Phase 8 retrain → learning curve → cost → export (D154) |
 | 5 | Rules, calibration, abstain | A / B / B+ done 2026-11-27: [phase5_report.md](phase5_report.md), [monastery_snapshot_v3.json](monastery_snapshot_v3.json); model C to add (M1, M4) |
 | 6 | Ablations and error analysis | B ablations, slices, confusion done 2026-11-27: [phase6_report.md](phase6_report.md); error sheet with the project owner for coding; top 2–3 ablations to confirm on C |
 | 7 | Creator profile | done 2026-11-27 with C provisional: [phase7_report.md](phase7_report.md), [monastery_snapshot_v4.json](monastery_snapshot_v4.json); rerun with the chosen C (`--c-run`) |
@@ -61,6 +61,20 @@ application is a separate plan, written after model selection.
    each finalist's winning tag / format decision rule (D141, [decision_rules_report.md](decision_rules_report.md));
    selection (protocol section 6) uses only these numbers.
 3. Write, hash and commit the selection record; then the one-time test run.
+
+### Notes for after this experiment
+
+- **No relabelling or annotation changes in this experiment** (D155). The error coding found known
+  gold-label errors (D145–D146), but `dataset_v1` stays frozen until this experiment's results are
+  reported; every result carries the label-noise note (D147).
+- **Follow-up experiment (planned from these results):** relabelling, guideline fixes and a blind
+  double-annotated gold set — priority commercial intent, then language, then subcategory (D148).
+
+### Future work (follow-up experiment)
+
+- **Multi-task vs single-task model C** (protocol section 7, category and format): moved out of
+  this experiment (D154). Here the multi-task model C is a design choice (one encoder serving
+  every head), not a tested one.
 
 ## Label notes
 
