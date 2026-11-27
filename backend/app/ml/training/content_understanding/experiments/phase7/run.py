@@ -307,6 +307,12 @@ def run(c_run: str | None) -> dict[str, Any]:
             "runs": {d: r[1] for d, r in refs.items()},
             "half_life": hl,
             "methods": {m: summarise(per_method[m]) for m in PR.METHODS},
+            # D156: headline on creators whose posts are mostly public (synthetic / AI-finalised
+            # creators sit at a ceiling)
+            "methods_public": {
+                m: summarise(per_method[m].loc[sl.index[sl["provenance"] == "PUBLIC_OBSERVABLE"]])
+                for m in PR.METHODS
+            },
             "choice": choice,
             "stability": {
                 "M1": stability(P, "M1", None, big),

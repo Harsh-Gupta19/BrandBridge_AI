@@ -1,7 +1,7 @@
 {
  "name": "monastery_snapshot_v4",
  "phase": 7,
- "generated_at": "2026-11-27T14:18:18.973510+00:00",
+ "generated_at": "2026-11-27T14:27:24.562785+00:00",
  "split": "validation (the test file is never read)",
  "notes": [
   "Reference profiles use the same (noisy) annotated labels as the predictions' targets.",

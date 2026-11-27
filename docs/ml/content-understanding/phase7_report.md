@@ -4,6 +4,23 @@ Validation creators with ≥ 10 labelled category posts (production `MIN_COMPLET
 
 Methods: M1 hard counts (production today); M2 calibrated probabilities; M3 M2 × within-creator 1/n × recency; M4 M3 without abstaining posts. Decisions: category fit = category in content areas (14 per creator); R4 = language group in the creator's languages (share ≥ 0.10, ≥ 3 posts); sponsored-heavy = sponsored share (brand_sponsored + affiliate) > 0.35 (production `reciprocal.authenticity` tolerance).
 
+## Headline: public creators (D156)
+
+Creators whose posts are mostly public. Synthetic-majority and AI-finalised-majority creators sit at a ceiling (top-1 = 1.0), so all-creator numbers flatter the profiles.
+
+| System (chosen method) | Creators | Top-1 niche | In top-2 | Content-area Jaccard | R4 κ | Sponsored-heavy κ |
+|---|---|---|---|---|---|---|
+| A (M1) | 152 | 0.967 [0.934, 0.993] | 0.987 | 0.901 [0.866, 0.931] | 0.91 | 0.66 |
+| B (M1) | 152 | 0.954 [0.914, 0.980] | 0.993 | 0.905 [0.872, 0.935] | 0.87 | 0.43 |
+| B+ (M1) | 152 | 0.967 [0.934, 0.993] | 0.987 | 0.902 [0.868, 0.933] | 0.91 | 0.66 |
+| C (M1) | 152 | 0.967 [0.934, 0.993] | 0.980 | 0.915 [0.882, 0.944] | 0.91 | 0.48 |
+
+**Least reliable output: sponsored-heavy** (authenticity input; κ 0.43–0.66 over all creators, few positive creators) — treat it as a weak signal.
+
+**Recommendation only (no production change):** the stability curve (top-1 ≈ 0.97 at 10 posts, ≈ 0.985 at 20; Jaccard 0.86 → 0.89) suggests a future content-policy-v2 could raise `sufficient_support` (`MIN_COMPLETED_POSTS`) from 10 toward 20 posts.
+
+## All validation creators
+
 ## A — chosen **M1** (highest top-1: M2), half-life ∞
 
 | Method | Top-1 niche | In top-2 | Content-area Jaccard | Category share MAE / JS | Language MAE / JS | Sponsored MAE | Category fit agr. / κ | R4 agr. / κ | Sponsored-heavy agr. / κ |

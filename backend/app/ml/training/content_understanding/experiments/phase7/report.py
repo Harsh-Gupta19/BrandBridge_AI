@@ -38,6 +38,33 @@ def markdown(r: dict) -> str:
         "languages (share ≥ 0.10, ≥ 3 posts); sponsored-heavy = sponsored share (brand_sponsored + "
         "affiliate) > 0.35 (production `reciprocal.authenticity` tolerance).",
         "",
+        "## Headline: public creators (D156)",
+        "",
+        "Creators whose posts are mostly public. Synthetic-majority and AI-finalised-majority "
+        "creators sit at a ceiling (top-1 = 1.0), so all-creator numbers flatter the profiles.",
+        "",
+        "| System (chosen method) | Creators | Top-1 niche | In top-2 | Content-area Jaccard | R4 κ | Sponsored-heavy κ |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, s in r["systems"].items():
+        ch = s["choice"]["chosen"]
+        x = s.get("methods_public", {}).get(ch)
+        if x:
+            L.append(
+                f"| {name} ({ch}) | {x['creators']} | {ci(x['top1'])} | {x['top2']['value']:.3f} | "
+                f"{ci(x['jaccard'])} | {x['r4_language']['kappa']:.2f} | {x['sponsored_heavy']['kappa']:.2f} |"
+            )
+    L += [
+        "",
+        "**Least reliable output: sponsored-heavy** (authenticity input; κ 0.43–0.66 over all "
+        "creators, few positive creators) — treat it as a weak signal.",
+        "",
+        "**Recommendation only (no production change):** the stability curve (top-1 ≈ 0.97 at 10 "
+        "posts, ≈ 0.985 at 20; Jaccard 0.86 → 0.89) suggests a future content-policy-v2 could raise "
+        "`sufficient_support` (`MIN_COMPLETED_POSTS`) from 10 toward 20 posts.",
+        "",
+        "## All validation creators",
+        "",
     ]
     for name, s in r["systems"].items():
         m = s["methods"]
