@@ -6,8 +6,8 @@ platform, thread counts, solver settings and package versions recorded in runs_p
 Runs go to <Drive>/runs_p9 as phase "p9"; a finished run is skipped (resume-safe).
 Validation only — the test file is never staged or read here. runs_p4 is only read (the bundle).
 
-Throughput (D166 budget: >= 25 posts/s, 6 threads): the whole pipeline per family on 512
-validation posts — preprocess_v2 from the raw caption, then A: TF-IDF transform + linear layers;
+Throughput (budget D169: >= 11 posts/s, 6 threads; D166's 25 posts/s kept as a sensitivity
+check): the whole pipeline per family on 512 validation posts — preprocess_v2 from the raw caption, then A: TF-IDF transform + linear layers;
 B: frozen e5 encode + heads; C1: tokenise + encoder + heads. Every family also needs the shared
 language char n-gram model, timed separately and included in the per-family total.
 """
@@ -268,14 +268,22 @@ def throughput(data, encoder: Path, features: Path, bundle: Path, cache: dict) -
     hf = AutoTokenizer.from_pretrained(str(encoder), local_files_only=True)
 
     def run_C1():
+        """Tokenise once, then length-sorted batches of 64 padded per batch, as predict() does
+        (and as sentence-transformers does for B); D168."""
+        ids = hf([x["model_input_256"] for x in feats], truncation=True, max_length=256)[
+            "input_ids"
+        ]
+        order = sorted(range(n), key=lambda i: len(ids[i]))
         with torch.no_grad():
             for i in range(0, n, 64):
-                enc = hf([x["model_input_256"] for x in feats[i : i + 64]], truncation=True,
-                         max_length=256, padding=True, return_tensors="pt")  # fmt: skip
-                c1(enc["input_ids"], enc["attention_mask"])
+                batch = hf.pad(
+                    {"input_ids": [ids[j] for j in order[i : i + 64]]}, return_tensors="pt"
+                )
+                c1(batch["input_ids"], batch["attention_mask"])
 
     t_C = _timed(run_C1)
-    out: dict[str, Any] = {"posts": n, "threads": THROUGHPUT_THREADS, "budget_posts_per_s": 25,
+    out: dict[str, Any] = {"posts": n, "threads": THROUGHPUT_THREADS, "budgets_posts_per_s": {"original_D166": 25, "revised_D169": 11},
+                           "c1_batching": "length-sorted (D168)",
                            "cpu_model": _cpu_model(), "cpu_count": os.cpu_count(),
                            "seconds": {"preprocess": t_pre, "language_char_lr": t_lang, "A_features_heads": t_A,
                                        "B_encode": t_B, "C1_forward": t_C}}  # fmt: skip
@@ -339,6 +347,10 @@ def run(drive_root: Path, work: Path, n_jobs: int = 8, steps=STEPS) -> dict:
                 work / "c_cache",
             )
         elif step == "throughput":
+            if "throughput" in res and "c1_batching" not in res["throughput"]:
+                res["throughput_first_c1_unsorted"] = res[
+                    "throughput"
+                ]  # kept for the record (D168)
             res["throughput"] = throughput(
                 data, staged["encoder"], staged["preprocess_v2"], bundle, cache
             )
