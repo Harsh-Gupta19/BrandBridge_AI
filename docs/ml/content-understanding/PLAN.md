@@ -65,6 +65,20 @@ application is a separate plan, written after model selection.
    (selection optimism and seed variance visible, D160). Limitation: patience-2 early stopping
    ends seeds at different epochs.
 
+### Phase 10 steps (review before any merge, D161)
+
+1. Phase 9 selection record and the one-time test run.
+2. Final results report, and **Monastery as a standalone, read-only viewer** of the
+   `monastery_snapshot_v*.json` files, run locally from this branch: aggregates and synthetic
+   examples only; nothing merged.
+3. **Team review** of the results.
+4. After the review: merge the new `main` into this branch (a merge, no rebase); then a fresh
+   integration branch off the new `main` with only the production-bound code, tests passing, PR
+   description and checklist ready — **the PR is not opened**.
+5. The project owner opens the PR together with a teammate.
+
+The in-app `/monastery` route later reuses the standalone viewer.
+
 ### Notes for after this experiment
 
 - **No relabelling or annotation changes in this experiment** (D155). The error coding found known
