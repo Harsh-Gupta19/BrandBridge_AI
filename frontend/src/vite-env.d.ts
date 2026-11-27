@@ -13,4 +13,6 @@ interface ImportMetaEnv {
   /** "true" shows E02 "In a sentence" (the AI summary of a match, screens v8). Needs
    * AI_CHAINS_ENABLED=true on the API. */
   readonly VITE_AI_CHAINS_ENABLED?: string;
+  /** "true": E05 drafts through the LangGraph flow. Needs AI_WORKFLOW_ENABLED. */
+  readonly VITE_AI_WORKFLOW_ENABLED?: string;
 }

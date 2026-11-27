@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     ai,
+    ai_workflow,
     auth,
     brands,
     campaigns,
@@ -32,6 +33,7 @@ api_router.include_router(search.router)
 api_router.include_router(matching.router)
 api_router.include_router(knowledge.router)
 api_router.include_router(ai.router)
+api_router.include_router(ai_workflow.router)
 api_router.include_router(taxonomy.router)
 api_router.include_router(integrations.router)
 api_router.include_router(wall.router)

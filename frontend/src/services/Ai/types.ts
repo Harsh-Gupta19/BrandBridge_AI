@@ -26,3 +26,23 @@ export interface ProposalDraft {
   sent: false;
   run_id: string | null;
 }
+
+// ---- LangGraph campaign-match flow (backend/app/schemas/ai_workflow.py) ----
+
+export type RunState =
+  | "running"
+  | "needs_confirmation"
+  | "waiting_for_approval"
+  | "approved"
+  | "rejected"
+  | "completed"
+  | "failed";
+
+export interface CampaignMatchRun {
+  run_id: string;
+  campaign_id: string | null;
+  state: RunState;
+  /** DRAFT proposals saved on approval: not submitted, not sent. */
+  drafts: { proposal_id: string }[];
+  errors: string[];
+}

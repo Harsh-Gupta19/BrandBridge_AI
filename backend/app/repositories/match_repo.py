@@ -300,6 +300,14 @@ class MatchRepository:
                     MatchEvidence.match_score_id.in_(select(MatchScore.id).where(*in_scope))
                 )
             )
+            # proposals.match_score_id ("which ranking this came from", nullable) has no ON DELETE:
+            # a proposal keeps its row and loses the link to a ranking that is being replaced,
+            # instead of blocking the regeneration (the effect of ON DELETE SET NULL, no migration).
+            self._db.execute(
+                update(Proposal)
+                .where(Proposal.match_score_id.in_(select(MatchScore.id).where(*in_scope)))
+                .values(match_score_id=None)
+            )
             self._db.execute(delete(MatchScore).where(*in_scope))
             if replace_exclusions:  # False: the other direction of the same run writes them
                 self._db.execute(old_exclusions)
