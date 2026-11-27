@@ -56,6 +56,26 @@ def variants_for(variant: str, best: TrainConfig) -> list[TrainConfig]:
     return variants_of(best)
 
 
+C2_EDGE = ((8e-5, 1e-3), (4e-5, 2e-3))  # D136: C2's best (4e-5, 1e-3) sat on the grid edge
+
+
+def c2_edge(seed: int = 13) -> list[TrainConfig]:
+    """Two edge-extension trials beyond C2's best base learning rates (BCE, equal weighting,
+    weak-neg 0.1, up to 10 epochs, as the C2 base grid), run before the structured trial."""
+    return [
+        TrainConfig(
+            variant="C2",
+            seed=seed,
+            lr_encoder=lr,
+            lr_heads=lh,
+            weak_neg=C2_WEAK_NEG,
+            max_epochs=EXTENDED_EPOCHS,
+            patience=2,
+        )
+        for lr, lh in C2_EDGE
+    ]
+
+
 def extended(best_overall: TrainConfig) -> TrainConfig:
     """C1's extra trial: its best single configuration with up to 10 epochs (D127)."""
     return replace(best_overall, max_epochs=EXTENDED_EPOCHS, patience=2)

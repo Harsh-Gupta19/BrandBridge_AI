@@ -7,6 +7,7 @@
     seeds(ctx)             # best overall config, seeds 14 and 15
     learning_curve(ctx)    # 10 / 25 / 50 % of train (100 % = the best run)
     mtl_vs_stl(ctx)        # single-task category and format with the best config
+    c2_edge(ctx)           # 2 C2 trials beyond the grid edge, before the structured trial (D136)
     structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
     cost(ctx); export_best(ctx)
 
@@ -145,6 +146,21 @@ def tune(ctx: Context, variant: str) -> pd.DataFrame:
         best_cfg = _config(ctx, max(rows, key=lambda r: r["mean_primary"])["run_id"])
         rows.append(_train(ctx, grid.extended(best_cfg)))
     return pd.DataFrame(rows).sort_values("mean_primary", ascending=False)
+
+
+def c2_edge(ctx: Context) -> pd.DataFrame:
+    """D136: two C2 trials beyond the grid edge (encoder 8e-5 / head 1e-3; encoder 4e-5 /
+    head 2e-3), inside C2's budget; finished trials are skipped."""
+    trials = grid.c2_edge()
+    idx = _index(ctx)
+    used = idx[(idx.phase == "p4") & (idx.approach == "C") & (idx.variant == "C2")]
+    new = [c for c in trials if c.hash() not in set(used.params.map(_cfg_hash))]
+    _budget_ok(ctx, "C2", used.config_hash.nunique() + len(new))
+    return pd.DataFrame([_train(ctx, cfg) for cfg in trials])
+
+
+def _cfg_hash(params: str) -> str:
+    return TrainConfig.from_dict(json.loads(params)).hash()
 
 
 def c3(ctx: Context) -> pd.DataFrame:

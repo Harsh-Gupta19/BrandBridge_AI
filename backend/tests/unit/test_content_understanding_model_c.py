@@ -360,3 +360,16 @@ def test_c2_grid_is_trimmed_from_c1_results():
     assert ext.max_epochs == 10 and ext.hash() != grid.base("C1")[0].hash()
     assert len(grid.variants_for("C1", grid.base("C1")[0])) == 4  # C1 unchanged
     assert len(grid.base("C1")) == 12 and grid.base("C1")[0].hash() == "635d162c"
+
+
+def test_c2_edge_trials_extend_the_best_corner():
+    from app.ml.training.content_understanding.model_c import grid
+
+    edge = grid.c2_edge()
+    assert [(c.lr_encoder, c.lr_heads) for c in edge] == [(8e-5, 1e-3), (4e-5, 2e-3)]
+    assert all(
+        c.variant == "C2" and c.weak_neg == 0.1 and c.max_epochs == 10 and c.patience == 2
+        and c.multi_loss == "bce" and c.head_weighting == "equal"
+        for c in edge
+    )  # fmt: skip
+    assert not {c.hash() for c in edge} & {c.hash() for c in grid.base("C2")}
