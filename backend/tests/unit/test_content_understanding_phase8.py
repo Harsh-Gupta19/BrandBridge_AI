@@ -89,3 +89,14 @@ def test_discovery_cluster_matching_and_keywords():
     creators = np.array([f"c{i}" for i in range(6)] + ["c0"])
     kw = DS.keywords(texts, creators, np.zeros(7, int))
     assert "chaat" in kw[0] and "secretname" not in kw[0]  # used by fewer than 5 creators
+
+
+def test_balanced_head_update_gives_the_new_class_the_average_class_mass():
+    from app.ml.training.content_understanding.experiments.phase8.balanced import balance_new_class
+
+    y = np.array([0, 0, 0, 0, 1, 1, 2])  # class 2 = the new class with k = 1
+    w = np.array([1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 0.5])
+    out = balance_new_class(y, w, 2)
+    assert out[y == 2].sum() == pytest.approx(4.0)  # mean of the other classes' mass (4, 4)
+    assert np.array_equal(out[y != 2], w[y != 2])  # other classes unchanged
+    assert np.array_equal(balance_new_class(y, w, 5), w)  # absent class: nothing to rescale

@@ -99,6 +99,31 @@ def discovery_section(dis: dict) -> list[str]:
     return L + [""]
 
 
+def balanced_section(bal: dict, plain: dict) -> list[str]:
+    """Addendum (D166): balanced vs plain subcategory head update, B and C."""
+    L = ["## Addendum (Phase 9, D166) — balanced head update for the new subcategory", "",
+         "The plain head update ranked the new subcategory well (AP) but almost never predicted it "
+         "(F1 near 0). Balanced: sqrt-inverse-frequency class weights as before, then the k new rows "
+         "are rescaled so the new class's total training weight equals the average class's. Same "
+         "examples, k and 5 repeats. Not a selection input.", "",
+         "| System | Method | " + " | ".join(f"k = {k}" for k in (5, 10, 20, 50, 100)) + " |",
+         "|---|---|" + "---|" * 5]  # fmt: skip
+    for sys_name, res in bal["systems"].items():
+        old = (plain.get(sys_name) or {}).get("dims", {}).get("subcategory", {}).get("methods", {})
+        for label, m in (
+            ("plain", old.get("head_update", {})),
+            ("balanced", res["methods"]["head_update_balanced"]),
+        ):
+            for metric in ("ap", "f1"):
+                cells = [f"{m[str(k)][metric]['mean']:.3f} ± {m[str(k)][metric]['sd']:.3f}" if str(k) in m else "—"
+                         for k in (5, 10, 20, 50, 100)]  # fmt: skip
+                L.append(f"| {sys_name} | {label} {metric.upper()} | " + " | ".join(cells) + " |")
+        bm = res["methods"]["head_update_balanced"]
+        L.append(f"| {sys_name} | balanced old-label macro-F1 | "
+                 + " | ".join(f"{bm[str(k)]['old_macro']['mean']:.4f}" for k in (5, 10, 20, 50, 100)) + " |")  # fmt: skip
+    return L + [""]
+
+
 def main() -> None:
     b, c, dis = _r("fewshot_B.json"), _r("fewshot_C.json"), _r("discovery.json")
     L = ["# Phase 8 — extensibility (validation)", "",
@@ -124,6 +149,9 @@ def main() -> None:
     )
     if dis:
         L += discovery_section(dis)
+    bal = _r("balanced_head_update.json")
+    if bal:
+        L += balanced_section(bal, {"B": b, "C": c})
     (DOCS / "phase8_report.md").write_text("\n".join(L))
     snap = {"name": "monastery_snapshot_v5", "phase": 8, "generated_at": datetime.now(UTC).isoformat(),
             "split": "validation (the test file is never read)",

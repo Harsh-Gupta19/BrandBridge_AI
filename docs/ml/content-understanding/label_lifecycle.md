@@ -12,7 +12,7 @@ Evidence for each step comes from Phase 8 (`phase8_report.md`).
 | **Define** | Name, definition, keyword cues, parent (subcategory) or kind (tag / format), 3–5 positive and 3 near-miss examples | taxonomy owner | definition reviewed by a second person |
 | **Provisional** | The label is added with `status: provisional` in a new MINOR taxonomy version (e.g. 1.2.0); models may score it (zero-shot / prototype), but nothing downstream uses it | release | — |
 | **Annotate (active learning)** | Annotators label the most informative posts: highest new-label score near the decision boundary, plus cluster members; **blind** to model output, double-annotated with adjudication (D147–D148) | annotators | ≥ the support policy: ≥ 50 train posts from ≥ 10 creators, ≥ 20 posts / 5 creators in validation |
-| **Retrain / update** | Head update on stored vectors first (cheapest, Phase 8 A); full retrain at the next scheduled model release | ML | new-label AP and old-label macro-F1 reported against the previous release (no regression on old labels beyond the paired CI) |
+| **Retrain / update** | Head update on stored vectors first (cheapest, Phase 8 A; for a new single-label class use the balanced weighting, D167, or it is rarely predicted); full retrain at the next scheduled model release | ML | new-label AP and old-label macro-F1 reported against the previous release (no regression on old labels beyond the paired CI) |
 | **Promote → active** | `status: active` in a PATCH or MINOR release | taxonomy owner | precision ≥ 0.90 on a blind audit sample of ≥ 50 predicted posts, support met, no regression on its parent |
 | **Retire** | `status: deprecated`, then removed in the next MAJOR with a crosswalk | taxonomy owner | — |
 

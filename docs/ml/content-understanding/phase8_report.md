@@ -156,3 +156,20 @@ Only clusters meeting the lifecycle threshold (≥ 15 posts from ≥ 5 creators,
 ### Staged subject-tag candidates rediscovered
 
 **Pending — rerun when the database is up (Phase 10, D159).** The list of the 26 staged subject tags was not found in the repository, `.local/` or the post-freeze dump; `discovery.py --candidates <list.json>` reruns the check.
+
+## Addendum (Phase 9, D166) — balanced head update for the new subcategory
+
+The plain head update ranked the new subcategory well (AP) but almost never predicted it (F1 near 0). Balanced: sqrt-inverse-frequency class weights as before, then the k new rows are rescaled so the new class's total training weight equals the average class's. Same examples, k and 5 repeats. Not a selection input.
+
+| System | Method | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| B | plain AP | 0.335 ± 0.080 | 0.370 ± 0.120 | 0.691 ± 0.021 | 0.801 ± 0.018 | 0.839 ± 0.018 |
+| B | plain F1 | 0.000 ± 0.000 | 0.000 ± 0.000 | 0.003 ± 0.004 | 0.113 ± 0.088 | 0.082 ± 0.090 |
+| B | balanced AP | 0.607 ± 0.058 | 0.712 ± 0.081 | 0.770 ± 0.054 | 0.856 ± 0.025 | 0.854 ± 0.017 |
+| B | balanced F1 | 0.073 ± 0.037 | 0.148 ± 0.086 | 0.275 ± 0.070 | 0.412 ± 0.069 | 0.554 ± 0.034 |
+| B | balanced old-label macro-F1 | 0.6164 | 0.6136 | 0.6125 | 0.6160 | 0.6158 |
+| C | plain AP | 0.736 ± 0.050 | 0.698 ± 0.066 | 0.775 ± 0.036 | 0.853 ± 0.016 | 0.846 ± 0.025 |
+| C | plain F1 | 0.020 ± 0.021 | 0.019 ± 0.017 | 0.008 ± 0.006 | 0.090 ± 0.030 | 0.131 ± 0.058 |
+| C | balanced AP | 0.736 ± 0.042 | 0.726 ± 0.035 | 0.789 ± 0.034 | 0.831 ± 0.027 | 0.849 ± 0.041 |
+| C | balanced F1 | 0.113 ± 0.075 | 0.120 ± 0.051 | 0.198 ± 0.042 | 0.405 ± 0.046 | 0.534 ± 0.049 |
+| C | balanced old-label macro-F1 | 0.6500 | 0.6518 | 0.6484 | 0.6514 | 0.6505 |
