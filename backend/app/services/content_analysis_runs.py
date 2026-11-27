@@ -10,7 +10,10 @@ A request is *open* while completed_at is empty. ``content_intelligence worker -
 open requests oldest first, runs Output01/02/03 for that creator (the run refreshes the creator's
 summary) and closes the request. A request recorded again while the worker was busy with the same
 creator is left open, so it is processed once more. --split limits the worker to creators in
-those ml_split groups; other requests stay open.
+those ml_split groups; other requests stay open. One watcher answers at a time (an exclusive
+advisory lock per tick), so overlapping scheduled job runs never take the same request;
+``content_intelligence queue-count`` lets a job stop before loading anything when the queue is
+empty.
 
 The API process never loads a model: it only writes the request.
 """
@@ -28,6 +31,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.creator_profile import CreatorProfile
+from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
 from app.repositories.content_worker_repo import ContentWorkerRepository
 
 RUN_KEY = "run_request"
@@ -71,24 +75,45 @@ class ContentAnalysisQueue:
     def open_requests(self, limit: int) -> list[tuple[UUID, str]]:
         return self.repo.open_run_requests(limit=limit, splits=self.splits)
 
+    def pending(self) -> int:
+        """Open requests this worker would answer (only its --split groups, if given). A cheap
+        query and no model import, so a scheduled job can stop early when there is nothing."""
+        return self.repo.count_open_run_requests(splits=self.splits)
+
     def waiting_outside_split(self) -> int:
         if not self.splits:
             return 0
         return self.repo.count_open_run_requests(exclude_splits=self.splits)
 
     def process(self, worker, *, limit: int = 20, now=None) -> dict[str, Any]:
-        """Run the worker for up to ``limit`` open requests; returns counts by outcome."""
+        """Run the worker for up to ``limit`` open requests; returns counts by outcome.
+
+        Holds the exclusive watch lock for the whole tick: if another watcher holds it, nothing
+        is taken and the report says ``skipped: another_watcher``."""
+        locks = ContentIntelligenceRepository(self.db)
+        if not locks.try_watch_lock():
+            self.db.rollback()
+            return {"processed": 0, "outcomes": {}, "skipped": "another_watcher"}
+        try:
+            outcomes = self._process(worker, limit=limit, now=now)
+        finally:
+            self.db.rollback()
+            locks.release_watch_lock()
+            self.db.commit()
+        report: dict[str, Any] = {"processed": sum(outcomes.values()), "outcomes": dict(outcomes)}
+        waiting = self.waiting_outside_split()
+        if waiting:
+            report["waiting_outside_split"] = waiting
+        return report
+
+    def _process(self, worker, *, limit: int, now) -> Counter:
         outcomes: Counter = Counter()
         for creator_id, requested_at in self.open_requests(limit):
             outcome, error = self._run(worker, creator_id)
             self.close(creator_id, requested_at, outcome, error=error,
                        now=now() if callable(now) else now)
             outcomes[outcome] += 1
-        report: dict[str, Any] = {"processed": sum(outcomes.values()), "outcomes": dict(outcomes)}
-        waiting = self.waiting_outside_split()
-        if waiting:
-            report["waiting_outside_split"] = waiting
-        return report
+        return outcomes
 
     def _run(self, worker, creator_id: UUID) -> tuple[str, str | None]:
         try:

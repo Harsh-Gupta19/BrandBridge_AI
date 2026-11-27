@@ -1,8 +1,8 @@
-import { Clock } from "lucide-react";
+import { Clock, Info } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +25,8 @@ import { ShareBar } from "../ShareBar";
 
 import styles from "./CreatorModelSummary.module.scss";
 
-const POLL_MS = 5000;
+// The worker runs as a scheduled job (about every 5 minutes), so a slower poll is enough.
+const POLL_MS = 15000;
 // A request nobody has picked up after this long is shown as queued, not as "analysing".
 const QUEUED_AFTER_MS = 5 * 60 * 1000;
 /** The rows of "Posts that are paid" (v9 B04): every commercial intent except organic. */
@@ -117,6 +118,10 @@ export function CreatorModelSummary({
   // The analyser runs as a separate worker; when it is not running the request just waits.
   const queued = runOpen && run !== null && Date.now() - new Date(run.requested_at).getTime() > QUEUED_AFTER_MS;
   const outdated = status === "pending" || status === "stale";
+  // Nothing to analyse: the run request (or the last run) found no posts. No polling then.
+  const askedNoPosts =
+    runRequest.data?.creator_id === creatorId && runRequest.data.status === "no_posts";
+  const noPosts = outdated && !runOpen && (askedNoPosts || run?.outcome === "no_posts");
   // Arriving on this step with posts nobody has analysed yet asks for a run, once per creator.
   useEffect(() => {
     if (!outdated || runOpen || requestedFor.current === creatorId) return;
@@ -125,10 +130,10 @@ export function CreatorModelSummary({
   }, [outdated, runOpen, creatorId, requestRun]);
   // While a run is open, or the summary is behind the posts with no finished run, re-read.
   useEffect(() => {
-    if (request.error || !outdated || (run && !runOpen)) return;
+    if (request.error || !outdated || noPosts || (run && !runOpen)) return;
     const timer = window.setInterval(() => void execute(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [outdated, run, runOpen, request.error, execute]);
+  }, [outdated, noPosts, run, runOpen, request.error, execute]);
   if (status === "disabled") return null;
 
   const summary = request.data?.summary;
@@ -209,7 +214,14 @@ export function CreatorModelSummary({
               </p>
             )}
             {runFailed && <p role="status">{trans("creatorModelSummary.runFailed")}</p>}
-            {status === "pending" && !runOpen && !runFailed && (
+            {noPosts && !summary && (
+              <Alert className={common.calloutMuted} role="status">
+                <Info aria-hidden />
+                <AlertTitle>{trans("creatorModelSummary.noPostsTitle")}</AlertTitle>
+                <AlertDescription>{trans("creatorModelSummary.noPostsBody")}</AlertDescription>
+              </Alert>
+            )}
+            {status === "pending" && !runOpen && !runFailed && !noPosts && (
               <p role="status">{trans("creatorModelSummary.pending")}</p>
             )}
             {status === "stale" &&

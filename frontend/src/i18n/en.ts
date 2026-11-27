@@ -16,7 +16,10 @@ export const en = {
     postsLine: "From $total posts$split · $read read · $gated too short to tell · updated $date",
     platformSplit: " ($split)",
     pending: "Your post insights are waiting to be processed.",
-    analysing: "Analysing your posts… This usually takes a minute or two. You can carry on meanwhile.",
+    analysing: "Analysing your posts… This usually takes under 5 minutes. You can carry on meanwhile.",
+    noPostsTitle: "No posts to analyse yet",
+    noPostsBody:
+      "We didn't find any posts on your connected accounts. Publish or sync some posts, then choose “Refresh insights”.",
     queued:
       "Your posts are in the queue for analysis. The analyser hasn't picked them up yet; your insights appear here as soon as it does. You can carry on meanwhile.",
     runFailed: "We couldn't analyse your posts this time. Try “Refresh insights” in a little while.",
