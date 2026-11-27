@@ -160,3 +160,25 @@ def test_adjusted_table_labels_effects_by_adjustment():
     text = "\n".join(R6.adjusted_table(rows, "t"))
     assert "| a |" in text and "confirmed" in text.split("| a |")[1].splitlines()[0]
     assert "exploratory" in text.split("| d |")[1].splitlines()[0]
+
+
+def test_error_code_buckets():
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.phase6 import error_codes as EC
+
+    assert EC.codes_of("G1; m1") == ["G1", "M1"]
+    assert EC.bucket(["G1", "M1"], "") == "both wrong (G1 + M1)"
+    assert EC.bucket(["O"], "Below threshold") == "O: below threshold"
+    assert EC.bucket(["G2", "O"], "low threshold") == "O: low threshold"
+    assert EC.bucket(["G2", "C1"], "") == "G2;C1"
+    sheet = pd.DataFrame({
+        "head": ["subject_tags", "subject_tags", "intent"],
+        "platform": ["INSTAGRAM", "YOUTUBE", "YOUTUBE"],
+        "codes": ["G1;M1", "O", "M1"],
+        "notes": ["", "below threshold", ""],
+    })  # fmt: skip
+    res = EC.summarise(sheet)
+    assert res["per_code"]["subject_tags"]["G1"] == 1 and res["per_code"]["intent"]["M1"] == 1
+    assert res["per_bucket"]["subject_tags"] == {"O: below threshold": 1, "both wrong (G1 + M1)": 1}
+    assert res["unknown_codes"] == []
