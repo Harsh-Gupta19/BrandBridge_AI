@@ -1,4 +1,9 @@
-"""Embed the Phase 6 input variants with the pinned e5-small (Colab CPU high-RAM, D131).
+"""Embed the Phase 6 input variants with the pinned e5-small (D131, D133).
+
+CPU and GPU vectors are never mixed: each device writes its own root (`ROOTS`), every manifest
+records its device, and `embed_variant` refuses a root that belongs to the other device. The GPU
+run (T4, fp16 as in Phase 3) re-embeds `default` first and is the one the ablations use; the CPU
+`default` is kept as a record and a parity check.
 
 Called by notebooks/.../04_embed_ablations.ipynb. Per variant: inputs/<variant>.parquet ->
 vectors/<variant>/model_input.npy (+ language_input.npy when the variant changes the cleaned body),
@@ -24,6 +29,14 @@ import pandas as pd
 from app.core import content_policy as policy
 from app.ml.training.content_understanding.embed import QUERY, encode, load_model
 from app.ml.training.content_understanding.experiments.phase6.render import MAX_SEQ
+
+ROOTS = {"cpu": "phase6", "cuda": "phase6_gpu"}  # vectors/<root>/<variant> on Drive
+BATCH = {"cpu": 64, "cuda": 256}
+BATCH_LONG = {"cpu": 32, "cuda": 96}  # len512
+
+
+def root_for(device: str) -> str:
+    return ROOTS["cuda" if str(device).startswith("cuda") else "cpu"]
 
 
 def sha256(path: Path) -> str:
@@ -65,12 +78,14 @@ def embed_variant(
     out_root: Path,
     *,
     device: str = "cpu",
-    batch_size: int = 64,
+    batch_size: int | None = None,
     threads: int | None = None,
 ) -> dict[str, Any]:
     import torch
 
     name = Path(inputs).stem
+    if Path(out_root).name not in ROOTS.values() or Path(out_root).name != root_for(device):
+        raise ValueError(f"{device} vectors must go to a '{root_for(device)}' folder (D133)")
     out = Path(out_root) / name
     if _sums_ok(out):
         return {"variant": name, "skipped": "already embedded (SHA256SUMS verified)"}
@@ -82,6 +97,8 @@ def embed_variant(
     if revision != policy.ENCODER_REVISION:
         raise ValueError("encoder revision differs from the pinned revision")
     model.max_seq_length = MAX_SEQ.get(name, 256)
+    kind = "cuda" if str(device).startswith("cuda") else "cpu"
+    batch_size = batch_size or (BATCH_LONG if name == "len512" else BATCH)[kind]
     t0 = time.time()
     vecs = encode(model, frame.text.tolist(), batch_size)
     post_ids, vecs = pool(frame.post_id.to_numpy(), vecs)
@@ -103,7 +120,11 @@ def embed_variant(
         "max_seq_length": model.max_seq_length,
         "device": device,
         "threads": torch.get_num_threads(),
-        "dtype": "float32 compute, float16 stored",
+        "dtype": "float16 (fp16 model on GPU)"
+        if kind == "cuda"
+        else "float32 compute, float16 stored",
+        "gpu": torch.cuda.get_device_name(0) if kind == "cuda" else None,
+        "batch_size": batch_size,
         "python": platform.python_version(),
         "torch": torch.__version__,
         "inputs_sha256": sha256(inputs),
@@ -120,7 +141,8 @@ def embed_variant(
 
 
 def parity(default_dir: Path, frozen_dir: Path) -> dict[str, float]:
-    """Cosine between the CPU default vectors and the Phase 3 GPU (fp16) vectors, same posts."""
+    """Cosine between two vector folders on the same posts (e.g. GPU default vs CPU default, or
+    vs the Phase 3 GPU vectors)."""
     a_idx = pd.read_parquet(Path(default_dir) / "index.parquet").post_id
     b_idx = pd.read_parquet(Path(frozen_dir) / "index.parquet").post_id
     pos = pd.Series(np.arange(len(b_idx)), index=b_idx)[a_idx].to_numpy()

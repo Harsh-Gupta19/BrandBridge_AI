@@ -82,3 +82,11 @@ def test_body_windows_cover_the_body_in_order():
     assert all(tok.count(w) <= 101 for w in windows)
     assert windows[0].startswith("word0") and body.startswith(windows[0])
     assert RD.body_windows("short text", tok, budget=100) == ["short text"]
+
+
+def test_cpu_and_gpu_vectors_go_to_separate_roots(tmp_path):
+    assert EV.root_for("cpu") == "phase6" and EV.root_for("cuda") == "phase6_gpu"
+    with pytest.raises(ValueError):  # a GPU run may not write into the CPU folder
+        EV.embed_variant(tmp_path / "default.parquet", tmp_path, tmp_path / "phase6", device="cuda")
+    with pytest.raises(ValueError):
+        EV.embed_variant(tmp_path / "default.parquet", tmp_path, tmp_path / "other", device="cpu")
