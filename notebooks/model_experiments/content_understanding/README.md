@@ -29,3 +29,4 @@ Data, runs and models stay on Drive or local (git-ignored here: `data/`, `runs/`
 | `03_run_A.ipynb` | CPU High-RAM | approach A trials (`runs_p3_A`) |
 | `04_embed_ablations.ipynb` | GPU | Phase 6 input-ablation vectors |
 | `05_phase9_refit.ipynb` | CPU High-RAM | Phase 9 one-platform refit of the finalists, C1 from its bundle, throughput (`runs_p9`) |
+| `06_phase9_test.ipynb` | CPU High-RAM | Phase 9 ONE-TIME test run, locked to selection record v1 (`runs_test`) |

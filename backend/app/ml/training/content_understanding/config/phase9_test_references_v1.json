@@ -1,0 +1,201 @@
+{
+ "version": "phase9_test_references_v1",
+ "dimensions": {
+  "category": {
+   "B0": {
+    "run_id": "20261126_p3_B0_prior_category_s13_a8bbf468",
+    "variant": "prior",
+    "validation_primary": 0.0692771802452828
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_cues_category_s13_93f0a320",
+    "variant": "name_definition_cues",
+    "validation_primary": 0.6646548861929495
+   }
+  },
+  "subcategory": {
+   "B0": {
+    "run_id": "20261126_p3_B0_prior_subcategory_s13_83f22cfa",
+    "variant": "prior",
+    "validation_primary": 0.017601180017186874
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_cues_subcategory_s13_d1cb728e",
+    "variant": "name_definition_cues",
+    "validation_primary": 0.29868522584622853
+   }
+  },
+  "subject_tags": {
+   "B0": {
+    "run_id": "20261126_p3_B0_most_frequent_subject_tags_s13_22c5b89b",
+    "variant": "most_frequent",
+    "validation_primary": 0.0015909176683156663,
+    "threshold": 0.5
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_cues_subject_tags_s13_39cbc802",
+    "variant": "name_definition_cues",
+    "validation_primary": 0.33403619570486137,
+    "thresholds_fitted_on_all_validation": [
+     0.812088,
+     0.826911,
+     0.789885,
+     0.810545,
+     0.811871,
+     0.811135,
+     0.817866,
+     0.814023,
+     0.823199,
+     0.823173,
+     0.814563,
+     0.823742,
+     0.825111,
+     0.823296,
+     0.787424,
+     0.810065,
+     0.823063,
+     0.82421,
+     0.80432,
+     0.821303,
+     0.817471,
+     0.807142,
+     0.811344,
+     0.810405,
+     0.805241,
+     0.808953,
+     0.801846,
+     0.826187,
+     0.821586,
+     0.804632,
+     0.809579,
+     0.794382,
+     0.804853,
+     0.810318,
+     0.793571,
+     0.795798,
+     0.808866,
+     0.787456,
+     0.78718,
+     0.79333,
+     0.799412,
+     0.803767,
+     0.816376,
+     0.806074,
+     0.836488,
+     0.816334,
+     0.810951,
+     0.805429,
+     0.789156,
+     0.803452,
+     0.80047,
+     0.789911,
+     0.809689,
+     0.795283,
+     0.78916,
+     0.809395,
+     0.806217,
+     0.791911,
+     0.79555,
+     0.808594,
+     0.813527,
+     0.793925,
+     0.804192,
+     0.809497,
+     0.832191,
+     0.787532,
+     0.800593,
+     0.797733,
+     0.812327,
+     0.805553,
+     0.81102,
+     0.813653,
+     0.810279,
+     0.819851,
+     0.808813,
+     0.807676,
+     0.824389,
+     0.812983,
+     0.813981,
+     0.810696,
+     0.806422,
+     0.804015,
+     0.763085,
+     0.811315,
+     0.795485,
+     0.811296,
+     0.801601,
+     0.791546,
+     0.788364,
+     0.791969
+    ]
+   }
+  },
+  "editorial_format": {
+   "B0": {
+    "run_id": "20261126_p3_B0_most_frequent_editorial_format_s13_681d96a1",
+    "variant": "most_frequent",
+    "validation_primary": 0.2507026045674433,
+    "threshold": 0.5
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_cues_editorial_format_s13_e24addc1",
+    "variant": "name_definition_cues",
+    "validation_primary": 0.4411550557048558,
+    "thresholds_fitted_on_all_validation": [
+     0.78124,
+     0.776543,
+     0.776529,
+     0.809458,
+     0.795611,
+     0.795475,
+     0.795339,
+     0.775437,
+     0.798832,
+     0.796469,
+     0.79422,
+     0.802713,
+     0.787369,
+     0.800517,
+     0.813089,
+     0.77294
+    ]
+   }
+  },
+  "intent": {
+   "B0": {
+    "run_id": "20261126_p3_B0_prior_intent_s13_23faad3f",
+    "variant": "prior",
+    "validation_primary": 0.1630310161028212
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_intent_s13_930fa79b",
+    "variant": "name_definition",
+    "validation_primary": 0.2723792052156336
+   }
+  },
+  "commercial_intent": {
+   "B0": {
+    "run_id": "20261126_p3_B0_prior_commercial_intent_s13_27ab11d0",
+    "variant": "prior",
+    "validation_primary": 0.24548574859987793
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_definition_commercial_intent_s13_dffbe045",
+    "variant": "name_definition",
+    "validation_primary": 0.24529795854201433
+   }
+  },
+  "language": {
+   "B0": {
+    "run_id": "20261126_p3_B0_prior_language_s13_ccf76549",
+    "variant": "prior",
+    "validation_primary": 0.1989425172056273
+   },
+   "Z": {
+    "run_id": "20261126_p3_Z_name_language_s13_03c0ed97",
+    "variant": "name",
+    "validation_primary": 0.16273751793214578
+   }
+  }
+ }
+}

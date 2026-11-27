@@ -135,3 +135,49 @@ def test_two_family_rule_picks_the_smallest_loss_and_flags_dropped_runner_ups(mo
     assert res["two_family_resolution"][0]["families"] == ["A", "C"]
     assert {d: v["family"] for d, v in res["final"].items()} == {"d1": "A", "d2": "C", "d3": "A"}
     assert len(res["flags"]) == 1 and res["flags"][0].startswith("d3:")
+
+
+def test_test_run_is_locked_to_the_approved_record(monkeypatch, tmp_path):
+    from app.ml.training.content_understanding.experiments.phase9 import test_run as TR
+
+    assert TR.locked_record()["version"] == "phase9_selection_record_v1"
+    bad = tmp_path / "phase9_selection_record_v1.json"
+    bad.write_text(TR.RECORD.read_text().replace("A + C", "A + B"))
+    (tmp_path / "phase9_selection_record_v1.json.sha256").write_text(f"{TR.RECORD_SHA256}  x\n")
+    bad.write_text(bad.read_text() + " ")
+    monkeypatch.setattr(TR, "RECORD", bad)
+    with pytest.raises(SystemExit, match="selection record changed"):
+        TR.locked_record()
+
+
+def test_test_run_markers_allow_resume_and_exactly_one_rerun(tmp_path):
+    from app.ml.training.content_understanding.experiments.phase9 import test_run as TR
+
+    with pytest.raises(SystemExit, match="has not finished"):
+        TR.start(tmp_path, "bug")
+    out = TR.start(tmp_path, None)
+    assert (out / "TEST_RUN_STARTED.json").exists() and out.name == "runs_test"
+    assert TR.start(tmp_path, None) == out and (out / "resumes.log").exists()  # resume before DONE
+    (out / "TEST_RUN_DONE.json").write_text("{}")
+    with pytest.raises(SystemExit, match="allows one re-run"):
+        TR.start(tmp_path, None)
+    rr = TR.start(tmp_path, "wrong file staged")
+    assert rr.name == "runs_test_rerun"
+    (rr / "TEST_RUN_DONE.json").write_text("{}")
+    with pytest.raises(SystemExit, match="no further test runs"):
+        TR.start(tmp_path, "again")
+
+
+def test_unclear_gate_precision_and_recall():
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.phase9 import test_run as TR
+
+    f = pd.DataFrame({"true_split": ["test"] * 5 + ["train"], "gate_unclear": [1, 1, 0, 0, 1, 1],
+                      "category": ["unclear", "beauty", "unclear", "beauty", "unclear", "unclear"],
+                      "category_state": ["labeled"] * 6, "platform": ["INSTAGRAM"] * 3 + ["YOUTUBE"] * 3})  # fmt: skip
+    g = TR.gate(SimpleNamespace(frame=f))
+    assert (g["test_posts"], g["gold_unclear"], g["fired"], g["true_positives"]) == (5, 3, 3, 2)
+    assert g["precision"] == pytest.approx(2 / 3) and g["recall"] == pytest.approx(2 / 3)
