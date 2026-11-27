@@ -1,0 +1,107 @@
+// B15 chat: questions on the right, BrandBridge's answers on the left.
+.root {
+  @apply bg-card text-card-foreground grid gap-3 rounded-xl border p-4;
+}
+
+// The thread scrolls inside the card; the composer stays below it.
+.scroll {
+  @apply h-[28rem] pr-2;
+}
+
+.thread {
+  @apply grid gap-4;
+}
+
+// One message: avatar and body side by side.
+.message {
+  @apply flex items-start gap-2.5;
+}
+
+// The creator's own message: mirrored to the right.
+.messageYou {
+  @apply flex-row-reverse;
+}
+
+.avatar {
+  @apply mt-0.5;
+}
+
+.avatarBrandBridge {
+  @apply bg-primary text-primary-foreground text-xs font-semibold;
+}
+
+.avatarYou {
+  @apply bg-muted text-foreground text-xs font-semibold;
+}
+
+// Name, time and status above the bubble.
+.body {
+  @apply grid max-w-[85%] min-w-0 gap-1;
+}
+
+.messageYou .body {
+  @apply justify-items-end;
+}
+
+.meta {
+  @apply text-muted-foreground flex flex-wrap items-center gap-2 text-xs;
+}
+
+.name {
+  @apply text-foreground font-medium;
+}
+
+.badge {
+  @apply text-xs;
+}
+
+.bubble {
+  @apply bg-muted/60 grid gap-2 rounded-2xl rounded-tl-sm px-3.5 py-2.5;
+}
+
+.bubbleYou {
+  @apply bg-primary text-primary-foreground rounded-tl-2xl rounded-tr-sm;
+}
+
+.text {
+  @apply text-sm leading-relaxed break-words whitespace-pre-line;
+}
+
+// "Looking in the documents…" while the answer is on its way.
+.typing {
+  @apply text-muted-foreground flex items-center gap-2;
+}
+
+.sources {
+  @apply flex flex-wrap gap-1.5;
+}
+
+.source {
+  @apply grid gap-1.5;
+}
+
+.sourceChip {
+  @apply bg-background text-foreground hover:bg-accent focus-visible:ring-ring/50 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none focus-visible:ring-3;
+}
+
+// The quoted passage under a source chip.
+.excerpt {
+  @apply border-primary text-muted-foreground border-l-2 pl-2.5 text-xs italic;
+}
+
+.routeButton {
+  @apply w-fit;
+}
+
+// Suggested questions above the composer.
+.suggestions {
+  @apply flex flex-wrap gap-2;
+}
+
+.suggestion {
+  @apply rounded-full font-normal;
+}
+
+.composer {
+  @apply min-h-11;
+}

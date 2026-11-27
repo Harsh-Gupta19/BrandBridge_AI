@@ -756,7 +756,7 @@ class DiscoveryService:
             if requirements else [],
             starts_on=campaign.starts_on, ends_on=campaign.ends_on,
             payment_terms_days=owner_brand.default_payment_terms_days if owner_brand else None,
-            brand_page_published=brand_page_published(owner_brand),
+            brand_page_published=self._brand_page_open(owner_brand),
             brief=campaign.raw_brief or campaign.brief,
             brand_city=owner_brand.city if owner_brand else None,
             languages=list(requirements.languages or []) if requirements else [],
@@ -969,14 +969,21 @@ class DiscoveryService:
 
     # ---- public brand page ----------------------------------------------------------------
 
+    def _live_campaigns(self, brand_id: UUID) -> list:
+        return [c for c in self._campaigns.list_for_brand(brand_id, CampaignStatus.PUBLISHED)
+                if c.is_discoverable]
+
+    def _brand_page_open(self, brand) -> bool:
+        return brand is not None and brand_page_published(
+            brand, has_live_campaign=bool(self._live_campaigns(brand.id)))
+
     def brand_public(self, brand_id: UUID, actor: User | None = None) -> BrandPublic:
         brand = self._brands.get(brand_id)
-        if not brand_page_published(brand):
+        live = self._live_campaigns(brand.id) if brand is not None else []
+        if not brand_page_published(brand, has_live_campaign=bool(live)):
             raise DiscoveryNotFound("Brand not found.")
         viewer = self._creators.get_by_user(actor.id) if actor is not None else None
         ref = normalise_category(brand.vertical) if brand.vertical else None
-        live = [c for c in self._campaigns.list_for_brand(brand.id, CampaignStatus.PUBLISHED)
-                if c.is_discoverable]
         return BrandPublic(
             id=brand.id, brand_name=brand.brand_name, industry=brand.industry,
             vertical=brand.vertical,
@@ -1031,9 +1038,13 @@ class DiscoveryService:
                 for a in accounts]
 
 
-def brand_page_published(brand) -> bool:
-    """B16 shows a brand only once it is PUBLISHED and discoverable."""
-    return brand is not None and bool(brand.is_discoverable) and _status(brand.status) == "PUBLISHED"
+def brand_page_published(brand, has_live_campaign: bool = False) -> bool:
+    """B16 shows a discoverable brand once its profile is PUBLISHED, or while it runs a live
+    (published, discoverable) campaign: creators already see that brand on B11 / B12, and
+    brands that never finished brand setup (e.g. seeded ones) would otherwise have no page.
+    A brand that switched discovery off never has one."""
+    return brand is not None and bool(brand.is_discoverable) and (
+        _status(brand.status) == "PUBLISHED" or has_live_campaign)
 
 
 def _deliverable_lines(requirements) -> list[dict[str, Any]]:

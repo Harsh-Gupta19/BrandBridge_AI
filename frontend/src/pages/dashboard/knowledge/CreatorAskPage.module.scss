@@ -47,3 +47,32 @@
 .state {
   @apply max-w-2xl;
 }
+
+// ---- What's searchable here ----
+
+// The shared documents, one row each.
+.documents {
+  @apply grid gap-3;
+}
+
+// Icon, name and details, status.
+.document {
+  @apply flex items-start gap-2.5;
+}
+
+.documentText {
+  @apply grid min-w-0 flex-1 gap-0.5;
+}
+
+.documentName {
+  @apply truncate text-sm font-medium;
+}
+
+// "Product sheet · 2 pages · 2 sections", "For Suit sets".
+.documentMeta {
+  @apply text-muted-foreground text-xs;
+}
+
+.documentStatus {
+  @apply shrink-0;
+}

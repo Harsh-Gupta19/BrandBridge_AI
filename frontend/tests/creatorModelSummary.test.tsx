@@ -69,8 +69,9 @@ const respond = (data: CreatorContentAnalysis) =>
   vi
     .spyOn(creatorService, "getAnalysis")
     .mockResolvedValue({ data } as AxiosResponse<CreatorContentAnalysis>);
+// Requested just now: the worker is still within its usual minute or two.
 const openRun: ContentAnalysisRun = {
-  requested_at: "2026-11-22T10:00:00+00:00",
+  requested_at: new Date().toISOString(),
   completed_at: null,
   outcome: null,
 };
@@ -169,6 +170,15 @@ describe("creator model summary", () => {
     expect(requestRun).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
     expect(get.mock.calls.length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByText(/waiting to be processed/)).not.toBeInTheDocument();
+  });
+
+  it("a request nobody picked up for over 5 minutes shows as queued, not analysing", async () => {
+    const waiting = { ...openRun, requested_at: new Date(Date.now() - 6 * 60 * 1000).toISOString() };
+    respond(analysis({ status: "pending", models: [], summary: null, run: waiting }));
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText(/in the queue for analysis/)).toBeInTheDocument();
+    expect(screen.queryByText(/Analysing your posts/)).not.toBeInTheDocument();
+    expect(requestRun).not.toHaveBeenCalled();
   });
 
   it("does not ask for a run when the summary is up to date", async () => {

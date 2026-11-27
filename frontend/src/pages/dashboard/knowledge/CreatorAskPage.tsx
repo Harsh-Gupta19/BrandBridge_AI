@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { FileText, Lock } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -8,15 +8,69 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AskPanel } from "@/features/knowledge/AskPanel";
 import { isRagEnabled } from "@/features/knowledge/flags";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
-import { type KnowledgeCampaign, knowledgeCampaignsService } from "@/services/Knowledge/knowledgeCampaignsService";
+import {
+  type CampaignDocument,
+  type KnowledgeCampaign,
+  knowledgeCampaignsService,
+} from "@/services/Knowledge/knowledgeCampaignsService";
 import common from "@/common.module.scss";
+import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import { KnowledgeChat } from "./KnowledgeChat";
 
 import styles from "./CreatorAskPage.module.scss";
+
+const DOCUMENT_TYPES = ["PRODUCT_SHEET", "GUIDELINE", "OTHER"] as const;
+type DocumentType = (typeof DOCUMENT_TYPES)[number];
+const typeOf = (value: string): DocumentType =>
+  (DOCUMENT_TYPES as readonly string[]).includes(value) ? (value as DocumentType) : "OTHER";
+
+// One row of "What's searchable here": name, type and size, product, and its reading status.
+function DocumentRow({ document }: { document: CampaignDocument }) {
+  const size =
+    document.page_count == null
+      ? null
+      : document.page_count === 1
+        ? trans("creatorKnowledge.page.documentPagesOne", { sections: document.sections })
+        : trans("creatorKnowledge.page.documentPages", {
+            pages: document.page_count,
+            sections: document.sections,
+          });
+  return (
+    <li className={styles.document}>
+      <FileText aria-hidden className={mergeClassProp(common.icon, common.iconMuted)} />
+      <div className={styles.documentText}>
+        <p className={styles.documentName} title={document.filename}>
+          {document.filename}
+        </p>
+        <p className={styles.documentMeta}>
+          {[trans(`creatorKnowledge.page.documentTypes.${typeOf(document.document_type)}`), size]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {document.product_name && (
+          <p className={styles.documentMeta}>
+            {trans("creatorKnowledge.page.documentProduct", { product: document.product_name })}
+          </p>
+        )}
+      </div>
+      <Badge
+        variant={document.status === "ready" ? "secondary" : "outline"}
+        className={mergeClassProp(
+          styles.documentStatus,
+          document.status === "ready" && common.badgeSuccess,
+          document.status === "failed" && common.badgeDestructive,
+        )}
+      >
+        {trans(`creatorKnowledge.page.documentStatus.${document.status}`)}
+      </Badge>
+    </li>
+  );
+}
 
 function Crumbs({ item }: { item?: KnowledgeCampaign }) {
   return (
@@ -60,7 +114,8 @@ function StateCard({ title, body, action }: { title: string; body: string; actio
   );
 }
 
-// B15 · Ask about one campaign's rules. The answer box is the knowledge AskPanel, unchanged.
+// B15 · Ask about one campaign's rules: a chat over the brand's shared documents (KnowledgeChat,
+// same POST /knowledge/ask as the knowledge AskPanel) and the documents it searches.
 export function CreatorAskPage() {
   const { campaignId = "" } = useParams();
   const { navigateTo } = useAppNavigate();
@@ -133,7 +188,7 @@ export function CreatorAskPage() {
             <StateCard title={blocked.title} body={blocked.body} />
           ) : (
             // key: a fresh thread for each campaign.
-            <AskPanel key={item.campaign_id} audience="creator" campaignId={item.campaign_id} />
+            <KnowledgeChat key={item.campaign_id} campaignId={item.campaign_id} brandName={item.brand_name} />
           )}
         </div>
         <aside className={styles.side}>
@@ -144,7 +199,15 @@ export function CreatorAskPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className={common.stackSmall}>
-              <p>{trans("creatorKnowledge.page.searchable", item.documents)}</p>
+              {item.shared_documents?.length ? (
+                <ul className={styles.documents}>
+                  {item.shared_documents.map((document) => (
+                    <DocumentRow key={document.id} document={document} />
+                  ))}
+                </ul>
+              ) : (
+                <p>{trans("creatorKnowledge.page.searchable", item.documents)}</p>
+              )}
               <p className={common.hint}>{trans("creatorKnowledge.page.searchableNote", { brand: item.brand_name })}</p>
             </CardContent>
           </Card>

@@ -104,6 +104,17 @@ def test_document_counts_only_shared_documents_by_status(world, db):
     assert item["documents"] == {"ready": 1, "reading": 2, "failed": 1}
     assert item["brand_name"].startswith("Brand a") and item["campaign_name"] == "Launch"
     assert creator  # linked through the fixture's proposal
+    # B15 names the same four documents: READY first, then being read, then failed; the
+    # internal guide is never listed.
+    docs = item["shared_documents"]
+    assert [d["status"] for d in docs] == ["ready", "reading", "reading", "failed"]
+    assert all(not d["title"].startswith("Guide ") for d in docs)
+    assert {d["title"] for d in docs[1:]} == {"Doc PENDING", "Doc PROCESSING", "Doc FAILED"}
+    assert docs[0]["product_name"] and docs[0]["document_type"]
+    assert all(d["sections"] == 0 for d in docs[1:])
+    # The list keeps counts only.
+    listed = _as(world, "creator").get(LIST).json()["items"]
+    assert all(i["shared_documents"] == [] for i in listed)
 
 
 def test_invitation_and_collaboration_links(world, db):

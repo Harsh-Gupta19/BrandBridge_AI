@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +10,8 @@ import { TheirRulesCard } from "@/features/knowledgeCampaigns/TheirRulesCard";
 import { CreatorAskPage } from "@/pages/dashboard/knowledge/CreatorAskPage";
 import { KnowledgeByRolePage } from "@/pages/dashboard/knowledge/KnowledgeByRolePage";
 import { brandService } from "@/services/Brands/brandService";
+import { knowledgeService } from "@/services/Knowledge/knowledgeService";
+import type { KnowledgeAnswer } from "@/services/Knowledge/types";
 import {
   type KnowledgeCampaign,
   knowledgeCampaignsService,
@@ -216,6 +218,66 @@ describe("B15 creator ask page", () => {
       "href",
       paths.dashboard.knowledgeForBrand("b-1"),
     );
+  });
+
+  it("lists the searchable documents by name, type, size, product and status", async () => {
+    const item = campaign({
+      shared_documents: [
+        { id: "d-1", title: "Suit sets", filename: "suit-sets.pdf", document_type: "PRODUCT_SHEET",
+          product_name: "Suit sets", page_count: 2, sections: 2, status: "ready" },
+        { id: "d-2", title: "Guide", filename: "guide.pdf", document_type: "GUIDELINE",
+          product_name: null, page_count: null, sections: 0, status: "reading" },
+      ],
+    });
+    vi.spyOn(knowledgeCampaignsService, "get").mockResolvedValue(ok(item));
+    vi.spyOn(knowledgeCampaignsService, "list").mockResolvedValue(ok({ items: [item], total: 1 }));
+    renderAt(<CreatorAskPage />, at, pattern);
+    expect(await screen.findByText("suit-sets.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Product sheet · 2 pages · 2 sections")).toBeInTheDocument();
+    expect(screen.getByText("For Suit sets")).toBeInTheDocument();
+    expect(screen.getByText("Ready")).toBeInTheDocument();
+    expect(screen.getByText("guide.pdf")).toBeInTheDocument();
+    expect(screen.getByText("Being read")).toBeInTheDocument();
+    expect(screen.queryByText("2 ready · 0 being read · 0 failed")).not.toBeInTheDocument();
+  });
+
+  it("chat: the question on the right, BrandBridge's answer with its source on the left", async () => {
+    const answer: KnowledgeAnswer = {
+      status: "ANSWERED", answer: "Use #SattvaFestive.", route: null, target: null, fallback: "none",
+      language: "en", cache_hit: false, prompt_version: "p", latency_ms: 1,
+      citations: [{ document_id: "d-1", title: "guidelines.pdf", section_title: "Hashtags", page_from: 3,
+        page_to: 3, snippet: "Always use #SattvaFestive." }],
+    };
+    const ask = vi.spyOn(knowledgeService, "ask").mockResolvedValue(ok(answer));
+    vi.spyOn(knowledgeCampaignsService, "get").mockResolvedValue(ok(campaign()));
+    vi.spyOn(knowledgeCampaignsService, "list").mockResolvedValue(ok({ items: [campaign()], total: 1 }));
+    renderAt(<CreatorAskPage />, at, pattern);
+    const box = await screen.findByRole("textbox", { name: "Your question" });
+    fireEvent.change(box, { target: { value: "Which hashtag?" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findByText("Use #SattvaFestive.")).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledWith(expect.anything(), { question: "Which hashtag?", campaign_id: "c-1" });
+    expect(screen.getByText("Which hashtag?")).toBeInTheDocument();
+    expect(screen.getByText("Answered")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "guidelines.pdf · Hashtags · p.3" }));
+    expect(screen.getByText("“Always use #SattvaFestive.”")).toBeInTheDocument();
+    expect(box).toHaveValue("");
+  });
+
+  it("chat: a not-covered answer says so, and a suggestion asks in one click", async () => {
+    const answer: KnowledgeAnswer = {
+      status: "NOT_COVERED", answer: "", route: null, target: null, fallback: "none", language: "en",
+      cache_hit: false, prompt_version: "p", latency_ms: 1, citations: [],
+    };
+    const ask = vi.spyOn(knowledgeService, "ask").mockResolvedValue(ok(answer));
+    vi.spyOn(knowledgeCampaignsService, "get").mockResolvedValue(ok(campaign()));
+    vi.spyOn(knowledgeCampaignsService, "list").mockResolvedValue(ok({ items: [campaign()], total: 1 }));
+    renderAt(<CreatorAskPage />, at, pattern);
+    fireEvent.click(await screen.findByRole("button", { name: "Which hashtags are required?" }));
+    expect(await screen.findByText("No matching passage")).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledWith(expect.anything(), {
+      question: "Which hashtags are required?", campaign_id: "c-1",
+    });
   });
 
   it.each([

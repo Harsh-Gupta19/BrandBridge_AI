@@ -17,6 +17,8 @@ export const en = {
     platformSplit: " ($split)",
     pending: "Your post insights are waiting to be processed.",
     analysing: "Analysing your posts… This usually takes a minute or two. You can carry on meanwhile.",
+    queued:
+      "Your posts are in the queue for analysis. The analyser hasn't picked them up yet; your insights appear here as soon as it does. You can carry on meanwhile.",
     runFailed: "We couldn't analyse your posts this time. Try “Refresh insights” in a little while.",
     stale: {
       new_posts: "Showing the last summary while your newest posts are analysed.",
@@ -1780,12 +1782,47 @@ export const en = {
       noDocsBody: "$brand hasn't shared documents for this campaign yet. Check back later.",
       searchableTitle: "What's searchable here",
       searchable: "$ready ready · $reading being read · $failed failed",
+      documentPages: "$pages pages · $sections sections",
+      documentPagesOne: "1 page · $sections sections",
+      documentProduct: "For $product",
+      documentTypes: {
+        PRODUCT_SHEET: "Product sheet",
+        GUIDELINE: "Guidelines",
+        OTHER: "Document",
+      },
+      documentStatus: {
+        ready: "Ready",
+        reading: "Being read",
+        failed: "Couldn't read",
+      },
       searchableNote:
         "Only documents $brand shared with creators for this campaign's product. Internal files, other brands and your own media kit are never searched.",
       dontKnowTitle: "An honest “I don't know”",
       dontKnowBody:
         "If nothing in their documents answers you, we say so and help you ask a person. We never fill the gap with a plausible guess.",
       whyTitle: "Why you can ask here",
+    },
+    chat: {
+      title: "Chat about $brand's documents",
+      brandbridge: "BrandBridge",
+      you: "You",
+      welcome:
+        "Hi! Ask me anything about $brand's rules for this campaign: hashtags, claims, what to show. I answer only from the documents they shared, and show the page each answer came from.",
+      placeholder: "Ask anything about their rules…",
+      notCovered:
+        "I don't have that. Nothing in the brand's shared documents covers it, so ask the brand directly when you apply or in your proposal.",
+      outOfScope: "That isn't in this brand's documents. To compare campaigns and pay, open Opportunities.",
+      privacy: "Asking is free and private: the brand doesn't see your questions.",
+      status: {
+        answered: "Answered",
+        notCovered: "No matching passage",
+        outOfScope: "Not about this brand",
+      },
+      suggestions: {
+        hashtags: "Which hashtags are required?",
+        claims: "What claims can't I make?",
+        otherBrands: "Can I mention other brands?",
+      },
     },
     brandRules: {
       title: "Their rules",

@@ -24,6 +24,24 @@ class CampaignDocumentCounts(BaseModel):
     failed: int = 0
 
 
+# Reading status of one shared document, as the B15 "What's searchable here" card shows it.
+DocumentReading = Literal["ready", "reading", "failed"]
+
+
+class CampaignDocumentOut(BaseModel):
+    """One document a linked creator's questions about this campaign search (B15 side card)."""
+
+    id: UUID
+    title: str
+    filename: str
+    document_type: str
+    product_name: str | None = None
+    page_count: int | None = None
+    # Distinct sections read from it (0 while it is still being read).
+    sections: int = 0
+    status: DocumentReading
+
+
 class KnowledgeCampaignOut(BaseModel):
     campaign_id: UUID
     campaign_name: str
@@ -34,6 +52,8 @@ class KnowledgeCampaignOut(BaseModel):
     askable: bool
     match_pct: int | None = Field(default=None, ge=0, le=100)
     documents: CampaignDocumentCounts
+    # Only on GET /knowledge/campaigns/{id} (B15); the list leaves it empty.
+    shared_documents: list[CampaignDocumentOut] = Field(default_factory=list)
 
 
 class KnowledgeCampaignsPage(BaseModel):

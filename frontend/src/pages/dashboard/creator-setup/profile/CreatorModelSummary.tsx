@@ -1,3 +1,4 @@
+import { Clock } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
@@ -25,6 +26,8 @@ import { ShareBar } from "../ShareBar";
 import styles from "./CreatorModelSummary.module.scss";
 
 const POLL_MS = 5000;
+// A request nobody has picked up after this long is shown as queued, not as "analysing".
+const QUEUED_AFTER_MS = 5 * 60 * 1000;
 /** The rows of "Posts that are paid" (v9 B04): every commercial intent except organic. */
 const PAID_INTENTS = ["brand_sponsored", "affiliate_marketplace", "self_promotion"];
 /** Compact mode (B13) shows the top few areas and languages. */
@@ -111,6 +114,8 @@ export function CreatorModelSummary({
   const status = request.data?.status;
   const run = request.data?.run ?? null;
   const runOpen = Boolean(run && !run.completed_at);
+  // The analyser runs as a separate worker; when it is not running the request just waits.
+  const queued = runOpen && run !== null && Date.now() - new Date(run.requested_at).getTime() > QUEUED_AFTER_MS;
   const outdated = status === "pending" || status === "stale";
   // Arriving on this step with posts nobody has analysed yet asks for a run, once per creator.
   useEffect(() => {
@@ -191,10 +196,16 @@ export function CreatorModelSummary({
           <Skeleton className={styles.loading} />
         ) : (
           <>
-            {runOpen && (
+            {runOpen && !queued && (
               <p role="status" className={styles.analysing}>
                 <Spinner aria-hidden />
                 {trans("creatorModelSummary.analysing")}
+              </p>
+            )}
+            {queued && (
+              <p role="status" className={styles.analysing}>
+                <Clock aria-hidden className={mergeClassProp(common.icon, common.iconMuted)} />
+                {trans("creatorModelSummary.queued")}
               </p>
             )}
             {runFailed && <p role="status">{trans("creatorModelSummary.runFailed")}</p>}

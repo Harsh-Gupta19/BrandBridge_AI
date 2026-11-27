@@ -21,6 +21,18 @@ from app.repositories.chunk_search_repo import LINKED_CAMPAIGNS
 
 
 @dataclass(frozen=True)
+class SharedDocumentRow:
+    id: UUID
+    title: str
+    filename: str
+    document_type: str
+    product_name: str | None
+    page_count: int | None
+    ingest_status: str
+    sections: int
+
+
+@dataclass(frozen=True)
 class CampaignLinkRow:
     campaign_id: UUID
     campaign_name: str
@@ -71,6 +83,22 @@ _DOCUMENTS = text("""
      GROUP BY c.id, d.ingest_status
 """).bindparams(bindparam("ids", expanding=True))
 
+# The same documents, one row each, for the B15 side card: newest first within each status.
+_DOCUMENT_LIST = text("""
+    SELECT d.id, coalesce(d.title, d.filename), d.filename, d.document_type, p.name,
+           d.page_count, d.ingest_status,
+           (SELECT count(DISTINCT coalesce(k.section_title, '')) FROM document_chunks k
+             WHERE k.document_id = d.id)
+      FROM campaigns c
+      JOIN documents d
+        ON d.visibility = 'SHARED_WITH_CREATORS'
+       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id) OR d.campaign_id = c.id)
+      LEFT JOIN brand_products p ON p.id = d.product_id
+     WHERE c.id = :campaign_id
+     ORDER BY CASE d.ingest_status WHEN 'READY' THEN 0 WHEN 'FAILED' THEN 2 ELSE 1 END,
+              d.created_at DESC
+""")
+
 _REVIEW_ONLY = text(f"""
     SELECT DISTINCT m.campaign_id FROM match_scores m
      WHERE m.creator_id = :creator_id AND m.eligibility_status = 'REVIEW_REQUIRED'
@@ -112,3 +140,12 @@ class KnowledgeCampaignsRepository:
         for campaign_id, ingest_status, count in self._db.execute(_DOCUMENTS, {"ids": list(ids)}):
             out.setdefault(campaign_id, {})[ingest_status] = int(count)
         return out
+
+    def shared_documents(self, campaign_id: UUID) -> list[SharedDocumentRow]:
+        """The documents counted by ``shared_document_counts`` for one campaign, one row each."""
+        return [
+            SharedDocumentRow(id=r[0], title=r[1], filename=r[2], document_type=r[3],
+                              product_name=r[4], page_count=r[5], ingest_status=r[6],
+                              sections=int(r[7] or 0))
+            for r in self._db.execute(_DOCUMENT_LIST, {"campaign_id": campaign_id})
+        ]

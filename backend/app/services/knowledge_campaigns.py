@@ -6,6 +6,7 @@
   ``askable = False`` until the knowledge owner agrees to open them (decision D2).
 * Documents: shared with creators, for the campaign's product or attached to the campaign,
   counted by ``ingest_status`` (ready = READY, reading = PENDING + PROCESSING, failed = FAILED).
+  One campaign (B15) also lists them by name, product, pages, sections and status.
 
 Read only. Creator role only (the active role); RAG off → 404 (the knowledge router).
 """
@@ -18,10 +19,16 @@ from sqlalchemy.orm import Session
 
 from app.models.user import User
 from app.repositories.creator_repo import CreatorRepository
-from app.repositories.knowledge_campaigns_repo import CampaignLinkRow, KnowledgeCampaignsRepository
+from app.repositories.knowledge_campaigns_repo import (
+    CampaignLinkRow,
+    KnowledgeCampaignsRepository,
+    SharedDocumentRow,
+)
 from app.schemas.knowledge_campaigns import (
     CampaignDocumentCounts,
+    CampaignDocumentOut,
     CampaignLink,
+    DocumentReading,
     KnowledgeCampaignOut,
     KnowledgeCampaignsPage,
 )
@@ -44,6 +51,23 @@ def link_of(row: CampaignLinkRow, askable: bool) -> CampaignLink:
     if row.has_invitation:
         return "invitation"
     return "match"
+
+
+def reading_of(ingest_status: str) -> DocumentReading:
+    if ingest_status == "READY":
+        return "ready"
+    if ingest_status == "FAILED":
+        return "failed"
+    return "reading"
+
+
+def document_out(row: SharedDocumentRow) -> CampaignDocumentOut:
+    return CampaignDocumentOut(
+        id=row.id, title=row.title, filename=row.filename, document_type=row.document_type,
+        product_name=row.product_name, page_count=row.page_count,
+        sections=row.sections if row.ingest_status == "READY" else 0,
+        status=reading_of(row.ingest_status),
+    )
 
 
 class KnowledgeCampaignsService:
@@ -102,4 +126,6 @@ class KnowledgeCampaignsService:
         if campaign_id not in askable and campaign_id not in review:
             raise KnowledgeCampaignNotFound(str(campaign_id))
         [item] = self._items(creator_id, {campaign_id}, askable)
+        # B15's "What's searchable here" names each document (the list keeps counts only).
+        item.shared_documents = [document_out(r) for r in self.repo.shared_documents(campaign_id)]
         return item

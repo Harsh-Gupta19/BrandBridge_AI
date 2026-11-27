@@ -5,6 +5,18 @@ import { api } from "@/services/apiClient";
 
 export type CampaignLink = "proposal" | "invitation" | "collaboration" | "match" | "review";
 
+/** One document a creator's questions about the campaign search (B15 "What's searchable here"). */
+export interface CampaignDocument {
+  id: string;
+  title: string;
+  filename: string;
+  document_type: string;
+  product_name: string | null;
+  page_count: number | null;
+  sections: number;
+  status: "ready" | "reading" | "failed";
+}
+
 export interface KnowledgeCampaign {
   campaign_id: string;
   campaign_name: string;
@@ -16,6 +28,8 @@ export interface KnowledgeCampaign {
   match_pct: number | null;
   /** Documents shared with creators: ready, reading (pending + processing), failed. */
   documents: { ready: number; reading: number; failed: number };
+  /** Only from `get` (B15); the list leaves it empty. */
+  shared_documents?: CampaignDocument[];
 }
 
 export interface KnowledgeCampaignsPage {
