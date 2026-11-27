@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0017_rag_documents"
+    assert head == "0019_active_role"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -99,6 +99,38 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "ALTER TABLE ai_execution_logs ADD COLUMN cache_hit BOOLEAN" in rag
     assert "ALTER TABLE ai_execution_logs ADD COLUMN details JSONB DEFAULT '{}'::jsonb NOT NULL" in rag
     assert "0018_ai_log_rag_fields" not in sql
+    # 0018_matching_inputs: brand split, campaign terms, FAIL vs REVIEW, evidence sources. No table.
+    mi = sql[sql.index("-- Running upgrade 0017_rag_documents -> 0018_matching_inputs"):]
+    assert "ALTER TABLE brand_profiles ADD COLUMN ml_split VARCHAR(16)" in mi
+    assert "ck_brand_ml_split" in mi and "ck_brand_ml_split_assigned" in mi
+    assert "CREATE INDEX ix_brand_ml_split ON brand_profiles (ml_split) WHERE ml_split IS NOT NULL" in mi
+    assert "'food_and_cooking'" in mi  # ck_brand_vertical now also takes taxonomy ids
+    assert "ALTER TABLE campaign_requirements ADD COLUMN collaboration_model VARCHAR(16)" in mi
+    assert "'BARTER_PLUS_FEE'" not in mi
+    assert "ALTER TABLE campaign_requirements ADD COLUMN deliverables JSONB DEFAULT '[]' NOT NULL" in mi
+    assert "ALTER TABLE campaign_requirements ADD COLUMN strict_budget BOOLEAN DEFAULT false NOT NULL" in mi
+    assert "ck_req_collaboration_model" in mi and "ck_req_deliverables_array" in mi
+    assert "ALTER TABLE eligibility_exclusions ADD COLUMN outcome VARCHAR(8)" in mi
+    assert "CREATE INDEX ix_excl_campaign_outcome ON eligibility_exclusions" in mi
+    assert "ALTER TABLE match_evidence ADD COLUMN source_table VARCHAR(48)" in mi
+    assert "ALTER TABLE match_evidence ADD COLUMN source_id UUID" in mi
+    assert "ALTER TABLE creator_content_clusters ADD COLUMN engagement JSONB" in mi
+    assert "ALTER TABLE pair_labels ADD COLUMN ml_split VARCHAR(16)" in mi
+    assert "ck_pair_label_ml_split" in mi
+    assert (
+        "CREATE INDEX ix_pair_label_ml_split ON pair_labels (ml_split, label_source) "
+        "WHERE ml_split IS NOT NULL" in mi
+    )
+    # 0019_active_role: one nullable column on users, no table, no backfill.
+    ar = sql[sql.index("-- Running upgrade 0018_matching_inputs -> 0019_active_role"):]
+    assert "ALTER TABLE users ADD COLUMN active_role VARCHAR(16)" in ar
+    assert (
+        "ALTER TABLE users ADD CONSTRAINT ck_users_active_role CHECK "
+        "(active_role IS NULL OR active_role IN ('CREATOR', 'BRAND'))" in ar
+    )
+    assert "CREATE TABLE" not in ar and "UPDATE users" not in ar
+    for absent in ("match_runs", "campaign_terms"):
+        assert f"CREATE TABLE {absent}" not in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)

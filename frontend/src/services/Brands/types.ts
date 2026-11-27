@@ -116,6 +116,8 @@ export interface BrandProfile {
 
   brand_name: string;
   industry: string | null;
+  /** Market vertical: a taxonomy category id (older rows may hold a word like "beauty"). */
+  vertical?: string | null;
   website_url: string | null;
   description: string | null;
   logo_uri: string | null;
@@ -162,6 +164,7 @@ export interface BrandFound {
 export interface BrandProfileFields {
   brand_name?: string;
   industry?: string | null;
+  vertical?: string | null;
   website_url?: string | null;
   description?: string | null;
   logo_uri?: string | null;

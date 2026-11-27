@@ -42,6 +42,25 @@ class SocialRepository:
         )
         return list(self._db.execute(stmt).scalars())
 
+    def accounts_for(self, creator_ids: Sequence[UUID]) -> dict[UUID, list[SocialAccount]]:
+        """Connected creator accounts for many creators at once (discovery stage 3)."""
+        if not creator_ids:
+            return {}
+        stmt = (
+            select(SocialAccount)
+            .where(
+                SocialAccount.profile_kind == InitiatedBy.CREATOR,
+                SocialAccount.profile_id.in_(creator_ids),
+                SocialAccount.sync_status != DISCONNECTED,
+                SocialAccount.platform != Platform.MANUAL,
+            )
+            .order_by(SocialAccount.created_at)
+        )
+        out: dict[UUID, list[SocialAccount]] = {}
+        for account in self._db.execute(stmt).scalars():
+            out.setdefault(account.profile_id, []).append(account)
+        return out
+
     def get_account(self, account_id: UUID) -> SocialAccount | None:
         return self._db.get(SocialAccount, account_id)
 
@@ -144,6 +163,21 @@ class SocialRepository:
             )
         )
         return [(item, platform) for item, platform in self._db.execute(stmt).all()]
+
+    def content_between(
+        self, creator_id: UUID, start: datetime, end: datetime
+    ) -> list[CreatorContentItem]:
+        """The creator's posts published in [start, end), oldest first."""
+        stmt = (
+            select(CreatorContentItem)
+            .where(
+                CreatorContentItem.creator_id == creator_id,
+                CreatorContentItem.published_at >= start,
+                CreatorContentItem.published_at < end,
+            )
+            .order_by(CreatorContentItem.published_at)
+        )
+        return list(self._db.execute(stmt).scalars())
 
     def content_page(
         self,

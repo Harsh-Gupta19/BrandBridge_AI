@@ -1,0 +1,49 @@
+// The two sides of a match (brand side in primary, creator side in accent) and the match badge.
+.dual {
+  @apply grid gap-1;
+}
+
+.side {
+  @apply grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-2 text-xs;
+}
+
+.sideLabel {
+  @apply text-muted-foreground;
+}
+
+.bar {
+  @apply h-1.5 overflow-hidden rounded-full bg-muted;
+}
+
+.fill {
+  @apply block h-full rounded-full bg-primary;
+}
+
+.fillCreator {
+  @apply bg-success;
+}
+
+.sideValue {
+  @apply text-right;
+}
+
+// "78% match" in a tinted box.
+.match {
+  @apply inline-grid justify-items-center rounded-md bg-primary/10 px-2 py-1 leading-none;
+}
+
+.matchLarge {
+  @apply px-3 py-2;
+
+  .matchValue {
+    @apply text-xl;
+  }
+}
+
+.matchValue {
+  @apply text-sm font-semibold tabular-nums text-primary;
+}
+
+.matchLabel {
+  @apply text-[10px] uppercase tracking-wide text-muted-foreground;
+}

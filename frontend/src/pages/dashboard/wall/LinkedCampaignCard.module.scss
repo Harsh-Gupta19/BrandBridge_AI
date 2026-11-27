@@ -1,0 +1,17 @@
+// The campaign an open call links to, inside a post.
+.card {
+  @apply grid gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm;
+}
+
+.head {
+  @apply flex items-start gap-2;
+}
+
+// Window, pay, deliverables, where: four small columns.
+.facts {
+  @apply grid gap-3 sm:grid-cols-4;
+}
+
+.fact {
+  @apply grid gap-0.5;
+}

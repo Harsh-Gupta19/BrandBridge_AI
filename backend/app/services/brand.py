@@ -594,6 +594,7 @@ class BrandService:
             ),
             brand_name=profile.brand_name,
             industry=profile.industry,
+            vertical=profile.vertical,
             website_url=profile.website_url,
             description=profile.description,
             logo_uri=profile.logo_uri,

@@ -7,6 +7,7 @@ import numpy as np
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.taxonomy import normalise, resolve
 from app.models.brand_product import BrandProduct
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
@@ -28,6 +29,24 @@ def _text(*parts: object) -> str:
         if part:
             lines.append(" ".join(str(part).split()))
     return "\n".join(dict.fromkeys(lines))
+
+
+def _category_names(values: object) -> list[str]:
+    """Stored category values as taxonomy display names ("Beauty & personal care / Skincare"),
+    never raw ids or legacy words. A value with no taxonomy reading is kept as written."""
+    if isinstance(values, str):
+        values = [values]
+    names: list[str] = []
+    for value in values or []:
+        ref = normalise.normalise_category(value, list(values))
+        name = normalise.display_name(ref.id) if ref is not None else str(value or "").strip()
+        if name and name not in names:
+            names.append(name)
+    return names
+
+
+def _name(ref: normalise.TaxonomyRef | None, stored: object) -> str | None:
+    return normalise.display_name(ref.id) if ref is not None else (stored or None)
 
 
 class SearchRepository:
@@ -77,11 +96,12 @@ class SearchRepository:
             product_text.setdefault(product.brand_id, []).append(
                 _text(product.name, product.description, product.category)
             )
+        verticals = self._vertical_names(brands)
         for row in brands:
             docs.append(SearchDocument(
                 kind=SearchKind.BRAND, id=row.id, title=row.brand_name,
                 # Keep the brand name in the display/keyword title, not the embedding input.
-                text=_text(row.description, row.industry, row.vertical,
+                text=_text(row.description, row.industry, verticals.get(row.id),
                            *product_text.get(row.id, [])),
             ))
 
@@ -104,7 +124,13 @@ class SearchRepository:
                 brand_id=campaign.brand_profile_id,
                 text=_text(
                     campaign.title, campaign.brief or campaign.raw_brief, campaign.objective,
-                    requirements.category, requirements.preferred_categories, brand_name,
+                    _name(resolve.campaign_category(
+                        requirements.category, requirements.preferred_categories,
+                        [campaign.title, campaign.brief or campaign.raw_brief,
+                         product.name if product else None,
+                         product.category if product else None],
+                    ), requirements.category),
+                    _category_names(requirements.preferred_categories), brand_name,
                     product.name if product else None,
                     product.description if product else None,
                     product.category if product else None,
@@ -143,11 +169,40 @@ class SearchRepository:
                 kind=SearchKind.CREATOR, id=profile.id, title=profile.display_name,
                 text=_text(
                     profile.display_name, profile.headline, profile.bio,
-                    profile.categories, profile.content_topics,
+                    _category_names(profile.categories), profile.content_topics,
                     *captions.get(profile.id, []),
                 ),
             ))
         return sorted(docs, key=lambda doc: (doc.kind.value, str(doc.id)))
+
+
+    def _vertical_names(self, brands) -> dict[UUID, str | None]:
+        """Each brand's vertical as a taxonomy display name. An ambiguous stored word
+        ("entertainment") follows the majority of the brand's campaigns (taxonomy/resolve.py)."""
+        refs = {row.id: normalise.normalise_category(row.vertical) for row in brands}
+        ambiguous = [brand_id for brand_id, ref in refs.items()
+                     if ref is not None and ref.needs_confirmation]
+        campaigns: dict[UUID, list] = {}
+        if ambiguous:
+            for brand_id, title, brief, raw_brief, category, preferred in self.db.execute(
+                select(Campaign.brand_profile_id, Campaign.title, Campaign.brief,
+                       Campaign.raw_brief, CampaignRequirement.category,
+                       CampaignRequirement.preferred_categories)
+                .join(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
+                .where(Campaign.brand_profile_id.in_(ambiguous))
+                .order_by(Campaign.id)
+            ):
+                campaigns.setdefault(brand_id, []).append(
+                    resolve.campaign_category(category, preferred, [title, brief or raw_brief])
+                )
+        return {
+            row.id: _name(
+                resolve.brand_vertical(row.vertical, campaigns.get(row.id, []))
+                if row.id in ambiguous else refs[row.id],
+                row.vertical,
+            )
+            for row in brands
+        }
 
 
 # ---- Stored representation versions and vectors -------------------------------

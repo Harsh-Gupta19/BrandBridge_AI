@@ -49,7 +49,12 @@ import {
 } from "@/features/campaigns/campaignFlow";
 import { rulesFrom, toPolicyWrites } from "@/features/campaigns/competitorRules";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
-import { CATEGORIES, categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
+import { categoryLabel, languageLabel } from "@/features/creators/setup/catalog";
+import {
+  categoryChoices,
+  toTaxonomyIds,
+  useCategoryOptions,
+} from "@/features/taxonomy/categories";
 import { platformName } from "@/features/creators/setup/catalog";
 import { trans } from "@/i18n";
 import {
@@ -61,10 +66,13 @@ import {
 } from "@/services/Campaigns/types";
 import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
+import { dealTermsFrom } from "@/features/matching/dealTerms";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { CompetitorRulesCard } from "./CompetitorRulesCard";
+import { DealTermsCard } from "./DealTermsCard";
 
 import styles from "./CheckBriefPage.module.scss";
 
@@ -142,7 +150,8 @@ function defaultsFrom(campaign: Campaign): CheckValues {
     target_age_max: text(r.target_age_max),
     min_followers: text(r.min_followers),
     max_rate_inr: text(r.max_rate_inr),
-    preferred_categories: r.preferred_categories ?? [],
+    // Older category words are shown, and saved, as the taxonomy term they now mean.
+    preferred_categories: toTaxonomyIds(r.preferred_categories ?? []).ids,
     mandatory_constraints: r.mandatory_constraints ?? [],
     exclusivity_days: text(r.exclusivity_days ?? null),
     exclusivity_scope: r.exclusivity_scope ?? "",
@@ -261,9 +270,13 @@ export function CheckBriefPage() {
     defaultValues: campaign ? defaultsFrom(campaign) : undefined,
   });
   const values = form.watch();
+  const categoryOptions = useCategoryOptions();
   // Competitors named in the brief arrive as rules; the brand sets how strict each one is.
   const [rules, setRules] = useState(() => rulesFrom(campaign));
   const [newRule, setNewRule] = useState("");
+  // Matching v3.1 (VITE_MATCHING_V2_ENABLED): the deal terms the matching reads.
+  const matchingOn = isMatchingV2Enabled();
+  const [terms, setTerms] = useState(() => (campaign ? dealTermsFrom(campaign) : null));
 
   if (!campaign) return null;
 
@@ -302,6 +315,17 @@ export function CheckBriefPage() {
             mandatory_constraints: current.mandatory_constraints,
             exclusivity_days: toNumber(current.exclusivity_days),
             exclusivity_scope: current.exclusivity_scope || null,
+            ...(matchingOn && terms
+              ? {
+                  collaboration_model: terms.collaboration_model || null,
+                  deliverables: terms.deliverables,
+                  strict_budget: terms.strict_budget,
+                  // The server keeps content types in step with the deliverables.
+                  ...(terms.deliverables.length
+                    ? { content_types: [...new Set(terms.deliverables.map((d) => d.content_type))] }
+                    : {}),
+                }
+              : {}),
           },
           is_discoverable: current.is_discoverable,
         },
@@ -612,9 +636,28 @@ export function CheckBriefPage() {
               <UnderstoodRow field="categories" campaign={campaign}>
                 {chips(
                   "preferred_categories",
-                  CATEGORIES.map((category) => category.value),
+                  categoryOptions.map((category) => category.value),
                   categoryLabel,
                 )}
+                {(campaign.category_readings ?? []).map((reading) => (
+                  <p key={reading.term_id} className={common.hint}>
+                    {trans("campaign.check.readAs", {
+                      words: reading.words.join(" "),
+                      name: reading.name,
+                    })}
+                  </p>
+                ))}
+                {values.preferred_categories
+                  .filter((value) => categoryChoices(value).length)
+                  .map((value) => (
+                    <p key={value} className={common.hint}>
+                      {trans("campaign.check.chooseOne", { value })}{" "}
+                      {categoryChoices(value).map(categoryLabel).join(", ")}
+                    </p>
+                  ))}
+                {toTaxonomyIds(campaign.requirements.preferred_categories ?? []).updated ? (
+                  <p className={common.hint}>{trans("campaign.check.categoriesUpdated")}</p>
+                ) : null}
               </UnderstoodRow>
 
               <UnderstoodRow field="rules" campaign={campaign} htmlFor="new-rule">
@@ -799,6 +842,8 @@ export function CheckBriefPage() {
         </Card>
       </form>
 
+      {matchingOn && terms && <DealTermsCard campaign={campaign} value={terms} onChange={setTerms} />}
+
       <CompetitorRulesCard rules={rules} onChange={setRules} />
 
       {missing.length ? (
@@ -812,7 +857,9 @@ export function CheckBriefPage() {
         onBack={() => goToStep(CampaignStep.Describe, campaign.id)}
         backLabel={trans("campaign.check.editBrief")}
         formId="check-form"
-        continueLabel={trans("campaign.check.confirm")}
+        continueLabel={
+          matchingOn && save.isLoading ? trans("matching.generating") : trans("campaign.check.confirm")
+        }
         disabled={missing.length > 0}
         saving={save.isLoading}
         error={save.error}

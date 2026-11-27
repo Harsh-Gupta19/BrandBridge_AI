@@ -55,6 +55,7 @@ import {
   statusLabel,
   storeImportedBrief,
 } from "@/features/campaigns/campaignDisplay";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
@@ -305,6 +306,10 @@ function BrandCampaigns() {
                             </span>
                           ) : drafted ? (
                             "—"
+                          ) : isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status) ? (
+                            <Link to={paths.dashboard.campaignRecommendations(campaign.id)} className={common.link}>
+                              {campaign.matched}
+                            </Link>
                           ) : (
                             campaign.matched
                           )}
@@ -336,6 +341,11 @@ function BrandCampaigns() {
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem onSelect={() => navigateTo(action.path)}>{action.label}</DropdownMenuItem>
+                                {isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status) && (
+                                  <DropdownMenuItem onSelect={() => navigateTo(paths.dashboard.campaignExclusions(campaign.id))}>
+                                    {trans("matching.exclusions.title")}
+                                  </DropdownMenuItem>
+                                )}
                                 <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.duplicate")}</DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.close")}</DropdownMenuItem>

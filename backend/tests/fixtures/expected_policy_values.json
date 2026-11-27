@@ -1,0 +1,202 @@
+{
+  "policy": {
+    "budget": "budget_stretch_v2",
+    "followers": "follower_floor_v1",
+    "exponent": 0.4515449934959717
+  },
+  "budget": [
+    {
+      "budget": 500,
+      "raw_limit": "3235.01",
+      "step": 100,
+      "limit": 2500,
+      "stretch_pct": "400.0"
+    },
+    {
+      "budget": 1000,
+      "raw_limit": "5000.00",
+      "step": 100,
+      "limit": 5000,
+      "stretch_pct": "400.0"
+    },
+    {
+      "budget": 2000,
+      "raw_limit": "7850.07",
+      "step": 1000,
+      "limit": 8000,
+      "stretch_pct": "300.0"
+    },
+    {
+      "budget": 2500,
+      "raw_limit": "9111.69",
+      "step": 1000,
+      "limit": 10000,
+      "stretch_pct": "300.0"
+    },
+    {
+      "budget": 5000,
+      "raw_limit": "14669.71",
+      "step": 1000,
+      "limit": 15000,
+      "stretch_pct": "200.0"
+    },
+    {
+      "budget": 10000,
+      "raw_limit": "24142.14",
+      "step": 1000,
+      "limit": 25000,
+      "stretch_pct": "150.0"
+    },
+    {
+      "budget": 18000,
+      "raw_limit": "37521.83",
+      "step": 1000,
+      "limit": 38000,
+      "stretch_pct": "111.1"
+    },
+    {
+      "budget": 20000,
+      "raw_limit": "40683.14",
+      "step": 1000,
+      "limit": 41000,
+      "stretch_pct": "105.0"
+    },
+    {
+      "budget": 25000,
+      "raw_limit": "48375.84",
+      "step": 1000,
+      "limit": 49000,
+      "stretch_pct": "96.0"
+    },
+    {
+      "budget": 50000,
+      "raw_limit": "84187.60",
+      "step": 1000,
+      "limit": 85000,
+      "stretch_pct": "70.0"
+    },
+    {
+      "budget": 100000,
+      "raw_limit": "150000.00",
+      "step": 1000,
+      "limit": 150000,
+      "stretch_pct": "50.0"
+    },
+    {
+      "budget": 200000,
+      "raw_limit": "273125.93",
+      "step": 1000,
+      "limit": 274000,
+      "stretch_pct": "37.0"
+    },
+    {
+      "budget": 500000,
+      "raw_limit": "620871.41",
+      "step": 1000,
+      "limit": 621000,
+      "stretch_pct": "24.2"
+    },
+    {
+      "budget": 1000000,
+      "raw_limit": "1176776.70",
+      "step": 1000,
+      "limit": 1177000,
+      "stretch_pct": "17.7"
+    }
+  ],
+  "followers": [
+    {
+      "minimum": 1000,
+      "raw_floor": "200.00",
+      "step": 100,
+      "floor": 200,
+      "under_pct": "80.0"
+    },
+    {
+      "minimum": 5000,
+      "raw_floor": "1704.19",
+      "step": 100,
+      "floor": 1700,
+      "under_pct": "66.0"
+    },
+    {
+      "minimum": 10000,
+      "raw_floor": "4142.14",
+      "step": 100,
+      "floor": 4100,
+      "under_pct": "59.0"
+    },
+    {
+      "minimum": 25000,
+      "raw_floor": "12919.67",
+      "step": 100,
+      "floor": 12900,
+      "under_pct": "48.4"
+    },
+    {
+      "minimum": 50000,
+      "raw_floor": "29695.59",
+      "step": 100,
+      "floor": 29600,
+      "under_pct": "40.8"
+    },
+    {
+      "minimum": 100000,
+      "raw_floor": "66666.67",
+      "step": 1000,
+      "floor": 66000,
+      "under_pct": "34.0"
+    },
+    {
+      "minimum": 250000,
+      "raw_floor": "187887.39",
+      "step": 1000,
+      "floor": 187000,
+      "under_pct": "25.2"
+    },
+    {
+      "minimum": 500000,
+      "raw_floor": "402659.87",
+      "step": 1000,
+      "floor": 402000,
+      "under_pct": "19.6"
+    },
+    {
+      "minimum": 1000000,
+      "raw_floor": "849778.90",
+      "step": 1000,
+      "floor": 849000,
+      "under_pct": "15.1"
+    }
+  ],
+  "budget_fit_examples_B20000": [
+    {
+      "ask": 15000,
+      "fit": 1.0
+    },
+    {
+      "ask": 20000,
+      "fit": 1.0
+    },
+    {
+      "ask": 25000,
+      "fit": 0.881
+    },
+    {
+      "ask": 30000,
+      "fit": 0.7619
+    },
+    {
+      "ask": 35000,
+      "fit": 0.6429
+    },
+    {
+      "ask": 41000,
+      "fit": 0.5
+    },
+    {
+      "ask": 41001,
+      "fit": 0.0
+    }
+  ]
+}

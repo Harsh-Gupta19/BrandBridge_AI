@@ -1,0 +1,175 @@
+// B11 Creator opportunities (v9).
+.root {
+  @apply text-foreground flex flex-col gap-5;
+}
+
+// "see why" in the brand colour.
+.accentLink {
+  @apply text-primary font-medium underline-offset-2 hover:underline;
+}
+
+// The stale notice with its button.
+.staleRow {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// ---- Controls ----
+
+// Tabs, the platform filter and the sort.
+.controls {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// All / Invited / Saved.
+.tabs {
+  @apply bg-muted flex gap-1 rounded-lg p-1;
+}
+
+// One tab.
+.tab {
+  @apply text-muted-foreground rounded-md px-3 py-1.5 text-sm disabled:opacity-60;
+}
+
+// The open tab.
+.tabOn {
+  @apply bg-background text-foreground font-medium shadow-sm;
+}
+
+// The count in a tab.
+.tabCount {
+  @apply text-muted-foreground ml-1 text-xs;
+}
+
+// The platform filter.
+.select {
+  @apply w-44;
+}
+
+// "Sort · Best for me".
+.sort {
+  @apply text-muted-foreground ml-auto flex items-center gap-2 text-sm;
+}
+
+// ---- Layout ----
+
+// Cards and the side column.
+.layout {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem];
+}
+
+// The campaign cards.
+.main {
+  @apply flex flex-col gap-4;
+}
+
+// "Worth a look" below the recommended cards.
+.worth {
+  @apply flex flex-col gap-3 pt-2;
+}
+
+// ---- One campaign card ----
+
+// Mark, text, scores; then flags and the reason box.
+.card {
+  @apply flex flex-col gap-4;
+}
+
+// Mark, text and scores in one row.
+.cardTop {
+  @apply grid gap-4 md:grid-cols-[3rem_1fr_15rem];
+}
+
+// Title, brand and window, brief, chips.
+.cardText {
+  @apply flex min-w-0 flex-col gap-1.5;
+}
+
+// The campaign title.
+.title {
+  @apply font-heading text-lg font-semibold;
+}
+
+// The title opens B12.
+.titleLink {
+  @apply underline-offset-2 hover:underline;
+}
+
+// The brief excerpt.
+.brief {
+  @apply text-sm;
+}
+
+// Terms as chips.
+.chips {
+  @apply flex flex-wrap gap-2 pt-1;
+}
+
+// The match pill over each side's fit.
+.cardScores {
+  @apply flex flex-col items-end gap-3;
+}
+
+// REVIEW flags for the creator.
+.flags {
+  @apply bg-warning/10 flex flex-col gap-1 rounded-lg p-3 text-sm;
+}
+
+// The plain reason with Save / Open.
+.reason {
+  @apply bg-muted flex flex-wrap items-center gap-3 rounded-lg p-3;
+}
+
+// The reason text.
+.reasonText {
+  @apply flex-1 text-sm;
+}
+
+// ---- Side column ----
+
+// The explanation cards.
+.side {
+  @apply flex flex-col gap-4;
+}
+
+// Campaigns not shown, by rule.
+.missed {
+  @apply flex flex-col text-sm;
+
+  li {
+    @apply flex justify-between border-b py-2;
+  }
+}
+
+// The total row.
+.missedTotal {
+  @apply font-semibold;
+}
+
+// A count.
+.missedCount {
+  @apply tabular-nums;
+}
+
+// How this list is built.
+.steps {
+  @apply flex flex-col gap-4;
+}
+
+// One step: number and text.
+.step {
+  @apply flex gap-3 text-sm;
+
+  > span:last-child {
+    @apply flex flex-col gap-0.5;
+  }
+}
+
+// The step number in a dark circle.
+.stepNumber {
+  @apply bg-foreground text-background flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold;
+}
+
+// The step's title.
+.stepTitle {
+  @apply font-medium;
+}

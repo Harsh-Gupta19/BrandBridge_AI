@@ -1,0 +1,101 @@
+// One Wall post.
+.card {
+  @apply grid gap-3 rounded-xl border bg-card p-4;
+}
+
+// An open call stands out with a tinted border.
+.cardOpenCall {
+  @apply border-primary/30;
+}
+
+// Avatar, name with role and kind, time and audience; Follow or Remove on the right.
+.head {
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-3;
+}
+
+.avatar {
+  @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+.avatarBrand {
+  @apply rounded-md bg-warning/20 text-warning;
+}
+
+.authorLine {
+  @apply flex flex-wrap items-center gap-1.5 text-sm;
+}
+
+// The kind badge, one tint per kind.
+.kind {
+  @apply font-normal;
+}
+
+.kindOPEN_CALL {
+  @apply bg-destructive/10 text-destructive;
+}
+
+.kindRESULT {
+  @apply bg-success/10 text-success;
+}
+
+.kindIDEA {
+  @apply bg-primary/10 text-primary;
+}
+
+.kindQUESTION {
+  @apply bg-warning/10 text-warning;
+}
+
+.body {
+  @apply text-sm leading-6 whitespace-pre-wrap;
+}
+
+.bodyLink {
+  @apply hover:text-foreground/80;
+}
+
+// Like, comments, share on the left; Apply via campaign on the right.
+.actions {
+  @apply flex flex-wrap items-center justify-between gap-2 border-t pt-2;
+}
+
+.reacted {
+  @apply text-destructive;
+
+  svg {
+    @apply fill-current;
+  }
+}
+
+.kindTIP {
+  @apply bg-success/10 text-success;
+}
+
+// ---- The "…" menu ----
+
+.menu {
+  @apply min-w-60;
+}
+
+// The line at the bottom of the menu on what these actions do not touch.
+.menuNote {
+  @apply max-w-60 px-1.5 py-1;
+}
+
+// ---- The first comment under an open call in the feed ----
+
+.topComment {
+  @apply flex flex-wrap items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm transition-colors hover:bg-muted;
+}
+
+.avatarTiny {
+  @apply inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-success/15 text-[0.625rem] font-semibold text-success;
+}
+
+.topCommentText {
+  @apply min-w-0 flex-1 truncate text-muted-foreground;
+}
+
+.topCommentMore {
+  @apply shrink-0;
+}

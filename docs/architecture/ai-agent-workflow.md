@@ -2,7 +2,9 @@
 
 This document explains how AI features should fit into BrandBridge AI.
 
-Current status: structure and planning only. No real LLM, LangGraph, RAG, or agent workflow is running yet.
+Current status: the LLM layer (`backend/app/ai/llm/`), document Q&A (RAG, `docs/rag/README.md`)
+and three LangChain chains (`backend/app/ai/chains/`, see `docs/ai/langchain-chains.md`: "Why this
+match?", proposal draft, brief reading) are built. The LangGraph workflow below is still planned.
 
 ## Why This Is Separated
 

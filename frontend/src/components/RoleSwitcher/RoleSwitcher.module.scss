@@ -1,0 +1,90 @@
+// The A03 role menu in the dashboard header.
+
+// ---- Trigger ----
+
+// "● Brand · Aurum Foods ⇅" in the header.
+.trigger {
+  @apply max-w-64 gap-2;
+}
+
+// The coloured dot before the role.
+.dot {
+  @apply bg-success size-2 shrink-0 rounded-full;
+}
+
+// The role and profile name, cut off when long.
+.triggerText {
+  @apply truncate;
+}
+
+// The up/down hint at the end of the trigger.
+.chevron {
+  @apply text-muted-foreground size-3.5 shrink-0;
+}
+
+// ---- Menu ----
+
+// The open menu.
+.menu {
+  @apply w-72;
+}
+
+// "Switch role".
+.title {
+  @apply text-muted-foreground text-xs font-normal;
+}
+
+// One profile row: avatar, name, progress line, check.
+.profile {
+  @apply gap-3 py-2;
+}
+
+// The row of the role in use.
+.profileActive {
+  @apply bg-accent/60;
+}
+
+// The profile's initials.
+.avatar {
+  @apply size-8;
+}
+
+// Initials on a brand profile.
+.avatarBrand {
+  @apply bg-primary text-primary-foreground text-xs font-semibold;
+}
+
+// Initials on a creator profile.
+.avatarCreator {
+  @apply bg-success text-success-foreground text-xs font-semibold;
+}
+
+// Name above the progress line.
+.profileText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+// The profile's name.
+.profileName {
+  @apply truncate text-sm font-medium;
+}
+
+// "BRAND · in progress · 45% set up".
+.profileLine {
+  @apply text-muted-foreground truncate text-xs;
+}
+
+// The check on the active profile.
+.check {
+  @apply text-primary size-4 shrink-0;
+}
+
+// "Add another role" with its "both held" note.
+.addRole {
+  @apply justify-between;
+}
+
+// "both held".
+.hint {
+  @apply text-muted-foreground ml-auto text-xs;
+}

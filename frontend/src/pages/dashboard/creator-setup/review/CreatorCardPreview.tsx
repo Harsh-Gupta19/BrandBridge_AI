@@ -13,6 +13,7 @@ import {
   rateKey,
   rateLabel,
 } from "@/features/creators/setup/catalog";
+import { toTaxonomyIds } from "@/features/taxonomy/categories";
 import {
   formatCompact,
   formatPercent,
@@ -123,7 +124,7 @@ export function CreatorCardPreview({ profile }: { profile: CreatorProfile }) {
             </p>
           </div>
           <div className={styles.categories}>
-            {profile.categories.map((category) => (
+            {toTaxonomyIds(profile.categories).ids.map((category) => (
               <Badge key={category} className={styles.category}>
                 {categoryLabel(category)}
               </Badge>

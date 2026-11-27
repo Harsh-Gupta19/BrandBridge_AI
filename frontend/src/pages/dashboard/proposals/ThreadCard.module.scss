@@ -1,0 +1,38 @@
+// The message thread (proposal or collaboration).
+.list {
+  @apply grid gap-4;
+}
+
+// One message: who and when above, the bubble below. Mine sit on the right.
+.message {
+  @apply grid max-w-[85%] justify-items-start gap-1;
+}
+
+.messageMine {
+  @apply justify-self-end justify-items-end;
+}
+
+.meta {
+  @apply flex items-center gap-1.5 text-xs;
+}
+
+.avatar {
+  @apply inline-flex size-5 items-center justify-center rounded-full bg-warning/20 text-[0.625rem] font-semibold text-warning;
+}
+
+.sender {
+  @apply font-medium;
+}
+
+.bubble {
+  @apply whitespace-pre-wrap rounded-lg bg-muted px-3 py-2 text-sm leading-6;
+}
+
+.bubbleMine {
+  @apply bg-primary/10;
+}
+
+// Reply box and Send on one line.
+.form {
+  @apply grid gap-2 sm:grid-cols-[1fr_auto];
+}

@@ -69,6 +69,30 @@ class Settings(BaseSettings):
     content_store_post_vectors: bool = True
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
+    # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
+    # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
+    # and generate on D08 confirm. Off: everything behaves as before.
+    matching_v2_enabled: bool = False
+    # Generate on D08 confirm runs in the request; past this many seconds it stops, the
+    # confirmation stands and the campaign's set is cleared ("not_generated").
+    matching_generate_timeout_seconds: float = 10.0
+
+    # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
+    # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
+    # template, or the rule-based reading already on D08) when the model is off or fails.
+    ai_chains_enabled: bool = False
+    ai_chain_timeout_seconds: float = 8
+    ai_chain_max_retries: int = 2  # retries for a transient provider error (503 UNAVAILABLE)
+    ai_chain_max_tokens: int = 1200
+    # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
+    # process (Build Manual F9 cache; no table: the narrative is generated on demand).
+    ai_explanation_cache_seconds: int = 86400
+    # Brand-document excerpts a proposal draft may draw on (needs RAG documents; 0 = none).
+    ai_guideline_chunks: int = 3
+    # Cost estimate written to ai_execution_logs.estimated_cost (provider price per 1,000
+    # tokens, in USD); 0 leaves it empty.
+    ai_cost_per_1k_input_tokens: float = 0
+    ai_cost_per_1k_output_tokens: float = 0
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
@@ -108,7 +132,8 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    # Pinned at revision fd1525a9fd15316a2d503bf26ab031a61d056e98 (search + RAG).
+    # The one encoder for search, RAG and content intelligence. Its revision is pinned in
+    # app.core.content_policy.ENCODER_REVISION; E5SearchEncoder refuses any other snapshot.
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
@@ -120,6 +145,14 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash-lite"
     llm_api_key: SecretStr | None = None
     llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+    # A second OpenAI-compatible provider the LangChain chains switch to when the first one is
+    # unavailable, overloaded, times out or fails (e.g. Groq: https://api.groq.com/openai/v1,
+    # llama-3.3-70b-versatile). Empty: no fallback. Same temperature, timeout and token budget;
+    # no reasoning_effort. Its key is never logged or returned either.
+    llm_fallback_provider: str | None = None
+    llm_fallback_base_url: str | None = None
+    llm_fallback_model: str | None = None
+    llm_fallback_api_key: SecretStr | None = None
     llm_temperature: float = 0
     llm_timeout_seconds: float = 8
     llm_max_tokens: int = 400
@@ -209,7 +242,8 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("llm_api_key", mode="before")
+    @field_validator("llm_api_key", "llm_fallback_api_key", "llm_fallback_provider",
+                     "llm_fallback_base_url", "llm_fallback_model", mode="before")
     @classmethod
     def blank_llm_key_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

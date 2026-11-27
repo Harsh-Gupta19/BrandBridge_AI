@@ -4,7 +4,8 @@ POST /api/v1/auth/register   create an account and sign in
 POST /api/v1/auth/login      exchange credentials for an access token
 POST /api/v1/auth/refresh    exchange the refresh cookie for a new access token
 POST /api/v1/auth/logout     clear the refresh cookie (see note below)
-GET  /api/v1/auth/me         the signed-in user
+GET  /api/v1/auth/me         the signed-in user, active role and profile summaries
+PUT  /api/v1/auth/me/active-role   store the role chosen in the role switcher
 
 The refresh token is never in a response body. It is set as an httpOnly cookie
 scoped to these routes, so page scripts (and anything injected into the page)
@@ -16,15 +17,18 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 
-from app.api.deps import AuthServiceDep, CurrentUser
+from app.api.deps import AuthServiceDep, CurrentUser, DbSession
 from app.core.config import settings
+from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.auth import (
     AccessTokenResponse,
+    ActiveRoleUpdate,
     AuthResponse,
     LoginRequest,
+    MeResponse,
     MessageResponse,
     RegisterRequest,
     UserResponse,
@@ -36,6 +40,7 @@ from app.services.auth_service import (
     InvalidRefreshTokenError,
     IssuedTokens,
 )
+from app.services.profile_summary import ProfileSummaryService, RoleNotHeldError
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -165,10 +170,35 @@ def logout(response: Response) -> MessageResponse:
     return MessageResponse(detail="Signed out")
 
 
+def get_profile_summary_service(db: DbSession) -> ProfileSummaryService:
+    return ProfileSummaryService(db)
+
+
+ProfileSummaryDep = Annotated[ProfileSummaryService, Depends(get_profile_summary_service)]
+
+
 @router.get(
     "/me",
-    response_model=UserResponse,
-    summary="The signed-in user",
+    response_model=MeResponse,
+    summary="The signed-in user, the active role and one profile summary per role",
 )
-def read_current_user(user: CurrentUser) -> UserResponse:
-    return UserResponse.model_validate(user)
+def read_current_user(user: CurrentUser, service: ProfileSummaryDep) -> MeResponse:
+    return service.me(user)
+
+
+@router.put(
+    "/me/active-role",
+    response_model=MeResponse,
+    summary="Store the role the user works in (the role switcher)",
+    responses={status.HTTP_403_FORBIDDEN: {"description": "The account doesn't hold that role"}},
+)
+def set_active_role(
+    body: ActiveRoleUpdate, user: CurrentUser, service: ProfileSummaryDep
+) -> MeResponse:
+    try:
+        return service.set_active_role(user, UserRole(body.role))
+    except RoleNotHeldError as error:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="That role is not active on your account.",
+        ) from error

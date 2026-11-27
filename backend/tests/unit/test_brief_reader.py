@@ -55,7 +55,7 @@ def test_a_vague_brief_falls_back_to_defaults_and_asks_to_check():
     assert reading.requirements["geographies"] == ["India"]
     assert reading.requirements["languages"] == ["en"]
     # No category words: the product's category decides.
-    assert reading.requirements["preferred_categories"] == ["beauty"]
+    assert reading.requirements["preferred_categories"] == ["beauty_and_personal_care__skincare"]
     assert all(e.source_span is None for e in reading.extraction if e.field != "objective")
     assert confidence(reading, "budget") < 0.85
 
@@ -102,3 +102,58 @@ def test_dates_are_upcoming_and_a_range_can_cross_the_new_year():
     assert read_brief("Run it in October.", today=TODAY).starts_on == date(2026, 10, 1)
     assert read_brief("Diwali push.", today=TODAY).starts_on == date(2026, 10, 20)
     assert read_brief("Diwali push.", today=date(2026, 12, 1)).starts_on == date(2027, 10, 20)
+
+
+def test_a_budget_range_keeps_both_ends_and_max_is_the_upper_one():
+    for brief in (
+        "Budget is 60000 to 90000 rupees in total.",
+        "Budget 60k-90k for Reels.",
+        "We can spend between 60,000 and 90,000 on this.",
+        "Total ₹60k–₹90k, Instagram only.",
+        "Rs 60,000 to Rs 90,000 overall.",
+    ):
+        reading = read_brief(brief, today=TODAY)
+        assert (reading.budget_min, reading.budget_max) == (60_000, 90_000), brief
+        assert confidence(reading, "budget") == 0.93
+    # never "up to 60000" from the first number of a range
+    assert read_brief("Budget is 60000 to 90000.", today=TODAY).budget_max == 90_000
+
+
+def test_numbers_that_are_not_a_budget_range_stay_out():
+    reading = read_brief("Creators with 60k-90k followers, aged 18 to 30, budget ₹50,000.",
+                         today=TODAY)
+    assert (reading.budget_min, reading.budget_max) == (None, 50_000)
+    dated = read_brief("Budget 2 lakh. Runs 1 to 20 November 2026 to 31 December.", today=TODAY)
+    assert (dated.budget_min, dated.budget_max) == (None, 200_000)
+    fee = read_brief("Pay 10k-15k per creator.", today=TODAY)
+    assert fee.budget_min is None and fee.requirements["max_rate_inr"] == 15_000
+
+
+def test_sales_words_suggest_sales_and_an_affiliate_deal():
+    for words in ("discount code", "promo code", "coupon", "buy now", "shop now", "per sale"):
+        reading = read_brief(f"Launching our serum in Pune. Creators share a {words} link.",
+                             today=TODAY)
+        assert reading.objective == "SALES", words
+        assert confidence(reading, "objective") < 0.85  # a suggestion the brand checks on D08
+        assert reading.collaboration_model_suggestion["value"] == "AFFILIATE", words
+    plain = read_brief("Launching our serum in Pune.", today=TODAY)
+    assert plain.objective == "LAUNCH" and plain.collaboration_model_suggestion is None
+
+
+def test_a_stated_objective_and_a_stated_deal_type_win_over_the_sales_words():
+    reading = read_brief("Our goal is awareness. Use promo code GLOW10.", today=TODAY)
+    assert reading.objective == "AWARENESS" and confidence(reading, "objective") >= 0.85
+    assert reading.collaboration_model_suggestion["value"] == "AFFILIATE"
+    paid = read_brief("Paid partnership, shop now link in bio.", today=TODAY)
+    assert paid.collaboration_model_suggestion == {"value": "PAID",
+                                                   "source_span": "Paid partnership"}
+    gifted = read_brief("Gifting campaign with coupon codes.", today=TODAY)
+    assert gifted.collaboration_model_suggestion["value"] == "GIFTING"
+
+
+def test_intent_words_still_count_next_to_the_sales_words():
+    from app.services.brief_reader import read_intents
+
+    words = {"inspire": ["inspire"], "inform": ["tutorial"]}
+    assert read_intents("A tutorial with a discount code to inspire people", words) == {
+        "inspire": ["inspire"], "inform": ["tutorial"]}

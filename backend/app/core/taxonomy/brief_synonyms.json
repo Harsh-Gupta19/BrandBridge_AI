@@ -1,0 +1,296 @@
+{
+  "taxonomy_version": "1.1-draft",
+  "synonyms_version": "brief-synonyms-v1",
+  "purpose": "Words in a campaign brief -> taxonomy ids (app/core/taxonomy/brief_words.py). Whole words, case-insensitive; a trailing 's' is accepted. Category and subcategory names are matched from the taxonomy itself and are not repeated here.",
+  "synonyms": [
+    {
+      "words": [
+        "food",
+        "snack",
+        "recipe",
+        "cook",
+        "cooking",
+        "millet",
+        "chips",
+        "kitchen",
+        "meal",
+        "beverage",
+        "drink"
+      ],
+      "category_id": "food_and_cooking",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "restaurant",
+        "cafe",
+        "dining"
+      ],
+      "category_id": "food_and_cooking",
+      "subcategory_id": "food_and_cooking__restaurants_and_eating_out"
+    },
+    {
+      "words": [
+        "health",
+        "healthy",
+        "wellness"
+      ],
+      "category_id": "health_and_wellness",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "nutrition",
+        "diet",
+        "supplement"
+      ],
+      "category_id": "health_and_wellness",
+      "subcategory_id": "health_and_wellness__nutrition_and_healthy_eating"
+    },
+    {
+      "words": [
+        "fitness",
+        "gym",
+        "workout",
+        "protein"
+      ],
+      "category_id": "health_and_wellness",
+      "subcategory_id": "health_and_wellness__fitness_and_workouts"
+    },
+    {
+      "words": [
+        "yoga",
+        "meditation"
+      ],
+      "category_id": "health_and_wellness",
+      "subcategory_id": "health_and_wellness__yoga_and_meditation"
+    },
+    {
+      "words": [
+        "beauty",
+        "cosmetic"
+      ],
+      "category_id": "beauty_and_personal_care",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "make-up",
+        "make up",
+        "lipstick"
+      ],
+      "category_id": "beauty_and_personal_care",
+      "subcategory_id": "beauty_and_personal_care__makeup"
+    },
+    {
+      "words": [
+        "shampoo",
+        "hair oil"
+      ],
+      "category_id": "beauty_and_personal_care",
+      "subcategory_id": "beauty_and_personal_care__haircare"
+    },
+    {
+      "words": [
+        "fashion",
+        "style"
+      ],
+      "category_id": "fashion",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "apparel",
+        "clothing",
+        "t-shirt",
+        "tshirt",
+        "tee"
+      ],
+      "category_id": "fashion",
+      "subcategory_id": "fashion__clothing_and_styling"
+    },
+    {
+      "words": [
+        "jewellery",
+        "jewelry",
+        "handbag",
+        "watch"
+      ],
+      "category_id": "fashion",
+      "subcategory_id": "fashion__accessories_and_jewellery"
+    },
+    {
+      "words": [
+        "travel",
+        "trip",
+        "holiday package",
+        "tourism"
+      ],
+      "category_id": "travel",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "hotel",
+        "resort",
+        "homestay"
+      ],
+      "category_id": "travel",
+      "subcategory_id": "travel__accommodation"
+    },
+    {
+      "words": [
+        "kid",
+        "children",
+        "mom",
+        "mum"
+      ],
+      "category_id": "kids_and_parenting",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "parent",
+        "parenting",
+        "baby"
+      ],
+      "category_id": "kids_and_parenting",
+      "subcategory_id": "kids_and_parenting__parenting_and_baby_care"
+    },
+    {
+      "words": [
+        "toy"
+      ],
+      "category_id": "kids_and_parenting",
+      "subcategory_id": "kids_and_parenting__toys_and_play"
+    },
+    {
+      "words": [
+        "tech",
+        "gadget",
+        "app"
+      ],
+      "category_id": "tech_and_gadgets",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "smartphone",
+        "earbud",
+        "smartwatch",
+        "laptop"
+      ],
+      "category_id": "tech_and_gadgets",
+      "subcategory_id": "tech_and_gadgets__smartphones_and_gadgets"
+    },
+    {
+      "words": [
+        "software",
+        "saas"
+      ],
+      "category_id": "tech_and_gadgets",
+      "subcategory_id": "tech_and_gadgets__software_and_ai"
+    },
+    {
+      "words": [
+        "gamer"
+      ],
+      "category_id": "other",
+      "subcategory_id": "other__gaming"
+    },
+    {
+      "words": [
+        "finance",
+        "money",
+        "investing",
+        "credit card",
+        "debit card",
+        "loan",
+        "insurance",
+        "mutual fund",
+        "fintech"
+      ],
+      "category_id": "education_and_finance",
+      "subcategory_id": "education_and_finance__personal_finance_and_investing"
+    },
+    {
+      "words": [
+        "education",
+        "course",
+        "tuition"
+      ],
+      "category_id": "education_and_finance",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "exam"
+      ],
+      "category_id": "education_and_finance",
+      "subcategory_id": "education_and_finance__exam_preparation"
+    },
+    {
+      "words": [
+        "music",
+        "song",
+        "singer"
+      ],
+      "category_id": "music_and_dance",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "film",
+        "movie",
+        "ott",
+        "web series"
+      ],
+      "category_id": "film_and_tv",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "festive",
+        "festival",
+        "diwali",
+        "gifting",
+        "lifestyle",
+        "home"
+      ],
+      "category_id": "lifestyle_and_daily_life",
+      "subcategory_id": null
+    },
+    {
+      "words": [
+        "car",
+        "bike",
+        "scooter"
+      ],
+      "category_id": "other",
+      "subcategory_id": "other__auto_and_vehicles"
+    }
+  ],
+  "product_category_to_category": {
+    "snacks": [
+      "food_and_cooking"
+    ],
+    "beverages": [
+      "food_and_cooking"
+    ],
+    "skincare": [
+      "beauty_and_personal_care__skincare"
+    ],
+    "apparel": [
+      "fashion__clothing_and_styling"
+    ],
+    "supplements": [
+      "health_and_wellness__nutrition_and_healthy_eating"
+    ],
+    "gadgets": [
+      "tech_and_gadgets__smartphones_and_gadgets"
+    ],
+    "app_service": [
+      "tech_and_gadgets__software_and_ai"
+    ]
+  }
+}

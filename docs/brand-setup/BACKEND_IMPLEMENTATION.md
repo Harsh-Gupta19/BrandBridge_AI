@@ -243,7 +243,7 @@ compared all 25 interface/model pairs and found no mismatches.
 | `CompetitorAction` | EXCLUDE, FLAG |
 | `CampaignWrite` | Body of `POST /campaigns` and `PUT /campaigns/{id}`: `step`, `describe`, `read_brief`, `check`, `competitors`, `discovery`, `publish` |
 | `CampaignDescribe` | D07: title (≤ 120), product, raw brief (≤ 4000), ticked platforms and deliverables |
-| `CampaignCheck`, `RequirementsFields` | D08: the values the brand confirms. Age 13–99, exclusivity 0–365 days |
+| `CampaignCheck`, `RequirementsFields` | D08: the values the brand confirms. Age 13–99, exclusivity 0–365 days. Since 0018: `collaboration_model` (PAID / AFFILIATE / BARTER / GIFTING), `deliverables` (`DeliverableCount`: content type + count 1–20, no repeated type) and `strict_budget`; `content_types` follows the deliverables (`settle_deliverables` in `services/campaign.py`) |
 | `DiscoveryWrite`, `CompetitorPolicyWrite` | D09 preset; one competitor rule (defaults PAID_PARTNERSHIP, 180 days, FLAG) |
 | `CampaignOut`, `RequirementsOut`, `ExtractionOut`, `DiscoveryPolicyOut`, `CompetitorPolicyOut`, `CompetitorEntryOut` | One campaign in full |
 | `CampaignSummaryOut` | One D06 row, with funnel counts |

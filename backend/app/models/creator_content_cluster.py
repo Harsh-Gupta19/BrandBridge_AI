@@ -9,6 +9,7 @@ creator (is_current); older sets stay for reproducing past match_scores.
 
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from uuid import UUID, uuid4
 
 import sqlalchemy as sa
@@ -68,6 +69,9 @@ class CreatorContentCluster(Base):
     is_current: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("true"), default=True
     )
+    # 0018: engagement of the cluster's posts: posts_with_counts, median_views, median_er,
+    # creator_median_er, lift, per_platform, computed_at. NULL below 3 posts with counts.
+    engagement: Mapped[dict[str, Any] | None] = mapped_column(JSONB(), nullable=True)
     built_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
     )

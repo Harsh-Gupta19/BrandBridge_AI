@@ -2,6 +2,10 @@
 writes eligibility_exclusions, re-runs replace the rows.
 
     pytest tests/unit/test_eligibility_service.py
+
+Phase 5: ``run_for_campaign`` now runs eligibility-v4 (tests/unit/test_eligibility_v4*.py). These
+tests keep checking eligibility-v3, which the label cards and the current Opportunities feed still
+use, so they call ``run_v3`` (same engine as before, persisting only when asked).
 """
 
 from __future__ import annotations
@@ -206,7 +210,7 @@ def test_writes_one_row_per_failing_creator_and_none_for_passing(db: Session) ->
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.passing == {passing.id}
     assert result.excluded == {too_far.id, too_dear.id, small_audience.id}
@@ -232,7 +236,7 @@ def test_slightly_over_budget_is_stored_as_review_not_excluded(db: Session) -> N
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.review_required == {negotiable.id}
     [stored] = exclusions(db, row.id)[negotiable.id]
@@ -248,7 +252,7 @@ def test_review_flags_are_stored_with_confidence_below_one(db: Session) -> None:
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.review_required == {unknown_city.id}
     [stored] = exclusions(db, row.id)[unknown_city.id]
@@ -262,12 +266,12 @@ def test_rerun_replaces_the_previous_decisions(db: Session) -> None:
     db.commit()
     service = EligibilityService(db)
 
-    service.run_for_campaign(row.id)
+    service.run_v3(row.id, persist=True)
     assert set(exclusions(db, row.id)) == {moved.id}
 
     moved.city = "Mumbai"
     db.commit()
-    result = service.run_for_campaign(row.id)
+    result = service.run_v3(row.id, persist=True)
     assert result.passing == {moved.id}
     assert exclusions(db, row.id) == {}
 
@@ -277,7 +281,7 @@ def test_dry_run_writes_nothing(db: Session) -> None:
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id, persist=False)
+    result = EligibilityService(db).run_v3(row.id)
 
     assert len(result.excluded) == 1
     assert exclusions(db, row.id) == {}
@@ -289,9 +293,9 @@ def test_unconfirmed_requirements_are_refused(db: Session) -> None:
     db.commit()
 
     with pytest.raises(EligibilityError, match="Confirm the requirements"):
-        EligibilityService(db).run_for_campaign(row.id)
+        EligibilityService(db).run_v3(row.id, persist=True)
     with pytest.raises(EligibilityError, match="not found"):
-        EligibilityService(db).run_for_campaign(uuid4())
+        EligibilityService(db).run_v3(uuid4(), persist=True)
 
 
 def test_competitor_policy_reads_recent_paid_posts(db: Session) -> None:
@@ -336,7 +340,7 @@ def test_competitor_policy_reads_recent_paid_posts(db: Session) -> None:
     )
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.excluded == {loyal.id}
     assert result.passing == {clean.id}
@@ -378,7 +382,7 @@ def test_followers_between_floor_and_minimum_are_review(db: Session) -> None:
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.review_required == {near.id}
     [stored] = exclusions(db, row.id)[near.id]
@@ -394,7 +398,7 @@ def test_no_follower_count_is_review_never_fail(db: Session) -> None:
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.review_required == {unknown.id}
     [stored] = exclusions(db, row.id)[unknown.id]
@@ -411,7 +415,7 @@ def test_only_campaign_platforms_count_and_the_largest_account_wins(db: Session)
     row = campaign(db)
     db.commit()
 
-    result = EligibilityService(db).run_for_campaign(row.id)
+    result = EligibilityService(db).run_v3(row.id, persist=True)
 
     assert result.passing == {two_accounts.id}
     assert result.review_required == {other_platform.id}

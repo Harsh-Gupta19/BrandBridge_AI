@@ -1,0 +1,118 @@
+// ---- Breadcrumb ----
+
+// The trail above a page title.
+.crumbs {
+  @apply text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm;
+}
+
+// The chevron between crumbs.
+.crumbIcon {
+  @apply size-3.5;
+}
+
+// A crumb that leads back.
+.crumbLink {
+  @apply hover:text-foreground underline-offset-2 hover:underline;
+}
+
+// The page the reader is on.
+.crumbCurrent {
+  @apply text-foreground font-medium;
+}
+
+// ---- Match pill ----
+
+// The pill and its small "match" word underneath.
+.matchBlock {
+  @apply inline-flex flex-col items-center gap-0.5;
+}
+
+// The match percentage.
+.matchPill {
+  @apply bg-primary/10 text-primary font-heading rounded-md px-2 py-0.5 text-sm font-semibold tabular-nums;
+}
+
+// The headline match on a detail page.
+.matchPillLarge {
+  @apply px-3 py-1 text-2xl;
+}
+
+// The word "match" under the pill.
+.matchLabel {
+  @apply text-muted-foreground text-xs;
+}
+
+// ---- Fit bars ----
+
+// Two rows: the reader's side and the other side.
+.fit {
+  @apply grid gap-1.5 text-sm;
+}
+
+// One side: label, bar, percentage.
+.fitRow {
+  @apply grid grid-cols-[4rem_minmax(3rem,1fr)_2.5rem] items-center gap-2;
+}
+
+// "For you" / "For them".
+.fitLabel {
+  @apply text-muted-foreground text-xs;
+}
+
+// The empty track behind a bar.
+.fitTrack {
+  @apply bg-muted h-1.5 overflow-hidden rounded-full;
+}
+
+// The filled part of a bar (width from data).
+.fitBar {
+  @apply block h-full rounded-full;
+}
+
+// The reader's side.
+.barMine {
+  @apply bg-primary;
+}
+
+// The other side.
+.barTheirs {
+  @apply bg-success;
+}
+
+// The percentage at the end of a bar.
+.fitValue {
+  @apply text-right text-xs font-medium tabular-nums;
+}
+
+// ---- Avatar ----
+
+// Initials in a circle.
+.avatar {
+  @apply text-primary-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold;
+}
+
+// A brand or campaign mark (rounded square).
+.avatarSquare {
+  @apply size-12 rounded-lg text-base;
+}
+
+// Avatar tones, from theme tokens only.
+.tone0 {
+  @apply bg-primary;
+}
+
+.tone1 {
+  @apply bg-success;
+}
+
+.tone2 {
+  @apply bg-warning;
+}
+
+.tone3 {
+  @apply bg-foreground text-background;
+}
+
+.tone4 {
+  @apply bg-muted-foreground;
+}

@@ -31,6 +31,26 @@ BRAND_VERTICALS = (
     "finance",
     "auto",
 )
+# Taxonomy 1.1-draft category ids (backend/app/core/taxonomy/brandbridge_taxonomy.json). Since
+# 0018_matching_inputs a vertical may be a legacy value above or one of these ids; new writes store
+# the id, and matching normalises legacy values on read.
+TAXONOMY_VERTICALS = (
+    "food_and_cooking",
+    "health_and_wellness",
+    "beauty_and_personal_care",
+    "fashion",
+    "travel",
+    "tech_and_gadgets",
+    "music_and_dance",
+    "comedy",
+    "film_and_tv",
+    "kids_and_parenting",
+    "education_and_finance",
+    "lifestyle_and_daily_life",
+    "spirituality_and_motivation",
+    "other",
+)
+ALLOWED_VERTICALS = BRAND_VERTICALS + tuple(v for v in TAXONOMY_VERTICALS if v not in BRAND_VERTICALS)
 
 class BrandProfile(TimestampMixin, Base):
     __tablename__ = "brand_profiles"
@@ -43,7 +63,7 @@ class BrandProfile(TimestampMixin, Base):
     )
     brand_name: Mapped[str] = mapped_column(sa.String(255), nullable=False)
     industry: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
-    # One market vertical per brand (see BRAND_VERTICALS); industry stays free text.
+    # One market vertical per brand (see ALLOWED_VERTICALS); industry stays free text.
     vertical: Mapped[str | None] = mapped_column(sa.String(32), nullable=True)
     website_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
     description: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
@@ -104,8 +124,19 @@ class BrandProfile(TimestampMixin, Base):
         nullable=True,
     )
 
+    # Model work only (0018): the brand split ("train" | "validation" | "test") restored from the
+    # data freeze (splits_v1.json); NULL for brands created after the freeze. Never returned by the API.
+    ml_split: Mapped[str | None] = mapped_column(sa.String(16))
+    ml_split_assigned_at: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
+
     __table_args__ = (
         sa.UniqueConstraint("user_id"),
+        sa.CheckConstraint("ml_split IS NULL OR ml_split IN ('train', 'validation', 'test')",
+                           name="ck_brand_ml_split"),
+        sa.CheckConstraint("(ml_split IS NULL) = (ml_split_assigned_at IS NULL)",
+                           name="ck_brand_ml_split_assigned"),
+        sa.Index("ix_brand_ml_split", "ml_split",
+                 postgresql_where=sa.text("ml_split IS NOT NULL")),
         # A regular-expression check: PostgreSQL only (the unit tests run on SQLite).
         sa.CheckConstraint(
             "gstin IS NULL OR gstin ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$'",
@@ -116,7 +147,7 @@ class BrandProfile(TimestampMixin, Base):
         ),
         sa.CheckConstraint(
             "vertical IS NULL OR vertical IN ("
-            + ", ".join(f"'{v}'" for v in BRAND_VERTICALS)
+            + ", ".join(f"'{v}'" for v in ALLOWED_VERTICALS)
             + ")",
             name="ck_brand_vertical",
         ),

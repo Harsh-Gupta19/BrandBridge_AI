@@ -1,0 +1,1825 @@
+{
+ "note": "Synthetic rubric cards (numbers copied from labelled pairs, no names or text). Expected outputs computed by the original pair_rubric_v2_engine.py.",
+ "cases": [
+  {
+   "card": {
+    "id": "t00",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 179000.0,
+      "INSTAGRAM_STORY": 63500.0,
+      "INSTAGRAM_POST": 110000.0,
+      "YOUTUBE_SHORT": 50000.0
+     },
+     "min_rate_inr": 37500.0,
+     "reach_band": "mid",
+     "languages": [
+      "en"
+     ],
+     "country": "unknown",
+     "city": null,
+     "gender": null,
+     "categories": [
+      "beauty",
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare",
+      "Fashion & Accessories",
+      "Wellness"
+     ],
+     "preferred_models": [
+      "PAID"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Loan apps",
+      "Crypto",
+      "Real-money gaming",
+      "Fairness creams"
+     ],
+     "instagram": {
+      "followers": 462162,
+      "engagement_rate": 0.01617758852235075,
+      "posts_30d": 30
+     },
+     "youtube": {
+      "subscribers": 461000,
+      "avg_views": 40758.62,
+      "uploads_30d": 33
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 0,
+    "rb": [
+     "rate 9.8\u00d7 cap (beyond negotiation)"
+    ],
+    "rc": [
+     "cap 0.17\u00d7 lowest fee (no room)"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t01",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 62000.0,
+      "INSTAGRAM_STORY": 20500.0,
+      "INSTAGRAM_POST": 30500.0,
+      "INSTAGRAM_CAROUSEL": 46000.0,
+      "YOUTUBE_VIDEO": 55000.0,
+      "YOUTUBE_SHORT": 37500.0
+     },
+     "min_rate_inr": 13000.0,
+     "reach_band": "mid",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Noida",
+     "gender": null,
+     "categories": [
+      "beauty",
+      "makeup",
+      "travel"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Loan apps",
+      "Real-money gaming",
+      "Gambling",
+      "Political campaigns",
+      "Fairness creams"
+     ],
+     "instagram": {
+      "followers": 118000,
+      "engagement_rate": 0.04665960451977401,
+      "posts_30d": 6
+     },
+     "youtube": null
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 1,
+    "rb": [
+     "rate 3.2\u00d7 cap (beyond negotiation)"
+    ],
+    "rc": [
+     "cap 0.50\u00d7 lowest fee",
+     "cap 0.32\u00d7 their rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t02",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 1200.0,
+      "INSTAGRAM_STORY": 400.0,
+      "YOUTUBE_SHORT": 500.0
+     },
+     "min_rate_inr": 300.0,
+     "reach_band": "nano",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Bhopal",
+     "gender": null,
+     "categories": [
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Home & Living",
+      "Food & Beverages",
+      "Fashion & Accessories",
+      "Consumer Electronics"
+     ],
+     "preferred_models": [
+      "PAID"
+     ],
+     "values_statement": null,
+     "excluded_categories": [],
+     "instagram": {
+      "followers": 1026,
+      "engagement_rate": 0.06955815464587393,
+      "posts_30d": 30
+     },
+     "youtube": {
+      "subscribers": 860,
+      "avg_views": 322.51,
+      "uploads_30d": 28
+     }
+    }
+   },
+   "expected": {
+    "b": 0,
+    "c": 1,
+    "rb": [
+     "followers 8% of minimum"
+    ],
+    "rc": [
+     "category neither accepted nor their content"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t03",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 232000.0,
+      "INSTAGRAM_STORY": 81500.0,
+      "INSTAGRAM_POST": 138000.0,
+      "INSTAGRAM_CAROUSEL": 177000.0,
+      "YOUTUBE_SHORT": 347000.0
+     },
+     "min_rate_inr": 75000.0,
+     "reach_band": "mega",
+     "languages": [
+      "hi",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Jaipur",
+     "gender": null,
+     "categories": [
+      "kids"
+     ],
+     "accepted_categories": [
+      "Toys & Games",
+      "Baby & Kids Products",
+      "Education",
+      "Children's Books"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Alcohol",
+      "Tobacco",
+      "Gambling",
+      "Junk food",
+      "Adult content"
+     ],
+     "instagram": {
+      "followers": 2030464,
+      "engagement_rate": 0.007013536479018261,
+      "posts_30d": 23
+     },
+     "youtube": {
+      "subscribers": 7520000,
+      "avg_views": 901759.11,
+      "uploads_30d": 14
+     }
+    }
+   },
+   "expected": {
+    "b": 0,
+    "c": 0,
+    "rb": [
+     "children's channel for a non-kids product"
+    ],
+    "rc": [
+     "cap 0.09\u00d7 lowest fee (no room)"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t04",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 20500.0,
+      "INSTAGRAM_STORY": 5900.0,
+      "INSTAGRAM_POST": 10500.0,
+      "YOUTUBE_SHORT": 6700.0
+     },
+     "min_rate_inr": 4400.0,
+     "reach_band": "mid",
+     "languages": [
+      "en"
+     ],
+     "country": "IN",
+     "city": "Mumbai",
+     "gender": null,
+     "categories": [
+      "beauty",
+      "makeup"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Adult content",
+      "Gambling"
+     ],
+     "instagram": {
+      "followers": 114000,
+      "engagement_rate": 0.0028827485380116965,
+      "posts_30d": 15
+     },
+     "youtube": null
+    }
+   },
+   "expected": {
+    "b": 2,
+    "c": 3,
+    "rb": [
+     "tier +1",
+     "weak ER 0.3%"
+    ],
+    "rc": [
+     "squarely their niche, cap covers rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t05",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 39000.0,
+      "INSTAGRAM_STORY": 12500.0,
+      "INSTAGRAM_POST": 25000.0,
+      "YOUTUBE_VIDEO": 18000.0,
+      "YOUTUBE_SHORT": 16000.0
+     },
+     "min_rate_inr": 9200.0,
+     "reach_band": "micro",
+     "languages": [
+      "hi",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Patna",
+     "gender": null,
+     "categories": [
+      "beauty",
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare",
+      "Fashion & Accessories",
+      "Wellness"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Alcohol",
+      "Real-money gaming"
+     ],
+     "instagram": {
+      "followers": 99659,
+      "engagement_rate": 0.0311047338089552,
+      "posts_30d": 9
+     },
+     "youtube": {
+      "subscribers": 68900,
+      "avg_views": 55770.22,
+      "uploads_30d": 0
+     }
+    }
+   },
+   "expected": {
+    "b": 2,
+    "c": 1,
+    "rb": [
+     "rate 1.9\u00d7 cap (negotiable)",
+     "city outside listed geos"
+    ],
+    "rc": [
+     "cap 0.52\u00d7 their rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t06",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 56000.0
+     },
+     "min_rate_inr": 50000.0,
+     "reach_band": "mid",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Delhi",
+     "gender": null,
+     "categories": [
+      "beauty",
+      "skincare",
+      "makeup"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare"
+     ],
+     "preferred_models": [
+      "PAID"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Real-money gaming",
+      "Loan apps",
+      "Political campaigns",
+      "Adult content",
+      "Fairness creams"
+     ],
+     "instagram": {
+      "followers": 423000,
+      "engagement_rate": 0.0029203309692671393,
+      "posts_30d": 11
+     },
+     "youtube": null
+    }
+   },
+   "expected": {
+    "b": 2,
+    "c": 0,
+    "rb": [
+     "no rate for STORY (can be added)",
+     "tier +1",
+     "weak ER 0.3%"
+    ],
+    "rc": [
+     "cap 0.13\u00d7 lowest fee (no room)"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t07",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Salicylic acid face wash",
+     "compensation": "PAID",
+     "tier": "macro",
+     "max_rate_inr": 510000.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "REEL"
+     ],
+     "min_followers": 750000,
+     "constraints": [
+      "follow ASCI influencer guidelines: clear #ad / Paid Partnership disclosure",
+      "no 'cures' or 'permanent' skin claims",
+      "patch-test disclaimer required in caption",
+      "must attend in person in Gurugram on 8 Sep 2026"
+     ],
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "geographies": [
+      "Gurugram",
+      "IN-HR"
+     ],
+     "gender": "female",
+     "creator_categories": []
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 309000.0,
+      "INSTAGRAM_STORY": 95000.0,
+      "INSTAGRAM_POST": 155000.0,
+      "INSTAGRAM_CAROUSEL": 211000.0,
+      "YOUTUBE_VIDEO": 239000.0,
+      "YOUTUBE_SHORT": 205000.0
+     },
+     "min_rate_inr": 57500.0,
+     "reach_band": "mega",
+     "languages": [
+      "te",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Vijayawada",
+     "gender": null,
+     "categories": [
+      "lifestyle",
+      "beauty"
+     ],
+     "accepted_categories": [
+      "Home & Living",
+      "Food & Beverages",
+      "Fashion & Accessories"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Real-money gaming",
+      "Alcohol",
+      "Political campaigns"
+     ],
+     "instagram": {
+      "followers": 2758924,
+      "engagement_rate": 0.00912935622728281,
+      "posts_30d": 22
+     },
+     "youtube": {
+      "subscribers": 850000,
+      "avg_views": 818903.46,
+      "uploads_30d": 18
+     }
+    }
+   },
+   "expected": {
+    "b": 2,
+    "c": 2,
+    "rb": [
+     "tier +1",
+     "city outside listed geos",
+     "ER 0.9%"
+    ],
+    "rc": []
+   }
+  },
+  {
+   "card": {
+    "id": "t08",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Night repair cream",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 29000.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "REEL",
+      "STORY"
+     ],
+     "min_followers": 10000,
+     "constraints": [
+      "creator must share audience insights screenshot before onboarding",
+      "no 'cures' or 'permanent' skin claims"
+     ],
+     "languages": [
+      "en",
+      "ta"
+     ],
+     "geographies": [
+      "Kolkata",
+      "Hyderabad",
+      "Chennai",
+      "IN-WB"
+     ],
+     "gender": "all",
+     "creator_categories": [
+      "beauty",
+      "fashion"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 5600.0,
+      "INSTAGRAM_STORY": 1900.0,
+      "INSTAGRAM_POST": 2700.0,
+      "INSTAGRAM_CAROUSEL": 3800.0,
+      "YOUTUBE_VIDEO": 9900.0,
+      "YOUTUBE_SHORT": 4400.0
+     },
+     "min_rate_inr": 1600.0,
+     "reach_band": "nano",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Noida",
+     "gender": null,
+     "categories": [
+      "fashion",
+      "education"
+     ],
+     "accepted_categories": [
+      "Fashion & Accessories",
+      "Jewellery",
+      "Footwear",
+      "Beauty & Personal Care",
+      "E-commerce",
+      "Education"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Betting apps",
+      "Adult content"
+     ],
+     "instagram": {
+      "followers": 6221,
+      "engagement_rate": 0.046064405508224826,
+      "posts_30d": 0
+     },
+     "youtube": {
+      "subscribers": 6550,
+      "avg_views": 569.93,
+      "uploads_30d": 0
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 2,
+    "rb": [
+     "inactive (0 posts/uploads in 30 days)"
+    ],
+    "rc": []
+   }
+  },
+  {
+   "card": {
+    "id": "t09",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Lip balm",
+     "compensation": "BARTER_PLUS_FEE",
+     "tier": "nano",
+     "max_rate_inr": 2000.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "REEL"
+     ],
+     "min_followers": 3000,
+     "constraints": [
+      "no paid promotion of a direct competitor in the last 90 days",
+      "no political or religious controversy in the last 12 months",
+      "no fairness or skin-whitening messaging",
+      "patch-test disclaimer required in caption",
+      "must share a delivery address in India for product dispatch"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "ta"
+     ],
+     "geographies": [
+      "IN"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 600.0,
+      "INSTAGRAM_STORY": 300.0,
+      "INSTAGRAM_POST": 400.0,
+      "YOUTUBE_SHORT": 400.0
+     },
+     "min_rate_inr": 300.0,
+     "reach_band": "nano",
+     "languages": [
+      "hi",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Varanasi",
+     "gender": null,
+     "categories": [
+      "beauty"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare",
+      "Fashion & Accessories",
+      "Wellness"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": null,
+     "excluded_categories": [
+      "Real-money gaming",
+      "Fairness creams"
+     ],
+     "instagram": {
+      "followers": 657,
+      "engagement_rate": 0.02308472856418062,
+      "posts_30d": 6
+     },
+     "youtube": {
+      "subscribers": 11,
+      "avg_views": 863.4,
+      "uploads_30d": 8
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 3,
+    "rb": [
+     "followers 22% of minimum"
+    ],
+    "rc": [
+     "squarely their niche, cap covers rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t10",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Lip balm",
+     "compensation": "BARTER_PLUS_FEE",
+     "tier": "nano",
+     "max_rate_inr": 2000.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "REEL"
+     ],
+     "min_followers": 3000,
+     "constraints": [
+      "no paid promotion of a direct competitor in the last 90 days",
+      "no political or religious controversy in the last 12 months",
+      "no fairness or skin-whitening messaging",
+      "patch-test disclaimer required in caption",
+      "must share a delivery address in India for product dispatch"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "ta"
+     ],
+     "geographies": [
+      "IN"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 600.0,
+      "YOUTUBE_SHORT": 400.0
+     },
+     "min_rate_inr": 300.0,
+     "reach_band": "nano",
+     "languages": [
+      "en"
+     ],
+     "country": "unknown",
+     "city": null,
+     "gender": null,
+     "categories": [
+      "beauty"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare",
+      "Fashion & Accessories"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [],
+     "instagram": {
+      "followers": 65,
+      "engagement_rate": 0.07384615384615384,
+      "posts_30d": 6
+     },
+     "youtube": {
+      "subscribers": 26,
+      "avg_views": 202.9,
+      "uploads_30d": 0
+     }
+    }
+   },
+   "expected": {
+    "b": 0,
+    "c": 2,
+    "rb": [
+     "followers 2% of minimum"
+    ],
+    "rc": [
+     "fee+barter vs paid: negotiable"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t11",
+    "campaign": {
+     "vertical": "entertainment",
+     "product": "Fan club membership",
+     "compensation": "BARTER",
+     "tier": "micro",
+     "max_rate_inr": null,
+     "platforms": [
+      "YOUTUBE"
+     ],
+     "content_types": [
+      "VIDEO",
+      "SHORT"
+     ],
+     "min_followers": 14000,
+     "constraints": [
+      "no paid promotion of a direct competitor in the last 90 days",
+      "follow ASCI influencer guidelines: clear #ad / Paid Partnership disclosure",
+      "family-friendly content only"
+     ],
+     "languages": [
+      "en",
+      "mr",
+      "te",
+      "hi"
+     ],
+     "geographies": [
+      "Mumbai",
+      "Pune",
+      "Hyderabad",
+      "IN-MH"
+     ],
+     "gender": "all",
+     "creator_categories": [
+      "comedy",
+      "music",
+      "lifestyle",
+      "dance"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 50500.0,
+      "INSTAGRAM_STORY": 19000.0,
+      "INSTAGRAM_POST": 29000.0,
+      "INSTAGRAM_CAROUSEL": 37500.0,
+      "YOUTUBE_VIDEO": 4090000.0,
+      "YOUTUBE_SHORT": 1880000.0
+     },
+     "min_rate_inr": 15000.0,
+     "reach_band": "micro",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Mumbai",
+     "gender": null,
+     "categories": [
+      "music"
+     ],
+     "accepted_categories": [
+      "Music & Audio",
+      "Entertainment & OTT",
+      "Consumer Electronics"
+     ],
+     "preferred_models": [
+      "PAID"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Loan apps",
+      "Gambling",
+      "Real-money gaming",
+      "Alcohol"
+     ],
+     "instagram": {
+      "followers": 15869,
+      "engagement_rate": 0.0227928665952486,
+      "posts_30d": 10
+     },
+     "youtube": {
+      "subscribers": 23500,
+      "avg_views": 14923998.9,
+      "uploads_30d": 5
+     }
+    }
+   },
+   "expected": {
+    "b": 3,
+    "c": 1,
+    "rb": [
+     "direct niche, within budget, strong signals"
+    ],
+    "rc": [
+     "BARTER not in their deal types"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t12",
+    "campaign": {
+     "vertical": "fashion",
+     "product": "Relaxed-fit trousers",
+     "compensation": "BARTER_PLUS_FEE",
+     "tier": "micro",
+     "max_rate_inr": 4200.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "POST",
+      "STORY"
+     ],
+     "min_followers": 12000,
+     "constraints": [
+      "no political or religious controversy in the last 12 months",
+      "creator must share audience insights screenshot before onboarding",
+      "creator must do an on-camera try-on",
+      "must share a delivery address in India for product dispatch"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "ta"
+     ],
+     "geographies": [
+      "Chennai",
+      "Mumbai",
+      "Delhi",
+      "Pune"
+     ],
+     "gender": "male",
+     "creator_categories": [
+      "fashion"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 7600.0,
+      "INSTAGRAM_STORY": 2200.0,
+      "INSTAGRAM_POST": 4000.0,
+      "INSTAGRAM_CAROUSEL": 5400.0,
+      "YOUTUBE_VIDEO": 8800.0,
+      "YOUTUBE_SHORT": 5700.0
+     },
+     "min_rate_inr": 2100.0,
+     "reach_band": "micro",
+     "languages": [
+      "hi",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Mumbai",
+     "gender": null,
+     "categories": [
+      "fashion",
+      "education"
+     ],
+     "accepted_categories": [
+      "Fashion & Accessories",
+      "Jewellery",
+      "Footwear",
+      "Beauty & Personal Care"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Betting apps",
+      "Real-money gaming",
+      "Political campaigns"
+     ],
+     "instagram": {
+      "followers": 15353,
+      "engagement_rate": 0.03947328426583295,
+      "posts_30d": 9
+     },
+     "youtube": {
+      "subscribers": 10500,
+      "avg_views": 2077.78,
+      "uploads_30d": 2
+     }
+    }
+   },
+   "expected": {
+    "b": 3,
+    "c": 3,
+    "rb": [
+     "direct niche, within budget, strong signals"
+    ],
+    "rc": [
+     "squarely their niche, cap covers rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t13",
+    "campaign": {
+     "vertical": "fashion",
+     "product": "Relaxed-fit trousers",
+     "compensation": "BARTER_PLUS_FEE",
+     "tier": "micro",
+     "max_rate_inr": 4200.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "POST",
+      "STORY"
+     ],
+     "min_followers": 12000,
+     "constraints": [
+      "no political or religious controversy in the last 12 months",
+      "creator must share audience insights screenshot before onboarding",
+      "creator must do an on-camera try-on",
+      "must share a delivery address in India for product dispatch"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "ta"
+     ],
+     "geographies": [
+      "Chennai",
+      "Mumbai",
+      "Delhi",
+      "Pune"
+     ],
+     "gender": "male",
+     "creator_categories": [
+      "fashion"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 700.0,
+      "INSTAGRAM_STORY": 300.0,
+      "INSTAGRAM_POST": 400.0,
+      "INSTAGRAM_CAROUSEL": 500.0,
+      "YOUTUBE_VIDEO": 900.0,
+      "YOUTUBE_SHORT": 500.0
+     },
+     "min_rate_inr": 300.0,
+     "reach_band": "nano",
+     "languages": [
+      "en"
+     ],
+     "country": "unknown",
+     "city": null,
+     "gender": null,
+     "categories": [
+      "fashion"
+     ],
+     "accepted_categories": [
+      "Fashion & Accessories",
+      "Jewellery",
+      "Footwear",
+      "Beauty & Personal Care",
+      "E-commerce"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Loan apps",
+      "Gambling",
+      "Political campaigns"
+     ],
+     "instagram": {
+      "followers": 379,
+      "engagement_rate": null,
+      "posts_30d": 3
+     },
+     "youtube": {
+      "subscribers": 31,
+      "avg_views": null,
+      "uploads_30d": 0
+     }
+    }
+   },
+   "expected": {
+    "b": 0,
+    "c": 3,
+    "rb": [
+     "followers 3% of minimum"
+    ],
+    "rc": [
+     "squarely their niche, cap covers rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t14",
+    "campaign": {
+     "vertical": "kids",
+     "product": "Cereal for kids",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 25000.0,
+     "platforms": [
+      "YOUTUBE"
+     ],
+     "content_types": [
+      "SHORT"
+     ],
+     "min_followers": 23000,
+     "constraints": [
+      "no political or religious controversy in the last 12 months",
+      "creator must share audience insights screenshot before onboarding",
+      "no child shown alone with small parts",
+      "content must be safe for children (no unsafe stunts)",
+      "parent or guardian must appear on camera"
+     ],
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "geographies": [
+      "IN"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "art",
+      "lifestyle"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 12000.0,
+      "INSTAGRAM_STORY": 2800.0,
+      "INSTAGRAM_POST": 6800.0,
+      "INSTAGRAM_CAROUSEL": 7600.0,
+      "YOUTUBE_VIDEO": 15000.0,
+      "YOUTUBE_SHORT": 5700.0
+     },
+     "min_rate_inr": 2300.0,
+     "reach_band": "micro",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Mumbai",
+     "gender": null,
+     "categories": [
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Home & Living",
+      "Food & Beverages",
+      "Fashion & Accessories",
+      "Consumer Electronics",
+      "E-commerce"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Gambling",
+      "Betting apps",
+      "Crypto"
+     ],
+     "instagram": {
+      "followers": 34033,
+      "engagement_rate": 0.034330404803181225,
+      "posts_30d": 12
+     },
+     "youtube": {
+      "subscribers": 40100,
+      "avg_views": 7068.82,
+      "uploads_30d": 1
+     }
+    }
+   },
+   "expected": {
+    "b": 3,
+    "c": 2,
+    "rb": [
+     "direct niche, within budget, strong signals"
+    ],
+    "rc": []
+   }
+  },
+  {
+   "card": {
+    "id": "t15",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 179000.0,
+      "INSTAGRAM_STORY": 63500.0,
+      "INSTAGRAM_POST": 110000.0,
+      "YOUTUBE_SHORT": 50000.0
+     },
+     "min_rate_inr": 37500.0,
+     "reach_band": "mid",
+     "languages": [
+      "en"
+     ],
+     "country": "unknown",
+     "city": null,
+     "gender": null,
+     "categories": [
+      "beauty",
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Beauty & Personal Care",
+      "Skincare",
+      "Haircare",
+      "Fashion & Accessories",
+      "Wellness"
+     ],
+     "preferred_models": [
+      "PAID"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Loan apps",
+      "Crypto",
+      "Real-money gaming",
+      "Fairness creams"
+     ],
+     "instagram": {
+      "followers": 462162,
+      "engagement_rate": 0.01617758852235075,
+      "posts_30d": 30
+     },
+     "youtube": {
+      "subscribers": 461000,
+      "avg_views": 40758.62,
+      "uploads_30d": 33
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 0,
+    "rb": [
+     "rate 9.8\u00d7 cap (beyond negotiation)"
+    ],
+    "rc": [
+     "cap 0.17\u00d7 lowest fee (no room)"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t16",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Gentle face wash",
+     "compensation": "PAID",
+     "tier": "micro",
+     "max_rate_inr": 6500.0,
+     "platforms": [
+      "INSTAGRAM"
+     ],
+     "content_types": [
+      "STORY"
+     ],
+     "min_followers": 13000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no fairness or skin-whitening messaging"
+     ],
+     "languages": [
+      "en",
+      "hi",
+      "mr",
+      "kn"
+     ],
+     "geographies": [
+      "Delhi",
+      "Pune",
+      "Bengaluru",
+      "Mumbai"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "beauty"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 292000.0,
+      "INSTAGRAM_STORY": 109000.0
+     },
+     "min_rate_inr": 102000.0,
+     "reach_band": "mega",
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "country": "IN",
+     "city": "Delhi",
+     "gender": null,
+     "categories": [
+      "fashion",
+      "beauty",
+      "haircare"
+     ],
+     "accepted_categories": [
+      "Fashion & Accessories",
+      "Jewellery",
+      "Footwear"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Tobacco",
+      "Adult content",
+      "Alcohol",
+      "Gambling"
+     ],
+     "instagram": {
+      "followers": 1000000,
+      "engagement_rate": 0.02598186666666667,
+      "posts_30d": 13
+     },
+     "youtube": null
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 0,
+    "rb": [
+     "rate 16.8\u00d7 cap (beyond negotiation)",
+     "tier far off and over budget"
+    ],
+    "rc": [
+     "cap 0.06\u00d7 lowest fee (no room)"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t17",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Bridal makeup service",
+     "compensation": "AFFILIATE",
+     "tier": "nano",
+     "max_rate_inr": 1000.0,
+     "platforms": [
+      "INSTAGRAM",
+      "YOUTUBE"
+     ],
+     "content_types": [
+      "REEL",
+      "STORY",
+      "SHORT"
+     ],
+     "min_followers": 3000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no paid promotion of a direct competitor in the last 90 days",
+      "female creators only",
+      "must use the unique tracking link or discount code"
+     ],
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "geographies": [
+      "Varanasi",
+      "IN-UP"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "travel",
+      "dance"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 1800.0,
+      "INSTAGRAM_STORY": 500.0,
+      "INSTAGRAM_POST": 1200.0,
+      "INSTAGRAM_CAROUSEL": 1400.0,
+      "YOUTUBE_VIDEO": 8700.0
+     },
+     "min_rate_inr": 400.0,
+     "reach_band": "nano",
+     "languages": [
+      "bn",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Kolkata",
+     "gender": null,
+     "categories": [
+      "travel"
+     ],
+     "accepted_categories": [
+      "Travel & Hospitality",
+      "Airlines",
+      "Luggage & Travel Gear",
+      "Travel cards & Fintech",
+      "Food & Beverages"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Political campaigns"
+     ],
+     "instagram": {
+      "followers": 3281,
+      "engagement_rate": 0.04101391852077618,
+      "posts_30d": 8
+     },
+     "youtube": {
+      "subscribers": 7200,
+      "avg_views": 9111.15,
+      "uploads_30d": 5
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 1,
+    "rb": [
+     "local service, creator outside the service city"
+    ],
+    "rc": [
+     "category neither accepted nor their content",
+     "AFFILIATE not in their deal types",
+     "cap 0.56\u00d7 their rate"
+    ]
+   }
+  },
+  {
+   "card": {
+    "id": "t18",
+    "campaign": {
+     "vertical": "beauty",
+     "product": "Bridal makeup service",
+     "compensation": "AFFILIATE",
+     "tier": "nano",
+     "max_rate_inr": 1000.0,
+     "platforms": [
+      "INSTAGRAM",
+      "YOUTUBE"
+     ],
+     "content_types": [
+      "REEL",
+      "STORY",
+      "SHORT"
+     ],
+     "min_followers": 3000,
+     "constraints": [
+      "audience at least 60% India-based",
+      "no paid promotion of a direct competitor in the last 90 days",
+      "female creators only",
+      "must use the unique tracking link or discount code"
+     ],
+     "languages": [
+      "en",
+      "hi"
+     ],
+     "geographies": [
+      "Varanasi",
+      "IN-UP"
+     ],
+     "gender": "female",
+     "creator_categories": [
+      "travel",
+      "dance"
+     ]
+    },
+    "creator": {
+     "rates": {
+      "INSTAGRAM_REEL": 6600.0,
+      "INSTAGRAM_STORY": 2200.0,
+      "INSTAGRAM_POST": 3300.0,
+      "INSTAGRAM_CAROUSEL": 5400.0,
+      "YOUTUBE_VIDEO": 19500.0
+     },
+     "min_rate_inr": 2100.0,
+     "reach_band": "micro",
+     "languages": [
+      "bn",
+      "en"
+     ],
+     "country": "IN",
+     "city": "Kolkata",
+     "gender": null,
+     "categories": [
+      "travel",
+      "lifestyle"
+     ],
+     "accepted_categories": [
+      "Travel & Hospitality",
+      "Airlines",
+      "Luggage & Travel Gear"
+     ],
+     "preferred_models": [
+      "PAID",
+      "BARTER_PLUS_FEE"
+     ],
+     "values_statement": "Honest reviews only.",
+     "excluded_categories": [
+      "Tobacco",
+      "Adult content",
+      "Betting apps"
+     ],
+     "instagram": {
+      "followers": 10452,
+      "engagement_rate": 0.02595994387039163,
+      "posts_30d": 7
+     },
+     "youtube": {
+      "subscribers": 19500,
+      "avg_views": 23004.35,
+      "uploads_30d": 4
+     }
+    }
+   },
+   "expected": {
+    "b": 1,
+    "c": 1,
+    "rb": [
+     "rate 6.6\u00d7 cap (beyond negotiation)",
+     "local service, creator outside the service city"
+    ],
+    "rc": [
+     "category neither accepted nor their content",
+     "AFFILIATE not in their deal types",
+     "cap 0.48\u00d7 lowest fee",
+     "cap 0.15\u00d7 their rate"
+    ]
+   }
+  }
+ ]
+}

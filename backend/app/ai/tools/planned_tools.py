@@ -32,9 +32,5 @@ def retrieve_brand_guidelines(brand_id: str) -> list[dict[str, Any]]:
     raise NotImplementedError("Brand guideline retrieval will be implemented in a later phase.")
 
 
-def generate_match_explanation(match_context: Mapping[str, Any]) -> str:
-    raise NotImplementedError("Match explanation generation will be implemented in a later phase.")
-
-
-def generate_collaboration_proposal(proposal_context: Mapping[str, Any]) -> str:
-    raise NotImplementedError("Proposal generation will be implemented in a later phase.")
+# generate_match_explanation and generate_collaboration_proposal are implemented in their own
+# modules (app/ai/tools/generate_*.py) over the LangChain chain services.

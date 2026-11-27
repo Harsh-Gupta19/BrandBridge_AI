@@ -52,6 +52,17 @@ class CampaignRequirement(Base):
     # Exclusivity asked for in the brief: days, and against whom ("competing millet brands").
     exclusivity_days: Mapped[int | None] = mapped_column(sa.SmallInteger(), nullable=True)
     exclusivity_scope: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
+    # 0018_matching_inputs: the terms the matching rules need, confirmed on D08 with the rest.
+    # PAID | AFFILIATE | BARTER | GIFTING (CollaborationType; BARTER_PLUS_FEE is not supported).
+    collaboration_model: Mapped[str | None] = mapped_column(sa.String(16), nullable=True)
+    # [{"content_type": "INSTAGRAM_REEL", "count": 1}, ...] (content_type: a Deliverable value).
+    deliverables: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    # True: the budget stretch is off (the limit is max_rate_inr itself).
+    strict_budget: Mapped[bool] = mapped_column(
+        sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
+    )
     extraction_confidence: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
@@ -65,4 +76,13 @@ class CampaignRequirement(Base):
             "exclusivity_days IS NULL OR exclusivity_days BETWEEN 0 AND 365",
             name="ck_campaign_exclusivity_days",
         ),
+        sa.CheckConstraint(
+            "collaboration_model IS NULL OR collaboration_model IN "
+            "('PAID', 'AFFILIATE', 'BARTER', 'GIFTING')",
+            name="ck_req_collaboration_model",
+        ),
+        # jsonb_typeof is PostgreSQL only (the unit tests run on SQLite).
+        sa.CheckConstraint(
+            "jsonb_typeof(deliverables) = 'array'", name="ck_req_deliverables_array"
+        ).ddl_if(dialect="postgresql"),
     )
