@@ -4,10 +4,10 @@ import logging
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
-from app.api.deps import CurrentUser, DbSession, require_role
+from app.api.deps import ActiveRole, CurrentUser, DbSession, require_role
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.models.user import User
@@ -39,13 +39,8 @@ def search_service(db: DbSession) -> SearchService:
         raise HTTPException(503, "Search is being prepared. Please try again later.") from exc
 
 
-def search_actor(
-    user: CurrentUser,
-    active_role: Annotated[UserRole | None, Header(alias="X-Active-Role")] = None,
-) -> SearchKind | None:
-    if active_role is not None and not user.has_role(active_role):
-        raise HTTPException(403, "That role is not active on your account.")
-    role = active_role or (UserRole.CREATOR if user.has_role(UserRole.CREATOR) else None)
+def search_actor(role: ActiveRole) -> SearchKind | None:
+    """Creators search as creators; every other role (or none) gets the brand view."""
     return SearchKind.CREATOR if role == UserRole.CREATOR else None
 
 

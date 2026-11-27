@@ -393,6 +393,27 @@ def test_the_public_brand_page_shows_public_fields_only(db):
         DiscoveryService(db).brand_public(brand.id)
 
 
+def test_a_brand_with_a_live_campaign_has_a_page_before_finishing_setup(db):
+    campaign, brand, fits, *_ = world(db)
+    brand.status = "NOT_STARTED"  # e.g. a seeded brand that never ran brand setup
+    db.commit()
+    service = DiscoveryService(db)
+    assert service.brand_public(brand.id).live_campaigns == 1
+    service.generate_for_campaign(campaign.id, owner(db, campaign))
+    creator = db.get(type(fits[0]), fits[0].id)
+    terms = service.match_detail(campaign.id, fits[0].id,
+                                 as_user(creator.user_id, UserRole.CREATOR)).terms
+    assert terms.brand_page_published is True
+    # No live campaign any more → no page (until the brand publishes its profile).
+    campaign.is_discoverable = False
+    db.commit()
+    with pytest.raises(DiscoveryNotFound):
+        service.brand_public(brand.id)
+    brand.status = "PUBLISHED"
+    db.commit()
+    assert service.brand_public(brand.id).live_campaigns == 0
+
+
 # ---- the API and the flag ------------------------------------------------------------------
 
 

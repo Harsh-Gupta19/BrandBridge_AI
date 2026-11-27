@@ -30,7 +30,14 @@ export const paths = {
     opportunities: "/dashboard/opportunities",
     /** Brand: documents and "ask your documents" (behind VITE_RAG_ENABLED). */
     knowledge: "/dashboard/knowledge",
+    /** B15a filtered to one brand (creator). */
+    knowledgeForBrand: (brandId: string) => `/dashboard/knowledge?brand=${brandId}`,
+    /** B15 · Ask about one campaign's rules (creator). */
+    knowledgeCampaign: (campaignId: string) => `/dashboard/knowledge/campaigns/${campaignId}`,
+    knowledgeCampaignPattern: "/dashboard/knowledge/campaigns/:campaignId",
     profile: "/dashboard/profile",
+    /** B17 · Content insights (creator). */
+    profileContent: "/dashboard/profile/content",
     campaigns: "/dashboard/campaigns",
     campaignDetail: (id: string) => `/dashboard/campaigns/${id}`,
     /** Matching v3.1 (VITE_MATCHING_V2_ENABLED): E01 + E05, E03, E02 / B12, B16. */
@@ -107,8 +114,6 @@ export const paths = {
     /** E04 from a proposal: the creator as the brand sees them for that campaign. */
     creatorDetailFor: (creatorId: string, campaignId: string) =>
       `/dashboard/campaigns/${campaignId}/creators/${creatorId}`,
-    creatorPortal: "/dashboard/creator-portal",
-    brandPortal: "/dashboard/brand-portal",
     creatorSetup: {
       root: "/dashboard/setup/creator",
       accounts: "/dashboard/setup/creator/accounts",
@@ -164,6 +169,14 @@ export const dashboardNavItems: NavItem[] = [
     labelKey: "nav.knowledge",
     icon: BookOpenText,
     roles: ["BRAND"],
+    enabled: isRagEnabled,
+  },
+  // The creator's Knowledge tab (B15a); the brand's (D10) is the item above.
+  {
+    to: paths.dashboard.knowledge,
+    labelKey: "nav.knowledge",
+    icon: BookOpenText,
+    roles: ["CREATOR"],
     enabled: isRagEnabled,
   },
   // F01-F05 Wall, for both roles.

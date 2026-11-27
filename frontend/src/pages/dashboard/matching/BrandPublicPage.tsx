@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Crumbs, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import { bundleText, dateWindow, initials, rupees, ruleName, toneOf } from "@/features/matching/format";
+import { TheirRulesCard } from "@/features/knowledgeCampaigns/TheirRulesCard";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { Platform } from "@/services/Creators/types";
@@ -270,17 +271,8 @@ export function BrandPublicPage() {
               <p className={common.hint}>{trans("matching.brandPage.findHint")}</p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className={common.cardTitleWithIcon}>
-                <Lock aria-hidden className={common.iconMuted} />
-                {trans("matching.brandPage.rulesTitle")}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className={styles.about}>{trans("matching.brandPage.rulesText")}</p>
-            </CardContent>
-          </Card>
+          {/* Their rules: one linked campaign → B15, several → B15a, none → locked (§6.1). */}
+          <TheirRulesCard brandId={data.id} />
         </aside>
       </div>
     </div>

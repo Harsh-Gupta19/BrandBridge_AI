@@ -44,6 +44,11 @@ class UserRepository:
         )
         return self._db.execute(stmt).scalar_one_or_none()
 
+    def set_active_role(self, user: User, role: UserRole) -> None:
+        """Store the role last chosen in the role switcher, in the caller's transaction."""
+        user.active_role = role.value
+        self._db.flush()
+
     def email_exists(self, email: str) -> bool:
         return self.get_by_email(email) is not None
 

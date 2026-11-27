@@ -2,7 +2,7 @@ import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { RouteErrorScreen, RouteErrorScreenFullPage } from "@/components/ErrorScreen";
 
-import { AnonymousOnly, RequireAuth } from "@/features/auth/RouteGuards";
+import { AnonymousOnly, RequireActiveRole, RequireAuth } from "@/features/auth/RouteGuards";
 import type { BrandSetupRouteHandle } from "@/pages/dashboard/brand-setup/BrandSetupLayout";
 import type { CampaignRouteHandle } from "@/pages/dashboard/campaign-setup/CampaignFlowLayout";
 import type { SetupRouteHandle } from "@/pages/dashboard/creator-setup/CreatorSetupLayout";
@@ -54,8 +54,18 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/search/SearchPage"),
                   },
                   {
-                    element: <RequireAuth roles={["CREATOR"]} />,
+                    element: <RequireActiveRole role="CREATOR" />,
                     children: [
+                      {
+                        // B15 · Ask about one campaign's rules (behind VITE_RAG_ENABLED).
+                        path: "knowledge/campaigns/:campaignId",
+                        lazy: () => import("@/pages/dashboard/knowledge/CreatorAskPage"),
+                      },
+                      {
+                        // B17 · Content insights (behind VITE_CONTENT_ANALYSIS_ENABLED).
+                        path: "profile/content",
+                        lazy: () => import("@/pages/dashboard/profile/content/ContentInsightsPage"),
+                      },
                       {
                         path: "opportunities",
                         lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
@@ -72,13 +82,9 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/profile/UserProfilePage"),
                   },
                   {
-                    element: <RequireAuth roles={["BRAND"]} />,
-                    children: [
-                      {
-                        path: "knowledge",
-                        lazy: () => import("@/pages/dashboard/knowledge/KnowledgePage"),
-                      },
-                    ],
+                    // D10 for the brand role, B15a (draft) for the creator role.
+                    path: "knowledge",
+                    lazy: () => import("@/pages/dashboard/knowledge/KnowledgeByRolePage"),
                   },
                   {
                     path: "campaigns",
@@ -111,6 +117,9 @@ export const router = createBrowserRouter([
                     path: "proposals",
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
                   },
+                  // The old portals (D6): their links now lead to My profile / Brand profile.
+                  { path: "creator-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
+                  { path: "brand-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
                   {
                     // C02 invitation, C04 negotiation thread, C05 accept dialog.
                     path: "proposals/:id",
@@ -131,12 +140,8 @@ export const router = createBrowserRouter([
                   { path: "wall/me", lazy: () => import("@/pages/dashboard/wall/MyActivityPage") },
                   { path: "wall/:id", lazy: () => import("@/pages/dashboard/wall/WallThreadPage") },
                   {
-                    element: <RequireAuth roles={["CREATOR"]} />,
+                    element: <RequireActiveRole role="CREATOR" />,
                     children: [
-                      {
-                        path: "creator-portal",
-                        lazy: () => import("@/pages/dashboard/creator-portal/CreatorPortalPage"),
-                      },
                       {
                         // Creator setup (B01–B09). The layout loads the profile once for every step.
                         path: "setup/creator",
@@ -195,13 +200,8 @@ export const router = createBrowserRouter([
                     ],
                   },
                   {
-                    element: <RequireAuth roles={["BRAND"]} />,
+                    element: <RequireActiveRole role="BRAND" />,
                     children: [
-                      {
-                        // D05 · Brand home.
-                        path: "brand-portal",
-                        lazy: () => import("@/pages/dashboard/brand-portal/BrandPortalPage"),
-                      },
                       {
                         // Brand setup (D01–D04). The layout loads the brand profile once.
                         path: "setup/brand",

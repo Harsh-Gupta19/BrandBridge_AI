@@ -1,20 +1,20 @@
-import { FlaskConical, Info } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { Clock } from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 
 import { ErrorScreen } from "@/components/ErrorScreen";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { CONTENT_FORMATS, languageLabel } from "@/features/creators/setup/catalog";
+import { CONTENT_FORMATS, languageLabel, platformName } from "@/features/creators/setup/catalog";
 import { formatDateTime } from "@/features/creators/setup/format";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import type { TranslationKey } from "@/i18n";
 import { creatorService } from "@/services/Creators/creatorService";
-import type { ContentAnalysis } from "@/services/Creators/types";
+import type { ContentAnalysis, SocialAccount } from "@/services/Creators/types";
 import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
 import type { ContentSummary } from "@/types/creatorAnalysis";
 import { taxonomyNames, type TaxonomyKind } from "@/types/taxonomy";
@@ -26,55 +26,32 @@ import { ShareBar } from "../ShareBar";
 import styles from "./CreatorModelSummary.module.scss";
 
 const POLL_MS = 5000;
+// A request nobody has picked up after this long is shown as queued, not as "analysing".
+const QUEUED_AFTER_MS = 5 * 60 * 1000;
+/** The rows of "Posts that are paid" (v9 B04): every commercial intent except organic. */
+const PAID_INTENTS = ["brand_sponsored", "affiliate_marketplace", "self_promotion"];
+/** Compact mode (B13) shows the top few areas and languages. */
+const COMPACT_ROWS = 3;
 
 // Until GET /taxonomy answers (or for an id it does not know), show the id readably.
 function readable(id: string) {
   return id.replace(/__/g, " › ").replace(/_/g, " ");
 }
 
-type ShareField = "category_shares" | "language_shares" | "commercial_shares";
-const SECTIONS: { field: ShareField; kind: TaxonomyKind; title: TranslationKey; empty: TranslationKey }[] = [
-  {
-    field: "category_shares",
-    kind: "category",
-    title: "creatorModelSummary.contentGroup",
-    empty: "creatorModelSummary.noCategories",
-  },
-  {
-    field: "language_shares",
-    kind: "language",
-    title: "creatorModelSummary.languageGroup",
-    empty: "creatorModelSummary.noLanguages",
-  },
-  {
-    field: "commercial_shares",
-    kind: "commercial_intent",
-    title: "creatorModelSummary.commercialGroup",
-    empty: "creatorModelSummary.noCommercial",
-  },
-];
-
 function Shares({
-  summary,
-  field,
   title,
   empty,
-  names,
+  rows,
 }: {
-  summary: ContentSummary;
-  field: ShareField;
   title: TranslationKey;
   empty: TranslationKey;
-  names?: Record<string, string>;
+  rows: { id: string; label: string; share: number }[];
 }) {
-  const shares = Object.entries(summary[field]).sort(([, a], [, b]) => b - a);
   return (
     <section className={styles.outputGroup}>
       <h3 className={styles.groupHeading}>{trans(title)}</h3>
-      {shares.length ? (
-        shares.map(([id, share]) => (
-          <ShareBar key={id} label={names?.[id] ?? readable(id)} share={share} />
-        ))
+      {rows.length ? (
+        rows.map((row) => <ShareBar key={row.id} label={row.label} share={row.share} />)
       ) : (
         <p className={styles.note}>{trans(empty)}</p>
       )}
@@ -82,12 +59,43 @@ function Shares({
   );
 }
 
+/** "From 42 posts (30 Instagram, 12 YouTube) · 38 read · 4 too short to tell · updated …". */
+function postsLine(summary: ContentSummary, accounts: SocialAccount[] | undefined) {
+  const counted = (accounts ?? []).filter((account) => account.content_items_count > 0);
+  const sum = counted.reduce((total, account) => total + account.content_items_count, 0);
+  // The split is shown only when the accounts' post counts add up to the summary's total.
+  const split =
+    counted.length > 1 && sum === summary.posts.total
+      ? trans("creatorModelSummary.platformSplit", {
+          split: counted
+            .map((account) => `${account.content_items_count} ${platformName(account.platform)}`)
+            .join(", "),
+        })
+      : "";
+  return trans("creatorModelSummary.postsLine", {
+    total: summary.posts.total,
+    split,
+    read: summary.posts.completed,
+    gated: summary.posts.gated,
+    date: formatDateTime(summary.computed_at),
+  });
+}
+
 export function CreatorModelSummary({
   creatorId,
   legacyAnalysis,
+  accounts,
+  compact = false,
+  footer,
 }: {
   creatorId: string;
   legacyAnalysis?: ContentAnalysis;
+  /** The creator's connected accounts, for the per-platform post split. */
+  accounts?: SocialAccount[];
+  /** B13 "Content insights" card: areas and languages only, "Sync now" when out of date. */
+  compact?: boolean;
+  /** Extra content at the end of the card (B13 links). */
+  footer?: ReactNode;
 }) {
   const request = useApi((signal) => creatorService.getAnalysis(signal, creatorId));
   const taxonomy = useApi((signal) => taxonomyService.get(signal), { immediate: true });
@@ -106,6 +114,8 @@ export function CreatorModelSummary({
   const status = request.data?.status;
   const run = request.data?.run ?? null;
   const runOpen = Boolean(run && !run.completed_at);
+  // The analyser runs as a separate worker; when it is not running the request just waits.
+  const queued = runOpen && run !== null && Date.now() - new Date(run.requested_at).getTime() > QUEUED_AFTER_MS;
   const outdated = status === "pending" || status === "stale";
   // Arriving on this step with posts nobody has analysed yet asks for a run, once per creator.
   useEffect(() => {
@@ -122,42 +132,80 @@ export function CreatorModelSummary({
   if (status === "disabled") return null;
 
   const summary = request.data?.summary;
+  const models = request.data?.models ?? [];
   const runFailed = outdated && !runOpen && run?.outcome === "failed";
-  const preview = request.data?.models.some((model) => model.status === "candidate") ?? false;
+  const preview = models.some((model) => model.status === "candidate");
+  // The analysis as a whole: false while any model is a candidate or there are too few posts.
+  const notForMatching = request.data ? !request.data.usable_for_matching : false;
+  const label = (kind: TaxonomyKind, id: string) => names[kind]?.[id] ?? readable(id);
+
+  // "Food & cooking · 16 posts ▬▬ 42%": the content areas, with their post counts.
+  const areaRows = summary
+    ? summary.content_areas.map((id) => {
+        const share = summary.category_shares[id] ?? 0;
+        const posts = Math.round(share * summary.posts.completed);
+        return {
+          id,
+          share,
+          posts,
+          label: trans("creatorModelSummary.areaLabel", { name: label("category", id), posts }),
+        };
+      })
+    : [];
+  const belowRule = summary
+    ? Math.max(0, summary.posts.completed - areaRows.reduce((total, row) => total + row.posts, 0))
+    : 0;
+  const languageRows = summary
+    ? Object.entries(summary.language_shares)
+        .sort(([, a], [, b]) => b - a)
+        .map(([id, share]) => ({ id, share, label: label("language", id) }))
+    : [];
+  const paidRows = summary
+    ? PAID_INTENTS.filter((id) => (summary.commercial_shares[id] ?? 0) > 0).map((id) => ({
+        id,
+        share: summary.commercial_shares[id],
+        label: label("commercial_intent", id),
+      }))
+    : [];
+
   return (
-    <Card className={styles.root}>
-      <CardHeader>
+    <Card className={mergeClassProp(styles.root, compact && styles.rootCompact)}>
+      <CardHeader className={styles.header}>
         <CardTitle className={common.cardTitle}>
-          <h2>{trans("creatorSetup.content.foundTitle")}</h2>
+          <h2>
+            {trans(compact ? "creatorModelSummary.compactTitle" : "creatorModelSummary.areas")}
+          </h2>
         </CardTitle>
-        {summary && (
-          <CardDescription>
-            {trans("creatorSetup.content.foundDescription", {
-              count: summary.posts.total,
-              date: formatDateTime(summary.computed_at),
-            })}
-          </CardDescription>
+        {(preview || notForMatching) && request.data && (
+          <div className={styles.badges}>
+            {preview && (
+              <Badge className={common.badgeWarning}>{trans("creatorModelSummary.previewBadge")}</Badge>
+            )}
+            {notForMatching && (
+              <Badge variant="secondary">{trans("creatorModelSummary.notForMatching")}</Badge>
+            )}
+          </div>
         )}
+        {summary && <CardDescription>{postsLine(summary, accounts)}</CardDescription>}
       </CardHeader>
       <CardContent className={styles.body}>
-        <p className={styles.note}>{trans("creatorModelSummary.note")}</p>
+        {!compact && <p className={styles.note}>{trans("creatorModelSummary.note")}</p>}
         {request.error ? (
           <ErrorScreen error={request.error} onRetry={() => void execute()} />
         ) : !request.data ? (
           <Skeleton className={styles.loading} />
         ) : (
           <>
-            {preview && (
-              <Alert className={common.calloutMuted} role="note">
-                <FlaskConical aria-hidden />
-                <AlertTitle>{trans("creatorModelSummary.previewTitle")}</AlertTitle>
-                <AlertDescription>{trans("creatorModelSummary.previewBody")}</AlertDescription>
-              </Alert>
-            )}
-            {runOpen && (
+            {runOpen && !queued && (
               <p role="status" className={styles.analysing}>
                 <Spinner aria-hidden />
                 {trans("creatorModelSummary.analysing")}
+              </p>
+            )}
+            {queued && (
+              <p role="status" className={styles.analysing}>
+                <Clock aria-hidden className={mergeClassProp(common.icon, common.iconMuted)} />
+                {trans("creatorModelSummary.queued")}
               </p>
             )}
             {runFailed && <p role="status">{trans("creatorModelSummary.runFailed")}</p>}
@@ -170,56 +218,53 @@ export function CreatorModelSummary({
                 ? request.data.stale_reasons
                 : (["correction_not_applied"] as const)
               ).map((reason) => (
-                <p key={reason} role="status">
+                <p key={reason} role="status" className={compact ? styles.staleBanner : undefined}>
                   {trans(`creatorModelSummary.stale.${reason}`)}
                 </p>
               ))}
             {summary && (
               <>
-                <p className={styles.note}>
-                  {trans("creatorModelSummary.coverage", {
-                    completed: summary.posts.completed,
-                    total: summary.posts.total,
-                  })}{" "}
-                  {trans("creatorModelSummary.outcomes", {
-                    pending: summary.posts.pending,
-                    gated: summary.posts.gated,
-                    failed: summary.posts.failed,
-                  })}
-                </p>
                 {!summary.sufficient_support && (
                   <Alert className={common.calloutMuted}>
-                    <Info aria-hidden />
                     <AlertDescription>{trans("creatorModelSummary.fewPosts")}</AlertDescription>
                   </Alert>
                 )}
-                <section className={styles.outputGroup}>
-                  <h3 className={styles.groupHeading}>{trans("creatorModelSummary.areas")}</h3>
-                  {summary.content_areas.length ? (
-                    <div className={styles.areas}>
-                      {summary.content_areas.map((id) => (
-                        <Badge key={id} variant="secondary" className={styles.area}>
-                          {names.category?.[id] ?? readable(id)}
-                        </Badge>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className={styles.note}>{trans("creatorModelSummary.noAreas")}</p>
-                  )}
-                </section>
                 <div className={styles.mixes}>
-                  {SECTIONS.map((section) => (
+                  <section className={styles.outputGroup}>
+                    <h3 className={styles.groupHeading}>
+                      {trans(compact ? "creatorModelSummary.compactAreas" : "creatorModelSummary.contentGroup")}
+                    </h3>
+                    {areaRows.length ? (
+                      (compact ? areaRows.slice(0, COMPACT_ROWS) : areaRows).map((row) => (
+                        <ShareBar key={row.id} label={row.label} share={row.share} />
+                      ))
+                    ) : (
+                      <p className={styles.note}>{trans("creatorModelSummary.noAreas")}</p>
+                    )}
+                    {!compact && (
+                      <p className={styles.note}>
+                        {belowRule === 1
+                          ? trans("creatorModelSummary.areaRuleOne")
+                          : trans("creatorModelSummary.areaRule", { below: belowRule })}
+                      </p>
+                    )}
+                  </section>
+                  <div className={styles.stackedMixes}>
                     <Shares
-                      key={section.field}
-                      summary={summary}
-                      field={section.field}
-                      title={section.title}
-                      empty={section.empty}
-                      names={names[section.kind]}
+                      title="creatorModelSummary.languageGroup"
+                      empty="creatorModelSummary.noLanguages"
+                      rows={compact ? languageRows.slice(0, COMPACT_ROWS) : languageRows}
                     />
-                  ))}
+                    {!compact && (
+                      <Shares
+                        title="creatorModelSummary.paidGroup"
+                        empty="creatorModelSummary.noPaid"
+                        rows={paidRows}
+                      />
+                    )}
+                  </div>
                 </div>
-                {summary.sponsored_share != null && (
+                {!compact && summary.sponsored_share != null && (
                   <p className={mergeClassProp(styles.note, styles.sponsored)}>
                     {trans("creatorModelSummary.sponsored", {
                       percent: Math.round(summary.sponsored_share * 100),
@@ -230,7 +275,8 @@ export function CreatorModelSummary({
             )}
           </>
         )}
-        {legacyAnalysis &&
+        {!compact &&
+          legacyAnalysis &&
           legacyAnalysis.topics.length +
             legacyAnalysis.detected_formats.length +
             legacyAnalysis.languages.length >
@@ -271,16 +317,22 @@ export function CreatorModelSummary({
               </div>
             </details>
           )}
-        <p className={styles.note}>{trans("creatorModelSummary.denominator")}</p>
-        <Button
-          type="button"
-          variant="outline"
-          className={styles.refresh}
-          disabled={request.isLoading || runRequest.isLoading}
-          onClick={() => void (outdated && !runOpen ? requestRun() : execute())}
-        >
-          {trans("creatorModelSummary.refresh")}
-        </Button>
+        {!compact && <p className={styles.note}>{trans("creatorModelSummary.denominator")}</p>}
+        <div className={styles.actions}>
+          {/* Compact (B13): "Sync now" only when the summary is behind the posts. */}
+          {(!compact || (outdated && !runOpen)) && (
+            <Button
+              type="button"
+              variant="outline"
+              size={compact ? "sm" : "default"}
+              disabled={request.isLoading || runRequest.isLoading}
+              onClick={() => void (outdated && !runOpen ? requestRun() : execute())}
+            >
+              {trans(compact ? "creatorModelSummary.syncNow" : "creatorModelSummary.refresh")}
+            </Button>
+          )}
+          {footer}
+        </div>
       </CardContent>
     </Card>
   );

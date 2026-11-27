@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0018_matching_inputs"
+    assert head == "0019_active_role"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -121,6 +121,14 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
         "CREATE INDEX ix_pair_label_ml_split ON pair_labels (ml_split, label_source) "
         "WHERE ml_split IS NOT NULL" in mi
     )
+    # 0019_active_role: one nullable column on users, no table, no backfill.
+    ar = sql[sql.index("-- Running upgrade 0018_matching_inputs -> 0019_active_role"):]
+    assert "ALTER TABLE users ADD COLUMN active_role VARCHAR(16)" in ar
+    assert (
+        "ALTER TABLE users ADD CONSTRAINT ck_users_active_role CHECK "
+        "(active_role IS NULL OR active_role IN ('CREATOR', 'BRAND'))" in ar
+    )
+    assert "CREATE TABLE" not in ar and "UPDATE users" not in ar
     for absent in ("match_runs", "campaign_terms"):
         assert f"CREATE TABLE {absent}" not in sql
     output.truncate(0)

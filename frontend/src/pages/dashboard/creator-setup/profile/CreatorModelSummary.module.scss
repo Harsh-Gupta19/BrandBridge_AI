@@ -3,6 +3,21 @@
   @apply mb-6 text-foreground;
 }
 
+// The compact card on My profile (B13): no bottom margin, the page grid spaces it.
+.rootCompact {
+  @apply mb-0;
+}
+
+// Title, the Preview / Not used for matching badges and the posts line.
+.header {
+  @apply gap-2;
+}
+
+// "Preview · models under review" and "Not used for matching yet".
+.badges {
+  @apply flex flex-wrap gap-2;
+}
+
 // Summary copy and distributions.
 .body {
   @apply grid gap-4;
@@ -23,35 +38,35 @@
   @apply flex items-center gap-2 text-sm;
 }
 
+// "2 new posts since the last update…" on the compact card.
+.staleBanner {
+  @apply bg-warning/10 rounded-md border px-3 py-2 text-sm;
+}
+
 // ---- Content areas and share mixes ----
 
-// One output's findings (areas, categories, languages, commercial mix).
+// One output's findings (areas, languages, paid posts).
 .outputGroup {
   @apply grid content-start gap-2 border-t pt-4;
 }
 
-// Content, language and commercial section labels.
+// Content, language and paid-post section labels.
 .groupHeading {
   @apply font-heading text-lg font-semibold;
 }
 
-// The creator's content areas, one chip each.
-.areas {
-  @apply flex flex-wrap gap-2;
-}
-
-// One content area chip.
-.area {
-  @apply font-medium;
-}
-
-// Category, language and commercial mixes side by side, stacking on small screens.
+// Areas on one side, languages and paid posts on the other, stacking on small screens.
 .mixes {
   @apply grid gap-6;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
 
-// Share of high-confidence sponsored candidates, under the commercial mix.
+// Languages above paid posts, in the second column.
+.stackedMixes {
+  @apply grid content-start gap-4;
+}
+
+// Share of high-confidence sponsored candidates, under the mixes.
 .sponsored {
   @apply italic;
 }
@@ -72,7 +87,7 @@
   }
 }
 
-// "Refresh insights" button, aligned to the start of the card.
-.refresh {
-  @apply justify-self-start;
+// "Refresh insights" / "Sync now" and any links passed in, at the start of the card.
+.actions {
+  @apply flex flex-wrap items-center gap-3 justify-self-start;
 }

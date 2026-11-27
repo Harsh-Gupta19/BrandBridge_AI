@@ -30,8 +30,17 @@ class User(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(
         sa.String(20), nullable=False, server_default=sa.text("'ACTIVE'")
     )
+    # The role last chosen in the role switcher (0019). A preference only: access is always
+    # checked against user_roles, and X-Active-Role decides each request.
+    active_role: Mapped[str | None] = mapped_column(sa.String(16), nullable=True)
 
-    __table_args__ = (sa.UniqueConstraint("email"),)
+    __table_args__ = (
+        sa.UniqueConstraint("email"),
+        sa.CheckConstraint(
+            "active_role IS NULL OR active_role IN ('CREATOR', 'BRAND')",
+            name="ck_users_active_role",
+        ),
+    )
 
     roles: Mapped[list["UserRoleRow"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"

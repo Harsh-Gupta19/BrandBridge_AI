@@ -53,6 +53,17 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
             UserRoleRow.__table__,
             CreatorProfile.__table__,
             BrandProfile.__table__,
+            # GET /auth/me works out each profile's completeness from these.
+            *(
+                Base.metadata.tables[name]
+                for name in (
+                    "creator_preferences",
+                    "rate_card_items",
+                    "social_accounts",
+                    "brand_products",
+                    "documents",
+                )
+            ),
         ],
     )
     yield sessionmaker(autocommit=False, autoflush=False, bind=engine)

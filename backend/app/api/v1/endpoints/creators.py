@@ -6,6 +6,9 @@ PUT  /api/v1/creators/{creator_id}          every later "Save and continue"
 GET  /api/v1/creators/{creator_id}/content  posts read from connected platforms
 GET  /api/v1/creators/{creator_id}/content-analysis      the model summary of those posts
 POST /api/v1/creators/{creator_id}/content-analysis/run  ask the worker to analyse them
+GET  /api/v1/creators/me/content-insights          B17 header stats and content area cards
+GET  /api/v1/creators/me/content-insights/posts    B17 posts with their labels (filter, paging)
+POST /api/v1/creators/me/content-items/{item_id}/topic   B17 the creator fixes one post's topic
 
 All routes need the CREATOR role, and a creator can only read or write their own profile.
 """
@@ -21,12 +24,26 @@ from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.content_analysis import ContentAnalysisRunRequestOut, CreatorContentAnalysisOut
+from app.schemas.content_insights import (
+    ContentInsightsOut,
+    InsightPostOut,
+    InsightPostsPage,
+    InsightsFilter,
+    TopicFixIn,
+)
 from app.schemas.creator import (
     ApiPlatform,
     ContentItemPage,
     CreatorProfileOut,
     CreatorProfileWrite,
 )
+from app.services.content_insights import (
+    ContentInsightsDisabled,
+    ContentInsightsService,
+    ContentItemNotFound,
+    InvalidTopic,
+)
+from app.services.content_storage import TaxonomyError
 from app.services.creator import (
     AccountRequiredError,
     CreatorForbiddenError,
@@ -69,6 +86,12 @@ def _translate(error: Exception) -> HTTPException:
         return HTTPException(status.HTTP_404_NOT_FOUND, "That connection was not found.")
     if isinstance(error, (ConnectionRejectedError, InvalidRateCardError)):
         return HTTPException(status.HTTP_409_CONFLICT, str(error))
+    if isinstance(error, (ContentInsightsDisabled,)):
+        return HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+    if isinstance(error, ContentItemNotFound):
+        return HTTPException(status.HTTP_404_NOT_FOUND, "Post not found.")
+    if isinstance(error, (InvalidTopic, TaxonomyError)):
+        return HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error))
     raise error
 
 
@@ -78,6 +101,57 @@ def read_my_profile(user: Creator, service: CreatorServiceDep) -> CreatorProfile
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Creator profile not found.")
     return profile
+
+
+def get_content_insights_service(db: DbSession) -> ContentInsightsService:
+    return ContentInsightsService(db)
+
+
+ContentInsightsDep = Annotated[ContentInsightsService, Depends(get_content_insights_service)]
+
+
+@router.get(
+    "/me/content-insights",
+    response_model=ContentInsightsOut,
+    summary="B17: how the content models read the signed-in creator's posts (owner only)",
+)
+def read_content_insights(user: Creator, service: ContentInsightsDep) -> ContentInsightsOut:
+    try:
+        return service.overview(user)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.get(
+    "/me/content-insights/posts",
+    response_model=InsightPostsPage,
+    summary="B17: the signed-in creator's posts with their topic, language and paid labels",
+)
+def read_content_insight_posts(
+    user: Creator,
+    service: ContentInsightsDep,
+    filter: InsightsFilter = InsightsFilter.ALL,  # noqa: A002 - the documented query name
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> InsightPostsPage:
+    try:
+        return service.posts(user, filter, limit, offset)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.post(
+    "/me/content-items/{item_id}/topic",
+    response_model=InsightPostOut,
+    summary="B17: fix one post's topic (used from the next analysis refresh)",
+)
+def fix_content_item_topic(
+    item_id: UUID, body: TopicFixIn, user: Creator, service: ContentInsightsDep
+) -> InsightPostOut:
+    try:
+        return service.fix_topic(user, item_id, body)
+    except Exception as error:
+        raise _translate(error) from error
 
 
 @router.post(

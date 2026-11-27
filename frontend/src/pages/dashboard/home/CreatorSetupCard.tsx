@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAuthStore } from "@/features/auth/authStore";
+import { switchActiveRole } from "@/features/auth/session";
 import { formatDateTime, initials } from "@/features/creators/setup/format";
 import {
   completenessScore,
@@ -53,7 +53,6 @@ type CreatorSetupCardProps = {
 };
 
 export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
-  const setActiveRole = useAuthStore((state) => state.setActiveRole);
   const { navigateTo } = useAppNavigate();
 
   const status = profile?.status ?? CreatorProfileStatus.NotStarted;
@@ -67,8 +66,9 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
 
   const target =
     status === CreatorProfileStatus.Published ? CreatorSetupStep.Review : resumeStep(profile);
+  // A03: switch to the creator role first (stored on the server), then open its setup.
   const open = (step: CreatorSetupStep) => {
-    setActiveRole("CREATOR");
+    void switchActiveRole("CREATOR");
     navigateTo(pathForStep(step));
   };
 
@@ -171,7 +171,7 @@ export function CreatorSetupCard({ profile, email }: CreatorSetupCardProps) {
                 {reachable ? (
                   <Link
                     to={pathForStep(firstStepOf(section))}
-                    onClick={() => setActiveRole("CREATOR")}
+                    onClick={() => void switchActiveRole("CREATOR")}
                     className={mergeClassProp(
                       styles.step,
                       styles.stepLink,

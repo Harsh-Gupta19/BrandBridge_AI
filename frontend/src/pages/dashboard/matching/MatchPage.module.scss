@@ -261,6 +261,11 @@
   @apply flex flex-col gap-1;
 }
 
+// "Ask about their rules" and "Brand page →" under the brand's rows (v9 B12).
+.aboutActions {
+  @apply flex flex-wrap items-center gap-3;
+}
+
 // About the brand: label / value rows.
 .about {
   @apply flex flex-col text-sm;
