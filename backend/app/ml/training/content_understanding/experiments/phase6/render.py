@@ -159,6 +159,55 @@ def check_default_preprocess(data: pd.DataFrame, feats: pd.DataFrame, tok) -> in
     return len(again)
 
 
+C_OUT = ROOT / "data/content_understanding/phase6/c_inputs"
+C_VARIANTS = ("tags_off", "boilerplate_off", "len512")
+
+
+def c_frames(feats: pd.DataFrame, data: pd.DataFrame, tok: PinnedTokenizer, cfg) -> dict:
+    """Model C render frames (D140): post_id, body_clean, tags_section, links_section and the
+    variant's input text in `model_input_256` (the column model C reads), so hashtag dropout
+    re-renders from the variant's own body and tags."""
+    base = feats[["post_id", "body_clean", "tags_section", "links_section"]].copy()
+    tags_off = base.assign(
+        tags_section=[[] for _ in range(len(base))],
+        model_input_256=[
+            build(r.body_clean, [], list(r.links_section), tok, 256, cfg)["text"]
+            for r in feats.itertuples(index=False)
+        ],
+    )
+    len512 = base.assign(model_input_256=feats.model_input_512.to_numpy())
+    assets = preprocess_assets(tok, "boilerplate_off")
+    rows = []
+    for r in data.itertuples(index=False):
+        out = preprocess_post(
+            {"caption": r.caption, "stored_hashtags": list(r.stored_hashtags)}, assets
+        )
+        rows.append({"post_id": r.post_id, "body_clean": out["body_clean"],
+                     "tags_section": list(out["tags_section"]), "links_section": list(out["links_section"]),
+                     "model_input_256": out["model_input_256"]})  # fmt: skip
+    return {"tags_off": tags_off, "boilerplate_off": pd.DataFrame(rows), "len512": len512}
+
+
+def write_c_inputs(tok: PinnedTokenizer) -> dict:
+    feats = pd.read_parquet(FEATURES / "features_trainval.parquet", columns=FEATURE_COLUMNS)
+    feats = feats.sort_values("post_id").reset_index(drop=True)
+    data = load_dataset(DATASET).sort_values("post_id").reset_index(drop=True)
+    cfg = preprocess_assets(tok, None).cfg
+    C_OUT.mkdir(parents=True, exist_ok=True)
+    report = {}
+    for name, frame in c_frames(feats, data, tok, cfg).items():
+        frame.sort_values("post_id").to_parquet(C_OUT / f"{name}.parquet", index=False)
+        report[name] = int(len(frame))
+    # the boilerplate_off text must equal the embedding input of Phase 6 (same frozen code)
+    emb = pd.read_parquet(OUT / "boilerplate_off.parquet").set_index("post_id").text
+    bo = pd.read_parquet(C_OUT / "boilerplate_off.parquet").set_index("post_id").model_input_256
+    if not (emb.loc[bo.index] == bo).all():
+        raise RenderError("boilerplate_off C input differs from the Phase 6 input")
+    sums = [f"{sha256(f)}  {f.name}" for f in sorted(C_OUT.glob("*.parquet"))]
+    (C_OUT / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+    return report
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -167,7 +216,11 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--variants", nargs="*", default=list(VARIANTS))
     p.add_argument("--skip-preprocess-guard", action="store_true")
+    p.add_argument("--c-inputs", action="store_true", help="write the model C input frames (D140)")
     a = p.parse_args(argv)
+    if a.c_inputs:
+        print(json.dumps(write_c_inputs(PinnedTokenizer.from_env())))
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     tok = PinnedTokenizer.from_env()
     feats = pd.read_parquet(FEATURES / "features_trainval.parquet", columns=FEATURE_COLUMNS)

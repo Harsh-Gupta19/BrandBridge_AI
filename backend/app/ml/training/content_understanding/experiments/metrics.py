@@ -276,5 +276,44 @@ def paired_difference(
             "diff": vals[0][0] - vals[1][0],
             "ci95": ci,
             "significant": bool(ci[0] > 0 or ci[1] < 0),
+            "p_value": bootstrap_p(diff),
         }
     return {"metric": metric, "subsets": out}
+
+
+def bootstrap_p(diffs: np.ndarray) -> float:
+    """Two-sided bootstrap p-value of a paired difference: twice the smaller tail share at 0,
+    with the +1 correction (never 0 with a finite number of resamples)."""
+    d = np.asarray(diffs, dtype=float)
+    d = d[~np.isnan(d)]
+    if not len(d):
+        return float("nan")
+    lo, hi = (np.sum(d <= 0) + 1) / (len(d) + 1), (np.sum(d >= 0) + 1) / (len(d) + 1)
+    return float(min(1.0, 2 * min(lo, hi)))
+
+
+def holm(p: list[float]) -> list[float]:
+    """Holm step-down adjusted p-values (family-wise error)."""
+    p = np.asarray(p, dtype=float)
+    order = np.argsort(p)
+    m = len(p)
+    adj = np.empty(m)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * p[i]))
+        adj[i] = running
+    return adj.tolist()
+
+
+def benjamini_hochberg(p: list[float]) -> list[float]:
+    """Benjamini-Hochberg adjusted p-values (q-values; false discovery rate)."""
+    p = np.asarray(p, dtype=float)
+    m = len(p)
+    order = np.argsort(p)
+    adj = np.empty(m)
+    running = 1.0
+    for rank in range(m - 1, -1, -1):
+        i = order[rank]
+        running = min(running, p[i] * m / (rank + 1))
+        adj[i] = running
+    return adj.tolist()

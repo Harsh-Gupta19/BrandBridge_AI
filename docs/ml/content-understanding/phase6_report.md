@@ -4,7 +4,7 @@ Validation only; the test file is never read. Instagram is mostly synthetic, You
 
 ## 1. Input ablations on B (one change at a time; Δ = ablation − default)
 
-Best Phase 3 B head per dimension with its parameters unchanged; MLP heads averaged over 3 seeds; all vectors from one GPU run (`phase6_gpu`, D133). Paired creator bootstrap (1,000; \* = interval excludes 0). About 61 comparisons: ~3 "significant" ones are expected by chance at 95%, so single small effects should not be over-read.
+Best Phase 3 B head per dimension with its parameters unchanged; MLP heads averaged over 3 seeds; all vectors from one GPU run (`phase6_gpu`, D133). Paired creator bootstrap (1,000; \* = raw interval excludes 0). Multiple comparisons: see the adjusted table below (Holm, Benjamini–Hochberg); effects that do not survive adjustment are exploratory.
 
 | Dimension (head, default) | len128 | len512 | chunk_pool | boilerplate_off | keep_chapter_titles | keep_legal_lines | tags_off | tags_raw | links_off | separator |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -27,6 +27,75 @@ YouTube posts truncated at 256 tokens (the slice the long-input variants target)
 | intent | -0.008 | +0.003 | +0.008 | -0.013 | +0.005 | +0.001 | +0.001 | +0.001 | +0.003 | +0.009 |
 | commercial_intent | -0.051 * | -0.021 | -0.037 | -0.005 | -0.001 | -0.045 | -0.031 | -0.047 | -0.016 | -0.057 |
 | language | n/a | n/a | n/a | -0.008 | n/a | n/a | n/a | n/a | n/a | n/a |
+
+### Input ablations adjusted for multiple comparisons (pooled)
+
+Raw bootstrap p (two-sided, 10,000 creator resamples, +1 correction; intervals use the protocol's 1,000), Holm-adjusted p (family-wise) and Benjamini–Hochberg q (false discovery rate) over this family of 61 comparisons. **confirmed** = Holm p < 0.05; **BH only** = q < 0.05 but not Holm; **exploratory** = neither (including effects whose raw CI excludes 0).
+
+| Comparison | Δ [95% CI] | p | Holm p | BH q | Status |
+|---|---|---|---|---|---|
+| category / tags_off | -0.021 [-0.033, -0.012] | 0.0002 | 0.0122 | 0.0024 | confirmed |
+| subject_tags / chunk_pool | -0.028 [-0.040, -0.016] | 0.0002 | 0.0122 | 0.0024 | confirmed |
+| editorial_format / boilerplate_off | -0.011 [-0.018, -0.006] | 0.0002 | 0.0122 | 0.0024 | confirmed |
+| editorial_format / keep_chapter_titles | +0.006 [+0.004, +0.009] | 0.0002 | 0.0122 | 0.0024 | confirmed |
+| editorial_format / tags_raw | +0.008 [+0.005, +0.011] | 0.0002 | 0.0122 | 0.0024 | confirmed |
+| subject_tags / len512 | -0.010 [-0.017, -0.004] | 0.0010 | 0.0560 | 0.0102 | BH only |
+| category / links_off | -0.005 [-0.008, -0.002] | 0.0014 | 0.0770 | 0.0122 | BH only |
+| category / keep_chapter_titles | -0.004 [-0.007, -0.002] | 0.0022 | 0.1188 | 0.0168 | BH only |
+| subcategory / links_off | +0.007 [+0.002, +0.012] | 0.0036 | 0.1908 | 0.0244 | BH only |
+| subject_tags / tags_off | -0.010 [-0.020, -0.003] | 0.0054 | 0.2808 | 0.0285 | BH only |
+| commercial_intent / separator | -0.023 [-0.042, -0.004] | 0.0054 | 0.2808 | 0.0285 | BH only |
+| category / tags_raw | -0.008 [-0.015, -0.002] | 0.0056 | 0.2808 | 0.0285 | BH only |
+| subcategory / len512 | -0.011 [-0.019, -0.003] | 0.0078 | 0.3822 | 0.0366 | BH only |
+| category / chunk_pool | -0.008 [-0.013, -0.001] | 0.0134 | 0.6431 | 0.0553 | exploratory |
+| category / len512 | -0.006 [-0.011, -0.001] | 0.0150 | 0.7049 | 0.0553 | exploratory |
+| subcategory / tags_raw | +0.008 [+0.002, +0.016] | 0.0150 | 0.7049 | 0.0553 | exploratory |
+| subject_tags / keep_legal_lines | -0.005 [-0.010, -0.001] | 0.0154 | 0.7049 | 0.0553 | exploratory |
+| subcategory / keep_chapter_titles | +0.007 [+0.002, +0.014] | 0.0174 | 0.7655 | 0.0588 | exploratory |
+| commercial_intent / tags_raw | -0.013 [-0.025, -0.001] | 0.0188 | 0.8083 | 0.0588 | exploratory |
+| commercial_intent / len128 | -0.021 [-0.039, -0.004] | 0.0202 | 0.8483 | 0.0588 | exploratory |
+| subcategory / keep_legal_lines | +0.007 [+0.001, +0.012] | 0.0212 | 0.8691 | 0.0588 | exploratory |
+| editorial_format / separator | +0.004 [+0.001, +0.008] | 0.0212 | 0.8691 | 0.0588 | exploratory |
+| subcategory / boilerplate_off | +0.008 [+0.002, +0.017] | 0.0236 | 0.9203 | 0.0626 | exploratory |
+| subject_tags / links_off | -0.004 [-0.008, -0.000] | 0.0256 | 0.9727 | 0.0651 | exploratory |
+| subcategory / separator | +0.007 [+0.001, +0.014] | 0.0294 | 1.0000 | 0.0717 | exploratory |
+| commercial_intent / keep_legal_lines | -0.011 [-0.021, -0.000] | 0.0356 | 1.0000 | 0.0827 | exploratory |
+| intent / len512 | +0.008 [+0.000, +0.014] | 0.0366 | 1.0000 | 0.0827 | exploratory |
+| category / len128 | -0.009 [-0.020, +0.001] | 0.0738 | 1.0000 | 0.1582 | exploratory |
+| category / boilerplate_off | -0.006 [-0.013, +0.001] | 0.0776 | 1.0000 | 0.1582 | exploratory |
+| category / separator | -0.003 [-0.008, +0.001] | 0.0778 | 1.0000 | 0.1582 | exploratory |
+| subject_tags / separator | -0.004 [-0.009, +0.001] | 0.0904 | 1.0000 | 0.1735 | exploratory |
+| subcategory / tags_off | -0.009 [-0.021, +0.001] | 0.0910 | 1.0000 | 0.1735 | exploratory |
+| editorial_format / keep_legal_lines | +0.003 [-0.000, +0.006] | 0.0964 | 1.0000 | 0.1782 | exploratory |
+| intent / chunk_pool | +0.005 [-0.001, +0.011] | 0.1198 | 1.0000 | 0.2116 | exploratory |
+| intent / links_off | +0.005 [-0.001, +0.010] | 0.1214 | 1.0000 | 0.2116 | exploratory |
+| intent / separator | +0.005 [-0.001, +0.011] | 0.1332 | 1.0000 | 0.2257 | exploratory |
+| commercial_intent / tags_off | -0.007 [-0.017, +0.002] | 0.1444 | 1.0000 | 0.2380 | exploratory |
+| subject_tags / boilerplate_off | -0.003 [-0.008, +0.002] | 0.1918 | 1.0000 | 0.3079 | exploratory |
+| editorial_format / len512 | +0.003 [-0.002, +0.007] | 0.2374 | 1.0000 | 0.3713 | exploratory |
+| intent / boilerplate_off | -0.003 [-0.008, +0.002] | 0.2810 | 1.0000 | 0.4285 | exploratory |
+| intent / len128 | -0.004 [-0.012, +0.004] | 0.3182 | 1.0000 | 0.4734 | exploratory |
+| commercial_intent / boilerplate_off | -0.005 [-0.018, +0.006] | 0.3732 | 1.0000 | 0.5331 | exploratory |
+| intent / tags_raw | +0.002 [-0.003, +0.007] | 0.3758 | 1.0000 | 0.5331 | exploratory |
+| editorial_format / tags_off | +0.002 [-0.003, +0.007] | 0.4012 | 1.0000 | 0.5562 | exploratory |
+| language / boilerplate_off | -0.003 [-0.009, +0.004] | 0.4462 | 1.0000 | 0.6048 | exploratory |
+| intent / keep_chapter_titles | +0.001 [-0.003, +0.005] | 0.4620 | 1.0000 | 0.6126 | exploratory |
+| subject_tags / tags_raw | -0.002 [-0.007, +0.003] | 0.4892 | 1.0000 | 0.6349 | exploratory |
+| category / keep_legal_lines | -0.001 [-0.006, +0.002] | 0.5113 | 1.0000 | 0.6498 | exploratory |
+| commercial_intent / len512 | -0.004 [-0.014, +0.007] | 0.5235 | 1.0000 | 0.6500 | exploratory |
+| subject_tags / len128 | -0.002 [-0.010, +0.005] | 0.5327 | 1.0000 | 0.6500 | exploratory |
+| intent / keep_legal_lines | -0.001 [-0.004, +0.002] | 0.5643 | 1.0000 | 0.6750 | exploratory |
+| subject_tags / keep_chapter_titles | +0.001 [-0.002, +0.003] | 0.6047 | 1.0000 | 0.7094 | exploratory |
+| commercial_intent / links_off | +0.002 [-0.005, +0.008] | 0.6167 | 1.0000 | 0.7098 | exploratory |
+| commercial_intent / chunk_pool | -0.003 [-0.018, +0.011] | 0.6595 | 1.0000 | 0.7450 | exploratory |
+| editorial_format / chunk_pool | -0.002 [-0.016, +0.006] | 0.7373 | 1.0000 | 0.8114 | exploratory |
+| intent / tags_off | -0.002 [-0.011, +0.007] | 0.7449 | 1.0000 | 0.8114 | exploratory |
+| commercial_intent / keep_chapter_titles | -0.000 [-0.003, +0.002] | 0.8215 | 1.0000 | 0.8644 | exploratory |
+| subcategory / len128 | -0.003 [-0.014, +0.009] | 0.8219 | 1.0000 | 0.8644 | exploratory |
+| editorial_format / links_off | +0.000 [-0.002, +0.002] | 0.9545 | 1.0000 | 0.9869 | exploratory |
+| subcategory / chunk_pool | -0.000 [-0.008, +0.009] | 0.9781 | 1.0000 | 0.9869 | exploratory |
+| editorial_format / len128 | -0.000 [-0.009, +0.007] | 0.9869 | 1.0000 | 0.9869 | exploratory |
+
 
 ## 2. Training ablations
 
@@ -53,6 +122,37 @@ Class weights (sqrt inverse frequency − none), from the existing Phase 3 trial
 | B probe / commercial_intent | sqrt | +0.197 * | +0.248 * | +0.197 * |
 | B+ probe / subcategory | sqrt | +0.002 | +0.024 * | -0.007 |
 | B+ probe / commercial_intent | sqrt | +0.087 * | +0.086 * | +0.111 * |
+
+### Training ablations adjusted for multiple comparisons (pooled)
+
+Raw bootstrap p (two-sided, 10,000 creator resamples, +1 correction; intervals use the protocol's 1,000), Holm-adjusted p (family-wise) and Benjamini–Hochberg q (false discovery rate) over this family of 23 comparisons. **confirmed** = Holm p < 0.05; **BH only** = q < 0.05 but not Holm; **exploratory** = neither (including effects whose raw CI excludes 0).
+
+| Comparison | Δ [95% CI] | p | Holm p | BH q | Status |
+|---|---|---|---|---|---|
+| class weights sqrt − none / B probe / subcategory | +0.051 [+0.037, +0.066] | 0.0002 | 0.0046 | 0.0015 | confirmed |
+| class weights sqrt − none / B probe / commercial_intent | +0.197 [+0.141, +0.244] | 0.0002 | 0.0046 | 0.0015 | confirmed |
+| class weights sqrt − none / B+ probe / commercial_intent | +0.087 [+0.047, +0.125] | 0.0002 | 0.0046 | 0.0015 | confirmed |
+| class weights sqrt − none / A tfidf-lr / commercial_intent | +0.019 [+0.009, +0.031] | 0.0010 | 0.0200 | 0.0055 | confirmed |
+| hashtag prior off (B+) / subcategory | +0.020 [+0.008, +0.033] | 0.0012 | 0.0228 | 0.0055 | confirmed |
+| 1/n weights off / subject_tags | -0.009 [-0.018, -0.003] | 0.0032 | 0.0576 | 0.0123 | BH only |
+| 1/n weights off / editorial_format | +0.004 [+0.001, +0.007] | 0.0080 | 0.1360 | 0.0263 | BH only |
+| hashtag prior off (B+) / category | -0.022 [-0.038, -0.004] | 0.0120 | 0.1920 | 0.0345 | BH only |
+| class weights sqrt − none / A tfidf-lr / category | +0.012 [+0.002, +0.025] | 0.0204 | 0.3060 | 0.0521 | exploratory |
+| 1/n weights off / subcategory | +0.008 [+0.001, +0.015] | 0.0242 | 0.3388 | 0.0557 | exploratory |
+| class weights sqrt − none / A tfidf-lr / language | +0.018 [+0.001, +0.038] | 0.0328 | 0.4264 | 0.0686 | exploratory |
+| 1/n weights off / intent | +0.006 [+0.000, +0.011] | 0.0446 | 0.5351 | 0.0855 | exploratory |
+| hashtag prior off (B+) / language | +0.008 [-0.001, +0.018] | 0.0628 | 0.6907 | 0.1111 | exploratory |
+| hashtag prior off (B+) / intent | +0.005 [-0.004, +0.015] | 0.2616 | 1.0000 | 0.4297 | exploratory |
+| 1/n weights off / language | -0.002 [-0.007, +0.002] | 0.3248 | 1.0000 | 0.4689 | exploratory |
+| hashtag prior off (B+) / subject_tags | +0.004 [-0.005, +0.015] | 0.3298 | 1.0000 | 0.4689 | exploratory |
+| 1/n weights off / commercial_intent | +0.003 [-0.003, +0.010] | 0.3466 | 1.0000 | 0.4689 | exploratory |
+| hashtag prior off (B+) / commercial_intent | -0.006 [-0.018, +0.007] | 0.3732 | 1.0000 | 0.4768 | exploratory |
+| class weights sqrt − none / A tfidf-lr / intent | -0.004 [-0.012, +0.005] | 0.4028 | 1.0000 | 0.4876 | exploratory |
+| 1/n weights off / category | -0.002 [-0.006, +0.003] | 0.5133 | 1.0000 | 0.5894 | exploratory |
+| class weights sqrt − none / A tfidf-lr / subcategory | +0.003 [-0.008, +0.014] | 0.5381 | 1.0000 | 0.5894 | exploratory |
+| class weights sqrt − none / B+ probe / subcategory | +0.002 [-0.009, +0.016] | 0.5965 | 1.0000 | 0.6237 | exploratory |
+| hashtag prior off (B+) / editorial_format | -0.001 [-0.007, +0.006] | 0.7909 | 1.0000 | 0.7909 | exploratory |
+
 
 ## 3. Slices (finalists; primary metric, pooled CI; — = below 20 posts / 5 creators)
 

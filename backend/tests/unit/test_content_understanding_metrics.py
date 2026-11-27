@@ -382,3 +382,13 @@ def test_reference_threshold_matches_the_production_reference():
     from app.ml.training.content_understanding.experiments import leaderboard, prod_reference
 
     assert leaderboard.REF_THRESHOLD == prod_reference.EPS
+
+
+def test_bootstrap_p_and_multiple_comparison_adjustments():
+    from app.ml.training.content_understanding.experiments import metrics as M
+
+    assert M.bootstrap_p(np.full(999, 0.1)) == pytest.approx(2 / 1000)
+    assert M.bootstrap_p(np.array([-1.0, 1.0] * 500)) == 1.0
+    p = [0.01, 0.04, 0.03, 0.005]
+    assert M.holm(p) == pytest.approx([0.03, 0.06, 0.06, 0.02])
+    assert M.benjamini_hochberg(p) == pytest.approx([0.02, 0.04, 0.04, 0.02])

@@ -157,19 +157,32 @@ def stored(run_id: str, data: D.Data, dim: str):
     return (*load_scores(run_id, val, spec(dim)), val)
 
 
+P_BOOT = 10_000  # p-values only (D139); intervals stay at the protocol's 1,000 resamples
+
+
+def _paired(s, frame, sa, sb, ta, tb) -> dict[str, Any]:
+    """1,000-resample intervals + p-values from 10,000 resamples (Holm needs p < 0.05 / m)."""
+    out = M.paired_difference(s, frame, sa, sb, ta, tb)["subsets"]
+    fine = M.paired_difference(s, frame, sa, sb, ta, tb, n_boot=P_BOOT)["subsets"]
+    for k in out:
+        out[k]["p_value"] = fine[k]["p_value"]
+        out[k]["p_boot"] = P_BOOT
+    return out
+
+
 def compare(dim: str, val: pd.DataFrame, a, b) -> dict[str, Any]:
     """a − b (scores, thresholds) on the same posts: pooled / platforms + YouTube truncated."""
     s = spec(dim)
     (sa, ta), (sb, tb) = a, b
-    out = M.paired_difference(s, val, sa, sb, ta, tb)["subsets"]
+    out = _paired(s, val, sa, sb, ta, tb)
     trunc = ((val.platform == "YOUTUBE") & val.truncated_256.fillna(False)).to_numpy()
     if trunc.sum() >= 20:
 
         def cut(t):
             return t[trunc] if t is not None and np.ndim(t) == 2 else t
 
-        d = M.paired_difference(s, val[trunc], sa[trunc], sb[trunc], cut(ta), cut(tb))
-        out["youtube_truncated"] = {**d["subsets"]["pooled"], "posts": int(trunc.sum())}
+        d = _paired(s, val[trunc], sa[trunc], sb[trunc], cut(ta), cut(tb))
+        out["youtube_truncated"] = {**d["pooled"], "posts": int(trunc.sum())}
     return out
 
 

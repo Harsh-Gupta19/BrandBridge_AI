@@ -9,9 +9,11 @@
     mtl_vs_stl(ctx)        # single-task category and format with the best config
     c2_edge(ctx)           # 2 C2 trials beyond the grid edge, before the structured trial (D136)
     structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
+    c_ablations(ctx, DRIVE / "phase6" / "c_inputs")  # top 3 Phase 6 ablations on C2's best (D140)
     cost(ctx); export_best(ctx)
 
-Tuning runs are logged as approach "C"; extras as "C-seed", "C-lc", "C-stl" (outside the budget).
+Tuning runs are logged as approach "C"; extras as "C-seed", "C-lc", "C-stl" (outside the budget);
+input ablations as "C-abl" (inside the C2 budget, never selected, D140).
 """
 
 import json
@@ -90,7 +92,7 @@ def best(
     ctx: Context, variants=("C1", "C2", "C3"), approach: str = "C", *, text_only: bool = False
 ) -> tuple[TrainConfig, str]:
     """Best finished run by validation mean primary. Structured-features trials count only when
-    kept, and never when `text_only`."""
+    kept, and never when `text_only`. Input ablations ("C-abl") are another approach: never here."""
     idx = _index(ctx)
     done = idx[
         (idx.phase == "p4")
@@ -185,6 +187,63 @@ def c2_edge(ctx: Context) -> pd.DataFrame:
 
 def _cfg_hash(params: str) -> str:
     return TrainConfig.from_dict(json.loads(params)).hash()
+
+
+C_ABLATIONS = ("tags_off", "boilerplate_off", "len512")
+
+
+def c_ablations(ctx: Context, inputs_dir: Path) -> dict[str, Any]:
+    """D140: the top 3 Phase 6 input ablations confirmed on C2's best text-only configuration
+    (same seed; only the input changes; len512 also sets max_length 512). Each is compared with
+    the base run on every head (paired creator bootstrap). Logged as approach "C-abl": counted
+    in the C2 budget, never selected. Inputs are checked against inputs_dir/SHA256SUMS."""
+    from app.ml.training.content_understanding import colab
+
+    inputs_dir = Path(inputs_dir)
+    sums = colab.read_sums(inputs_dir / "SHA256SUMS")
+    colab.verify(inputs_dir, sums, [f"{v}.parquet" for v in C_ABLATIONS])
+    base_cfg, base_id = best(ctx, ("C2",), text_only=True)
+    idx = _index(ctx)
+    used = idx[(idx.phase == "p4") & idx.approach.isin(["C", "C-abl"]) & (idx.variant == "C2")]
+    planned = [
+        replace(base_cfg, input_variant=v, max_length=512 if v == "len512" else base_cfg.max_length)
+        for v in C_ABLATIONS
+    ]
+    done = set(used.params.map(_cfg_hash)) if len(used) else set()
+    new = sum(c.hash() not in done for c in planned)
+    if used.config_hash.nunique() + new > grid.BUDGET["C2"]:
+        raise SystemExit("C2: budget exceeded by the ablations")
+    out: dict[str, Any] = {
+        "base": {"run_id": base_id, "config": base_cfg.to_dict()},
+        "ablations": {},
+    }
+    try:
+        for v, cfg in zip(C_ABLATIONS, planned, strict=True):
+            ctx.prep.use_input(v, inputs_dir / f"{v}.parquet")
+            row = _train(ctx, cfg, "C-abl")
+            out["ablations"][v] = {**row, **ablation_check(ctx, row["run_id"], base_id)}
+    finally:
+        ctx.prep.use_input("default")
+    print(json.dumps({v: {h: round(d["pooled"]["diff"], 4) for h, d in a["heads"].items()}
+                      for v, a in out["ablations"].items()}), flush=True)  # fmt: skip
+    return out
+
+
+def ablation_check(ctx: Context, run_id: str, base_id: str) -> dict[str, Any]:
+    """Paired difference (ablation − base) on every head; written to the ablation's folder."""
+    frame = ctx.prep.data.frame.set_index("post_id", drop=False)
+    heads = {}
+    for h in _config(ctx, run_id).heads:
+        s = spec(h)
+        labels = list(s.labels)
+        ids, sa, ta = _head_outputs(ctx.runs_root / run_id, h, labels)
+        _, sb, tb = _head_outputs(ctx.runs_root / base_id, h, labels, ids)
+        heads[h] = M.paired_difference(s, frame.loc[ids], sa, sb, ta, tb)["subsets"]
+    out = {"run_id": run_id, "base": base_id, "rule": "D140", "heads": heads}
+    (ctx.runs_root / run_id / "ablation_check.json").write_text(
+        json.dumps(out, indent=1, default=float) + "\n"
+    )
+    return out
 
 
 def c3(ctx: Context) -> pd.DataFrame:

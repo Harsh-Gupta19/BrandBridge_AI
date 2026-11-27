@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from app.ml.training.content_understanding.model_c import HEADS
 
 LORA_TARGETS = ("query", "key", "value", "attention.output.dense")  # attention q, k, v, o (D80)
+INPUT_VARIANTS = ("default", "tags_off", "boilerplate_off", "len512")
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class TrainConfig:
     # data
     hashtag_dropout: float = 0.3
     train_fraction: float = 1.0
+    # Phase 6 input ablation confirmed on C (D140): default | tags_off | boilerplate_off | len512
+    input_variant: str = "default"
     notes: dict = field(default_factory=dict)
 
     def __post_init__(self):
@@ -53,6 +56,8 @@ class TrainConfig:
             raise ValueError("unknown head")
         if not set(self.structured_heads) <= set(self.heads):
             raise ValueError("structured_heads must be heads of the model")
+        if self.input_variant not in INPUT_VARIANTS:
+            raise ValueError(f"unknown input_variant {self.input_variant!r}")
         if self.use_structured and self.structured_heads:
             raise ValueError("use_structured already feeds every head")
         if self.multi_loss not in ("bce", "focal", "asymmetric") or self.head_weighting not in (
@@ -79,6 +84,8 @@ class TrainConfig:
             d["structured_heads"] = list(self.structured_heads)
         else:  # absent when unused: text-only configs keep the hashes (run ids) they had before
             del d["structured_heads"]
+        if d["input_variant"] == "default":  # absent by default: hashes unchanged
+            del d["input_variant"]
         return d
 
     def hash(self) -> str:
@@ -89,4 +96,5 @@ class TrainConfig:
         d = dict(d)
         d["heads"], d["lora_targets"] = tuple(d["heads"]), tuple(d["lora_targets"])
         d["structured_heads"] = tuple(d.get("structured_heads", ()))
+        d.setdefault("input_variant", "default")
         return cls(**d)

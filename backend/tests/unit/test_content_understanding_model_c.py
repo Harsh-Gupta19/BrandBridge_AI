@@ -385,3 +385,45 @@ def test_edge_followup_only_when_an_edge_trial_beats_the_best_base():
     )
     assert win["run_id"] == "e1"
     assert R.edge_followup([], base) is None
+
+
+# ---------- input ablations on C (D140) ----------
+
+
+def test_input_variant_keeps_default_hashes_and_is_validated():
+    from app.ml.training.content_understanding.model_c import grid
+
+    assert "input_variant" not in TrainConfig().to_dict()
+    assert grid.base("C1")[0].hash() == "635d162c"
+    cfg = TrainConfig(variant="C2", input_variant="tags_off")
+    assert (
+        TrainConfig.from_dict(cfg.to_dict()) == cfg
+        and cfg.hash() != TrainConfig(variant="C2").hash()
+    )
+    with pytest.raises(ValueError):
+        TrainConfig(input_variant="nonsense")
+
+
+def test_c_ablation_trains_on_the_variant_input_and_refuses_a_mismatch(tiny, tmp_path):
+    root, _, prep = tiny
+    feats = pd.read_parquet(root / "features" / "features_trainval.parquet")
+    frame = feats[["post_id", "body_clean", "links_section"]].assign(
+        tags_section=[[] for _ in range(len(feats))],
+        model_input_256=["query: " + b for b in feats.body_clean],
+    )
+    path = tmp_path / "tags_off.parquet"
+    frame.to_parquet(path, index=False)
+    runs = root / "runs_c_abl"
+    cfg = small(variant="C2", input_variant="tags_off")
+    with pytest.raises(ValueError):  # prepared input is still the default
+        tr.train_one(cfg, prep, runs, device="cpu", n_boot=10)
+    try:
+        prep.use_input("tags_off", path)
+        assert prep.active_input == "tags_off"
+        default_len = prep._default[2]
+        assert (prep.lengths <= default_len).all() and (prep.lengths < default_len).any()
+        run_id, metrics = tr.train_one(cfg, prep, runs, device="cpu", n_boot=10)
+        assert set(metrics["dimensions"]) == set(HEADS)
+    finally:
+        prep.use_input("default")
+    assert prep.active_input == "default"

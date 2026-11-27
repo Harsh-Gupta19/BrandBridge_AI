@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import torch
 
 from app.ml.training.content_understanding.experiments import metrics as M
@@ -73,10 +74,11 @@ class Prepared:
         self.tokenizer = AutoTokenizer.from_pretrained(str(encoder_dir), local_files_only=True)
         self.targets = ds.targets(data)
         self.render = ds.render_frame(features_dir, data.frame.post_id)
+        self.tokenizer_sha = _sha_file(Path(encoder_dir) / "tokenizer.json")
         key = (
             _sha_file(Path(features_dir) / "features_trainval.parquet")[:16]
             + ":"
-            + _sha_file(Path(encoder_dir) / "tokenizer.json")[:16]
+            + self.tokenizer_sha[:16]
         )
         cache = Path(cache_dir) / "token_cache_model_input_256.npz"
         self.tokens = ds.TokenCache.load(cache, key)
@@ -89,6 +91,30 @@ class Prepared:
         self.lengths = self.tokens.lengths()
         self.renderer = None
         self.structured_cache: dict[str, np.ndarray] = {}
+        self.cache_dir = Path(cache_dir)
+        self.active_input = "default"
+        self._default = (self.render, self.tokens, self.lengths)
+
+    def use_input(self, variant: str, frame_path: Path | None = None) -> None:
+        """Switch every post's input (train AND validation) to a Phase 6 variant (D140): the
+        variant's render frame (body, tags, links, text) and its own token cache; hashtag dropout
+        re-renders from the variant's body / tags. "default" restores the original inputs."""
+        if variant == "default":
+            self.render, self.tokens, self.lengths = self._default
+            self.active_input = "default"
+            return
+        frame = pd.read_parquet(frame_path).set_index("post_id").loc[self.data.frame.post_id]
+        frame = frame.reset_index()
+        max_length = 512 if variant == "len512" else 256
+        key = _sha_file(Path(frame_path))[:16] + ":" + self.tokenizer_sha[:16]
+        cache = self.cache_dir / f"token_cache_{variant}.npz"
+        tokens = ds.TokenCache.load(cache, key)
+        if tokens is None:
+            tokens = ds.TokenCache.build(self.tokenizer, frame.model_input_256.tolist(), max_length)
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            tokens.save(cache, key)
+        self.render, self.tokens, self.lengths = frame, tokens, tokens.lengths()
+        self.active_input = variant
 
     def structured(self) -> np.ndarray:
         """A's structured features (as B+), standardised with train mean / SD."""
@@ -238,6 +264,10 @@ def train_one(
     dimension: str = "multitask",
     n_boot: int = 1000,
 ) -> tuple[str, dict[str, Any]]:
+    if cfg.input_variant != getattr(prep, "active_input", "default"):
+        raise ValueError(
+            f"config input {cfg.input_variant!r} but prepared input {prep.active_input!r}"
+        )
     torch.manual_seed(cfg.seed)
     np.random.seed(cfg.seed)
     random.seed(cfg.seed)

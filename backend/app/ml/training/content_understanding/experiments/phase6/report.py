@@ -4,6 +4,7 @@ private Drive (public caption text); only its codebook and counts are written he
 
 import json
 
+from app.ml.training.content_understanding.experiments.metrics import benjamini_hochberg, holm
 from app.ml.training.content_understanding.experiments.phase3 import ROOT
 from app.ml.training.content_understanding.experiments.phase6.run import CODEBOOK
 
@@ -63,14 +64,44 @@ def heatmap_svg(labels: list[str], rows: list[list[float]], title: str) -> str:
     return "\n".join(out) + "\n"
 
 
+def adjusted_table(rows: list[tuple[str, dict]], title: str) -> list[str]:
+    """rows: (label, pooled comparison with diff / ci95 / p_value). Holm and BH over the family."""
+    rows = [(k, v) for k, v in rows if v and v.get("p_value") is not None]
+    if not rows:
+        return []
+    p = [v["p_value"] for _, v in rows]
+    h, q = holm(p), benjamini_hochberg(p)
+    order = sorted(range(len(rows)), key=lambda i: p[i])
+    L = [
+        title,
+        "",
+        "Raw bootstrap p (two-sided, 10,000 creator resamples, +1 correction; intervals use the "
+        "protocol's 1,000), Holm-adjusted p "
+        "(family-wise) and Benjamini–Hochberg q (false discovery rate) over this family of "
+        f"{len(rows)} comparisons. **confirmed** = Holm p < 0.05; **BH only** = q < 0.05 but not "
+        "Holm; **exploratory** = neither (including effects whose raw CI excludes 0).",
+        "",
+        "| Comparison | Δ [95% CI] | p | Holm p | BH q | Status |",
+        "|---|---|---|---|---|---|",
+    ]
+    for i in order:
+        k, v = rows[i]
+        status = "confirmed" if h[i] < 0.05 else "BH only" if q[i] < 0.05 else "exploratory"
+        L.append(
+            f"| {k} | {v['diff']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}] | "
+            f"{p[i]:.4f} | {h[i]:.4f} | {q[i]:.4f} | {status} |"
+        )
+    return L + [""]
+
+
 def ablation_section(ab: dict) -> list[str]:
     L = [
         "## 1. Input ablations on B (one change at a time; Δ = ablation − default)",
         "",
         "Best Phase 3 B head per dimension with its parameters unchanged; MLP heads averaged over 3 "
         "seeds; all vectors from one GPU run (`phase6_gpu`, D133). Paired creator bootstrap "
-        '(1,000; \\* = interval excludes 0). About 61 comparisons: ~3 "significant" ones are '
-        "expected by chance at 95%, so single small effects should not be over-read.",
+        "(1,000; \\* = raw interval excludes 0). Multiple comparisons: see the adjusted table "
+        "below (Holm, Benjamini–Hochberg); effects that do not survive adjustment are exploratory.",
         "",
     ]
     names = list(next(iter(ab["dimensions"].values()))["ablations"])
@@ -96,6 +127,14 @@ def ablation_section(ab: dict) -> list[str]:
             for n in names
         ]
         L.append(f"| {dim} | " + " | ".join(cells) + " |")
+    fam = [
+        (f"{dim} / {name}", v["ablations"][name]["minus_default"]["pooled"])
+        for dim, v in ab["dimensions"].items()
+        for name in v["ablations"]
+    ]
+    L += [""] + adjusted_table(
+        fam, "### Input ablations adjusted for multiple comparisons (pooled)"
+    )
     return L + [""]
 
 
@@ -114,6 +153,21 @@ def training_section(tr: dict) -> list[str]:
         L.append(
             f"| {k} | {v['best_uses']} | {d(m['pooled'])} | {d(m['instagram'])} | {d(m['youtube'])} |"
         )
+    fam = [
+        (f"1/n weights off / {k}", v["minus_default"]["pooled"])
+        for k, v in tr["no_prose_weights"].items()
+    ]
+    fam += [
+        (f"hashtag prior off (B+) / {k}", v["minus_with_prior"]["pooled"])
+        for k, v in tr["no_hashtag_prior"].items()
+    ]
+    fam += [
+        (f"class weights sqrt − none / {k}", v["sqrt_minus_none"]["pooled"])
+        for k, v in tr["class_weights"].items()
+    ]
+    L += [""] + adjusted_table(
+        fam, "### Training ablations adjusted for multiple comparisons (pooled)"
+    )
     return L + [""]
 
 

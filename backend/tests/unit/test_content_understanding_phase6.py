@@ -148,3 +148,15 @@ def test_creator_size_buckets_and_codebook():
     sizes = P6.creator_size(f)
     assert sizes.iloc[0] == "1-9" and sizes.iloc[3] == "10-49" and sizes.iloc[-1] == "50+"
     assert set(P6.CODEBOOK) == {"G1", "G2", "T1", "C1", "C2", "P1", "P2", "L1", "M1", "R1", "O"}
+
+
+def test_adjusted_table_labels_effects_by_adjustment():
+    from app.ml.training.content_understanding.experiments.phase6 import report as R6
+
+    def c(diff, p):
+        return {"diff": diff, "ci95": [diff - 0.01, diff + 0.01], "p_value": p}
+
+    rows = [("a", c(0.02, 0.001)), ("b", c(0.01, 0.02)), ("c", c(0.005, 0.04)), ("d", c(0.0, 0.9))]
+    text = "\n".join(R6.adjusted_table(rows, "t"))
+    assert "| a |" in text and "confirmed" in text.split("| a |")[1].splitlines()[0]
+    assert "exploratory" in text.split("| d |")[1].splitlines()[0]
