@@ -1,9 +1,14 @@
 """Language (Phase 5): romanised-Hindi word list, extra features and the two language models.
 
-Word list (D115): built from TRAIN only, on language-labelled posts marked hinglish or english;
+Word list (D115, D123): built from TRAIN only, on language-labelled posts marked hinglish or english;
 per-post log-odds (hinglish vs english, +0.5 smoothing); a word is kept with log-odds >= 1, in at
-least 20 posts and at least 10 train creators (keeps names and handles out). The committed list is
-built from all of train; the ratio feature for train posts is cross-fitted (each creator fold uses
+least 20 posts and at least 10 train creators. The list itself stays local / private Drive (it
+contains common personal, place and brand names); git keeps only its SHA-256
+(`config/romanised_hindi_v1.sha256`) and this deterministic build:
+
+    python -m app.ml.training.content_understanding.experiments.phase5.language [--check]
+
+The reference list is built from all of train; the ratio feature for train posts is cross-fitted (each creator fold uses
 the list built from the other fold) so train rows never see a list built on themselves.
 
 Models (all language-labelled posts; the script rules decide first where they are kept, D118):
@@ -13,6 +18,8 @@ Extras: romanised-Hindi ratio, has_language_hashtag, script shares (Devanagari, 
 Indic), no-letters flag; standardised with train mean / SD.
 """
 
+import argparse
+import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -25,7 +32,11 @@ from app.ml.training.content_understanding.experiments.data import Data, script_
 from app.ml.training.content_understanding.experiments.phase5.calibrate import folds_of
 
 WORD = regex.compile(r"[a-z]{2,}")
-LEXICON = Path(__file__).resolve().parents[2] / "config" / "romanised_hindi_v1.json"
+LEXICON = (
+    Path(__file__).resolve().parents[7]
+    / "data/content_understanding/phase5/romanised_hindi_v1.json"
+)
+LEXICON_SHA = Path(__file__).resolve().parents[2] / "config" / "romanised_hindi_v1.sha256"
 MIN_CREATORS, MIN_POSTS, MIN_LOG_ODDS = 10, 20, 1.0
 
 
@@ -113,11 +124,47 @@ def e5_features(data: Data, E: np.ndarray) -> np.ndarray:
     return np.hstack([data.vectors["language_input"], E]).astype(np.float32)
 
 
-def save_lexicon(lexicon: dict[str, float], path: Path = LEXICON) -> None:
+def lexicon_bytes(lexicon: dict[str, float]) -> bytes:
     payload = {
         "version": "romanised_hindi_v1",
         "built_from": "train only; language-labelled hinglish vs english posts",
         "rule": f"log-odds >= {MIN_LOG_ODDS}, >= {MIN_POSTS} posts, >= {MIN_CREATORS} creators",
-        "words": lexicon,
+        "words": dict(sorted(lexicon.items())),
     }
-    Path(path).write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
+    return (json.dumps(payload, indent=1, ensure_ascii=False) + "\n").encode()
+
+
+def save_lexicon(lexicon: dict[str, float], path: Path = LEXICON) -> str:
+    """Write the list locally (git-ignored) and return its SHA-256."""
+    raw = lexicon_bytes(lexicon)
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def committed_sha() -> str:
+    return LEXICON_SHA.read_text().split()[0]
+
+
+def main(argv=None) -> None:
+    """Rebuild the reference list from train (deterministic) and compare with the committed hash."""
+    from app.ml.training.content_understanding.experiments import data as D
+    from app.ml.training.content_understanding.experiments.phase3 import DATASET, FEATURES
+
+    p = argparse.ArgumentParser(description=main.__doc__)
+    p.add_argument("--out", type=Path, default=LEXICON)
+    p.add_argument("--check", action="store_true", help="fail if the hash differs from git")
+    a = p.parse_args(argv)
+    data = D.load(DATASET, FEATURES, None)
+    f, tr = data.frame, data.split("train")
+    lab = f.language.where(f.language_state == "labeled")
+    lex = build_lexicon(f.language_input[tr], lab[tr], f.creator_pid[tr])
+    sha = save_lexicon(lex, a.out)
+    same = LEXICON_SHA.exists() and sha == committed_sha()
+    print(json.dumps({"out": str(a.out), "words": len(lex), "sha256": sha, "matches_git": same}))
+    if a.check and not same:
+        raise SystemExit("word list differs from the committed SHA-256")
+
+
+if __name__ == "__main__":
+    main()

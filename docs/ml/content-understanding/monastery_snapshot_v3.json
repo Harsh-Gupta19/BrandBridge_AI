@@ -1,7 +1,7 @@
 {
  "name": "monastery_snapshot_v3",
  "phase": 5,
- "generated_at": "2026-11-26T18:50:13.782100+00:00",
+ "generated_at": "2026-11-27T02:53:07.101917+00:00",
  "split": "validation (the test file is never read)",
  "notes": [
   "Rules frozen on train before validation; kept if validation precision >= 0.90.",

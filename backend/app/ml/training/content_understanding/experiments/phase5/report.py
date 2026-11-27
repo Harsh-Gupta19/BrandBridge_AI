@@ -214,7 +214,9 @@ def language_section(lang: dict) -> list[str]:
         "## 3. Language (RQ3, D118)",
         "",
         f"Romanised-Hindi word list: {lang['lexicon_words']} words (train only, ≥ 10 creators; "
-        "`config/romanised_hindi_v1.json`). Models are trained on all language-labelled posts; "
+        "kept local and on the private Drive; SHA-256 in `config/romanised_hindi_v1.sha256`, rebuilt "
+        "from train by `python -m app.ml.training.content_understanding.experiments.phase5.language`). "
+        "Models are trained on all language-labelled posts; "
         "kept script rules decide first. Headline: **Hinglish F1**.",
         "",
         "| System | Hinglish F1 [95% CI] | Macro-F1 [95% CI] | Δ macro-F1 vs char_lr (model only) |",

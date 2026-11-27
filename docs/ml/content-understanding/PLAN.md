@@ -49,6 +49,18 @@ application is a separate plan, written after model selection.
 | 9 | Selection and one-time test | — |
 | 10 | Integration plan and Monastery (read-only results page `/monastery`, `monastery_snapshot_vN.json`) | — |
 
+### Phase 9 steps (before the selection record)
+
+1. **Refit on one platform (D124).** Refit and score every finalist (each candidate system per
+   dimension, with its rules, calibration and abstain parameters) on ONE recorded platform:
+   Colab CPU high-RAM. Record the platform, Python and package versions, fixed thread counts
+   (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, joblib workers; one BLAS thread
+   per fit) and the solver settings (solver, tol, max_iter, seed) in each run. Model C finalists are
+   scored from their exported bundles on the same runtime.
+2. Re-run the cross-fitted calibration and abstain thresholds on those refit scores; selection
+   (protocol section 6) uses only these numbers.
+3. Write, hash and commit the selection record; then the one-time test run.
+
 ## Label notes
 
 - Category = 14 trained classes; `unclear` is the rule-gate output (taxonomy has 15 terms).

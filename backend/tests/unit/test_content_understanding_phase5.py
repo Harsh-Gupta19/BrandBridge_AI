@@ -215,3 +215,12 @@ def test_svg_chart_is_self_contained():
     svg = report.line_svg({"A x": [(0, 0), (0.5, 0.4), (1, 1)]}, "t", "x", "y", diagonal=True)
     assert svg.startswith("<svg") and "<polyline" in svg and "http" in svg.split(">")[0]
     assert "script" not in svg and "href" not in svg
+
+
+def test_word_list_lives_outside_git_and_its_hash_is_committed():
+    from app.ml.training.content_understanding.experiments.phase3 import ROOT
+
+    assert L.LEXICON == ROOT / "data/content_understanding/phase5/romanised_hindi_v1.json"
+    assert len(L.committed_sha()) == 64
+    raw = L.lexicon_bytes({"hai": 1.2, "bhai": 2.0})
+    assert raw == L.lexicon_bytes({"bhai": 2.0, "hai": 1.2})  # order-independent bytes
