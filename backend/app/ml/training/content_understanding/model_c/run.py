@@ -2,7 +2,7 @@
 
     ctx = setup(work="/content/cu", runs_root=DRIVE / "runs_p4")
     tune(ctx, "C1")        # 12 base trials, then 4 loss/weighting variants on the best (16 ≤ 20)
-    tune(ctx, "C2")
+    tune(ctx, "C2")        # 6 base trials (weak-neg 0.1), then C1's best loss on the best (7, D126)
     c3(ctx)                # ≤ 6, only if time allows
     seeds(ctx)             # best overall config, seeds 14 and 15
     learning_curve(ctx)    # 10 / 25 / 50 % of train (100 % = the best run)
@@ -137,10 +137,10 @@ def _budget_ok(ctx: Context, variant: str, planned: int) -> None:
 
 def tune(ctx: Context, variant: str) -> pd.DataFrame:
     base = grid.base(variant)
-    _budget_ok(ctx, variant, len(base) + 4)
+    _budget_ok(ctx, variant, len(base) + grid.N_VARIANTS[variant])
     rows = [_train(ctx, cfg) for cfg in base]
     top = max(rows[: len(base)], key=lambda r: r["mean_primary"])
-    rows += [_train(ctx, cfg) for cfg in grid.variants_of(_config(ctx, top["run_id"]))]
+    rows += [_train(ctx, cfg) for cfg in grid.variants_for(variant, _config(ctx, top["run_id"]))]
     return pd.DataFrame(rows).sort_values("mean_primary", ascending=False)
 
 

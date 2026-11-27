@@ -340,3 +340,18 @@ def test_rng_state_restores_after_a_gpu_mapped_checkpoint(monkeypatch):
     tr._set_rng({**state, "torch": OnGpu(state["torch"]), "cuda": None})
     torch.rand(3)
     assert torch.equal(torch.rand(3), expected)
+
+
+def test_c2_grid_is_trimmed_from_c1_results():
+    from app.ml.training.content_understanding.model_c import grid
+
+    c2 = grid.base("C2")
+    assert len(c2) == 6 and {c.weak_neg for c in c2} == {0.1}
+    assert {(c.lr_encoder, c.lr_heads) for c in c2} == {
+        (lr, lh) for lr in (1e-5, 2e-5, 4e-5) for lh in (5e-4, 1e-3)
+    }
+    assert all(c.multi_loss == "bce" and c.variant == "C2" for c in c2)
+    extra = grid.variants_for("C2", c2[0])
+    assert [c.multi_loss for c in extra] == ["asymmetric"] and len(c2) + len(extra) == 7
+    assert len(grid.variants_for("C1", grid.base("C1")[0])) == 4  # C1 unchanged
+    assert len(grid.base("C1")) == 12 and grid.base("C1")[0].hash() == "635d162c"

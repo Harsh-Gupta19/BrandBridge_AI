@@ -1,0 +1,169 @@
+"""Model C validation summary against approach A (read-only on the C runs folder).
+
+    python -m app.ml.training.content_understanding.model_c.summary \
+        --c-runs ../data/content_understanding/runs_p4_c1_copy --variant C1 \
+        --out ../docs/ml/content-understanding/phase4_c1_summary.md
+
+Per dimension: the C trial with the best validation primary metric for that head vs the best
+seed-13 Phase 3 A trial, re-evaluated on the same posts with the Phase 3 metrics (each run's own
+stored thresholds), and the paired creator-bootstrap difference (pooled, Instagram, YouTube).
+Also the 10% creator-holdout curves of every trial (early stopping signal, D68).
+"""
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from app.ml.training.content_understanding.experiments import approaches as ap
+from app.ml.training.content_understanding.experiments import data as D
+from app.ml.training.content_understanding.experiments import metrics as M
+from app.ml.training.content_understanding.experiments.labels import PRIMARY, spec
+from app.ml.training.content_understanding.experiments.leaderboard import load_scores
+from app.ml.training.content_understanding.experiments.phase3 import DATASET, FEATURES, RUNS
+from app.ml.training.content_understanding.experiments.runs import INDEX
+from app.ml.training.content_understanding.model_c import HEADS
+from app.ml.training.content_understanding.model_c.run import _head_outputs
+
+SUBSETS = ("pooled", "instagram", "youtube")
+
+
+def c_trials(c_runs: Path, variant: str) -> pd.DataFrame:
+    idx = pd.read_parquet(Path(c_runs) / INDEX)
+    done = idx[(idx.approach == "C") & (idx.variant == variant) & (idx.status == "done")].copy()
+    done["cfg"] = done.params.map(json.loads)
+    return done
+
+
+def label_of(cfg: dict) -> str:
+    return (
+        f"r{cfg['lora_rank']} lr {cfg['lr_lora']:g} wn {cfg['weak_neg']:g} "
+        f"{cfg['multi_loss']}{' uncertainty' if cfg['head_weighting'] == 'uncertainty' else ''}"
+    )
+
+
+def best_a(dim: str) -> pd.Series:
+    idx = pd.read_parquet(RUNS / INDEX)
+    a = idx[
+        (idx.phase == "p3")
+        & (idx.approach == "A")
+        & (idx.status == "done")
+        & (idx.dimension == dim)
+    ]
+    return a.loc[a.primary_value.astype(float).idxmax()]
+
+
+def compare(data: D.Data, c_runs: Path, variant: str) -> dict[str, Any]:
+    trials = c_trials(c_runs, variant)
+    out: dict[str, Any] = {"variant": variant, "trials": int(len(trials)), "dimensions": {}}
+    for dim in HEADS:
+        s = spec(dim)
+        labels = list(s.labels)
+        best = trials.loc[trials[f"p_{dim}"].astype(float).idxmax()]
+        ids, sc, tc = _head_outputs(Path(c_runs) / best.run_id, dim, labels)
+        val = data.frame.set_index("post_id", drop=False).loc[ids]
+        a_row = best_a(dim)
+        a_val = data.frame[ap.rows(data, s, True).val]
+        assert set(a_val.post_id) == set(ids), f"{dim}: C and A scored different posts"
+        sa, ta = load_scores(a_row.run_id, val, s)  # A's cross-fitted thresholds follow `val`
+        mc = M.evaluate(s, val, sc, tc)
+        ma = M.evaluate(s, val, sa, ta)
+        d = M.paired_difference(s, val, sc, sa, tc, ta)
+        out["dimensions"][dim] = {
+            "primary": PRIMARY[dim],
+            "posts": int(len(val)),
+            "c_run": best.run_id,
+            "c_config": label_of(best.cfg),
+            "a_run": a_row.run_id,
+            "c": {k: mc["subsets"][k][PRIMARY[dim]] for k in SUBSETS},
+            "a": {k: ma["subsets"][k][PRIMARY[dim]] for k in SUBSETS},
+            "c_minus_a": {k: d["subsets"][k] for k in SUBSETS},
+        }
+    overall = trials.loc[trials.primary_value.astype(float).idxmax()]
+    out["best_overall"] = {
+        "run_id": overall.run_id,
+        "config": label_of(overall.cfg),
+        "mean_primary": float(overall.primary_value),
+    }
+    out["curves"] = {}
+    for _, t in trials.iterrows():
+        path = Path(c_runs) / t.run_id / "curves.json"
+        if path.exists():
+            hist = json.loads(path.read_text())
+            out["curves"][t.run_id] = {
+                "config": label_of(t.cfg),
+                "holdout_mean": [round(e["holdout_mean"], 4) for e in hist],
+                "seconds_per_epoch": round(float(np.mean([e["seconds"] for e in hist])), 1),
+                "best_epoch": int(np.argmax([e["holdout_mean"] for e in hist])),
+                "validation_mean_primary": float(t.primary_value),
+            }
+    return out
+
+
+def _ci(v: dict) -> str:
+    return f"{v['value']:.3f} [{v['ci95'][0]:.3f}, {v['ci95'][1]:.3f}]"
+
+
+def _d(v: dict) -> str:
+    star = " *" if v["significant"] else ""
+    return f"{v['diff']:+.3f} [{v['ci95'][0]:+.3f}, {v['ci95'][1]:+.3f}]{star}"
+
+
+def markdown(res: dict[str, Any]) -> str:
+    v = res["variant"]
+    L = [
+        f"# Phase 4 — model {v} vs A (validation)",
+        "",
+        f"{res['trials']} finished {v} trials (T4, D107). Per dimension: the {v} trial with the best "
+        "validation primary metric for that head vs the best Phase 3 A trial, on the same posts, "
+        "each with its own stored (cross-fitted) thresholds; Δ = C − A, paired creator bootstrap "
+        "(1,000; \\* = interval excludes 0). Picking the best trial per head is optimistic for C "
+        "(selection among 16 on validation); the single best overall configuration is "
+        f"**{res['best_overall']['config']}** (mean primary {res['best_overall']['mean_primary']:.4f}).",
+        "",
+        "| Dimension | Metric | C config | C pooled | A pooled | Δ pooled | Δ Instagram | Δ YouTube |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for dim, d in res["dimensions"].items():
+        L.append(
+            f"| {dim} | {d['primary']} | {d['c_config']} | {_ci(d['c']['pooled'])} | "
+            f"{_ci(d['a']['pooled'])} | {_d(d['c_minus_a']['pooled'])} | "
+            f"{_d(d['c_minus_a']['instagram'])} | {_d(d['c_minus_a']['youtube'])} |"
+        )
+    L += [
+        "",
+        "## Holdout curves (10% creator holdout of train, mean primary over heads)",
+        "",
+        "| Config | Epoch 1 | 2 | 3 | 4 | 5 | Best epoch | s / epoch | Validation mean |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for c in sorted(res["curves"].values(), key=lambda c: -c["validation_mean_primary"]):
+        h = c["holdout_mean"] + [None] * (5 - len(c["holdout_mean"]))
+        L.append(
+            f"| {c['config']} | "
+            + " | ".join("—" if x is None else f"{x:.3f}" for x in h[:5])
+            + f" | {c['best_epoch'] + 1} | {c['seconds_per_epoch']} | {c['validation_mean_primary']:.4f} |"
+        )
+    return "\n".join(L) + "\n"
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--c-runs", required=True, type=Path)
+    p.add_argument("--variant", default="C1")
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--json", type=Path)
+    a = p.parse_args(argv)
+    data = D.load(DATASET, FEATURES, None)
+    res = compare(data, a.c_runs, a.variant)
+    a.out.write_text(markdown(res))
+    if a.json:
+        a.json.write_text(json.dumps(res, indent=1, default=float) + "\n")
+    print(json.dumps({d: v["c_minus_a"]["pooled"]["diff"] for d, v in res["dimensions"].items()}))
+
+
+if __name__ == "__main__":
+    main()

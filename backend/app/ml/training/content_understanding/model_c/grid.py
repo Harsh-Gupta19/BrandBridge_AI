@@ -1,5 +1,7 @@
-"""Model-C trial grids (≤ 20 per variant, D66 / D81): 12 base trials + 4 loss/weighting variants
-applied to the best base trial; C3 ≤ 6 (only if time allows)."""
+"""Model-C trial grids (≤ 20 per variant, D66 / D81): C1 = 12 base trials + 4 loss/weighting
+variants applied to the best base trial. C2 is trimmed from C1's results (D126): weak-negative
+weight fixed at 0.1, encoder lr {1e-5, 2e-5, 4e-5} × head lr {5e-4, 1e-3} = 6 base trials, plus C1's
+best loss (asymmetric) on the best C2 base trial = 7. C3 ≤ 6 (only if time allows)."""
 
 import itertools
 from dataclasses import replace
@@ -7,6 +9,8 @@ from dataclasses import replace
 from app.ml.training.content_understanding.model_c.config import TrainConfig
 
 BUDGET = {"C1": 20, "C2": 20, "C3": 6}
+C2_WEAK_NEG = 0.1  # D126: C1's best (0.1 >= 0.3 > 1.0 at every learning rate)
+C1_BEST_LOSS = "asymmetric"  # D126: best C1 loss variant (0.7447 vs focal 0.7401, BCE 0.7386)
 
 
 def base(variant: str, seed: int = 13) -> list[TrainConfig]:
@@ -15,8 +19,12 @@ def base(variant: str, seed: int = 13) -> list[TrainConfig]:
         for r, lr, w in itertools.product([8, 16], [1e-4, 2e-4, 4e-4], [0.1, 0.3]):
             out.append(TrainConfig(variant="C1", seed=seed, lora_rank=r, lr_lora=lr, weak_neg=w))
     elif variant == "C2":
-        for lr, lh, w in itertools.product([1e-5, 2e-5, 4e-5], [5e-4, 1e-3], [0.1, 0.3]):
-            out.append(TrainConfig(variant="C2", seed=seed, lr_encoder=lr, lr_heads=lh, weak_neg=w))
+        for lr, lh in itertools.product([1e-5, 2e-5, 4e-5], [5e-4, 1e-3]):
+            out.append(
+                TrainConfig(
+                    variant="C2", seed=seed, lr_encoder=lr, lr_heads=lh, weak_neg=C2_WEAK_NEG
+                )
+            )
     else:
         raise ValueError(variant)
     return out
@@ -29,6 +37,16 @@ def variants_of(best: TrainConfig) -> list[TrainConfig]:
         replace(best, head_weighting="uncertainty"),
         replace(best, weak_neg=1.0),
     ]
+
+
+def variants_for(variant: str, best: TrainConfig) -> list[TrainConfig]:
+    """Trials applied to the best base trial: C1 all four, C2 only C1's best loss (D126)."""
+    if variant == "C2":
+        return [replace(best, multi_loss=C1_BEST_LOSS)]
+    return variants_of(best)
+
+
+N_VARIANTS = {"C1": 4, "C2": 1}
 
 
 def c3_from(best_c2: TrainConfig) -> list[TrainConfig]:

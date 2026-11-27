@@ -1,0 +1,48 @@
+phase: p4
+approach: C
+variant: C1
+dimension: multitask
+seed: 13
+params:
+  variant: C1
+  seed: 13
+  heads:
+  - category
+  - subcategory
+  - subject_tags
+  - editorial_format
+  - intent
+  - commercial_intent
+  lr_encoder: 2.0e-05
+  lr_lora: 0.0001
+  lr_heads: 0.001
+  weight_decay: 0.01
+  warmup_share: 0.06
+  max_epochs: 5
+  patience: 2
+  batch_size: 64
+  max_length: 256
+  grad_clip: 1.0
+  fp16: true
+  lora_rank: 8
+  lora_alpha: null
+  lora_dropout: 0.1
+  lora_targets:
+  - query
+  - key
+  - value
+  - attention.output.dense
+  unfreeze_top: 4
+  use_structured: false
+  label_smoothing: 0.05
+  class_weight: sqrt
+  weak_neg: 0.1
+  multi_loss: bce
+  head_weighting: equal
+  hashtag_dropout: 0.3
+  train_fraction: 1.0
+  notes: {}
+inputs:
+  dataset: 78edfc1ed2be8abee1b5bda5754eaca4362eea05fea7e6ebf847f652063f177f
+  preprocess: e4f137ea107e4d837763957dfe42abd405fe219ec674af9c0fe62558c5cc7292
+  encoder: fd1525a9fd15316a2d503bf26ab031a61d056e98
