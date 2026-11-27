@@ -11,6 +11,8 @@ dropped, so no question text, chunk text or answer text can be stored:
     timings_ms   {"retrieve" | "llm" | "total": <number>}
     provider_fallback  one of PROVIDER_FAILURES: why the first LLM provider was skipped and the
                  fallback provider answered (the row's model is the fallback's)
+    llm_route    one of LLM_ROUTES: the chains' data route (main / fallback / none)
+    llm_route_reason  one of LLM_ROUTE_REASONS: why that route
 
 The LangGraph campaign-match flow (workflow_type MATCH_GRAPH) adds ids only:
 
@@ -42,6 +44,10 @@ VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_C
 TIMING_KEYS = frozenset({"retrieve", "llm", "total"})
 PROVIDER_FAILURES = frozenset({"unconfigured", "timeout", "rate_limited", "auth", "unavailable",
                                "invalid_output", "error"})
+# The chains' data route (app/ai/routing.py ROUTE_NAMES / ROUTE_REASONS); not RAG's "route".
+LLM_ROUTES = frozenset({"main", "fallback", "none"})
+LLM_ROUTE_REASONS = frozenset({"all_synthetic", "real_data_zdr", "real_data_no_zdr",
+                               "real_data_no_fallback", "no_subjects"})
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # Build Manual F12 node names, in order.
@@ -99,6 +105,10 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
                              if k in TIMING_KEYS and (n := _number(v)) is not None}
     if details.get("provider_fallback") in PROVIDER_FAILURES:
         out["provider_fallback"] = details["provider_fallback"]
+    if details.get("llm_route") in LLM_ROUTES:
+        out["llm_route"] = details["llm_route"]
+    if details.get("llm_route_reason") in LLM_ROUTE_REASONS:
+        out["llm_route_reason"] = details["llm_route_reason"]
     if (run_id := _uuid(details.get("run_id"))) is not None:
         out["run_id"] = run_id
     if details.get("node") in GRAPH_NODES:

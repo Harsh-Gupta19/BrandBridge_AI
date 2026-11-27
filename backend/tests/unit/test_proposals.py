@@ -22,6 +22,7 @@ from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
 from app.ai.prompts.agreement_draft_v1 import AgreementDraftOutput
+from app.ai.routing import Route
 from app.api.deps import get_db
 from app.api.v1.endpoints import auth as auth_endpoints
 from app.api.v1.endpoints import collaborations as collab_endpoints
@@ -40,6 +41,7 @@ from app.models.match_score import MatchScore
 from app.models.rate_card_item import RateCardItem
 from app.models.user import User
 from app.models.user_role import UserRoleRow
+from app.services.ai_data_router import DataRouter
 from app.services.collaboration import CollaborationService, rewrite_clauses
 from tests.unit.test_ai_chains import FakeLLM
 
@@ -51,6 +53,12 @@ TABLES = {
     "social_accounts", "social_metric_snapshots", "creator_content_items",
 }  # fmt: skip
 PASSWORD = "millet2026"
+
+
+@pytest.fixture(autouse=True)
+def synthetic_route(monkeypatch):
+    # The agreement chain is under test here; the data route is tested in test_ai_routing.py.
+    monkeypatch.setattr(DataRouter, "route", lambda self, subjects: Route("main", "all_synthetic"))
 
 
 @pytest.fixture()
