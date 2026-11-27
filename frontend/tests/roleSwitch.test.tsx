@@ -357,13 +357,15 @@ describe("nav per active role", () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it("creator: Home · Opportunities · Proposals · Knowledge · My profile", () => {
+  it("creator: Home · Opportunities · Proposals · Collaborations · Knowledge · Wall · My profile", () => {
     signInDual("CREATOR");
     renderLayout();
-    expect(navLabels()).toEqual(["Home", "Opportunities", "Proposals", "Knowledge", "My profile"]);
+    expect(navLabels()).toEqual([
+      "Home", "Opportunities", "Proposals", "Collaborations", "Knowledge", "Wall", "My profile",
+    ]);
   });
 
-  it("brand: Home · Campaigns · Discover · Proposals · Knowledge · Brand profile", () => {
+  it("brand: Home · Campaigns · Discover · Proposals · Collaborations · Knowledge · Wall · Brand profile", () => {
     signInDual("BRAND");
     renderLayout();
     expect(navLabels()).toEqual([
@@ -371,7 +373,9 @@ describe("nav per active role", () => {
       "Campaigns",
       "Discover",
       "Proposals",
+      "Collaborations",
       "Knowledge",
+      "Wall",
       "Brand profile",
     ]);
   });

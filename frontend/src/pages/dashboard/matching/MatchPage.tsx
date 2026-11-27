@@ -1,4 +1,4 @@
-import { ArrowRight, BadgeCheck, Bookmark, Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Quote, Scale, Send, Sparkles, ThumbsDown, TriangleAlert } from "lucide-react";
+import { ArrowRight, BadgeCheck, Building2, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Quote, Scale, Send, Sparkles, ThumbsDown, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -8,9 +8,12 @@ import { PageLoader } from "@/components/PageLoader";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { isAiChainsEnabled } from "@/features/ai/flags";
+import { InASentence, NumberCheckNote } from "@/features/ai/InASentence";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { AskAboutRulesButton } from "@/features/knowledgeCampaigns/AskAboutRulesButton";
 import { InfoNotes } from "@/features/matching/InfoNotes";
+import { ShortlistActions } from "@/features/matching/ShortlistActions";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import {
   dateWindow,
@@ -136,6 +139,7 @@ function BrandView({ data }: { data: MatchDetail }) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
+          {isAiChainsEnabled() && <InASentence campaignId={id} creatorId={data.creator_id} />}
           <Flags data={data} />
           <EvidenceCard data={data} />
           <Card>
@@ -212,21 +216,14 @@ function BrandView({ data }: { data: MatchDetail }) {
               <p className={styles.body}>{trans("matching.detail.averageText")}</p>
             </CardContent>
           </Card>
+          {isAiChainsEnabled() && <NumberCheckNote />}
           <Card>
             <CardContent className={styles.actions}>
-              <Button disabled title={trans("matching.detail.actionsLater")}>
-                <Send aria-hidden />
-                {trans("matching.detail.invite")}
-              </Button>
-              <Button variant="outline" disabled title={trans("matching.detail.actionsLater")}>
-                <Bookmark aria-hidden />
-                {trans("matching.detail.shortlist")}
-              </Button>
+              <ShortlistActions campaignId={id} creatorId={data.creator_id} ranked={data.rank != null} layout="detail" />
               <Link to={paths.dashboard.campaignCreator(id, data.creator_id)} className={buttonVariants({ variant: "ghost" })}>
                 {trans("matching.detail.fullProfile")}
                 <ArrowRight aria-hidden />
               </Link>
-              <p className={common.hint}>{trans("matching.detail.actionsLater")}</p>
             </CardContent>
           </Card>
         </aside>
@@ -309,10 +306,11 @@ function CreatorView({ data }: { data: MatchDetail }) {
             <ThumbsDown aria-hidden />
             {trans("matching.detail.notForMe")}
           </Button>
-          <Button disabled title={trans("matching.detail.applyLater")}>
+          {/* B12 → C01 Apply to a campaign. */}
+          <Link to={paths.dashboard.opportunityApply(data.campaign_id)} className={buttonVariants()}>
             <Send aria-hidden />
             {trans("matching.detail.apply")}
-          </Button>
+          </Link>
         </div>
       </header>
       <InfoNotes notes={components.info} />

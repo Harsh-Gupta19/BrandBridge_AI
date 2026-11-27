@@ -9,6 +9,8 @@ dropped, so no question text, chunk text or answer text can be stored:
     chunks       [{"id": <uuid string>, "score": <number>}], at most MAX_CHUNKS
     violations   [<code>], codes from VIOLATION_CODES only
     timings_ms   {"retrieve" | "llm" | "total": <number>}
+    provider_fallback  one of PROVIDER_FAILURES: why the first LLM provider was skipped and the
+                 fallback provider answered (the row's model is the fallback's)
 
 Layer rule: repositories own SQL; they do not commit or call other layers.
 """
@@ -18,15 +20,20 @@ from __future__ import annotations
 import math
 import re
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.ai_execution_log import AIExecutionLog
 
 ROUTES = frozenset({"DOCUMENT", "SEARCH", "OPPORTUNITIES", "OUT_OF_SCOPE"})
-FALLBACKS = frozenset({"none", "extractive", "search_only"})
-VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED"})
+# "template": a LangChain chain's plain-code text was used (docs/ai/langchain-chains.md).
+FALLBACKS = frozenset({"none", "extractive", "search_only", "template"})
+VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED",
+                             "NUMBER_NOT_IN_FACTS"})
 TIMING_KEYS = frozenset({"retrieve", "llm", "total"})
+PROVIDER_FAILURES = frozenset({"unconfigured", "timeout", "rate_limited", "auth", "unavailable",
+                               "invalid_output", "error"})
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -66,6 +73,8 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
     if isinstance(timings, dict):
         out["timings_ms"] = {k: round(n, 1) for k, v in timings.items()
                              if k in TIMING_KEYS and (n := _number(v)) is not None}
+    if details.get("provider_fallback") in PROVIDER_FAILURES:
+        out["provider_fallback"] = details["provider_fallback"]
     return out
 
 
@@ -78,3 +87,6 @@ class AILogRepository:
         self._db.add(log)
         self._db.flush()
         return log
+
+    def get(self, log_id: UUID) -> AIExecutionLog | None:
+        return self._db.get(AIExecutionLog, log_id)

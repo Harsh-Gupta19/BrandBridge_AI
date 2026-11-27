@@ -1,0 +1,64 @@
+// F04 · Responses to my open call.
+
+// Title and description; "Open in Proposals" on the right.
+.head {
+  @apply flex flex-row flex-wrap items-start justify-between gap-2;
+}
+
+// The All / Applied / Commented only tabs and the "70% match or more" filter.
+.toolbar {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.tabCount {
+  @apply ml-1 text-xs text-muted-foreground tabular-nums;
+}
+
+.goodToggle {
+  @apply rounded-full;
+}
+
+// Avatar, name, and city with languages.
+.creator {
+  @apply flex min-w-32 items-center gap-2 whitespace-normal;
+}
+
+// "Match for this campaign" takes two lines so the actions fit.
+.matchHead {
+  @apply w-24 whitespace-normal;
+}
+
+// Applied and Commented sit one under the other.
+.response {
+  @apply grid justify-items-start gap-1;
+}
+
+.avatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-xs font-semibold text-success;
+}
+
+// A creator who commented but has not applied: the row to act on.
+.rowToInvite {
+  @apply bg-primary/5;
+}
+
+.rowActions {
+  @apply flex items-center justify-end gap-1;
+}
+
+.srOnly {
+  @apply sr-only;
+}
+
+.loading {
+  @apply h-40 w-full;
+}
+
+.empty {
+  @apply py-8 text-center;
+}
+
+// "Replies, reactions and follows don't change anyone's match."
+.note {
+  @apply flex items-start gap-2 rounded-lg bg-muted/60 p-3;
+}

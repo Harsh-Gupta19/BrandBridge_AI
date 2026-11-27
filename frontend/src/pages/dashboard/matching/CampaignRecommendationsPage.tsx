@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { InfoNotes } from "@/features/matching/InfoNotes";
+import { useShortlist } from "@/features/matching/useShortlist";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import { bundleText, compactCount, priceLabel, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
@@ -77,6 +78,8 @@ export function CampaignRecommendationsPage() {
   const offset = Math.max(0, Number(params.get("offset") ?? 0) || 0);
   const [query, setQuery] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  // The shortlist (ids, kept for E02 / E04 / E05) and the rows seen on this list (for the card).
+  const shortlist = useShortlist(id);
   const [selected, setSelected] = useState<Record<string, RecommendationRow>>({});
 
   const page = useApi(matchingService.recommendations);
@@ -107,6 +110,15 @@ export function CampaignRecommendationsPage() {
     );
   }, [page.data, query, verifiedOnly]);
 
+  useEffect(() => {
+    const items = page.data?.items ?? [];
+    setSelected((current) => {
+      const next = { ...current };
+      for (const row of items) if (shortlist.ids.includes(row.creator_id)) next[row.creator_id] = row;
+      return next;
+    });
+  }, [page.data, shortlist.ids]);
+
   if (page.error) return <ErrorScreen error={page.error} onRetry={load} />;
   if (!page.data) return <PageLoader />;
   const data = page.data;
@@ -115,15 +127,17 @@ export function CampaignRecommendationsPage() {
   const reach = ranked + data.totals.excluded;
   const notGenerated = data.staleness.reasons.includes("not_generated");
   const bundle = bundleText(campaign?.deliverables);
-  const shortlisted = Object.values(selected);
+  const shortlisted = Object.values(selected).filter((row) => shortlist.has(row.creator_id));
   const pageAsks = data.items.reduce((sum, row) => sum + (row.price.ask ?? 0), 0);
-  const toggle = (row: RecommendationRow, on: boolean) =>
+  const toggle = (row: RecommendationRow, on: boolean) => {
+    shortlist.set(row.creator_id, on);
     setSelected((current) => {
       const next = { ...current };
       if (on) next[row.creator_id] = row;
       else delete next[row.creator_id];
       return next;
     });
+  };
 
   return (
     <div className={styles.root}>
@@ -158,10 +172,17 @@ export function CampaignRecommendationsPage() {
             <Download aria-hidden />
             {trans("matching.discover.export")}
           </Button>
-          <Button disabled title={trans("matching.discover.inviteLater")}>
-            <Send aria-hidden />
-            {trans("matching.discover.invite", { count: shortlisted.length })}
-          </Button>
+          {shortlist.ids.length > 0 ? (
+            <Link to={paths.dashboard.campaignInvite(id, shortlist.ids)} className={buttonVariants()}>
+              <Send aria-hidden />
+              {trans("matching.discover.invite", { count: shortlist.ids.length })}
+            </Link>
+          ) : (
+            <Button disabled>
+              <Send aria-hidden />
+              {trans("matching.discover.invite", { count: 0 })}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -259,7 +280,7 @@ export function CampaignRecommendationsPage() {
           {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
           {visible.map((row) => {
             const flagged = row.review_reasons.length > 0;
-            const isSelected = Boolean(selected[row.creator_id]);
+            const isSelected = shortlist.has(row.creator_id);
             const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
               .filter(Boolean)
               .join(" · ");
@@ -395,7 +416,7 @@ export function CampaignRecommendationsPage() {
             </CardContent>
           </Card>
 
-          <ShortlistPanel campaignId={id} rows={shortlisted} />
+          <ShortlistPanel campaignId={id} rows={shortlisted} invite={shortlist.ids} />
 
           <Card>
             <CardHeader>

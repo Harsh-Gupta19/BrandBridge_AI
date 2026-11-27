@@ -1,0 +1,16 @@
+// The trail above a page title.
+.trail {
+  @apply flex flex-wrap items-center gap-1 text-sm text-muted-foreground;
+}
+
+.crumb {
+  @apply inline-flex items-center gap-1;
+}
+
+.link {
+  @apply hover:text-foreground hover:underline;
+}
+
+.current {
+  @apply font-medium text-foreground;
+}

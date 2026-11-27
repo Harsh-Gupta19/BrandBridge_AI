@@ -1,4 +1,225 @@
-// Page-only styles Tailwind utilities can't express. Use shadcn tokens: var(--primary), var(--muted-foreground)…
+// C03 · Proposals list.
 .root {
-  color: var(--foreground);
+  @apply grid gap-6 text-foreground;
+}
+
+// Title and count on the left, "Find opportunities" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// ---- The table card ----
+
+.tableCard {
+  @apply gap-0 overflow-hidden py-0;
+}
+
+// Tabs on the left; the filter box and the direction select on the right.
+.toolbar {
+  @apply flex flex-wrap items-center justify-between gap-3 border-b p-3;
+}
+
+.toolbarRight {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.tabCount {
+  @apply ml-1 text-xs text-muted-foreground tabular-nums;
+}
+
+.search {
+  @apply relative;
+}
+
+.searchIcon {
+  @apply pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground;
+}
+
+.searchInput {
+  @apply w-60 pl-8;
+}
+
+.directionSelect {
+  @apply w-40;
+}
+
+.table {
+  @apply overflow-x-auto;
+}
+
+// One row: campaign and counterpart, direction, state, amount, last move, action.
+.tr {
+  @apply grid min-w-[52rem] grid-cols-[minmax(14rem,1.6fr)_9rem_minmax(11rem,1fr)_7rem_minmax(9rem,1fr)_5rem] items-center gap-3 border-b px-4 py-3 text-sm last:border-b-0;
+}
+
+// The column titles.
+.thead {
+  @apply py-2 text-xs font-medium text-muted-foreground;
+}
+
+// A row waiting on me, tinted so it stands out.
+.trNeedsMe {
+  @apply bg-destructive/5;
+}
+
+.who {
+  @apply flex items-center gap-3;
+}
+
+.avatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/15 text-xs font-semibold text-primary;
+}
+
+.title {
+  @apply font-medium hover:underline;
+}
+
+.right {
+  @apply text-right;
+}
+
+.amount {
+  @apply font-semibold;
+}
+
+// Declined or withdrawn: the amount no longer counts.
+.amountClosed {
+  @apply font-normal text-muted-foreground;
+}
+
+.empty {
+  @apply grid justify-items-start gap-3 p-6;
+}
+
+// ---- The two explainer cards ----
+
+.explainers {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)];
+}
+
+// Draft → Sent → Countered → Accepted / Declined / Withdrawn.
+.flow {
+  @apply grid gap-3 sm:grid-cols-[auto_auto_auto_1fr];
+}
+
+// "A move that isn't allowed is refused…", under a rule.
+.flowNote {
+  @apply border-t pt-3;
+}
+
+.flowStep {
+  @apply flex items-start gap-2;
+}
+
+.flowBadges {
+  @apply flex flex-wrap gap-1;
+}
+
+// ---- E06 · the brand's view ----
+
+// The table on the left, the decision / budget / acceptance panel on the right.
+.brandLayout {
+  @apply grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.campaignSelect {
+  @apply w-56;
+}
+
+.sortSelect {
+  @apply w-48;
+}
+
+// A brand row: creator, direction, state, amount, match, when the last move happened.
+.trBrand {
+  @apply min-w-[44rem] grid-cols-[minmax(7.5rem,1fr)_7rem_minmax(11rem,1.1fr)_8.5rem_3.25rem_5.75rem] gap-2;
+}
+
+// The whole brand row opens the thread.
+.trLink {
+  @apply transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none;
+
+  &:hover .title {
+    @apply underline;
+  }
+}
+
+.lastMove {
+  @apply text-muted-foreground;
+}
+
+// The campaign under a creator's name: one line, cut with an ellipsis.
+.campaignHint {
+  @apply block max-w-full truncate text-xs text-muted-foreground;
+}
+
+.whoText {
+  @apply grid min-w-0;
+}
+
+.dangerAction {
+  @apply text-destructive;
+}
+
+// Why "Accept" is switched off.
+.warnText {
+  @apply text-warning;
+}
+
+// "Accepted" with a bar and the percentage.
+.rateRow {
+  @apply grid grid-cols-[auto_1fr_auto] items-center gap-3 text-sm;
+}
+
+.rateBar {
+  @apply block h-2 overflow-hidden rounded-full bg-muted;
+}
+
+.rateFill {
+  @apply block h-full rounded-full bg-success;
+}
+
+.openingAmount {
+  @apply font-normal text-muted-foreground;
+}
+
+.matchBadge {
+  @apply bg-primary/10 text-primary;
+}
+
+.cardHeadRow {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+.versionsBox {
+  @apply grid gap-1 rounded-md bg-muted/60 px-3 py-2 text-sm;
+}
+
+// Committed and in play as two segments of one bar.
+.budgetBar {
+  @apply flex h-2.5 overflow-hidden rounded-full bg-muted;
+}
+
+.budgetCommitted {
+  @apply block h-full bg-primary;
+}
+
+.budgetInPlay {
+  @apply block h-full bg-primary/30;
+}
+
+.budgetRows {
+  @apply grid gap-1.5 text-sm;
+}
+
+.dot {
+  @apply inline-block size-2 rounded-full bg-muted;
+}
+
+.dotCommitted {
+  @apply bg-primary;
+}
+
+.dotInPlay {
+  @apply bg-primary/30;
 }

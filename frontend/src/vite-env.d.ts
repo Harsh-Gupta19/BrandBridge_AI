@@ -10,4 +10,7 @@ interface ImportMetaEnv {
   /** "true" shows the Matching v3.1 screens (recommendations, match detail, exclusions, shortlist
    * check, opportunity sections, brand page, D08 terms). Off: today's screens. */
   readonly VITE_MATCHING_V2_ENABLED?: string;
+  /** "true" shows E02 "In a sentence" (the AI summary of a match, screens v8). Needs
+   * AI_CHAINS_ENABLED=true on the API. */
+  readonly VITE_AI_CHAINS_ENABLED?: string;
 }

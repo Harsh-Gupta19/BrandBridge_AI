@@ -3,9 +3,11 @@ import {
   Building2,
   CircleUserRound,
   FileText,
+  Handshake,
   House,
   type LucideIcon,
   Megaphone,
+  MessagesSquare,
   Sparkles,
   UserSearch,
 } from "lucide-react";
@@ -45,6 +47,9 @@ export const paths = {
     campaignExclusions: (id: string) => `/dashboard/campaigns/${id}/exclusions`,
     /** E04: a creator in a campaign's list, as the brand sees them. */
     campaignCreator: (id: string, creatorId: string) => `/dashboard/campaigns/${id}/creators/${creatorId}`,
+    /** E05: invite the shortlisted creators of a campaign. */
+    campaignInvite: (id: string, creatorIds: string[]) =>
+      `/dashboard/campaigns/${id}/invite?creators=${creatorIds.map(encodeURIComponent).join(",")}`,
     match: (campaignId: string, creatorId: string) =>
       `/dashboard/matches/${campaignId}/${creatorId}`,
     brandPublic: (id: string) => `/dashboard/brands/${id}`,
@@ -75,6 +80,40 @@ export const paths = {
     creatorDetail: (id: string) => `/dashboard/creators/${id}`,
     recommendations: "/dashboard/recommendations",
     proposals: "/dashboard/proposals",
+    /** E06: the brand's list filtered to one campaign. */
+    proposalsFor: (campaignId: string) => `/dashboard/proposals?campaign=${campaignId}`,
+    /** C02 / C04 (with C05 inside). */
+    proposalDetail: (id: string) => `/dashboard/proposals/${id}`,
+    /** C04 opened straight on one move (E06 "Accept / Counter / Decline"). */
+    proposalMove: (id: string, move: "accept" | "counter" | "decline") =>
+      `/dashboard/proposals/${id}?move=${move}`,
+    /** E08 Campaign results, creator by creator. */
+    campaignResults: (id: string) => `/dashboard/campaigns/${id}/results`,
+    /** E07 Collaborations board (C07 workspace cards for the creator). */
+    collaborations: "/dashboard/collaborations",
+    /** E07 board for one campaign. */
+    collaborationsFor: (campaignId: string) =>
+      `/dashboard/collaborations?campaign_id=${campaignId}`,
+    /** C06 Agreement, C07 Active workspace, C08 Delivered and measured. */
+    collaborationDetail: (id: string) => `/dashboard/collaborations/${id}`,
+    /** B12 for the creator: the campaign as matched to them (matching v3.1). */
+    opportunityDetail: (campaignId: string, creatorId: string) =>
+      `/dashboard/matches/${campaignId}/${creatorId}`,
+    /** C01 Apply to a campaign. */
+    opportunityApply: (campaignId: string) => `/dashboard/opportunities/${campaignId}/apply`,
+    /** F01-F05 Wall. */
+    wall: "/dashboard/wall",
+    wallPost: (id: string) => `/dashboard/wall/${id}`,
+    /** The Wall feed on one filter tab (OPEN_CALL, RESULT, IDEA, FOLLOWING). */
+    wallTab: (tab: string) => `/dashboard/wall?tab=${tab}`,
+    /** F03 New post: the Wall with the composer dialog open, optionally on one of my drafts. */
+    wallNewPost: (draftId?: string) =>
+      draftId ? `/dashboard/wall?draft=${draftId}` : "/dashboard/wall?new=1",
+    /** F05 My Wall activity. */
+    wallMe: "/dashboard/wall/me",
+    /** E04 from a proposal: the creator as the brand sees them for that campaign. */
+    creatorDetailFor: (creatorId: string, campaignId: string) =>
+      `/dashboard/campaigns/${campaignId}/creators/${creatorId}`,
     creatorSetup: {
       root: "/dashboard/setup/creator",
       accounts: "/dashboard/setup/creator/accounts",
@@ -124,6 +163,7 @@ export const dashboardNavItems: NavItem[] = [
     enabled: isMatchingV2Enabled,
   },
   { to: paths.dashboard.proposals, labelKey: "nav.proposals", icon: FileText },
+  { to: paths.dashboard.collaborations, labelKey: "nav.collaborations", icon: Handshake },
   {
     to: paths.dashboard.knowledge,
     labelKey: "nav.knowledge",
@@ -139,6 +179,8 @@ export const dashboardNavItems: NavItem[] = [
     roles: ["CREATOR"],
     enabled: isRagEnabled,
   },
+  // F01-F05 Wall, for both roles.
+  { to: paths.dashboard.wall, labelKey: "nav.wall", icon: MessagesSquare },
   { to: paths.dashboard.profile, labelKey: "nav.myProfile", icon: CircleUserRound, roles: ["CREATOR"] },
   { to: paths.dashboard.profile, labelKey: "nav.brandProfile", icon: Building2, roles: ["BRAND"] },
 ];

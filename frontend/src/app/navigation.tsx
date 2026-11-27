@@ -70,6 +70,11 @@ export const router = createBrowserRouter([
                         path: "opportunities",
                         lazy: () => import("@/pages/dashboard/search/OpportunitiesPage"),
                       },
+                      {
+                        // C01 Apply to a campaign.
+                        path: "opportunities/:id/apply",
+                        lazy: () => import("@/pages/dashboard/creator-portal/ApplyPage"),
+                      },
                     ],
                   },
                   {
@@ -89,6 +94,11 @@ export const router = createBrowserRouter([
                     path: "campaigns/:id",
                     lazy: () => import("@/pages/dashboard/campaigns/CampaignDetailPage"),
                   },
+                  {
+                    // E08 Campaign results (the API answers the owning brand only).
+                    path: "campaigns/:id/results",
+                    lazy: () => import("@/pages/dashboard/campaigns/results/CampaignResultsPage"),
+                  },
                   ...matchingRoutes(),
                   {
                     path: "creators",
@@ -103,12 +113,32 @@ export const router = createBrowserRouter([
                     lazy: () => import("@/pages/dashboard/recommendations/RecommendationsPage"),
                   },
                   {
+                    // C03 (creator) / E06 (brand) Proposals.
                     path: "proposals",
                     lazy: () => import("@/pages/dashboard/proposals/ProposalsPage"),
                   },
                   // The old portals (D6): their links now lead to My profile / Brand profile.
                   { path: "creator-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
                   { path: "brand-portal", element: <Navigate to={paths.dashboard.profile} replace /> },
+                  {
+                    // C02 invitation, C04 negotiation thread, C05 accept dialog.
+                    path: "proposals/:id",
+                    lazy: () => import("@/pages/dashboard/proposals/ProposalDetailPage"),
+                  },
+                  {
+                    // E07 Collaborations board (the creator's cards too).
+                    path: "collaborations",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationsPage"),
+                  },
+                  {
+                    // C06 Agreement, C07 Active workspace, C08 Delivered and measured.
+                    path: "collaborations/:id",
+                    lazy: () => import("@/pages/dashboard/collaborations/CollaborationDetailPage"),
+                  },
+                  // F01-F05 Wall (F03 is a dialog over the feed; F04 is the brand's feed).
+                  { path: "wall", lazy: () => import("@/pages/dashboard/wall/WallPage") },
+                  { path: "wall/me", lazy: () => import("@/pages/dashboard/wall/MyActivityPage") },
+                  { path: "wall/:id", lazy: () => import("@/pages/dashboard/wall/WallThreadPage") },
                   {
                     element: <RequireActiveRole role="CREATOR" />,
                     children: [

@@ -1,0 +1,204 @@
+// C02 invitation · C04 negotiation thread · C05 accept dialog.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title with the state badge, the subline; "Open campaign" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// The page title with its badges beside it.
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-3xl font-bold tracking-tight;
+
+  > span {
+    @apply tracking-normal;
+  }
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.avatar {
+  @apply inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-warning/20 text-xs font-semibold text-warning;
+}
+
+.right {
+  @apply text-right;
+}
+
+// ---- C02 · the offer ----
+
+// Deliverable, quantity, card price.
+.lines {
+  @apply grid;
+}
+
+.line {
+  @apply grid grid-cols-[1fr_4rem_10rem] items-center gap-3 border-b py-2.5 text-sm;
+}
+
+.lineHead {
+  @apply py-1.5 text-xs text-muted-foreground;
+}
+
+// "They're offering" next to "Your card for this bundle".
+.compare {
+  @apply grid gap-3 sm:grid-cols-2;
+}
+
+.compareBox {
+  @apply grid content-start gap-1 rounded-lg border p-4;
+}
+
+.compareMuted {
+  @apply bg-muted/50;
+}
+
+.bigAmount {
+  @apply font-heading text-3xl font-semibold tabular-nums;
+}
+
+// Their message: avatar beside sender, quote and the AI disclosure.
+.messageBlock {
+  @apply flex items-start gap-3;
+}
+
+.messageQuote {
+  @apply rounded-lg bg-muted px-3 py-2 text-sm leading-6 whitespace-pre-wrap;
+}
+
+.briefHead {
+  @apply flex flex-row items-center justify-between gap-2;
+}
+
+// Decline on the left; Accept and Counter on the right.
+.actionBar {
+  @apply flex flex-wrap items-center justify-between gap-3 border-t pt-4;
+}
+
+.party {
+  @apply flex items-center gap-3;
+}
+
+.whyHead {
+  @apply grid grid-cols-[auto_1fr] items-center gap-3;
+}
+
+.evidence {
+  @apply grid divide-y;
+}
+
+.evidenceRow {
+  @apply grid grid-cols-[5.5rem_1fr] items-start gap-3 py-2.5 text-sm;
+}
+
+// "Declining is cheap".
+.note {
+  @apply flex items-start gap-2 text-sm;
+}
+
+// ---- C04 · the thread ----
+
+.versions {
+  @apply grid gap-3;
+}
+
+.version {
+  @apply grid gap-2 rounded-lg border p-4;
+}
+
+// The newest version gets the strong border.
+.versionLatest {
+  @apply border-2 border-primary/60;
+}
+
+.versionHead {
+  @apply grid grid-cols-[auto_1fr_auto] items-start gap-3;
+}
+
+.versionAmount {
+  @apply font-heading text-xl font-semibold tabular-nums;
+}
+
+.facts {
+  @apply grid gap-2.5;
+}
+
+.fact {
+  @apply grid grid-cols-[6.5rem_1fr] gap-3 text-sm;
+}
+
+.factLabel {
+  @apply text-muted-foreground;
+}
+
+.factValue {
+  @apply font-medium;
+}
+
+// "What you can do": full-width buttons, one per line, text on the left.
+.moves {
+  @apply grid gap-2;
+
+  > a,
+  > button {
+    @apply justify-start;
+  }
+}
+
+.dangerAction {
+  @apply text-destructive;
+}
+
+.lockNote {
+  @apply flex items-start gap-2 border-t pt-3;
+}
+
+.stats {
+  @apply grid grid-cols-3 gap-3;
+}
+
+.statValue {
+  @apply font-heading text-lg font-semibold tabular-nums;
+}
+
+// ---- Counter composer and dialogs ----
+
+.counterForm {
+  @apply grid gap-3;
+}
+
+.field {
+  @apply grid gap-1.5;
+}
+
+// The accept dialog is wide enough for the terms and scrolls when the screen is short.
+.dialog {
+  @apply max-h-[90vh] overflow-y-auto sm:max-w-xl;
+}
+
+// "You're agreeing to": the terms in a bordered box.
+.agreed {
+  @apply rounded-lg border p-4;
+}
+
+// "Accepting can't be undone by one side".
+.undoAlert {
+  @apply border-warning/40 bg-warning/10;
+}
+
+.nextSteps {
+  @apply grid gap-2 text-sm;
+}
+
+// One thing the click does: an icon and a sentence that starts in bold.
+.nextStep {
+  @apply grid grid-cols-[auto_1fr] items-start gap-2;
+
+  > svg {
+    @apply mt-0.5;
+  }
+}
