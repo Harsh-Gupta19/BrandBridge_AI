@@ -45,7 +45,7 @@ application is a separate plan, written after model selection.
 | 5 | Rules, calibration, abstain | A / B / B+ done 2026-11-27: [phase5_report.md](phase5_report.md), [monastery_snapshot_v3.json](monastery_snapshot_v3.json); model C to add (M1, M4) |
 | 6 | Ablations and error analysis | B ablations, slices, confusion done 2026-11-27: [phase6_report.md](phase6_report.md); error sheet with the project owner for coding; top 2–3 ablations to confirm on C |
 | 7 | Creator profile | done 2026-11-27 (C = C1 final run): [phase7_report.md](phase7_report.md), [monastery_snapshot_v4.json](monastery_snapshot_v4.json) |
-| 8 | Extensibility | B and discovery done 2026-11-27: [phase8_report.md](phase8_report.md), [label_lifecycle.md](label_lifecycle.md), [monastery_snapshot_v5.json](monastery_snapshot_v5.json); C after the C-p8 GPU run; staged-tag check pending (D159) |
+| 8 | Extensibility | B, C and discovery done 2026-11-27: [phase8_report.md](phase8_report.md), [label_lifecycle.md](label_lifecycle.md), [monastery_snapshot_v5.json](monastery_snapshot_v5.json); staged-tag check pending (D159) |
 | 9 | Selection and one-time test | — |
 | 10 | Integration plan and Monastery (read-only results page `/monastery`, `monastery_snapshot_vN.json`) | — |
 

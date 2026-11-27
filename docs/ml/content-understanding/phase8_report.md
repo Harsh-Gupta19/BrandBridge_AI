@@ -66,7 +66,65 @@ F1 (secondary; subcategory = the method's own decision, tags / format = 2-fold c
 
 ## Adding a label back — C
 
-Pending: the C-p8 GPU run and the vector extraction.
+### food_and_cooking__restaurants_and_eating_out (subcategory; linear probe on C vectors, 266 validation posts)
+
+Without the label: old-label macro-F1 0.6460. Full retrain (upper bound): **AP 0.940**, F1 0.860, old-label macro-F1 0.6534.
+
+Average precision of the new label (primary; mean ± SD over 5 repeats):
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | 0.150 ± 0.000 | — | — | — | — | — |
+| prototype | — | 0.611 ± 0.076 | 0.698 ± 0.082 | 0.774 ± 0.021 | 0.828 ± 0.035 | 0.836 ± 0.039 |
+| head update | — | 0.736 ± 0.050 | 0.698 ± 0.066 | 0.775 ± 0.036 | 0.853 ± 0.016 | 0.846 ± 0.025 |
+
+F1 (secondary; subcategory = the method's own decision, tags / format = 2-fold creator cross-fitted thresholds on validation — optimistic for few-shot) · interference (old-label macro-F1) · seconds per fit:
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | F1 0.000 · old 0.6456 · 0.1s | — | — | — | — | — |
+| prototype | — | F1 0.345 · old 0.6461 · 0.1s | F1 0.540 · old 0.6458 · 0.1s | F1 0.609 · old 0.6460 · 0.1s | F1 0.691 · old 0.6462 · 0.1s | F1 0.718 · old 0.6467 · 0.1s |
+| head update | — | F1 0.020 · old 0.6475 · 3.3s | F1 0.019 · old 0.6481 · 2.8s | F1 0.008 · old 0.6466 · 3.0s | F1 0.090 · old 0.6515 · 2.3s | F1 0.131 · old 0.6512 · 2.2s |
+
+### street_food (subject_tags; linear probe on C vectors, 128 validation posts)
+
+Without the label: old-label macro-F1 0.7070. Full retrain (upper bound): **AP 0.891**, F1 0.829, old-label macro-F1 0.7064.
+
+Average precision of the new label (primary; mean ± SD over 5 repeats):
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | 0.239 ± 0.000 | — | — | — | — | — |
+| prototype | — | 0.412 ± 0.168 | 0.658 ± 0.071 | 0.584 ± 0.170 | 0.682 ± 0.035 | 0.638 ± 0.031 |
+| head update | — | 0.077 ± 0.026 | 0.136 ± 0.056 | 0.586 ± 0.143 | 0.741 ± 0.040 | 0.783 ± 0.011 |
+
+F1 (secondary; subcategory = the method's own decision, tags / format = 2-fold creator cross-fitted thresholds on validation — optimistic for few-shot) · interference (old-label macro-F1) · seconds per fit:
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | F1 0.337 · old 0.7070 · 0.0s | — | — | — | — | — |
+| prototype | — | F1 0.383 · old 0.7070 · 0.0s | F1 0.630 · old 0.7070 · 0.0s | F1 0.546 · old 0.7070 · 0.0s | F1 0.653 · old 0.7070 · 0.0s | F1 0.619 · old 0.7070 · 0.0s |
+| head update | — | F1 0.156 · old 0.7070 · 7.4s | F1 0.186 · old 0.7070 · 6.2s | F1 0.579 · old 0.7070 · 7.4s | F1 0.684 · old 0.7070 · 8.1s | F1 0.715 · old 0.7077 · 6.2s |
+
+### comparison (editorial_format; linear probe on C vectors, 334 validation posts)
+
+Without the label: old-label macro-F1 0.7985. Full retrain (upper bound): **AP 0.892**, F1 0.830, old-label macro-F1 0.7967.
+
+Average precision of the new label (primary; mean ± SD over 5 repeats):
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | 0.274 ± 0.000 | — | — | — | — | — |
+| prototype | — | 0.501 ± 0.029 | 0.521 ± 0.063 | 0.561 ± 0.024 | 0.550 ± 0.022 | 0.552 ± 0.018 |
+| head update | — | 0.041 ± 0.008 | 0.073 ± 0.054 | 0.237 ± 0.262 | 0.554 ± 0.105 | 0.624 ± 0.045 |
+
+F1 (secondary; subcategory = the method's own decision, tags / format = 2-fold creator cross-fitted thresholds on validation — optimistic for few-shot) · interference (old-label macro-F1) · seconds per fit:
+
+| Method | k = 0 | k = 5 | k = 10 | k = 20 | k = 50 | k = 100 |
+|---|---|---|---|---|---|---|
+| zero shot | F1 0.370 · old 0.7985 · 0.0s | — | — | — | — | — |
+| prototype | — | F1 0.510 · old 0.7985 · 0.0s | F1 0.566 · old 0.7985 · 0.0s | F1 0.592 · old 0.7985 · 0.0s | F1 0.559 · old 0.7985 · 0.0s | F1 0.569 · old 0.7985 · 0.0s |
+| head update | — | F1 0.077 · old 0.7985 · 1.3s | F1 0.110 · old 0.7986 · 1.3s | F1 0.248 · old 0.7986 · 1.4s | F1 0.507 · old 0.7990 · 1.4s | F1 0.597 · old 0.7992 · 1.4s |
 
 ## Discovery
 
