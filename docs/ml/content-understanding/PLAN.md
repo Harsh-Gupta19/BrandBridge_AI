@@ -60,7 +60,10 @@ application is a separate plan, written after model selection.
 2. Re-run the cross-fitted calibration and abstain thresholds on those refit scores, and apply
    each finalist's winning tag / format decision rule (D141, [decision_rules_report.md](decision_rules_report.md));
    selection (protocol section 6) uses only these numbers.
-3. Write, hash and commit the selection record; then the one-time test run.
+3. Write, hash and commit the selection record; then the one-time test run. For model C the
+   deployed model is the seed-13 run; the test report gives its score AND the 3-seed mean ± SD
+   (selection optimism and seed variance visible, D160). Limitation: patience-2 early stopping
+   ends seeds at different epochs.
 
 ### Notes for after this experiment
 

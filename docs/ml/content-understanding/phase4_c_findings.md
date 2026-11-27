@@ -21,6 +21,9 @@ changed predictions are on YouTube (mostly affiliate â†’ organic 145, organic â†
 
 ## Top-3 Phase 6 ablations confirmed on C2's best (D140)
 
+**These ran on C2's best configuration, before C1 was chosen (D158):** they show input effects
+on a fine-tuned encoder, not on the final C1 model. Not rerun on C1.
+
 Paired creator bootstrap vs the base run (1,000; \* = interval excludes 0). Validation mean primary:
 base 0.7715; Tags off 0.7608; boilerplate off 0.7730; 512 tokens 0.7715.
 
