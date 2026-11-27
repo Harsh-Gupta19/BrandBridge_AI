@@ -41,7 +41,7 @@ application is a separate plan, written after model selection.
 | 1 | Data freeze (`dataset_v1`) | frozen 2026-11-26: [dataset card](dataset_v1_card.md) |
 | 2 | Preprocessing (`preprocess_v2`) | frozen 2026-11-26 at `8774e88` ([stats report](preprocess_v2_report.md); hand-check 150/150 OK) |
 | 3 | Baselines (B0, Z, A, B, B+) | done 2026-11-26: [phase3_leaderboard.md](phase3_leaderboard.md), [monastery_snapshot_v1.json](monastery_snapshot_v1.json) |
-| 4 | Fine-tuned model C | C1 done 2026-11-27 (16 trials, T4): [phase4_c1_summary.md](phase4_c1_summary.md); C2 next (7 trials, D126) |
+| 4 | Fine-tuned model C | C1 (16 trials) and C2 (9) done 2026-11-27: [phase4_c1_summary.md](phase4_c1_summary.md), [phase4_c2_summary.md](phase4_c2_summary.md); next: extended C1, structured trial, seeds / learning curve / MTL vs STL / cost / export (D134) |
 | 5 | Rules, calibration, abstain | A / B / B+ done 2026-11-27: [phase5_report.md](phase5_report.md), [monastery_snapshot_v3.json](monastery_snapshot_v3.json); model C to add (M1, M4) |
 | 6 | Ablations and error analysis | — |
 | 7 | Creator profile | — |

@@ -41,10 +41,15 @@ def c_trials(c_runs: Path, variant: str) -> pd.DataFrame:
 
 
 def label_of(cfg: dict) -> str:
-    return (
-        f"r{cfg['lora_rank']} lr {cfg['lr_lora']:g} wn {cfg['weak_neg']:g} "
-        f"{cfg['multi_loss']}{' uncertainty' if cfg['head_weighting'] == 'uncertainty' else ''}"
+    """C1: LoRA rank and lr; C2 / C3: encoder and head lr (they have no LoRA)."""
+    core = (
+        f"r{cfg['lora_rank']} lr {cfg['lr_lora']:g}"
+        if cfg["variant"] == "C1"
+        else f"{cfg['variant']} enc lr {cfg['lr_encoder']:g} head lr {cfg['lr_heads']:g}"
     )
+    extra = " uncertainty" if cfg["head_weighting"] == "uncertainty" else ""
+    epochs = f" {cfg['max_epochs']} ep" if cfg.get("max_epochs", 5) != 5 else ""
+    return f"{core} wn {cfg['weak_neg']:g} {cfg['multi_loss']}{extra}{epochs}"
 
 
 def best_a(dim: str) -> pd.Series:
@@ -58,7 +63,9 @@ def best_a(dim: str) -> pd.Series:
     return a.loc[a.primary_value.astype(float).idxmax()]
 
 
-def compare(data: D.Data, c_runs: Path, variant: str) -> dict[str, Any]:
+def compare(
+    data: D.Data, c_runs: Path, variant: str, vs_variant: str | None = None
+) -> dict[str, Any]:
     trials = c_trials(c_runs, variant)
     out: dict[str, Any] = {"variant": variant, "trials": int(len(trials)), "dimensions": {}}
     best = trials.loc[trials.primary_value.astype(float).idxmax()]  # one model for all heads
@@ -97,6 +104,19 @@ def compare(data: D.Data, c_runs: Path, variant: str) -> dict[str, Any]:
         "mean_primary": float(overall.primary_value),
     }
     out["curves"] = {}
+    if vs_variant:  # this variant's single best config vs another variant's single best config
+        other = c_trials(c_runs, vs_variant)
+        ob = other.loc[other.primary_value.astype(float).idxmax()]
+        out["vs"] = {"variant": vs_variant, "run_id": ob.run_id, "config": label_of(ob.cfg),
+                     "mean_primary": float(ob.primary_value), "dimensions": {}}  # fmt: skip
+        for dim in HEADS:
+            s = spec(dim)
+            labels = list(s.labels)
+            ids, sc, tc = _head_outputs(Path(c_runs) / best.run_id, dim, labels)
+            _, so, to = _head_outputs(Path(c_runs) / ob.run_id, dim, labels, ids)
+            val = data.frame.set_index("post_id", drop=False).loc[ids]
+            d = M.paired_difference(s, val, sc, so, tc, to)
+            out["vs"]["dimensions"][dim] = {k: d["subsets"][k] for k in SUBSETS}
     for _, t in trials.iterrows():
         path = Path(c_runs) / t.run_id / "curves.json"
         if path.exists():
@@ -126,7 +146,7 @@ def markdown(res: dict[str, Any]) -> str:
     L = [
         f"# Phase 4 — model {v} vs A (validation)",
         "",
-        f"{res['trials']} finished {v} trials (T4, D107). Comparison and selection use {v}'s "
+        f"{res['trials']} finished {v} trials (T4, D107; C2 up to 10 epochs, D127). Comparison and selection use {v}'s "
         f"**single best configuration** — one multi-task model, the trial with the best validation "
         f"mean primary over heads (D129): **{b['config']}** (mean primary {b['mean_primary']:.4f}). "
         "It is compared with the best Phase 3 A trial per dimension on the same posts, each with "
@@ -145,6 +165,20 @@ def markdown(res: dict[str, Any]) -> str:
             f"{_d(d['c_minus_a']['instagram'])} | {_d(d['c_minus_a']['youtube'])} | "
             f"{ub['pooled']:.3f} ({ub['config']}) |"
         )
+    if "vs" in res:
+        o = res["vs"]
+        L += [
+            "",
+            f"## {v} vs {o['variant']} (single best configurations)",
+            "",
+            f"{v}: {b['config']} ({b['mean_primary']:.4f}) − {o['variant']}: {o['config']} "
+            f"({o['mean_primary']:.4f}); paired creator bootstrap on the same posts.",
+            "",
+            "| Dimension | Δ pooled | Δ Instagram | Δ YouTube |",
+            "|---|---|---|---|",
+        ]
+        for dim, d in o["dimensions"].items():
+            L.append(f"| {dim} | {_d(d['pooled'])} | {_d(d['instagram'])} | {_d(d['youtube'])} |")
     L += [
         "",
         "## Holdout curves (10% creator holdout of train, mean primary over heads)",
@@ -166,11 +200,12 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--c-runs", required=True, type=Path)
     p.add_argument("--variant", default="C1")
+    p.add_argument("--vs-variant", help="also compare with this variant's single best config")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--json", type=Path)
     a = p.parse_args(argv)
     data = D.load(DATASET, FEATURES, None)
-    res = compare(data, a.c_runs, a.variant)
+    res = compare(data, a.c_runs, a.variant, a.vs_variant)
     a.out.write_text(markdown(res))
     if a.json:
         a.json.write_text(json.dumps(res, indent=1, default=float) + "\n")
