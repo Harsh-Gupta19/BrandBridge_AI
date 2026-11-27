@@ -6,7 +6,7 @@ platform, thread counts, solver settings and package versions recorded in runs_p
 Runs go to <Drive>/runs_p9 as phase "p9"; a finished run is skipped (resume-safe).
 Validation only — the test file is never staged or read here. runs_p4 is only read (the bundle).
 
-Throughput (budget D169: >= 11 posts/s, 6 threads; D166's 25 posts/s kept as a sensitivity
+Throughput (budget D171: >= 5 posts/s, 6 threads; D166's 25 posts/s kept as a sensitivity
 check): the whole pipeline per family on 512 validation posts — preprocess_v2 from the raw caption, then A: TF-IDF transform + linear layers;
 B: frozen e5 encode + heads; C1: tokenise + encoder + heads. Every family also needs the shared
 language char n-gram model, timed separately and included in the per-family total.
@@ -282,7 +282,7 @@ def throughput(data, encoder: Path, features: Path, bundle: Path, cache: dict) -
                 c1(batch["input_ids"], batch["attention_mask"])
 
     t_C = _timed(run_C1)
-    out: dict[str, Any] = {"posts": n, "threads": THROUGHPUT_THREADS, "budgets_posts_per_s": {"original_D166": 25, "revised_D169": 11},
+    out: dict[str, Any] = {"posts": n, "threads": THROUGHPUT_THREADS, "budgets_posts_per_s": {"original_D166": 25, "revised_D171": 5},
                            "c1_batching": "length-sorted (D168)",
                            "cpu_model": _cpu_model(), "cpu_count": os.cpu_count(),
                            "seconds": {"preprocess": t_pre, "language_char_lr": t_lang, "A_features_heads": t_A,

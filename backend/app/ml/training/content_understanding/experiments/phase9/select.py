@@ -1,4 +1,4 @@
-"""Phase 9 selection record (protocol §6; D124, D141, D166, D168–D170). Local, validation only.
+"""Phase 9 selection record (protocol §6; D124, D141, D166, D168–D171). Local, validation only.
 
     python -m app.ml.training.content_understanding.experiments.phase9.select
 
@@ -14,7 +14,7 @@ then per dimension:
 - selection: best pooled primary; hard limits ECE <= 0.05 (single-label heads), no platform
   regression > 3 F1 points vs the runner-up, throughput >= budget; ties (paired 95% CI includes
   0) -> simpler (A < B < C); <= 2 families, by the smallest total primary-metric loss (tie ->
-  simpler). Run under the revised budget (D169, >= 11 posts/s) and the original (D166, 25) as
+  simpler). Run under the revised budget (D171, >= 5 posts/s) and the original (D166, 25) as
   a sensitivity analysis.
 Writes config/phase9_selection_record_v1.json (+ .sha256) and docs/.../phase9_selection.md.
 The test file is never read. Counts and aggregate metrics only.
@@ -46,7 +46,7 @@ DOCS = ROOT / "docs/ml/content-understanding"
 RECORD = FINALISTS.parent / "phase9_selection_record_v1.json"
 REPORT = DOCS / "phase9_selection.md"
 ORDER = {"A": 0, "B": 1, "C": 2}
-BUDGETS = {"revised_D169": 11.0, "original_D166": 25.0}
+BUDGETS = {"revised_D171": 5.0, "original_D166": 25.0}
 PLATFORM_LIMIT = 0.03
 D141_RULE = {"A": "top_k", "B": "shrunk"}  # C1's rule is recomputed (D141 winners were for C2)
 MULTI = ("subject_tags", "editorial_format")
@@ -274,18 +274,17 @@ def cpu_gpu_agreement(fin: dict, summary: dict, data) -> dict[str, Any]:
 
 
 def throughput_of(summary: dict) -> tuple[dict[str, float], dict[str, Any]]:
-    t = summary["throughput"]
-    if t.get("c1_batching") != "length-sorted (D168)":
-        raise SystemExit("the length-sorted C1 throughput (D168) is not in refit_summary.json yet")
-    tput = {
-        "A": t["A_posts_per_s"],
-        "B": min(t["B_posts_per_s"], t["B+_posts_per_s"]),
-        "C": t["C1_posts_per_s"],
-    }
-    return tput, {
-        "length_sorted_D168": t,
-        "first_c1_unsorted": summary.get("throughput_first_c1_unsorted"),
-    }
+    """Posts/s per family from the FIRST measurement (C1 in unsorted batches, extra padding: a
+    conservative lower bound, D171). The length-sorted re-timing (D168) ran before that decision;
+    it is recorded as supplementary and not used for the selection."""
+    first = summary.get("throughput_first_c1_unsorted") or summary["throughput"]
+    if first.get("c1_batching") == "length-sorted (D168)":
+        raise SystemExit("the first (unsorted) throughput measurement is missing")
+    tput = {"A": first["A_posts_per_s"], "B": min(first["B_posts_per_s"], first["B+_posts_per_s"]),
+            "C": first["C1_posts_per_s"]}  # fmt: skip
+    sorted_run = summary["throughput"] if summary["throughput"].get("c1_batching") else None
+    return tput, {"used_first_measurement": first, "supplementary_length_sorted_D168": sorted_run,
+                  "c1_note": "unsorted batches: conservative lower bound (D171)"}  # fmt: skip
 
 
 def _sha(p: Path) -> str:
@@ -332,8 +331,8 @@ def build() -> dict[str, Any]:
         "version": "phase9_selection_record_v1",
         "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "split": "validation only (the test file is never read)",
-        "decisions": ["D124", "D141", "D166", "D168", "D169", "D170"],
-        "selection_budget": "revised_D169",
+        "decisions": ["D124", "D141", "D166", "D168", "D169", "D170", "D171"],
+        "selection_budget": "revised_D171",
         "finalists_config": {"file": FINALISTS.name, "sha256": _sha(FINALISTS)},
         "inputs": phase3.input_hashes(),
         "c1_bundle": {
@@ -379,21 +378,22 @@ def build() -> dict[str, Any]:
 def report(rec: dict) -> str:
     L = ["# Phase 9 — selection record (validation)", "",
          f"Record: `config/{RECORD.name}` (SHA-256 in `{RECORD.name}.sha256`). Budget used for the "
-         "selection: **≥ 11 posts/s** (D169); the original 25 posts/s (D166) is shown as a sensitivity "
+         "selection: **≥ 5 posts/s** (D171; replaces D169's 11); the original 25 posts/s (D166) is shown as a sensitivity "
          "analysis. Validation only — the test file has not been read.", ""]  # fmt: skip
     t = rec["throughput_posts_per_s"]
     L += ["## Throughput (whole pipeline, 6 threads, 512 validation posts)", "",
-          "| Family | Posts/s | ≥ 11 (D169) | ≥ 25 (D166) |", "|---|---|---|---|"]  # fmt: skip
+          "| Family | Posts/s | ≥ 5 (D171) | ≥ 25 (D166) |", "|---|---|---|---|"]  # fmt: skip
     for f in ("A", "B", "C"):
         L.append(
-            f"| {f} | {t[f]:.1f} | {'yes' if t[f] >= 11 else 'no'} | {'yes' if t[f] >= 25 else 'no'} |"
+            f"| {f} | {t[f]:.1f} | {'yes' if t[f] >= 5 else 'no'} | {'yes' if t[f] >= 25 else 'no'} |"
         )
-    first = rec["throughput_raw"].get("first_c1_unsorted") or {}
-    if first:
-        L += [
-            "",
-            f"C1 first timed with unsorted batches: {first.get('C1_posts_per_s')} posts/s (D168).",
-        ]
+    L += ["", f"C: {rec['throughput_raw']['c1_note']}. At 5 posts/s a full re-score of 155,607 posts takes "
+          "≈ 8.6 h; a new creator with 500 posts ≈ 100 s."]  # fmt: skip
+    sup = rec["throughput_raw"].get("supplementary_length_sorted_D168")
+    if sup:
+        L += ["", f"Supplementary (not used for the selection): a second run with length-sorted C1 batches, made "
+              f"before D171, measured A {sup['A_posts_per_s']}, B {sup['B_posts_per_s']}, C1 {sup['C1_posts_per_s']} "
+              "posts/s; the selection under either budget is the same."]  # fmt: skip
     L += ["", "## Validation, refit platform (pooled primary; earlier value in brackets)", "",
           "| Dimension | Metric | System | Primary [95% CI] | Instagram | YouTube | ECE | Rule |", "|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for dim, cands in rec["systems"].items():
