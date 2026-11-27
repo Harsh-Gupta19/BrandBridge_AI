@@ -57,8 +57,9 @@ application is a separate plan, written after model selection.
    (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, joblib workers; one BLAS thread
    per fit) and the solver settings (solver, tol, max_iter, seed) in each run. Model C finalists are
    scored from their exported bundles on the same runtime.
-2. Re-run the cross-fitted calibration and abstain thresholds on those refit scores; selection
-   (protocol section 6) uses only these numbers.
+2. Re-run the cross-fitted calibration and abstain thresholds on those refit scores, and apply
+   each finalist's winning tag / format decision rule (D141, [decision_rules_report.md](decision_rules_report.md));
+   selection (protocol section 6) uses only these numbers.
 3. Write, hash and commit the selection record; then the one-time test run.
 
 ## Label notes
