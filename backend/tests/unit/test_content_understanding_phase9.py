@@ -70,3 +70,68 @@ def test_run_stages_and_checks_inputs_before_fitting_anything(monkeypatch, tmp_p
     with pytest.raises(RuntimeError, match="staging"):
         R.run(tmp_path, tmp_path, steps=("A",))
     assert calls  # staging is the first thing run() does; nothing else ran before it
+
+
+def _c(fam, primary, ig, yt, ece=0.01):
+    return {"family": fam, "name": fam, "primary": primary, "platform": {"instagram": ig, "youtube": yt},
+            "ece": ece, "scores": None, "_thr": None}  # fmt: skip
+
+
+def _paired(significant):
+    def f(*a, **k):
+        return {"subsets": {"pooled": {"diff": 0.01, "ci95": [-0.01, 0.03] if not significant else [0.01, 0.03],
+                                       "significant": significant}}}  # fmt: skip
+
+    return f
+
+
+def test_selection_applies_budget_ece_platform_and_ties(monkeypatch):
+    from app.ml.training.content_understanding.experiments.phase9 import select as S
+
+    monkeypatch.setattr(S, "spec", lambda d: None)
+    tput = {"A": 100, "B": 20, "C": 13}
+    fams = {
+        "A": _c("A", 0.70, 0.75, 0.65),
+        "B": _c("B", 0.72, 0.77, 0.67),
+        "C": _c("C", 0.75, 0.80, 0.70),
+    }
+    monkeypatch.setattr(S.M, "paired_difference", _paired(True))
+    assert S.select_dim("x", fams, set("ABC"), tput, 25, None)["family"] == "A"  # budget
+    assert S.select_dim("x", fams, set("ABC"), tput, 11, None)["family"] == "C"
+    monkeypatch.setattr(S.M, "paired_difference", _paired(False))
+    assert S.select_dim("x", fams, set("ABC"), tput, 11, None)["family"] == "A"  # tie -> simplest
+    hot = {**fams, "C": _c("C", 0.75, 0.80, 0.70, ece=0.08)}
+    monkeypatch.setattr(S.M, "paired_difference", _paired(True))
+    assert S.select_dim("x", hot, set("ABC"), tput, 11, None)["family"] == "B"  # ECE
+    reg = {**fams, "C": _c("C", 0.75, 0.73, 0.75)}  # 4 points below B on Instagram
+    out = S.select_dim("x", reg, set("ABC"), tput, 11, None)
+    assert out["family"] == "B" and "platform regression" in out["log"][0]
+
+
+def test_two_family_rule_picks_the_smallest_loss_and_flags_dropped_runner_ups(monkeypatch):
+    from app.ml.training.content_understanding.experiments.phase9 import select as S
+
+    monkeypatch.setattr(S, "spec", lambda d: None)
+    monkeypatch.setattr(S.M, "paired_difference", _paired(True))
+    tput = {"A": 100, "B": 20, "C": 13}
+    per_dim = {
+        "d1": {
+            "A": _c("A", 0.80, 0.8, 0.8),
+            "B": _c("B", 0.70, 0.7, 0.7),
+            "C": _c("C", 0.75, 0.75, 0.75),
+        },
+        "d2": {
+            "A": _c("A", 0.60, 0.6, 0.6),
+            "B": _c("B", 0.62, 0.62, 0.62),
+            "C": _c("C", 0.70, 0.7, 0.7),
+        },
+        "d3": {
+            "A": _c("A", 0.74, 0.70, 0.78),
+            "B": _c("B", 0.70, 0.80, 0.60),
+        },  # A fails on Instagram vs B
+    }
+    res = S.select_all(per_dim, tput, 11, lambda d: None)
+    assert res["families_used"] == ["A", "B", "C"]
+    assert res["two_family_resolution"][0]["families"] == ["A", "C"]
+    assert {d: v["family"] for d, v in res["final"].items()} == {"d1": "A", "d2": "C", "d3": "A"}
+    assert len(res["flags"]) == 1 and res["flags"][0].startswith("d3:")
