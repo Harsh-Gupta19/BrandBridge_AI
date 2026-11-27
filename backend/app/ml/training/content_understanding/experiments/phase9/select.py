@@ -273,6 +273,53 @@ def cpu_gpu_agreement(fin: dict, summary: dict, data) -> dict[str, Any]:
     return {"gpu_run": gpu, "heads": out, "headline_gpu_fp16": gm, "headline_cpu_fp32": cm}
 
 
+LANG_SLICES = {
+    "Instagram, public (real)": lambda f: (
+        (f.platform == "INSTAGRAM") & (f.data_provenance != "SYNTHETIC")
+    ),
+    "Instagram, synthetic": lambda f: (
+        (f.platform == "INSTAGRAM") & (f.data_provenance == "SYNTHETIC")
+    ),
+    "YouTube (all public)": lambda f: f.platform == "YOUTUBE",
+}
+
+
+def language_slices(cands: list[dict], val: pd.DataFrame, a: str, b: str) -> dict[str, Any]:
+    """Macro-F1 of systems a and b (both M4) and the paired creator-bootstrap a − b per slice."""
+    s = spec("language")
+    by = {c["name"]: c for c in cands}
+    out = {"systems": [a, b], "metric": "macro_f1", "n_boot": 1000, "slices": {}}
+    for name, sel in LANG_SLICES.items():
+        m = sel(val).to_numpy()
+        fr = val[m]
+        ev = {
+            k: M.evaluate(s, fr, by[k]["scores"][m])["subsets"]["pooled"]["macro_f1"]
+            for k in (a, b)
+        }
+        d = M.paired_difference(s, fr, by[a]["scores"][m], by[b]["scores"][m])["subsets"]["pooled"]
+        out["slices"][name] = {"posts": int(m.sum()), "creators": int(fr.creator_pid.nunique()),
+                               a: ev[a], b: ev[b], "diff_a_minus_b": d["diff"], "ci95": d["ci95"],
+                               "significant": d["significant"], "p_value": d["p_value"]}  # fmt: skip
+    ig = (val.platform == "INSTAGRAM").to_numpy()
+    out["instagram_per_label_f1"] = {
+        k: {r["label"]: r["f1"] for r in M.evaluate(s, val[ig], by[k]["scores"][ig])["per_label"]}
+        for k in (a, b)
+    }
+    out["instagram_gold_posts"] = val[ig].language.value_counts().to_dict()
+    hi = val[ig & (val.language == "hindi").to_numpy()]
+    out["instagram_hindi"] = {"posts": len(hi), "creators": int(hi.creator_pid.nunique()),
+                              "largest_creator_posts": int(hi.creator_pid.value_counts().max()) if len(hi) else 0,
+                              "all_public": bool((hi.data_provenance != "SYNTHETIC").all())}  # fmt: skip
+    yt = val[(val.platform == "YOUTUBE").to_numpy() & (val.language == "hindi").to_numpy()]
+    out["youtube_hindi"] = {"posts": len(yt), "creators": int(yt.creator_pid.nunique())}
+    pub = out["slices"]["Instagram, public (real)"]
+    out["conclusion"] = (
+        "keep A + C (public-Instagram difference not significant)" if not pub["significant"] or pub["diff_a_minus_b"] > 0
+        else "large and significant public-Instagram gap: show the B + C alternative"
+    )  # fmt: skip
+    return out
+
+
 def throughput_of(summary: dict) -> tuple[dict[str, float], dict[str, Any]]:
     """Posts/s per family from the FIRST measurement (C1 in unsorted batches, extra padding: a
     conservative lower bound, D171). The length-sorted re-timing (D168) ran before that decision;
@@ -285,6 +332,37 @@ def throughput_of(summary: dict) -> tuple[dict[str, float], dict[str, Any]]:
     sorted_run = summary["throughput"] if summary["throughput"].get("c1_batching") else None
     return tput, {"used_first_measurement": first, "supplementary_length_sorted_D168": sorted_run,
                   "c1_note": "unsorted batches: conservative lower bound (D171)"}  # fmt: skip
+
+
+REFIT_COMMIT = "867991046e75f6ee0e573f70cbe4be99bbfdf555"
+
+
+def refit_platform(plat: dict) -> dict[str, Any]:
+    """The refit session's platform (D124). Its platform.json was overwritten at 01:50 IST by a
+    throughput session that kept the old module in memory; restored from the refit runs' env.json
+    files (identical across all runs) and the original record as read before the overwrite."""
+    envs = [json.loads((d / "env.json").read_text()) for d in sorted(RUNS9.iterdir()) if d.is_dir()]
+    same = {
+        json.dumps({k: v for k, v in e.items() if k != "started_at"}, sort_keys=True) for e in envs
+    }
+    if len(same) != 1:
+        raise SystemExit("the refit runs do not share one environment")
+    env = {k: v for k, v in envs[0].items() if k not in ("started_at", "git_sha", "git_dirty")}
+    starts = sorted(e["started_at"] for e in envs)
+    return {
+        "repo_commit": REFIT_COMMIT,
+        "cpu_model": "AMD EPYC 7B12", "cpu_count": 8, "ram_gb": 54.8, "cuda": False,
+        "environment": env,
+        "runs": len(envs), "first_run_started": starts[0], "last_run_started": starts[-1],
+        "threads": "one BLAS thread per fit; A one-vs-rest on 8 workers; C1 scoring on all 8 cores (refit.py at the commit)",
+        "evidence": [
+            "original runs_p9/platform.json read on 2026-11-28 00:01 IST, before the overwrite: repo_commit "
+            "867991046e75…, AMD EPYC 7B12, 8 cores, 54.8 GB, no CUDA",
+            f"all {len(envs)} refit runs started between {starts[0]} and {starts[-1]} (UTC): after commit 8679910 "
+            "(2026-11-27 17:57 UTC) and before the next archived commit 5778c1e (2026-11-27 20:18 UTC)",
+            "env.json identical across the refit runs (git_sha empty: Colab runs from a git archive)",
+        ],
+    }  # fmt: skip
 
 
 def _sha(p: Path) -> str:
@@ -309,6 +387,8 @@ def build() -> dict[str, Any]:
             print(json.dumps({"dim": dim, "system": c["name"], "primary": round(c["primary"], 4),
                               "ece": c["ece"] and round(c["ece"], 4)}), flush=True)  # fmt: skip
         per_dim[dim] = best_per_family(cands)
+        if dim == "language":
+            lang_check = language_slices(cands, vals[dim], "A char n-gram (Phase 5)", "B+")
         prev = {"A": fin["dimensions"][dim]["A"]["validation_primary"],
                 "B": fin["dimensions"][dim]["B"]["validation_primary"],
                 "B+": fin["dimensions"][dim]["B+"]["validation_primary"]}  # fmt: skip
@@ -341,25 +421,14 @@ def build() -> dict[str, Any]:
         },
         "romanised_hindi_sha256": fin["romanised_hindi_sha256"],
         "rules": fin["rules"],
-        "refit_platform": {
-            "records": {
-                k: {
-                    kk: v.get(kk)
-                    for kk in (
-                        "cpu_model",
-                        "cpu_count",
-                        "ram_gb",
-                        "repo_commit",
-                        "steps",
-                        "packages",
-                        "thread_env",
-                    )
-                }
-                for k, v in plat.items()
-            },
-            "note": "The refit ran at commit 8679910 (platform.json was overwritten at 01:50 by "
-            "a session that kept the old module in memory; same runtime type).",
+        "refit_platform": refit_platform(plat),
+        "supplementary_throughput_platforms": {
+            k: {
+                kk: v.get(kk) for kk in ("cpu_model", "cpu_count", "ram_gb", "repo_commit", "steps")
+            }
+            for k, v in plat.items()
         },  # fmt: skip
+        "language_flag_check": lang_check,
         "throughput_posts_per_s": tput,
         "throughput_raw": tput_raw,
         "budgets_posts_per_s": BUDGETS,
@@ -422,6 +491,34 @@ def report(rec: dict) -> str:
                      + "; ".join(f"{'+'.join(o['families'])} {o['total_primary_loss']:.4f}" for o in sel["two_family_resolution"]))  # fmt: skip
         for f in sel.get("flags", []):
             L.append(f"- **Flag:** {f}")
+    lc = rec["language_flag_check"]
+    a, b = lc["systems"]
+    L += ["", "## Language flag check: A char n-gram (M4) vs B+ (M4) by Instagram provenance", "",
+          f"Macro-F1 [95% CI]; paired creator bootstrap ({lc['n_boot']} resamples) of {a} − {b}.", "",
+          f"| Slice | Posts | Creators | {a} | {b} | Difference [95% CI] | Significant |", "|---|---|---|---|---|---|---|"]  # fmt: skip
+    for name, x in lc["slices"].items():
+        L.append(f"| {name} | {x['posts']} | {x['creators']} | {x[a]['value']:.4f} [{x[a]['ci95'][0]:.3f}, {x[a]['ci95'][1]:.3f}] | "
+                 f"{x[b]['value']:.4f} [{x[b]['ci95'][0]:.3f}, {x[b]['ci95'][1]:.3f}] | {x['diff_a_minus_b']:+.4f} "
+                 f"[{x['ci95'][0]:+.4f}, {x['ci95'][1]:+.4f}] | {'yes' if x['significant'] else 'no'} |")  # fmt: skip
+    pl, hi, yh = lc["instagram_per_label_f1"], lc["instagram_hindi"], lc["youtube_hindi"]
+    L += ["", f"Per-label F1 on all Instagram ({a} / {b}): "
+          + ", ".join(f"{lab} {pl[a][lab]:.3f} / {pl[b][lab]:.3f}" for lab in pl[a]) + ".",
+          "", f"The pooled-Instagram gap comes from **hindi**: {hi['posts']} Instagram validation posts from "
+          f"{hi['creators']} creators ({hi['largest_creator_posts']} from one creator), all public. Within each "
+          f"provenance slice {a} is not worse than {b}. On YouTube, where hindi has {yh['posts']} posts from "
+          f"{yh['creators']} creators, {a} is better overall "
+          f"({lc['slices']['YouTube (all public)']['diff_a_minus_b']:+.4f}, significant). Conclusion: **{lc['conclusion']}**. Limitation: Devanagari Hindi on "
+          "Instagram rests on very few creators, and the synthetic-Instagram difference "
+          f"({lc['slices']['Instagram, synthetic']['diff_a_minus_b']:+.4f}, not significant) only covers "
+          "synthetic captions."]  # fmt: skip
+    rp = rec["refit_platform"]
+    L += ["", "## Refit platform (D124)", "",
+          f"Commit `{rp['repo_commit'][:7]}`, {rp['cpu_model']}, {rp['cpu_count']} cores, {rp['ram_gb']} GB, no GPU; "
+          f"Python {rp['environment']['python']}, scikit-learn {rp['environment']['sklearn']}, torch "
+          f"{rp['environment']['torch']}; {rp['runs']} runs started {rp['first_run_started'][:16]}–"
+          f"{rp['last_run_started'][:16]} UTC. Restored from the runs' env files and the original record read "
+          "before it was overwritten (evidence listed in the record). The throughput sessions' platform files "
+          "are kept as supplementary entries."]  # fmt: skip
     g = rec["cpu_vs_gpu_c1"]
     L += ["", "## C1: CPU (fp32, bundle) vs GPU (fp16, original run)", "",
           f"Headline mean primary: CPU {g['headline_cpu_fp32']:.4f}, GPU {g['headline_gpu_fp16']:.4f}.", "",
@@ -437,8 +534,8 @@ def report(rec: dict) -> str:
           "- C1's tag / format rule is recomputed on C1 (D141's C winners were measured on C2).",
           "- Earlier tag / format values (in brackets) used per-label thresholds; the refit values use each "
           "system's D141 rule, hence the higher numbers.",
-          "- The refit ran at commit 8679910; `platform.json` was later overwritten by a session that kept the "
-          "old module in memory (same runtime type: AMD EPYC 7B12, 8 cores, 54.8 GB)."]  # fmt: skip
+          "- The refit ran at commit 8679910 (see Refit platform); `platform.json` on Drive was later "
+          "overwritten by a throughput session that kept the old module in memory."]  # fmt: skip
     return "\n".join(L) + "\n"
 
 

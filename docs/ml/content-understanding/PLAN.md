@@ -74,7 +74,9 @@ application is a separate plan, written after model selection.
 3. **Team review** of the results.
 4. After the review: merge the new `main` into this branch (a merge, no rebase); then a fresh
    integration branch off the new `main` with only the production-bound code, tests passing, PR
-   description and checklist ready — **the PR is not opened**.
+   description and checklist ready — **the PR is not opened**. The checklist includes a **parity
+   check of the chosen systems on Python 3.12** (production runtime; the Phase 9 refit ran on
+   Python 3.13 on Colab, D172): same validation predictions within tolerance.
 5. The project owner opens the PR together with a teammate.
 
 The in-app `/monastery` route later reuses the standalone viewer.
