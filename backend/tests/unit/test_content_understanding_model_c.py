@@ -321,3 +321,22 @@ def test_structured_mode_trains_one_trial_and_selects_by_the_check(tiny, monkeyp
     # a second call reuses the finished trial (one trial only)
     assert R.structured(ctx)["run_id"] == out["run_id"]
     assert R._index(ctx).config_hash.nunique() == 2
+
+
+def test_rng_state_restores_after_a_gpu_mapped_checkpoint(monkeypatch):
+    """torch.load(map_location="cuda") moves the saved RNG ByteTensors to the GPU; restoring must
+    move them back (a resume on Colab failed with "RNG state must be a torch.ByteTensor")."""
+    state = tr._rng_state()
+
+    class OnGpu:  # stands in for a cuda ByteTensor: only .cpu() gives back a usable state
+        def __init__(self, t):
+            self.t = t
+
+        def cpu(self):
+            return self.t
+
+    torch.rand(3)
+    expected = torch.rand(3)
+    tr._set_rng({**state, "torch": OnGpu(state["torch"]), "cuda": None})
+    torch.rand(3)
+    assert torch.equal(torch.rand(3), expected)
