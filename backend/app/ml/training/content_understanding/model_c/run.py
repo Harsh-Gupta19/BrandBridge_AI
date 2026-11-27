@@ -4,11 +4,12 @@
     tune(ctx, "C1")        # 12 base + 4 variants, then the best config with 10 epochs (17, D127)
     tune(ctx, "C2")        # 6 base (weak-neg 0.1, 10 epochs), + uncertainty weighting (7, D128)
     c3(ctx)                # ≤ 6, only if time allows
-    seeds(ctx)             # best overall config, seeds 14 and 15
+    seeds(ctx)             # final config (D143 choice + D144 structured verdict), seeds 14, 15
     learning_curve(ctx)    # 10 / 25 / 50 % of train (100 % = the best run)
     mtl_vs_stl(ctx)        # single-task category and format with the best config
     c2_edge(ctx)           # 2 C2 trials beyond the grid edge, before the structured trial (D136)
     structured(ctx)        # after C1 and C2: ONE trial, structured features before 2 heads (D109)
+    c1_long(ctx)           # C1's best with up to 15 epochs (D142)
     c_ablations(ctx, DRIVE / "phase6" / "c_inputs")  # top 3 Phase 6 ablations on C2's best (D140)
     cost(ctx); export_best(ctx)
 
@@ -27,7 +28,7 @@ import yaml
 
 from app.ml.training.content_understanding.experiments import data as D
 from app.ml.training.content_understanding.experiments import metrics as M
-from app.ml.training.content_understanding.experiments.labels import spec
+from app.ml.training.content_understanding.experiments.labels import PRIMARY, spec
 from app.ml.training.content_understanding.experiments.runs import INDEX
 from app.ml.training.content_understanding.model_c import grid
 from app.ml.training.content_understanding.model_c.config import TrainConfig
@@ -253,26 +254,110 @@ def c3(ctx: Context) -> pd.DataFrame:
     return pd.DataFrame([_train(ctx, t) for t in trials])
 
 
+def c1_long(ctx: Context) -> pd.DataFrame:
+    """D142: C1's best single configuration with up to 15 epochs (patience 2), C1 <= 18 of 20."""
+    cfg, _ = best(ctx, ("C1",), text_only=True)
+    trial = grid.c1_long(cfg)
+    idx = _index(ctx)
+    used = idx[(idx.phase == "p4") & (idx.approach == "C") & (idx.variant == "C1")]
+    done = set(used.params.map(_cfg_hash)) if len(used) else set()
+    _budget_ok(ctx, "C1", used.config_hash.nunique() + (trial.hash() not in done))
+    return pd.DataFrame([_train(ctx, trial)])
+
+
+def mean_primary_boot(ctx: Context, run_id: str, n_boot: int = 1000, seed: int = 20261126):
+    """Validation mean primary over heads and its creator-bootstrap draws (shared resamples, so
+    two runs on the same posts give a paired difference)."""
+    frame = ctx.prep.data.frame.set_index("post_id", drop=False)
+    creators = np.unique(ctx.prep.data.frame[ctx.prep.data.validation].creator_pid)
+    mult = M._resample(len(creators), n_boot, seed)
+    code = pd.Series(np.arange(len(creators)), index=creators)
+    point, draws = [], []
+    for h in _config(ctx, run_id).heads:
+        s = spec(h)
+        ids, sc, thr = _head_outputs(ctx.runs_root / run_id, h, list(s.labels))
+        f = frame.loc[ids]
+        pred = M.predict(s, sc, thr)
+        c = M.creator_counts(
+            s, s.gold(f), pred, f.sample_weight.to_numpy(float),
+            code[f.creator_pid].to_numpy(), len(creators),
+        )  # fmt: skip
+        meas = np.array(s.measurable)
+        metric = PRIMARY[h]
+        point.append(float(M.f1_scores(c.sum(0), meas)[metric]))
+        draws.append(
+            M.f1_scores(
+                (mult @ c.reshape(len(creators), -1)).reshape(n_boot, len(s.labels), 3), meas
+            )[metric]
+        )
+    return float(np.mean(point)), np.mean(draws, axis=0)
+
+
+def choose_variant(ctx: Context) -> dict[str, Any]:
+    """D143: single best text-only C1 vs C2 configuration by validation mean primary, paired
+    creator bootstrap; if the interval of C2 − C1 includes 0, choose C1 (LoRA: fewer trained
+    weights, base frozen, smaller bundle) — ties go to the simpler variant."""
+    (c1_cfg, c1_id), (c2_cfg, c2_id) = (best(ctx, (v,), text_only=True) for v in ("C1", "C2"))
+    m1, b1 = mean_primary_boot(ctx, c1_id)
+    m2, b2 = mean_primary_boot(ctx, c2_id)
+    d = b2 - b1
+    lo, hi = float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))
+    chosen = "C2" if lo > 0 else "C1"
+    out = {
+        "rule": "D143", "C1": {"run_id": c1_id, "mean_primary": m1}, "C2": {"run_id": c2_id, "mean_primary": m2},
+        "c2_minus_c1": {"diff": m2 - m1, "ci95": [lo, hi]}, "chosen": chosen,
+    }  # fmt: skip
+    (ctx.runs_root / "c_choice.json").write_text(json.dumps(out, indent=1) + "\n")
+    print(json.dumps({"c_choice": out}), flush=True)
+    return out
+
+
+def final_config(ctx: Context) -> tuple[TrainConfig, str]:
+    """D143 / D144: the chosen variant's best text-only configuration, with the structured
+    features before category / commercial intent if the structured trial was kept (its verdict
+    applies to whichever variant is chosen). Returns the config and its seed-13 run (trained
+    here when it does not exist yet, e.g. C1 + structured features)."""
+    chosen = choose_variant(ctx)["chosen"]
+    cfg, run_id = best(ctx, (chosen,), text_only=True)
+    idx = _index(ctx)
+    kept = [
+        r
+        for r in idx[(idx.phase == "p4") & (idx.approach == "C") & (idx.status == "done")].run_id
+        if _uses_structured(idx.set_index("run_id").params[r]) and _kept(ctx, r)
+    ]
+    if kept:
+        cfg = replace(cfg, structured_heads=STRUCTURED_HEADS)
+        run_id = _train(ctx, cfg)["run_id"]
+    print(
+        json.dumps(
+            {"final_config": {"variant": chosen, "structured": bool(kept), "run_id": run_id}}
+        ),
+        flush=True,
+    )
+    return cfg, run_id
+
+
 def seeds(ctx: Context) -> pd.DataFrame:
-    cfg, run_id = best(ctx)
-    rows = [{"run_id": run_id, "seed": cfg.seed, "note": "tuning run"}]
+    cfg, run_id = final_config(ctx)
+    rows = [{"run_id": run_id, "seed": cfg.seed, "note": "seed 13 (final configuration)"}]
     rows += [_train(ctx, replace(cfg, seed=s), "C-seed") for s in (14, 15)]
     return pd.DataFrame(rows)
 
 
 def learning_curve(ctx: Context) -> pd.DataFrame:
-    cfg, run_id = best(ctx)
+    cfg, run_id = final_config(ctx)
     rows = [_train(ctx, replace(cfg, train_fraction=f), "C-lc") for f in (0.1, 0.25, 0.5)]
-    rows.append({"run_id": run_id, "train_fraction": 1.0, "note": "best tuning run"})
+    rows.append({"run_id": run_id, "train_fraction": 1.0, "note": "final configuration"})
     return pd.DataFrame(rows)
 
 
 def mtl_vs_stl(ctx: Context) -> pd.DataFrame:
-    cfg, run_id = best(ctx)
+    cfg, run_id = final_config(ctx)
     rows = [
-        _train(ctx, replace(cfg, heads=(h,)), "C-stl") for h in ("category", "editorial_format")
-    ]
-    rows.append({"run_id": run_id, "note": "multi-task (best tuning run)"})
+        _train(ctx, replace(cfg, heads=(h,), structured_heads=tuple(x for x in cfg.structured_heads if x == h)), "C-stl")
+        for h in ("category", "editorial_format")
+    ]  # fmt: skip
+    rows.append({"run_id": run_id, "note": "multi-task (final configuration)"})
     return pd.DataFrame(rows)
 
 
@@ -282,7 +367,7 @@ def cost(ctx: Context, gpu_posts: int = 4096, cpu_posts: int = 512) -> dict[str,
     from app.ml.training.content_understanding.model_c import cost as C
     from app.ml.training.content_understanding.model_c.model import MultiTaskModel, load_encoder
 
-    cfg, run_id = best(ctx)
+    cfg, run_id = final_config(ctx)
     model = MultiTaskModel(
         load_encoder(ctx.encoder_dir, cfg, verify=ctx.prep.verify),
         cfg,
@@ -309,7 +394,7 @@ def cost(ctx: Context, gpu_posts: int = 4096, cpu_posts: int = 512) -> dict[str,
 def export_best(ctx: Context) -> dict[str, Any]:
     from app.ml.training.content_understanding.model_c.export import export
 
-    cfg, run_id = best(ctx)
+    cfg, run_id = final_config(ctx)
     return export(
         ctx.runs_root / run_id,
         ctx.encoder_dir,

@@ -427,3 +427,34 @@ def test_c_ablation_trains_on_the_variant_input_and_refuses_a_mismatch(tiny, tmp
     finally:
         prep.use_input("default")
     assert prep.active_input == "default"
+
+
+# ---------- C1 vs C2 choice and final configuration (D142-D144) ----------
+
+
+def test_c1_long_config():
+    from app.ml.training.content_understanding.model_c import grid
+
+    cfg = grid.c1_long(TrainConfig(variant="C1", head_weighting="uncertainty", max_epochs=10))
+    assert cfg.max_epochs == 15 and cfg.patience == 2 and cfg.head_weighting == "uncertainty"
+
+
+def test_choice_rule_and_final_config_on_tiny(tiny):
+    pytest.importorskip("peft")
+    from app.ml.training.content_understanding.model_c import run as R
+
+    root, enc, prep = tiny
+    ctx = R.Context(prep, root / "runs_choice", enc, "cpu", {})
+    ctx.runs_root.mkdir()
+    c1 = R._train(ctx, small(variant="C1", lora_rank=4))
+    c2 = R._train(ctx, small(variant="C2"))
+    for row in (c1, c2):
+        point, draws = R.mean_primary_boot(ctx, row["run_id"], n_boot=50)
+        assert point == pytest.approx(row["mean_primary"], abs=1e-4) and draws.shape == (50,)
+    out = R.choose_variant(ctx)
+    lo, hi = out["c2_minus_c1"]["ci95"]
+    assert out["chosen"] == ("C2" if lo > 0 else "C1")
+    assert (ctx.runs_root / "c_choice.json").exists()
+    cfg, run_id = R.final_config(ctx)
+    assert cfg.variant == out["chosen"] and not cfg.structured_heads
+    assert run_id == (c1 if out["chosen"] == "C1" else c2)["run_id"]

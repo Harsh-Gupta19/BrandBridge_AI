@@ -81,6 +81,14 @@ def extended(best_overall: TrainConfig) -> TrainConfig:
     return replace(best_overall, max_epochs=EXTENDED_EPOCHS, patience=2)
 
 
+C1_LONG_EPOCHS = 15  # D142: the 10-epoch C1 trial also peaked at its last epoch
+
+
+def c1_long(best_c1: TrainConfig) -> TrainConfig:
+    """C1's best single configuration with up to 15 epochs, patience 2 (C1 budget 18 <= 20)."""
+    return replace(best_c1, max_epochs=C1_LONG_EPOCHS, patience=2)
+
+
 N_VARIANTS = {"C1": 4, "C2": 1}
 N_EXTENDED = {"C1": 1, "C2": 0}
 
