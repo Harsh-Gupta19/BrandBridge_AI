@@ -37,3 +37,35 @@
 | T1 | 0 | 0 | 0 | 14 | 0 | 14 |
 | T1;C1 | 0 | 0 | 0 | 1 | 0 | 1 |
 | both wrong (G1 + M1) | 0 | 2 | 12 | 1 | 1 | 16 |
+
+## Caveats
+
+- **Single coder.** Every code comes from one person (the project owner).
+- **Anchoring.** The coder saw the model's prediction next to the gold label, which can inflate G1 ("gold wrong") — the noise-adjusted estimates below are therefore optimistic upper bounds for the model, not corrected scores.
+- **The 25-item self-recheck measures consistency, not this bias:** a coder can be consistently anchored.
+- **Future gold set: blind double annotation** — two annotators, model output hidden, adjudicated disagreements (commercial intent first, D148).
+- **Every test result carries the label-noise note** (D147): on the weak heads, about half of the sampled validation errors were coded as label problems.
+
+## Where the G1 rows come from (label source before the freeze, platform, provenance)
+
+G1 rate = share of the head's 50 sampled errors coded G1, by label source; Fisher exact test AI-finalised vs imported. Error population = all validation errors of the sampled system for that head.
+
+| Head (system) | G1 rows | G1 by source (ai / imported) | G1 rate ai / imported | Fisher OR, p | Error population ai / imported | G1 by platform (IG / YT) | G1 by provenance (public / synthetic) |
+|---|---|---|---|---|---|---|---|
+| commercial_intent (A) | 37 | 27 / 10 | 0.75 / 0.71 | 0.83, 1.00 | 63% / 37% | 17 / 20 | 24 / 13 |
+| intent (C1) | 26 | 13 / 13 | 0.48 / 0.57 | 1.40, 0.58 | 37% / 63% | 11 / 15 | 15 / 11 |
+| language (A) | 33 | 10 / 23 | 0.56 / 0.72 | 2.04, 0.35 | 27% / 73% | 24 / 9 | 31 / 2 |
+| subcategory (C2) | 12 | 8 / 4 | 0.31 / 0.17 | 0.45, 0.33 | 30% / 70% | 4 / 8 | 10 / 2 |
+| subject_tags (C2) | 16 | 8 / 8 | 0.29 / 0.36 | 1.43, 0.76 | 38% / 62% | 7 / 9 | 10 / 6 |
+
+## Noise-adjusted post accuracy (single-coder estimates, upper bounds)
+
+Post accuracy = share of the head's validation posts with no error (unweighted; for tags and formats the whole label set must match). Each of the 50 sampled errors is credited back as model-correct: G1 alone = 1, G2 (without G1 / M1) = 0.5, everything else (including G1 + M1 "both wrong" and threshold rows) = 0. The sample is re-weighted to the error population by stratum (platform; for commercial intent and language also the quota confusion pair), then extrapolated to all errors of that system; 95% intervals from 2,000 stratified bootstrap resamples of the sample. Not a substitute for a blind gold set.
+
+| Head (system) | Validation posts | Errors | Observed accuracy | Credited share of errors | Adjusted accuracy [95% CI] |
+|---|---|---|---|---|---|
+| commercial_intent (A) | 16,215 | 886 | 0.945 | 0.80 | 0.989 [0.976, 0.997] |
+| intent (C1) | 14,493 | 2,105 | 0.855 | 0.60 | 0.943 [0.922, 0.961] |
+| language (A) | 16,310 | 2,031 | 0.875 | 0.43 | 0.929 [0.908, 0.950] |
+| subcategory (C2) | 16,082 | 3,128 | 0.805 | 0.47 | 0.896 [0.871, 0.922] |
+| subject_tags (C2) | 8,052 | 3,891 | 0.517 | 0.54 | 0.777 [0.720, 0.835] |

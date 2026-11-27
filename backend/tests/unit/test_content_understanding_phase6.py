@@ -182,3 +182,14 @@ def test_error_code_buckets():
     assert res["per_code"]["subject_tags"]["G1"] == 1 and res["per_code"]["intent"]["M1"] == 1
     assert res["per_bucket"]["subject_tags"] == {"O: below threshold": 1, "both wrong (G1 + M1)": 1}
     assert res["unknown_codes"] == []
+
+
+def test_noise_credit_and_adjusted_accuracy():
+    from app.ml.training.content_understanding.experiments.phase6 import error_codes as EC
+
+    assert EC.model_correct_share(["G1"]) == 1.0
+    assert EC.model_correct_share(["G1", "M1"]) == 0.0  # both wrong stays an error
+    assert EC.model_correct_share(["G2"]) == 0.5 and EC.model_correct_share(["G2", "C1"]) == 0.5
+    assert EC.model_correct_share(["O"]) == 0.0 and EC.model_correct_share(["M1"]) == 0.0
+    acc, c = EC.adjusted_accuracy(np.array([1.0, 0.0]), np.array([3.0, 1.0]), E=100, n_val=1000)
+    assert c == 0.75 and acc == 1 - 100 * 0.25 / 1000
