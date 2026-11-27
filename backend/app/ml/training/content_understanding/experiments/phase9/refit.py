@@ -261,7 +261,7 @@ def throughput(data, encoder: Path, features: Path, bundle: Path, cache: dict) -
 
     t_A = _timed(run_A)
 
-    st = embed.load_model(encoder, "cpu")
+    st, _ = embed.load_model(encoder, "cpu")  # (model, pinned revision)
     t_B = _timed(lambda: embed.encode(st, [x["model_input_256"] for x in feats], 64))
 
     c1, _ = load_bundle(bundle, encoder)
@@ -276,6 +276,7 @@ def throughput(data, encoder: Path, features: Path, bundle: Path, cache: dict) -
 
     t_C = _timed(run_C1)
     out: dict[str, Any] = {"posts": n, "threads": THROUGHPUT_THREADS, "budget_posts_per_s": 25,
+                           "cpu_model": _cpu_model(), "cpu_count": os.cpu_count(),
                            "seconds": {"preprocess": t_pre, "language_char_lr": t_lang, "A_features_heads": t_A,
                                        "B_encode": t_B, "C1_forward": t_C}}  # fmt: skip
     for fam, t in (("A", t_A), ("B", t_B), ("B+", t_B), ("C1", t_C)):
@@ -307,7 +308,14 @@ def run(drive_root: Path, work: Path, n_jobs: int = 8, steps=STEPS) -> dict:
     phase3.configure(
         dataset=staged["dataset_v1"], features=staged["preprocess_v2"], vectors=vec_dst, runs=runs
     )
-    (runs / "platform.json").write_text(json.dumps(platform_record(), indent=1) + "\n")
+    # the first session's record stays; a later session (e.g. a rerun after a disconnect) gets its own
+    rec = platform_record()
+    name = (
+        "platform.json"
+        if not (runs / "platform.json").exists()
+        else f"platform_{time.strftime('%Y%m%dT%H%M%S')}.json"
+    )
+    (runs / name).write_text(json.dumps({**rec, "steps": list(steps)}, indent=1) + "\n")
     data = D.load(staged["dataset_v1"], staged["preprocess_v2"], vec_dst)
     bundle = drive_root / fin["c1"]["bundle"]
     summary_file = runs / "refit_summary.json"
