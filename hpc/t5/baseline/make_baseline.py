@@ -314,7 +314,10 @@ def csv_rows(summary: dict, pre: dict, steps: dict) -> list[list]:
     sha, manifest = pre["git"]["head"], pre["manifest_sha256"]
     cpu = "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz"
     limits = "host 2c/4t 15.9GiB; docker_vm=4cpu/7.7GiB"
-    base = (f"{TAG};profile=idle;preflight_cpu_mean={pre['cpu_load']['mean_pct']}%;"
+    prof = pre.get("profile", {})
+    base = (f"{TAG};profile=idle;cpu_gate<={prof.get('cpu_gate_pct', 'unknown')}%;"
+            f"preflight_cpu_mean={pre['cpu_load']['mean_pct']}%;"
+            f"preflight_cpu_max={pre['cpu_load']['max_pct']}%;"
             f"power={pre['power']['windows_power_scheme']};frozen_date=2026-11-28")
     rows = []
 
@@ -392,6 +395,7 @@ def main() -> int:
              for k in gen["runs"][0]["score_split"]}
     summary["score_split"] = split
     summary["steps"] = steps
+    summary["profile"] = pre.get("profile", {})  # BASELINE.md quotes profile["description"]
     if (DATA / t("b_apply")).is_file():
         summary["apply"] = generate(["b_apply"])
         db = j(f"{TAG}_b_apply_db.json")

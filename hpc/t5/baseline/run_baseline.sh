@@ -2,11 +2,13 @@
 # Topic 5 "idle" profile: the baseline and every later after-run, one unattended command.
 #
 #   T5ENV=<file exporting DATABASE_URL for database "$1"> bash hpc/t5/baseline/run_baseline.sh \
-#       [--tag baseline] [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
+#       [--tag baseline] [--cpu-max PCT] [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
 #                                  [--dry-head-change STEP]]
 #
 # Order: pre-flight (gate: branch Manjusha-Data-pipeline-workflow, no other job, only
-# bb-t5-throwaway in docker, git clean, base frozen at 9ec2b6d, CPU mean < 10 % over 30 s; on
+# bb-t5-throwaway in docker, git clean, base frozen at 9ec2b6d, CPU mean <= --cpu-max % over
+# 30 s (default 10; the idle profile on this laptop uses 20, and every after-run must use the
+# same gate as the baseline); on a CPU failure the top 5 processes (name and %) are logged; on
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
 # e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> check_<4 checks>.
@@ -20,7 +22,7 @@
 # email. --dry-run: control flow only (stub commands, no database, no timing), in a temp folder.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE=""
+TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE="" CPU_LIMIT=10
 while [[ $# -gt 0 ]]; do
   case $1 in
     --tag) TAG=$2; shift 2 ;;
@@ -28,6 +30,7 @@ while [[ $# -gt 0 ]]; do
     --dry-fail) DRY_FAIL=$2; shift 2 ;;
     --dry-preflight-fails) DRY_PF_FAILS=$2; shift 2 ;;
     --dry-head-change) DRY_HEAD_CHANGE=$2; shift 2 ;;
+    --cpu-max) CPU_LIMIT=$2; shift 2 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
@@ -35,18 +38,24 @@ WORD=$([[ $TAG == baseline ]] && echo BASELINE || echo "${TAG^^}")
 FROZEN_BASE=9ec2b6d                              # see reports/sync_main_pr64.md
 BRANCH=Manjusha-Data-pipeline-workflow
 HEAD0=""                                         # HEAD recorded at pre-flight
-CPU_LIMIT=10 CPU_SECONDS=30 RETRIES=5 RETRY_WAIT=120
+CPU_SECONDS=30 RETRIES=5 RETRY_WAIT=120
+PROFILE_NOTE="VS Code closed, Docker Desktop running"
 BPY=$REPO/backend/.venv/Scripts/python.exe       # API environment (generate-all, flows, checks)
 TPY=$REPO/hpc/t5/.venv/Scripts/python.exe        # T5 tools (helpers, sampler, figures)
 SPY=$REPO/hpc/t5/.venv/Scripts/py-spy.exe
 WPY=/c/bb_t5_runtimes/worker_py312/Scripts/python.exe   # worker environment (E5, Output01)
 B=$REPO/hpc/t5/baseline
 DATA=$REPO/hpc/t5/reports/data
+# Windows Python cannot open /c/... paths written inside a -c string (Git Bash only converts
+# standalone arguments): use these C:/... forms there.
+winpath() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+REPO_W=$(winpath "$REPO")
 if [[ $DRY == 1 ]]; then
   DATA=${T5_DRY_DIR:-$(mktemp -d)/t5_dryrun}; mkdir -p "$DATA"; RETRY_WAIT=2; CPU_SECONDS=2
 else
   : "${T5ENV:?set T5ENV to the file that exports DATABASE_URL for a database name}"
 fi
+DATA_W=$(winpath "$DATA")
 DONE=$DATA/${TAG}_done LOG=$DATA/${TAG}_run.log STEPS=$DATA/${TAG}_steps.tsv
 mkdir -p "$DONE" "$REPO/profiles/pyspy" "$REPO/profiles/cprofile"
 [[ -f $STEPS ]] || printf 'step\tstart_utc\tend_utc\tseconds\tstatus\tcpu_mean_pct\tcpu_max_pct\tcpu_samples\n' > "$STEPS"
@@ -75,7 +84,7 @@ db() {  # point DATABASE_URL at database $1 and check it with the guard (nothing
 psqlc() { docker exec bb-t5-throwaway psql -U postgres -At -v ON_ERROR_STOP=1 -d postgres -c "$1"; }
 other_jobs() {
   [[ $DRY == 1 ]] && return 0
-  "$BPY" -c "import sys; sys.path.insert(0, r'$REPO/hpc/t5/flows'); import harness as H; print(';'.join(H.other_jobs()))"
+  "$BPY" -c "import sys; sys.path.insert(0, r'$REPO_W/hpc/t5/flows'); import harness as H; print(';'.join(H.other_jobs()))"
 }
 mask() { sed -i -E 's#(postgres(ql)?(\+[a-z0-9]+)?://)[^@/ ]+@#\1***@#g' "$1" 2>/dev/null || true; }
 clone() {  # clone <name> [template]: bb_t5_base_* only
@@ -142,7 +151,7 @@ s_c_pyinstrument() {
 s_c_cprofile() {
   db bb_t5_throwaway; pgss reset
   "$BPY" -m cProfile -o "$REPO/profiles/cprofile/$1.prof" "$B/run_generate.py" --label "$1" --campaigns 1 || return 1
-  local rid; rid=$("$BPY" -c "import json; print(json.load(open(r'$DATA/$1.json'))['run_id'])") || return 1
+  local rid; rid=$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/$1.json'))['run_id'])") || return 1
   "$TPY" "$B/cprof.py" "$REPO/profiles/cprofile/$1.prof" --spans "$REPO/profiles/spans/$rid.jsonl" --label "$1_summary"
 }
 s_d_search() {
@@ -196,17 +205,24 @@ preflight() {
   for attempt in $(seq 1 $(( RETRIES + 1 ))); do
     log "pre-flight attempt $attempt of $(( RETRIES + 1 ))"
     if [[ $DRY == 1 ]]; then
-      if (( attempt <= DRY_PF_FAILS )); then why="cpu_mean_below_10pct (dry)"; else log "pre-flight ok (dry)"; return 0; fi
+      if (( attempt <= DRY_PF_FAILS )); then
+        why="cpu_mean_within_gate (dry) | cpu mean (dry) % max (dry) % gate <=${CPU_LIMIT}%"
+        "$BPY" "$B/preflight.py" --top-only > "$DATA/${TAG}_preflight_top.out" 2>&1 \
+          && sed 's/^/  /' "$DATA/${TAG}_preflight_top.out" | while read -r line; do log "$line"; done
+      else log "pre-flight ok (dry): idle profile gate <=${CPU_LIMIT}%"; return 0; fi
     else
       local base; base=$(git -C "$REPO" merge-base HEAD origin/main 2>/dev/null)
       if [[ $base != ${FROZEN_BASE}* ]]; then stop preflight "base is ${base:0:7}, not the frozen $FROZEN_BASE (no rebase until the final run)"; fi
       db bb_t5_throwaway
       if "$BPY" "$B/preflight.py" --out "$DATA/${TAG}_preflight.json" --cpu-seconds $CPU_SECONDS \
+          --cpu-max "$CPU_LIMIT" --profile-note "$PROFILE_NOTE" \
           > "$DATA/${TAG}_preflight.out" 2>&1; then
         log "pre-flight ok: $(grep -o 'cpu mean.*' "$DATA/${TAG}_preflight.out")"
+        log "$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/${TAG}_preflight.json'))['profile']['description'])")"
         return 0
       fi
-      why=$("$BPY" -c "import json; d=json.load(open(r'$DATA/${TAG}_preflight.json')); print(', '.join(k for k, v in d['checks'].items() if not v), '| cpu mean', d['cpu_load']['mean_pct'], '%')" 2>/dev/null || echo "see ${TAG}_preflight.out")
+      why=$("$BPY" -c "import json; d=json.load(open(r'$DATA_W/${TAG}_preflight.json')); print(', '.join(k for k, v in d['checks'].items() if not v), '| cpu mean', d['cpu_load']['mean_pct'], '% max', d['cpu_load']['max_pct'], '% gate <=', d['profile']['cpu_gate_pct'], '%')" 2>/dev/null || echo "see ${TAG}_preflight.out")
+      grep '^  top cpu:' "$DATA/${TAG}_preflight.out" | while read -r line; do log "  $line"; done
     fi
     log "pre-flight failed: $why"
     if (( attempt <= RETRIES )); then log "waiting ${RETRY_WAIT} s before retrying"; sleep "$RETRY_WAIT"; fi
@@ -218,7 +234,13 @@ preflight_done() {  # HEAD must not have moved during the pre-flight attempts ei
 }
 
 # ---------------------------------------------------------------- run
-log "=== $WORD run (idle profile), tag $TAG, HEAD $(git -C "$REPO" rev-parse --short HEAD)$([[ $DRY == 1 ]] && echo ', DRY RUN')"
+log "=== $WORD run (idle profile, CPU gate <=${CPU_LIMIT}%), tag $TAG, HEAD $(git -C "$REPO" rev-parse --short HEAD)$([[ $DRY == 1 ]] && echo ', DRY RUN')"
+if [[ $TAG != baseline && -f $DATA/baseline_preflight.json ]]; then  # same gate as the baseline
+  base_gate=$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/baseline_preflight.json')).get('profile', {}).get('cpu_gate_pct', ''))")
+  if [[ -n $base_gate ]] && ! "$BPY" -c "import sys; sys.exit(float('$base_gate') != float('$CPU_LIMIT'))"; then
+    stop preflight "--cpu-max $CPU_LIMIT differs from the baseline gate $base_gate (after-runs use the baseline's idle profile)"
+  fi
+fi
 preflight
 preflight_done
 for r in 1 2 3; do step "a_dry_r$r" s_a; done

@@ -6,7 +6,9 @@
 Checks (any failure -> exit 1, "ok": false, the run must not start):
 - no other heavy job: python processes whose command line matches the harness markers
   (generate-all, guideline, RAG eval, pytest, ...); docker: only bb-t5-throwaway running;
-- CPU load over 30 s (psutil, 1 s samples): mean must be < 10 %;
+- CPU load over 30 s (psutil, 1 s samples): mean must be <= --cpu-max (default 10 %; the idle
+  profile on this laptop runs with 20: VS Code closed, Docker Desktop running, ~15 % floor);
+  when it fails, the top 5 processes by CPU (name and %, no command lines) are recorded;
 - git: no tracked file changed, and no untracked file outside the baseline's own tooling and
   outputs (hpc/t5/baseline/, hpc/t5/reports/, profiles/), which are listed and hashed;
 Recorded (not gated): power source, Windows power scheme, HEAD SHA, data manifest SHA (from
@@ -32,6 +34,7 @@ REPO = T5.parents[1]
 sys.path[:0] = [str(T5 / "flows"), str(T5 / "db")]
 
 CPU_LIMIT_PCT = 10.0
+PROFILE_NOTE = "VS Code closed, Docker Desktop running"
 
 
 def sh(*cmd: str) -> str:
@@ -45,6 +48,33 @@ def cpu_load(seconds: int = 30) -> dict:
     samples = [psutil.cpu_percent(interval=1) for _ in range(seconds)]
     return {"seconds": seconds, "mean_pct": round(sum(samples) / len(samples), 2),
             "max_pct": max(samples), "samples": samples}
+
+
+def top_processes(seconds: float = 5.0, top: int = 5) -> list[dict]:
+    """Top processes by CPU over a few seconds: name and % of the whole machine only."""
+    import time
+
+    import psutil
+
+    procs = []
+    for proc in psutil.process_iter(["name"]):
+        try:
+            proc.cpu_percent(None)
+            procs.append(proc)
+        except psutil.Error:
+            continue
+    time.sleep(seconds)
+    ncpu = psutil.cpu_count() or 1
+    rows = []
+    for proc in procs:
+        try:
+            pct = proc.cpu_percent(None) / ncpu
+        except psutil.Error:
+            continue
+        name = proc.info.get("name") or "?"
+        if proc.pid and name != "System Idle Process":
+            rows.append({"name": name, "cpu_pct": round(pct, 1)})
+    return sorted(rows, key=lambda r: -r["cpu_pct"])[:top]
 
 
 def power() -> dict:
@@ -88,9 +118,20 @@ def schema_fingerprint(url: str) -> dict:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--out", type=Path, help="required unless --top-only")
     p.add_argument("--cpu-seconds", type=int, default=30)
+    p.add_argument("--cpu-max", type=float, default=CPU_LIMIT_PCT,
+                   help="CPU gate: mean over the sample must be <= this %% (idle profile: 20)")
+    p.add_argument("--profile-note", default=PROFILE_NOTE)
+    p.add_argument("--top-only", action="store_true",
+                   help="only print the top 5 processes by CPU (no database, no gate)")
     a = p.parse_args()
+    if a.top_only:
+        for r in top_processes():
+            print(f"top cpu: {r['name']} {r['cpu_pct']} %")
+        return 0
+    if a.out is None:
+        p.error("--out is required")
 
     from guard import assert_safe_db  # type: ignore[import-not-found]
     from harness import other_jobs
@@ -136,13 +177,22 @@ def main() -> int:
     checks = {
         "no_other_jobs": not jobs,
         "only_throwaway_container": containers == ["bb-t5-throwaway"],
-        "cpu_mean_below_10pct": cpu["mean_pct"] < CPU_LIMIT_PCT,
+        "cpu_mean_within_gate": cpu["mean_pct"] <= a.cpu_max,
         "git_clean": out["git"]["clean"],
     }
     out["checks"], out["ok"] = checks, all(checks.values())
+    out["profile"] = {
+        "name": "idle", "cpu_gate_pct": a.cpu_max, "cpu_mean_pct": cpu["mean_pct"],
+        "cpu_max_pct": cpu["max_pct"],
+        "description": (f"idle profile: {a.profile_note}, background CPU ~{cpu['mean_pct']:.0f}%, "
+                        f"gate <={a.cpu_max:g}%")}
+    if not checks["cpu_mean_within_gate"]:
+        out["top_processes"] = top_processes()
     a.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k != "cpu_load"}, indent=1))
-    print("cpu mean", cpu["mean_pct"], "% max", cpu["max_pct"], "%")
+    print("cpu mean", cpu["mean_pct"], "% max", cpu["max_pct"], "% gate <=", a.cpu_max, "%")
+    for r in out.get("top_processes", []):
+        print(f"  top cpu: {r['name']} {r['cpu_pct']} %")
     return 0 if out["ok"] else 1
 
 
