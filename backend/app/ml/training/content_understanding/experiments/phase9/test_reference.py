@@ -16,6 +16,7 @@ never a candidate. Also: paired differences chosen system − production on the 
 import argparse
 import hashlib
 import json
+import pickle
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -87,10 +88,18 @@ def main(argv=None) -> None:
         .reset_index(drop=True)
     )
     feats = pd.read_parquet(a.runs_test / "features_test.parquet")
-    test = test.merge(feats[["post_id", "body_clean", "hashtags_disclosure", "language_input"]], on="post_id",
-                      how="left", validate="one_to_one")  # fmt: skip
+    # every preprocess feature (the M4 rules need the typed-link counts and flags too)
+    extra = ["post_id"] + [c for c in feats.columns if c not in test.columns]
+    test = test.merge(feats[extra], on="post_id", how="left", validate="one_to_one")
+    for dim in ("commercial_intent", "language"):  # fail before the slow production scoring
+        chosen_scores(dim, test[spec(dim).mask(test)].reset_index(drop=True), rec, a.runs_test)
     cache = OUT / "production_predictions.parquet"
-    preds = PRef.predict_all(test, a.device)
+    raw = OUT / "production_raw.pkl"  # local only: lets a rerun skip the production scoring
+    if raw.exists():
+        preds = pickle.loads(raw.read_bytes())
+    else:
+        preds = PRef.predict_all(test, a.device)
+        raw.write_bytes(pickle.dumps(preds))
     results = {
         "record_sha256": TR.RECORD_SHA256,
         "label": PRef.LABEL,
