@@ -1,0 +1,237 @@
+#!/usr/bin/env bash
+# Topic 5 "idle" profile: the baseline and every later after-run, one unattended command.
+#
+#   T5ENV=<file exporting DATABASE_URL for database "$1"> bash hpc/t5/baseline/run_baseline.sh \
+#       [--tag baseline] [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
+#                                  [--dry-head-change STEP]]
+#
+# Order: pre-flight (gate: branch Manjusha-Data-pipeline-workflow, no other job, only
+# bb-t5-throwaway in docker, git clean, base frozen at 9ec2b6d, CPU mean < 10 % over 30 s; on
+# failure wait 2 min and retry, at most 5 retries; records HEAD) ->
+# a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
+# e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> check_<4 checks>.
+# Every step: skipped if <tag>_done/<step>.done exists; before and after it runs, the branch must
+# still be Manjusha-Data-pipeline-workflow and HEAD the one recorded at pre-flight, else
+# "<TAG> STOPPED at <step>: branch/HEAD changed"; refuses if another heavy job runs; checks
+# the database with hpc/t5/db/guard.py; samples system CPU once per second; writes its output to
+# hpc/t5/reports/data/<tag>_<step>.out (connection strings masked), a timed line to <tag>_run.log
+# and a row to <tag>_steps.tsv (start, end, seconds, status, CPU mean/max). Ends with
+# "<TAG> COMPLETE" or "<TAG> STOPPED at <step>: <reason>". Never prints a URL, password, row or
+# email. --dry-run: control flow only (stub commands, no database, no timing), in a temp folder.
+set -uo pipefail
+REPO=$(cd "$(dirname "$0")/../../.." && pwd)
+TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --tag) TAG=$2; shift 2 ;;
+    --dry-run) DRY=1; shift ;;
+    --dry-fail) DRY_FAIL=$2; shift 2 ;;
+    --dry-preflight-fails) DRY_PF_FAILS=$2; shift 2 ;;
+    --dry-head-change) DRY_HEAD_CHANGE=$2; shift 2 ;;
+    *) echo "unknown argument $1"; exit 2 ;;
+  esac
+done
+WORD=$([[ $TAG == baseline ]] && echo BASELINE || echo "${TAG^^}")
+FROZEN_BASE=9ec2b6d                              # see reports/sync_main_pr64.md
+BRANCH=Manjusha-Data-pipeline-workflow
+HEAD0=""                                         # HEAD recorded at pre-flight
+CPU_LIMIT=10 CPU_SECONDS=30 RETRIES=5 RETRY_WAIT=120
+BPY=$REPO/backend/.venv/Scripts/python.exe       # API environment (generate-all, flows, checks)
+TPY=$REPO/hpc/t5/.venv/Scripts/python.exe        # T5 tools (helpers, sampler, figures)
+SPY=$REPO/hpc/t5/.venv/Scripts/py-spy.exe
+WPY=/c/bb_t5_runtimes/worker_py312/Scripts/python.exe   # worker environment (E5, Output01)
+B=$REPO/hpc/t5/baseline
+DATA=$REPO/hpc/t5/reports/data
+if [[ $DRY == 1 ]]; then
+  DATA=${T5_DRY_DIR:-$(mktemp -d)/t5_dryrun}; mkdir -p "$DATA"; RETRY_WAIT=2; CPU_SECONDS=2
+else
+  : "${T5ENV:?set T5ENV to the file that exports DATABASE_URL for a database name}"
+fi
+DONE=$DATA/${TAG}_done LOG=$DATA/${TAG}_run.log STEPS=$DATA/${TAG}_steps.tsv
+mkdir -p "$DONE" "$REPO/profiles/pyspy" "$REPO/profiles/cprofile"
+[[ -f $STEPS ]] || printf 'step\tstart_utc\tend_utc\tseconds\tstatus\tcpu_mean_pct\tcpu_max_pct\tcpu_samples\n' > "$STEPS"
+export PIPELINE_TIMERS=1 PYTHONIOENCODING=utf-8
+cd "$REPO/backend"                                # every app command runs from backend/
+CURRENT=start
+
+log() { echo "$(date -u +%FT%TZ) $*" | tee -a "$LOG"; }
+stop() { log "$WORD STOPPED at $1: $2"; exit 1; }
+cur_head() {  # --dry-head-change STEP pretends HEAD moved when that step is checked
+  if [[ $DRY == 1 && -n $DRY_HEAD_CHANGE && $CURRENT == "$DRY_HEAD_CHANGE" ]]; then echo 0000000000000000000000000000000000000000; return; fi
+  git -C "$REPO" rev-parse HEAD
+}
+check_head() {  # check_head <step>: same branch, same HEAD as at pre-flight
+  local b h; b=$(git -C "$REPO" branch --show-current); h=$(cur_head)
+  if [[ $b != "$BRANCH" || $h != "$HEAD0" ]]; then
+    log "  branch now '${b}' at ${h:0:7}; expected '$BRANCH' at ${HEAD0:0:7}"
+    stop "$1" "branch/HEAD changed"
+  fi
+}
+db() {  # point DATABASE_URL at database $1 and check it with the guard (nothing printed)
+  [[ $DRY == 1 ]] && return 0
+  . "$T5ENV" "$1"
+  "$BPY" "$REPO/hpc/t5/db/guard.py" >/dev/null 2>&1 || stop "$CURRENT" "guard refused database $1"
+}
+psqlc() { docker exec bb-t5-throwaway psql -U postgres -At -v ON_ERROR_STOP=1 -d postgres -c "$1"; }
+other_jobs() {
+  [[ $DRY == 1 ]] && return 0
+  "$BPY" -c "import sys; sys.path.insert(0, r'$REPO/hpc/t5/flows'); import harness as H; print(';'.join(H.other_jobs()))"
+}
+mask() { sed -i -E 's#(postgres(ql)?(\+[a-z0-9]+)?://)[^@/ ]+@#\1***@#g' "$1" 2>/dev/null || true; }
+clone() {  # clone <name> [template]: bb_t5_base_* only
+  [[ $1 == bb_t5_base_* ]] || stop "$CURRENT" "refusing to clone into $1"
+  psqlc "DROP DATABASE IF EXISTS $1 WITH (FORCE)" >/dev/null &&
+    psqlc "CREATE DATABASE $1 TEMPLATE ${2:-bb_t5_throwaway}" >/dev/null || return 1
+  log "  clone $1 from ${2:-bb_t5_throwaway}"
+}
+drop() { [[ $1 == bb_t5_base_* ]] && psqlc "DROP DATABASE IF EXISTS $1" >/dev/null && log "  dropped $1"; }
+pgss() { "$TPY" "$B/pgss.py" "$@" >> "$LOG" 2>&1 || log "  pg_stat_statements unavailable ($1): span SQL counters only"; }
+
+step() {  # step <name> <function>: skip if done; gate; sample CPU; run; record; stop on failure
+  local name=$1 fn=$2
+  CURRENT=$name
+  if [[ -f $DONE/$name.done ]]; then log "skip  $name (done earlier)"; return 0; fi
+  check_head "$name"
+  local jobs; jobs=$(other_jobs) || stop "$name" "could not list processes"
+  [[ -z $jobs ]] || stop "$name" "another job is running: $jobs"
+  local cpu=$DATA/${TAG}_${name}.cpu out=$DATA/${TAG}_${name}.out
+  rm -f "$cpu" "$cpu.stop"
+  "$TPY" "$B/cpu_sampler.py" run "$cpu" & local sampler=$!
+  local t0 start; t0=$(date +%s); start=$(date -u +%FT%TZ)
+  log "start $name"
+  local rc=0
+  if [[ $DRY == 1 ]]; then
+    { echo "dry run: $fn"; sleep 1; [[ $name != "$DRY_FAIL" ]]; } > "$out" 2>&1 || rc=$?
+  else
+    "$fn" "${TAG}_${name}" > "$out" 2>&1 || rc=$?
+  fi
+  touch "$cpu.stop"; sleep 1.2; kill "$sampler" 2>/dev/null; wait "$sampler" 2>/dev/null
+  check_head "$name"                             # nothing switched branches during the step
+  mask "$out"
+  local secs=$(( $(date +%s) - t0 )) stats; stats=$("$TPY" "$B/cpu_sampler.py" stats "$cpu")
+  read -r cmean cmax cn <<< "$stats"
+  local status=ok; [[ $rc == 0 ]] || status="exit $rc"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$start" "$(date -u +%FT%TZ)" "$secs" \
+    "$status" "$cmean" "$cmax" "$cn" >> "$STEPS"
+  log "done  $name: $status in ${secs} s; cpu mean ${cmean} % max ${cmax} % (${cn} samples)"
+  [[ $rc == 0 ]] || stop "$name" "$status; see $(basename "$out")"
+  touch "$DONE/$name.done"
+}
+
+# ---------------------------------------------------------------- step bodies (arg 1: label)
+s_a() { db bb_t5_throwaway; pgss reset; "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 && pgss dump --label "$1"; }
+s_b() {
+  clone bb_t5_base_apply || return 1
+  "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_before.json" || return 1
+  db bb_t5_base_apply; pgss reset
+  "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 --apply || return 1
+  pgss dump --label "$1"
+  "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_after.json" || return 1
+  "$TPY" "$B/dbstats.py" diff "$DATA/$1_db_before.json" "$DATA/$1_db_after.json" --label "$1" || return 1
+  drop bb_t5_base_apply
+}
+s_c_pyspy() {
+  db bb_t5_throwaway; pgss reset
+  "$SPY" record --idle --subprocesses --rate 250 -o "$REPO/profiles/pyspy/$1.svg" \
+    -- "$BPY" "$B/run_generate.py" --label "$1" --campaigns 10
+}
+s_c_pyinstrument() {
+  db bb_t5_throwaway; pgss reset
+  PIPELINE_PROFILE=match.score "$BPY" "$B/run_generate.py" --label "$1" --campaigns 10
+}
+s_c_cprofile() {
+  db bb_t5_throwaway; pgss reset
+  "$BPY" -m cProfile -o "$REPO/profiles/cprofile/$1.prof" "$B/run_generate.py" --label "$1" --campaigns 1 || return 1
+  local rid; rid=$("$BPY" -c "import json; print(json.load(open(r'$DATA/$1.json'))['run_id'])") || return 1
+  "$TPY" "$B/cprof.py" "$REPO/profiles/cprofile/$1.prof" --spans "$REPO/profiles/spans/$rid.jsonl" --label "$1_summary"
+}
+s_d_search() {
+  clone bb_t5_base_search || return 1
+  db bb_t5_base_search; pgss reset
+  "$WPY" -X utf8 "$B/run_search.py" --label "$1" || return 1
+  pgss dump --label "$1"
+  psqlc "DROP DATABASE IF EXISTS bb_t5_throwaway_e5" >/dev/null || return 1
+  psqlc "ALTER DATABASE bb_t5_base_search RENAME TO bb_t5_throwaway_e5" >/dev/null || return 1
+  log "  bb_t5_base_search renamed to bb_t5_throwaway_e5 (second template)"
+}
+s_d_manifest() {
+  db bb_t5_throwaway_e5
+  "$BPY" "$REPO/hpc/t5/db/manifest.py" --out "/c/bb_dumps/$1_full.json" --public-out "$DATA/$1.json" \
+    --source "bb_t5_throwaway + search rebuild E5 fd1525a9 (idle profile, step d)"
+}
+s_e() {  # label: <tag>_e_<flow>_r<n>
+  local flow=${1#"${TAG}"_e_}; flow=${flow%_r*}
+  local tpl=bb_t5_throwaway_e5; [[ $flow == campaign ]] && tpl=bb_t5_throwaway
+  db bb_t5_throwaway; pgss reset
+  "$BPY" "$REPO/hpc/t5/flows/run_flow.py" --flow "$flow" --n 5 --repeats 1 --cold --template "$tpl" --label "$1" \
+    && pgss dump --label "$1"
+}
+s_f() {
+  DATABASE_URL="postgresql+psycopg://t5:dead@127.0.0.1:1/bb_t5_dead" \
+    "$WPY" -X importtime "$B/import_probe.py" 2> "$DATA/$1.txt" || return 1
+  "$TPY" "$B/import_probe.py" --parse "$DATA/$1.txt" > "$DATA/$1.json"
+}
+s_g() {
+  clone bb_t5_base_ingest || return 1
+  db bb_t5_base_ingest; pgss reset
+  "$WPY" -X utf8 "$B/run_ingest.py" --label "$1" --limit 200 || return 1
+  pgss dump --label "$1"
+  drop bb_t5_base_ingest
+}
+s_check() {  # label: <tag>_check_<name>
+  local c=${1#"${TAG}"_check_}
+  if [[ $c == same_scores ]]; then bash "$REPO/hpc/t5/checks/make_checks_db.sh" || return 1; fi
+  if [[ $c == same_stored ]]; then db bb_t5_checks; else db bb_t5_throwaway; fi
+  PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare --report "$DATA/$1.json"
+}
+
+# ---------------------------------------------------------------- pre-flight with retries
+preflight() {
+  CURRENT=preflight
+  local attempt why b
+  b=$(git -C "$REPO" branch --show-current)
+  [[ $b == "$BRANCH" ]] || stop preflight "branch is '${b}', not $BRANCH (branch/HEAD changed)"
+  HEAD0=$(git -C "$REPO" rev-parse HEAD)
+  log "pre-flight: branch $BRANCH at ${HEAD0:0:7}"
+  for attempt in $(seq 1 $(( RETRIES + 1 ))); do
+    log "pre-flight attempt $attempt of $(( RETRIES + 1 ))"
+    if [[ $DRY == 1 ]]; then
+      if (( attempt <= DRY_PF_FAILS )); then why="cpu_mean_below_10pct (dry)"; else log "pre-flight ok (dry)"; return 0; fi
+    else
+      local base; base=$(git -C "$REPO" merge-base HEAD origin/main 2>/dev/null)
+      if [[ $base != ${FROZEN_BASE}* ]]; then stop preflight "base is ${base:0:7}, not the frozen $FROZEN_BASE (no rebase until the final run)"; fi
+      db bb_t5_throwaway
+      if "$BPY" "$B/preflight.py" --out "$DATA/${TAG}_preflight.json" --cpu-seconds $CPU_SECONDS \
+          > "$DATA/${TAG}_preflight.out" 2>&1; then
+        log "pre-flight ok: $(grep -o 'cpu mean.*' "$DATA/${TAG}_preflight.out")"
+        return 0
+      fi
+      why=$("$BPY" -c "import json; d=json.load(open(r'$DATA/${TAG}_preflight.json')); print(', '.join(k for k, v in d['checks'].items() if not v), '| cpu mean', d['cpu_load']['mean_pct'], '%')" 2>/dev/null || echo "see ${TAG}_preflight.out")
+    fi
+    log "pre-flight failed: $why"
+    if (( attempt <= RETRIES )); then log "waiting ${RETRY_WAIT} s before retrying"; sleep "$RETRY_WAIT"; fi
+  done
+  stop preflight "failed $(( RETRIES + 1 )) times; last: $why"
+}
+preflight_done() {  # HEAD must not have moved during the pre-flight attempts either
+  check_head preflight
+}
+
+# ---------------------------------------------------------------- run
+log "=== $WORD run (idle profile), tag $TAG, HEAD $(git -C "$REPO" rev-parse --short HEAD)$([[ $DRY == 1 ]] && echo ', DRY RUN')"
+preflight
+preflight_done
+for r in 1 2 3; do step "a_dry_r$r" s_a; done
+step b_apply s_b
+step c_pyspy s_c_pyspy
+step c_pyinstrument s_c_pyinstrument
+step c_cprofile s_c_cprofile
+step d_search s_d_search
+step d_e5_manifest s_d_manifest
+for r in 1 2 3; do for f in campaign creator brand; do step "e_${f}_r$r" s_e; done; done
+step f_importtime s_f
+step g_ingest s_g
+for c in same_scores same_exclusions same_opportunities same_stored; do step "check_$c" s_check; done
+log "$WORD COMPLETE"
+[[ $DRY == 1 ]] && echo "dry-run files: $DATA"
+exit 0
