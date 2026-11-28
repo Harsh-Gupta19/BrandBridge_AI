@@ -84,6 +84,10 @@ class Settings(BaseSettings):
     ai_chain_timeout_seconds: float = 8
     ai_chain_max_retries: int = 2  # retries for a transient provider error (503 UNAVAILABLE)
     ai_chain_max_tokens: int = 1200
+    # Data routing for the chains (app/ai/routing.py): real or gold data may go only to the
+    # LLM_FALLBACK_* provider (Groq), and only when its Zero Data Retention is confirmed on the
+    # provider's console. False: real-data calls use the template and nothing is sent.
+    groq_zdr_confirmed: bool = False
     # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
     # process (Build Manual F9 cache; no table: the narrative is generated on demand).
     ai_explanation_cache_seconds: int = 86400

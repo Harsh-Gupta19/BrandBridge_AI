@@ -28,11 +28,13 @@ from app.ai.prompts.campaign_parser_v1 import BriefDraftOutput, FieldReading
 from app.ai.prompts.explain_match_v1 import ExplanationOutput, MatchEvidence
 from app.ai.prompts.loader import system_prompt
 from app.ai.prompts.proposal_draft_v1 import Guideline, ProposalDraftOutput
+from app.ai.routing import Route
 from app.core.config import settings
 from app.database.base import Base
 from app.models.ai_execution_log import AIExecutionLog
 from app.schemas.discovery import EvidenceOut, MatchDetail, MatchTerms, PriceLine, ReviewReason
 from app.services.ai_chain_support import inr, pct
+from app.services.ai_data_router import DataRouter
 from app.services.ai_runs import AIRunNotFound, AIRunService
 from app.services.brief_parse import BriefParseNotFound, BriefParseRejected, BriefParseService
 from app.services.discovery import DiscoveryNotFound
@@ -98,6 +100,8 @@ def clean(monkeypatch):
     structured._working_method.clear()
     monkeypatch.setattr(settings, "ai_cost_per_1k_input_tokens", 0)
     monkeypatch.setattr(settings, "ai_cost_per_1k_output_tokens", 0)
+    # These tests cover the chains themselves; the data route is tested in test_ai_routing.py.
+    monkeypatch.setattr(DataRouter, "route", lambda self, subjects: Route("main", "all_synthetic"))
 
 
 def detail(view: str = "brand", **overrides) -> MatchDetail:

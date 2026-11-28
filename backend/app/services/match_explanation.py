@@ -45,7 +45,15 @@ from app.core.config import settings
 from app.models.user import User
 from app.schemas.ai import MatchExplanationOut
 from app.schemas.discovery import MatchDetail
-from app.services.ai_chain_support import label, log_chain, long_date, note_for, whole
+from app.services.ai_chain_support import (
+    label,
+    log_chain,
+    long_date,
+    match_route,
+    note_for,
+    whole,
+)
+from app.services.ai_data_router import DataRouter
 from app.services.discovery import DiscoveryService
 from app.services.knowledge_answer import TTLCache
 
@@ -144,11 +152,12 @@ def template_explanation(facts: MatchEvidence) -> str:
 
 class MatchExplanationService:
     def __init__(self, db: Session, *, discovery: Any = None, model: Any = DEFAULT_MODEL,
-                 cache: TTLCache | None = None) -> None:
+                 cache: TTLCache | None = None, router: Any = None) -> None:
         self._db = db
         self._discovery = discovery or DiscoveryService(db)
         self._cache = cache if cache is not None else default_cache()
         self._model = model
+        self._router = router or DataRouter(db)
 
     def explain(self, campaign_id: UUID, creator_id: UUID, actor: User, *,
                 correlation_id: str | None = None) -> MatchExplanationOut:
@@ -163,11 +172,13 @@ class MatchExplanationService:
             return MatchExplanationOut(**{**cached, "cache_hit": True, "run_id": run_id})
 
         facts = match_evidence(detail)
-        run = explain_match(facts, model=self._model)
+        route, names = match_route(self._router, detail)
+        run = explain_match(facts, route=route, placeholders=names, model=self._model)
         reason, violations = run.failure, []
         if run.output is not None and ungrounded_numbers(run.output.summary, facts_json(facts)):
             reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
-        run_id = self._log(actor, campaign_id, run, reason, violations, started, correlation_id)
+        run_id = self._log(actor, campaign_id, run, reason, violations, started, correlation_id,
+                           route=route)
         if reason is None and run.output is not None:
             out = MatchExplanationOut(summary=run.output.summary,
                                       numbers_checked=len(numbers_in(run.output.summary)),
@@ -183,10 +194,10 @@ class MatchExplanationService:
 
     def _log(self, actor: User, campaign_id: UUID, run, reason: str | None,
              violations: list[str], started: float, correlation_id: str | None, *,
-             cache_hit: bool = False) -> UUID | None:
+             cache_hit: bool = False, route: Any = None) -> UUID | None:
         return log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
                          subject_type="campaign", subject_id=campaign_id,
                          prompt_version=PROMPT_VERSION, run=run, fallback_reason=reason,
                          violations=violations,
                          latency_ms=round((time.perf_counter() - started) * 1000),
-                         correlation_id=correlation_id, cache_hit=cache_hit)
+                         correlation_id=correlation_id, cache_hit=cache_hit, route=route)

@@ -36,7 +36,27 @@ text in `<name>.md`, typed payload and output in `<name>.py`), the number check 
   `qwen/qwen3.8-27b` locally). A content block is not retried elsewhere. The number check and the
   templates apply to both; the log row names the model that answered and
   `details.provider_fallback` says why the first was skipped. Only the chains use the fallback
-  (document Q&A keeps one provider).
+  (document Q&A keeps one provider). This two-provider path applies only to **all-synthetic data**
+  (see "Data routing").
+- **Data routing** (`app/ai/routing.py`, `app/services/ai_data_router.py`). Each call is routed
+  on the records in it:
+
+  | Data in the call | Route | Provider |
+  | --- | --- | --- |
+  | all synthetic: seeded brands and their seeded campaigns, briefs and product sheets (team-written), the synthetic creators | `main` | Gemini, then Groq once on failure |
+  | any real or gold: real public creators, creator sign-ups, brands that signed up in the app and what they created, the test split and human-labelled pairs, any text a user typed or uploaded | `fallback` | Groq only, and only with `GROQ_ZDR_CONFIRMED=true`; never Gemini, not even as a retry |
+  | real or gold with ZDR not confirmed or Groq not configured, or no records | `none` | no call: the template |
+
+  The rule protects the personal data of real users, not public company names. Seeded rows are
+  told apart without a migration: the seed import writes version-5 UUIDs and the app always
+  writes version-4 ones (a seeded brand also needs a version-5 owner and no uploaded document; a
+  seeded campaign a seeded brand; a synthetic creator `data_provenance` = SYNTHETIC). On
+  2026-11-28: 326 seeded / 13 signed-up brands, 648 seeded / 2 app-created campaigns, 147
+  synthetic / 1,501 public / 14 signed-up creators. Agreement drafts are always real (they come
+  from proposals written in the app). Person and brand names are replaced by `BRAND_n` /
+  `PERSON_n` before every call, on every route, and restored in the answer. The log row's
+  `details.llm_route` and `llm_route_reason` name the route (never ids or text). The LangGraph
+  flow uses the same routed services.
 - **Who sees what.** The explanation and the draft load the pair through
   `DiscoveryService.match_detail` (404 for anyone else); the creator's facts never carry the
   brand's per-signal weighting. Draft guidelines come from the RAG retriever in the sender's own
@@ -57,6 +77,7 @@ text in `<name>.md`, typed payload and output in `<name>.py`), the number check 
 | Setting | Default | What |
 | --- | --- | --- |
 | `AI_CHAINS_ENABLED` | `false` | Off: every route above answers 404 |
+| `GROQ_ZDR_CONFIRMED` | `false` | Real or gold data may go to Groq (`LLM_FALLBACK_*`) only when its Zero Data Retention is confirmed; false = template for real data |
 | `AI_CHAIN_TIMEOUT_SECONDS` | `8` | Per model call |
 | `AI_CHAIN_MAX_RETRIES` | `2` | Provider retries on a transient error such as 503 (the wrapper also does one repair retry) |
 | `AI_EXPLANATION_CACHE_SECONDS` | `86400` | How long an explanation is reused (in memory) |
