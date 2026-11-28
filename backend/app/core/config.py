@@ -95,6 +95,10 @@ class Settings(BaseSettings):
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
+    # Topic 5 (HPC) speed-ups, off by default; every result is identical either way (checked by
+    # the same_* correctness checks, hpc/t5/reports/M1_brief_facts.md).
+    # T5_BRIEF_ONCE: read the campaign brief's intents once per campaign, not once per pair.
+    t5_brief_once: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

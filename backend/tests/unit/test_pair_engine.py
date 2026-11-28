@@ -616,3 +616,27 @@ def test_stage_clock_is_off_without_timers():
 
     with stage_clock(None) as clock:
         assert clock is None
+
+
+# ---- T5_BRIEF_ONCE: the brief's intents computed once per campaign --------------------------
+
+
+def test_precomputed_intents_give_the_same_result_without_reading_the_brief(monkeypatch):
+    k, c, s = creator(), campaign(), scoring()
+    c = replace(c, brief="A how-to tutorial and an unboxing review, plus a giveaway poll.")
+    plain = score(k, c, s)
+    wanted = pe.wanted_intents(c.objective, c.brief, CONFIG.scoring.intent)
+    before = (dict(wanted[0]), {key: list(v) for key, v in wanted[1].items()})
+    assert wanted[1], "the brief names at least one intent word"
+
+    def no_brief(*args, **kwargs):
+        raise AssertionError("the brief must not be read when intents are passed in")
+
+    monkeypatch.setattr(pe, "wanted_intents", no_brief)
+    passed = ENGINE.score(PairInput(rules.PairFacts(k, c), s), CONFIG, POOL, run_id=RUN,
+                          wanted=wanted)
+    assert passed.model_dump_json() == plain.model_dump_json()
+    # each pair gets its own copies: changing one result never touches the shared value
+    passed.components.content["intent"]["wanted"].clear()
+    passed.components.content["intent"]["words_found"].clear()
+    assert wanted == before

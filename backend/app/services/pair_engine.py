@@ -297,9 +297,12 @@ class PairEngine:
     def score(self, facts: PairInput, config: MatchingConfig, pool_stats: PoolStats | None = None,
               *, run_id: str | None = None,
               eligibility: rules.PairResult | None = None,
-              clock: StageClock | None = None) -> PairResult:
+              clock: StageClock | None = None,
+              wanted: tuple[dict[str, float], dict[str, list[str]]] | None = None) -> PairResult:
         # ``clock`` (profiling only, else None) splits the time into rules / features /
         # weighted_sum (excluded pairs: rules / excluded); it never changes the result.
+        # ``wanted``: the campaign's wanted_intents(objective, brief, settings), computed once
+        # per campaign by the caller (T5_BRIEF_ONCE); None reads the brief here, per pair.
         pool_stats = pool_stats or PoolStats()
         pair, scoring = facts.pair, facts.scoring
         creator, campaign = pair.creator, pair.campaign
@@ -337,7 +340,7 @@ class PairEngine:
             run_id=run_id,
         )
         objective = self._objective(campaign.objective, config)
-        intent = self._intent(pair, scoring, config)
+        intent = self._intent(pair, scoring, config, wanted)
         content_block["intent"] = intent
         base = dict(
             campaign_id=campaign.campaign_id, creator_id=creator.creator_id,
@@ -461,12 +464,18 @@ class PairEngine:
                        evidence_ids=[ident])
 
     @staticmethod
-    def _intent(pair: rules.PairFacts, scoring: ScoringFacts,
-                config: MatchingConfig) -> dict[str, Any]:
+    def _intent(pair: rules.PairFacts, scoring: ScoringFacts, config: MatchingConfig,
+                precomputed: tuple[dict[str, float], dict[str, list[str]]] | None = None,
+                ) -> dict[str, Any]:
         """components.content.intent: what the campaign wants, her shares and how they meet.
-        Used in content_fit only with all content models active; otherwise shown, never scored."""
+        Used in content_fit only with all content models active; otherwise shown, never scored.
+        ``precomputed`` is the campaign's wanted_intents result; each pair gets its own copies."""
         settings = config.scoring.intent
-        wanted, words = wanted_intents(pair.campaign.objective, pair.campaign.brief, settings)
+        if precomputed is None:
+            wanted, words = wanted_intents(pair.campaign.objective, pair.campaign.brief, settings)
+        else:
+            wanted = dict(precomputed[0])
+            words = {k: list(v) for k, v in precomputed[1].items()}
         mine = creator_intents(scoring.content, settings)
         fit = intent_overlap(wanted, mine) if mine is not None else None
         posts = scoring.content.intent_posts if scoring.content is not None else None

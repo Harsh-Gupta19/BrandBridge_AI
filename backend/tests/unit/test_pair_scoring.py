@@ -94,3 +94,28 @@ def _queries(creators: int) -> int:
 def test_scoring_issues_the_same_number_of_queries_for_3_and_30_creators():
     few, many = _queries(3), _queries(30)
     assert few == many and few <= 20, (few, many)
+
+
+def test_brief_once_flag_reads_the_brief_once_and_changes_no_result(db, monkeypatch):
+    """T5_BRIEF_ONCE: same results, read_intents once per campaign instead of once per pair."""
+    from app.core.config import settings
+    from app.services import pair_engine
+
+    campaign, _ = _world(db, creators=5)
+    calls = {"n": 0}
+    real = pair_engine.read_intents
+
+    def counted(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pair_engine, "read_intents", counted)
+    results = {}
+    for flag in (False, True):
+        monkeypatch.setattr(settings, "t5_brief_once", flag)
+        calls["n"] = 0
+        scored = PairScoringService(db).score_campaign(campaign.id, run_id="t5-brief-once")
+        results[flag] = ([r.model_dump_json() for r in scored.results], calls["n"])
+    (off, off_calls), (on, on_calls) = results[False], results[True]
+    assert on == off
+    assert off_calls == len(off) and on_calls == 1

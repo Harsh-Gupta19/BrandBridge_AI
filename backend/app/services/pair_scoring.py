@@ -22,6 +22,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.matching.config import MatchingConfig
 from app.core.profiling import span, stage_clock
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
@@ -40,6 +41,7 @@ from app.services.pair_engine import (
     PoolStats,
     ScoringFacts,
     Vector,
+    wanted_intents,
 )
 
 
@@ -262,13 +264,19 @@ class PairScoringService:
         run_id = run_id or str(uuid4())
         results = []
         with span("match.score") as sp, stage_clock(sp) as clock:
+            # T5_BRIEF_ONCE: the brief is the same for every creator, so its intents are read
+            # once here instead of once per pair (generate-all and the confirm request both
+            # come through this method). The engine copies them for each pair.
+            wanted = (wanted_intents(campaign.objective, campaign.brief,
+                                     self._config.scoring.intent)
+                      if settings.t5_brief_once else None)
             for i, (creator_id, pair_input) in enumerate(loaded.inputs.items()):
                 if deadline is not None and i % 100 == 0 and time.monotonic() > deadline:
                     raise ScoringTimeout(
                         f"scoring stopped after {i} of {len(loaded.inputs)} creators")
                 results.append(self._engine.score(pair_input, self._config, pool, run_id=run_id,
                                                   eligibility=run.pairs[creator_id],
-                                                  clock=clock))
+                                                  clock=clock, wanted=wanted))
             scored = sorted((r for r in results if r.scored), key=rank_key)
         return ScoredSet(campaign, run, pool, run_id,
                          scored + [r for r in results if not r.scored])
