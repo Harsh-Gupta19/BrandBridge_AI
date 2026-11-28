@@ -76,7 +76,7 @@ Key commits (newest first):
 | File | What |
 |---|---|
 | [PROTOCOL.md](PROTOCOL.md), [PLAN.md](PLAN.md) | the locked protocol and the plan |
-| **[DECISIONS.md](DECISIONS.md)** | **the master record**: every decision D01–D197, deviations, viva questions |
+| **[DECISIONS.md](DECISIONS.md)** | **the master record**: every decision D01–D199, deviations, viva questions |
 | [final_report.md](final_report.md) | results (numbers of record) |
 | [detailed_report.md](detailed_report.md) | plain-language explanation of every step |
 | [bundles_v1.md](bundles_v1.md) | bundle manifest schema, ids, hashes, check results |
@@ -197,7 +197,7 @@ Output01/02/03 runtimes, `experiments/output_0*`, no `model_versions` rows) unti
 
 **Git and decisions**
 - **Merge, never rebase.** Don't commit or push without the owner's approval.
-- Log every decision in DECISIONS.md with the **next free D-number** (D198 at the time of writing).
+- Log every decision in DECISIONS.md with the **next free D-number** (D200 at the time of writing).
 - Before every commit: `ruff check` and the full `pytest` (backend); lint, tests and both builds
   (frontend) when it changed.
 

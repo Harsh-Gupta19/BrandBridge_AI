@@ -1,0 +1,181 @@
+{
+  "addendum": "phase9_selection_record_v1.1",
+  "status": "PROPOSED - not approved; bundles v1 and selection record v1 unchanged until the owner approves",
+  "date": "2026-11-28",
+  "amends": {
+    "file": "phase9_selection_record_v1.json",
+    "sha256": "4125f8e90f1d04e20331efbf7082d47290aed69f87dd63e7a4b924e5149b1487"
+  },
+  "decisions": {
+    "pre_registration": "D198",
+    "result": "D199"
+  },
+  "pre_registration_decisions_md_sha256": "d88b3eb67170b29e7e162f0bf4f49cb9ea6a3993e92ebfb9bb7f0bb8162fd523",
+  "scope": "category and subcategory of the OUTPUT01 composite; other dimensions unchanged",
+  "data": {
+    "split": "validation only",
+    "posts": 16082,
+    "creators": 240,
+    "scores": "stored validation scores of the selected systems: A category (run c1b6cf8e), C1 subcategory (run ba95e018)",
+    "test_data_read": false,
+    "retraining": false
+  },
+  "result_file": {
+    "path": "data/content_understanding/phase10/consistency_v1.json (local, not in git)",
+    "sha256": "a2684523596e61fb314d1eb10861bea553bb7b2376606cf7f8a72088ddc91a27"
+  },
+  "rule": "eligible = category macro-F1 not significantly lower than today; then highest subcategory macro-F1 and joint accuracy (paired creator bootstrap 1,000, seed 20261126); ties -> S1 < S4 < S3 < S2",
+  "results": {
+    "today": {
+      "category_macro_f1": 0.8896,
+      "subcategory_macro_f1": 0.6577,
+      "joint_accuracy": 0.7631,
+      "consistency_rate": 0.934,
+      "ci95": {
+        "category_macro_f1": [
+          0.8563,
+          0.9092
+        ],
+        "subcategory_macro_f1": [
+          0.6287,
+          0.6739
+        ],
+        "joint_accuracy": [
+          0.7366,
+          0.7895
+        ],
+        "consistency_rate": [
+          0.9215,
+          0.9457
+        ]
+      }
+    },
+    "S1": {
+      "category_macro_f1": 0.8896,
+      "subcategory_macro_f1": 0.6597,
+      "joint_accuracy": 0.7781,
+      "consistency_rate": 1.0,
+      "ci95": {
+        "category_macro_f1": [
+          0.8563,
+          0.9092
+        ],
+        "subcategory_macro_f1": [
+          0.6322,
+          0.6749
+        ],
+        "joint_accuracy": [
+          0.7535,
+          0.8021
+        ],
+        "consistency_rate": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "S2": {
+      "category_macro_f1": 0.8855,
+      "subcategory_macro_f1": 0.6577,
+      "joint_accuracy": 0.7861,
+      "consistency_rate": 1.0,
+      "ci95": {
+        "category_macro_f1": [
+          0.8501,
+          0.9085
+        ],
+        "subcategory_macro_f1": [
+          0.6287,
+          0.6739
+        ],
+        "joint_accuracy": [
+          0.7621,
+          0.8111
+        ],
+        "consistency_rate": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "S3": {
+      "category_macro_f1": 0.8916,
+      "subcategory_macro_f1": 0.662,
+      "joint_accuracy": 0.7807,
+      "consistency_rate": 1.0,
+      "ci95": {
+        "category_macro_f1": [
+          0.8586,
+          0.9123
+        ],
+        "subcategory_macro_f1": [
+          0.6356,
+          0.6775
+        ],
+        "joint_accuracy": [
+          0.7564,
+          0.8058
+        ],
+        "consistency_rate": [
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "S4": {
+      "category_macro_f1": 0.8896,
+      "subcategory_macro_f1": 0.6622,
+      "joint_accuracy": 0.7631,
+      "consistency_rate": 1.0,
+      "ci95": {
+        "category_macro_f1": [
+          0.8563,
+          0.9092
+        ],
+        "subcategory_macro_f1": [
+          0.6339,
+          0.6768
+        ],
+        "joint_accuracy": [
+          0.7366,
+          0.7895
+        ],
+        "consistency_rate": [
+          1.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "s3_weights": {
+    "fold_0": 1.0,
+    "fold_1": 1.0
+  },
+  "decision": {
+    "eligible": [
+      "S1",
+      "S4",
+      "S3",
+      "S2"
+    ],
+    "leaders": {
+      "subcategory_macro_f1": "S4",
+      "joint_accuracy": "S2"
+    },
+    "candidates": [
+      "S2"
+    ],
+    "winner": "S2",
+    "reason": "simplest in the candidate set"
+  },
+  "proposed_change": {
+    "strategy": "S2 subcategory-first",
+    "category": "the parent of C1's subcategory (A's category no longer decides the label)",
+    "subcategory": "C1 (unchanged)",
+    "labels_changed_vs_v1_on_validation": {
+      "category": 982,
+      "subcategory": 0
+    },
+    "category_confidence_and_abstain": "to define before integration: e.g. the C1 subcategory mass summed over the category's children, with a calibrated tau on validation"
+  }
+}
