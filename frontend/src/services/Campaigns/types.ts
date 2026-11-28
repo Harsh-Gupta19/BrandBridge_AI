@@ -37,8 +37,11 @@ export enum Deliverable {
   InstagramReel = "INSTAGRAM_REEL",
   InstagramStory = "INSTAGRAM_STORY",
   InstagramPost = "INSTAGRAM_POST",
+  InstagramCarousel = "INSTAGRAM_CAROUSEL",
+  /** A long-form YouTube video. */
   YouTubeVideo = "YOUTUBE_VIDEO",
   YouTubeShort = "YOUTUBE_SHORT",
+  YouTubeLive = "YOUTUBE_LIVE",
   BlueskyPost = "BLUESKY_POST",
 }
 
@@ -243,6 +246,9 @@ export interface CampaignDescribe {
   raw_brief: string;
   preferred_platforms: Platform[];
   content_formats: Deliverable[];
+  /** The bundle each creator delivers, with counts ("1 Reel + 2 Stories"). When sent, its
+   * types are the content formats and D08 starts from these counts. */
+  deliverables?: DeliverableCount[];
 }
 
 export interface CampaignCheck {

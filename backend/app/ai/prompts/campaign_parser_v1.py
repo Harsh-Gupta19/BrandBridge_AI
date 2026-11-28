@@ -19,7 +19,8 @@ PROMPT_VERSION = "campaign_parser_v1"
 Objective = Literal["AWARENESS", "SALES", "LAUNCH", "CONTENT"]
 PlatformName = Literal["INSTAGRAM", "YOUTUBE", "BLUESKY"]
 ContentTypeName = Literal["INSTAGRAM_REEL", "INSTAGRAM_STORY", "INSTAGRAM_POST",
-                          "YOUTUBE_VIDEO", "YOUTUBE_SHORT", "BLUESKY_POST"]
+                          "INSTAGRAM_CAROUSEL", "YOUTUBE_VIDEO", "YOUTUBE_SHORT",
+                          "YOUTUBE_LIVE", "BLUESKY_POST"]
 DraftField = Literal[
     "objective", "budget_min", "budget_max", "starts_on", "ends_on", "platforms", "content_types",
     "geographies", "languages", "target_age_min", "target_age_max", "min_followers",

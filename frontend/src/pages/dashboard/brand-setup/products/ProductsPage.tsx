@@ -6,6 +6,7 @@ import {
   CircleAlert,
   CircleCheck,
   FileText,
+  PencilLine,
   Plus,
   Rocket,
   Sparkles,
@@ -42,6 +43,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Table,
   TableBody,
@@ -82,6 +84,8 @@ import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { BrandSetupColumns } from "../BrandSetupColumns";
 import { OtherValueDialog } from "../OtherValueDialog";
+import { ProductDescriptionDialog } from "./ProductDescriptionDialog";
+import { createDescriptionSchema, PRODUCT_DESCRIPTION_MAX } from "./productDescription";
 
 import styles from "./ProductsPage.module.scss";
 
@@ -102,6 +106,7 @@ function createProductSchema(existing: BrandProduct[]) {
       ),
     category: zod.string(),
     category_other: zod.string().trim().max(80),
+    description: createDescriptionSchema(),
     price: zod
       .string()
       .trim()
@@ -175,12 +180,14 @@ export function ProductsPage() {
   const [needOne, setNeedOne] = useState(false);
   const [uploadError, setUploadError] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  // The product whose description is being added or edited in the dialog.
+  const [describing, setDescribing] = useState<BrandProduct | null>(null);
 
   const products = useMemo(() => profile?.products ?? [], [profile]);
   const schema = useMemo(() => createProductSchema(products), [products]);
   const form = useForm<ProductValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", category: "", category_other: "", price: "" },
+    defaultValues: { name: "", category: "", category_other: "", description: "", price: "" },
   });
 
   // Suggested categories follow the product name being typed until the brand picks one.
@@ -213,6 +220,20 @@ export function ProductsPage() {
         products: writes,
       }),
     { onSuccess: setProfile },
+  );
+  const describe = useApi(
+    (signal, write: BrandProductWrite) =>
+      saveBrand(signal, profile, {
+        setup_step: BrandSetupStep.Products,
+        draft: true,
+        products: [write],
+      }),
+    {
+      onSuccess: (saved) => {
+        setProfile(saved);
+        setDescribing(null);
+      },
+    },
   );
   const publish = useApi(
     (signal) =>
@@ -253,6 +274,7 @@ export function ProductsPage() {
           name: values.name.trim(),
           category:
             values.category === OTHER_CATEGORY ? values.category_other.trim() : values.category || null,
+          description: values.description.trim() || null,
           price_inr: values.price ? Number(values.price.replace(/,/g, "")) : null,
           status: BrandProductStatus.Active,
         },
@@ -375,7 +397,16 @@ export function ProductsPage() {
                   const retired = product.status === BrandProductStatus.Retired;
                   return (
                     <TableRow key={product.id} className={mergeClassProp(retired && styles.retiredRow)}>
-                      <TableCell className={styles.productName}>{product.name}</TableCell>
+                      <TableCell>
+                        <div className={common.textColumn}>
+                          <span className={styles.productName}>{product.name}</span>
+                          {product.description ? (
+                            <span className={mergeClassProp(common.hint, styles.productDescription)}>
+                              {product.description}
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
                       <TableCell>{productCategoryLabel(product.category)}</TableCell>
                       <TableCell className={mergeClassProp(styles.price, common.numeric)}>
                         {product.price_inr != null ? formatCurrency(product.price_inr) : "—"}
@@ -392,6 +423,24 @@ export function ProductsPage() {
                         )}
                       </TableCell>
                       <TableCell className={styles.actionsCell}>
+                        <div className={styles.rowActions}>
+                        {!retired ? (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={describe.isLoading}
+                            onClick={() => {
+                              describe.reset();
+                              setDescribing(product);
+                            }}
+                          >
+                            <PencilLine data-icon="inline-start" />
+                            {product.description
+                              ? trans("brandSetup.products.editDescription")
+                              : trans("brandSetup.products.describe")}
+                          </Button>
+                        ) : null}
                         <Button
                           type="button"
                           variant="ghost"
@@ -409,6 +458,7 @@ export function ProductsPage() {
                           {retired ? <ArchiveRestore data-icon="inline-start" /> : <Archive data-icon="inline-start" />}
                           {retired ? trans("brandSetup.products.reactivate") : trans("brandSetup.products.retire")}
                         </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -592,9 +642,57 @@ export function ProductsPage() {
                     </TableCell>
                   </TableRow>
                 ) : null}
+                {adding ? (
+                  <TableRow className={mergeClassProp(styles.newRow, styles.newDescriptionRow)}>
+                    <TableCell colSpan={5}>
+                      <Controller
+                        control={form.control}
+                        name="description"
+                        render={({ field, fieldState }) => (
+                          <div className={common.stackTight}>
+                            <label htmlFor="new-product-description" className={styles.descriptionLabel}>
+                              {trans("brandSetup.products.descriptionLabel")}
+                            </label>
+                            <Textarea
+                              id="new-product-description"
+                              name={field.name}
+                              value={field.value}
+                              onChange={field.onChange}
+                              onBlur={field.onBlur}
+                              rows={2}
+                              className={styles.descriptionInput}
+                              placeholder={trans("brandSetup.products.descriptionPlaceholder")}
+                              aria-invalid={fieldState.invalid || undefined}
+                              aria-describedby="new-product-description-hint new-product-description-error"
+                            />
+                            <p id="new-product-description-hint" className={mergeClassProp(common.hint, styles.descriptionHint)}>
+                              <span>{trans("brandSetup.products.descriptionHint")}</span>
+                              <span className={common.numeric}>
+                                {trans("brandSetup.products.descriptionCount", {
+                                  count: field.value.length,
+                                  max: PRODUCT_DESCRIPTION_MAX,
+                                })}
+                              </span>
+                            </p>
+                            <FormError id="new-product-description-error" message={fieldState.error?.message} />
+                          </div>
+                        )}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ) : null}
               </TableBody>
             </Table>
           </form>
+          <ProductDescriptionDialog
+            product={describing}
+            saving={describe.isLoading}
+            error={describe.error?.message}
+            onCancel={() => setDescribing(null)}
+            onSave={(description) => {
+              if (describing) void describe.execute({ ...toWrite(describing), description: description || null });
+            }}
+          />
           {!products.length && !adding ? (
             <p className={mergeClassProp(common.mutedText, styles.empty)}>{trans("brandSetup.products.empty")}</p>
           ) : null}

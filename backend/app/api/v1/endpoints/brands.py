@@ -37,6 +37,7 @@ from app.schemas.brand import (
     BrandProfileOut,
     BrandProfileWrite,
 )
+from app.services import search_refresh
 from app.services.brand import (
     MAX_DOCUMENT_BYTES,
     BrandForbiddenError,
@@ -198,12 +199,20 @@ def create_profile(
     responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 def update_profile(
-    brand_id: UUID, body: BrandProfileWrite, user: Brand, service: BrandServiceDep
+    brand_id: UUID,
+    body: BrandProfileWrite,
+    user: Brand,
+    service: BrandServiceDep,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
 ) -> BrandProfileOut:
     try:
-        return service.update(user, brand_id, body)
+        out = service.update(user, brand_id, body)
     except Exception as error:
         raise _translate(error) from error
+    # Products and the description feed the brand's and its campaigns' search vectors.
+    background_tasks.add_task(search_refresh.refresh_brand, db.get_bind(), brand_id)
+    return out
 
 
 @router.post(

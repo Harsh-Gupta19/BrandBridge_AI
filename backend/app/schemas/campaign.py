@@ -49,8 +49,10 @@ class Deliverable(StrEnum):
     INSTAGRAM_REEL = "INSTAGRAM_REEL"
     INSTAGRAM_STORY = "INSTAGRAM_STORY"
     INSTAGRAM_POST = "INSTAGRAM_POST"
-    YOUTUBE_VIDEO = "YOUTUBE_VIDEO"
+    INSTAGRAM_CAROUSEL = "INSTAGRAM_CAROUSEL"
+    YOUTUBE_VIDEO = "YOUTUBE_VIDEO"  # a long-form video
     YOUTUBE_SHORT = "YOUTUBE_SHORT"
+    YOUTUBE_LIVE = "YOUTUBE_LIVE"
     BLUESKY_POST = "BLUESKY_POST"
 
 
@@ -132,6 +134,17 @@ class DeliverableCount(BaseModel):
     count: int = Field(ge=1, le=20)
 
 
+def _one_line_per_type(value: list[DeliverableCount]) -> list[DeliverableCount]:
+    seen: set[Deliverable] = set()
+    for line in value:
+        if line.content_type in seen:
+            raise ValueError(
+                f"{line.content_type.value} is listed twice; give one count per content type."
+            )
+        seen.add(line.content_type)
+    return value
+
+
 class RequirementsFields(BaseModel):
     """campaign_requirements: the typed reading of the brief, as the brand confirms it."""
 
@@ -190,14 +203,7 @@ class RequirementsCheck(RequirementsFields):
     @field_validator("deliverables")
     @classmethod
     def one_line_per_content_type(cls, value: list[DeliverableCount]) -> list[DeliverableCount]:
-        seen: set[Deliverable] = set()
-        for line in value:
-            if line.content_type in seen:
-                raise ValueError(
-                    f"{line.content_type.value} is listed twice; give one count per content type."
-                )
-            seen.add(line.content_type)
-        return value
+        return _one_line_per_type(value)
 
 
 class RequirementsOut(RequirementsFields):
@@ -345,6 +351,14 @@ class CampaignDescribe(BaseModel):
     raw_brief: str = Field(max_length=BRIEF_MAX)
     preferred_platforms: list[ApiPlatform] = Field(default_factory=list)
     content_formats: list[Deliverable] = Field(default_factory=list)
+    # The brand's own bundle per creator, with counts ("1 Reel + 2 Stories"). When sent, its
+    # distinct types are the content formats; the counts are what D08 starts from.
+    deliverables: list[DeliverableCount] = Field(default_factory=list, max_length=20)
+
+    @field_validator("deliverables")
+    @classmethod
+    def one_line_per_content_type(cls, value: list[DeliverableCount]) -> list[DeliverableCount]:
+        return _one_line_per_type(value)
 
 
 class CampaignCheck(BaseModel):

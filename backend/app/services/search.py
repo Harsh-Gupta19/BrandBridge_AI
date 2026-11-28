@@ -1,10 +1,12 @@
-"""Search ranking and shared representation indexing. Only explicit rebuilds write."""
+"""Search ranking and shared representation indexing. Rebuilds write all vectors; a brand or
+campaign save refreshes its own (app/services/search_refresh.py)."""
 
 import hashlib
 import json
 import re
 import unicodedata
 from collections import Counter
+from uuid import UUID
 
 import numpy as np
 from sqlalchemy.orm import Session
@@ -59,7 +61,19 @@ class SearchIndexService:
         self.representations = SearchRepresentationRepository(db)
 
     def rebuild(self) -> dict[str, int]:
-        docs = self.sources.documents()
+        return self.index(self.sources.documents())
+
+    @staticmethod
+    def documents_for(
+        db: Session, entity_ids: set[tuple[SearchKind, UUID]]
+    ) -> list[SearchDocument]:
+        """The search documents of these entities only (see search_refresh)."""
+        if not entity_ids:
+            return []
+        kinds = {kind for kind, _ in entity_ids}
+        return SearchRepository(db).documents(kinds=kinds, entity_ids=entity_ids)
+
+    def index(self, docs: list[SearchDocument]) -> dict[str, int]:
         current = self.representations.current(docs)
         # Source contracts and vectors are plain data, independent of ORM expiration.
         self.db.rollback()

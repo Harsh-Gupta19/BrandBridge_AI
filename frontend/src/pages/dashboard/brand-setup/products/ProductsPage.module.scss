@@ -9,6 +9,11 @@
   @apply font-medium;
 }
 
+// The product's description under its name, kept to two lines in the table.
+.productDescription {
+  @apply line-clamp-2 max-w-md whitespace-normal;
+}
+
 .priceHead {
   @apply text-right;
 }
@@ -47,6 +52,27 @@
 
 .actionsCell {
   @apply text-right;
+}
+
+// The new product's description, on its own row under the inputs.
+.newDescriptionRow {
+  > td {
+    @apply pt-0;
+  }
+}
+
+// "Description" above the box, in the same weight as the table headings.
+.descriptionLabel {
+  @apply text-sm font-medium;
+}
+
+.descriptionInput {
+  @apply min-h-16 bg-background;
+}
+
+// The hint on the left, the character count on the right.
+.descriptionHint {
+  @apply flex items-start justify-between gap-3 whitespace-normal;
 }
 
 .rowActions {

@@ -520,6 +520,8 @@ class BrandService:
             names[key] = product.id
             product.name = write.name.strip()
             product.category = (write.category or "").strip() or None
+            if "description" in write.model_fields_set:
+                product.description = (write.description or "").strip() or None
             product.price_inr = write.price_inr
             retiring = write.status == BrandProductStatusApi.RETIRED
             product.status = BrandProductStatus.RETIRED if retiring else BrandProductStatus.ACTIVE
