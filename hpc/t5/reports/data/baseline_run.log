@@ -1,0 +1,131 @@
+2026-11-28T14:42:06Z docker stop (user-approved): bb-az5-local brandbridge-rag-work freeze
+2026-11-28T14:42:14Z === baseline from item pre; HEAD 3fdcdaf
+2026-11-28T14:42:14Z start preflight
+2026-11-28T14:42:47Z STOP: preflight failed (exit 1); see baseline_preflight.out
+2026-11-28T14:44:13Z === baseline from item pre; HEAD 3fdcdaf
+2026-11-28T14:44:14Z start preflight
+2026-11-28T14:44:47Z STOP: preflight failed (exit 1); see baseline_preflight.out
+2026-11-28T15:07:59Z === BASELINE run (idle profile), tag baseline, HEAD 0afbec1
+2026-11-28T15:07:59Z pre-flight: branch Manjusha-Data-pipeline-workflow at 0afbec1
+2026-11-28T15:07:59Z pre-flight attempt 1 of 6
+2026-11-28T15:10:43Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:10:43Z waiting 120 s before retrying
+2026-11-28T15:12:43Z pre-flight attempt 2 of 6
+2026-11-28T15:15:26Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:15:26Z waiting 120 s before retrying
+2026-11-28T15:17:26Z pre-flight attempt 3 of 6
+2026-11-28T15:20:09Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:20:09Z waiting 120 s before retrying
+2026-11-28T15:22:10Z pre-flight attempt 4 of 6
+2026-11-28T15:24:52Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:24:52Z waiting 120 s before retrying
+2026-11-28T15:26:53Z pre-flight attempt 5 of 6
+2026-11-28T15:29:35Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:29:35Z waiting 120 s before retrying
+2026-11-28T15:31:36Z pre-flight attempt 6 of 6
+2026-11-28T15:34:18Z pre-flight failed: see baseline_preflight.out
+2026-11-28T15:34:18Z BASELINE STOPPED at preflight: failed 6 times; last: see baseline_preflight.out
+2026-11-28T15:48:15Z === BASELINE run (idle profile), tag baseline, HEAD 0afbec1
+2026-11-28T15:48:15Z pre-flight: branch Manjusha-Data-pipeline-workflow at 0afbec1
+2026-11-28T15:48:15Z pre-flight attempt 1 of 6
+2026-11-28T16:05:03Z === BASELINE run (idle profile), tag baseline, HEAD 0afbec1
+2026-11-28T16:05:03Z pre-flight: branch Manjusha-Data-pipeline-workflow at 0afbec1
+2026-11-28T16:05:04Z pre-flight attempt 1 of 6
+2026-11-28T16:05:40Z pre-flight failed: see baseline_preflight.out
+2026-11-28T16:05:40Z waiting 120 s before retrying
+2026-11-28T16:07:40Z pre-flight attempt 2 of 6
+2026-11-28T16:08:14Z pre-flight failed: see baseline_preflight.out
+2026-11-28T16:08:14Z waiting 120 s before retrying
+2026-11-28T16:19:51Z === BASELINE run (idle profile, CPU gate <=20%), tag baseline, HEAD 10ea28f
+2026-11-28T16:19:51Z pre-flight: branch Manjusha-Data-pipeline-workflow at 10ea28f
+2026-11-28T16:19:51Z pre-flight attempt 1 of 6
+2026-11-28T16:20:24Z pre-flight ok: cpu mean 1.66 % max 4.2 % gate <= 20.0 %
+2026-11-28T16:20:24Z idle profile: VS Code closed, Docker Desktop running, background CPU ~2%, gate <=20%
+2026-11-28T16:20:26Z start a_dry_r1
+pg_stat_statements reset
+{"statements": 72, "calls": 751, "total_ms": 31798.3, "rows": 2599949}
+2026-11-28T16:26:46Z done  a_dry_r1: ok in 380 s; cpu mean 32.9 % max 82.6 % (379 samples)
+2026-11-28T16:26:48Z start a_dry_r2
+pg_stat_statements reset
+{"statements": 72, "calls": 751, "total_ms": 31901.9, "rows": 2599949}
+2026-11-28T16:33:02Z done  a_dry_r2: ok in 374 s; cpu mean 32.2 % max 61.6 % (373 samples)
+2026-11-28T16:33:04Z start a_dry_r3
+pg_stat_statements reset
+{"statements": 72, "calls": 751, "total_ms": 31869.4, "rows": 2599949}
+2026-11-28T16:39:21Z done  a_dry_r3: ok in 378 s; cpu mean 32.6 % max 73.6 % (376 samples)
+2026-11-28T16:39:23Z start b_apply
+2026-11-28T16:39:26Z   clone bb_t5_base_apply from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 84, "calls": 9546, "total_ms": 35401.1, "rows": 2608325}
+2026-11-28T16:45:57Z   dropped bb_t5_base_apply
+2026-11-28T16:45:59Z done  b_apply: ok in 396 s; cpu mean 32.8 % max 63.7 % (394 samples)
+2026-11-28T16:46:00Z start c_pyspy
+pg_stat_statements reset
+2026-11-28T16:47:41Z done  c_pyspy: ok in 101 s; cpu mean 32.9 % max 60.7 % (99 samples)
+2026-11-28T16:47:42Z start c_pyinstrument
+pg_stat_statements reset
+2026-11-28T16:49:21Z done  c_pyinstrument: ok in 98 s; cpu mean 33.2 % max 95.3 % (97 samples)
+2026-11-28T16:49:22Z start c_cprofile
+pg_stat_statements reset
+2026-11-28T16:49:47Z done  c_cprofile: ok in 25 s; cpu mean 33.2 % max 55.2 % (23 samples)
+2026-11-28T16:49:48Z start d_search
+2026-11-28T16:49:51Z   clone bb_t5_base_search from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 31, "calls": 11563, "total_ms": 10166.2, "rows": 26418}
+2026-11-28T17:11:16Z   bb_t5_base_search renamed to bb_t5_throwaway_e5 (second template)
+2026-11-28T17:11:18Z done  d_search: ok in 1290 s; cpu mean 75.2 % max 100.0 % (1287 samples)
+2026-11-28T17:11:20Z start d_e5_manifest
+2026-11-28T17:11:24Z done  d_e5_manifest: ok in 3 s; cpu mean 29.8 % max 30.8 % (2 samples)
+2026-11-28T17:11:25Z start e_campaign_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:13:25Z done  e_campaign_r1: ok in 120 s; cpu mean 36.6 % max 77.2 % (118 samples)
+2026-11-28T17:13:27Z start e_creator_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:20:44Z done  e_creator_r1: ok in 437 s; cpu mean 30.0 % max 75.9 % (434 samples)
+2026-11-28T17:20:46Z start e_brand_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:24:45Z done  e_brand_r1: ok in 239 s; cpu mean 29.6 % max 77.4 % (237 samples)
+2026-11-28T17:24:46Z start e_campaign_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:26:37Z done  e_campaign_r2: ok in 111 s; cpu mean 28.1 % max 56.8 % (109 samples)
+2026-11-28T17:26:38Z start e_creator_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:33:09Z done  e_creator_r2: ok in 390 s; cpu mean 28.9 % max 74.0 % (389 samples)
+2026-11-28T17:33:10Z start e_brand_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:37:08Z done  e_brand_r2: ok in 238 s; cpu mean 29.6 % max 83.5 % (236 samples)
+2026-11-28T17:37:09Z start e_campaign_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:38:57Z done  e_campaign_r3: ok in 108 s; cpu mean 26.7 % max 55.5 % (106 samples)
+2026-11-28T17:38:59Z start e_creator_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:45:25Z done  e_creator_r3: ok in 386 s; cpu mean 29.7 % max 67.8 % (384 samples)
+2026-11-28T17:45:26Z start e_brand_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T17:49:24Z done  e_brand_r3: ok in 238 s; cpu mean 30.6 % max 82.9 % (236 samples)
+2026-11-28T17:49:25Z start f_importtime
+2026-11-28T17:49:40Z done  f_importtime: ok in 15 s; cpu mean 26.7 % max 28.3 % (13 samples)
+2026-11-28T17:49:41Z start g_ingest
+2026-11-28T17:49:46Z   clone bb_t5_base_ingest from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 30, "calls": 2228, "total_ms": 2717.6, "rows": 2389}
+2026-11-28T17:53:45Z   dropped bb_t5_base_ingest
+2026-11-28T17:53:46Z done  g_ingest: ok in 245 s; cpu mean 70.9 % max 99.6 % (243 samples)
+2026-11-28T17:53:48Z start check_same_scores
+2026-11-28T17:54:24Z done  check_same_scores: ok in 35 s; cpu mean 33.1 % max 67.3 % (34 samples)
+2026-11-28T17:54:25Z start check_same_exclusions
+2026-11-28T17:54:56Z done  check_same_exclusions: ok in 31 s; cpu mean 36.6 % max 63.4 % (30 samples)
+2026-11-28T17:54:57Z start check_same_opportunities
+2026-11-28T17:55:06Z done  check_same_opportunities: ok in 9 s; cpu mean 37.5 % max 51.8 % (7 samples)
+2026-11-28T17:55:07Z start check_same_stored
+2026-11-28T17:55:39Z done  check_same_stored: ok in 32 s; cpu mean 33.7 % max 70.4 % (31 samples)
+2026-11-28T17:55:40Z BASELINE COMPLETE

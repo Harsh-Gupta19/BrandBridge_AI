@@ -1,0 +1,18 @@
+{
+ "label": "baseline_g_ingest",
+ "run_id": "baseline-g-ingest-20261128T175002Z-98cd",
+ "database": "bb_t5_base_ingest",
+ "exit": 0,
+ "manifest_entries": 200,
+ "pdfs_found": 200,
+ "pdf_mb": 9.3,
+ "deleted_first": 200,
+ "wall_s": 216.844,
+ "status_counts": {
+  "READY": 200
+ },
+ "chunks": 926,
+ "chunks_embedded": 926,
+ "docs_per_s": 0.922,
+ "chunks_per_s": 4.27
+}

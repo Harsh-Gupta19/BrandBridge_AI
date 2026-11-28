@@ -54,9 +54,11 @@ def combine_profiles(sessions: list, label: str, top: int = 10) -> dict:
         f = stack.pop()
         if f is None:
             continue
-        where = f"{Path(f.file_path or '?').name}:{f.line_no}"
-        self_time[(f.function or "?", where)] += f.total_self_time
-        stack.extend(f.children)
+        real = [c for c in f.children if not (c.function or "").startswith("[")]
+        if not (f.function or "?").startswith("["):  # "[self]" pseudo frames count for the parent
+            where = f"{Path(f.file_path or '?').name}:{f.line_no}"
+            self_time[(f.function or "?", where)] += f.time - sum(c.time for c in real)
+        stack.extend(real)
     total = combined.duration or 1.0
     rows = sorted(self_time.items(), key=lambda kv: -kv[1])[:top]
     return {"html": str(html.relative_to(T5.parents[1])), "spans_profiled": len(sessions),

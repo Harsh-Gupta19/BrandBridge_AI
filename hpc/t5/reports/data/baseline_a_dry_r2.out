@@ -1,0 +1,1 @@
+{"label": "baseline_a_dry_r2", "run_id": "baseline-a-dry-r2-20261128T162652Z-940f", "target": "127.0.0.1:56450/bb_t5_throwaway", "database": "bb_t5_throwaway", "apply": false, "campaigns": 46, "as_of_date": "2026-11-28", "wall_s": 367.544, "wrapped": 59, "missing": [], "profile_span": null}

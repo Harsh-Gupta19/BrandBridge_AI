@@ -1,0 +1,671 @@
+{
+ "run_id": "flow-creator-20261128T173910Z-d0ff",
+ "flow": "creator",
+ "n": 5,
+ "repeats": 1,
+ "git_sha": "10ea28f4bc3d311f7abf6d441898bdb1c3571840+dirty",
+ "manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+ "ts_utc": "20261128T173910Z",
+ "mode": "cold",
+ "as_of": "2026-11-28",
+ "clone": "bb_t5_flow_creator_1128173900",
+ "clone_create_s": 4.209,
+ "total_s": 371.791,
+ "template": "bb_t5_throwaway_e5",
+ "label": "baseline_e_creator_r3",
+ "other_jobs": [],
+ "contended": false,
+ "status": "ok",
+ "wrapped": 59,
+ "missing": [],
+ "win_compat": true,
+ "fake_llm": {
+  "delay_s": 1.85,
+  "ok": 0,
+  "errors": 0,
+  "seconds": 0.0
+ },
+ "youtube_stub_calls": {
+  "public_lookup": 5,
+  "authorization_request": 5,
+  "token_exchange": 5,
+  "verify_channel": 5,
+  "data_api": 5,
+  "analytics": 5,
+  "transcripts": 5
+ },
+ "youtube_channels": [
+  "UCt5112817390000xxxxxxxx",
+  "UCt5112817390001xxxxxxxx",
+  "UCt5112817390002xxxxxxxx",
+  "UCt5112817390003xxxxxxxx",
+  "UCt5112817390004xxxxxxxx"
+ ],
+ "steps": [
+  {
+   "event": 0,
+   "step": "B1",
+   "label": "POST /auth/register (creator)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.355412
+  },
+  {
+   "event": 0,
+   "step": "B2a",
+   "label": "POST youtube connection (OAuth start)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.174998
+  },
+  {
+   "event": 0,
+   "step": "B2a'",
+   "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "DONE",
+   "posts_recorded": 20,
+   "wall_s": 0.239066
+  },
+  {
+   "event": 0,
+   "step": "B2c",
+   "label": "POST /creators: import account + posts",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.361806
+  },
+  {
+   "event": 0,
+   "step": "B2d",
+   "label": "PUT /creators: basics, content, rates + publish",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.431039
+  },
+  {
+   "event": 0,
+   "step": "B3",
+   "label": "POST content-analysis/run (open request)",
+   "kind": "in_request",
+   "status": 202,
+   "outcome": "queued",
+   "wall_s": 0.042085
+  },
+  {
+   "event": 0,
+   "step": "B5",
+   "label": "POST opportunities/refresh (before analysis)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 31,
+    "exclusions": 0
+   },
+   "wall_s": 1.42747
+  },
+  {
+   "event": 0,
+   "step": "B4",
+   "label": "worker tick (cron */5): models, Output01/02/03, summary",
+   "kind": "batch",
+   "idle_model_s": [
+    0,
+    150,
+    300
+   ],
+   "outcome": "{\"completed\": 2}",
+   "tick_log": [
+    {
+     "tick": 1,
+     "processed": 2,
+     "outcomes": {
+      "completed": 2
+     },
+     "seconds": 13.496
+    },
+    {
+     "watch": true,
+     "ticks": 1,
+     "splits": "all",
+     "outcomes": {
+      "completed": 2
+     },
+     "tick_errors": 0
+    }
+   ],
+   "wall_s": 31.422398
+  },
+  {
+   "event": 0,
+   "step": "B6",
+   "label": "search vector for this creator (operator; scoped rebuild)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1, \"written\": 1, \"unchanged\": 0}",
+   "wall_s": 20.900797
+  },
+  {
+   "event": 0,
+   "step": "B7",
+   "label": "build-clusters for this creator (operator)",
+   "kind": "operator",
+   "outcome": "{\"status\": \"too_few_posts\", \"clusters\": 0}",
+   "wall_s": 19.03988
+  },
+  {
+   "event": 0,
+   "step": "B5b",
+   "label": "POST opportunities/refresh (fully matchable)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 34,
+    "exclusions": 0
+   },
+   "wall_s": 1.244587
+  },
+  {
+   "event": 1,
+   "step": "B1",
+   "label": "POST /auth/register (creator)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.269368
+  },
+  {
+   "event": 1,
+   "step": "B2a",
+   "label": "POST youtube connection (OAuth start)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.044369
+  },
+  {
+   "event": 1,
+   "step": "B2a'",
+   "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "DONE",
+   "posts_recorded": 20,
+   "wall_s": 0.193882
+  },
+  {
+   "event": 1,
+   "step": "B2c",
+   "label": "POST /creators: import account + posts",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.307391
+  },
+  {
+   "event": 1,
+   "step": "B2d",
+   "label": "PUT /creators: basics, content, rates + publish",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.432678
+  },
+  {
+   "event": 1,
+   "step": "B3",
+   "label": "POST content-analysis/run (open request)",
+   "kind": "in_request",
+   "status": 202,
+   "outcome": "queued",
+   "wall_s": 0.046718
+  },
+  {
+   "event": 1,
+   "step": "B5",
+   "label": "POST opportunities/refresh (before analysis)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 31,
+    "exclusions": 0
+   },
+   "wall_s": 1.214762
+  },
+  {
+   "event": 1,
+   "step": "B4",
+   "label": "worker tick (cron */5): models, Output01/02/03, summary",
+   "kind": "batch",
+   "idle_model_s": [
+    0,
+    150,
+    300
+   ],
+   "outcome": "{\"completed\": 1}",
+   "tick_log": [
+    {
+     "tick": 1,
+     "processed": 1,
+     "outcomes": {
+      "completed": 1
+     },
+     "seconds": 12.551
+    },
+    {
+     "watch": true,
+     "ticks": 1,
+     "splits": "all",
+     "outcomes": {
+      "completed": 1
+     },
+     "tick_errors": 0
+    }
+   ],
+   "wall_s": 30.101398
+  },
+  {
+   "event": 1,
+   "step": "B6",
+   "label": "search vector for this creator (operator; scoped rebuild)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1, \"written\": 1, \"unchanged\": 0}",
+   "wall_s": 20.707233
+  },
+  {
+   "event": 1,
+   "step": "B7",
+   "label": "build-clusters for this creator (operator)",
+   "kind": "operator",
+   "outcome": "{\"status\": \"too_few_posts\", \"clusters\": 0}",
+   "wall_s": 19.001906
+  },
+  {
+   "event": 1,
+   "step": "B5b",
+   "label": "POST opportunities/refresh (fully matchable)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 34,
+    "exclusions": 0
+   },
+   "wall_s": 1.238261
+  },
+  {
+   "event": 2,
+   "step": "B1",
+   "label": "POST /auth/register (creator)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.268396
+  },
+  {
+   "event": 2,
+   "step": "B2a",
+   "label": "POST youtube connection (OAuth start)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.036012
+  },
+  {
+   "event": 2,
+   "step": "B2a'",
+   "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "DONE",
+   "posts_recorded": 20,
+   "wall_s": 0.189959
+  },
+  {
+   "event": 2,
+   "step": "B2c",
+   "label": "POST /creators: import account + posts",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.295474
+  },
+  {
+   "event": 2,
+   "step": "B2d",
+   "label": "PUT /creators: basics, content, rates + publish",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.419818
+  },
+  {
+   "event": 2,
+   "step": "B3",
+   "label": "POST content-analysis/run (open request)",
+   "kind": "in_request",
+   "status": 202,
+   "outcome": "queued",
+   "wall_s": 0.045491
+  },
+  {
+   "event": 2,
+   "step": "B5",
+   "label": "POST opportunities/refresh (before analysis)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 31,
+    "exclusions": 0
+   },
+   "wall_s": 1.218855
+  },
+  {
+   "event": 2,
+   "step": "B4",
+   "label": "worker tick (cron */5): models, Output01/02/03, summary",
+   "kind": "batch",
+   "idle_model_s": [
+    0,
+    150,
+    300
+   ],
+   "outcome": "{\"completed\": 1}",
+   "tick_log": [
+    {
+     "tick": 1,
+     "processed": 1,
+     "outcomes": {
+      "completed": 1
+     },
+     "seconds": 11.892
+    },
+    {
+     "watch": true,
+     "ticks": 1,
+     "splits": "all",
+     "outcomes": {
+      "completed": 1
+     },
+     "tick_errors": 0
+    }
+   ],
+   "wall_s": 29.498931
+  },
+  {
+   "event": 2,
+   "step": "B6",
+   "label": "search vector for this creator (operator; scoped rebuild)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1, \"written\": 1, \"unchanged\": 0}",
+   "wall_s": 20.103612
+  },
+  {
+   "event": 2,
+   "step": "B7",
+   "label": "build-clusters for this creator (operator)",
+   "kind": "operator",
+   "outcome": "{\"status\": \"too_few_posts\", \"clusters\": 0}",
+   "wall_s": 19.106802
+  },
+  {
+   "event": 2,
+   "step": "B5b",
+   "label": "POST opportunities/refresh (fully matchable)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 34,
+    "exclusions": 0
+   },
+   "wall_s": 1.203771
+  },
+  {
+   "event": 3,
+   "step": "B1",
+   "label": "POST /auth/register (creator)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.271415
+  },
+  {
+   "event": 3,
+   "step": "B2a",
+   "label": "POST youtube connection (OAuth start)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.041469
+  },
+  {
+   "event": 3,
+   "step": "B2a'",
+   "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "DONE",
+   "posts_recorded": 20,
+   "wall_s": 0.20588
+  },
+  {
+   "event": 3,
+   "step": "B2c",
+   "label": "POST /creators: import account + posts",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.32971
+  },
+  {
+   "event": 3,
+   "step": "B2d",
+   "label": "PUT /creators: basics, content, rates + publish",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.421837
+  },
+  {
+   "event": 3,
+   "step": "B3",
+   "label": "POST content-analysis/run (open request)",
+   "kind": "in_request",
+   "status": 202,
+   "outcome": "queued",
+   "wall_s": 0.047726
+  },
+  {
+   "event": 3,
+   "step": "B5",
+   "label": "POST opportunities/refresh (before analysis)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 31,
+    "exclusions": 0
+   },
+   "wall_s": 1.329221
+  },
+  {
+   "event": 3,
+   "step": "B4",
+   "label": "worker tick (cron */5): models, Output01/02/03, summary",
+   "kind": "batch",
+   "idle_model_s": [
+    0,
+    150,
+    300
+   ],
+   "outcome": "{\"completed\": 1}",
+   "tick_log": [
+    {
+     "tick": 1,
+     "processed": 1,
+     "outcomes": {
+      "completed": 1
+     },
+     "seconds": 12.987
+    },
+    {
+     "watch": true,
+     "ticks": 1,
+     "splits": "all",
+     "outcomes": {
+      "completed": 1
+     },
+     "tick_errors": 0
+    }
+   ],
+   "wall_s": 30.730653
+  },
+  {
+   "event": 3,
+   "step": "B6",
+   "label": "search vector for this creator (operator; scoped rebuild)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1, \"written\": 1, \"unchanged\": 0}",
+   "wall_s": 21.086265
+  },
+  {
+   "event": 3,
+   "step": "B7",
+   "label": "build-clusters for this creator (operator)",
+   "kind": "operator",
+   "outcome": "{\"status\": \"too_few_posts\", \"clusters\": 0}",
+   "wall_s": 19.317881
+  },
+  {
+   "event": 3,
+   "step": "B5b",
+   "label": "POST opportunities/refresh (fully matchable)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 34,
+    "exclusions": 0
+   },
+   "wall_s": 1.281152
+  },
+  {
+   "event": 4,
+   "step": "B1",
+   "label": "POST /auth/register (creator)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.279879
+  },
+  {
+   "event": 4,
+   "step": "B2a",
+   "label": "POST youtube connection (OAuth start)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.043417
+  },
+  {
+   "event": 4,
+   "step": "B2a'",
+   "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "DONE",
+   "posts_recorded": 20,
+   "wall_s": 0.20376
+  },
+  {
+   "event": 4,
+   "step": "B2c",
+   "label": "POST /creators: import account + posts",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.29977
+  },
+  {
+   "event": 4,
+   "step": "B2d",
+   "label": "PUT /creators: basics, content, rates + publish",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.42882
+  },
+  {
+   "event": 4,
+   "step": "B3",
+   "label": "POST content-analysis/run (open request)",
+   "kind": "in_request",
+   "status": 202,
+   "outcome": "queued",
+   "wall_s": 0.044947
+  },
+  {
+   "event": 4,
+   "step": "B5",
+   "label": "POST opportunities/refresh (before analysis)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 27,
+    "exclusions": 0
+   },
+   "wall_s": 1.291861
+  },
+  {
+   "event": 4,
+   "step": "B4",
+   "label": "worker tick (cron */5): models, Output01/02/03, summary",
+   "kind": "batch",
+   "idle_model_s": [
+    0,
+    150,
+    300
+   ],
+   "outcome": "{\"completed\": 1}",
+   "tick_log": [
+    {
+     "tick": 1,
+     "processed": 1,
+     "outcomes": {
+      "completed": 1
+     },
+     "seconds": 12.837
+    },
+    {
+     "watch": true,
+     "ticks": 1,
+     "splits": "all",
+     "outcomes": {
+      "completed": 1
+     },
+     "tick_errors": 0
+    }
+   ],
+   "wall_s": 30.514326
+  },
+  {
+   "event": 4,
+   "step": "B6",
+   "label": "search vector for this creator (operator; scoped rebuild)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1, \"written\": 1, \"unchanged\": 0}",
+   "wall_s": 20.744194
+  },
+  {
+   "event": 4,
+   "step": "B7",
+   "label": "build-clusters for this creator (operator)",
+   "kind": "operator",
+   "outcome": "{\"status\": \"too_few_posts\", \"clusters\": 0}",
+   "wall_s": 19.002016
+  },
+  {
+   "event": 4,
+   "step": "B5b",
+   "label": "POST opportunities/refresh (fully matchable)",
+   "kind": "in_request",
+   "status": 200,
+   "written": {
+    "scores": 3,
+    "evidence": 30,
+    "exclusions": 0
+   },
+   "wall_s": 1.286278
+  }
+ ]
+}

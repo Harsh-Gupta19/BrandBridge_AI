@@ -78,8 +78,64 @@ def pct(values: list[float], q: float) -> float:
     return float(np.percentile(values, q)) if values else float("nan")
 
 
+def pyinstrument_top(html: Path, top: int = 10) -> dict:
+    """Top frames by self time from a pyinstrument HTML (its embedded sessionData frame tree).
+    Self time = a frame's time minus its real children's; pseudo frames such as "[self]" are
+    counted toward their parent. Returns function, file:line, self s and share of the profile."""
+    text = html.read_text(encoding="utf-8")
+    start = text.index("sessionData =") + len("sessionData =")
+    data, _ = json.JSONDecoder().raw_decode(text[start:].lstrip())
+    total = data["session"]["duration"] or 1.0
+    self_time: dict[tuple[str, str], float] = defaultdict(float)
+    stack = [data["frame_tree"]]
+    while stack:
+        node = stack.pop()
+        kids = node.get("children") or []
+        real = [k for k in kids if not k["identifier"].startswith("[")]
+        fn, _, rest = node["identifier"].partition("\x00")
+        path, _, line = rest.partition("\x00")
+        if not fn.startswith("["):
+            self_time[(fn, f"{Path(path).name}:{line}")] += node["time"] - sum(k["time"] for k in real)
+        stack.extend(real)
+    rows = sorted(self_time.items(), key=lambda kv: -kv[1])[:top]
+    return {"duration_s": round(total, 3), "sample_count": data["session"].get("sample_count"),
+            "top_self": [{"function": fn, "where": w, "self_s": round(t, 3),
+                          "share": round(t / total, 4)} for (fn, w), t in rows]}
+
+
 def spans_of(run_id: str) -> list[dict]:
     return [s for s in load_spans(run_id) if s.get("type") == "span"]
+
+
+def import_packages(path: Path, top: int = 10) -> list[dict]:
+    """-X importtime: self time summed per top-level package (nested chains counted once)."""
+    per: dict[str, int] = defaultdict(int)
+    count: dict[str, int] = defaultdict(int)
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.startswith("import time:") or "self [us]" in line:
+            continue
+        self_us, _cum, name = line[len("import time:"):].split("|", 2)
+        pkg = name.strip().split(".")[0]
+        per[pkg] += int(self_us.strip())
+        count[pkg] += 1
+    return [{"package": k, "self_s": round(v / 1e6, 3), "modules": count[k]}
+            for k, v in sorted(per.items(), key=lambda kv: -kv[1])[:top]]
+
+
+def ingest_stages(run_id: str) -> list[dict]:
+    """B0 per stage: the ingest.* spans summed over documents (wall, SQL, count)."""
+    rows: dict[str, dict] = defaultdict(lambda: {"wall_s": 0.0, "n": 0, "sql_n": 0, "sql_ms": 0.0,
+                                                   "enc_texts": 0})
+    for sp in spans_of(run_id):
+        if sp["span"].startswith("ingest.") or sp["span"] == "baseline.ingest_b0":
+            r = rows[sp["span"]]
+            r["wall_s"] += sp["wall_s"]
+            r["n"] += 1
+            r["sql_n"] += sp.get("sql_n", 0)
+            r["sql_ms"] += sp.get("sql_ms", 0.0)
+            r["enc_texts"] += sp.get("enc_texts", 0)
+    return [{"span": k, **{x: round(y, 3) if isinstance(y, float) else y for x, y in v.items()}}
+            for k, v in sorted(rows.items(), key=lambda kv: -kv[1]["wall_s"])]
 
 
 # ---------------------------------------------------------------- generate-all (items a, b)
@@ -182,8 +238,8 @@ def fig_campaigns(gen: dict) -> Path:
         ax.text(i, max(vals) * 1.04, f"p50 {pct(vals, 50):.1f} s · p95 {pct(vals, 95):.1f} s"
                 f" · >10 s: {r['deadline_hits']}", ha="center", fontsize=7, color=INK)
     ax.axhline(DEADLINE_S, color="#d63031", linewidth=1, linestyle="--")
-    ax.text(len(gen["runs"]) - 0.5, DEADLINE_S, " 10 s confirm deadline", va="bottom",
-            ha="right", fontsize=7, color="#d63031")
+    ax.text(-0.45, DEADLINE_S - 0.15, "10 s confirm deadline", va="top", ha="left", fontsize=7,
+            color="#d63031")
     ax.set_xticks(range(len(gen["runs"])), [f"dry run {i + 1}" for i in range(len(gen["runs"]))],
                   fontsize=8)
     ax.set_ylabel("match.generate per campaign (s)", color=INK)
@@ -206,7 +262,7 @@ def fig_score_split(split: dict) -> Path:
     parts = [("rules_s", "rules (all pairs)"), ("features_s", "features (scored pairs)"),
              ("weighted_sum_s", "weighted sum"), ("excluded_s", "excluded pairs (rule outcome)")]
     total = sum(split[k] for k, _ in parts) or 1.0
-    fig, ax = plt.subplots(figsize=(9, 1.9), dpi=150)
+    fig, ax = plt.subplots(figsize=(9, 2.6), dpi=150)
     left = 0.0
     for k, (key, name) in enumerate(parts):
         v = split[key]
@@ -216,10 +272,11 @@ def fig_score_split(split: dict) -> Path:
     ax.set_yticks([])
     ax.set_xlabel("seconds inside match.score, median of 3 dry runs (s)", color=INK)
     ax.set_title("match.score split (idle)", color=INK, fontsize=10, loc="left")
-    ax.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.55), ncol=2)
     for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
-    fig.tight_layout()
+    fig.legend(*ax.get_legend_handles_labels(), frameon=False, fontsize=7, loc="lower center",
+               ncol=2)
+    fig.tight_layout(rect=(0, 0.22, 1, 1))
     out = FIG / f"{TAG}_score_split.png"
     fig.savefig(out)
     plt.close(fig)
@@ -407,6 +464,13 @@ def main() -> int:
         name = t(label)
         if (DATA / name).is_file():
             summary[key] = j(name)
+    pyi = summary.get("pyinstrument", {}).get("pyinstrument")
+    if pyi and (REPO / pyi["html"]).is_file():  # self time with "[self]" credited to its parent
+        pyi.update(pyinstrument_top(REPO / pyi["html"].replace("\\", "/")))
+    if (DATA / f"{TAG}_f_importtime.txt").is_file():
+        summary["import_packages"] = import_packages(DATA / f"{TAG}_f_importtime.txt")
+    if summary.get("ingest"):
+        summary["ingest_stages"] = ingest_stages(summary["ingest"]["run_id"])
     summary["flows"] = flows()
     summary["checks"] = {c: ("PASS" if j(t(f"check_{c}")).get("ok") else "FAIL")
                          for c in ("same_scores", "same_exclusions", "same_opportunities",

@@ -1,0 +1,257 @@
+{
+ "label": "baseline_c_cprofile_summary",
+ "prof": "C:/BrandBridgeAI2/BrandBridge_AI/profiles/cprofile/baseline_c_cprofile.prof",
+ "total_s": 20.417,
+ "pairs": {
+  "scored": 609,
+  "excluded": 773,
+  "match_score_spans": 1,
+  "rules_n": 1382
+ },
+ "call_counts": {
+  "pair_engine.score": 1382,
+  "pair_scoring.score_campaign": 1
+ },
+ "top_cumulative": [
+  {
+   "function": "<module>",
+   "where": "run_generate.py:1",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0001,
+   "cumtime_s": 20.6653
+  },
+  {
+   "function": "<built-in method builtins.exec>",
+   "where": "~:0",
+   "primitive_calls": 1,
+   "calls": 1631,
+   "tottime_s": 0.1361,
+   "cumtime_s": 20.6653
+  },
+  {
+   "function": "main",
+   "where": "run_generate.py:68",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0001,
+   "cumtime_s": 19.938
+  },
+  {
+   "function": "run_generate_all",
+   "where": "capture.py:57",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0,
+   "cumtime_s": 15.9459
+  },
+  {
+   "function": "main",
+   "where": "discovery.py:164",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0,
+   "cumtime_s": 15.4126
+  },
+  {
+   "function": "body",
+   "where": "instrument.py:284",
+   "primitive_calls": 1,
+   "calls": 4,
+   "tottime_s": 0.0338,
+   "cumtime_s": 15.4106
+  },
+  {
+   "function": "generate_all",
+   "where": "discovery.py:81",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0003,
+   "cumtime_s": 14.9518
+  },
+  {
+   "function": "generate_both",
+   "where": "discovery.py:807",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0199,
+   "cumtime_s": 12.8793
+  },
+  {
+   "function": "score_campaign",
+   "where": "pair_scoring.py:253",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.018,
+   "cumtime_s": 12.4675
+  },
+  {
+   "function": "campaign_inputs",
+   "where": "pair_scoring.py:200",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.1064,
+   "cumtime_s": 8.5888
+  },
+  {
+   "function": "_find_and_load",
+   "where": "<frozen importlib._bootstrap>:1349",
+   "primitive_calls": 206,
+   "calls": 1379,
+   "tottime_s": 0.0124,
+   "cumtime_s": 5.1413
+  },
+  {
+   "function": "_find_and_load_unlocked",
+   "where": "<frozen importlib._bootstrap>:1304",
+   "primitive_calls": 61,
+   "calls": 1204,
+   "tottime_s": 0.0088,
+   "cumtime_s": 5.1376
+  },
+  {
+   "function": "_load_unlocked",
+   "where": "<frozen importlib._bootstrap>:911",
+   "primitive_calls": 72,
+   "calls": 1179,
+   "tottime_s": 0.0067,
+   "cumtime_s": 5.1002
+  },
+  {
+   "function": "exec_module",
+   "where": "<frozen importlib._bootstrap_external>:1020",
+   "primitive_calls": 71,
+   "calls": 1102,
+   "tottime_s": 0.0059,
+   "cumtime_s": 5.096
+  },
+  {
+   "function": "_call_with_frames_removed",
+   "where": "<frozen importlib._bootstrap>:480",
+   "primitive_calls": 129,
+   "calls": 2734,
+   "tottime_s": 0.0042,
+   "cumtime_s": 5.0215
+  },
+  {
+   "function": "import_module",
+   "where": "__init__.py:71",
+   "primitive_calls": 183,
+   "calls": 237,
+   "tottime_s": 0.0005,
+   "cumtime_s": 4.1049
+  },
+  {
+   "function": "_gcd_import",
+   "where": "<frozen importlib._bootstrap>:1375",
+   "primitive_calls": 183,
+   "calls": 247,
+   "tottime_s": 0.0005,
+   "cumtime_s": 4.1046
+  },
+  {
+   "function": "apply",
+   "where": "instrument.py:332",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0004,
+   "cumtime_s": 3.9856
+  },
+  {
+   "function": "score",
+   "where": "pair_engine.py:297",
+   "primitive_calls": 1382,
+   "calls": 1382,
+   "tottime_s": 0.1033,
+   "cumtime_s": 3.8478
+  },
+  {
+   "function": "creator_facts",
+   "where": "eligibility_v4.py:1310",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.1616,
+   "cumtime_s": 3.5158
+  },
+  {
+   "function": "<method 'search' of 're.Pattern' objects>",
+   "where": "~:0",
+   "primitive_calls": 259779,
+   "calls": 259779,
+   "tottime_s": 3.5104,
+   "cumtime_s": 3.5104
+  },
+  {
+   "function": "evaluate_all",
+   "where": "eligibility_v4.py:1152",
+   "primitive_calls": 1,
+   "calls": 1,
+   "tottime_s": 0.0051,
+   "cumtime_s": 3.2081
+  },
+  {
+   "function": "evaluate",
+   "where": "eligibility_v4.py:1095",
+   "primitive_calls": 1382,
+   "calls": 1382,
+   "tottime_s": 0.0445,
+   "cumtime_s": 3.2
+  },
+  {
+   "function": "_resolve",
+   "where": "instrument.py:311",
+   "primitive_calls": 59,
+   "calls": 59,
+   "tottime_s": 0.0002,
+   "cumtime_s": 3.0862
+  },
+  {
+   "function": "<built-in method builtins.__import__>",
+   "where": "~:0",
+   "primitive_calls": 116,
+   "calls": 700,
+   "tottime_s": 0.0019,
+   "cumtime_s": 3.0157
+  },
+  {
+   "function": "_handle_fromlist",
+   "where": "<frozen importlib._bootstrap>:1390",
+   "primitive_calls": 1786,
+   "calls": 3203,
+   "tottime_s": 0.0052,
+   "cumtime_s": 2.6322
+  },
+  {
+   "function": "_intent",
+   "where": "pair_engine.py:463",
+   "primitive_calls": 1382,
+   "calls": 1382,
+   "tottime_s": 0.0072,
+   "cumtime_s": 2.267
+  },
+  {
+   "function": "wanted_intents",
+   "where": "pair_engine.py:224",
+   "primitive_calls": 1382,
+   "calls": 1382,
+   "tottime_s": 0.0123,
+   "cumtime_s": 2.2593
+  },
+  {
+   "function": "read_intents",
+   "where": "brief_reader.py:216",
+   "primitive_calls": 1382,
+   "calls": 1382,
+   "tottime_s": 0.0539,
+   "cumtime_s": 2.2422
+  },
+  {
+   "function": "chunks",
+   "where": "loading.py:216",
+   "primitive_calls": 35,
+   "calls": 35,
+   "tottime_s": 0.0494,
+   "cumtime_s": 2.1756
+  }
+ ]
+}

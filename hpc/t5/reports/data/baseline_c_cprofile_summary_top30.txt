@@ -1,0 +1,41 @@
+Sat Nov 28 22:19:44 2026    C:\BrandBridgeAI2\BrandBridge_AI\profiles\cprofile\baseline_c_cprofile.prof
+
+         13643851 function calls (13567371 primitive calls) in 20.417 seconds
+
+   Ordered by: cumulative time
+   List reduced from 10485 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   1631/1    0.136    0.000   20.665   20.665 {built-in method builtins.exec}
+        1    0.000    0.000   20.665   20.665 C:/BrandBridgeAI2/BrandBridge_AI/hpc/t5/baseline/run_generate.py:1(<module>)
+        1    0.000    0.000   19.938   19.938 C:/BrandBridgeAI2/BrandBridge_AI/hpc/t5/baseline/run_generate.py:68(main)
+        1    0.000    0.000   15.946   15.946 C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\checks\capture.py:57(run_generate_all)
+        1    0.000    0.000   15.413   15.413 C:\BrandBridgeAI2\BrandBridge_AI\backend\scripts\discovery.py:164(main)
+      4/1    0.034    0.008   15.411   15.411 C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\instrument.py:284(body)
+        1    0.000    0.000   14.952   14.952 C:\BrandBridgeAI2\BrandBridge_AI\backend\scripts\discovery.py:81(generate_all)
+        1    0.020    0.020   12.879   12.879 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\discovery.py:807(generate_both)
+        1    0.018    0.018   12.467   12.467 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\pair_scoring.py:253(score_campaign)
+        1    0.106    0.106    8.589    8.589 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\pair_scoring.py:200(campaign_inputs)
+ 1379/206    0.012    0.000    5.141    0.025 <frozen importlib._bootstrap>:1349(_find_and_load)
+  1204/61    0.009    0.000    5.138    0.084 <frozen importlib._bootstrap>:1304(_find_and_load_unlocked)
+  1179/72    0.007    0.000    5.100    0.071 <frozen importlib._bootstrap>:911(_load_unlocked)
+  1102/71    0.006    0.000    5.096    0.072 <frozen importlib._bootstrap_external>:1020(exec_module)
+ 2734/129    0.004    0.000    5.022    0.039 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+  237/183    0.000    0.000    4.105    0.022 ~\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:71(import_module)
+  247/183    0.000    0.000    4.105    0.022 <frozen importlib._bootstrap>:1375(_gcd_import)
+        1    0.000    0.000    3.986    3.986 C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\instrument.py:332(apply)
+     1382    0.103    0.000    3.848    0.003 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\pair_engine.py:297(score)
+        1    0.162    0.162    3.516    3.516 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\eligibility_v4.py:1310(creator_facts)
+   259779    3.510    0.000    3.510    0.000 {method 'search' of 're.Pattern' objects}
+        1    0.005    0.005    3.208    3.208 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\eligibility_v4.py:1152(evaluate_all)
+     1382    0.045    0.000    3.200    0.002 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\eligibility_v4.py:1095(evaluate)
+       59    0.000    0.000    3.086    0.052 C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\instrument.py:311(_resolve)
+  700/116    0.002    0.000    3.016    0.026 {built-in method builtins.__import__}
+3203/1786    0.005    0.000    2.632    0.001 <frozen importlib._bootstrap>:1390(_handle_fromlist)
+     1382    0.007    0.000    2.267    0.002 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\pair_engine.py:463(_intent)
+     1382    0.012    0.000    2.259    0.002 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\pair_engine.py:224(wanted_intents)
+     1382    0.054    0.000    2.242    0.002 C:\BrandBridgeAI2\BrandBridge_AI\backend\app\services\brief_reader.py:216(read_intents)
+       35    0.049    0.001    2.176    0.062 C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:216(chunks)
+
+
+
