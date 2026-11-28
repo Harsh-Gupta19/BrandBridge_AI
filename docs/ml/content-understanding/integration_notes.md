@@ -48,3 +48,108 @@ Agreed items, in no particular order:
   re-score, re-check its thresholds and gates (eligibility, content fit) on the new distributions.
 - [ ] **Activation coordinated with matching.** Switch the new model versions on together with
   matching's re-check, so matching never mixes old and new labels.
+
+## Proposal: result JSON, old runtimes vs bundles v1 (2026-11-28)
+
+Read-only diff of what the old runtimes store (`app/services/content_worker.py` `map_output01` /
+commercial / language mappers) and what `bundles/predict.py` produces (`Pipeline.run` →
+`decide_one`; `predict()` for one caption with its trace). "Readers" = code that reads the field
+today; a field nobody reads can change freely.
+
+### Output01 (row `output_type = OUTPUT01`)
+
+| Field | Old | New (bundle) | Type | Readers today |
+|---|---|---|---|---|
+| `label` (category id) | yes | yes: A, `final.category.label` | str | summary (`category_shares`, `content_areas`) → matching `category_share`, clusters (one per area); screens (B17 topics); review export |
+| `label_score` | yes, uncalibrated | yes, **calibrated** `confidence` | float | summary/clusters (`confidence`, cluster `mean_confidence`, exemplar order); review queue (low-score sort); review export |
+| `sublabel` (subcategory id) | yes | yes: C1 | str | summary `subcategory_shares`; clusters (top subcategory); screens; storage validator; review export |
+| `status` GATED + label `unclear` | yes | yes (`gate_unclear` → `unclear`, decided_by RULE) | str | summary, screens |
+| `decided_by` | MODEL only | MODEL / RULE (gate) | str | none for OUTPUT01 |
+| `result.category_top3` | yes | from raw scores (`top3_raw`) | [{id, score}] | none |
+| `result.subcategory_score` | yes | yes (C1 calibrated confidence) | float | none |
+| `result.subject_tags` | yes | yes, D141 thresholds | [{id, score}] | summary `top_subject_tags`; clusters `top_tag_ids`; storage validator; review export |
+| `result.editorial_formats` | yes (max 2) | yes (max 2, `MAX_LABELS`) | [{id, score}] | storage validator; review export (summary ignores it) |
+| `result.intent` | yes | yes: C1 | {id, score} | summary `intent_shares` → matching `intent_fit`; storage validator; review export |
+| `result.head_execution_status` | yes | — | {head: status} | none |
+| `result.truncated`, `original_token_count` | yes (128 tokens) | `tokens` (256) | bool, int | none |
+| `result.review_flags` | yes (score < 0.5) | — (replaced by abstain) | [str] | none |
+| abstain per dimension | — | **new** (category, subcategory, intent) | bool | none |
+| `component` per dimension | — | **new** (A / C1) | str | none |
+| calibration (temperature, τ) | — | **new** (in the bundle; per post only in the trace) | float | none |
+
+### Commercial intent (row `output_type = COMMERCIAL_INTENT`)
+
+| Field | Old | New (bundle) | Type | Readers today |
+|---|---|---|---|---|
+| `label` | yes | yes: A + `C1_disclosure` | str (4 ids) | summary `commercial_shares` |
+| `label_score` | yes | yes, calibrated | float | none |
+| `decided_by`, `rule_name` | RULE / MODEL / GATE_DEFAULT | MODEL / RULE (rule name from the rule set) | str | screens: B17 "rule" badge (RULE, MODEL_RULE) |
+| `dependency_prediction_id` | **required** (Output01 row whose vector was used) | the composite OUTPUT01 row of the same post (A uses TF-IDF, not the Output01 vector; the check stays) | uuid | DB check `ck_item_pred_dependency` (unchanged) |
+| `result.sponsored_candidate` | yes | **missing**: map from label | SPONSORED / ORGANIC / UNKNOWN | summary `sponsored_share` → screens |
+| `result.confidence_band` | yes | missing: derive from calibrated confidence | high / medium / low | none |
+| `result.needs_review` | yes | abstain is the nearest field | bool | none |
+| `result.probabilities` | yes (4) | after-rules probabilities (**kept**) | {4 ids: p} | none |
+| abstain | — | new | bool | none |
+
+### Language (row `output_type = LANGUAGE`)
+
+| Field | Old | New (bundle) | Type | Readers today |
+|---|---|---|---|---|
+| `label` (language group) | yes | yes (same 5 ids) | str | summary `language_shares` |
+| `sublabel` (script) | yes: Latin / Devanagari / Mixed / Other Indic / None | **missing** (the rule computes shares but emits no script label) | str | `ItemSignals.script` (not used by the summary) |
+| `decided_by`, `rule_name` | RULE / MODEL | MODEL / RULE (`L_other_indic`) | str | none for LANGUAGE |
+| `result.iso_codes` | yes | **missing** (to be ported; **kept** in the schema) | [str] | none |
+| `result.label_source` | yes | = decided_by | str | none |
+| `result.script_shares` | yes | partly: devanagari / latin / other_indic (three groups, `experiments/data.py`); **kept** in the schema | {script: share} | none |
+| `result.review_reason` | yes | — | str | none |
+
+### Can the new bundle give ISO codes and script shares like Output03?
+
+| Output03 field | How Output03 makes it | New bundle today | Gap |
+|---|---|---|---|
+| ISO codes for english / hinglish / hindi | fixed map: en; hi + en; hi (`experiments/output_03/.../rules.py`) | group label only | deterministic map, easy to port |
+| ISO codes for other Indic | the dominant Indic script → bn, pa, gu, or, ta, te, kn, ml (ur for Arabic, provisional); `und` on a tie | one combined `other_indic` share; no dominant script | per-script counts and the tie rule needed (deterministic) |
+| Script label (Latin, Devanagari, Mixed, Other Indic, None) | script shares with Output03's thresholds | shares only | port Output03's threshold rule |
+| `script_shares` | per script | 3 groups | per-script counts needed |
+
+All four can be produced by **deterministic code** after the model, without retraining the bundle.
+
+### Subcategory not a child of the predicted category (validation, 16,310 posts)
+
+A predicts the category, C1 the subcategory, independently. C1's top subcategory is from another
+category in:
+
+| Slice | Posts | Not a child | % | Of those, C1's parent in A's top 3 |
+|---|---|---|---|---|
+| All validation posts | 16,310 | 1,012 | 6.2% | 762 |
+| Not gated | 16,308 | 1,011 | 6.2% | 761 |
+| Not gated, neither abstains | 13,732 | 210 | 1.5% | 175 |
+| Not gated, only subcategory abstains | 1,056 | 163 | 15.4% | 118 |
+| Not gated, category abstains | 1,520 | 638 | 42.0% | 468 |
+
+Effects today: `subcategory_shares` would count subcategories outside the creator's categories;
+a cluster's top subcategory could belong to another area; the B17 screen shows both side by side.
+`content_insights` already drops a model subcategory whose prefix differs from a person's fixed
+category: the same check is needed for the model's own category.
+
+### Proposed integration items (to agree before any code)
+
+1. **Output schema `output01_bundle_v1`** keeps every field a reader uses (table above) under the
+   same name and type, and adds `abstain`, `component`, calibrated scores and the bundle id.
+   `probabilities` (commercial), `script_shares` and `iso_codes` (language) are kept even though
+   nothing reads them today. Other unread old fields (`head_execution_status`, `review_flags`,
+   `category_top3`…) are dropped or filled from the trace.
+2. **Abstain.** Decide how an abstained category / subcategory / intent is stored (label kept with
+   `abstain: true` and left out of the summary, or label NULL) and what the summary counts.
+3. **Category–subcategory consistency.** Choose one rule, decided on validation only: drop the
+   subcategory (NULL) when its parent differs from the category, or take C1's best subcategory
+   inside A's category. Store which applied.
+4. **Commercial.** Derive `sponsored_candidate` from the label (`brand_sponsored` → SPONSORED;
+   `organic` → ORGANIC; mapping of `affiliate_marketplace` / `self_promotion` to agree) and
+   `confidence_band` from the calibrated confidence. `ck_item_pred_dependency` stays unchanged:
+   each commercial row points at the composite OUTPUT01 row of the same post (no migration).
+5. **Language.** Port Output03's deterministic script label, per-script shares, dominant-script and
+   ISO mapping (with `und` and the provisional flags) after the bundle's group decision.
+6. **Scores change meaning.** `label_score` becomes calibrated; the review queue's low-score sort
+   and the cluster `mean_confidence` change scale. Matching thresholds are re-checked anyway
+   (checklist above).
