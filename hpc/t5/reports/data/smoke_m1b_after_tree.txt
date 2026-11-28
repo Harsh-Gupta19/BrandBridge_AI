@@ -1,0 +1,22 @@
+span                                                 wall       self       cpu*            sql           llm           enc       idle   rows
+discovery.generate_all                            20.02 s  569.78 ms    17.11 s   39/   1.93 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                 10.28 s   32.48 ms     8.23 s   16/   1.20 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                             4.57 s     4.57 s     3.02 s   12/   1.02 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  3.49 s     3.49 s     3.22 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                               1.14 s     1.14 s  921.88 ms    3/154.78 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                               877.01 ms  877.01 ms  859.38 ms    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                               176.69 ms  176.69 ms  187.50 ms    1/ 28.32 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                  3.73 s   39.67 ms     3.22 s    9/313.95 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                           50.38 ms   50.38 ms   31.25 ms    5/ 22.41 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  1.37 s     1.37 s     1.20 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                            996.97 ms  996.97 ms  750.00 ms    3/263.62 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                                  1.11 s     1.11 s     1.03 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                               168.72 ms  168.72 ms  156.25 ms    1/ 27.92 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                  3.59 s   21.70 ms     3.53 s    9/ 48.87 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                           55.54 ms   55.54 ms   46.88 ms    5/ 24.06 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  2.85 s     2.85 s     2.81 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                            323.82 ms  323.82 ms  281.25 ms    3/ 22.05 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                               324.27 ms  324.27 ms  328.12 ms    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                                18.71 ms   18.71 ms   31.25 ms    1/  2.76 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+`- match.write_creator_tops                        1.85 s     1.85 s     1.72 s    3/330.33 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+* cpu: low precision (process_time() ticks above 1 ms on this machine)

@@ -56,6 +56,21 @@ def main() -> int:
 
     pair_engine.read_intents = read_intents
     eligibility_v4.EligibilityV4Service.creator_facts = creator_facts
+    import pickle
+    import time
+
+    caches: list = []
+    real_build = eligibility_v4.EligibilityV4Service.build_facts_cache
+
+    def build_facts_cache(self):
+        t0 = time.perf_counter()
+        cache = real_build(self)
+        built_s = time.perf_counter() - t0
+        # value fingerprint right after it is built, before any scoring reads it
+        caches.append((cache, cache.fingerprint(), built_s))
+        return cache
+
+    eligibility_v4.EligibilityV4Service.build_facts_cache = build_facts_cache
     out_json = DATA / f"{a.label}_smoke.json"
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
@@ -84,7 +99,31 @@ def main() -> int:
         "peak_rss_mb": max((r["rss_mb"] for r in rows if r.get("rss_mb") is not None),
                            default=None),
         "coverage_ok": smoke.get("coverage_ok"),
+        "load_facts_per_campaign_s": [r["wall_s"] for r in rows if r["span"] == "match.load_facts"],
+        "load_facts_sql_per_campaign": [r["sql_n"] for r in rows
+                                        if r["span"] == "match.load_facts"],
+        "facts_cache": None,
     }
+    if caches:
+        cache, before, built_s = caches[0]
+        t_dump, t_load = [], []
+        for _ in range(3):
+            t0 = time.perf_counter()
+            blob = pickle.dumps(cache)
+            t_dump.append(time.perf_counter() - t0)
+            t0 = time.perf_counter()
+            copy = pickle.loads(blob)
+            t_load.append(time.perf_counter() - t0)
+        after = cache.fingerprint()
+        result["facts_cache"] = {
+            "builds": len(caches), "creators": len(cache.creators), "build_s": round(built_s, 3),
+            "pickled_mb": round(len(blob) / 2**20, 3),
+            "pickle_s_best_of_3": round(min(t_dump), 4),
+            "unpickle_s_best_of_3": round(min(t_load), 4),
+            "fingerprint_after_build": before, "fingerprint_after_all_campaigns": after,
+            "unchanged_by_scoring": before == after,
+            "unpickled_equal": copy == cache and copy.fingerprint() == before,
+            "no_clock_library_type": b"freezegun" not in blob}
     (DATA / f"{a.label}.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     (DATA / f"{a.label}_tree.txt").write_text(tree + "\n", encoding="utf-8")
     print(tree)

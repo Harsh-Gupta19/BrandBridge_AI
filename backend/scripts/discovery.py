@@ -106,6 +106,10 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
         wanted = [UUID(c) for c in args.campaign] if args.campaign else live
         not_live = [str(c) for c in wanted if c not in set(live)]
         service = DiscoveryService(session)
+        from app.core.config import get_settings
+
+        if get_settings().t5_facts_once:  # one run: campaign-independent creator facts once
+            service.use_run_facts_cache()
         tops = service.new_creator_tops()
         for campaign_id in wanted:
             if str(campaign_id) in not_live:

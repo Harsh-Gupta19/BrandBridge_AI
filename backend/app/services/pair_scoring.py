@@ -124,6 +124,14 @@ class PairScoringService:
     def config(self) -> MatchingConfig:
         return self._config
 
+    def use_run_facts_cache(self) -> None:
+        """generate-all only (T5_FACTS_ONCE): see EligibilityV4Service.enable_run_cache."""
+        self._eligibility.enable_run_cache()
+
+    @property
+    def run_facts_cache(self) -> rules.CreatorFactsCache | None:
+        return self._eligibility.run_cache
+
     # ---- the shared pool --------------------------------------------------------------------
 
     def _discoverable_accounts(self) -> dict[UUID, list[rules.Account]]:

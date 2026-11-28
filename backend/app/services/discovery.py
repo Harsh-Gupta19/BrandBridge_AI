@@ -606,6 +606,11 @@ class DiscoveryService:
                 "kept": len(ranks), "dropped": len(dropped),
                 "evidence": sum(len(r.evidence) for r in rows)}
 
+    def use_run_facts_cache(self) -> None:
+        """generate-all only (T5_FACTS_ONCE): this service's runs reuse the campaign-independent
+        creator facts across campaigns. A request-scoped service never calls this."""
+        self._scoring.use_run_facts_cache()
+
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
 

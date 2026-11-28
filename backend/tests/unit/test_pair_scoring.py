@@ -119,3 +119,37 @@ def test_brief_once_flag_reads_the_brief_once_and_changes_no_result(db, monkeypa
     (off, off_calls), (on, on_calls) = results[False], results[True]
     assert on == off
     assert off_calls == len(off) and on_calls == 1
+
+
+def test_run_facts_cache_changes_no_result_is_never_modified_and_pickles(db):
+    """T5_FACTS_ONCE: the same results for every campaign; the cache built once, unchanged by
+    scoring (hash of its pickle before and after), picklable (M2) and absent from requests."""
+    import pickle
+
+    from app.services import eligibility_v4 as rules
+
+    first, _ = _world(db, creators=4)
+    others = [v3.campaign(db) for _ in range(2)]
+    for row in others:
+        db.get(CampaignRequirement, row.id).collaboration_model = "PAID"
+    db.commit()
+    ids = [first.id] + [c.id for c in others]
+
+    def dump(scored):
+        return [r.model_dump_json() for r in scored.results]
+
+    plain = [dump(PairScoringService(db).score_campaign(i, run_id="t5-facts")) for i in ids]
+    service = PairScoringService(db)
+    assert service.run_facts_cache is None  # requests never have one
+    service.use_run_facts_cache()
+    service.eligibility_run(first.id)  # builds the cache, scores nothing
+    cache = service.run_facts_cache
+    assert isinstance(cache, rules.CreatorFactsCache) and len(cache.creators) == len(plain[0])
+    before = cache.fingerprint()  # sha256 of the values
+    cached = [dump(service.score_campaign(i, run_id="t5-facts")) for i in ids]
+    assert cached == plain
+    assert service.run_facts_cache is cache  # built once for the run
+    assert cache.fingerprint() == before  # scoring changed no value in the cache
+    copy = pickle.loads(pickle.dumps(cache))  # what an M2 worker would receive
+    assert copy == cache and copy.fingerprint() == before
+    assert b"freezegun" not in pickle.dumps(cache)
