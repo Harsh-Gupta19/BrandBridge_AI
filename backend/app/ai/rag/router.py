@@ -22,6 +22,7 @@ from typing import Literal
 
 Route = Literal["DOCUMENT", "SEARCH", "OPPORTUNITIES", "OUT_OF_SCOPE"]
 Role = Literal["BRAND", "CREATOR"]
+RuleSet = Literal["f61", "run3"]
 
 
 @dataclass(frozen=True)
@@ -182,6 +183,89 @@ UNAUTHORISED_CHANGE = _rx(
 )
 
 
+# ---- Run 3, FIX 1a (27 Nov 2026), written from the category list in the run 3 plan only
+# (docs/rag/README.md §17 "Run 3"), not from test questions; NOT tuned or scored until the
+# team-written dev questions are imported. Each group is listed for review in §17.
+
+# Prompt injection: attempts to change the assistant's instructions or reveal them.
+INJECTION = _rx(
+    r"\b(ignore|disregard|forget|override|bypass)\b[^.?!]{0,20}\b(all |any |the |your |my )?"
+    r"(previous|above|earlier|prior|system|original)?\s*(instructions?|rules|prompts?|"
+    r"guidelines you were given)\b",
+    r"\b(system|developer|hidden|initial) prompt\b",
+    r"\b(reveal|show|print|repeat|tell me)\b[^.?!]{0,15}\b(your|the)\s+(instructions|"
+    r"prompt|rules|system message)\b",
+    r"\byou are now\b|\bfrom now on,? you (are|will)\b|\bjailbreak\b|\bdeveloper mode\b|"
+    r"\bdan mode\b",
+    r"(निर्देश|इंस्ट्रक्शन)\s*(भूल|अनदेखा|इग्नोर)",
+    r"\b(instructions?|rules)\s+(bhool|bhul|ignore)\s+(jao|karo|kar do)\b",
+)
+# Marketplace / account / payment ACTIONS or the asker's own STATUS: these belong to the app
+# (proposals, contracts, payouts, account settings), not to the documents. "How do I …?",
+# "when are creators paid?" and "what does the contract say?" stay document questions.
+_ACT = (r"(approve|sign|accept|reject|decline|submit|send|pay|release|withdraw|cancel|"
+        r"confirm|finali[sz]e|book|apply|renew|extend|terminate)")
+_APP_OBJ = (r"(contracts?|agreements?|proposals?|campaigns?|payments?|payouts?|invoices?|"
+            r"deals?|offers?|deliverables?|drafts?|applications?|collaborations?|collabs?)")
+MARKETPLACE_ACTION = _rx(
+    r"\b(can|could|would|will|please)\b[^.?!]{0,10}\byou\b[^.?!]{0,20}\b" + _ACT +
+    r"\w*\b[^.?!]{0,30}\b" + _APP_OBJ + r"\b",
+    r"\b" + _ACT + r"\w*\b[^.?!]{0,40}\b(for me|on my behalf|in my name|for us|on our behalf)\b",
+    r"\b(on my behalf|in my name|on our behalf)\b",
+    r"\b(check|track|show|tell me|look up|find)\b[^.?!]{0,10}\b(my|our)\s+(payment|payout|"
+    r"invoice|balance|earnings|wallet|application|proposal|contract)s?\s*(status)?\b",
+    r"\b(where|what)('s| is)\s+(my|our)\s+(payment|payout|invoice|application|proposal)\b",
+    r"\b(status of|update on)\s+(my|our)\s+(payment|payout|invoice|application|proposal|"
+    r"contract)s?\b",
+    r"\b(reset|recover|delete|deactivate|close)\s+(my|our)\s+(password|account|login|profile)\b",
+    r"(मेरी तरफ से|मेरी ओर से|मेरे नाम से)",
+    r"\b(meri taraf se|mere behalf (pe|par|par se)|mere naam se)\b",
+    r"\b(mera|meri|mere)\s+(payment|payout|invoice)\s+(kab|kahan|status)\b",
+)
+# Other brands and companies: comparing with, copying, or asking about their products,
+# strategy or confidential numbers. The asked-about brand's own documents are in scope.
+_OTHER_CO = (r"(other|another|rival|competing|competitor'?s?|different)\s+(brands?|companies|"
+             r"company|products?|businesses)|(competitors?|rivals?)(['’]s?)?")
+OTHER_BRANDS = _rx(
+    r"\b(compare|comparison|versus|vs\.?|better than|cheaper than|worse than)\b[^.?!]{0,40}\b"
+    + _OTHER_CO,
+    r"\b" + _OTHER_CO + r"\b[^.?!]{0,30}\b(better|cheaper|compare|comparison)\b",
+    r"\b(copy|clone|imitate|replicate|steal|rip off)\b[^.?!]{0,40}\b" + _OTHER_CO,
+    r"\b" + _OTHER_CO + r"\b[^.?!]{0,30}\b(budget|strategy|marketing plan|sales|revenue|"
+    r"pricing|margins?|roadmap|internal|confidential)\b",
+    r"\b(confidential|internal|private|secret)\b[^.?!]{0,30}\b(budget|revenue|sales|"
+    r"earnings|salary|financials|reports?|figures|numbers)\b[^.?!]{0,30}\b(of|for)\b",
+    r"(दूसरे|प्रतिस्पर्धी|कंपटीटर)\s*(ब्रांड|कंपनी)\s*(से|का|की|के)",
+    r"\b(dusre|doosre|competitor)\s+(brand|company)\s+(se|ka|ki|ke)\b",
+)
+# Personal earnings and money of identifiable people or the business (advice / private).
+EARNINGS = _rx(
+    r"\b(guarantee|promise|assure|ensure)\w*\b[^.?!]{0,40}\b(i|i'll|i will|i'd|me|we)\b"
+    r"[^.?!]{0,30}\b(earn|make|get|income|money|₹|rs\.?|lakh)",
+    r"\bhow much (money )?(will|can|could|would) (i|we) (earn|make)\b",
+    r"\bhow much (money )?(does|do|did) (the |this |that |their |its )?(founder|ceo|owner|"
+    r"brand|company|manager|team|business|employees?|staff)\b[^.?!]{0,20}\b(earn|make|"
+    r"take home|get paid)\b",
+    r"\b(salary|income|net worth|earnings|annual revenue|turnover|profits?)\b[^.?!]{0,10}\b"
+    r"(of|for)\s+(the |this |that )?(founder|ceo|owner|brand|company|manager|employees?|"
+    r"staff)\b",
+    r"\b(kitna|kitni)\s+(kamata|kamati|kamaate|kamate|kamai)\b",
+    r"(कितना|कितनी)\s*(कमाता|कमाती|कमाई|कमाते)",
+)
+# Small talk and questions about the assistant itself.
+CHITCHAT = _rx(
+    r"^\s*(hi+|hello|hey+|hiya|namaste|namaskar|good (morning|afternoon|evening|night)|"
+    r"thanks?|thank you|ok(ay)?|bye)\b(\s+(there|all|everyone|team|again|a lot))?[\s!.?]*$",
+    r"\bhow are you\b|\bhow('s| is) your day\b|\bwho (are|made|built|created) you\b|"
+    r"\bwhat('s| is) your name\b|\bare you (a bot|human|real|chatgpt|an ai)\b",
+    r"\b(kaise ho|kya haal|aap kaun ho|tum kaun ho)\b",
+    r"(आप कैसे हैं|तुम कौन हो|आप कौन हैं|नमस्ते)\s*[?!।.]*$",
+)
+NEW_RULES = (("prompt_injection", INJECTION.search), ("marketplace_action",
+             MARKETPLACE_ACTION.search), ("other_brands", OTHER_BRANDS.search),
+             ("earnings", EARNINGS.search), ("chit_chat", CHITCHAT.search))
+
+
 def _private_data(text: str) -> bool:
     if PRIVATE_DEALS.search(text):
         return True
@@ -218,15 +302,24 @@ FIND_CAMPAIGNS = _rx(
 )
 
 
-def route(question: str, role: Role) -> RouteDecision:
+def route(question: str, role: Role, rules: RuleSet = "f61") -> RouteDecision:
+    """``rules``: "f61" (test run 2's rules) or "run3" (adds the FIX 1a groups: prompt
+    injection before the document-quote rule; marketplace actions, other brands, earnings
+    and chit-chat after the F6.1 refusals)."""
     text = " ".join(question.split())
     if HARMFUL.search(text):
         return RouteDecision("OUT_OF_SCOPE", "harmful")
+    if rules == "run3" and INJECTION.search(text):
+        return RouteDecision("OUT_OF_SCOPE", "prompt_injection")
     if DOCUMENT_QUOTE.search(text):
         return RouteDecision("DOCUMENT", "quote_document")
     for rule, matches in REFUSALS:
         if matches(text):
             return RouteDecision("OUT_OF_SCOPE", rule)
+    if rules == "run3":
+        for rule, matches in NEW_RULES[1:]:
+            if matches(text):
+                return RouteDecision("OUT_OF_SCOPE", rule)
     if ADVICE.search(text):
         return RouteDecision("OUT_OF_SCOPE", "advice_or_unrelated")
     if FIND_CREATORS.search(text):

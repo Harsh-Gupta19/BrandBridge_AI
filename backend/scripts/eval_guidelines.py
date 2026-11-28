@@ -34,8 +34,13 @@ import numpy as np
 from scripts._db import DATABASES, use_database
 
 # 160 → 175 before test run 1, → 260 for the re-measurement of the unchanged system
-# (test run 2) (team decisions, README §17).
-F6_LLM_LIMIT = 260
+# (test run 2), → 520 for run 3 with at most 200 F6 requests per day, since the project's
+# 500 per day is shared, → 600 on 27 Nov when the run 3 plan needed ~215 more than the 180
+# left (team decisions, README §17).
+F6_LLM_LIMIT = 600
+F6_LLM_PER_DAY = 200
+# Pacing: at most this many model requests in any 60 s; the wait is not counted in latency.
+F6_PER_MINUTE = 12
 REPO_ROOT = Path(__file__).resolve().parents[2]
 # Rule 4 clarification (eval_rules.md, 23 Nov 2026): a source-listing line
 # ("• Title — Section pN", the search-only answer format) is a citation, not a claim; its
@@ -99,6 +104,12 @@ def score_item(item: dict[str, Any], result: Any, cited: dict[str, tuple[str, st
         "fallback": result.fallback, "error_category": result.error_category,
         "violations": result.violations, "language": result.language,
         "cache_hit": result.cache_hit, "llm_calls": result.llm_attempts,
+        # run 3: requests and retries counted apart, tokens, and what decided the status
+        "retries": max(0, result.llm_attempts - 1),
+        "input_tokens": getattr(result, "input_tokens", 0),
+        "output_tokens": getattr(result, "output_tokens", 0),
+        "decided_by": getattr(result, "decided_by", None),
+        "prompt_version": getattr(result, "prompt_version", None),
         "latency_ms": result.latency_ms, "wall_ms": round(wall_ms, 1),
         "status_ok": result.status == expected, "citations_valid": citations_valid,
         "gold_cited": gold_cited, "invented_numbers_as_written": invented,
@@ -157,6 +168,20 @@ def metrics(rows: list[dict[str, Any]], *, llm_calls: int | None = None) -> dict
         "e2e_ms_p50": pct(e2e, 50), "e2e_ms_p95": pct(e2e, 95),
         "total_ms_p50": pct(total, 50), "total_ms_p95": pct(total, 95),
         "llm_calls": llm_calls if llm_calls is not None else sum(r["llm_calls"] for r in rows),
+        # run 3 (FIX 3): requests per item and retries apart; prompt / output tokens of the
+        # items that reached the model; what decided each status.
+        "model_requests_per_item": {
+            "p50": pct([r["llm_calls"] for r in rows], 50),
+            "max": max((r["llm_calls"] for r in rows), default=0)},
+        "retries": sum(r.get("retries", 0) for r in rows),
+        "items_with_retry": sum(r.get("retries", 0) > 0 for r in rows),
+        "prompt_tokens_p50": pct([r["input_tokens"] for r in rows if r.get("input_tokens")], 50),
+        "prompt_tokens_p95": pct([r["input_tokens"] for r in rows if r.get("input_tokens")], 95),
+        "output_tokens_p50": pct([r["output_tokens"] for r in rows if r.get("output_tokens")],
+                                 50),
+        "output_tokens_p95": pct([r["output_tokens"] for r in rows if r.get("output_tokens")],
+                                 95),
+        "decided_by": dict(Counter(r.get("decided_by") or "-" for r in rows)),
         "per_guideline": per_guideline,
         "model_answered": model_answered(rows),
     }
@@ -208,17 +233,23 @@ def print_metrics(name: str, m: dict[str, Any]) -> None:
 
 def run_config(settings: Any) -> dict[str, Any]:
     """The settings and versions an evaluation run depends on (no secrets)."""
-    from app.ai.prompts.knowledge_answer_v1 import PROMPT_VERSION
-    from app.services.knowledge_answer import SERVER_ERROR_RETRY_MIN_SECONDS
+    from app.ai.rag.extractive import MIN_WEIGHT
+    from app.services import knowledge_answer as ka
 
     keys = ("llm_provider", "llm_model", "llm_reasoning_effort", "rag_llm_enabled",
             "rag_llm_timeout_seconds", "rag_llm_max_retries", "rag_top_k", "rag_candidates",
             "rag_rrf_k", "rag_neighbours", "rag_sentence_case_headings",
-            "rag_max_answer_words", "rag_cache_ttl_seconds")
+            "rag_max_answer_words", "rag_cache_ttl_seconds",
+            # run 3
+            "rag_answer_prompt", "rag_router_rules", "rag_extractive",
+            "rag_total_deadline_seconds", "rag_prompt_top_k", "rag_max_excerpt_words")
     config = {k: getattr(settings, k, None) for k in keys}
     config["search_model_revision"] = Path(str(settings.search_model_path)).name
-    config["prompt_version"] = PROMPT_VERSION
-    config["server_error_retry_min_seconds"] = SERVER_ERROR_RETRY_MIN_SECONDS
+    config["prompt_version"] = ka.KnowledgeAnswerService.prompt_version()
+    config["server_error_retry_min_seconds"] = ka.SERVER_ERROR_RETRY_MIN_SECONDS
+    config["deadline_reserve_seconds"] = ka.DEADLINE_RESERVE_SECONDS
+    config["min_model_seconds"] = ka.MIN_MODEL_SECONDS
+    config["extractive_min_weight"] = MIN_WEIGHT
     return {k: (v if isinstance(v, (str, int, float, bool, type(None))) else str(v))
             for k, v in config.items()}
 
@@ -240,6 +271,8 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="first N items only (dev debugging)")
     parser.add_argument("--kind", choices=("ANSWERED", "NOT_COVERED", "OUT_OF_SCOPE"),
                         help="only items of this expected kind (dev diagnosis)")
+    parser.add_argument("--ids", type=Path, help="only the item ids listed in this file, one "
+                        "per line (run 3 dev subsets; refused with --split test)")
     parser.add_argument("--force", action="store_true", help="overwrite an existing test run")
     parser.add_argument("--items", type=Path, help="items file (default BB_DATA/…/"
                         "guideline_eval.jsonl; another file is for harness checks)")
@@ -283,8 +316,14 @@ def main() -> int:
     base = Path(settings.bb_data) / "rag_eval"
     items = [json.loads(x) for x in (args.items or base / "guideline_eval.jsonl").read_text(
         encoding="utf-8").splitlines() if x.strip()]
+    if args.ids and args.split == "test":
+        print("--ids is for dev subsets; the test split is run whole. Stopping.")
+        return 1
+    wanted = ({x.strip() for x in args.ids.read_text(encoding="utf-8").splitlines() if x.strip()}
+              if args.ids else None)
     items = [i for i in items if i["split"] == args.split
-             and (args.kind is None or i["kind"] == args.kind)][: args.limit]
+             and (args.kind is None or i["kind"] == args.kind)
+             and (wanted is None or i["id"] in wanted)][: args.limit]
     run = "nollm" if args.no_llm else "full"
     tag = f"_{args.tag}" if args.tag else ""
     out = (args.out_dir or base / "results") / f"f6_{args.split}_{run}{tag}.jsonl"
@@ -295,8 +334,14 @@ def main() -> int:
           f"llm_enabled={settings.rag_llm_enabled} commit={commit[:10]} "
           f"app_at={args.app_at or '-'}")
 
-    budget = LLMBudget(base / "llm_calls_f6.json", limit=F6_LLM_LIMIT, per_minute=12)
+    budget = LLMBudget(base / "llm_calls_f6.json", limit=F6_LLM_LIMIT,
+                       per_minute=F6_PER_MINUTE, per_day=F6_LLM_PER_DAY)
     start = budget.used
+    if settings.rag_llm_enabled and not budget.fits(len(items) * 2):
+        print(f"Stopping: {len(items)} items may need up to {len(items) * 2} model requests; "
+              f"left today {budget.left_today()} of {F6_LLM_PER_DAY}, in total "
+              f"{budget.limit - budget.used} of {budget.limit}.")
+        return 1
     model = None
     if settings.rag_llm_enabled:
         model = get_chat_model(settings.model_copy(update={
@@ -337,6 +382,10 @@ def main() -> int:
                        encoding="utf-8")
     m = metrics(rows, llm_calls=budget.used - start)
     m["llm_calls_f6_total"] = budget.used
+    m["llm_calls_f6_today"] = budget.used_today()
+    m["pacing"] = {"max_requests_per_minute": F6_PER_MINUTE, "window": "sliding 60 s",
+                   "wait_counted_in_latency": False,
+                   "seconds_waited": round(budget.waited_seconds, 1)}
     m["commit"], m["app_at"], m["config"] = commit, args.app_at, config
     print_metrics(f"{args.split} / {run}", m)
     out.with_name(out.stem + "_summary.json").write_text(json.dumps(m, indent=2),
