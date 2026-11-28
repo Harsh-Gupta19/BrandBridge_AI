@@ -1,0 +1,146 @@
+// ---- One node's output for the example caption ----
+
+// The step's content.
+.root {
+  @apply flex flex-col gap-4 text-sm leading-6;
+}
+
+// Presentation mode: larger type.
+.rootLarge {
+  @apply text-lg leading-8;
+
+  .mono,
+  .text {
+    @apply text-base leading-7;
+  }
+
+  .sectionTitle {
+    @apply text-sm;
+  }
+}
+
+// Several sections side by side on wide screens (preprocessing, models).
+.grid {
+  @apply grid gap-5 md:grid-cols-2 xl:grid-cols-3;
+}
+
+// One part of the output.
+.section {
+  @apply flex min-w-0 flex-col gap-1.5;
+}
+
+// The part's title.
+.sectionTitle {
+  @apply text-xs leading-4 font-semibold tracking-wide text-muted-foreground uppercase;
+}
+
+// A line of text.
+.line {
+  @apply leading-6;
+}
+
+// A small caption above chips.
+.small {
+  @apply mt-1 text-xs leading-4 text-muted-foreground;
+}
+
+// The raw caption.
+.text {
+  @apply rounded-lg bg-muted p-3 font-sans text-sm leading-6 whitespace-pre-wrap;
+}
+
+// Model input / language input.
+.mono {
+  @apply rounded-lg bg-muted p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap;
+}
+
+// A removed line and its rule.
+.removed {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The removed text.
+.struck {
+  @apply text-muted-foreground line-through;
+}
+
+// ---- Chips ----
+
+// A row of chips.
+.chips {
+  @apply flex flex-wrap gap-1;
+}
+
+// One chip (a hashtag, a section item).
+.chip {
+  @apply rounded-md border bg-card px-1.5 py-0.5 text-xs leading-5;
+}
+
+// Content hashtags.
+.chip_content {
+  @apply border-primary/40 bg-primary/10;
+}
+
+// Generic hashtags (dropped).
+.chip_generic {
+  @apply text-muted-foreground line-through;
+}
+
+// Disclosure hashtags.
+.chip_disclosure {
+  @apply border-warning/60 bg-warning/15;
+}
+
+// ---- Scores ----
+
+// Top-3 bars.
+.bars {
+  @apply flex flex-col gap-1;
+}
+
+// One bar with its label.
+.barRow {
+  @apply grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-2;
+}
+
+// The bar's label.
+.barLabel {
+  @apply truncate;
+}
+
+// The top label.
+.barLabelTop {
+  @apply font-semibold;
+}
+
+// Tables (thresholds, calibration).
+.table {
+  @apply text-sm;
+}
+
+// A label cell that may wrap.
+.labelCell {
+  @apply whitespace-normal;
+}
+
+// A numeric cell.
+.num {
+  @apply text-right tabular-nums;
+}
+
+// ---- Final label ----
+
+// The final label with its confidence and badges.
+.final {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The label itself.
+.finalLabel {
+  @apply font-heading text-lg leading-7 font-semibold;
+}
+
+// "confidence 0.92".
+.finalMeta {
+  @apply text-muted-foreground tabular-nums;
+}

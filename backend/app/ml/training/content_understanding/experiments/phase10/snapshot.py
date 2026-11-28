@@ -23,7 +23,9 @@ from app.ml.training.content_understanding.experiments.phase9 import test_run as
 
 LOCAL = ROOT / "data/content_understanding"
 DOCS = ROOT / "docs/ml/content-understanding"
-VERSION = 9  # v9: v8 + taxonomy, pipeline map and synthetic walkthrough (Phase B, D185-D186)
+VERSION = (
+    10  # v10: v9 + example_trace (D192) + explain per map node (D193); v9: Phase B data (D185-D186)
+)
 OUT = DOCS / f"monastery_snapshot_v{VERSION}.json"
 RECHECK = LOCAL / "phase6/recheck_agreement.json"
 LC_COPY = LOCAL / "runs_p4_lc_copy"
@@ -550,8 +552,28 @@ def build() -> dict:
         "deviations": deviations(),
         "examples": v1["examples"],
         **phase_b_sections(),
+        "example_trace": example_trace(),
     }
     return snap
+
+
+def explain_text() -> dict:
+    """v10: "How it works" per map node; every number must appear in final_report.md or DECISIONS.md (D193)."""
+    from app.ml.training.content_understanding.experiments.phase10 import explain as EX
+
+    bad = EX.check(DOCS / "final_report.md", DOCS / "DECISIONS.md")
+    if bad:
+        raise SystemExit(f"explain numbers not in final_report.md or DECISIONS.md: {bad}")
+    return EX.EXPLAIN
+
+
+def example_trace() -> dict:
+    """v10: one synthetic caption through the real pipeline (cache from phase10.example_trace)."""
+    from app.ml.training.content_understanding.experiments.phase10 import example_trace as ET
+
+    if not ET.OUT.exists():
+        raise SystemExit("run phase10.example_trace first (trace cache missing)")
+    return json.loads(ET.OUT.read_text())
 
 
 def phase_b_sections() -> dict:
@@ -567,7 +589,7 @@ def phase_b_sections() -> dict:
         raise SystemExit("per-label cache does not reproduce the selection record")
     return {
         "taxonomy": PB.taxonomy_section(per_label),
-        "map": PB.pipeline_map(),
+        "map": PB.pipeline_map(explain_text()),
         "walkthrough": {
             "notes": [
                 "Synthetic captions (D105) run through the real preprocess_v2; links shown "

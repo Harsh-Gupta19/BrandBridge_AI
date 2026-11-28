@@ -30,6 +30,9 @@ export default defineConfig({
     outDir: "dist/monastery",
     emptyOutDir: true,
     rollupOptions: { input: path.resolve(__dirname, "monastery.html") },
+    // Each snapshot is one JSON chunk (data, loaded one version at a time) of ~0.5 MB; the viewer
+    // is a local, read-only tool, so the 500 kB default warning does not apply here.
+    chunkSizeWarningLimit: 1024,
   },
   server: {
     port: 5174,

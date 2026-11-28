@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 
 import { NeedsSection } from "./components/NeedsSection";
 import { available, loadSnapshot } from "./data/snapshots";
-import type { Snapshot, SnapshotV7 } from "./data/types";
+import type { Snapshot, SnapshotV10 } from "./data/types";
+import { VIEWS, viewFromHash, type View } from "./data/views";
 import { mt, type MonasteryKey } from "./strings";
 import { CreatorProfiles } from "./views/CreatorProfiles";
 import { DataOverview } from "./views/DataOverview";
 import { DecisionsView } from "./views/DecisionsView";
 import { ExamplesView } from "./views/ExamplesView";
 import { Leaderboards } from "./views/Leaderboards";
+import { MapView } from "./views/MapView";
+import { TaxonomyView } from "./views/TaxonomyView";
 import { TestResults } from "./views/TestResults";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
@@ -25,19 +28,11 @@ import common from "@/common.module.scss";
 
 import styles from "./MonasteryApp.module.scss";
 
-const VIEWS = ["data", "leaderboards", "test", "profiles", "decisions", "examples"] as const;
-type View = (typeof VIEWS)[number];
-
-function viewFromHash(): View {
-  const h = window.location.hash.replace("#", "");
-  return (VIEWS as readonly string[]).includes(h) ? (h as View) : "data";
-}
-
 // Monastery: the standalone read-only viewer of the committed snapshots (D161, D178, D179).
 export function MonasteryApp() {
   const newest = available.versions[available.versions.length - 1] ?? 0;
   const [version, setVersion] = useState(newest);
-  const [view, setView] = useState<View>(viewFromHash);
+  const [view, setView] = useState<View>(() => viewFromHash(window.location.hash));
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<Error | null>(null);
 
@@ -53,12 +48,20 @@ export function MonasteryApp() {
     };
   }, [version]);
 
+  useEffect(() => {
+    // Links and the back button change the hash; follow it.
+    const onHash = () => setView(viewFromHash(window.location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
   const changeView = (next: string) => {
     setView(next as View);
     window.history.replaceState(null, "", `#${next}`);
+    window.scrollTo?.({ top: 0 });
   };
 
-  const s = snapshot as Partial<SnapshotV7> | null;
+  const s = snapshot as Partial<SnapshotV10> | null;
   const chosen = Object.fromEntries(
     Object.entries(s?.phase9?.selection.revised_D171 ?? {}).map(([d, x]) => [d, x.system]),
   );
@@ -112,6 +115,18 @@ export function MonasteryApp() {
               </TabsTrigger>
             ))}
           </TabsList>
+          <TabsContent value="map">
+            <NeedsSection present={!!s?.map} version={version} needs={9}>
+              {s?.map && (
+                <MapView map={s.map} snapshot={s as SnapshotV10} onOpenView={changeView} />
+              )}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="taxonomy">
+            <NeedsSection present={!!s?.taxonomy} version={version} needs={9}>
+              {s?.taxonomy && <TaxonomyView taxonomy={s.taxonomy} />}
+            </NeedsSection>
+          </TabsContent>
           <TabsContent value="data">
             <NeedsSection present={!!s?.data} version={version}>
               {s?.data && <DataOverview data={s.data} />}

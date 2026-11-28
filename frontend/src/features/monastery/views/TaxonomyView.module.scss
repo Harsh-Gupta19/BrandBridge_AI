@@ -1,0 +1,137 @@
+// ---- Taxonomy view ----
+
+// Tree and lists on the left, the label panel on the right (stacked on narrow screens).
+.root {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem];
+}
+
+// The column of cards (controls, tree, lists).
+.main {
+  @apply flex min-w-0 flex-col gap-4;
+}
+
+// Search and dimension filter.
+.controls {
+  @apply flex flex-col gap-3;
+}
+
+// The search box.
+.search {
+  @apply max-w-md;
+}
+
+// ---- Tree ----
+
+// The category list.
+.tree {
+  @apply grid gap-1 md:grid-cols-2;
+}
+
+// One category and its subcategories.
+.branch {
+  @apply flex flex-col gap-1;
+}
+
+// Expand button, category name and subcategory count.
+.branchRow {
+  @apply flex items-center gap-1;
+}
+
+// The expand / collapse button.
+.expand {
+  @apply inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent disabled:opacity-50;
+}
+
+// Keeps categories without subcategories aligned.
+.expandSpacer {
+  @apply size-7 shrink-0;
+}
+
+// "6 subcategories".
+.childCount {
+  @apply text-xs leading-4 text-muted-foreground;
+}
+
+// The subcategories under an open category.
+.children {
+  @apply ml-8 flex flex-col items-start gap-0.5 border-l pl-2;
+}
+
+// ---- Labels ----
+
+// A flat list of labels (tags, formats, …).
+.list {
+  @apply flex flex-wrap gap-1.5;
+}
+
+// One clickable label.
+.label {
+  @apply rounded-md border border-transparent px-2 py-0.5 text-left text-sm leading-5 hover:bg-accent;
+}
+
+// Inside a flat list, labels read as chips.
+.list .label {
+  @apply border-border bg-card;
+}
+
+// A label that is not measurable (low support, gate).
+.labelLow {
+  @apply text-muted-foreground italic;
+}
+
+// The label being looked at.
+.labelSelected {
+  @apply border-primary bg-primary/10 text-foreground;
+}
+
+// ---- Detail panel ----
+
+// The panel.
+.panel {
+  @apply lg:sticky lg:top-4;
+}
+
+// Id, dimension and parent under the title.
+.labelMeta {
+  @apply flex flex-wrap gap-x-3 gap-y-1;
+}
+
+// The label's id.
+.labelId {
+  @apply font-mono text-xs;
+}
+
+// The panel's sections.
+.detail {
+  @apply flex flex-col gap-4;
+}
+
+// One section (definition, cues, counts, F1).
+.detailSection {
+  @apply flex flex-col gap-1.5;
+}
+
+// A section heading.
+.detailHeading {
+  @apply text-xs leading-4 font-semibold tracking-wide text-muted-foreground uppercase;
+}
+
+// The definition text.
+.definition {
+  @apply text-sm leading-6;
+}
+
+// Cue words.
+.cues {
+  @apply flex flex-wrap gap-1;
+}
+
+// One cue word.
+.cue {
+  @apply rounded bg-muted px-1.5 py-0.5 font-mono text-xs;
+}
+
+// A numeric cell.
+.numberCell {
+  @apply text-right tabular-nums;
+}

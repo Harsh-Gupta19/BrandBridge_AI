@@ -1,4 +1,4 @@
-// Shapes of monastery_snapshot_v7.json used by the viewer (aggregates only; see
+// Shapes of monastery_snapshot_v7.json (and v9's additions) used by the viewer (aggregates only; see
 // backend/app/ml/training/content_understanding/experiments/phase10/snapshot.py).
 
 export type Interval = [number, number];
@@ -168,5 +168,141 @@ export interface SnapshotV7 {
   examples?: Example[];
 }
 
+// ---- v9 (Phase B data, D185) ----
+
+export interface SplitSupport {
+  posts: number;
+  creators: number;
+}
+
+export interface TaxonomyLabel {
+  id: string;
+  name: string;
+  dimension: string;
+  parent: string | null;
+  parent_name: string | null;
+  definition: string;
+  cues: string[];
+  cue_source: string;
+  definition_status: string;
+  head_class: boolean;
+  train: SplitSupport | null;
+  validation: SplitSupport | null;
+  test: SplitSupport | null;
+  trainable: boolean;
+  measurable: boolean;
+  low_support: boolean;
+  f1_validation: number | null;
+  f1_test: number | null;
+  note?: string;
+}
+
+export interface TaxonomySection {
+  pin: { file: string; sha256: string };
+  notes: string[];
+  dimensions: Record<
+    string,
+    {
+      labels: TaxonomyLabel[];
+      chosen_system: string | null;
+      primary_metric: string;
+      validation_primary: number | null;
+    }
+  >;
+}
+
+export type MapGroup = "input" | "reference" | "model" | "dimension" | "decision" | "output";
+
+/** "How it works" for one map node (from the detailed report; numbers as in final_report.md). */
+export interface Explain {
+  summary: string[];
+  steps: string[];
+  more: string[];
+}
+
+export interface MapNode {
+  id: string;
+  label: string;
+  group: MapGroup;
+  text: string;
+  links: string[];
+  chosen?: string;
+  explain?: Explain;
+}
+
+export interface MapSection {
+  nodes: MapNode[];
+  edges: { from: string; to: string }[];
+  notes: string[];
+}
+
+export interface SnapshotV9 extends SnapshotV7 {
+  phase2?: {
+    hand_check: { posts: number; ok: number };
+    truncation: {
+      platform: string;
+      split: string;
+      posts: number;
+      body_tokens_median_p90: string;
+      truncated_256: string;
+    }[];
+  };
+  phase4?: Record<
+    string,
+    { trials: number; dimensions: Record<string, { c: ValueCi; a: ValueCi }> }
+  >;
+  phase5?: { summary_v3: { commercial_modes: Record<string, Record<string, number>> } };
+  taxonomy?: TaxonomySection;
+  map?: MapSection;
+}
+
+// ---- v10: "Follow one caption" (D192) ----
+
+export type Top3 = [string, number][];
+
+export interface VsThreshold {
+  label: string;
+  score: number;
+  threshold: number;
+  kept: boolean;
+}
+
+export interface FinalLabel {
+  label?: string;
+  labels?: string[];
+  confidence?: number;
+  abstain?: boolean;
+  decided_by: string;
+  component: string;
+  scores?: Record<string, number>;
+  note?: string;
+}
+
+export interface SingleDecision {
+  rule_fired?: string | null;
+  rule_label?: string | null;
+  temperature: number;
+  raw_confidence: number;
+  after_rules_confidence: number;
+  calibrated_confidence: number;
+  tau: number;
+  abstain: boolean;
+}
+
+/** One step of the walk: the node it belongs to and that node's output for this caption. */
+export type TraceStep = { node: string } & Record<string, unknown>;
+
+export interface ExampleTrace {
+  platform: string;
+  notes: string[];
+  path: string[];
+  steps: TraceStep[];
+  final: Record<string, FinalLabel>;
+}
+
+export interface SnapshotV10 extends SnapshotV9 {
+  example_trace?: ExampleTrace;
+}
+
 /** Any snapshot version: older ones carry fewer sections. */
-export type Snapshot = Partial<SnapshotV7> & { name: string; phase: number; generated_at: string };
+export type Snapshot = Partial<SnapshotV10> & { name: string; phase: number; generated_at: string };

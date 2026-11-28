@@ -303,7 +303,8 @@ DIMENSION_TEXT = {
 }
 
 
-def pipeline_map() -> dict:
+def pipeline_map(explain: dict | None = None) -> dict:
+    """`explain`: "How it works" per node (v10, D193); v9 was built without it."""
     nodes = [dict(n) for n in MAP_NODES]
     for dim, (system, text) in DIMENSION_TEXT.items():
         nodes.append({"id": dim, "label": dim.replace("_", " "), "group": "dimension",
@@ -321,6 +322,9 @@ def pipeline_map() -> dict:
               ["creator_profile", "matching"]]  # fmt: skip
     ids = {n["id"] for n in nodes}
     assert all(a in ids and b in ids for a, b in edges), "edge to an unknown node"
+    for n in nodes:
+        if explain and n["id"] in explain:
+            n["explain"] = explain[n["id"]]
     return {
         "nodes": nodes,
         "edges": [{"from": a, "to": b} for a, b in edges],

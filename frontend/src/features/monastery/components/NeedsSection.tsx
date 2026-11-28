@@ -7,12 +7,14 @@ import common from "@/common.module.scss";
 export function NeedsSection({
   present,
   version,
+  needs = 7,
   children,
 }: {
   present: boolean;
   version: number;
+  needs?: number;
   children: ReactNode;
 }) {
   if (present) return <>{children}</>;
-  return <p className={common.hint}>{mt("app.needsV7", { version })}</p>;
+  return <p className={common.hint}>{mt("app.needs", { needs, version })}</p>;
 }

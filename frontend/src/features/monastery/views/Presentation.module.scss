@@ -1,0 +1,46 @@
+// ---- Presentation mode ----
+
+// The full-screen layer over the viewer.
+.root {
+  @apply fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto bg-background p-6 text-foreground outline-none md:px-12 md:py-8;
+}
+
+// Step counter, key hint and exit button.
+.topBar {
+  @apply flex items-center justify-between gap-4;
+}
+
+// "3 / 20".
+.step {
+  @apply font-heading text-lg leading-7 font-semibold tabular-nums;
+}
+
+// The keyboard hint.
+.keys {
+  @apply hidden text-sm leading-5 text-muted-foreground md:inline;
+}
+
+// The small diagram with the current node highlighted.
+.diagram {
+  @apply rounded-xl border bg-card p-3;
+}
+
+// Title and results of the current node.
+.body {
+  @apply mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4;
+}
+
+// The node's name and the How it works / Results switch.
+.titleRow {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// The node's name, large.
+.title {
+  @apply font-heading text-4xl leading-tight font-semibold;
+}
+
+// Previous / next.
+.bottomBar {
+  @apply sticky bottom-0 -mx-2 flex justify-between gap-4 bg-background px-2 py-2;
+}

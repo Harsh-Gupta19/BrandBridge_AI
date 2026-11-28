@@ -32,5 +32,5 @@
 
 // The row of view tabs; scrolls on narrow screens.
 .tabList {
-  @apply max-w-full overflow-x-auto;
+  @apply max-w-full justify-start overflow-x-auto;
 }

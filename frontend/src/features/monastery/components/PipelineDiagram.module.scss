@@ -1,0 +1,192 @@
+// ---- Pipeline diagram (SVG, drawn at its real pixel size) ----
+
+// The scroll frame: the drawing fits its width; zooming in scrolls it.
+.frame {
+  @apply w-full overflow-auto;
+}
+
+// Presentation strip: no scrolling, the drawing fits the box.
+.frameCompact {
+  @apply overflow-hidden;
+}
+
+// The drawing.
+.diagram {
+  @apply block h-auto select-none;
+}
+
+// The drawing in presentation mode: as wide as the box allows, capped in height.
+.diagramCompact {
+  @apply mx-auto max-h-[30vh] w-full;
+}
+
+// ---- Stages ----
+
+// One stage's background band.
+.stage {
+  @apply fill-muted/50 stroke-border;
+  stroke-width: 1;
+}
+
+// The stage's name (17 px).
+.stageHeader {
+  @apply fill-foreground font-heading text-[17px] font-semibold;
+  text-anchor: middle;
+}
+
+// ---- Connectors ----
+
+// A connector between two parts (orthogonal).
+.edge {
+  @apply fill-none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+// An ordinary connector.
+.edge_plain {
+  @apply stroke-muted-foreground/45;
+}
+
+// A connector into or out of a selected system (A, C1).
+.edge_chosen {
+  @apply stroke-primary/60;
+}
+
+// A connector on a caption's path.
+.edge_path {
+  @apply stroke-primary;
+  stroke-width: 3;
+}
+
+// A connector of the node being looked at.
+.edge_active {
+  @apply stroke-foreground;
+  stroke-width: 3;
+}
+
+// Arrowheads, coloured like their connector.
+.arrow_plain {
+  @apply fill-muted-foreground/60;
+}
+
+.arrow_chosen {
+  @apply fill-primary;
+}
+
+.arrow_path {
+  @apply fill-primary;
+}
+
+.arrow_active {
+  @apply fill-foreground;
+}
+
+// ---- Nodes ----
+
+// One part of the pipeline.
+.node {
+  outline: none;
+}
+
+// A node that can be clicked or chosen with the keyboard.
+.nodeInteractive {
+  @apply cursor-pointer;
+
+  &:hover .box {
+    @apply fill-accent;
+  }
+
+  &:focus-visible .box {
+    @apply stroke-ring;
+    stroke-width: 3;
+  }
+}
+
+// The node's box.
+.box {
+  @apply fill-card stroke-border;
+  stroke-width: 1.5;
+}
+
+// The node's name (15 px).
+.label {
+  @apply fill-foreground text-[15px] font-medium;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+// "reference only" under B0 / Z.
+.subLabel {
+  @apply fill-muted-foreground text-[13px];
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+// The selected system (A / C1) as a small tag at a dimension's right edge.
+.tag {
+  @apply fill-primary/15 stroke-primary/60;
+  stroke-width: 1;
+}
+
+.tagText {
+  @apply fill-primary text-[12px] font-bold;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+// Reference baselines (B0, Z): dashed, see-through, quieter.
+.nodeReference {
+  .box {
+    @apply fill-transparent;
+    stroke-dasharray: 5 4;
+  }
+
+  .label,
+  .subLabel {
+    @apply fill-muted-foreground;
+  }
+
+  .subLabel {
+    @apply font-normal italic;
+  }
+}
+
+// Rules and calibration.
+.node_decision .box {
+  @apply fill-secondary;
+}
+
+// A selected system (A, C1).
+.nodeChosen {
+  .box {
+    @apply fill-primary/10 stroke-primary;
+    stroke-width: 2.5;
+  }
+
+  .label {
+    @apply font-bold;
+  }
+}
+
+// While following a caption: parts it does not pass through fade.
+.nodeOffPath {
+  @apply opacity-40;
+}
+
+// The drawing while following a caption.
+.diagramFollowing .stage {
+  @apply fill-muted/30;
+}
+
+// A node on a caption's path.
+.nodeOnPath .box {
+  @apply stroke-primary;
+  stroke-width: 2.5;
+}
+
+// The node being looked at.
+.nodeSelected .box {
+  @apply fill-primary/20 stroke-foreground;
+  stroke-width: 3;
+}
