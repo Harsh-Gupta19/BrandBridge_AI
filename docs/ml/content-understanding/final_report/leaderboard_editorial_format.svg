@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 202" width="560" height="202" font-family="sans-serif" font-size="11">
+<rect width="560" height="202" fill="#ffffff"/>
+<text x="280.0" y="16" text-anchor="middle" font-weight="bold">editorial_format: validation micro_f1</text>
+<line x1="170.0" y1="30" x2="170.0" y2="168" stroke="#eee"/>
+<text x="170.0" y="182" text-anchor="middle">0.20</text>
+<line x1="244.0" y1="30" x2="244.0" y2="168" stroke="#eee"/>
+<text x="244.0" y="182" text-anchor="middle">0.36</text>
+<line x1="318.0" y1="30" x2="318.0" y2="168" stroke="#eee"/>
+<text x="318.0" y="182" text-anchor="middle">0.52</text>
+<line x1="392.0" y1="30" x2="392.0" y2="168" stroke="#eee"/>
+<text x="392.0" y="182" text-anchor="middle">0.68</text>
+<line x1="466.0" y1="30" x2="466.0" y2="168" stroke="#eee"/>
+<text x="466.0" y="182" text-anchor="middle">0.84</text>
+<line x1="540.0" y1="30" x2="540.0" y2="168" stroke="#eee"/>
+<text x="540.0" y="182" text-anchor="middle">1.00</text>
+<text x="355.0" y="197" text-anchor="middle">micro_f1</text>
+<text x="164" y="45.0" text-anchor="end">A</text>
+<line x1="456.6" y1="41.0" x2="473.6" y2="41.0" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="465.2" cy="41.0" r="4" fill="#1f77b4"/>
+<text x="556" y="45.0" text-anchor="end" fill="#444">0.838</text>
+<text x="164" y="67.0" text-anchor="end">B</text>
+<line x1="452.2" y1="63.0" x2="468.9" y2="63.0" stroke="#ff7f0e" stroke-width="2"/>
+<circle cx="460.9" cy="63.0" r="4" fill="#ff7f0e"/>
+<text x="556" y="67.0" text-anchor="end" fill="#444">0.829</text>
+<text x="164" y="89.0" text-anchor="end">B+</text>
+<line x1="451.0" y1="85.0" x2="467.6" y2="85.0" stroke="#d62728" stroke-width="2"/>
+<circle cx="459.5" cy="85.0" r="4" fill="#d62728"/>
+<text x="556" y="89.0" text-anchor="end" fill="#444">0.826</text>
+<text x="164" y="111.0" text-anchor="end">C1</text>
+<line x1="469.4" y1="107.0" x2="483.9" y2="107.0" stroke="#2ca02c" stroke-width="2"/>
+<circle cx="476.8" cy="107.0" r="4" fill="#2ca02c"/>
+<text x="556" y="111.0" text-anchor="end" fill="#444">0.863</text>
+<text x="164" y="133.0" text-anchor="end">B0 (most_frequent)</text>
+<circle cx="193.4" cy="129.0" r="4" fill="#bcbd22"/>
+<text x="556" y="133.0" text-anchor="end" fill="#444">0.251</text>
+<text x="164" y="155.0" text-anchor="end">Z (name_definition_cues)</text>
+<circle cx="281.5" cy="151.0" r="4" fill="#bcbd22"/>
+<text x="556" y="155.0" text-anchor="end" fill="#444">0.441</text>
+</svg>

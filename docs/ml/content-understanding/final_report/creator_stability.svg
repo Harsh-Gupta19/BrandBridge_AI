@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" width="560" height="320" font-family="sans-serif" font-size="11">
+<rect width="560" height="320" fill="#ffffff"/>
+<text x="280.0" y="16" text-anchor="middle" font-weight="bold">Creator profile stability (C, M1): top-1 vs all posts</text>
+<rect x="48" y="28" width="362" height="252" fill="none" stroke="#999"/>
+<text x="44" y="284.0" text-anchor="end">0.80</text>
+<text x="44" y="233.6" text-anchor="end">0.84</text>
+<text x="44" y="183.2" text-anchor="end">0.88</text>
+<text x="44" y="132.8" text-anchor="end">0.92</text>
+<text x="44" y="82.4" text-anchor="end">0.96</text>
+<text x="44" y="32.0" text-anchor="end">1.00</text>
+<text x="48.0" y="294" text-anchor="middle">5</text>
+<text x="168.7" y="294" text-anchor="middle">10</text>
+<text x="289.3" y="294" text-anchor="middle">20</text>
+<text x="410.0" y="294" text-anchor="middle">50</text>
+<text x="229.0" y="314" text-anchor="middle">posts used per creator</text>
+<text x="12" y="154.0" text-anchor="middle" transform="rotate(-90 12 154.0)">top-1 agreement</text>
+<polyline points="48.0,82.0 168.7,60.6 289.3,47.3 410.0,34.4" fill="none" stroke="#1f77b4" stroke-width="2"/>
+<circle cx="48.0" cy="82.0" r="2.5" fill="#1f77b4"/>
+<circle cx="168.7" cy="60.6" r="2.5" fill="#1f77b4"/>
+<circle cx="289.3" cy="47.3" r="2.5" fill="#1f77b4"/>
+<circle cx="410.0" cy="34.4" r="2.5" fill="#1f77b4"/>
+<text x="418" y="40" fill="#1f77b4">random posts</text>
+<polyline points="48.0,113.7 168.7,96.6 289.3,70.9 410.0,62.3" fill="none" stroke="#ff7f0e" stroke-width="2"/>
+<circle cx="48.0" cy="113.7" r="2.5" fill="#ff7f0e"/>
+<circle cx="168.7" cy="96.6" r="2.5" fill="#ff7f0e"/>
+<circle cx="289.3" cy="70.9" r="2.5" fill="#ff7f0e"/>
+<circle cx="410.0" cy="62.3" r="2.5" fill="#ff7f0e"/>
+<text x="418" y="54" fill="#ff7f0e">most recent posts</text>
+</svg>

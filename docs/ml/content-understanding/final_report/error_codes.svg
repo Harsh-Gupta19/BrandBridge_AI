@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" width="600" height="320" font-family="sans-serif" font-size="11">
+<rect width="600" height="320" fill="#ffffff"/>
+<text x="300.0" y="16" text-anchor="middle" font-weight="bold">Coded validation errors (50 per head; a row can carry several codes)</text>
+<line x1="48" y1="260.0" x2="430" y2="260.0" stroke="#eee"/>
+<text x="44" y="264.0" text-anchor="end">0</text>
+<line x1="48" y1="213.6" x2="430" y2="213.6" stroke="#eee"/>
+<text x="44" y="217.6" text-anchor="end">14</text>
+<line x1="48" y1="167.2" x2="430" y2="167.2" stroke="#eee"/>
+<text x="44" y="171.2" text-anchor="end">28</text>
+<line x1="48" y1="120.8" x2="430" y2="120.8" stroke="#eee"/>
+<text x="44" y="124.8" text-anchor="end">42</text>
+<line x1="48" y1="74.4" x2="430" y2="74.4" stroke="#eee"/>
+<text x="44" y="78.4" text-anchor="end">56</text>
+<line x1="48" y1="28.0" x2="430" y2="28.0" stroke="#eee"/>
+<text x="44" y="32.0" text-anchor="end">70</text>
+<text x="12" y="144.0" text-anchor="middle" transform="rotate(-90 12 144.0)">rows</text>
+<rect x="440" y="28" width="10" height="10" fill="#1f77b4"/>
+<text x="454" y="37">G1 gold wrong</text>
+<rect x="59.5" y="137.4" width="53.5" height="122.6" fill="#1f77b4"/>
+<rect x="135.9" y="173.8" width="53.5" height="86.2" fill="#1f77b4"/>
+<rect x="212.3" y="150.6" width="53.5" height="109.4" fill="#1f77b4"/>
+<rect x="288.7" y="220.2" width="53.5" height="39.8" fill="#1f77b4"/>
+<rect x="365.1" y="207.0" width="53.5" height="53.0" fill="#1f77b4"/>
+<rect x="440" y="42" width="10" height="10" fill="#ff7f0e"/>
+<text x="454" y="51">G2 gold ambiguous</text>
+<rect x="59.5" y="130.7" width="53.5" height="6.6" fill="#ff7f0e"/>
+<rect x="135.9" y="137.4" width="53.5" height="36.5" fill="#ff7f0e"/>
+<rect x="212.3" y="137.4" width="53.5" height="13.3" fill="#ff7f0e"/>
+<rect x="288.7" y="180.5" width="53.5" height="39.8" fill="#ff7f0e"/>
+<rect x="365.1" y="140.7" width="53.5" height="66.3" fill="#ff7f0e"/>
+<rect x="440" y="56" width="10" height="10" fill="#2ca02c"/>
+<text x="454" y="65">T1 taxonomy overlap</text>
+<rect x="59.5" y="130.7" width="53.5" height="0.0" fill="#2ca02c"/>
+<rect x="135.9" y="137.4" width="53.5" height="0.0" fill="#2ca02c"/>
+<rect x="212.3" y="137.4" width="53.5" height="0.0" fill="#2ca02c"/>
+<rect x="288.7" y="130.7" width="53.5" height="49.7" fill="#2ca02c"/>
+<rect x="365.1" y="140.7" width="53.5" height="0.0" fill="#2ca02c"/>
+<rect x="440" y="70" width="10" height="10" fill="#d62728"/>
+<text x="454" y="79">C1 missing context</text>
+<rect x="59.5" y="130.7" width="53.5" height="0.0" fill="#d62728"/>
+<rect x="135.9" y="127.4" width="53.5" height="9.9" fill="#d62728"/>
+<rect x="212.3" y="137.4" width="53.5" height="0.0" fill="#d62728"/>
+<rect x="288.7" y="117.5" width="53.5" height="13.3" fill="#d62728"/>
+<rect x="365.1" y="134.1" width="53.5" height="6.6" fill="#d62728"/>
+<rect x="440" y="84" width="10" height="10" fill="#9467bd"/>
+<text x="454" y="93">M1 model error</text>
+<rect x="59.5" y="94.3" width="53.5" height="36.5" fill="#9467bd"/>
+<rect x="135.9" y="87.7" width="53.5" height="39.8" fill="#9467bd"/>
+<rect x="212.3" y="54.5" width="53.5" height="82.9" fill="#9467bd"/>
+<rect x="288.7" y="84.3" width="53.5" height="33.1" fill="#9467bd"/>
+<rect x="365.1" y="114.2" width="53.5" height="19.9" fill="#9467bd"/>
+<rect x="440" y="98" width="10" height="10" fill="#8c564b"/>
+<text x="454" y="107">O other</text>
+<rect x="59.5" y="94.3" width="53.5" height="0.0" fill="#8c564b"/>
+<rect x="135.9" y="87.7" width="53.5" height="0.0" fill="#8c564b"/>
+<rect x="212.3" y="54.5" width="53.5" height="0.0" fill="#8c564b"/>
+<rect x="288.7" y="77.7" width="53.5" height="6.6" fill="#8c564b"/>
+<rect x="365.1" y="84.3" width="53.5" height="29.8" fill="#8c564b"/>
+<text x="86.2" y="274" text-anchor="middle">commercial intent</text>
+<text x="162.6" y="274" text-anchor="middle">intent</text>
+<text x="239.0" y="274" text-anchor="middle">language</text>
+<text x="315.4" y="274" text-anchor="middle">subcategory</text>
+<text x="391.8" y="274" text-anchor="middle">subject tags</text>
+</svg>
