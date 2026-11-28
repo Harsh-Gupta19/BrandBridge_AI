@@ -181,3 +181,50 @@ def test_unclear_gate_precision_and_recall():
     g = TR.gate(SimpleNamespace(frame=f))
     assert (g["test_posts"], g["gold_unclear"], g["fired"], g["true_positives"]) == (5, 3, 3, 2)
     assert g["precision"] == pytest.approx(2 / 3) and g["recall"] == pytest.approx(2 / 3)
+
+
+def test_diagnostics_slices_batches_and_abstain(tmp_path):
+    """D174: the 26 Nov batch comes from the T001-T005 input files; slices and abstain counts."""
+    import numpy as np
+    import pandas as pd
+
+    from app.ml.training.content_understanding.experiments.phase9 import diagnostics as DG
+
+    for i, f in enumerate(DG.BATCH_FILES):
+        (tmp_path / f).write_text(json.dumps([{"post_id": f"p{i}"}]))
+    assert DG.batch_ids(tmp_path) == {"p0", "p1", "p2", "p3", "p4"}
+    (tmp_path / DG.BATCH_ID_FILE).write_text("p1\np0\n")
+    assert DG.batch_ids(tmp_path / DG.BATCH_ID_FILE) == {"p0", "p1"}
+    assert DG.batch_record({"p0", "p1"})["posts"] == 2
+    frame = pd.DataFrame({
+        "post_id": ["p0", "p9", "p8", "p7"],
+        "platform": ["YOUTUBE", "INSTAGRAM", "INSTAGRAM", "YOUTUBE"],
+        "data_provenance": ["PUBLIC_OBSERVABLE", "SYNTHETIC", "PUBLIC_OBSERVABLE", "PUBLIC_OBSERVABLE"],
+        "label_source": ["ai", "ai", "imported", "ai"],
+    })  # fmt: skip
+    s = DG.add_slices(frame, {"p0"})
+    assert s.sl_label_batch.tolist() == ["ai_26nov", "ai_earlier", "imported", "ai_earlier"]
+    assert s.sl_platform_provenance.tolist() == [
+        "youtube public", "instagram synthetic", "instagram public", "youtube public"]  # fmt: skip
+    assert "sl_label_batch" not in DG.add_slices(frame, None)
+    res = DG.unclear_abstain(np.array([0.2, 0.9, 0.5]), 0.6, {"other": np.array([0.7, 0.1])})
+    assert res["abstain"] == 2 and res["posts"] == 3
+    assert res["comparison_abstain_rate"]["other"] == {"posts": 2, "abstain_rate": 0.5}
+    val = {"all": {"A": 0.9, "C1": 0.8}, "sl_platform": {"youtube": {"A": 0.8, "C1": 0.7}}}
+    test = {"all": {"A": 0.7, "C1": 0.75}, "sl_platform": {"youtube": {"A": 0.6, "C1": 0.7}},
+            "sl_label_batch": {"ai_26nov": {"A": 0.5, "C1": 0.6}}}  # fmt: skip
+    d = DG.drops(val, test)
+    assert d["all"]["A"] == pytest.approx(-0.2) and d["sl_platform"]["youtube"]["C1"] == 0
+    assert "sl_label_batch" not in d  # no batch on validation
+
+
+def test_diagnostics_never_write_runs_test():
+    from app.ml.training.content_understanding.experiments.phase9 import diagnostics as DG
+
+    writes = {"write_text", "write_bytes", "to_parquet", "mkdir", "copy2", "save"}
+    tree = ast.parse(Path(DG.__file__).read_text())
+    for node in ast.walk(tree):  # no write call targets a path built from runs_test
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if node.func.attr in writes:
+                assert "runs_test" not in ast.unparse(node.func.value), ast.unparse(node)
+    assert str(DG.OUT).endswith("runs_test_diagnostics")
