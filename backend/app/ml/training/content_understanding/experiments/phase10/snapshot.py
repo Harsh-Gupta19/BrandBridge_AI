@@ -4,7 +4,7 @@
 
 Reads the committed reports, snapshots v1-v6, the selection record and the local result files
 (phase outputs, test run, production reference, diagnostics, the C learning-curve copy) and
-writes docs/ml/content-understanding/monastery_snapshot_v7.json. `privacy_violations` must
+writes docs/ml/content-understanding/monastery_snapshot_v{VERSION}.json (v7 stays as history). `privacy_violations` must
 return nothing for the written file (UUID-like ids, @handles other than @user, URLs, emails,
 per-post fields). Examples are the synthetic ones already in v1 (D105).
 """
@@ -23,7 +23,9 @@ from app.ml.training.content_understanding.experiments.phase9 import test_run as
 
 LOCAL = ROOT / "data/content_understanding"
 DOCS = ROOT / "docs/ml/content-understanding"
-OUT = DOCS / "monastery_snapshot_v7.json"
+VERSION = 8  # v8: v7 + the intra-rater agreement of the error-coding recheck (D184)
+OUT = DOCS / f"monastery_snapshot_v{VERSION}.json"
+RECHECK = LOCAL / "phase6/recheck_agreement.json"
 LC_COPY = LOCAL / "runs_p4_lc_copy"
 FULL_C1 = LOCAL / "runs_p4_copy/20261127_p4_C_C1_multitask_s13_6965d8b6"
 C_HEADS = [d for d in DIMENSIONS if d != "language"]
@@ -355,6 +357,11 @@ def phase5(rec: dict) -> dict:
     return out
 
 
+def recheck_agreement() -> dict | None:
+    """Intra-rater agreement of the 25-item self-recheck (phase6.recheck; counts only)."""
+    return _json(RECHECK) if RECHECK.exists() else None
+
+
 def phase6() -> dict:
     abl = _json(LOCAL / "phase6/ablations.json")["dimensions"]
     inputs = {
@@ -373,6 +380,7 @@ def phase6() -> dict:
             "g1_by_source", "observed_post_accuracy", "adjusted_post_accuracy")  # fmt: skip
     return {
         "c_ablations": c_ablations(),
+        "recheck_agreement": recheck_agreement(),
         "input_ablations_B": inputs,
         "error_codes": {"rows_coded": 250, "codes": codes},
         "noise": {h: {k: v.get(k) for k in keep} for h, v in noise.items()},
@@ -494,10 +502,10 @@ def deviations() -> list[dict]:
 
 def history() -> dict:
     have = sorted(int(p.stem.rsplit("_v", 1)[1]) for p in DOCS.glob("monastery_snapshot_v*.json"))
-    have = sorted(set(have) | {7})
+    have = sorted(set(have) | {VERSION})
     return {
         "versions": have,
-        "missing": [v for v in range(1, 8) if v not in have],
+        "missing": [v for v in range(1, VERSION + 1) if v not in have],
         "note": "Snapshot v2 was never written; the viewer tolerates gaps.",
     }
 
@@ -509,8 +517,8 @@ def build() -> dict:
     diag = _json(LOCAL / "runs_test_diagnostics/diagnostics_test.json")
     v1 = _json(DOCS / "monastery_snapshot_v1.json")
     snap = {
-        "name": "monastery_snapshot_v7",
-        "schema": "monastery_snapshot/7",
+        "name": f"monastery_snapshot_v{VERSION}",
+        "schema": f"monastery_snapshot/{VERSION}",
         "phase": 10,
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "notes": [

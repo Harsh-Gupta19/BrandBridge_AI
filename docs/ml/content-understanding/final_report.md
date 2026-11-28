@@ -1,6 +1,6 @@
 # Content understanding: final results
 
-Research report of the content-understanding experiment (IIT Bombay capstone, BrandBridge AI). Aggregates only; examples are synthetic. Source of every number: [monastery_snapshot_v7.json](monastery_snapshot_v7.json). † = 95% creator-bootstrap interval excludes 0.
+Research report of the content-understanding experiment (IIT Bombay capstone, BrandBridge AI). Aggregates only; examples are synthetic. Source of every number: [monastery_snapshot_v8.json](monastery_snapshot_v8.json). † = 95% creator-bootstrap interval excludes 0.
 
 ## 1. Summary
 
@@ -567,7 +567,7 @@ Category `unclear` (162 test posts, not a class): A abstains on **108** (66.7%);
   holdout can end a run before its best epoch.
 - **Python version.** The refit and the test ran on Python 3.13 (Colab); production runs 3.12 —
   a parity check is an integration step (D172).
-- **Intra-rater agreement** (25-item self-recheck of the error coding): pending.
+- **Intra-rater agreement** (25-item self-recheck of the error coding, same coder after a gap; D184): primary code 68% [48%, 84%], Cohen's κ 0.55 [0.28, 0.77]; G1 vs not-G1 84% [68%, 96%], κ 0.68 [0.34, 0.92] (G1 on 11 items the first time, 11 on the recheck). Moderate consistency on the exact code, better on gold-wrong vs not; it measures consistency, not the anchoring bias (D147).
 - **Deviations.** Listed below; none was decided after seeing test data.
 
 ### Deviations from the protocol (§9)
@@ -595,6 +595,7 @@ Full text: [DECISIONS.md](DECISIONS.md).
 | 4 | 34 |
 | 5 | 12 |
 | 6 | 12 |
+| 6 (addendum) | 1 |
 | 7 | 5 |
 | 8 | 4 |
 | 8 (addendum) | 1 |
@@ -788,6 +789,7 @@ Full text: [DECISIONS.md](DECISIONS.md).
 | D181 | 10 | Final results report (`final_report.md`, figures in `final_report/`), Monastery snapshot v7 (all phases, privacy-checked), the filled decision log (D01–D65 and D83–D92 from the project log; D01–D180 complete) and the viv |
 | D182 | 10 | Exception to frontend rule 5 for Monastery: its user-facing strings live in `frontend/src/features/monastery/strings.ts` (typed keys, the same `$name` interpolation as `trans`), not in the shared `src/i18n/en.ts` |
 | D183 | 10 | Local frontend toolchain: Node 22 LTS (Homebrew `node@22`, keg-only) instead of the requested `node@20`, which Homebrew disabled on 2026-10-28 (end of upstream support); `npm ci` rebuilt `node_modules` from the unchanged |
+| D184 | 6 (addendum) | Intra-rater agreement of the error coding: the 25-item self-recheck (same coder, after a gap, shuffled with new ids) matched to the first coding through the local key |
 
 </details>
 
@@ -833,4 +835,4 @@ Full text: [DECISIONS.md](DECISIONS.md).
 
 - Selection record SHA-256 `4125f8e90f1d04e20331efbf7082d47290aed69f87dd63e7a4b924e5149b1487`; dataset, preprocessing and vector hashes in the record's `inputs`.
 - Code: `backend/app/ml/training/content_understanding/` (experiments per phase); notebooks are thin runners committed without outputs; data, models and runs stay local or on the private Drive.
-- Monastery snapshots in the repo: v1, v3, v4, v5, v6, v7. Snapshot v2 was never written; the viewer tolerates gaps.
+- Monastery snapshots in the repo: v1, v3, v4, v5, v6, v7, v8. Snapshot v2 was never written; the viewer tolerates gaps.

@@ -2,7 +2,7 @@
 
     python -m app.ml.training.content_understanding.experiments.phase10.report
 
-Reads ONLY monastery_snapshot_v7.json (the viewer's source too, so both show the same numbers)
+Reads ONLY the newest Monastery snapshot (v8) (the viewer's source too, so both show the same numbers)
 and writes docs/ml/content-understanding/final_report.md with Mermaid flowcharts and SVG charts
 in docs/ml/content-understanding/final_report/. Tables come from the snapshot; the narrative
 sections are written here by hand.
@@ -248,7 +248,7 @@ LIMITATIONS = """- **Label noise (D147).** One coder, who saw a model's suggesti
   holdout can end a run before its best epoch.
 - **Python version.** The refit and the test ran on Python 3.13 (Colab); production runs 3.12 —
   a parity check is an integration step (D172).
-- **Intra-rater agreement** (25-item self-recheck of the error coding): pending.
+{recheck}
 - **Deviations.** Listed below; none was decided after seeing test data."""
 
 FOLLOWUPS = """- **Relabelling and a blind gold set** (D155): two annotators, model output hidden, adjudicated;
@@ -297,6 +297,28 @@ def phase4_table_note() -> list[str]:
         "(final).",
         "",
     ]
+
+
+def recheck_line(s: dict) -> str:
+    r = s["phase6"].get("recheck_agreement")
+    if not r:
+        return "- **Intra-rater agreement** (25-item self-recheck of the error coding): pending."
+    p, g = r["primary_code"], r["g1_vs_not_g1"]
+
+    def pct(x: float) -> str:
+        return f"{x:.0%}"
+
+    return (
+        f"- **Intra-rater agreement** ({r['items']}-item self-recheck of the error coding, same coder "
+        f"after a gap; D184): primary code {pct(p['agreement'])} [{pct(p['agreement_ci95'][0])}, "
+        f"{pct(p['agreement_ci95'][1])}], Cohen's κ {p['kappa']:.2f} [{p['kappa_ci95'][0]:.2f}, "
+        f"{p['kappa_ci95'][1]:.2f}]; G1 vs not-G1 {pct(g['agreement'])} [{pct(g['agreement_ci95'][0])}, "
+        f"{pct(g['agreement_ci95'][1])}], κ {g['kappa']:.2f} [{g['kappa_ci95'][0]:.2f}, "
+        f"{g['kappa_ci95'][1]:.2f}] (G1 on {g['g1_first']} items the first time, "
+        f"{g['g1_recheck']} on the recheck). "
+        "Moderate consistency on the exact code, better on gold-wrong vs not; it measures "
+        "consistency, not the anchoring bias (D147)."
+    )
 
 
 def summary_table(s: dict) -> list[str]:
@@ -897,7 +919,7 @@ def build(s: dict) -> str:
         "",
         "Research report of the content-understanding experiment (IIT Bombay capstone, BrandBridge "
         "AI). Aggregates only; examples are synthetic. Source of every number: "
-        "[monastery_snapshot_v7.json](monastery_snapshot_v7.json). "
+        f"[{SNAPSHOT.name}]({SNAPSHOT.name}). "
         f"{SIG} = 95% creator-bootstrap interval excludes 0.",
         "",
         "## 1. Summary",
@@ -999,7 +1021,7 @@ def build(s: dict) -> str:
         "",
         "## 12. Limitations",
         "",
-        LIMITATIONS,
+        LIMITATIONS.format(recheck=recheck_line(s)),
         "",
         "### Deviations from the protocol (§9)",
         "",
