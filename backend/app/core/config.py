@@ -86,6 +86,9 @@ class Settings(BaseSettings):
     # Content intelligence worker: also store each post's Output01 query vector
     # (content_item_embeddings, about 1.5 KB per post). On locally; decided per environment.
     content_store_post_vectors: bool = True
+    # worker --watch rebuilds a creator's content clusters after each completed run, from the
+    # stored Output01 vectors of this role ("query": the worker's own; see content_clusters.py).
+    content_cluster_role: Literal["query", "passage"] = "query"
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
     # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /

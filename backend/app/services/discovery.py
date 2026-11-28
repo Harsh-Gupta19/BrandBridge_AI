@@ -283,23 +283,55 @@ def verified_from(evidence: Iterable[Any]) -> bool:
     return False
 
 
-def short_reason(components: Mapping[str, Any], review: Sequence[ReviewReason]) -> str:
-    """One line for the list: the first thing to check, else the strongest signal."""
+# Plain words for a strong score feature, per reader: E01 (brand) and B11 (creator).
+REASON_PHRASES: dict[str, dict[str, str]] = {
+    "brand": {
+        "content_fit": "posts close to your brief",
+        "category_fit": "works in your campaign's categories",
+        "reach_fit": "audience size suits the campaign",
+        "engagement": "strong engagement",
+        "cluster_engagement": "strong engagement on matching posts",
+        "authenticity": "mostly organic posts",
+        "budget_fit": "rate within your budget",
+    },
+    "creator": {
+        "category_pref": "in a category you prefer",
+        "pay_fit": "pays your rate or more",
+        "deal_model_fit": "a deal type you accept",
+        "rules_fit": "content rules you can follow",
+        "values_fit": "a brand that fits your values",
+        "workload_fit": "fits your current workload",
+    },
+}
+STRONG_FEATURE = 0.6  # a feature at or above this, with evidence, counts as a reason
+MAX_REASONS = 2
+
+
+def short_reason(components: Mapping[str, Any], review: Sequence[ReviewReason],
+                 side: str = "brand") -> str:
+    """One plain line for the list, for the reader's side ("brand": E01, "creator": B11): the
+    first thing to check, else the strongest scored features that had evidence."""
     if review:
         first = review[0]
         return f"Check {first.rule.lower().replace('_', ' ')}: {first.detail or 'review'}"[:200]
-    brand = [f for f in components.get("brand") or [] if f.get("confidence")]
-    if not brand:
+    phrases = REASON_PHRASES[side]
+    strong = sorted(
+        (f for f in components.get(side) or []
+         if f.get("confidence") and f.get("name") in phrases
+         and (f.get("value") or 0.0) >= STRONG_FEATURE),
+        key=lambda f: f.get("contribution") or 0.0, reverse=True)
+    if not strong:
         return "Scored mostly on neutral values (little evidence yet)"
-    best = max(brand, key=lambda f: f.get("contribution") or 0.0)
-    return f"Strongest: {best['name'].replace('_', ' ')} ({best['value']:.2f})"
+    line = " and ".join(phrases[f["name"]] for f in strong[:MAX_REASONS])
+    return line[0].upper() + line[1:]
 
 
 def recommendation_row(*, campaign_id: UUID, creator_id: UUID, creator_name: str | None,
                        rank: int | None, eligibility_status: str, sb: float, sc: float,
                        sr: float, components: Mapping[str, Any], review: list[ReviewReason],
                        verified: bool, creator: CreatorSnapshot | None = None,
-                       position: int | None = None) -> RecommendationRow:
+                       position: int | None = None,
+                       reason_side: str = "brand") -> RecommendationRow:
     gate = components.get("gate") or {}
     price = components.get("price") or {}
     below = gate.get("state") == "BELOW"
@@ -314,7 +346,7 @@ def recommendation_row(*, campaign_id: UUID, creator_id: UUID, creator_name: str
                            overrun_inr=price.get("overrun_inr"),
                            overrun_pct=price.get("overrun_pct")),
         coverage=dict(components.get("coverage") or {}),
-        reason=short_reason(components, review),
+        reason=short_reason(components, review, reason_side),
         review_reasons=review, info=list(components.get("info") or []), verified=verified,
         creator=creator,
     )
@@ -1292,7 +1324,7 @@ class DiscoveryService:
                 reciprocal_score=float(row.reciprocal_score),
                 brand_components=sides["brand"], creator_components=sides["creator"],
                 brief_excerpt=(campaign.brief or campaign.raw_brief or "")[:360],
-                reasons=[short_reason(components, reasons)],
+                reasons=[short_reason(components, reasons, "creator")],
             )
 
         requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
@@ -1320,7 +1352,7 @@ class DiscoveryService:
                 sb=float(row.brand_side_score), sc=float(row.creator_side_score),
                 sr=float(row.reciprocal_score), components=row.components or {},
                 review=review.get(row.campaign_id, []),
-                verified=verified_from(evidence.get(row.id, [])),
+                verified=verified_from(evidence.get(row.id, [])), reason_side="creator",
             ).model_dump(mode="json") | {"title": by_id[row.campaign_id].title} | card(
                 row.campaign_id)
 

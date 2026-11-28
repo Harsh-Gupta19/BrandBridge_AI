@@ -2,9 +2,17 @@ import { paths } from "@/app/paths";
 import { Platform } from "@/services/Creators/types";
 import type { OAuthCompleteRequest } from "@/services/Integrations/types";
 
+/**
+ * The platform's return to a creator or brand connect dialog (`?state=…&code=…`), or null. Such a
+ * page load is answered by OAuthReturn without a login session: on a site whose API is on
+ * another domain the session can't be restored on a fresh page load, and the login guard would
+ * otherwise send a brand's sign-in tab to /login before the code is sent.
+ */
 export function readOAuthReturn(location: Pick<Location, "pathname" | "search">) {
-  const platform = [Platform.YouTube, Platform.Instagram].find(
-    (item) => location.pathname === paths.dashboard.creatorSetup.connect(item),
+  const platform = [Platform.YouTube, Platform.Instagram].find((item) =>
+    [paths.dashboard.creatorSetup.connect(item), paths.dashboard.brandSetup.connect(item)].includes(
+      location.pathname,
+    ),
   );
   const params = new URLSearchParams(location.search);
   const state = params.get("state");

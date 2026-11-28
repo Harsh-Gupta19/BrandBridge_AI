@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { isAiChainsEnabled } from "@/features/ai/flags";
+import { BriefInShort } from "@/features/ai/BriefInShort";
 import { InASentence, NumberCheckNote } from "@/features/ai/InASentence";
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { AskAboutRulesButton } from "@/features/knowledgeCampaigns/AskAboutRulesButton";
@@ -317,6 +318,15 @@ function CreatorView({ data }: { data: MatchDetail }) {
 
       <div className={styles.layout}>
         <div className={styles.main}>
+          {/* AI on B12 (owner's choice beyond the v10 spec): why it suits the creator and the
+              brief in short. Each card hides itself unless the AI wrote it; the brief below
+              stays word for word. */}
+          {isAiChainsEnabled() && (
+            <>
+              <InASentence campaignId={data.campaign_id} creatorId={data.creator_id} reader="creator" />
+              {terms?.brief && <BriefInShort campaignId={data.campaign_id} creatorId={data.creator_id} />}
+            </>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className={common.cardTitleWithIcon}>

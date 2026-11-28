@@ -82,3 +82,24 @@ def test_switched_off_does_nothing(db, monkeypatch):  # noqa: F811
     monkeypatch.setattr(search_refresh, "_encoder", lambda: pytest.fail("must not encode"))
     brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
     search_refresh.refresh_brand(db.get_bind(), brand.id)
+
+
+def test_saving_a_creator_profile_refreshes_the_creator_vector(db, encoder):  # noqa: F811
+    from app.models.creator_profile import CreatorProfile
+    from app.models.creator_representation import CreatorRepresentation
+
+    shown = db.scalar(select(CreatorProfile).where(CreatorProfile.display_name == "Recipe Creator"))
+    hidden = db.scalar(select(CreatorProfile).where(CreatorProfile.display_name == "Hidden Creator"))
+    shown.bio = "Millet breakfast bowls every Sunday"
+    db.commit()
+    before = encoder.encoded
+
+    search_refresh.refresh_creator(db.get_bind(), shown.id)
+
+    row = _current(db, CreatorRepresentation, CreatorRepresentation.creator_id, shown.id)
+    assert "Millet breakfast bowls every Sunday" in row.source_text
+    assert encoder.encoded == before + 1
+    # A creator who is not discoverable has no vector: nothing is encoded.
+    search_refresh.refresh_creator(db.get_bind(), hidden.id)
+    assert encoder.encoded == before + 1
+    assert _current(db, CreatorRepresentation, CreatorRepresentation.creator_id, hidden.id) is None

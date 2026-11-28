@@ -54,7 +54,11 @@ class CreatorContentAnalysisService:
         return profile
 
     def read(self, user: User, creator_id: UUID) -> CreatorContentAnalysisOut:
-        profile = self._own(user, creator_id)
+        return self.read_profile(self._own(user, creator_id))
+
+    def read_profile(self, profile: CreatorProfile) -> CreatorContentAnalysisOut:
+        """``read`` for a profile the caller has already checked is the creator's own."""
+        creator_id = profile.id
         if not self.settings.content_analysis_enabled:
             return CreatorContentAnalysisOut(creator_id=creator_id, status="disabled")
         run = _run(profile)
@@ -86,19 +90,26 @@ class CreatorContentAnalysisService:
         """Ask the worker to analyse this creator's posts. Idempotent: an open request is kept,
         and nothing is queued when the summary is up to date or there is no post to read."""
         profile = self._own(user, creator_id)
+        status = self.queue(profile, now=now)
+        if status == "queued":
+            try:
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+                raise
+        return ContentAnalysisRunRequestOut(
+            creator_id=creator_id, status=status,
+            run=None if status == "disabled" else _run(profile))
+
+    def queue(self, profile: CreatorProfile, *, now: datetime | None = None) -> str:
+        """Record a run request for this (already authorised) profile when its posts need the
+        models; the caller commits. Returns ``disabled``, ``no_posts``, ``up_to_date`` or
+        ``queued`` (an open request is kept as it is)."""
         if not self.settings.content_analysis_enabled:
-            return ContentAnalysisRunRequestOut(creator_id=creator_id, status="disabled")
-        if not ContentWorkerRepository(self.db).creators_with_content([creator_id]):
-            return ContentAnalysisRunRequestOut(creator_id=creator_id, status="no_posts",
-                                                run=_run(profile))
-        if self.read(user, creator_id).status == "ready":
-            return ContentAnalysisRunRequestOut(creator_id=creator_id, status="up_to_date",
-                                                run=_run(profile))
+            return "disabled"
+        if not ContentWorkerRepository(self.db).creators_with_content([profile.id]):
+            return "no_posts"
+        if self.read_profile(profile).status == "ready":
+            return "up_to_date"
         record_request(profile, now or datetime.now(UTC))
-        try:
-            self.db.commit()
-        except Exception:
-            self.db.rollback()
-            raise
-        return ContentAnalysisRunRequestOut(creator_id=creator_id, status="queued",
-                                            run=_run(profile))
+        return "queued"

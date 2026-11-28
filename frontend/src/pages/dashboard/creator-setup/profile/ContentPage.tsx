@@ -87,12 +87,7 @@ function createContentSchema() {
           MAX_CATEGORIES,
           trans("creatorSetup.content.validation.tooManyCategories", { max: MAX_CATEGORIES }),
         ),
-      content_topics: zod
-        .array(zod.string())
-        .max(
-          MAX_TOPICS,
-          trans("creatorSetup.content.validation.tooManyTopics", { max: MAX_TOPICS }),
-        ),
+      content_topics: zod.array(zod.string()),
       content_formats: zod.array(zod.nativeEnum(ContentFormat)),
       custom_formats: zod.array(zod.string()),
       suggestion_decision: zod.nativeEnum(SuggestionDecision).nullable(),
@@ -282,7 +277,6 @@ export function ContentPage() {
         {modelsEnabled ? (
           <CreatorModelSummary
             creatorId={profile.id}
-            legacyAnalysis={analysis}
             accounts={profile.social_accounts}
           />
         ) : status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
@@ -601,7 +595,7 @@ export function ContentPage() {
                       describedBy="topics-hint"
                     />
                     <FieldDescription id="topics-hint">
-                      {trans("creatorSetup.content.topicsHint", { max: MAX_TOPICS })}
+                      {trans("creatorSetup.content.topicsHint")}
                     </FieldDescription>
                     <FormError id="topics-error" message={fieldState.error?.message} />
                   </Field>
