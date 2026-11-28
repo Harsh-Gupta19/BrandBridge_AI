@@ -24,6 +24,8 @@ that is for their owners to confirm.
 
 Agreed items, in no particular order:
 
+How switching between old and new model versions works (and the gaps): [switching_model_versions.md](switching_model_versions.md) (proposal).
+
 - [ ] **Composite `output01` bundle.** Register `bundles_v1/output01` (A category + C1 6965d8b6:
   subcategory, subject tags, editorial format, intent) as ONE model version for OUTPUT01; the
   `commercial_intent` and `language` bundles as their own versions (D188).
@@ -48,6 +50,17 @@ Agreed items, in no particular order:
   re-score, re-check its thresholds and gates (eligibility, content fit) on the new distributions.
 - [ ] **Activation coordinated with matching.** Switch the new model versions on together with
   matching's re-check, so matching never mixes old and new labels.
+- [ ] **Activate / retire command for the content tasks.** Only `match_ranker` has one
+  (`scripts/match_ranker.py`). Add the same for `output01_caption`, `output02_commercial_intent`
+  and `output03_language`: the three switched in one transaction, each write confirmed by a person
+  typing the phrase ([switching_model_versions.md](switching_model_versions.md) §1, §5).
+- [ ] **Migration widening `ck_model_task` for the embedding step.** The separate base-e5 post
+  embedding step (pinned `fd1525a9`, query role, 128 tokens) needs its own `model_versions` row, so
+  `task` needs a new value (e.g. `content_embedding`): a migration with a working downgrade,
+  tested up → down → up (§2).
+- [ ] **Two worker passes per generation.** The staged runtime is one per output type (set by
+  environment), so scoring old and new generations means two worker runs with different staged
+  bundles; plan both before the switch so a rollback needs no re-scoring (§3, §4).
 
 ## Proposal: result JSON, old runtimes vs bundles v1 (2026-11-28)
 
