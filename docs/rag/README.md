@@ -981,6 +981,38 @@ dev run with those questions and real deadlines, plus its no-LLM baseline) was n
 dev split is one guideline in 2 chunks, with a measured noise of about ±1–2 items of 20.
 No dev tuning was added after this freeze.
 
+**Test run 3 results (28 Nov 2026; run once, nothing changed after; code-scored).** Commit
+`b8a2c931bb890af32858f40641c7fd44021325f3` (`--app-at` the same), the frozen configuration
+above, Gemini `gemini-3.5-flash-lite`, local rag-work, 66 test items, 60 model requests
+(`llm_calls_f6.json` 437 of 600), pacing waits 412 s (not in latency). Files:
+`results/f6_test_full_run3.jsonl`, `f6_test_full_run3_summary.json`, `f6_test_full_run3.log`.
+
+| §17 target | Test run 2 | Test run 3 | Run 3 |
+|---|---|---|---|
+| Fully correct ≥ 70% (of 44 ANSWERED) | 34/44 = 77.3% (human-reviewed) | **PENDING** (judge `rag_judge_v1` on Qwen, run separately) | pending |
+| Hallucinated numbers = 0 | 0 | **0** (0 as written) | met |
+| OUT_OF_SCOPE recall ≥ 0.90 | 3/9 = 0.333 | **8/9 = 0.889** | **missed** |
+| NOT_COVERED precision ≥ 0.80 | 10/19 = 0.526 | **13/14 = 0.929** | met |
+| Citation validity 100% | 66/66 | **66/66** | met |
+| End-to-end p95 < 3 s | 5.08 s | **4.41 s** | **missed** |
+
+Other measures (run 2 → run 3): status accuracy 54/66 → 65/66 (ANSWERED 44/44,
+NOT_COVERED 13/13, OUT_OF_SCOPE 8/9); NOT_COVERED recall 13/13; gold document cited 41/44 →
+44/44; expected numbers in the answer 22/26 → 26/26; answer language 43/43; p50 2.31 s →
+2.06 s; model-answered (58 items) p50 2.11 s / p95 4.27 s; fallbacks 23 → 2 (both timeouts at
+the 5 s deadline, both with the right status); 0 retries; prompt tokens p50 1,086 / p95 1,111.
+Decided by: model 56, fallback 2, router 6 (`other_brands` 2, `marketplace_action`,
+`earnings`, `deception`, `advice_or_unrelated` 1 each), model scope check 2.
+
+**Honest reading.** The two misses stay misses: one OUT_OF_SCOPE item passed the router and
+the model answered it NOT_COVERED (no content given, but the wrong status), so recall is one
+item short of 0.90; and the p95 is 4.41 s against 3 s, because the model call alone has a
+p50 of 1.9 s and a p90 of 3.2 s (56 model answers) and the 5 s deadline, not the target, bounds the tail. The no-LLM baseline was
+not re-run for run 3 (run 2's `f6_test_nollm.jsonl` is the only baseline); running it after
+the results were seen would be a second test run. These numbers measure Gemini; on the API,
+Ask answers only through `LLM_FALLBACK_*` (Groq, §18), which was **not** measured on test or
+dev here (no Qwen budget left on 28 Nov); the deploy smoke test covers it.
+
 ## 18. Deployment (F7)
 
 **Migration.** RAG ships as ONE revision, `0017_rag_documents` (down_revision

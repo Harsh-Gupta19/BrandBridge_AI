@@ -36,6 +36,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any, Literal
@@ -97,7 +98,8 @@ def fallback_judge():
     from app.ai.llm.provider import fallback_configured, fallback_info, get_fallback_chat_model
     from app.core.config import settings
 
-    config = settings.model_copy(update={"llm_max_tokens": 1500, "llm_timeout_seconds": 60,
+    config = settings.model_copy(update={"llm_max_tokens": JUDGE_MAX_TOKENS,
+                                         "llm_timeout_seconds": 60,
                                          "llm_max_retries": 2, "llm_temperature": 0})
     if not fallback_configured(config):
         raise SystemExit("LLM_FALLBACK_* (provider, model, API key) is not set. Stopping.")
@@ -108,12 +110,49 @@ def fallback_judge():
     return chat, f"{info['model']}@{info['base_url_host'] or info['provider']}"
 
 
+JUDGE_MAX_TOKENS = 1500
+CHARS_PER_TOKEN = 3.4  # measured on Groq's counts (scripts.guidelines_ai)
+
+
+class Pacer:
+    """At most ``per_minute`` tokens in any 60 s (Groq counts the prompt plus max_tokens
+    against its per-minute limit, so each call is counted at that ceiling). Every call's
+    real tokens go to ``log_path`` (one JSON line: time, model, in, out), so the judge's
+    share of the provider's daily budget can be checked. The wait changes no grade."""
+
+    def __init__(self, per_minute: int, log_path: Path | None,
+                 clock=time.monotonic, sleep=time.sleep) -> None:
+        self.per_minute, self.log_path = per_minute, log_path
+        self.clock, self.sleep = clock, sleep
+        self.window: list[tuple[float, int]] = []
+        self.waited = 0.0
+
+    def before(self, estimate: int) -> None:
+        while True:
+            now = self.clock()
+            self.window = [(t, n) for t, n in self.window if now - t < 60]
+            if not self.window or sum(n for _, n in self.window) + estimate <= self.per_minute:
+                break
+            pause = 60 - (now - self.window[0][0]) + 0.5
+            self.waited += pause
+            self.sleep(pause)
+        self.window.append((self.clock(), estimate))
+
+    def after(self, model: str, tokens_in: int, tokens_out: int) -> None:
+        if self.log_path is None:
+            return
+        with self.log_path.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"t": round(time.time(), 1), "model": model, "role": "judge",
+                                "in": int(tokens_in), "out": int(tokens_out)}) + "\n")
+
+
 class Judge:
     """``provider``: "fallback" (LLM_FALLBACK_*, e.g. Qwen via Groq) or "anthropic"
     (ANTHROPIC_API_KEY, ``model``)."""
 
-    def __init__(self, model: str, cache_path: Path, provider: str = "fallback") -> None:
-        self.provider, self.cache_path = provider, cache_path
+    def __init__(self, model: str, cache_path: Path, provider: str = "fallback",
+                 pacer: Pacer | None = None) -> None:
+        self.provider, self.cache_path, self.pacer = provider, cache_path, pacer
         self._chat = None
         if provider == "fallback":
             self._chat, model = fallback_judge()
@@ -144,11 +183,15 @@ class Judge:
 
         from app.ai.llm.structured import ParseFailed, extract_with_stats
 
-        outcome = extract_with_stats(
-            JudgeOutput, [SystemMessage(content=rubric()),
-                          HumanMessage(content=user_message(question, expected, answer, cited))],
-            model=self._client())
+        messages = [SystemMessage(content=rubric()),
+                    HumanMessage(content=user_message(question, expected, answer, cited))]
+        if self.pacer is not None:
+            prompt = sum(len(str(m.content)) for m in messages)
+            self.pacer.before(int(prompt / CHARS_PER_TOKEN) + JUDGE_MAX_TOKENS)
+        outcome = extract_with_stats(JudgeOutput, messages, model=self._client())
         self.calls += max(1, outcome.stats.attempts)
+        if self.pacer is not None:
+            self.pacer.after(self.model, outcome.stats.input_tokens, outcome.stats.output_tokens)
         if isinstance(outcome.result, ParseFailed):
             raise SystemExit(f"Judge call failed for {item_id}: {outcome.result.category}. "
                              "Stopping (cached grades are kept; re-run to continue).")
@@ -244,6 +287,8 @@ def main() -> int:
                    help="fallback = LLM_FALLBACK_* (Qwen via Groq, team decision 27 Nov); "
                         "anthropic = ANTHROPIC_API_KEY with --model")
     p.add_argument("--model", default=DEFAULT_MODEL, help="Anthropic model (--judge anthropic)")
+    p.add_argument("--tokens-per-minute", type=int, default=7000,
+                   help="pace the judge under this many tokens a minute (0 = no pacing)")
     args = p.parse_args()
     if not args.calibrate and not args.results:
         p.error("--calibrate or --results")
@@ -258,7 +303,9 @@ def main() -> int:
             .splitlines() if x.strip()]
     rows = [r for r in rows if r["kind"] == "ANSWERED"]
     texts = fetch_chunk_texts([c["chunk_id"] for r in rows for c in r["citations"]])
-    judge = Judge(args.model, base / "judge_cache.json", provider=args.judge)
+    pacer = (Pacer(args.tokens_per_minute, base / "judge_tokens.jsonl")
+             if args.tokens_per_minute else None)
+    judge = Judge(args.model, base / "judge_cache.json", provider=args.judge, pacer=pacer)
     grades: dict[str, dict] = {}
     for r in rows:
         cites = [{**c, "text": texts.get(c["chunk_id"], c.get("text", ""))}
@@ -267,7 +314,10 @@ def main() -> int:
                                       r["answer"], cited_text(cites, max_chars=None))
     out: dict[str, Any] = {"results": name, "judge_model": judge.model,
                            "judge_prompt_version": JUDGE_PROMPT_VERSION,
-                           "judge_calls_this_run": judge.calls, "summary": summary(grades)}
+                           "judge_calls_this_run": judge.calls,
+                           "pacing": {"tokens_per_minute": args.tokens_per_minute,
+                                      "seconds_waited": round(pacer.waited, 1) if pacer else 0},
+                           "summary": summary(grades)}
     stem = Path(name).stem
     if args.calibrate:
         from scripts.score_grading import read_reviewed, summarise_reviewed
