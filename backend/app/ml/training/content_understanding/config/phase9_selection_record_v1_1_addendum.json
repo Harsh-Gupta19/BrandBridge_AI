@@ -8,7 +8,8 @@
   },
   "decisions": {
     "pre_registration": "D198",
-    "result": "D199"
+    "result": "D199",
+    "follow_up": "D200"
   },
   "pre_registration_decisions_md_sha256": "d88b3eb67170b29e7e162f0bf4f49cb9ea6a3993e92ebfb9bb7f0bb8162fd523",
   "scope": "category and subcategory of the OUTPUT01 composite; other dimensions unchanged",
@@ -176,6 +177,78 @@
       "category": 982,
       "subcategory": 0
     },
-    "category_confidence_and_abstain": "to define before integration: e.g. the C1 subcategory mass summed over the category's children, with a calibrated tau on validation"
+    "category_confidence_and_abstain": "C1's calibrated category probability of the parent: the subcategory distribution after the subcategory temperature (bundle T = 0.8394, unchanged) summed over the parent's children; abstain when it is below tau_category = 0.8301 (90% coverage, cross-fitted on validation)"
+  },
+  "follow_up_D200": {
+    "status": "PROPOSED - not approved",
+    "result_file": {
+      "path": "data/content_understanding/phase10/s2_confidence_v1.json (local, not in git)",
+      "sha256": "470baa188db25d7b7b09f86acd50a68dab17a3e5747f9230ad7c14464522e36e"
+    },
+    "data": {
+      "split": "validation only",
+      "posts": 16082,
+      "creators": 240,
+      "test_data_read": false,
+      "retraining": false
+    },
+    "c1_identity": {
+      "note": "C1 computes p(sub) = p_C1(category) x p_C1(sub | category): the raw marginal over the children is C1's own category head",
+      "max_abs_diff": 2.4668406695127487e-07,
+      "argmax_agreement": 1.0
+    },
+    "S2_category": {
+      "ece": 0.0103,
+      "tau_90pct_coverage": {
+        "fold_0": 0.8184,
+        "fold_1": 0.8379,
+        "final": 0.8301
+      },
+      "coverage": 0.901,
+      "error_answered": 0.0282,
+      "error_answered_ci95": [
+        0.0203,
+        0.037
+      ],
+      "error_all": 0.0642
+    },
+    "A_category_same_procedure": {
+      "ece": 0.0153,
+      "tau_90pct_coverage": {
+        "fold_0": 0.7175,
+        "fold_1": 0.7178,
+        "final": 0.7178
+      },
+      "coverage": 0.9001,
+      "error_answered": 0.0288,
+      "error_answered_ci95": [
+        0.0216,
+        0.0371
+      ],
+      "error_all": 0.0681
+    },
+    "error_answered_S2_minus_A": {
+      "diff": -0.0006,
+      "ci95": [
+        -0.0071,
+        0.0064
+      ],
+      "significant": false
+    },
+    "output01_without_A": {
+      "proposal": "OUTPUT01 = C1 alone; A stays only in the commercial_intent and language bundles",
+      "manifest": [
+        "drop component a_category (a/category, 61 MB of 69 MB) and the a_export block",
+        "component_of.category: A -> C1; calibration.category: {component C1, derived_from subcategory, rule S2, temperature = subcategory T, tau 0.8301}",
+        "record_sha256 -> the approved record v1.1; new bundle_id (bundles v1.1)",
+        "preprocess_v2 kept whole (hashtag_prior_table_v1 becomes unused in output01)"
+      ],
+      "loader": [
+        "Pipeline.load: no A part for output01; category raw scores = marginal of C1 subcategory",
+        "decide category from the decided subcategory: parent(argmax calibrated sub), confidence = calibrated marginal, abstain < tau_category",
+        "gate rule unchanged; the trace shows category component C1, decided from the subcategory"
+      ],
+      "reproduction_check": "a new category reference is needed: today's reference is A's stored scores; the new one is derived from the stored C1 subcategory scores with the S2 rule; the other six dimensions keep their references"
+    }
   }
 }

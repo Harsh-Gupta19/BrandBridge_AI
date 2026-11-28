@@ -153,3 +153,18 @@ category: the same check is needed for the model's own category.
 6. **Scores change meaning.** `label_score` becomes calibrated; the review queue's low-score sort
    and the cluster `mean_confidence` change scale. Matching thresholds are re-checked anyway
    (checklist above).
+
+## Proposal: OUTPUT01 = C1 alone (D199, D200; PROPOSED, bundles stay v1 until the team review)
+
+Under S2 the category is the parent of C1's subcategory and its confidence is C1's calibrated
+probability of that parent (= C1's own category head: C1 computes p(category) × p(sub | category)).
+On validation it matches A (ECE 0.0103 vs 0.0153; error on answered posts at 90 % coverage 2.82 %
+vs 2.88 %, not significant), so A is no longer needed for OUTPUT01. A stays in the
+`commercial_intent` and `language` bundles.
+
+| Area | Change |
+|---|---|
+| Bundle manifest | Drop `a_category` (61 MB of the 69 MB bundle) and the `a_export` block; `component_of.category`: A → C1; `calibration.category` = {component C1, derived from subcategory, rule S2, temperature = the subcategory T (0.8394), τ 0.8301}; `record_sha256` → the approved record v1.1; new `bundle_id` (bundles v1.1); `preprocess_v2` kept whole (its hashtag prior table becomes unused in output01) |
+| Loader (`bundles/predict.py`, later the production runtime) | No A part for output01; category raw scores = the marginal of C1's subcategory; category decided from the decided subcategory: parent of the calibrated argmax, confidence = the calibrated marginal, abstain below τ; the gate rule (`unclear`) unchanged; the trace shows category as component C1, derived from the subcategory |
+| Integration notes (this file) | OUTPUT01 composite = C1 + preprocess; category `decided_by` MODEL, component C1; `label_score` = the calibrated marginal; `result.subcategory_score` unchanged; the item "Composite `output01` bundle" above then reads C1 only |
+| Reproduction check (`bundles/check.py`) | A new category reference: today's is A's stored scores, the new one is derived from C1's stored subcategory scores with the S2 rule; the other six dimensions keep their references; the 100 % labels / abstain bar stays |
