@@ -115,6 +115,18 @@ last lap.
   This is a hypothesis; the next step is a pyinstrument profile of `match.score` (spans already
   support `profile_span`) on an idle machine.
 
+### Recorded finding and constraint (decided 2026-11-28)
+
+**Excluded pairs take about 54% of `match.score`** (10.19 s of 18.94 s on the 3-campaign smoke
+subset, contended). Any later optimisation of this path must:
+
+| May skip for excluded pairs | Must keep for excluded pairs |
+|---|---|
+| feature signals, the weighted sum, gate, and the pre-branch work used only by scored pairs | **every rule outcome**: the full rule evaluation, because the campaign summary stores all failed rules per excluded creator |
+
+A change that skips or reorders rule evaluation for excluded pairs is acceptable only if
+`same_exclusions` still passes, together with `same_scores` and `same_stored`.
+
 ## 5. Results rows (results.csv)
 
 | item | wall (s) | cpu (s) | RSS (MB) | flags (short) | run_id |

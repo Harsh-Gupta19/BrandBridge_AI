@@ -24,7 +24,8 @@
   ],
   "top_per_creator": 3,
   "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
-  "git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
-  "build_s": 7.521,
-  "parquet_sha256": "ed6f4729bd9cdf70dd96cb630cc44ac3c97b546b1226d244846e5fe0faf2b17b"
+  "git_sha": "7608f7ef4d45126df7d372ef9964ef761d13e054",
+  "build_s": 10.152,
+  "pipeline_timers": null,
+  "parquet_sha256": "6ef1c5992ae098fd0b25db9624386069d6b41c61f30e1c9cf8e52b6280246489"
 }

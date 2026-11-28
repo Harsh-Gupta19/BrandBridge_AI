@@ -33,15 +33,16 @@
       "exclusions": 0,
       "creator_scores": 1365
     },
-    "seconds": 29.2,
+    "seconds": 34.2,
     "per_campaign_seconds": {
-      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 10.17,
-      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 6.82,
-      "460e586a-df54-599a-b343-3d3834a434b8": 9.76
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 10.94,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 9.88,
+      "460e586a-df54-599a-b343-3d3834a434b8": 10.77
     }
   },
   "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
-  "git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
-  "build_s": 33.747,
-  "parquet_sha256": "07fbf2a2ea881638fb119ffc49c069d7e71f56bbfe1e9d43c82d5c98718f4167"
+  "git_sha": "7608f7ef4d45126df7d372ef9964ef761d13e054",
+  "build_s": 38.78,
+  "pipeline_timers": null,
+  "parquet_sha256": "f17737b5d62d51efde20b2197e1724430a184006afca211a3e9fced1c8e387b5"
 }
