@@ -1,0 +1,495 @@
+{
+  "what": "python -m scripts.discovery generate-all --verbose (DRY RUN, nothing written), pre-PR62 code (branch at b4cf908 = base 0143c7c, Alembic 0019), throwaway 127.0.0.1:56450/bb_t5_throwaway",
+  "started_utc": "2026-11-28T05:50:10Z",
+  "as_of_date": "2026-11-28",
+  "manifest_sha256": "f05b43372ea7ae4d09b7cf0c30f1f4a0d5f43896eaa332a56af1399dd845b9f9",
+  "outer_wall_s": 561.864,
+  "script_seconds": 557.0,
+  "live_campaigns": 46,
+  "campaigns": 46,
+  "skipped": 0,
+  "totals": {
+    "candidates": 63572,
+    "eligible": 5647,
+    "review": 17085,
+    "excluded": 40840,
+    "scores": 45464,
+    "evidence": 501968,
+    "exclusions": 126949
+  },
+  "would_write": {
+    "scores": 45464,
+    "evidence": 501968,
+    "exclusions": 126949
+  },
+  "note": "per-campaign rows without campaign ids, sorted by seconds; 0.01 s resolution from the script; cpu/rss not captured (Windows venv python.exe is a launcher process)",
+  "campaign_set_matches_pin": true,
+  "per_campaign": [
+    {
+      "seconds": 7.34,
+      "candidates": 1382,
+      "eligible": 4,
+      "review": 320,
+      "excluded": 1058,
+      "scores": 648,
+      "evidence": 8636,
+      "exclusions": 4608
+    },
+    {
+      "seconds": 8.61,
+      "candidates": 1382,
+      "eligible": 3,
+      "review": 67,
+      "excluded": 1312,
+      "scores": 140,
+      "evidence": 1342,
+      "exclusions": 4726
+    },
+    {
+      "seconds": 8.76,
+      "candidates": 1382,
+      "eligible": 1,
+      "review": 166,
+      "excluded": 1215,
+      "scores": 334,
+      "evidence": 3174,
+      "exclusions": 3434
+    },
+    {
+      "seconds": 9.06,
+      "candidates": 1382,
+      "eligible": 63,
+      "review": 88,
+      "excluded": 1231,
+      "scores": 302,
+      "evidence": 2760,
+      "exclusions": 2936
+    },
+    {
+      "seconds": 9.59,
+      "candidates": 1382,
+      "eligible": 12,
+      "review": 270,
+      "excluded": 1100,
+      "scores": 564,
+      "evidence": 5832,
+      "exclusions": 2762
+    },
+    {
+      "seconds": 9.62,
+      "candidates": 1382,
+      "eligible": 379,
+      "review": 268,
+      "excluded": 735,
+      "scores": 1294,
+      "evidence": 10468,
+      "exclusions": 1712
+    },
+    {
+      "seconds": 9.87,
+      "candidates": 1382,
+      "eligible": 50,
+      "review": 262,
+      "excluded": 1070,
+      "scores": 624,
+      "evidence": 6690,
+      "exclusions": 2707
+    },
+    {
+      "seconds": 9.89,
+      "candidates": 1382,
+      "eligible": 34,
+      "review": 399,
+      "excluded": 949,
+      "scores": 866,
+      "evidence": 9076,
+      "exclusions": 3358
+    },
+    {
+      "seconds": 10.15,
+      "candidates": 1382,
+      "eligible": 138,
+      "review": 188,
+      "excluded": 1056,
+      "scores": 652,
+      "evidence": 6188,
+      "exclusions": 2733
+    },
+    {
+      "seconds": 10.39,
+      "candidates": 1382,
+      "eligible": 140,
+      "review": 527,
+      "excluded": 715,
+      "scores": 1334,
+      "evidence": 18086,
+      "exclusions": 2270
+    },
+    {
+      "seconds": 10.43,
+      "candidates": 1382,
+      "eligible": 380,
+      "review": 463,
+      "excluded": 539,
+      "scores": 1686,
+      "evidence": 27620,
+      "exclusions": 1518
+    },
+    {
+      "seconds": 10.45,
+      "candidates": 1382,
+      "eligible": 137,
+      "review": 623,
+      "excluded": 622,
+      "scores": 1520,
+      "evidence": 12116,
+      "exclusions": 2300
+    },
+    {
+      "seconds": 10.59,
+      "candidates": 1382,
+      "eligible": 15,
+      "review": 225,
+      "excluded": 1142,
+      "scores": 480,
+      "evidence": 5516,
+      "exclusions": 3367
+    },
+    {
+      "seconds": 10.63,
+      "candidates": 1382,
+      "eligible": 7,
+      "review": 189,
+      "excluded": 1186,
+      "scores": 392,
+      "evidence": 3938,
+      "exclusions": 3963
+    },
+    {
+      "seconds": 10.84,
+      "candidates": 1382,
+      "eligible": 50,
+      "review": 379,
+      "excluded": 953,
+      "scores": 858,
+      "evidence": 7118,
+      "exclusions": 3086
+    },
+    {
+      "seconds": 10.98,
+      "candidates": 1382,
+      "eligible": 100,
+      "review": 178,
+      "excluded": 1104,
+      "scores": 556,
+      "evidence": 7522,
+      "exclusions": 2475
+    },
+    {
+      "seconds": 11.04,
+      "candidates": 1382,
+      "eligible": 3,
+      "review": 86,
+      "excluded": 1293,
+      "scores": 178,
+      "evidence": 1874,
+      "exclusions": 4731
+    },
+    {
+      "seconds": 11.07,
+      "candidates": 1382,
+      "eligible": 72,
+      "review": 379,
+      "excluded": 931,
+      "scores": 902,
+      "evidence": 11758,
+      "exclusions": 2843
+    },
+    {
+      "seconds": 11.11,
+      "candidates": 1382,
+      "eligible": 180,
+      "review": 777,
+      "excluded": 425,
+      "scores": 1914,
+      "evidence": 15890,
+      "exclusions": 2229
+    },
+    {
+      "seconds": 11.19,
+      "candidates": 1382,
+      "eligible": 275,
+      "review": 253,
+      "excluded": 854,
+      "scores": 1056,
+      "evidence": 14362,
+      "exclusions": 1957
+    },
+    {
+      "seconds": 11.25,
+      "candidates": 1382,
+      "eligible": 190,
+      "review": 419,
+      "excluded": 773,
+      "scores": 1218,
+      "evidence": 15242,
+      "exclusions": 2310
+    },
+    {
+      "seconds": 11.3,
+      "candidates": 1382,
+      "eligible": 23,
+      "review": 255,
+      "excluded": 1104,
+      "scores": 556,
+      "evidence": 5556,
+      "exclusions": 3292
+    },
+    {
+      "seconds": 11.42,
+      "candidates": 1382,
+      "eligible": 6,
+      "review": 201,
+      "excluded": 1175,
+      "scores": 414,
+      "evidence": 4548,
+      "exclusions": 4770
+    },
+    {
+      "seconds": 11.53,
+      "candidates": 1382,
+      "eligible": 386,
+      "review": 700,
+      "excluded": 296,
+      "scores": 2172,
+      "evidence": 22662,
+      "exclusions": 1409
+    },
+    {
+      "seconds": 11.65,
+      "candidates": 1382,
+      "eligible": 243,
+      "review": 322,
+      "excluded": 817,
+      "scores": 1130,
+      "evidence": 14600,
+      "exclusions": 1759
+    },
+    {
+      "seconds": 11.79,
+      "candidates": 1382,
+      "eligible": 6,
+      "review": 173,
+      "excluded": 1203,
+      "scores": 358,
+      "evidence": 2512,
+      "exclusions": 3814
+    },
+    {
+      "seconds": 11.94,
+      "candidates": 1382,
+      "eligible": 176,
+      "review": 528,
+      "excluded": 678,
+      "scores": 1408,
+      "evidence": 15832,
+      "exclusions": 2419
+    },
+    {
+      "seconds": 12.03,
+      "candidates": 1382,
+      "eligible": 281,
+      "review": 258,
+      "excluded": 843,
+      "scores": 1078,
+      "evidence": 14888,
+      "exclusions": 1933
+    },
+    {
+      "seconds": 12.06,
+      "candidates": 1382,
+      "eligible": 203,
+      "review": 329,
+      "excluded": 850,
+      "scores": 1064,
+      "evidence": 12324,
+      "exclusions": 2368
+    },
+    {
+      "seconds": 12.25,
+      "candidates": 1382,
+      "eligible": 0,
+      "review": 790,
+      "excluded": 592,
+      "scores": 1580,
+      "evidence": 12344,
+      "exclusions": 3372
+    },
+    {
+      "seconds": 12.32,
+      "candidates": 1382,
+      "eligible": 241,
+      "review": 450,
+      "excluded": 691,
+      "scores": 1382,
+      "evidence": 19636,
+      "exclusions": 1926
+    },
+    {
+      "seconds": 12.5,
+      "candidates": 1382,
+      "eligible": 0,
+      "review": 847,
+      "excluded": 535,
+      "scores": 1694,
+      "evidence": 11574,
+      "exclusions": 2857
+    },
+    {
+      "seconds": 12.88,
+      "candidates": 1382,
+      "eligible": 347,
+      "review": 319,
+      "excluded": 716,
+      "scores": 1332,
+      "evidence": 18456,
+      "exclusions": 1412
+    },
+    {
+      "seconds": 12.96,
+      "candidates": 1382,
+      "eligible": 7,
+      "review": 259,
+      "excluded": 1116,
+      "scores": 532,
+      "evidence": 5916,
+      "exclusions": 2334
+    },
+    {
+      "seconds": 13.13,
+      "candidates": 1382,
+      "eligible": 29,
+      "review": 351,
+      "excluded": 1002,
+      "scores": 760,
+      "evidence": 7380,
+      "exclusions": 3216
+    },
+    {
+      "seconds": 13.28,
+      "candidates": 1382,
+      "eligible": 137,
+      "review": 263,
+      "excluded": 982,
+      "scores": 800,
+      "evidence": 8940,
+      "exclusions": 2611
+    },
+    {
+      "seconds": 13.32,
+      "candidates": 1382,
+      "eligible": 4,
+      "review": 226,
+      "excluded": 1152,
+      "scores": 460,
+      "evidence": 6450,
+      "exclusions": 2224
+    },
+    {
+      "seconds": 13.82,
+      "candidates": 1382,
+      "eligible": 183,
+      "review": 805,
+      "excluded": 394,
+      "scores": 1976,
+      "evidence": 18758,
+      "exclusions": 1884
+    },
+    {
+      "seconds": 14.94,
+      "candidates": 1382,
+      "eligible": 55,
+      "review": 423,
+      "excluded": 904,
+      "scores": 956,
+      "evidence": 6834,
+      "exclusions": 2822
+    },
+    {
+      "seconds": 15.01,
+      "candidates": 1382,
+      "eligible": 22,
+      "review": 154,
+      "excluded": 1206,
+      "scores": 352,
+      "evidence": 3584,
+      "exclusions": 3953
+    },
+    {
+      "seconds": 15.09,
+      "candidates": 1382,
+      "eligible": 76,
+      "review": 373,
+      "excluded": 933,
+      "scores": 898,
+      "evidence": 10524,
+      "exclusions": 3209
+    },
+    {
+      "seconds": 15.82,
+      "candidates": 1382,
+      "eligible": 204,
+      "review": 498,
+      "excluded": 680,
+      "scores": 1404,
+      "evidence": 18816,
+      "exclusions": 2225
+    },
+    {
+      "seconds": 16.16,
+      "candidates": 1382,
+      "eligible": 376,
+      "review": 322,
+      "excluded": 684,
+      "scores": 1396,
+      "evidence": 20156,
+      "exclusions": 1635
+    },
+    {
+      "seconds": 17.45,
+      "candidates": 1382,
+      "eligible": 169,
+      "review": 440,
+      "excluded": 773,
+      "scores": 1218,
+      "evidence": 16354,
+      "exclusions": 2249
+    },
+    {
+      "seconds": 19.24,
+      "candidates": 1382,
+      "eligible": 141,
+      "review": 284,
+      "excluded": 957,
+      "scores": 850,
+      "evidence": 10780,
+      "exclusions": 2429
+    },
+    {
+      "seconds": 19.38,
+      "candidates": 1382,
+      "eligible": 99,
+      "review": 989,
+      "excluded": 294,
+      "scores": 2176,
+      "evidence": 17336,
+      "exclusions": 2802
+    }
+  ],
+  "after_0020_upper_bound": {
+    "brand_to_creator_scores": 4532,
+    "campaign_summaries": 46,
+    "match_runs": 1,
+    "creator_tops_max": 4146
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "source": "Supabase public schema, read-only dump 2026-11-28; + alembic 0020 on the throwaway",
+  "source_sha256": "d20946318f054937358b6a803d429e8dadeb0ef885c3a65a2348da7488661399",
+  "model_tables": 47,
+  "missing_in_db": [],
+  "db_only_tables": [
+    "alembic_version"
+  ],
+  "tables": {
+    "agreements": {
+      "rows": 0
+    },
+    "ai_execution_logs": {
+      "rows": 7
+    },
+    "brand_products": {
+      "rows": 1333
+    },
+    "brand_profiles": {
+      "rows": 339
+    },
+    "brand_representations": {
+      "rows": 326
+    },
+    "campaign_competitor_policies": {
+      "rows": 0
+    },
+    "campaign_discovery_policy": {
+      "rows": 2
+    },
+    "campaign_representations": {
+      "rows": 216
+    },
+    "campaign_requirements": {
+      "rows": 599
+    },
+    "campaigns": {
+      "rows": 650
+    },
+    "collaboration_outcomes": {
+      "rows": 0
+    },
+    "collaborations": {
+      "rows": 0
+    },
+    "competitor_registry": {
+      "rows": 0
+    },
+    "content_item_embeddings": {
+      "rows": 340
+    },
+    "content_item_human_labels": {
+      "rows": 0
+    },
+    "content_item_predictions": {
+      "rows": 1038
+    },
+    "creator_availability": {
+      "rows": 48911
+    },
+    "creator_content_clusters": {
+      "rows": 7
+    },
+    "creator_content_items": {
+      "rows": 158093
+    },
+    "creator_preferences": {
+      "rows": 1653
+    },
+    "creator_profiles": {
+      "rows": 1662
+    },
+    "creator_representations": {
+      "rows": 1381
+    },
+    "document_chunks": {
+      "rows": 4927
+    },
+    "documents": {
+      "rows": 1088
+    },
+    "eligibility_exclusions": {
+      "rows": 0
+    },
+    "experiment_runs": {
+      "rows": 0
+    },
+    "integration_sync_logs": {
+      "rows": 366
+    },
+    "match_campaign_summaries": {
+      "rows": 0
+    },
+    "match_evidence": {
+      "rows": 0
+    },
+    "match_runs": {
+      "rows": 0
+    },
+    "match_scores": {
+      "rows": 0
+    },
+    "messages": {
+      "rows": 0
+    },
+    "model_versions": {
+      "rows": 4
+    },
+    "pair_labels": {
+      "rows": 3549
+    },
+    "proposal_versions": {
+      "rows": 0
+    },
+    "proposals": {
+      "rows": 0
+    },
+    "rate_card_bundles": {
+      "rows": 2659
+    },
+    "rate_card_items": {
+      "rows": 6831
+    },
+    "social_accounts": {
+      "rows": 3283
+    },
+    "social_connections": {
+      "rows": 90
+    },
+    "social_metric_snapshots": {
+      "rows": 12752
+    },
+    "user_roles": {
+      "rows": 2001
+    },
+    "users": {
+      "rows": 1957
+    },
+    "wall_comments": {
+      "rows": 0
+    },
+    "wall_follows": {
+      "rows": 0
+    },
+    "wall_posts": {
+      "rows": 1
+    },
+    "wall_reactions": {
+      "rows": 0
+    }
+  },
+  "alembic_version": [
+    "0020_match_storage_slim"
+  ],
+  "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "note": "row counts only; manifest_sha256 also covers max(id::text), kept outside the repo"
+}

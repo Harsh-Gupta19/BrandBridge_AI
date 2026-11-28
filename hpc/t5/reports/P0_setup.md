@@ -4,7 +4,7 @@ Topic 5 (owner: Manjusha) · 27–28 Nov 2026 · branch `Manjusha-Data-pipeline-
 
 **Status:** done. Throwaway restored and checked; scoring-v2 registered and activated in
 Manjusha's terminal (typed phrases); `match_ranker show` → `active scoring-v2@9f2c8675de31`.
-**Baseline for P1 onward: manifest `f05b43372ea7…` (working state after activation).**
+**Baseline for P1 onward: manifest `f05b43372ea7…` (working state after activation). Superseded in P1b by `49291dadb51f…` (after Alembic 0020; see `P1b_sync_main.md`).**
 
 ## Branch plan
 
@@ -177,6 +177,8 @@ Manjusha ran this stage herself; the gate was not edited or bypassed.
 | 9 | matplotlib not in the backend venv | no figures | separate `hpc/t5/.venv` from `hpc/t5/requirements-t5.txt`; backend venv untouched |
 | 10 | Manifest SHA expected to stay `b36ecbdf…` after activation; it became `f05b4337…` | two SHAs for one restore | expected by design (the manifest hashes `model_versions`, and registration adds a row). Verified that it is the only difference; both SHAs recorded; `f05b4337…` is the baseline for P1+ |
 | 11 | `TESTING.md` still says the single Alembic head is `0015_content_intelligence` | outdated doc | noted only; not changed in this branch |
+| 12 | (P1b, 28 Nov) Branch base `0143c7c` and the throwaway (0019) were 4 commits behind `origin/main` `a9f14a0` (PR #61 AI routing, PR #62 storage slim + Alembic 0020) | baselines would measure the old match-writing path | the 3 local T5 commits were **rebased onto origin/main a9f14a0** (never pushed, no conflicts) and the throwaway was upgraded 0019 → 0020. Manifest `f05b4337…` → `49291dad…` (only the two new empty tables differ). See `P1b_sync_main.md` |
+| 13 | (P1b) "Live campaigns" depends on the date the run happens (46 on 28 Nov, 49 on 26 Nov, 17 on 5 Dec) | repeated baselines would measure a shrinking workload | workload pinned in `hpc/t5/flows/workload_pin.json` (as_of 2026-11-28, 46 campaign IDs, pool 1,382); every later run uses the pin |
 
 ## 7 · Files added in P0
 

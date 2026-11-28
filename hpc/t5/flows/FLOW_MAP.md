@@ -1,13 +1,13 @@
 # T5 P1: flow map (where the time can go)
 
-Status (28 Nov 2026): read-only map of the code, no code changed. Topic 5, owner Manjusha,
+Status (28 Nov 2026): read-only map of the code, no code changed. Updated in P1b: rebased onto main, revised event flows (section 4), workload pin. Topic 5, owner Manjusha,
 branch `Manjusha-Data-pipeline-workflow`.
 
 | What | Value |
 |---|---|
 | Code mapped | `origin/main` @ `a9f14a0` (PR #62 matching-storage-slim). It already contains `origin/deploy-worker` @ `51e6148` (the worker). |
-| Our branch base | `0143c7c`, which is **4 commits behind** `a9f14a0`: PR #61 (AI data routing) and PR #62 (storage slim, Alembic **0020**). See "Version gap" below. |
-| Data counted | throwaway `127.0.0.1:56450/bb_t5_throwaway`, Alembic 0019, working manifest `f05b4337…`, scoring-v2@9f2c8675de31 active. READ ONLY transaction, counts only. |
+| Our branch | rebased onto `a9f14a0` in P1b (T5 commits `9e59be9` P0, `7f8a0c3` P1, `e32c065` P2; never pushed). Before that it was based on `0143c7c`, 4 commits behind. |
+| Data counted | throwaway `127.0.0.1:56450/bb_t5_throwaway`, READ ONLY transaction, counts only. P1: Alembic 0019, manifest `f05b4337…`. **P1b: Alembic 0020, manifest `49291dad…`, workload pin `hpc/t5/flows/workload_pin.json`** (counts unchanged). scoring-v2@9f2c8675de31 active. |
 | Baseline machine (P3 onward) | this laptop: Intel Core i5-6300U @ 2.40 GHz, 2 cores / 4 threads, 15.9 GiB, Windows 10 Pro 19045, Python 3.13.5. Docker VM 4 CPU / 7.7 GiB. |
 | Line numbers | refer to `a9f14a0`. They will drift on later commits; the function names are the stable reference. |
 
@@ -94,6 +94,10 @@ the workload.** `--campaign ID` (repeatable, `discovery.py:151`) fixes the campa
 still reaches the eligibility rules, so P3 should also record `campaigns_live` and the UTC date with
 every run.
 
+**Pinned in P1b:** `hpc/t5/flows/workload_pin.json` holds as_of 2026-11-28, the 46 campaign IDs
+(IDs only) and pool 1,382 (size + sha256 of the IDs). Every later run uses the pin, not "live today".
+`workload_counts.py --pin` re-checks it: 46/46 pinned campaigns are live as of the pin date, the set and the pool match.
+
 ![live campaigns by as_of date](../figures/P1_live_campaigns_by_date.png)
 
 ![workload sizes](../figures/P1_workload_counts.png)
@@ -146,20 +150,118 @@ Steps that are "as planned with change" are only in each flow's own table (secti
 | F | search index update | missing | Product sheets never touch `*_representations`. | – |
 | F | (none) | extra | The run ends with full-table counts (NULL embeddings, relation size, status GROUP BY). | `backend/scripts/load_product_docs.py:176-182` |
 
-## 4. Version gap to settle before P3
+## 4. Revised event flows (P1b, code = origin/main a9f14a0 after the rebase)
 
-The map is of `a9f14a0` (main today), but our branch and the throwaway are one step behind:
+These are the three user-facing events as the code on main runs them, with each step marked by
+who waits:
+- **in-request**: the user waits for the HTTP response.
+- **background**: a FastAPI BackgroundTask after the response, seconds later.
+- **batch / manual**: a cron job or an operator script, causing a freshness delay until it runs.
 
-| | Code | Alembic |
-|---|---|---|
-| `origin/main` | `a9f14a0` | 0020_match_storage_slim |
-| our branch (P0) | `0143c7c` + P0 commit | 0019_active_role |
-| throwaway | – | 0019_active_role |
+The details per step (DB calls, loops) are in sections 6–8. Workload = the pin (section 2):
+46 campaigns × 1,382 creators, as_of 2026-11-28.
 
-PR #62 changes the match write path that D and A spend their write time in (top 200 per campaign,
-top 3 per creator, `match_runs`, `match_campaign_summaries`). Baselines on 0019 code would measure
-the old path. A decision is needed before P3 (bring main into the branch, then `alembic upgrade head`
-on the throwaway, which writes a new manifest).
+### 4A. New campaign: create → save → confirm (generate in the request) → first view
+
+| # | Step | file:function | Who waits | Freshness delay | Span |
+|---|---|---|---|---|---|
+| A1 | create, with the rule-based brief parse (no LLM) | `backend/app/services/campaign.py:179` `create` → `:270` `_apply_describe` → `backend/app/services/brief_reader.py:285` `read_brief` | in-request | – | `campaign.create`, `campaign.parse.rules` |
+| A2 | save the wizard steps (describe, competitors, discovery) | `campaign.py:199` `update` → `:221` `_save` | in-request | – | `campaign.save` |
+| A3 | confirm (`PUT /campaigns/{id}` with `check`) | `campaign.py:361` `_apply_check`, COMMIT | in-request | – | `campaign.confirm` |
+| A4a | generate: load facts (4 campaign SELECTs + 8–9 bulk creator SELECTs over 1,382 IDs) | `backend/app/services/discovery.py:1451` `generate_after_confirm` → `backend/app/services/pair_scoring.py:249` `score_campaign` → `backend/app/services/eligibility_v4.py:1242/1306` | in-request (same PUT, **10 s deadline**) | – | `campaign.generate.load_facts.*` |
+| A4b | generate: 13 rules × 1,382 creators | `eligibility_v4.py:1148` `evaluate_all` | in-request | – | `campaign.generate.eligibility` |
+| A4c | generate: 14 features + score | `backend/app/services/pair_engine.py:294` `PairEngine.score` | in-request | – | `campaign.generate.score` |
+| A4d | generate: write the top 200 ELIGIBLE + summary + run | `discovery.py:554` `_write_campaign` → `match_storage.campaign_selection`, `put_run`, `replace_scores`, `replace_summary`, COMMIT | in-request | – | `campaign.generate.replace_scores` |
+| A5 | first view: recommendations page (~17 SELECTs) | `discovery.py:900` `recommendations` | in-request | – | `campaign.recommendations` |
+| A6 | explanation: `match_detail`, then routing, then `explain_match_v1` (**fake LLM, fixed 1.85 s**; only on route `main`/`fallback`, see P1b section 6), else template | `backend/app/services/match_explanation.py:162` `explain` | in-request | – | `campaign.explain.*` |
+| (A7) | campaign search vector (after publish only) | `scripts/search_index.py` rebuild (flow E) | manual | until an operator runs E | `search_index.rebuild.*` |
+| (A8) | creators' top-3 opportunities including this campaign | flow D `write_creator_tops`, or a creator's refresh (B5) | batch / per creator | until D runs or the creator refreshes | `discovery.generate_all.creator_tops` |
+
+The reference timing before PR62 (P1b section 4) was a dry run of the same scoring: **7.3–19.4 s per campaign** on this
+laptop, 38 of 46 above the 10 s deadline. P3 measures A4 with spans on the 0020 code.
+
+```mermaid
+flowchart TD
+  classDef req fill:#dbeafe,stroke:#257de0,color:#191919
+  classDef bg fill:#f3f4f6,stroke:#666666,color:#191919,stroke-dasharray: 4 3
+  A1["A1 POST /campaigns: create + read_brief (rules)"]:::req --> A2["A2 PUT /campaigns/{id}: save steps"]:::req
+  A2 --> A3["A3 PUT /campaigns/{id} check: confirm + COMMIT"]:::req
+  A3 --> G["A4 generate in the same request (10 s deadline)"]:::req
+  G --> A4a["A4a load facts: 4 + 8-9 bulk SELECT"]:::req
+  A4a --> A4b["A4b 13 rules x 1,382"]:::req
+  A4b --> A4c["A4c 14 features + score"]:::req
+  A4c --> A4d["A4d write top 200 ELIGIBLE + summary + match_runs"]:::req
+  G -->|"timeout"| T["clear set: not generated"]:::req
+  A4d --> A5["A5 GET recommendations (~17 SELECT)"]:::req
+  A5 --> A6["A6 POST explain: route, fake LLM 1.85 s or template"]:::req
+  A3 -.->|"after publish; operator"| A7["A7 search_index rebuild: campaign vector"]:::bg
+  A4d -.->|"batch D or creator refresh"| A8["A8 creator top-3 rows"]:::bg
+```
+
+Legend: solid blue = in-request (the user waits); dashed grey = batch / manual (freshness delay).
+
+### 4B. New creator: signup → social sync → worker tick → opportunities refresh
+
+| # | Step | file:function | Who waits | Freshness delay | Span |
+|---|---|---|---|---|---|
+| B1 | signup (PBKDF2 210k iterations) | `backend/app/services/auth_service.py:72` `register` | in-request | – | `creator.signup` |
+| B2a | start the connection + OAuth complete | `backend/app/services/social_connection.py` (start, complete) | in-request | – | `creator.sync.start`, `creator.sync.oauth_complete` |
+| B2b | read the account, metrics and posts (**T5: recorded posts, no platform calls**) | `social_connection.py:795` `run_connection` | background (BackgroundTask) | seconds (the browser polls) | `creator.sync.read_account` |
+| B2c | import at profile save: account, snapshot, posts (N+1 per post) | POST/PUT `/creators` → `import_connection` → adapter `persist_*_combined` | in-request | – | `creator.sync.import` |
+| B3 | ask for content analysis (the frontend calls it on the setup step) | `backend/app/services/creator_content_analysis.py:84` `request_run` | in-request | – | `creator.analysis.request` |
+| B4 | worker tick: queue count → model fetch (Blob + SHA) → claim ≤ 20 → Output01 E5 + MLP (batch 64) + post vectors → Output02/03 subprocesses → summary → close | `backend/scripts/worker_job.sh`, `backend/scripts/content_intelligence.py` `watch`, `backend/app/services/content_worker.py` | batch (Azure cron `*/5`) | **0–300 s wait + tick time** | `worker.tick.*` |
+| B5 | opportunities refresh: score vs the 46 live campaigns, store the top 3 | `discovery.py:1198` `refresh_for_creator` | in-request (`MATCHING_V2_ENABLED`) | – | `creator.opportunities.refresh` |
+| B6 | search vector for this creator | `scripts/search_index.py` rebuild `--apply` (typed phrase, whole corpus, 1 encoder call per stale entity) | manual | until an operator runs it | `search_index.rebuild.*` |
+| B7 | content clusters + cluster engagement | `content_intelligence build-clusters --creator ID` (ML venv) | manual | until an operator runs it | `worker.clusters.rebuild` |
+
+**Time to fully matchable** = B1…B3 (the user waits) + cron wait (0–300 s) + B4 tick + **B6
+search_index rebuild for that creator + B7 build-clusters**, plus the operator's delay before running
+B6 and B7. Until B6 and B7 have run, B5 scores the creator with neutral priors for profile similarity and
+cluster fit. A refresh done earlier is therefore valid but less informed. P3 measures each term; the operator delay is reported as a
+separate, unbounded term.
+
+```mermaid
+flowchart TD
+  classDef req fill:#dbeafe,stroke:#257de0,color:#191919
+  classDef bg fill:#f3f4f6,stroke:#666666,color:#191919,stroke-dasharray: 4 3
+  B1["B1 POST /auth/register"]:::req --> B2a["B2a start connection + OAuth complete"]:::req
+  B2a --> B2b["B2b run_connection: recorded posts (BackgroundTask)"]:::bg
+  B2b --> B2c["B2c POST/PUT /creators: import posts (N+1)"]:::req
+  B2c --> B3["B3 POST content-analysis/run: open request"]:::req
+  B3 -.->|"cron */5: wait 0-300 s"| B4["B4 worker tick: models, Output01/02/03, post vectors, summary"]:::bg
+  B2c --> B5["B5 POST /creators/me/opportunities/refresh: top 3 of 46"]:::req
+  B4 -.->|"operator"| B6["B6 search_index rebuild: creator vector"]:::bg
+  B4 -.->|"operator"| B7["B7 build-clusters: clusters + engagement"]:::bg
+  B6 -.->|"fully matchable"| M["creator fully matchable"]:::bg
+  B7 -.-> M
+  M -.->|"refresh again"| B5
+```
+
+### 4C. New brand: signup → guideline upload → search vector by script
+
+| # | Step | file:function | Who waits | Freshness delay | Span |
+|---|---|---|---|---|---|
+| C1 | signup | `auth_service.py:72` `register` | in-request | – | `brand.signup` |
+| C2 | brand setup + publish (`is_discoverable`) | `backend/app/services/brand.py:438` `_save` | in-request | – | `brand.setup` |
+| C3a | guideline upload: checksum, page count (pypdf), file write, INSERT `GUIDELINE`, COMMIT (`async def` route calling sync code) | `backend/app/api/v1/endpoints/brands.py:231` → `brand.py:315` `upload_document` | in-request | – | `brand.upload` |
+| C3b | ingest: extract → chunk (300/50 tokens) → E5 (64 per call, batch 32, changed chunks only) → replace chunks → READY | `backend/app/services/knowledge.py:279` `ingest_in_background` | background | seconds to minutes (PDF size) | `brand.ingest.{extract,chunk,embed,write}` |
+| C4 | brand search vector (profile + ACTIVE products) | `scripts/search_index.py` rebuild `--apply` (flow E) | manual | until an operator runs it | `search_index.rebuild.*` |
+| – | product sheets | stay in pipeline F (`scripts/load_product_docs.py`); there is no HTTP path for them | batch | – | `product_docs.*` |
+
+```mermaid
+flowchart TD
+  classDef req fill:#dbeafe,stroke:#257de0,color:#191919
+  classDef bg fill:#f3f4f6,stroke:#666666,color:#191919,stroke-dasharray: 4 3
+  C1["C1 POST /auth/register"]:::req --> C2["C2 POST/PUT /brands: setup + publish"]:::req
+  C2 --> C3a["C3a POST /brands/{id}/documents: guideline PDF"]:::req
+  C3a -.->|"BackgroundTask"| C3b["C3b ingest: extract, chunk, E5, chunks, READY"]:::bg
+  C2 -.->|"operator"| C4["C4 search_index rebuild: brand vector"]:::bg
+  F["pipeline F load_product_docs: product sheets"]:::bg -.->|"not part of this event"| C3b
+```
+
+Status of the version gap (formerly section 4): **resolved in P1b**. The branch was rebased onto
+origin/main `a9f14a0` and the throwaway upgraded to Alembic 0020 (manifest `49291dad…`); see
+`hpc/t5/reports/P1b_sync_main.md`.
 
 ## 5. Where P3 should put spans first
 
