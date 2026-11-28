@@ -2,7 +2,8 @@
 # Topic 5 "idle" profile: the baseline and every later after-run, one unattended command.
 #
 #   T5ENV=<file exporting DATABASE_URL for database "$1"> bash hpc/t5/baseline/run_baseline.sh \
-#       [--tag baseline] [--cpu-max PCT] [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
+#       [--tag baseline] [--cpu-max PCT] [--steps LIST] [--env "T5_X=1 T5_Y=1"]
+#       [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
 #                                  [--dry-head-change STEP]]
 #
 # Order: pre-flight (gate: branch Manjusha-Data-pipeline-workflow, no other job, only
@@ -12,6 +13,10 @@
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
 # e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> check_<4 checks>.
+# --steps: comma list of groups to run (default all): a, b, c, d, e, e_campaign, e_creator,
+# e_brand, f, g, checks; a step outside the list is logged as "not selected" and not marked done.
+# --env: space-separated T5_NAME=value flags (only T5_* names) exported to every step and recorded
+# in <tag>_run_env.json with the steps and the gate, for the reports and results.csv flags.
 # Every step: skipped if <tag>_done/<step>.done exists; before and after it runs, the branch must
 # still be Manjusha-Data-pipeline-workflow and HEAD the one recorded at pre-flight, else
 # "<TAG> STOPPED at <step>: branch/HEAD changed"; refuses if another heavy job runs; checks
@@ -22,7 +27,7 @@
 # email. --dry-run: control flow only (stub commands, no database, no timing), in a temp folder.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
-TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE="" CPU_LIMIT=10
+TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE="" CPU_LIMIT=10 STEPS_SEL="" ENV_FLAGS=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --tag) TAG=$2; shift 2 ;;
@@ -31,6 +36,8 @@ while [[ $# -gt 0 ]]; do
     --dry-preflight-fails) DRY_PF_FAILS=$2; shift 2 ;;
     --dry-head-change) DRY_HEAD_CHANGE=$2; shift 2 ;;
     --cpu-max) CPU_LIMIT=$2; shift 2 ;;
+    --steps) STEPS_SEL=$2; shift 2 ;;
+    --env) ENV_FLAGS=$2; shift 2 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
@@ -96,9 +103,19 @@ clone() {  # clone <name> [template]: bb_t5_base_* only
 drop() { [[ $1 == bb_t5_base_* ]] && psqlc "DROP DATABASE IF EXISTS $1" >/dev/null && log "  dropped $1"; }
 pgss() { "$TPY" "$B/pgss.py" "$@" >> "$LOG" 2>&1 || log "  pg_stat_statements unavailable ($1): span SQL counters only"; }
 
+selected() {  # selected <step>: is it in --steps (groups: a, c, e_campaign, checks, ...)?
+  [[ -z $STEPS_SEL ]] && return 0
+  local tok
+  for tok in ${STEPS_SEL//,/ }; do
+    [[ $tok == checks ]] && tok=check
+    [[ $1 == "$tok" || $1 == "${tok}"_* ]] && return 0
+  done
+  return 1
+}
 step() {  # step <name> <function>: skip if done; gate; sample CPU; run; record; stop on failure
   local name=$1 fn=$2
   CURRENT=$name
+  if ! selected "$name"; then log "skip  $name (not selected)"; return 0; fi
   if [[ -f $DONE/$name.done ]]; then log "skip  $name (done earlier)"; return 0; fi
   check_head "$name"
   local jobs; jobs=$(other_jobs) || stop "$name" "could not list processes"
@@ -234,7 +251,14 @@ preflight_done() {  # HEAD must not have moved during the pre-flight attempts ei
 }
 
 # ---------------------------------------------------------------- run
+for kv in $ENV_FLAGS; do  # only T5_* flags, NAME=value
+  [[ $kv =~ ^T5_[A-Z0-9_]+=[A-Za-z0-9_.-]*$ ]] || { echo "refusing --env entry '$kv' (T5_NAME=value only)"; exit 2; }
+  export "${kv?}"
+done
 log "=== $WORD run (idle profile, CPU gate <=${CPU_LIMIT}%), tag $TAG, HEAD $(git -C "$REPO" rev-parse --short HEAD)$([[ $DRY == 1 ]] && echo ', DRY RUN')"
+log "steps: ${STEPS_SEL:-all}; env flags: ${ENV_FLAGS:-none}"
+"$BPY" -c "import json, sys; json.dump({'tag': sys.argv[1], 'steps': sys.argv[2] or 'all', 'env': sys.argv[3].split(), 'cpu_gate_pct': float(sys.argv[4]), 'profile': 'idle'}, open(sys.argv[5], 'w'), indent=1)" \
+  "$TAG" "$STEPS_SEL" "$ENV_FLAGS" "$CPU_LIMIT" "$DATA_W/${TAG}_run_env.json" || { echo "could not write ${TAG}_run_env.json"; exit 2; }
 if [[ $TAG != baseline && -f $DATA/baseline_preflight.json ]]; then  # same gate as the baseline
   base_gate=$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/baseline_preflight.json')).get('profile', {}).get('cpu_gate_pct', ''))")
   if [[ -n $base_gate ]] && ! "$BPY" -c "import sys; sys.exit(float('$base_gate') != float('$CPU_LIMIT'))"; then

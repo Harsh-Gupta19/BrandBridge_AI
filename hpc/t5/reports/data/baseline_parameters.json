@@ -3,6 +3,7 @@
  "parameters": {
   "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB RAM, Windows 10, plugged in, High performance",
   "process_cpu_low_precision": true,
+  "run_env": {},
   "per_campaign_latency_s": {
    "samples": 138,
    "p50": 7.787057,
@@ -12,13 +13,29 @@
    "over_10s": 6,
    "miss_rate": 0.043478260869565216
   },
+  "sql_per_campaign": {
+   "span_statements_p50": 16.0,
+   "span_ms_p50": 806.73405,
+   "span_statements_run_mean": 16.065217391304348,
+   "span_ms_run_mean": 841.7040797101449,
+   "pgss_calls_mean": 16.32608695652174,
+   "pgss_exec_ms_mean": 692.5333333333333
+  },
+  "cpu_split_python_vs_postgres": {
+   "generate_dry": {
+    "core_s_total": 480.09524170533336,
+    "python_process_cpu_s": 335.796875,
+    "postgres_and_other_core_s_derived": 144.29836670533336,
+    "pgss_exec_s": 31.85653333333333
+   },
+   "note": "system CPU was sampled machine-wide, not per process: Postgres CPU is derived (total core-s minus the Python process CPU) and includes Docker and Windows background; pg_stat_statements execution time is a lower bound for Postgres work"
+  },
   "flow_a_confirm_deadline": {
    "confirms": 15,
    "misses": 0
   },
   "peak_rss_mb": {
    "generate_dry": 564.7,
-   "generate_apply": 561.7,
    "generate_stage": {
     "match.load_facts": 559.1,
     "match.rules": 559.1,
@@ -27,6 +44,7 @@
     "match.write": 559.1,
     "match.write_creator_tops": 559.6
    },
+   "generate_apply": 561.7,
    "search_rebuild": "not recorded",
    "ingestion_b0": "not recorded",
    "flow_api_process": {
@@ -35,14 +53,6 @@
     "brand": 172.445
    },
    "flow_worker_processes": "not recorded (worker venv has no psutil)"
-  },
-  "sql_per_campaign": {
-   "span_statements_p50": 16.0,
-   "span_ms_p50": 806.73405,
-   "span_statements_run_mean": 16.065217391304348,
-   "span_ms_run_mean": 841.7040797101449,
-   "pgss_calls_mean": 16.32608695652174,
-   "pgss_exec_ms_mean": 692.5333333333333
   },
   "sql_per_flow_event": {
    "campaign": {
@@ -100,15 +110,6 @@
    "ingestion_b0": "not recorded",
    "flows": "not recorded",
    "note": "pg_stat_statements kept the top 25 statements only; COMMIT counts were not saved"
-  },
-  "cpu_split_python_vs_postgres": {
-   "generate_dry": {
-    "core_s_total": 480.09524170533336,
-    "python_process_cpu_s": 335.796875,
-    "postgres_and_other_core_s_derived": 144.29836670533336,
-    "pgss_exec_s": 31.85653333333333
-   },
-   "note": "system CPU was sampled machine-wide, not per process: Postgres CPU is derived (total core-s minus the Python process CPU) and includes Docker and Windows background; pg_stat_statements execution time is a lower bound for Postgres work"
   }
  },
  "cost": {

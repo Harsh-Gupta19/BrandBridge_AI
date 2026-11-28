@@ -160,6 +160,8 @@ def flow_events(flow: str, steps: dict) -> dict:
                            if pg.get("calls") else NR,
                            "pgss_ms_per_event": (pg["total_ms"] / len(per_event))
                            if pg.get("calls") else NR})
+    if not events:
+        return None
     keys = ("wall_s", "process_cpu_s", "core_s", "sql_n", "sql_ms", "llm_n", "enc_n",
             "enc_texts", "rows")
     out = {"events": len(events)}
@@ -192,6 +194,7 @@ def fig_cost(cost: dict) -> str:
              ("ingestion_b0_per_1000_pdfs", "ingestion, per 1,000 PDFs")]
     fig, ax = plt.subplots(figsize=(9.5, 4.3), dpi=150)
     ys = np.arange(len(units))
+    units = [u for u in units if u[0] in cost]
     cs = [cost[k]["core_s"] for k, _ in units]
     wall = [cost[k]["wall_s"] for k, _ in units]
     ax.barh(ys - 0.18, cs, height=0.34, color="#257de0", label="core-seconds (4 logical threads)")
@@ -202,7 +205,7 @@ def fig_cost(cost: dict) -> str:
     ax.invert_yaxis()
     ax.set_xscale("log")
     ax.set_xlabel("seconds per unit (log scale)", color="#191919")
-    ax.set_title("Computational cost per unit of work (idle baseline)", color="#191919",
+    ax.set_title(f"Computational cost per unit of work ({TAG}, idle profile)", color="#191919",
                  fontsize=10, loc="left")
     ax.set_xlim(right=max(cs) * 2.2)
     ax.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
@@ -228,159 +231,162 @@ def main() -> int:
     TAG = a.tag
     steps = steps_tsv()
     summ = j(f"{TAG}_summary.json")
-    low = True  # cpu_low_precision in every span meta of this machine
-    gen = [generate(f"a_dry_r{i}", steps) for i in (1, 2, 3)]
-    app = generate("b_apply", steps)
+    gen = [generate(f"a_dry_r{i}", steps) for i in (1, 2, 3) if f"a_dry_r{i}" in steps]
+    app = generate("b_apply", steps) if "b_apply" in steps else None
+    flows = {f: v for f in ("campaign", "creator", "brand")
+             if (v := flow_events(f, steps)) is not None}
+    search = summ.get("search") if "d_search" in steps else None
+    ing = summ.get("ingest") if "g_ingest" in steps else None
+    srch_sp = spans(search["run_id"]) if search else []
+    srch_root = next((s for s in srch_sp if s["span"] == "search.rebuild"), None)
+    ing_sp = spans(ing["run_id"]) if ing else []
+    ing_root = next((s for s in ing_sp if s["span"] == "baseline.ingest_b0"), None)
     pc = [x for g in gen for x in g["per_campaign_s"]]
-    a_conf = 0
-    for path in DATA.glob("flows_campaign_flow-campaign-*.json"):
-        s = json.loads(path.read_text(encoding="utf-8"))
-        if str(s.get("label", "")).startswith(f"{TAG}_e_"):
-            a_conf += sum(1 for st in s["steps"] if st["step"] == "A3")
-    flows = {f: flow_events(f, steps) for f in ("campaign", "creator", "brand")}
-    search = summ["search"]
-    srch_sp = spans(search["run_id"])
-    srch_root = next(s for s in srch_sp if s["span"] == "search.rebuild")
-    ing = summ["ingest"]
-    ing_sp = spans(ing["run_id"])
-    ing_root = next(s for s in ing_sp if s["span"] == "baseline.ingest_b0")
-    db = summ["apply_db"]
 
-    params = {
+    def known(vals):
+        return all(not isinstance(v, str) for v in vals)
+
+    params: dict = {
         "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), "
                     "15.9 GiB RAM, Windows 10, plugged in, High performance",
-        "process_cpu_low_precision": low,
-        "per_campaign_latency_s": {
+        "process_cpu_low_precision": True,  # cpu_low_precision in every span meta on Windows
+        "run_env": j(f"{TAG}_run_env.json") if (DATA / f"{TAG}_run_env.json").is_file() else {},
+    }
+    if pc:
+        params["per_campaign_latency_s"] = {
             "samples": len(pc), "p50": float(np.percentile(pc, 50)),
             "p95": float(np.percentile(pc, 95)), "p99": float(np.percentile(pc, 99)),
             "max": max(pc), "over_10s": sum(1 for x in pc if x > DEADLINE_S),
-            "miss_rate": sum(1 for x in pc if x > DEADLINE_S) / len(pc)},
-        "flow_a_confirm_deadline": {"confirms": a_conf, "misses": None},  # filled below
-        "peak_rss_mb": {
-            "generate_dry": max(g["peak_rss_mb"] for g in gen), "generate_apply": app["peak_rss_mb"],
-            "generate_stage": {k: max(g["stage_peak_rss_mb"][k] for g in gen)
-                               for k in gen[0]["stage_peak_rss_mb"]},
-            "search_rebuild": peak_rss(srch_sp), "ingestion_b0": peak_rss(ing_sp),
-            "flow_api_process": {f: v["peak_rss_mb_api"] for f, v in flows.items()},
-            "flow_worker_processes": "not recorded (worker venv has no psutil)"},
-        "sql_per_campaign": {
-            "span_statements_p50": float(np.percentile([x for g in gen for x in g["per_campaign_sql_n"]], 50)),
-            "span_ms_p50": float(np.percentile([x for g in gen for x in g["per_campaign_sql_ms"]], 50)),
+            "miss_rate": sum(1 for x in pc if x > DEADLINE_S) / len(pc)}
+        params["sql_per_campaign"] = {
+            "span_statements_p50": float(np.percentile(
+                [x for g in gen for x in g["per_campaign_sql_n"]], 50)),
+            "span_ms_p50": float(np.percentile(
+                [x for g in gen for x in g["per_campaign_sql_ms"]], 50)),
             "span_statements_run_mean": statistics.mean(g["sql_n"] / g["campaigns"] for g in gen),
             "span_ms_run_mean": statistics.mean(g["sql_ms"] / g["campaigns"] for g in gen),
-            "pgss_calls_mean": statistics.mean(g["pgss_calls"] / g["campaigns"] for g in gen),
-            "pgss_exec_ms_mean": statistics.mean(g["pgss_ms"] / g["campaigns"] for g in gen)},
-        "sql_per_flow_event": {f: {"span_statements_mean": v["sql_n"]["mean"],
-                                   "span_ms_mean": v["sql_ms"]["mean"],
-                                   "pgss_calls_mean": v["pgss_calls_per_event"],
-                                   "pgss_exec_ms_mean": v["pgss_ms_per_event"]}
-                               for f, v in flows.items()},
-        "encoder": {
-            "search_rebuild": {"calls": srch_root["enc_n"], "texts": srch_root["enc_texts"],
-                               "texts_per_call": srch_root["enc_texts"] / srch_root["enc_n"],
-                               "batch_size": E5_BATCH,
-                               "batch_fill_pct": "not recorded (one document per call; the "
-                                                 "document's token chunks are not counted)"},
-            "ingestion_b0": {"calls": ing_root["enc_n"], "texts": ing_root["enc_texts"],
-                             "texts_per_call": ing_root["enc_texts"] / ing_root["enc_n"],
-                             "batch_size": E5_BATCH,
-                             "batch_fill_pct": 100 * ing_root["enc_texts"] / ing_root["enc_n"] / E5_BATCH},
-            "flows": {f: {"calls_per_event": v["enc_n"]["mean"],
-                          "texts_per_event": v["enc_texts"]["mean"]} for f, v in flows.items()},
-        },
-        "commits_per_run": {"search_rebuild": search["commits"], "generate_apply": NR,
-                            "ingestion_b0": NR, "flows": NR,
-                            "note": "pg_stat_statements kept the top 25 statements only; COMMIT "
-                                    "counts were not saved"},
-        "cpu_split_python_vs_postgres": {
-            "generate_dry": {"core_s_total": statistics.mean(g["core_s"] for g in gen),
-                             "python_process_cpu_s": statistics.mean(g["process_cpu_s"] for g in gen),
-                             "postgres_and_other_core_s_derived": statistics.mean(
-                                 g["core_s"] - g["process_cpu_s"] for g in gen),
-                             "pgss_exec_s": statistics.mean(g["pgss_ms"] for g in gen) / 1000},
+            "pgss_calls_mean": statistics.mean(g["pgss_calls"] / g["campaigns"] for g in gen)
+            if known(g["pgss_calls"] for g in gen) else NR,
+            "pgss_exec_ms_mean": statistics.mean(g["pgss_ms"] / g["campaigns"] for g in gen)
+            if known(g["pgss_ms"] for g in gen) else NR}
+        params["cpu_split_python_vs_postgres"] = {
+            "generate_dry": {
+                "core_s_total": statistics.mean(g["core_s"] for g in gen),
+                "python_process_cpu_s": statistics.mean(g["process_cpu_s"] for g in gen),
+                "postgres_and_other_core_s_derived": statistics.mean(
+                    g["core_s"] - g["process_cpu_s"] for g in gen),
+                "pgss_exec_s": statistics.mean(g["pgss_ms"] for g in gen) / 1000
+                if known(g["pgss_ms"] for g in gen) else NR},
             "note": "system CPU was sampled machine-wide, not per process: Postgres CPU is "
                     "derived (total core-s minus the Python process CPU) and includes Docker "
                     "and Windows background; pg_stat_statements execution time is a lower "
-                    "bound for Postgres work"},
-    }
-    # flow A confirm outcomes (campaign.confirm spans)
-    misses = 0
-    for path in DATA.glob("flows_campaign_flow-campaign-*.json"):
-        s = json.loads(path.read_text(encoding="utf-8"))
-        if str(s.get("label", "")).startswith(f"{TAG}_e_"):
-            for x in spans(s["run_id"]):
-                if x["span"] == "campaign.confirm" and x["attrs"].get("outcome") != "generated":
-                    misses += 1
-    params["flow_a_confirm_deadline"]["misses"] = misses
+                    "bound for Postgres work"}
+    if "campaign" in flows:
+        a_conf = misses = 0
+        for path in DATA.glob("flows_campaign_flow-campaign-*.json"):
+            s = json.loads(path.read_text(encoding="utf-8"))
+            if str(s.get("label", "")).startswith(f"{TAG}_e_"):
+                a_conf += sum(1 for st in s["steps"] if st["step"] == "A3")
+                misses += sum(1 for x in spans(s["run_id"]) if x["span"] == "campaign.confirm"
+                              and x["attrs"].get("outcome") != "generated")
+        params["flow_a_confirm_deadline"] = {"confirms": a_conf, "misses": misses}
+    rss: dict = {}
+    if gen:
+        rss["generate_dry"] = max(g["peak_rss_mb"] for g in gen)
+        rss["generate_stage"] = {k: max(g["stage_peak_rss_mb"][k] for g in gen)
+                                 for k in gen[0]["stage_peak_rss_mb"]}
+    if app:
+        rss["generate_apply"] = app["peak_rss_mb"]
+    if search:
+        rss["search_rebuild"] = peak_rss(srch_sp)
+    if ing:
+        rss["ingestion_b0"] = peak_rss(ing_sp)
+    if flows:
+        rss["flow_api_process"] = {f: v["peak_rss_mb_api"] for f, v in flows.items()}
+        rss["flow_worker_processes"] = "not recorded (worker venv has no psutil)"
+    params["peak_rss_mb"] = rss
+    if flows:
+        params["sql_per_flow_event"] = {f: {"span_statements_mean": v["sql_n"]["mean"],
+                                            "span_ms_mean": v["sql_ms"]["mean"],
+                                            "pgss_calls_mean": v["pgss_calls_per_event"],
+                                            "pgss_exec_ms_mean": v["pgss_ms_per_event"]}
+                                        for f, v in flows.items()}
+    enc: dict = {}
+    if srch_root:
+        enc["search_rebuild"] = {
+            "calls": srch_root["enc_n"], "texts": srch_root["enc_texts"],
+            "texts_per_call": srch_root["enc_texts"] / srch_root["enc_n"],
+            "batch_size": E5_BATCH,
+            "batch_fill_pct": "not recorded (one document per call; the document's token chunks "
+                              "are not counted)"}
+    if ing_root:
+        enc["ingestion_b0"] = {
+            "calls": ing_root["enc_n"], "texts": ing_root["enc_texts"],
+            "texts_per_call": ing_root["enc_texts"] / ing_root["enc_n"], "batch_size": E5_BATCH,
+            "batch_fill_pct": 100 * ing_root["enc_texts"] / ing_root["enc_n"] / E5_BATCH}
+    if flows:
+        enc["flows"] = {f: {"calls_per_event": v["enc_n"]["mean"],
+                            "texts_per_event": v["enc_texts"]["mean"]} for f, v in flows.items()}
+    params["encoder"] = enc
+    params["commits_per_run"] = {
+        "search_rebuild": search["commits"] if search else "not run",
+        "generate_apply": NR, "ingestion_b0": NR, "flows": NR,
+        "note": "pg_stat_statements kept the top 25 statements only; COMMIT counts were not saved"}
 
-    def unit(wall, cpu, cs, sql_n, sql_ms, rows, mb, wal, llm, enc, rss, n=1):
+    def unit(wall, cpu, cs, sql_n, sql_ms, rows, mb, wal, llm, enc_t, peak, n=1):
         return {"wall_s": wall / n, "process_cpu_s": cpu / n, "core_s": cs / n,
                 "core_h": cs / n / 3600, "sql_statements": sql_n / n, "sql_ms": sql_ms / n,
                 "rows": rows if isinstance(rows, str) else rows / n,
                 "mb": mb if isinstance(mb, str) else mb / n,
                 "wal_mb": wal if isinstance(wal, str) else wal / n,
-                "llm_calls": llm / n, "encoder_texts": enc / n, "peak_rss_mb": rss}
+                "llm_calls": llm / n, "encoder_texts": enc_t / n, "peak_rss_mb": peak}
 
-    gm = {k: statistics.mean(g[k] for g in gen) for k in ("wall_s", "process_cpu_s", "core_s",
-                                                         "sql_n", "sql_ms")}
-    ingest_step = steps["g_ingest"]
-    search_step = steps["d_search"]
-    cost = {
-        "generate_dry_run_46": unit(gm["wall_s"], gm["process_cpu_s"], gm["core_s"], gm["sql_n"],
-                                    gm["sql_ms"], 0, 0, NR, 0, 0, params["peak_rss_mb"]["generate_dry"]),
-        "generate_dry_per_campaign": unit(gm["wall_s"], gm["process_cpu_s"], gm["core_s"],
-                                          gm["sql_n"], gm["sql_ms"], 0, 0, NR, 0, 0,
-                                          params["peak_rss_mb"]["generate_dry"], n=46),
-        "generate_apply_run_46": unit(app["wall_s"], app["process_cpu_s"], app["core_s"],
-                                      app["sql_n"], app["sql_ms"], db["rows_written"],
-                                      db["mb_written"], db["wal_mb"], 0, 0, app["peak_rss_mb"]),
-        "generate_apply_per_campaign": unit(app["wall_s"], app["process_cpu_s"], app["core_s"],
-                                            app["sql_n"], app["sql_ms"], db["rows_written"],
-                                            db["mb_written"], db["wal_mb"], 0, 0,
-                                            app["peak_rss_mb"], n=46),
-        "search_rebuild_run": unit(srch_root["wall_s"], srch_root["cpu_s"],
-                                   core_s(srch_root["wall_s"], float(search_step["cpu_mean_pct"])),
-                                   srch_root["sql_n"], srch_root["sql_ms"],
-                                   search["result"]["written"], NR, NR, 0, srch_root["enc_texts"],
-                                   NR),
-        "search_rebuild_per_1000_docs": unit(srch_root["wall_s"], srch_root["cpu_s"],
-                                             core_s(srch_root["wall_s"], float(search_step["cpu_mean_pct"])),
-                                             srch_root["sql_n"], srch_root["sql_ms"],
-                                             search["result"]["written"], NR, NR, 0,
-                                             srch_root["enc_texts"], NR,
-                                             n=search["documents_encoded"] / 1000),
-        "ingestion_b0_run_200": unit(ing_root["wall_s"], ing_root["cpu_s"],
-                                     core_s(ing_root["wall_s"], float(ingest_step["cpu_mean_pct"])),
-                                     ing_root["sql_n"], ing_root["sql_ms"],
-                                     ing["pdfs_found"] + ing["chunks"],
-                                     "36 MB document_chunks table after (delta not recorded)", NR,
-                                     0, ing_root["enc_texts"], NR),
-        "ingestion_b0_per_1000_pdfs": unit(ing_root["wall_s"], ing_root["cpu_s"],
-                                           core_s(ing_root["wall_s"], float(ingest_step["cpu_mean_pct"])),
-                                           ing_root["sql_n"], ing_root["sql_ms"],
-                                           ing["pdfs_found"] + ing["chunks"], NR, NR, 0,
-                                           ing_root["enc_texts"], NR, n=ing["pdfs_found"] / 1000),
-    }
+    cost: dict = {}
+    if gen:
+        gm = {k: statistics.mean(g[k] for g in gen)
+              for k in ("wall_s", "process_cpu_s", "core_s", "sql_n", "sql_ms")}
+        args = (gm["wall_s"], gm["process_cpu_s"], gm["core_s"], gm["sql_n"], gm["sql_ms"], 0, 0,
+                NR, 0, 0, rss["generate_dry"])
+        cost["generate_dry_run_46"] = unit(*args)
+        cost["generate_dry_per_campaign"] = unit(*args, n=gen[0]["campaigns"])
+    if app:
+        db = summ["apply_db"]
+        args = (app["wall_s"], app["process_cpu_s"], app["core_s"], app["sql_n"], app["sql_ms"],
+                db["rows_written"], db["mb_written"], db["wal_mb"], 0, 0, app["peak_rss_mb"])
+        cost["generate_apply_run_46"] = unit(*args)
+        cost["generate_apply_per_campaign"] = unit(*args, n=app["campaigns"])
+    if srch_root:
+        cs_ = core_s(srch_root["wall_s"], float(steps["d_search"]["cpu_mean_pct"]))
+        args = (srch_root["wall_s"], srch_root["cpu_s"], cs_, srch_root["sql_n"],
+                srch_root["sql_ms"], search["result"]["written"], NR, NR, 0,
+                srch_root["enc_texts"], NR)
+        cost["search_rebuild_run"] = unit(*args)
+        cost["search_rebuild_per_1000_docs"] = unit(*args, n=search["documents_encoded"] / 1000)
+    if ing_root:
+        cs_ = core_s(ing_root["wall_s"], float(steps["g_ingest"]["cpu_mean_pct"]))
+        base = (ing_root["wall_s"], ing_root["cpu_s"], cs_, ing_root["sql_n"], ing_root["sql_ms"],
+                ing["pdfs_found"] + ing["chunks"])
+        cost["ingestion_b0_run_200"] = unit(*base, "36 MB document_chunks table after (delta "
+                                            "not recorded)", NR, 0, ing_root["enc_texts"], NR)
+        cost["ingestion_b0_per_1000_pdfs"] = unit(*base, NR, NR, 0, ing_root["enc_texts"], NR,
+                                                  n=ing["pdfs_found"] / 1000)
     for f, v in flows.items():
         m = {k: v[k]["mean"] for k in ("wall_s", "process_cpu_s", "core_s", "sql_n", "sql_ms",
                                          "rows", "llm_n", "enc_texts")}
-        rss = v["peak_rss_mb_api"]
-        cost[f"flow_{f}_per_event"] = unit(m["wall_s"], m["process_cpu_s"], m["core_s"],
-                                           m["sql_n"], m["sql_ms"], m["rows"], NR, NR, m["llm_n"],
-                                           m["enc_texts"], rss)
-        cost[f"flow_{f}_per_100_events"] = unit(m["wall_s"], m["process_cpu_s"], m["core_s"],
-                                                m["sql_n"], m["sql_ms"], m["rows"], NR, NR,
-                                                m["llm_n"], m["enc_texts"], rss, n=0.01)
-    out = {"tag": TAG, "parameters": params, "cost": cost,
-           "flows": {f: {k: v[k] for k in v} for f, v in flows.items()},
+        args = (m["wall_s"], m["process_cpu_s"], m["core_s"], m["sql_n"], m["sql_ms"], m["rows"],
+                NR, NR, m["llm_n"], m["enc_texts"], v["peak_rss_mb_api"])
+        cost[f"flow_{f}_per_event"] = unit(*args)
+        cost[f"flow_{f}_per_100_events"] = unit(*args, n=0.01)
+    out = {"tag": TAG, "parameters": params, "cost": cost, "flows": flows,
            "generate_runs": [{k: g[k] for k in g if not k.startswith("per_campaign")} for g in gen],
-           "apply_run": {k: app[k] for k in app if not k.startswith("per_campaign")}}
-    out["figure"] = fig_cost(cost)
+           "apply_run": ({k: app[k] for k in app if not k.startswith("per_campaign")}
+                         if app else None)}
+    out["figure"] = fig_cost(cost) if cost else None
     (DATA / f"{TAG}_parameters.json").write_text(json.dumps(out, indent=1, default=str) + "\n",
                                                  encoding="utf-8")
     print(json.dumps({"parameters": params}, indent=1, default=lambda x: r(x)))
     for k, v in cost.items():
-        print(k, {a: r(b, 4) for a, b in v.items()})
+        print(k, {a_: r(b_, 4) for a_, b_ in v.items()})
     return 0
 
 

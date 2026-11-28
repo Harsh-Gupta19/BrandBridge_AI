@@ -376,6 +376,9 @@ def csv_rows(summary: dict, pre: dict, steps: dict) -> list[list]:
             f"preflight_cpu_mean={pre['cpu_load']['mean_pct']}%;"
             f"preflight_cpu_max={pre['cpu_load']['max_pct']}%;"
             f"power={pre['power']['windows_power_scheme']};frozen_date=2026-11-28")
+    env_file = DATA / f"{TAG}_run_env.json"
+    env = json.loads(env_file.read_text(encoding="utf-8")).get("env", []) if env_file.is_file() else []
+    base += ";env=" + ("+".join(env) if env else "none")
     rows = []
 
     def add(item, setting, repeats, wall, p50, p95, run_id, extra="", step_names=()):
