@@ -1,4 +1,4 @@
-"""Monastery snapshot v7: every phase in one file, aggregates only (D178).
+"""Monastery snapshot v7+: every phase in one file, aggregates only (D178; v9 adds Phase B data).
 
     python -m app.ml.training.content_understanding.experiments.phase10.snapshot
 
@@ -23,7 +23,7 @@ from app.ml.training.content_understanding.experiments.phase9 import test_run as
 
 LOCAL = ROOT / "data/content_understanding"
 DOCS = ROOT / "docs/ml/content-understanding"
-VERSION = 8  # v8: v7 + the intra-rater agreement of the error-coding recheck (D184)
+VERSION = 9  # v9: v8 + taxonomy, pipeline map and synthetic walkthrough (Phase B, D185-D186)
 OUT = DOCS / f"monastery_snapshot_v{VERSION}.json"
 RECHECK = LOCAL / "phase6/recheck_agreement.json"
 LC_COPY = LOCAL / "runs_p4_lc_copy"
@@ -549,8 +549,33 @@ def build() -> dict:
         "decisions": decisions(),
         "deviations": deviations(),
         "examples": v1["examples"],
+        **phase_b_sections(),
     }
     return snap
+
+
+def phase_b_sections() -> dict:
+    """v9 (no metric changes): taxonomy, map, synthetic walkthrough. Caches from phase_b.main."""
+    from app.ml.training.content_understanding.experiments.phase10 import phase_b as PB
+
+    per_label, walk = PB.read_cache(PB.PER_LABEL), PB.read_cache(PB.WALKTHROUGH)
+    if per_label is None or walk is None:
+        raise SystemExit("run phase10.phase_b first (per-label and walkthrough caches missing)")
+    if per_label["record_sha256"] != TR.RECORD_SHA256 or not all(
+        per_label[d]["matches_record"] for d in DIMENSIONS
+    ):
+        raise SystemExit("per-label cache does not reproduce the selection record")
+    return {
+        "taxonomy": PB.taxonomy_section(per_label),
+        "map": PB.pipeline_map(),
+        "walkthrough": {
+            "notes": [
+                "Synthetic captions (D105) run through the real preprocess_v2; links shown "
+                "as [link], handles as @user."
+            ],
+            "examples": walk,
+        },
+    }
 
 
 def main() -> None:

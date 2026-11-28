@@ -50,7 +50,8 @@ def test_history_reports_the_missing_v2(tmp_path, monkeypatch):
         (tmp_path / f"monastery_snapshot_v{v}.json").write_text("{}")
     monkeypatch.setattr(S, "DOCS", Path(tmp_path))
     h = S.history()
-    assert h["missing"] == [2, 5, 6, 7] and S.VERSION in h["versions"]
+    assert h["missing"] == [v for v in range(1, S.VERSION + 1) if v not in (1, 3, 4, S.VERSION)]
+    assert S.VERSION in h["versions"]
 
 
 def test_report_builds_from_the_snapshot_with_diagrams_and_no_private_data(tmp_path, monkeypatch):
