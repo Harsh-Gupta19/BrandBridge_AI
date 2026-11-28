@@ -91,6 +91,14 @@ class Settings(BaseSettings):
     content_cluster_role: Literal["query", "passage"] = "query"
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
+    # Content bundles v1.1 in shadow mode (D203): the candidate catch-up job scores posts with the
+    # new models under their CANDIDATE versions only; nothing is activated and nothing a user sees
+    # changes. Off by default. The bundle folder holds output01/, commercial_intent/, language/;
+    # the base e5 folder is the pinned intfloat/multilingual-e5-small snapshot (hash-checked).
+    content_shadow_enabled: bool = False
+    content_shadow_bundles_dir: Path | None = None
+    content_shadow_encoder_dir: Path | None = None
+    content_shadow_batch_size: int = Field(default=64, ge=1, le=512)
     # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
     # and generate on D08 confirm. Off: everything behaves as before.
