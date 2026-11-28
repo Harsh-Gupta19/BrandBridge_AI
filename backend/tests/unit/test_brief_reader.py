@@ -157,3 +157,19 @@ def test_intent_words_still_count_next_to_the_sales_words():
     words = {"inspire": ["inspire"], "inform": ["tutorial"]}
     assert read_intents("A tutorial with a discount code to inspire people", words) == {
         "inspire": ["inspire"], "inform": ["tutorial"]}
+
+
+def test_carousels_long_videos_and_live_streams_are_read():
+    reading = read_brief(
+        "Two carousel posts and one long video on YouTube, plus a YouTube live stream in Pune.",
+        today=TODAY,
+    )
+    assert reading.requirements["content_types"] == [
+        "INSTAGRAM_CAROUSEL", "YOUTUBE_VIDEO", "YOUTUBE_LIVE",
+    ]
+    assert {"content_type": "INSTAGRAM_CAROUSEL", "count": 2} in reading.deliverable_suggestions
+
+
+def test_content_that_must_go_live_is_not_a_live_stream():
+    reading = read_brief("Reels must go live between 12 and 26 October in Mumbai.", today=TODAY)
+    assert "YOUTUBE_LIVE" not in reading.requirements["content_types"]

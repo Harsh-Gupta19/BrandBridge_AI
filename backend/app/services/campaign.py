@@ -286,7 +286,13 @@ class CampaignService:
         campaign.product_id = describe.product_id
         campaign.raw_brief = describe.raw_brief
         campaign.preferred_platforms = [p.value for p in describe.preferred_platforms]
-        campaign.content_formats = [d.value for d in describe.content_formats]
+        bundle = [line.model_dump(mode="json") for line in describe.deliverables]
+        if bundle:
+            # The bundle the brand built on D07 decides the formats and their counts.
+            campaign.content_formats = list(dict.fromkeys(line["content_type"] for line in bundle))
+            self._requirements(campaign.id).deliverables = bundle
+        else:
+            campaign.content_formats = [d.value for d in describe.content_formats]
         if not read:
             return
 
@@ -323,9 +329,10 @@ class CampaignService:
         requirements = self._requirements(campaign.id)
         for name, value in values.items():
             setattr(requirements, name, value)
-        # A new reading has new content types: the counts are confirmed again on D08. The deal
-        # model and strict_budget are the person's own choices and stay.
-        requirements.deliverables = []
+        # A new reading has new content types: the counts are confirmed again on D08, starting
+        # from the bundle built on D07 (the brand's own choice, never a guess). The deal model
+        # and strict_budget are the person's own choices and stay.
+        requirements.deliverables = bundle
         requirements.extraction_confidence = {
             "parser_version": brief_reader.PARSER_VERSION,
             "fields": [

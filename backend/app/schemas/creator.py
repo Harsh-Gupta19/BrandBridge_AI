@@ -362,7 +362,7 @@ class CreatorProfileFields(BaseModel):
     headline: str | None = Field(default=None, max_length=160)
     gender: CreatorGender | None = None
     bio: str | None = Field(default=None, max_length=5000)
-    profile_image_url: str | None = Field(default=None, max_length=500)
+    profile_image_url: str | None = Field(default=None, max_length=3_000_000)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
     city: str | None = Field(default=None, max_length=120)
     travel_scope: TravelScope | None = None

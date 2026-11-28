@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0020_match_storage_slim"
+    assert head == "0021_image_url_text"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -132,7 +132,8 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE" not in ar and "UPDATE users" not in ar
     # 0020_match_storage_slim: additive, match tables only (the versions once per run in
     # match_runs, one summary row per campaign, the evidence as one JSONB per stored pair).
-    ms = sql[sql.index("-- Running upgrade 0019_active_role -> 0020_match_storage_slim"):]
+    ms = sql[sql.index("-- Running upgrade 0019_active_role -> 0020_match_storage_slim"):
+             sql.index("-- Running upgrade 0020_match_storage_slim -> 0021_image_url_text")]
     assert "ALTER TABLE match_scores ADD COLUMN evidence JSONB" in ms
     assert "ALTER TABLE match_scores ADD COLUMN run_id UUID" in ms
     assert "CREATE TABLE match_runs" in ms and "CREATE TABLE match_campaign_summaries" in ms
@@ -141,6 +142,12 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "DROP" not in ms and "UPDATE match" not in ms  # no backfill
     for table in ("users", "creator_profiles", "brand_profiles", "campaigns", "documents"):
         assert f"ALTER TABLE {table}" not in ms
+    # 0021_image_url_text: the two image URL columns widen to TEXT (signed CDN URLs pass 500).
+    iu = sql[sql.index("-- Running upgrade 0020_match_storage_slim -> 0021_image_url_text"):]
+    iu = iu[:iu.index("UPDATE alembic_version")]
+    assert "ALTER TABLE brand_profiles ALTER COLUMN logo_uri TYPE TEXT" in iu
+    assert "ALTER TABLE creator_profiles ALTER COLUMN profile_image_url TYPE TEXT" in iu
+    assert "CREATE TABLE" not in iu and "DROP" not in iu and "UPDATE" not in iu
     assert "CREATE TABLE campaign_terms" not in sql
     output.truncate(0)
     output.seek(0)

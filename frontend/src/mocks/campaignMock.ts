@@ -307,9 +307,12 @@ export function readBrief(
   const deliverableRules: [RegExp, Deliverable][] = [
     [/\breels?\b/i, Deliverable.InstagramReel],
     [/\bstor(?:y|ies)\b/i, Deliverable.InstagramStory],
-    [/\b(?:instagram|static|carousel) posts?\b/i, Deliverable.InstagramPost],
+    [/\bcarousels?(?: posts?)?\b/i, Deliverable.InstagramCarousel],
+    [/\b(?:instagram|static) posts?\b/i, Deliverable.InstagramPost],
     [/\bshorts?\b/i, Deliverable.YouTubeShort],
-    [/\b(?:youtube|long[- ]form|dedicated) videos?\b/i, Deliverable.YouTubeVideo],
+    [/\b(?:youtube|long[- ]form|long|dedicated) videos?\b/i, Deliverable.YouTubeVideo],
+    // "go live" is about dates, not a deliverable: only a stream counts (as on the server).
+    [/\b(?:live[- ]?streams?|youtube live)\b/i, Deliverable.YouTubeLive],
     [/\bbluesky\b/i, Deliverable.BlueskyPost],
   ];
   const content_types = new Set<Deliverable>(ticked.deliverables);

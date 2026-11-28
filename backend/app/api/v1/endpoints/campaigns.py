@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
@@ -26,6 +26,7 @@ from app.schemas.campaign import (
     CampaignWrite,
     CompetitorEntryOut,
 )
+from app.services import search_refresh
 from app.services.campaign import (
     BrandSetupNeededError,
     CampaignForbiddenError,
@@ -93,11 +94,19 @@ def list_campaigns(
     summary="First save of a new campaign (D07)",
     responses=_CONFLICT,
 )
-def create_campaign(body: CampaignWrite, user: Brand, service: CampaignServiceDep) -> CampaignOut:
+def create_campaign(
+    body: CampaignWrite,
+    user: Brand,
+    service: CampaignServiceDep,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+) -> CampaignOut:
     try:
-        return service.create(user, body)
+        out = service.create(user, body)
     except Exception as error:
         raise _translate(error) from error
+    background_tasks.add_task(search_refresh.refresh_campaign, db.get_bind(), out.id)
+    return out
 
 
 @router.get(
@@ -120,12 +129,20 @@ def read_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -
     responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
 )
 def update_campaign(
-    campaign_id: UUID, body: CampaignWrite, user: Brand, service: CampaignServiceDep
+    campaign_id: UUID,
+    body: CampaignWrite,
+    user: Brand,
+    service: CampaignServiceDep,
+    background_tasks: BackgroundTasks,
+    db: DbSession,
 ) -> CampaignOut:
     try:
-        return service.update(user, campaign_id, body)
+        out = service.update(user, campaign_id, body)
     except Exception as error:
         raise _translate(error) from error
+    # Publishing or a new brief or product changes the campaign's search vector.
+    background_tasks.add_task(search_refresh.refresh_campaign, db.get_bind(), campaign_id)
+    return out
 
 
 @router.get(

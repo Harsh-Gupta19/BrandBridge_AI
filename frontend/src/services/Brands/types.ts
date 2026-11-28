@@ -181,6 +181,8 @@ export interface BrandProductWrite {
   id?: string;
   name: string;
   category: string | null;
+  /** Left out: the stored description is kept. Empty clears it. */
+  description?: string | null;
   price_inr: number | null;
   status: BrandProductStatus;
 }

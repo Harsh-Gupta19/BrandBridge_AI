@@ -18,10 +18,26 @@ DELIVERABLES = (
     "INSTAGRAM_REEL",
     "INSTAGRAM_STORY",
     "INSTAGRAM_POST",
+    "INSTAGRAM_CAROUSEL",
     "YOUTUBE_VIDEO",
     "YOUTUBE_SHORT",
+    "YOUTUBE_LIVE",
     "BLUESKY_POST",
 )
+
+# How a creator's rate card stores a deliverable, when it isn't simply PLATFORM_TYPE: B06 keeps a
+# live stream as content type OTHER (features/creators/setup/catalog.ts, RateFormat.YOUTUBE_LIVE).
+_RATE_CARD_KEYS = {"YOUTUBE_LIVE": ("YOUTUBE", "OTHER")}
+
+
+def rate_card_key(deliverable: str) -> tuple[str, str]:
+    """'INSTAGRAM_REEL' -> ('INSTAGRAM', 'REEL'); 'YOUTUBE_LIVE' -> ('YOUTUBE', 'OTHER'): the
+    (platform, content_type) of the rate_card_items row that prices a deliverable."""
+    text = deliverable.upper()
+    if text in _RATE_CARD_KEYS:
+        return _RATE_CARD_KEYS[text]
+    head, _, tail = text.partition("_")
+    return head, tail
 
 
 def current_content_type(value: object) -> str:

@@ -35,7 +35,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.content_types import current_content_types
+from app.core.content_types import current_content_types, rate_card_key
 from app.core.matching.config import MatchingConfig
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
@@ -497,8 +497,7 @@ class DiscoveryService:
         for line in deliverables:
             kind = str(line.get("content_type", "")).upper()  # e.g. INSTAGRAM_REEL
             count = int(line.get("count") or 1)
-            platform, _, content = kind.partition("_")
-            rate = rates.get((platform, content))
+            rate = rates.get(rate_card_key(kind))
             lines.append(PriceLine(content_type=kind, count=count, rate=rate,
                                    total=rate * count if rate is not None else None))
         return lines

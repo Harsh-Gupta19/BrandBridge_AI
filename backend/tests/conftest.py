@@ -8,12 +8,16 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.elements import TextClause
 
+from app.core.config import settings
 from app.database.base import Base
 from app.main import app
 
 
 def pytest_configure() -> None:
     app.dependency_overrides.clear()
+    # Saves don't re-encode search vectors in unit tests (no model, no real database);
+    # tests/unit/test_search_refresh.py turns it on where it is tested.
+    settings.search_refresh_on_save = False
 
 
 def client() -> Generator[TestClient, None, None]:

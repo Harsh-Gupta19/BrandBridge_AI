@@ -50,7 +50,7 @@ class CreatorProfile(TimestampMixin, Base):
     travel_willingness: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("false")
     )
-    profile_image_url: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
+    profile_image_url: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     headline: Mapped[str | None] = mapped_column(sa.String(160), nullable=True)
     # Self-declared on the Basics step; never pre-filled from a platform (CreatorGender).
     gender: Mapped[str | None] = mapped_column(sa.String(24), nullable=True)

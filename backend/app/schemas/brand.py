@@ -198,6 +198,9 @@ class BrandProfileFields(BaseModel):
         return to_stored_id(value, what="vertical", level="category")
 
 
+PRODUCT_DESCRIPTION_MAX = 1000
+
+
 class BrandProductWrite(BaseModel):
     """A product row on D04. New rows have no id; a retired one sends status RETIRED."""
 
@@ -206,6 +209,9 @@ class BrandProductWrite(BaseModel):
     id: UUID | None = None
     name: str = Field(min_length=1, max_length=255)
     category: str | None = Field(default=None, max_length=64)
+    # What the product is, in the brand's words. It is part of the brand's and its campaigns'
+    # search embeddings. Left out: the stored description is kept (older clients).
+    description: str | None = Field(default=None, max_length=PRODUCT_DESCRIPTION_MAX)
     price_inr: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     status: BrandProductStatusApi = BrandProductStatusApi.ACTIVE
 

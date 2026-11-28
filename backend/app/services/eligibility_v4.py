@@ -33,7 +33,12 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.core.content_types import current_content_type, current_content_types, current_objective
+from app.core.content_types import (
+    current_content_type,
+    current_content_types,
+    current_objective,
+    rate_card_key,
+)
 from app.core.matching.config import EligibilityConfig, RuleConfig, load_matching_config
 from app.core.taxonomy import brief_words
 from app.core.taxonomy.normalise import TaxonomyRef, display_name, normalise_category
@@ -311,8 +316,7 @@ def _dates(start: date, end: date) -> str:
 
 def rate_key(deliverable: str) -> tuple[str, str]:
     """'INSTAGRAM_REEL' -> ('INSTAGRAM', 'REEL'): how a rate card stores a deliverable."""
-    head, _, tail = deliverable.upper().partition("_")
-    return head, tail
+    return rate_card_key(deliverable)
 
 
 def _out(code: str, outcome: Outcome, reason: str, snapshot: str = "", confidence: float = 1.0,

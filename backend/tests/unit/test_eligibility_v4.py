@@ -707,3 +707,22 @@ def test_exclusion_rows_are_written_for_fail_and_review_with_outcome():
     geo = next(r for r in rows if r.rule_code == "GEOGRAPHY")
     assert "campaign wants IN-MH" in geo.detail and len(geo.detail) <= 240
     assert geo.confidence == Decimal("1.0")
+
+
+def test_r3_carousel_and_youtube_live_use_the_rate_card_rows_that_price_them():
+    # B06 keeps a live stream as content type OTHER and a carousel as CAROUSEL.
+    from app.core.content_types import rate_card_key
+
+    assert rate_card_key("YOUTUBE_LIVE") == ("YOUTUBE", "OTHER")
+    assert rate_card_key("INSTAGRAM_CAROUSEL") == ("INSTAGRAM", "CAROUSEL")
+    assert rate_card_key("YOUTUBE_VIDEO") == ("YOUTUBE", "VIDEO")
+    wanted = campaign(platforms=["INSTAGRAM", "YOUTUBE"],
+                      deliverables=[("INSTAGRAM_CAROUSEL", 2), ("YOUTUBE_LIVE", 1)])
+    rates = [Rate("INSTAGRAM", "CAROUSEL", Decimal(5000)), Rate("YOUTUBE", "OTHER", Decimal(15000))]
+    both = run(v4.rule_content_type, "R3_CONTENT_TYPE", creator(rates=rates), wanted)
+    assert both.outcome == Outcome.PASS and len(both.evidence) == 2
+    # The carousel (2) is the main deliverable: without its rate, a live-only creator is a REVIEW.
+    live_only = run(v4.rule_content_type, "R3_CONTENT_TYPE", creator(rates=rates[1:]), wanted)
+    assert live_only.outcome == Outcome.REVIEW and "INSTAGRAM_CAROUSEL" in live_only.reason
+    no_live = run(v4.rule_content_type, "R3_CONTENT_TYPE", creator(rates=rates[:1]), wanted)
+    assert no_live.outcome == Outcome.PASS and "missing: YOUTUBE_LIVE" in no_live.threshold_snapshot
