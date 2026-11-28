@@ -57,6 +57,21 @@ def main() -> int:
 
     pair_engine.read_intents = read_intents
     eligibility_v4.EligibilityV4Service.creator_facts = creator_facts
+    from app.services import creator_table, pair_scoring  # noqa: E402
+
+    counts.update(array_rules=0, per_pair_rules=0)
+    real_vec, real_all = creator_table.evaluate_all, pair_scoring.rules.evaluate_all
+
+    def vec_all(table, *args, **kwargs):
+        counts["array_rules" if table is not None else "per_pair_rules"] += 1
+        return real_vec(table, *args, **kwargs)
+
+    def per_pair_all(*args, **kwargs):
+        counts["per_pair_rules"] += 1
+        return real_all(*args, **kwargs)
+
+    creator_table.evaluate_all = vec_all
+    pair_scoring.rules.evaluate_all = per_pair_all
     import pickle
     import time
 
@@ -90,6 +105,7 @@ def main() -> int:
         "pairs": pairs, "read_intents_calls": counts["read_intents"],
         "read_intents_per_campaign": counts["read_intents"] / max(len(gens), 1),
         "creator_facts_calls": counts["creator_facts"],
+        "array_rules_calls": counts["array_rules"], "per_pair_rules_calls": counts["per_pair_rules"],
         "sql_statements_per_campaign": [r["sql_n"] for r in gens],
         "generate_wall_s": [r["wall_s"] for r in gens],
         "total_wall_s": next((r["wall_s"] for r in rows if r["span"] == "discovery.generate_all"),

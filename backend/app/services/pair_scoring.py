@@ -18,6 +18,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -30,6 +31,7 @@ from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentInt
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
 from app.schemas.matching import PairResult
+from app.services import creator_table
 from app.services import eligibility_v4 as rules
 from app.services.content_signals import usable_for_matching
 from app.services.matching_config import active_matching_config
@@ -164,6 +166,18 @@ class PairScoringService:
                 content=self._content_for(creators), pools={})
         return self._run_inputs
 
+    def _creator_table(self, creators: Sequence[rules.CreatorFacts]
+                       ) -> creator_table.CreatorTable | None:
+        """The creator table (T5_RULES_VEC): built once per run from the run's facts cache, or,
+        for a request (no run cache), from that request's own facts for this call only (never
+        kept, so nothing is shared across requests)."""
+        cache = self._eligibility.run_cache
+        if cache is None:
+            return creator_table.build(SimpleNamespace(creators=tuple(creators)))
+        if getattr(self, "_table", None) is None or self._table_cache is not cache:
+            self._table, self._table_cache = creator_table.build(cache), cache
+        return self._table
+
     def use_run_facts_cache(self) -> None:
         """generate-all only (T5_FACTS_ONCE): see EligibilityV4Service.enable_run_cache."""
         self._eligibility.enable_run_cache()
@@ -259,8 +273,15 @@ class PairScoringService:
                 [campaign_id], today=today, require_confirmed=require_confirmed)[campaign_id]
             creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
         with span("match.rules"):
-            run = rules.evaluate_all(creators, campaign, self._config.eligibility,
-                                     self._config.files["eligibility"].sha256)
+            table = (self._creator_table(creators) if settings.t5_rules_vec
+                     and creator_ids is None else None)
+            if table is not None:  # T5_RULES_VEC: seven rules decided over the run's arrays
+                run = creator_table.evaluate_all(table, creators, campaign,
+                                                 self._config.eligibility,
+                                                 self._config.files["eligibility"].sha256)
+            else:
+                run = rules.evaluate_all(creators, campaign, self._config.eligibility,
+                                         self._config.files["eligibility"].sha256)
             if relax_rule:
                 run = relax(run, relax_rule)
         with span("match.features"):

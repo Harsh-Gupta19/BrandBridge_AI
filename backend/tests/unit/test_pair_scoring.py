@@ -219,3 +219,25 @@ def test_run_inputs_cache_changes_no_result(db):
         cached = [dump(service.score_campaign(i, run_id="t5-inputs")) for i in ids]
         assert cached == plain, facts_too
         assert service._run_inputs is not None and service._run_inputs.pools
+
+
+def test_rules_vec_on_a_request_builds_its_own_table_and_changes_no_result(db, monkeypatch):
+    """T5_RULES_VEC without a run cache (a request, e.g. the confirm): a table from the request's
+    own facts, for that call only; every result equals the per-pair rules'."""
+    from app.core.config import settings
+
+    first, _ = _world(db, creators=5)
+    others = [v3.campaign(db) for _ in range(2)]
+    for row in others:
+        db.get(CampaignRequirement, row.id).collaboration_model = "PAID"
+    db.commit()
+    for campaign_id in [first.id] + [c.id for c in others]:
+        monkeypatch.setattr(settings, "t5_rules_vec", False)
+        plain = PairScoringService(db).score_campaign(campaign_id, run_id="t5-vec")
+        monkeypatch.setattr(settings, "t5_rules_vec", True)
+        service = PairScoringService(db)
+        vec = service.score_campaign(campaign_id, run_id="t5-vec")
+        assert getattr(service, "_table", None) is None  # nothing kept on a request
+        assert [r.model_dump_json() for r in vec.results] == [
+            r.model_dump_json() for r in plain.results]
+        assert vec.run.pairs == plain.run.pairs
