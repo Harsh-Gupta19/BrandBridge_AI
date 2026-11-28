@@ -23,7 +23,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 
 from app.core.matching.config import MatchingConfig
-from app.core.profiling import span
+from app.core.profiling import span, stage_clock
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
@@ -261,13 +261,14 @@ class PairScoringService:
         campaign, run, pool = loaded.campaign, loaded.run, loaded.pool
         run_id = run_id or str(uuid4())
         results = []
-        with span("match.score"):
+        with span("match.score") as sp, stage_clock(sp) as clock:
             for i, (creator_id, pair_input) in enumerate(loaded.inputs.items()):
                 if deadline is not None and i % 100 == 0 and time.monotonic() > deadline:
                     raise ScoringTimeout(
                         f"scoring stopped after {i} of {len(loaded.inputs)} creators")
                 results.append(self._engine.score(pair_input, self._config, pool, run_id=run_id,
-                                                  eligibility=run.pairs[creator_id]))
+                                                  eligibility=run.pairs[creator_id],
+                                                  clock=clock))
             scored = sorted((r for r in results if r.scored), key=rank_key)
         return ScoredSet(campaign, run, pool, run_id,
                          scored + [r for r in results if not r.scored])

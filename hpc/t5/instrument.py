@@ -331,6 +331,8 @@ def apply(*, force: bool = False) -> Applied:
     shim = sys.modules.get("app.core.profiling") or importlib.import_module("app.core.profiling")
     if getattr(shim, "_span", None) is None:  # imported before hpc/ was on the path
         shim._span = spans.span
+    if getattr(shim, "_enabled", None) is None:
+        shim._enabled = spans.enabled
     for t in TARGETS:
         try:
             owner, attr = _resolve(t.module, t.qualname)

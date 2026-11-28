@@ -589,3 +589,30 @@ def test_with_models_inactive_intent_is_shown_but_never_scored():
         assert fit.value == result.semantic_score
     assert plain.brand_side_score == other.brand_side_score
     assert plain.reciprocal_score == other.reciprocal_score
+
+
+# ---- profiling sub-timers ------------------------------------------------------------------
+
+
+def test_a_stage_clock_never_changes_a_result_and_laps_each_stage_once():
+    from app.core.profiling import StageClock
+
+    k, c, s = creator(), campaign(), scoring()
+    clock = StageClock()
+    timed = ENGINE.score(PairInput(rules.PairFacts(k, c), s), CONFIG, POOL, run_id=RUN,
+                         clock=clock)
+    assert timed.model_dump_json() == score(k, c, s).model_dump_json()
+    assert clock.counts == {"rules": 1, "features": 1, "weighted_sum": 1}
+    excluded = creator(country_code="AE", city="Dubai")
+    ENGINE.score(PairInput(rules.PairFacts(excluded, c), s), CONFIG, POOL, run_id=RUN,
+                 clock=clock)
+    assert clock.counts == {"rules": 2, "features": 1, "weighted_sum": 1, "excluded": 1}
+    attrs = clock.attrs()
+    assert attrs["rules_n"] == 2 and all(attrs[f"{b}_s"] >= 0 for b in clock.totals)
+
+
+def test_stage_clock_is_off_without_timers():
+    from app.core.profiling import stage_clock
+
+    with stage_clock(None) as clock:
+        assert clock is None

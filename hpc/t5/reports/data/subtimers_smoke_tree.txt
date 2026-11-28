@@ -1,0 +1,35 @@
+span                                                 wall       self       cpu*            sql           llm           enc       idle   rows
+discovery.generate_all                            71.10 s  829.83 ms    47.03 s   53/   8.88 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                 25.00 s  119.97 ms    17.20 s   16/   3.22 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                             7.72 s     7.72 s     3.94 s   12/   2.83 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  6.88 s     6.88 s     5.34 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                               2.17 s     2.17 s     1.62 s    3/272.80 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                                  7.41 s     7.41 s     5.72 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                               706.93 ms  706.93 ms  500.00 ms    1/118.63 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                 16.51 s  100.50 ms    10.42 s   16/   2.90 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                             8.77 s     8.77 s     4.58 s   12/   2.59 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  2.89 s     2.89 s     2.08 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                               1.87 s     1.87 s     1.38 s    3/267.82 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                                  2.56 s     2.56 s     2.08 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                               309.25 ms  309.25 ms  281.25 ms    1/ 44.51 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|- match.generate                                 23.23 s  167.81 ms    15.11 s   16/   1.85 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.load_facts                             6.06 s     6.06 s     3.81 s   12/   1.75 s   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.rules                                  6.96 s     6.96 s     5.05 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.features                            970.10 ms  970.10 ms  812.50 ms    3/ 29.44 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  |- match.score                                  8.97 s     8.97 s     5.34 s    0/  0.00 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+|  `- match.write                               104.27 ms  104.27 ms   31.25 ms    1/ 75.20 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+`- match.write_creator_tops                        5.53 s     5.53 s     3.67 s    3/845.09 ms   0/  0.00 ms   0/  0.00 ms    0.00 ms      0
+* cpu: low precision (process_time() ticks above 1 ms on this machine)
+{
+  "run_id": "generate-smoke-20261128T094403Z-9cb5",
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "as_of_date": "2026-11-28",
+  "wrapped": 57,
+  "missing": [],
+  "spans": 20,
+  "coverage_ok": true
+}
+coverage discovery.generate_all       wall   71.10 s  children   70.27 s  uncovered 1.2%  ok
+coverage match.generate               wall   25.00 s  children   24.88 s  uncovered 0.5%  ok
+coverage match.generate               wall   16.51 s  children   16.41 s  uncovered 0.6%  ok
+coverage match.generate               wall   23.23 s  children   23.06 s  uncovered 0.7%  ok

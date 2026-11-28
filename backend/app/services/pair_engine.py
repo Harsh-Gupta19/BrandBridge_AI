@@ -25,7 +25,7 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from app.core import content_policy, taxonomy
 from app.core.matching.config import IntentSettings, MatchingConfig
@@ -57,6 +57,9 @@ from app.services.stretch_policy import (
     FOLLOWER_POLICY_VERSION,
     budget_fit,
 )
+
+if TYPE_CHECKING:
+    from app.core.profiling import StageClock
 
 EVIDENCE_NAMESPACE = uuid.UUID("5a0e6c1e-2f3b-4f58-9d0f-6b2f7c1d9a10")
 MODELS_NOT_ACTIVE = "models not active"
@@ -293,7 +296,10 @@ class PairEngine:
 
     def score(self, facts: PairInput, config: MatchingConfig, pool_stats: PoolStats | None = None,
               *, run_id: str | None = None,
-              eligibility: rules.PairResult | None = None) -> PairResult:
+              eligibility: rules.PairResult | None = None,
+              clock: StageClock | None = None) -> PairResult:
+        # ``clock`` (profiling only, else None) splits the time into rules / features /
+        # weighted_sum (excluded pairs: rules / excluded); it never changes the result.
         pool_stats = pool_stats or PoolStats()
         pair, scoring = facts.pair, facts.scoring
         creator, campaign = pair.creator, pair.campaign
@@ -306,6 +312,8 @@ class PairEngine:
                 if item.kind == "INFO":  # shown as information; never part of a score
                     info.append({"rule": rule_outcome.code, "type": "info", "text": item.label,
                                  "detail": item.value_text, "evidence_id": ident})
+        if clock is not None:
+            clock.lap("rules")
         models_active = scoring.content is not None
         content_block: dict[str, Any] = (
             {"used": True, "reason": "all content models active"} if models_active
@@ -338,12 +346,15 @@ class PairEngine:
             objective=objective,
         )
         if outcome.status == rules.PairStatus.EXCLUDED:
-            return PairResult(
+            excluded = PairResult(
                 **base, scored=False,
                 components=Components(versions=versions, rules=outcome.by_outcome(),
                                       content=content_block, info=info),
                 evidence=list(evidence.items.values()),
             )
+            if clock is not None:
+                clock.lap("excluded")
+            return excluded
 
         price = self._price(pair)
         profile = self._profile_sim(scoring, config, evidence)
@@ -369,6 +380,8 @@ class PairEngine:
             "brand_pref": _Signal(1.0, raw="not blocked",
                                   note="a blocked brand is excluded by R6 before scoring"),
         }
+        if clock is not None:
+            clock.lap("features")
         brand = self._features(brand_signals, config.scoring.brand_weights(objective), config)
         mine = self._features(creator_signals, dict(config.scoring.creator_side), config)
         s_brand = math.fsum(f.contribution for f in brand)
@@ -379,7 +392,7 @@ class PairEngine:
         gate = Gate(threshold=threshold, state="PASS" if passes else "BELOW",
                     discover=None if passes else config.gate.discover_below_gate,
                     opportunities=None if passes else config.gate.opportunities_below_gate)
-        return PairResult(
+        result = PairResult(
             **base, scored=True,
             brand_side_score=s_brand, creator_side_score=s_creator, reciprocal_score=s_pair,
             semantic_score=profile.value,
@@ -392,6 +405,9 @@ class PairEngine:
                 info=info),
             evidence=list(evidence.items.values()),
         )
+        if clock is not None:
+            clock.lap("weighted_sum")
+        return result
 
     # ---- weights ------------------------------------------------------------------------
 
