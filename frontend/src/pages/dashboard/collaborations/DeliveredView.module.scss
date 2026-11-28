@@ -1,0 +1,97 @@
+// C08 · Delivered and measured.
+
+// Breadcrumb, title with "Complete", subline; "View agreement" on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.titleLine {
+  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+}
+
+// "How it performed", with "Provisional" beside it while the window is still open.
+.sectionTitle {
+  @apply flex flex-wrap items-center gap-3 font-heading text-base font-semibold;
+}
+
+// A number that is still being counted.
+.statPending {
+  @apply my-1 h-6 w-20;
+}
+
+// Four stat cards: posts, views, views per post, cost per 1k.
+.stats {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.stat {
+  @apply grid gap-1 rounded-lg border bg-card p-4;
+}
+
+.statValue {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+// A number that beat the expectation.
+.good {
+  @apply text-success;
+}
+
+.goodAlert {
+  @apply border-success/40 bg-success/10;
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.question {
+  @apply text-sm font-medium;
+}
+
+// Five star buttons; the chosen ones filled with the warning tone.
+.stars {
+  @apply flex items-center gap-1;
+}
+
+.star {
+  @apply inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-warning;
+
+  svg {
+    @apply size-6;
+  }
+}
+
+.starOn {
+  @apply text-warning;
+
+  svg {
+    @apply fill-current;
+  }
+}
+
+.rateFooter {
+  @apply flex flex-wrap items-center justify-between gap-3 border-t pt-3;
+}
+
+.matchRow {
+  @apply grid grid-cols-2 gap-3;
+}
+
+.bigNumber {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+// The expectation bar, quieter than the actual one.
+.barMuted {
+  @apply opacity-40;
+}
+
+.payment {
+  @apply flex items-start justify-between gap-3;
+}
+
+// "Raise an issue" under an unpaid fee.
+.issueAction {
+  @apply justify-start text-destructive;
+}

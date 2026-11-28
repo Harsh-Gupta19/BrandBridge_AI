@@ -37,7 +37,7 @@ def out01(category=FOOD, sub="food_and_cooking__recipes", score=0.9, status="COM
         sublabel=sub, input_hash=h, result={
             "subject_tags": [{"id": t, "score": 0.8} for t in tags],
             "editorial_formats": [{"id": "tutorial", "score": 0.7}],
-            "intent": {"id": "educate", "score": 0.6},
+            "intent": {"id": "teach", "score": 0.6},
         })
 
 
@@ -46,7 +46,7 @@ def test_human_label_applies_only_to_the_same_caption_revision():
     other = resolve_item(uuid4(), [out01(h="h2")], {("SUBCATEGORY", "h1"): "x__breakfast"})
     assert same.subcategory == "x__breakfast" and same.sources["subcategory"] == "HUMAN"
     assert other.subcategory == "food_and_cooking__recipes"
-    assert same.subject_tags == ("millets",) and same.intent == "educate"
+    assert same.subject_tags == ("millets",) and same.intent == "teach"
     assert same.editorial_formats == ("tutorial",)
 
 
@@ -131,3 +131,21 @@ def test_scores_and_reciprocal():
     assert round(reciprocal(0.95, 0.20), 2) == 0.33 and round(reciprocal(0.76, 0.74), 2) == 0.75
     with pytest.raises(ValueError):
         reciprocal(0.5, 0.5, "geometric")
+
+
+def test_summary_intent_shares_leave_unclear_out_and_renormalise():
+    from dataclasses import replace
+
+    items = corpus(food=7, fit=3, gated=2)  # 10 completed, 2 gated
+    intents = ["teach"] * 4 + ["inform"] * 2 + ["unclear"] * 3 + [None]
+    done = [i for i in items if i.status == "COMPLETED"]
+    tagged = [replace(i, intent=v) for i, v in zip(done, intents, strict=True)]
+    gated = [replace(i, intent="entertain") for i in items if i.status != "COMPLETED"]
+    summary = summarise_creator(tagged + gated, computed_at=NOW,
+                                model_versions={"OUTPUT01": None}, digest="d")
+    # 6 posts with a usable intent: unclear, missing and gated posts are left out
+    assert summary["intent_posts"] == 6
+    assert summary["intent_shares"] == {"teach": 0.6667, "inform": 0.3333}
+    none = summarise_creator([replace(i, intent=None) for i in done], computed_at=NOW,
+                             model_versions={"OUTPUT01": None}, digest="d")
+    assert (none["intent_shares"], none["intent_posts"]) == ({}, 0)

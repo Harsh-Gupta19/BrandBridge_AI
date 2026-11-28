@@ -4,6 +4,7 @@ import { CompletenessBar } from "@/components/CompletenessBar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { categoryLabel, platformName } from "@/features/creators/setup/catalog";
+import { toTaxonomyIds } from "@/features/taxonomy/categories";
 import {
   completenessScore,
   PUBLISH_THRESHOLD,
@@ -37,7 +38,7 @@ function sectionSummary(
       const formats = profile.content_formats.length + profile.custom_formats.length;
       return profile.categories.length
         ? trans("creatorSetup.meter.summary.profile", {
-            categories: profile.categories.map(categoryLabel).join(", "),
+            categories: toTaxonomyIds(profile.categories).ids.map(categoryLabel).join(", "),
             count: formats,
           })
         : null;

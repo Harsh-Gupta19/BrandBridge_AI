@@ -31,7 +31,7 @@ TAXONOMY = {
     "category": {FOOD, FIT, "unclear"},
     "subcategory": {"food_and_cooking__recipes", "health_and_fitness__yoga"},
     "subject_tag": {"millets", "yoga"}, "editorial_format": {"tutorial"},
-    "intent": {"educate"}, "commercial_intent": {"organic", "brand_sponsored"},
+    "intent": {"teach"}, "commercial_intent": {"organic", "brand_sponsored"},
     "language": {"english", "hinglish"},
 }
 
@@ -154,7 +154,7 @@ def seed(db, food=8, fit=4, gated=1):
                 "subject_tags": [{"id": "millets" if category == FOOD else "yoga",
                                   "score": 0.8}],
                 "editorial_formats": [{"id": "tutorial", "score": 0.7}],
-                "intent": {"id": "educate", "score": 0.6}},
+                "intent": {"id": "teach", "score": 0.6}},
             taxonomy_version="1.1-draft"))
         store.record_prediction(PredictionIn(
             content_item_id=item.id, creator_id=creator.id, model_version_id=m03.id,

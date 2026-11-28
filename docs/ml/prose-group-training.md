@@ -1,6 +1,6 @@
 # Repeated-caption handling
 
-Migration `0019_caption_prose_groups` adds the live database view
+Migration `0022_caption_prose_groups` adds the live database view
 `public.content_item_prose_metadata`. It adds no table or source column, and never
 rewrites captions, labels, provenance or split assignments. New/edited captions
 are reflected automatically, without a backfill or refresh job.

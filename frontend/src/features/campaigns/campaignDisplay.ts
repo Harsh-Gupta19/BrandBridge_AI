@@ -1,3 +1,5 @@
+import { paths } from "@/app/paths";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import common from "@/common.module.scss";
 import { trans, type TranslationKey } from "@/i18n";
 import { CampaignStatus, CampaignStep, type CampaignSummary } from "@/services/Campaigns/types";
@@ -48,6 +50,10 @@ export function campaignAction(campaign: Pick<CampaignSummary, "id" | "status" |
   }
   if (CLOSED_STATUSES.includes(campaign.status)) {
     return { label: trans("campaign.list.results"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: true };
+  }
+  if (isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status)) {
+    // Matching v3.1: a live campaign opens on its ranked creators (E01).
+    return { label: trans("campaign.list.open"), path: paths.dashboard.campaignRecommendations(campaign.id), quiet: false };
   }
   return { label: trans("campaign.list.open"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: false };
 }

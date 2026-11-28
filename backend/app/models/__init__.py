@@ -40,6 +40,7 @@ from app.models.enums import (
 from app.models.experiment_run import ExperimentRun
 from app.models.integration_sync_log import IntegrationSyncLog
 from app.models.match_evidence import MatchEvidence
+from app.models.match_run import MatchCampaignSummary, MatchRun
 from app.models.match_score import MatchScore
 from app.models.message import Message
 from app.models.model_version import ModelVersion
@@ -95,7 +96,9 @@ __all__ = [
     "EligibilityExclusion",
     "ExperimentRun",
     "IntegrationSyncLog",
+    "MatchCampaignSummary",
     "MatchEvidence",
+    "MatchRun",
     "MatchScore",
     "Message",
     "ModelVersion",

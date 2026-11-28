@@ -42,10 +42,12 @@ def clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-def rescale_similarity(sim: float | None) -> float:
+def rescale_similarity(sim: float | None, floor: float = SIM_FLOOR,
+                       ceil: float = SIM_CEIL) -> float:
+    """A cosine as 0..1 between ``floor`` and ``ceil`` (the pair engine passes the config's)."""
     if sim is None:
         return 0.0
-    return clamp((sim - SIM_FLOOR) / (SIM_CEIL - SIM_FLOOR))
+    return clamp((sim - floor) / (ceil - floor))
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,10 @@ def semantic_fit(
     overall_similarity: float | None,
     campaign_categories: Sequence[str] = (),
     category_shares: Mapping[str, float] | None = None,
+    weights: tuple[float, float, float] = (0.60, 0.25, 0.15),
+    floor: float = SIM_FLOOR,
+    ceil: float = SIM_CEIL,
+    digits: int | None = 5,
 ) -> SemanticFit:
     """0.6 best cluster (similarity, damped by a tiny share) + 0.25 overall + 0.15 category share.
 
@@ -87,14 +93,15 @@ def semantic_fit(
     best_value = -1.0
     for hit in clusters:
         # A cluster covering 10% of posts counts at 0.8 of one covering 40%+.
-        value = rescale_similarity(hit.similarity) * (0.8 + 0.2 * clamp(hit.share / 0.4))
+        value = rescale_similarity(hit.similarity, floor, ceil) * (
+            0.8 + 0.2 * clamp(hit.share / 0.4))
         if value > best_value:
             best, best_value = hit, value
-    cluster_part = best_value if best else rescale_similarity(overall_similarity)
-    score = (0.60 * cluster_part + 0.25 * rescale_similarity(overall_similarity)
-             + 0.15 * category_share)
+    overall = rescale_similarity(overall_similarity, floor, ceil)
+    cluster_part = best_value if best else overall
+    score = clamp(weights[0] * cluster_part + weights[1] * overall + weights[2] * category_share)
     return SemanticFit(
-        score=round(clamp(score), 5),
+        score=round(score, digits) if digits is not None else score,
         best_cluster=best.label if best else None,
         best_cluster_similarity=best.similarity if best else None,
         best_cluster_share=best.share if best else None,

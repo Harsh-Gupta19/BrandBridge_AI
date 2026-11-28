@@ -1,5 +1,6 @@
 """Search visibility, hybrid ranking, cache invalidation and authenticated API contracts."""
 
+import json
 import sys
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -19,6 +20,7 @@ import app.models  # noqa: F401
 from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
 from app.api.deps import get_current_user
 from app.api.v1.endpoints import search as endpoints
+from app.core import content_policy as policy
 from app.core.config import Settings
 from app.database.base import Base
 from app.database.session import get_db
@@ -33,8 +35,13 @@ from app.models.search_representation import BrandRepresentation
 from app.models.user import User
 from app.models.user_role import UserRoleRow
 from app.repositories.search_repo import SearchRepository
-from app.schemas.search import SearchKind, SearchRequest
-from app.services.search import SearchIndexService, SearchIndexUnavailable, SearchService
+from app.schemas.search import SearchDocument, SearchKind, SearchRequest
+from app.services.search import (
+    SearchIndexService,
+    SearchIndexUnavailable,
+    SearchService,
+    representation_version,
+)
 
 
 @compiles(JSONB, "sqlite")
@@ -65,8 +72,63 @@ class FakeEncoder:
         return self.vector(text)
 
 
+def _pinned_folder(tmp_path):
+    """A model folder named like the pinned snapshot (the weights are never loaded here)."""
+    folder = tmp_path / policy.ENCODER_REVISION
+    folder.mkdir()
+    (folder / "config.json").write_text("{}")
+    return folder
+
+
+def test_search_rag_and_content_pin_one_encoder_revision(tmp_path, monkeypatch):
+    """One encoder for the whole system: search (documents and queries), RAG and content
+    intelligence read the same name and revision, and any other snapshot is refused."""
+    from app.core.config import settings
+    from app.ml.inference.content_encoder import PinnedContentEncoder
+    from app.services import knowledge
+
+    assert policy.ENCODER_REVISION == "fd1525a9fd15316a2d503bf26ab031a61d056e98"
+    assert E5SearchEncoder.name == policy.ENCODER_NAME == settings.embedding_model
+    assert issubclass(PinnedContentEncoder, E5SearchEncoder)  # content clusters: the same class
+
+    pinned = _pinned_folder(tmp_path)
+    assert E5SearchEncoder(pinned).revision == policy.ENCODER_REVISION  # search
+
+    monkeypatch.setattr(settings, "search_model_path", pinned)  # RAG: the same class and folder
+    knowledge._build_default_encoder.cache_clear()
+    try:
+        rag = knowledge._build_default_encoder()
+        assert (rag.name, rag.revision) == (policy.ENCODER_NAME, policy.ENCODER_REVISION)
+    finally:
+        knowledge._build_default_encoder.cache_clear()
+
+    staged = tmp_path / "encoder_staged"  # the Output01 folder names its revision in a file
+    staged.mkdir()
+    (staged / "config.json").write_text("{}")
+    (staged / "encoder_reference.json").write_text(
+        json.dumps({"encoder_revision": policy.ENCODER_REVISION}))
+    assert E5SearchEncoder(staged).revision == policy.ENCODER_REVISION
+
+    other = tmp_path / "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    other.mkdir()
+    (other / "config.json").write_text("{}")
+    with pytest.raises(EncoderUnavailable, match="different revision"):
+        E5SearchEncoder(other)
+    (staged / "encoder_reference.json").write_text(json.dumps({"encoder_revision": other.name}))
+    with pytest.raises(EncoderUnavailable, match="different revision"):
+        E5SearchEncoder(staged)
+
+
+def test_a_row_stored_under_another_revision_is_stale():
+    doc = SearchDocument(kind=SearchKind.BRAND, id=uuid4(), title="t", text="x",
+                         brand_id=None)
+    now, old = FakeEncoder(), FakeEncoder()
+    old.revision = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    assert representation_version(doc, now) != representation_version(doc, old)
+
+
 def test_encoder_defers_loading_weights_until_text_encoding(tmp_path, monkeypatch):
-    (tmp_path / "config.json").write_text("{}")
+    tmp_path = _pinned_folder(tmp_path)
     loaded = []
 
     def unavailable(*args, **kwargs):
@@ -76,8 +138,9 @@ def test_encoder_defers_loading_weights_until_text_encoding(tmp_path, monkeypatc
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(
         SentenceTransformer=unavailable,
     ))
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(set_num_threads=lambda n: None))
     encoder = E5SearchEncoder(tmp_path)
-    assert encoder.revision == tmp_path.name
+    assert encoder.revision == tmp_path.name == policy.ENCODER_REVISION
     assert encoder.model is None and not loaded
     with pytest.raises(EncoderUnavailable, match="could not be loaded"):
         encoder.query("protein")
@@ -85,7 +148,7 @@ def test_encoder_defers_loading_weights_until_text_encoding(tmp_path, monkeypatc
 
 
 def test_lazy_encoder_reuses_model_and_preserves_chunk_pooling(tmp_path, monkeypatch):
-    (tmp_path / "config.json").write_text("{}")
+    tmp_path = _pinned_folder(tmp_path)
     loads = []
     encoded = []
 
@@ -107,6 +170,7 @@ def test_lazy_encoder_reuses_model_and_preserves_chunk_pooling(tmp_path, monkeyp
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(
         SentenceTransformer=Model,
     ))
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(set_num_threads=lambda n: None))
     encoder = E5SearchEncoder(tmp_path)
     first = encoder.query("protein")
     second = encoder.query("recipes")
@@ -185,6 +249,32 @@ def test_corpus_contains_only_public_entities_and_no_private_fields(db):
     payload = " ".join(doc.model_dump_json() for doc in docs)
     assert "private-contact" not in payload
     assert "Millet snack" in payload
+
+
+def test_categories_in_the_search_text_are_taxonomy_display_names(db):
+    creator = db.scalar(select(CreatorProfile).where(CreatorProfile.display_name == "Recipe Creator"))
+    creator.categories = ["food", "beauty_and_personal_care__skincare", "fitness", "Knitting"]
+    brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
+    brand.vertical = "fitness"
+    show = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Gadget House"))
+    show.vertical = "entertainment"
+    campaign = db.scalar(select(Campaign).where(Campaign.title == "Protein launch"))
+    requirements = db.get(CampaignRequirement, campaign.id)
+    requirements.category, requirements.preferred_categories = "entertainment", ["comedy", "yoga"]
+    db.flush()
+    docs = {doc.title: doc.text.split("\n") for doc in SearchRepository(db).documents()}
+
+    assert "Food & cooking, Beauty & personal care / Skincare, Health & wellness, Knitting" in (
+        docs["Recipe Creator"])
+    assert "Health & wellness" in docs["Protein Kitchen"]
+    # an ambiguous stored word is resolved: by the campaign's preferred categories ...
+    assert "Comedy" in docs["Protein launch"]
+    assert "Comedy, Health & wellness" in docs["Protein launch"]
+    # ... and for a brand with no campaigns, by the default
+    assert "Film & TV" in docs["Gadget House"]
+    text = " ".join(line for lines in docs.values() for line in lines)
+    for raw in ("food_and_cooking", "beauty_and_personal_care", "entertainment", "fitness", "yoga"):
+        assert raw not in text, raw
 
 
 def test_caption_projection_preserves_the_same_400_unicode_characters(db):

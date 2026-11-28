@@ -16,11 +16,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { DISCOVERY_PRESETS } from "@/features/campaigns/campaignFlow";
 import { useCampaignFlow, useSaveCampaign } from "@/features/campaigns/useCampaignFlow";
+import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { trans } from "@/i18n";
 import { campaignService } from "@/services/Campaigns/campaignService";
 import { CampaignStep, DiscoveryMode } from "@/services/Campaigns/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
+
+import { MatchCountsBanner } from "@/pages/dashboard/matching/MatchCountsBanner";
 
 import styles from "./ShortlistPage.module.scss";
 
@@ -120,6 +123,7 @@ export function ShortlistPage() {
         </RailCard>
       }
     >
+      {isMatchingV2Enabled() && campaign.confirmed_at && <MatchCountsBanner campaignId={campaign.id} />}
       <Card className={common.cardRoomy}>
         <CardHeader>
           <CardTitle className={common.cardTitle}>{trans("campaign.shortlist.presetTitle")}</CardTitle>

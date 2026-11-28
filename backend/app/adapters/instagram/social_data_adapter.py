@@ -277,7 +277,7 @@ def _enrich_creator(creator, profile, media, captured_at, account_id, data):
     managed = dict(previous.get("profile_fields") or {})
     skipped = {}
     for field, value in proposed.items():
-        limit = {"display_name": 255, "profile_image_url": 500}.get(field)
+        limit = {"display_name": 255}.get(field)
         if limit and value and len(value) > limit:
             skipped[field] = "Source exceeds database field length; retained in suggested_profile."
             continue

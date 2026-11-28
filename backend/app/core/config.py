@@ -29,6 +29,8 @@ class Settings(BaseSettings):
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    # Re-encode a brand's / campaign's search vectors after it is saved (search_refresh.py).
+    search_refresh_on_save: bool = True
     # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
     # os.cpu_count() - 1, leaving one core for the API.
     embed_threads: int | None = None
@@ -52,6 +54,23 @@ class Settings(BaseSettings):
     # LLM_MAX_RETRIES.
     rag_llm_timeout_seconds: float = 5
     rag_llm_max_retries: int = 0
+    # Run 3 (docs/rag/README.md §17). The defaults are the frozen run 3 configuration (dev
+    # decisions of 27 Nov); run 2 is answer prompt v1, rules / fallback "f61", no total
+    # deadline and no prompt trim.
+    # - answer prompt: v1 (run 2) or v2 (scope + evidence quotes, FIX 1b / FIX 2);
+    # - total deadline for the whole answer (FIX 3): None = run 2's per-call deadline
+    #   (RAG_LLM_TIMEOUT_SECONDS); a number = the model gets what is left after retrieval
+    #   (run 3: 5 s, the §17 latency decision rule);
+    # - prompt trim (FIX 3): excerpts sent to the model and words kept per excerpt
+    #   (None = all RAG_TOP_K excerpts, whole; run 3: all 5, 150 words each).
+    rag_answer_prompt: Literal["v1", "v2"] = "v2"
+    # Router rule set (FIX 1a): "f61" = run 2's rules, "run3" = plus the new groups.
+    rag_router_rules: Literal["f61", "run3"] = "run3"
+    # Extractive fallback (FIX 4): "f61" = run 2, "run3" = weighted overlap + list headings.
+    rag_extractive: Literal["f61", "run3"] = "run3"
+    rag_total_deadline_seconds: float | None = Field(default=5, gt=0)
+    rag_prompt_top_k: int | None = Field(default=None, ge=1)
+    rag_max_excerpt_words: int | None = Field(default=150, ge=20)
     # POST /knowledge/ask (docs/rag/README.md §16). Off by default: the endpoint is a 404.
     # Limits are in-process (one API instance): model-call slots (no slot within 100 ms ->
     # extractive "busy"), per-user requests per minute / per day (-> 429), and model calls per
@@ -69,6 +88,47 @@ class Settings(BaseSettings):
     content_store_post_vectors: bool = True
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
+    # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
+    # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
+    # and generate on D08 confirm. Off: everything behaves as before.
+    matching_v2_enabled: bool = False
+    # Generate on D08 confirm runs in the request; past this many seconds it stops, the
+    # confirmation stands and the campaign's set is cleared ("not_generated").
+    matching_generate_timeout_seconds: float = 10.0
+    # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
+    # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
+    # scored live when a screen asks (E02 / E04), never listed on E01.
+    matching_store_per_campaign: int = 200
+    matching_store_per_creator: int = 3
+    # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
+    matching_live_cache_seconds: int = 120
+
+    # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
+    # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
+    # template, or the rule-based reading already on D08) when the model is off or fails.
+    ai_chains_enabled: bool = False
+    ai_chain_timeout_seconds: float = 8
+    ai_chain_max_retries: int = 2  # retries for a transient provider error (503 UNAVAILABLE)
+    ai_chain_max_tokens: int = 1200
+    # Data routing for the chains (app/ai/routing.py): real or gold data may go only to the
+    # LLM_FALLBACK_* provider (Groq), and only when its Zero Data Retention is confirmed on the
+    # provider's console. False: real-data calls use the template and nothing is sent.
+    groq_zdr_confirmed: bool = False
+    # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
+    # process (Build Manual F9 cache; no table: the narrative is generated on demand).
+    ai_explanation_cache_seconds: int = 86400
+    # Brand-document excerpts a proposal draft may draw on (needs RAG documents; 0 = none).
+    ai_guideline_chunks: int = 3
+    # Cost estimate written to ai_execution_logs.estimated_cost (provider price per 1,000
+    # tokens, in USD); 0 leaves it empty.
+    ai_cost_per_1k_input_tokens: float = 0
+    ai_cost_per_1k_output_tokens: float = 0
+
+    # LangGraph campaign-match flow (Build Manual F12; docs/architecture/langgraph-workflow.md):
+    # /ai/campaign-match routes. Off: 404. Needs AI_CHAINS_ENABLED and MATCHING_V2_ENABLED too.
+    ai_workflow_enabled: bool = False
+    # How many top matches the flow explains before the approval stop.
+    ai_workflow_top_n: int = 5
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
@@ -108,7 +168,8 @@ class Settings(BaseSettings):
     # Where uploaded brand documents are stored for RAG ingestion (Build Manual).
     document_storage_path: Path = Path("./storage/documents")
 
-    # Pinned at revision fd1525a9fd15316a2d503bf26ab031a61d056e98 (search + RAG).
+    # The one encoder for search, RAG and content intelligence. Its revision is pinned in
+    # app.core.content_policy.ENCODER_REVISION; E5SearchEncoder refuses any other snapshot.
     embedding_model: str = "intfloat/multilingual-e5-small"
     embedding_dim: int = 384
 
@@ -120,6 +181,14 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.5-flash-lite"
     llm_api_key: SecretStr | None = None
     llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+    # A second OpenAI-compatible provider the LangChain chains switch to when the first one is
+    # unavailable, overloaded, times out or fails (e.g. Groq: https://api.groq.com/openai/v1,
+    # llama-3.3-70b-versatile). Empty: no fallback. Same temperature, timeout and token budget;
+    # no reasoning_effort. Its key is never logged or returned either.
+    llm_fallback_provider: str | None = None
+    llm_fallback_base_url: str | None = None
+    llm_fallback_model: str | None = None
+    llm_fallback_api_key: SecretStr | None = None
     llm_temperature: float = 0
     llm_timeout_seconds: float = 8
     llm_max_tokens: int = 400
@@ -209,7 +278,8 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("llm_api_key", mode="before")
+    @field_validator("llm_api_key", "llm_fallback_api_key", "llm_fallback_provider",
+                     "llm_fallback_base_url", "llm_fallback_model", mode="before")
     @classmethod
     def blank_llm_key_is_unset(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():

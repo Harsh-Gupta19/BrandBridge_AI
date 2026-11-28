@@ -1,0 +1,78 @@
+// F05 · My Wall activity.
+.root {
+  @apply grid gap-6 text-foreground;
+}
+
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// Posts, reactions, comments received, followers.
+.stats {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.stat {
+  @apply grid gap-1 rounded-lg border bg-card p-4;
+}
+
+.statValue {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem];
+}
+
+.tabCount {
+  @apply ml-1 text-xs text-muted-foreground tabular-nums;
+}
+
+.empty {
+  @apply grid justify-items-center gap-3 py-10 text-center;
+}
+
+.comments {
+  @apply grid gap-2;
+}
+
+// One of my comments, with the post it was on.
+.comment {
+  @apply grid gap-1 rounded-lg border bg-card p-3 text-sm transition-colors hover:border-primary/40;
+}
+
+.commentText {
+  @apply leading-6 whitespace-pre-wrap;
+}
+
+.profileStats {
+  @apply grid grid-cols-3 gap-2;
+}
+
+.miniStat {
+  @apply grid gap-0.5 rounded-md border px-2 py-1.5 text-sm;
+}
+
+.note {
+  @apply flex items-start gap-2 rounded-lg bg-muted/60 p-3;
+}
+
+// ---- A draft ----
+
+// A draft has a dashed border: it is not on the Wall yet.
+.draft {
+  @apply grid gap-3 rounded-xl border border-dashed bg-card p-4;
+}
+
+// Draft and kind badges with when it was saved; Delete and Continue editing on the right.
+.draftHead {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}
+
+.draftDelete {
+  @apply text-destructive hover:text-destructive;
+}
+
+.draftBody {
+  @apply line-clamp-3 text-sm leading-6 whitespace-pre-wrap text-muted-foreground;
+}

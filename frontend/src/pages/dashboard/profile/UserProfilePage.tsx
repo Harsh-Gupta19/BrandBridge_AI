@@ -1,16 +1,12 @@
-import { PagePlaceholder } from "@/components/PagePlaceholder";
-import { trans } from "@/i18n";
+import { useAuthStore } from "@/features/auth/authStore";
 
-import styles from "./UserProfilePage.module.scss";
+import { BrandProfilePage } from "./brand/BrandProfilePage";
+import { CreatorProfilePage } from "./creator/CreatorProfilePage";
 
+// /dashboard/profile: B13 My profile for the creator role, D11 Brand profile for the brand role.
 export function UserProfilePage() {
-  return (
-    <PagePlaceholder
-      className={styles.root}
-      title={trans("pages.profile.title")}
-      description={trans("pages.profile.description")}
-    />
-  );
+  const activeRole = useAuthStore((state) => state.activeRole);
+  return activeRole === "BRAND" ? <BrandProfilePage /> : <CreatorProfilePage />;
 }
 
 export { UserProfilePage as Component };

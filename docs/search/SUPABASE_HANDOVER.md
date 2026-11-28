@@ -152,7 +152,7 @@ Current recipe:
 | Setting | Value |
 |---|---|
 | Encoder | `intfloat/multilingual-e5-small` |
-| Pinned revision | `614241f622f53c4eeff9890bdc4f31cfecc418b3` |
+| Pinned revision | `fd1525a9fd15316a2d503bf26ab031a61d056e98` (`app.core.content_policy.ENCODER_REVISION`, shared with RAG and content intelligence) |
 | Recipe | `e5-search-400token-normalized-mean-v1` |
 | Documents | `passage:`; 400-token chunks, normalized mean, normalized again |
 | Queries | `query:`; computed in memory |
@@ -199,7 +199,7 @@ if not cfg.get("EXPECTED_DATABASE_HOST") or url.host != cfg["EXPECTED_DATABASE_H
 if url.host in {"localhost", "127.0.0.1"}:
     raise RuntimeError("This is the Supabase deployment example, not Docker")
 model_path = Path(cfg["SEARCH_MODEL_PATH"])
-if model_path.name != "614241f622f53c4eeff9890bdc4f31cfecc418b3":
+if model_path.name != "fd1525a9fd15316a2d503bf26ab031a61d056e98":
     raise RuntimeError("Use the pinned E5 snapshot")
 engine = create_engine(url, hide_parameters=True)
 try:

@@ -11,6 +11,7 @@ import { seedBrandProfile } from "./brandSeeds";
 import * as campaignMock from "./campaignMock";
 import * as connectionMock from "./connectionMock";
 import * as creatorMock from "./creatorMock";
+import { taxonomyMock } from "./taxonomyMock";
 
 // Auth always goes to the real API. With VITE_API_MOCKS=true the creator profile and social
 // connection endpoints are answered here instead (offline work, demos, tests); the real
@@ -260,11 +261,11 @@ const creatorHandlers = [
 ];
 
 // The real taxonomy lives in backend/app/core/taxonomy/brandbridge_taxonomy.json (GET /taxonomy).
-// The mock sends no terms, so screens show readable term ids instead of display names.
+// The mock serves its categories and subcategories (features/taxonomy/taxonomySnapshot.ts).
 const taxonomyHandlers = [
   http.get(url("/taxonomy"), async () => {
     await delay(100);
-    return HttpResponse.json({ taxonomy_version: "mock", terms: [] });
+    return HttpResponse.json(taxonomyMock());
   }),
 ];
 

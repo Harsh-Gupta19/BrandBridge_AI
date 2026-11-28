@@ -20,6 +20,42 @@ In App Service, select that image from ACR under **Deployment Center** (or **Con
 
 The Dockerfile starts Uvicorn on port `8000`. Set the App Service container port / `WEBSITES_PORT` to `8000` if required by the selected App Service container configuration. The container does not run Alembic migrations automatically.
 
+### Repeat deploys: `scripts/deploy_api.ps1`
+
+For the existing `brandbridgeai-api` web app, the script does the build, push, switch and checks
+in one command. Run it from a clean checkout of the commit to deploy (Docker Desktop running,
+`az login` done). Run any new Alembic migration first; the script does not touch the database.
+
+```powershell
+.\scripts\deploy_api.ps1 -DryRun -ExpectPath /api/v1/<path-new-in-this-build>   # look first
+.\scripts\deploy_api.ps1 -ExpectPath /api/v1/<path-new-in-this-build>           # deploy
+```
+
+- **Tag:** `<yyyy-MM-dd>-<short commit>` by default, or `-Tag`.
+- **Stages:** record the running image → `az acr login` → `docker build` → `docker push` → check
+  the tag is in ACR → set the image and restart → wait up to `-HealthMinutes` (default 8) for
+  `/health` = 200 and, with `-ExpectPath`, for `/openapi.json` to list that path (so the old
+  container answering during the swap is not taken for the new one) → show the flags as
+  true/false → after `-LogWaitMinutes` (default 3), count 5xx, tracebacks, import errors and
+  `CRITICAL` in the container logs since the switch.
+- **Automatic rollback:** if the new image never becomes healthy, the script switches back to the
+  previous image, restarts, checks `/health` and exits 1.
+- **`-DryRun`:** reads the current image and flags, prints every stage and command, and builds,
+  pushes, switches and writes nothing.
+- **`-LogsOnly`:** read-only check of what is running now: image, `/health` (+ `-ExpectPath`),
+  flags and log counts since the last deploy (or `-LogsSinceUtc`).
+- **Manual rollback:** `.\scripts\deploy_api.ps1 -SkipBuild -Tag <previous tag>` switches to a tag
+  already in ACR without building.
+- **`scripts/.last_deploy.json`** (gitignored) is written before any build or change: previous
+  image and tag (the rollback target), new image, commit, start time and `result`
+  (`started`, `deployed` or `rolled_back`).
+- **Secrets:** the script never prints app settings or connection strings. `az webapp config
+  container set` echoes the registry password, so it runs with `-o none` and its output is never
+  shown, even on failure. Each failed stage prints its name, exit code and last 20 output lines.
+
+Local Docker is used because `az acr build` currently fails on this registry with "when
+specifying push, at least one credential is required".
+
 ## 2. Configure App Service settings
 
 Under **Settings → Environment variables** (or **Configuration**, depending on the portal view), add these settings:
@@ -72,6 +108,13 @@ Vite's `dist` folder. No GitHub variable is required for this default. To overri
 it later, set the repository Actions variable `VITE_API_BASE_URL` to another
 backend HTTPS origin, without `/api/v1`. An existing variable takes precedence.
 Rebuild and redeploy after changes: Vite embeds the API URL during the build.
+
+Feature flags come from repository Actions variables of the same name and default to
+`false` when unset: `VITE_CONTENT_ANALYSIS_ENABLED`, `VITE_RAG_ENABLED`,
+`VITE_MATCHING_V2_ENABLED`, `VITE_AI_CHAINS_ENABLED` and `VITE_AI_WORKFLOW_ENABLED`. Turn one on
+by setting its variable to `true` and re-running the workflow (each is embedded at build time).
+Switch on the matching backend setting on App Service first (for example
+`AI_WORKFLOW_ENABLED` before `VITE_AI_WORKFLOW_ENABLED`).
 
 On the Azure **backend App Service**, set this environment variable:
 

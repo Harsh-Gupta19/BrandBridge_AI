@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, LifeBuoy, ListChecks, ScanText, WandSparkles } from "lucide-react";
+import { Check, LifeBuoy, ListChecks, Minus, Plus, ScanText, WandSparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
@@ -33,6 +33,7 @@ import {
   BRIEF_MAX,
   CAMPAIGN_PLATFORMS,
   DELIVERABLES,
+  deliverableLabel,
   MIN_BRIEF_WORDS,
   exampleBrief,
   wordCount,
@@ -43,7 +44,13 @@ import { platformName } from "@/features/creators/setup/catalog";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
 import { BrandProductStatus } from "@/services/Brands/types";
-import { CampaignStep, type CampaignDescribe, Deliverable } from "@/services/Campaigns/types";
+import {
+  type Campaign,
+  CampaignStep,
+  type CampaignDescribe,
+  Deliverable,
+  type DeliverableCount,
+} from "@/services/Campaigns/types";
 import { Platform } from "@/services/Creators/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
@@ -72,8 +79,23 @@ function createDescribeSchema(forReading: boolean) {
         message: trans("campaign.describe.tooShort", { min: MIN_BRIEF_WORDS }),
       }),
     preferred_platforms: zod.array(zod.nativeEnum(Platform)),
-    content_formats: zod.array(zod.nativeEnum(Deliverable)),
+    deliverables: zod.array(
+      zod.object({
+        content_type: zod.nativeEnum(Deliverable),
+        count: zod.number().int().min(1).max(MAX_PER_FORMAT),
+      }),
+    ),
   });
+}
+
+/** The API takes 1–20 of one format per creator. */
+const MAX_PER_FORMAT = 20;
+
+/** A saved draft reopens with its bundle; older drafts have only ticked formats (1 each). */
+function startingBundle(campaign: Campaign | null | undefined): DeliverableCount[] {
+  const saved = campaign?.requirements?.deliverables ?? [];
+  if (saved.length) return saved;
+  return (campaign?.content_formats ?? []).map((content_type) => ({ content_type, count: 1 }));
 }
 
 type DescribeValues = zod.infer<ReturnType<typeof createDescribeSchema>>;
@@ -83,7 +105,8 @@ const toDescribe = (values: DescribeValues): CampaignDescribe => ({
   product_id: values.product_id === NO_PRODUCT ? null : values.product_id || null,
   raw_brief: values.raw_brief.trim(),
   preferred_platforms: values.preferred_platforms,
-  content_formats: values.content_formats,
+  content_formats: values.deliverables.map((line) => line.content_type),
+  deliverables: values.deliverables,
 });
 
 // D07 · Describe. One box instead of a long form: name, product and the brief in plain words.
@@ -115,7 +138,7 @@ export function DescribePage() {
       product_id: campaign?.product_id ?? (products.length === 1 ? products[0].id : ""),
       raw_brief: campaign?.raw_brief ?? imported ?? "",
       preferred_platforms: campaign?.preferred_platforms ?? [],
-      content_formats: campaign?.content_formats ?? [],
+      deliverables: startingBundle(campaign),
     },
   });
   const brief = form.watch("raw_brief");
@@ -378,36 +401,87 @@ export function DescribePage() {
 
               <Controller
                 control={form.control}
-                name="content_formats"
-                render={({ field }) => (
-                  <Field>
-                    <FieldLabel>{trans("campaign.describe.deliverables")}</FieldLabel>
-                    <div className={styles.deliverables}>
-                      {DELIVERABLES.map((item) => {
-                        const id = `deliverable-${item.value}`;
-                        const checked = field.value.includes(item.value);
-                        return (
-                          <label key={item.value} htmlFor={id} className={styles.deliverable}>
-                            <Checkbox
-                              id={id}
-                              checked={checked}
-                              onCheckedChange={(next) =>
-                                field.onChange(
-                                  next
-                                    ? [...field.value, item.value]
-                                    : field.value.filter((value) => value !== item.value),
-                                )
-                              }
-                            />
-                            <PlatformIcon platform={item.platform} size="sm" />
-                            {trans(item.labelKey)}
-                          </label>
-                        );
-                      })}
-                    </div>
-                    <FieldDescription>{trans("campaign.describe.deliverablesHint")}</FieldDescription>
-                  </Field>
-                )}
+                name="deliverables"
+                render={({ field }) => {
+                  const countOf = (type: Deliverable) =>
+                    field.value.find((line) => line.content_type === type)?.count ?? 0;
+                  // Keep the bundle in the order of the list, whatever order it was built in.
+                  const setCount = (type: Deliverable, count: number) =>
+                    field.onChange(
+                      DELIVERABLES.flatMap((item) => {
+                        const next = item.value === type ? count : countOf(item.value);
+                        return next > 0 ? [{ content_type: item.value, count: next }] : [];
+                      }),
+                    );
+                  const summary = field.value
+                    .map((line) => `${line.count} × ${deliverableLabel(line.content_type)}`)
+                    .join(" + ");
+                  return (
+                    <Field>
+                      <FieldLabel>{trans("campaign.describe.deliverables")}</FieldLabel>
+                      <div className={styles.deliverables}>
+                        {DELIVERABLES.map((item) => {
+                          const id = `deliverable-${item.value}`;
+                          const count = countOf(item.value);
+                          const name = trans(item.labelKey);
+                          return (
+                            <div
+                              key={item.value}
+                              className={mergeClassProp(styles.deliverable, count > 0 && styles.deliverableChosen)}
+                            >
+                              <label htmlFor={id} className={styles.deliverableName}>
+                                <Checkbox
+                                  id={id}
+                                  checked={count > 0}
+                                  onCheckedChange={(next) => setCount(item.value, next ? 1 : 0)}
+                                />
+                                <PlatformIcon platform={item.platform} size="sm" />
+                                {name}
+                              </label>
+                              {count > 0 ? (
+                                <div className={styles.deliverableStepper}>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    onClick={() => setCount(item.value, count - 1)}
+                                    aria-label={trans("campaign.describe.bundleDecrease", { format: name })}
+                                  >
+                                    <Minus />
+                                  </Button>
+                                  <span className={styles.deliverableCount} aria-live="polite">
+                                    {trans("campaign.describe.bundleQuantity", { count })}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    disabled={count >= MAX_PER_FORMAT}
+                                    onClick={() => setCount(item.value, count + 1)}
+                                    aria-label={trans("campaign.describe.bundleIncrease", { format: name })}
+                                    title={
+                                      count >= MAX_PER_FORMAT
+                                        ? trans("campaign.describe.bundleTooMany", { max: MAX_PER_FORMAT })
+                                        : undefined
+                                    }
+                                  >
+                                    <Plus />
+                                  </Button>
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className={mergeClassProp(styles.bundleSummary, !summary && common.hint)} aria-live="polite">
+                        {summary
+                          ? trans("campaign.describe.bundleSummary", { list: summary })
+                          : trans("campaign.describe.bundleEmpty")}
+                      </p>
+                      <FieldDescription>{trans("campaign.describe.deliverablesHint")}</FieldDescription>
+                    </Field>
+                  );
+                }}
               />
             </FieldGroup>
           </CardContent>

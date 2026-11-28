@@ -48,7 +48,7 @@ def db():
                 "(5,'train'),(6,'validation')"
             )
         )
-        path = Path(__file__).resolve().parents[2] / "alembic/versions/0019_caption_prose_groups.py"
+        path = Path(__file__).resolve().parents[2] / "alembic/versions/0022_caption_prose_groups.py"
         spec = importlib.util.spec_from_file_location("prose_migration", path)
         migration = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(migration)

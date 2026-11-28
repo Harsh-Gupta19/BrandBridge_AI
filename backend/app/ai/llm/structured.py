@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 FailureCategory = Literal[
     "unconfigured", "timeout", "rate_limited", "blocked", "auth", "unavailable",
     "invalid_output", "error",
+    "not_routed",  # app/ai/routing.py chose no LLM for this data (nothing was sent)
 ]
 StructuredMethod = Literal["json_schema", "function_calling"]
 
@@ -246,10 +247,13 @@ def _invoke(model: Any, schema: type[BaseModel], method: StructuredMethod, messa
 
 
 def extract_with_stats[T: BaseModel](
-    schema: type[T], messages: list[BaseMessage], *, model: Any = None
+    schema: type[T], messages: list[BaseMessage], *, model: Any = None,
+    info: dict[str, str | None] | None = None,
 ) -> Extraction:
-    """Like ``extract`` but also returns provider, model, method, attempts, latency, tokens."""
-    info = model_info()
+    """Like ``extract`` but also returns provider, model, method, attempts, latency, tokens.
+    ``info`` names another provider's model (the chains' fallback, app/ai/llm/provider.py):
+    stats and the structured-output method cache then belong to that model."""
+    info = info or model_info()
     stats = CallStats(info["provider"], info["model"], info["base_url_host"])
     if model is None:
         model = get_chat_model()

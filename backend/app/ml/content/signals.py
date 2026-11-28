@@ -25,6 +25,8 @@ from uuid import UUID
 from app.core import content_policy as policy
 
 SUMMARY_VERSION = "output01-summary-v2"
+# Intent labels that say nothing about the post (left out of intent_shares).
+UNCLEAR_INTENTS = frozenset({"unclear"})
 EXEMPLARS = 3
 
 
@@ -167,6 +169,8 @@ def summarise_creator(
     tags = Counter(t for i in done for t in i.subject_tags)
     commercial = [i for i in items if i.commercial_intent]
     categories = Counter(i.category for i in done)
+    intents = [i.intent for i in items
+               if i.status == "COMPLETED" and i.intent and i.intent not in UNCLEAR_INTENTS]
     areas = [c for c, k in categories.most_common(policy.MAX_AREAS)
              if n and k / n >= policy.MIN_SHARE and k >= policy.MIN_POSTS]
     return {
@@ -191,6 +195,9 @@ def summarise_creator(
                                      len(commercial)),
         "sponsored_share": (round(sum(i.sponsored_candidate == "SPONSORED" for i in commercial)
                                   / len(commercial), 4) if commercial else None),
+        # Output01 intent of the analysed posts, "unclear" left out and the rest renormalised.
+        "intent_shares": _shares(Counter(intents), len(intents)),
+        "intent_posts": len(intents),
         "human_corrected": sum("HUMAN" in i.sources.values() for i in items),
         "sufficient_support": n >= policy.MIN_COMPLETED_POSTS,
     }

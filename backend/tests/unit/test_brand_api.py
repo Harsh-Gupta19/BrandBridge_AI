@@ -178,6 +178,31 @@ def test_company_draft_then_save_and_required_fields(client):
     assert "COMPANY" not in draft["completed_steps"]
     assert draft["setup_step"] == "COMPANY"
 
+    # The vertical is a taxonomy category: ids kept, older words converted, ambiguous refused.
+    assert draft["vertical"] is None
+    for sent, stored in (("food", "food_and_cooking"), ("beauty_and_personal_care", None),
+                         ("health_and_wellness__yoga_and_meditation", "health_and_wellness"),
+                         ("Fitness", "health_and_wellness"),
+                         # the longest id (62 characters): its parent category fits VARCHAR(32)
+                         ("spirituality_and_motivation__spiritual_practice_and_philosophy",
+                          "spirituality_and_motivation")):
+        saved = client.put(
+            f"/api/v1/brands/{brand_id}",
+            json={"setup_step": "COMPANY", "draft": True, "profile": {"vertical": sent}},
+            headers=headers,
+        )
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["vertical"] == (stored or sent)
+    for bad, words in (("entertainment", "pick one of Music & dance, Comedy, Film & TV"),
+                       ("groceries", "is not a vertical we know"),
+                       ("x" * 65, "at most 32 characters")):
+        refused = client.put(
+            f"/api/v1/brands/{brand_id}",
+            json={"setup_step": "COMPANY", "draft": True, "profile": {"vertical": bad}},
+            headers=headers,
+        )
+        assert refused.status_code == 422 and words in refused.text, refused.text
+
     # Without a contact person the Company section isn't done.
     partial = {key: value for key, value in COMPANY.items() if key != "contact_name"}
     saved = client.put(
@@ -269,16 +294,6 @@ def test_products_retire_and_publish_threshold(client):
     assert published["is_discoverable"] is True
     assert published["published_at"]
 
-    retired = client.put(
-        f"/api/v1/brands/{brand_id}",
-        json={
-            "setup_step": "PRODUCTS",
-            "draft": True,
-            "products": [{**product, "status": "RETIRED"} | {"description": None}],
-        },
-        headers=headers,
-    )
-    assert retired.status_code == 422  # description isn't writable here
     retired = client.put(
         f"/api/v1/brands/{brand_id}",
         json={
@@ -587,3 +602,58 @@ def test_brands_sign_in_through_the_brand_connect_dialog(monkeypatch):
         social_connection._redirect_uri(Platform.YOUTUBE, creator_dialog, "BRAND")
     with pytest.raises(social_connection.ConnectionRejectedError):
         social_connection._redirect_uri(Platform.YOUTUBE, brand_dialog, "CREATOR")
+
+
+def test_vertical_limits_match_the_database_column():
+    """brand_profiles.vertical stays VARCHAR(32) (no schema change): model and schema agree."""
+    from app.core.taxonomy import normalise
+    from app.models.brand_profile import BrandProfile
+    from app.schemas.brand import BrandProfileFields
+
+    assert BrandProfile.__table__.c.vertical.type.length == 32
+    limit = next(m.max_length for m in BrandProfileFields.model_fields["vertical"].metadata
+                 if hasattr(m, "max_length"))
+    assert limit == 32
+    assert max(len(c) for c in normalise.category_ids()) <= 32
+    for sub in normalise.subcategory_ids():  # every subcategory is stored as its parent category
+        assert BrandProfileFields(vertical=sub).vertical == sub.split("__")[0]
+
+
+def test_product_description_is_saved_kept_and_cleared(client):
+    headers = sign_up_brand(client, "meera@milletco.in", "Millet Co")
+    brand_id = start(client, headers)["id"]
+    client.put(
+        f"/api/v1/brands/{brand_id}",
+        json={"setup_step": "COMPANY", "profile": COMPANY},
+        headers=headers,
+    )
+
+    def save(product: dict) -> dict:
+        response = client.put(
+            f"/api/v1/brands/{brand_id}",
+            json={"setup_step": "PRODUCTS", "draft": True, "products": [product]},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["products"][0]
+
+    described = "  Baked ragi chips, no palm oil; 30 g festive packs.  "
+    product = save({"name": "Ragi chips", "category": "snacks", "description": described})
+    assert product["description"] == described.strip()
+
+    # A client that leaves the description out keeps the stored one.
+    kept = save({"id": product["id"], "name": "Ragi chips", "price_inr": 99})
+    assert kept["description"] == described.strip() and kept["price_inr"] == 99
+
+    # Sent empty, it is cleared.
+    assert save({"id": product["id"], "name": "Ragi chips", "description": "  "})[
+        "description"
+    ] is None
+
+    too_long = client.put(
+        f"/api/v1/brands/{brand_id}",
+        json={"setup_step": "PRODUCTS", "draft": True,
+              "products": [{"name": "Puffs", "description": "x" * 1001}]},
+        headers=headers,
+    )
+    assert too_long.status_code == 422

@@ -5,3 +5,27 @@
 # by `nbstripout --install` (notebooks/model_experiments/content_understanding/README.md); a unit
 # test also fails on committed outputs.
 notebooks/model_experiments/content_understanding/**/*.ipynb filter=nbstripout diff=ipynb
+
+# Hash-pinned files: the code checks their sha256 byte for byte, so a CRLF checkout
+# (core.autocrlf=true on Windows) fails the check ("Preprocessing asset drift", config hash
+# mismatch). The stored blobs are already LF; this keeps every working copy LF too.
+# Never change a pinned hash to match CRLF bytes.
+
+# Matching configs (scoring, gate, eligibility): app/services/matching_config.py
+backend/app/core/matching/config/*.yaml text eol=lf
+# Output-01 preprocessing asset: app/core/output01_inputs.py
+backend/app/core/output01_preprocessing.json text eol=lf
+# Taxonomy and crosswalks
+backend/app/core/taxonomy/*.json text eol=lf
+# Model selection locks, crosswalks and other ML assets
+backend/app/ml/**/*.json text eol=lf
+# Experiment configs and taxonomies the runtime reads
+experiments/output_01/configs/** text eol=lf
+experiments/output_01/taxonomies/** text eol=lf
+# Runtime source pinned by output01_ac_selection.json and output02_03_selection.json
+experiments/output_01/portable/**/*.py text eol=lf
+experiments/output_01/portable_v13/**/*.py text eol=lf
+experiments/output_02/brandbridge_output02/** text eol=lf
+experiments/output_03/brandbridge_output03/** text eol=lf
+# Test fixtures with expected hashes
+backend/tests/fixtures/** text eol=lf

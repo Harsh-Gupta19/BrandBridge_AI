@@ -19,7 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { homePathFor } from "@/features/auth/homePath";
-import { useAuthStore } from "@/features/auth/authStore";
+import { startSession } from "@/features/auth/session";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
@@ -49,7 +49,6 @@ export const LoginPage = () => {
   const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
-  const signIn = useAuthStore((state) => state.signIn);
 
   const schema = useMemo(createLoginFormSchema, []);
   const form = useForm<LoginFormValues>({
@@ -73,7 +72,8 @@ export const LoginPage = () => {
     async (values) => {
       const session = await login.execute(values);
       if (!session) return;
-      signIn(session);
+      // Signs in and reads the stored active role, so the user lands in the role they left.
+      await startSession(session);
       const from = location.state?.from;
       const destination =
         typeof from?.pathname === "string" &&

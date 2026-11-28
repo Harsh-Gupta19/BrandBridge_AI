@@ -33,6 +33,7 @@ const taxonomy: Taxonomy = {
     term("language", "english", "English"),
     term("language", "hindi", "Hindi"),
     term("commercial_intent", "organic", "Organic"),
+    term("commercial_intent", "brand_sponsored", "Brand-sponsored"),
   ],
 };
 const model = (output_type: ContentModel["output_type"], status: ContentModel["status"]) => ({
@@ -55,7 +56,7 @@ const analysis = (overrides: Partial<CreatorContentAnalysis> = {}): CreatorConte
     subcategory_shares: {},
     top_subject_tags: [],
     language_shares: { english: 0.65, hindi: 0.35 },
-    commercial_shares: { organic: 1 },
+    commercial_shares: { organic: 0.9, brand_sponsored: 0.1 },
     sponsored_share: 0.05,
     human_corrected: 0,
     sufficient_support: true,
@@ -68,8 +69,9 @@ const respond = (data: CreatorContentAnalysis) =>
   vi
     .spyOn(creatorService, "getAnalysis")
     .mockResolvedValue({ data } as AxiosResponse<CreatorContentAnalysis>);
+// Requested just now: the worker is still within its usual minute or two.
 const openRun: ContentAnalysisRun = {
-  requested_at: "2026-11-22T10:00:00+00:00",
+  requested_at: new Date().toISOString(),
   completed_at: null,
   outcome: null,
 };
@@ -88,11 +90,18 @@ describe("creator model summary", () => {
     const update = vi.spyOn(creatorService, "update");
     const get = respond(analysis());
     render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByText("Organic")).toBeInTheDocument();
-    expect(screen.getAllByText("Food & cooking")).toHaveLength(2); // area chip + share bar
+    // v9 B04: the card is "Your content areas"; each area shows its share and post count.
+    expect(await screen.findByText("Food & cooking · 13 posts")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Your content areas" })).toBeInTheDocument();
+    expect(screen.getByText("Health & wellness · 5 posts")).toBeInTheDocument();
+    expect(screen.getByText(/An area needs at least 10% of your posts and 3 posts\. 0 posts/)).toBeInTheDocument();
     expect(screen.getByText("English")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
-    expect(screen.getByText(/18 of 20 posts analysed/)).toBeInTheDocument();
+    // Posts that are paid: every intent but organic.
+    expect(screen.getByRole("heading", { name: "Posts that are paid" })).toBeInTheDocument();
+    expect(screen.getByText("Brand-sponsored")).toBeInTheDocument();
+    expect(screen.queryByText("Organic")).not.toBeInTheDocument();
+    expect(screen.getByText(/From 20 posts · 18 read · 1 too short to tell · updated/)).toBeInTheDocument();
     expect(screen.getByText(/5% of posts look like high-confidence sponsored/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
     expect(update).not.toHaveBeenCalled();
@@ -101,7 +110,8 @@ describe("creator model summary", () => {
   it("marks a summary from candidate models as a preview, and not when all are active", async () => {
     respond(analysis());
     const { unmount } = render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByRole("note")).toHaveTextContent("Preview from models under review");
+    expect(await screen.findByText("Preview · models under review")).toBeInTheDocument();
+    expect(screen.getByText("Not used for matching yet")).toBeInTheDocument();
     unmount();
     respond(
       analysis({
@@ -110,16 +120,17 @@ describe("creator model summary", () => {
       }),
     );
     render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByText("Organic")).toBeInTheDocument();
-    expect(screen.queryByText("Preview from models under review")).not.toBeInTheDocument();
+    expect(await screen.findByText("Brand-sponsored")).toBeInTheDocument();
+    expect(screen.queryByText("Preview · models under review")).not.toBeInTheDocument();
+    expect(screen.queryByText("Not used for matching yet")).not.toBeInTheDocument();
   });
 
   it("falls back to readable ids when the taxonomy cannot be loaded", async () => {
     vi.spyOn(taxonomyService, "get").mockRejectedValue(new Error("offline"));
     respond(analysis());
     render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByText("organic")).toBeInTheDocument();
-    expect(screen.getAllByText("food and cooking")).toHaveLength(2);
+    expect(await screen.findByText("brand sponsored")).toBeInTheDocument();
+    expect(screen.getByText("food and cooking · 13 posts")).toBeInTheDocument();
   });
 
   it("explains few posts, no areas, pending and stale states", async () => {
@@ -161,10 +172,19 @@ describe("creator model summary", () => {
     expect(screen.queryByText(/waiting to be processed/)).not.toBeInTheDocument();
   });
 
+  it("a request nobody picked up for over 5 minutes shows as queued, not analysing", async () => {
+    const waiting = { ...openRun, requested_at: new Date(Date.now() - 6 * 60 * 1000).toISOString() };
+    respond(analysis({ status: "pending", models: [], summary: null, run: waiting }));
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText(/in the queue for analysis/)).toBeInTheDocument();
+    expect(screen.queryByText(/Analysing your posts/)).not.toBeInTheDocument();
+    expect(requestRun).not.toHaveBeenCalled();
+  });
+
   it("does not ask for a run when the summary is up to date", async () => {
     respond(analysis());
     render(<CreatorModelSummary creatorId="fixture" />);
-    expect(await screen.findByText("Organic")).toBeInTheDocument();
+    expect(await screen.findByText("Brand-sponsored")).toBeInTheDocument();
     expect(requestRun).not.toHaveBeenCalled();
   });
 
@@ -176,6 +196,55 @@ describe("creator model summary", () => {
     await waitFor(() => expect(requestRun).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: "Refresh insights" }));
     await waitFor(() => expect(requestRun).toHaveBeenCalledTimes(2));
+  });
+
+  it("shows the pending copy and re-reads every 15 seconds while a run is open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const get = respond(analysis({ status: "pending", models: [], summary: null, run: openRun }));
+      render(<CreatorModelSummary creatorId="fixture" />);
+      expect(
+        await screen.findByText(/Analysing your posts… This usually takes under 5 minutes/),
+      ).toBeInTheDocument();
+      const before = get.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(14_000);
+      expect(get.mock.calls.length).toBe(before);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(get.mock.calls.length).toBe(before + 1);
+      expect(requestRun).not.toHaveBeenCalled(); // a run is already open
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tells a creator with no posts there is nothing to analyse, and stops polling", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      requestRun.mockResolvedValue({
+        data: { creator_id: "fixture", status: "no_posts", run: null },
+      } as AxiosResponse<ContentAnalysisRunRequest>);
+      const get = respond(analysis({ status: "pending", models: [], summary: null }));
+      render(<CreatorModelSummary creatorId="fixture" />);
+      expect(await screen.findByText("No posts to analyse yet")).toBeInTheDocument();
+      expect(screen.queryByText(/waiting to be processed/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Analysing your posts/)).not.toBeInTheDocument();
+      const settled = get.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(get.mock.calls.length).toBe(settled);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows the no-posts state after a run that found none", async () => {
+    const noPosts = {
+      ...openRun,
+      completed_at: "2026-11-22T10:01:00+00:00",
+      outcome: "no_posts" as const,
+    };
+    respond(analysis({ status: "pending", models: [], summary: null, run: noPosts }));
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText("No posts to analyse yet")).toBeInTheDocument();
   });
 
   it("hides a disabled integration", async () => {

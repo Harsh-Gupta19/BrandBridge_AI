@@ -37,8 +37,11 @@ export enum Deliverable {
   InstagramReel = "INSTAGRAM_REEL",
   InstagramStory = "INSTAGRAM_STORY",
   InstagramPost = "INSTAGRAM_POST",
+  InstagramCarousel = "INSTAGRAM_CAROUSEL",
+  /** A long-form YouTube video. */
   YouTubeVideo = "YOUTUBE_VIDEO",
   YouTubeShort = "YOUTUBE_SHORT",
+  YouTubeLive = "YOUTUBE_LIVE",
   BlueskyPost = "BLUESKY_POST",
 }
 
@@ -116,6 +119,12 @@ export interface CampaignRequirements {
   exclusivity_scope: string | null;
   physical_attendance: boolean;
   attendance_city: string | null;
+  /** The deal on offer (0018). The page sends back what it was shown until D08 edits it. */
+  collaboration_model?: "PAID" | "AFFILIATE" | "BARTER" | "GIFTING" | null;
+  /** What each creator delivers, with counts; `content_types` is its distinct types. */
+  deliverables?: { content_type: Deliverable; count: number }[];
+  /** True: no budget stretch; the limit is `max_rate_inr`. */
+  strict_budget?: boolean;
   confirmed_at: string | null;
 }
 
@@ -144,6 +153,25 @@ export interface CompetitorPolicy {
   action: CompetitorAction;
 }
 
+/** A category word in the brief and the taxonomy term it was read as. */
+export interface CategoryReading {
+  words: string[];
+  /** Taxonomy category or subcategory id. */
+  term_id: string;
+  name: string;
+  subject_tags: string[];
+}
+
+export interface DeliverableCount {
+  content_type: Deliverable;
+  count: number;
+}
+
+export interface IntentReading {
+  wanted: { id: string; name: string; share: number }[];
+  words_found: Record<string, string[]>;
+}
+
 export interface Campaign {
   id: string;
   brand_profile_id: string;
@@ -165,6 +193,14 @@ export interface Campaign {
 
   requirements: CampaignRequirements;
   extraction: Extraction[];
+  /** What the brief's category words were read as: “millet snacks” → Food & cooking. */
+  category_readings?: CategoryReading[];
+  /** Deliverable counts named in the brief ("3 Reels and 2 stories"), for the brand to confirm. */
+  deliverable_suggestions?: DeliverableCount[];
+  /** The deal type the brief points at ("discount code" → AFFILIATE), for the brand to confirm. */
+  collaboration_model_suggestion?: { value: string; source_span: string | null } | null;
+  /** The intents matching reads the campaign as wanting (objective + brief words). */
+  intent_reading?: IntentReading | null;
   parser_version: string | null;
   parsed_at: string | null;
   confirmed_at: string | null;
@@ -210,6 +246,9 @@ export interface CampaignDescribe {
   raw_brief: string;
   preferred_platforms: Platform[];
   content_formats: Deliverable[];
+  /** The bundle each creator delivers, with counts ("1 Reel + 2 Stories"). When sent, its
+   * types are the content formats and D08 starts from these counts. */
+  deliverables?: DeliverableCount[];
 }
 
 export interface CampaignCheck {

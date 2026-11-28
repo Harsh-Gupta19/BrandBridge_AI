@@ -1,0 +1,137 @@
+// D11 · Brand profile (owner view), laid out like the creator-facing brand page (B16).
+.root {
+  @apply text-foreground mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 md:px-8;
+}
+
+// "Finish your brand profile" under 60 %.
+.finish {
+  @apply border-warning/40;
+}
+
+// ---- Header ----
+
+// Logo, name and line on the left, "Preview as a creator" on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+// Logo next to the title block.
+.identity {
+  @apply flex items-start gap-3;
+}
+
+// The brand's logo or initials.
+.logo {
+  @apply size-11 rounded-lg;
+}
+
+// Initials when there is no logo.
+.logoFallback {
+  @apply bg-primary text-primary-foreground rounded-lg font-semibold;
+}
+
+// Eyebrow, name with badge, and the industry · city · website line.
+.titleBlock {
+  @apply grid gap-1;
+}
+
+// ---- Layout ----
+
+// Main cards on the left, the side cards on the right.
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px];
+}
+
+// The left column.
+.main {
+  @apply grid content-start gap-5;
+}
+
+// The right column.
+.side {
+  @apply grid content-start gap-5;
+}
+
+// ---- Cards ----
+
+// A card title with its Edit link (or the completeness %).
+.cardHead {
+  @apply flex flex-row items-center justify-between gap-3;
+}
+
+// An Edit / Open link next to a card title or under a table.
+.edit {
+  @apply w-fit shrink-0;
+}
+
+// The label / value rows of the About card.
+.rows {
+  @apply grid gap-2 text-sm;
+}
+
+// One row: a small caps label and its value.
+.row {
+  @apply grid grid-cols-[110px_minmax(0,1fr)] gap-3;
+
+  dt {
+    @apply text-muted-foreground text-xs font-medium tracking-wide uppercase;
+  }
+}
+
+// The brand's description under the rows.
+.description {
+  @apply text-sm;
+}
+
+// Products and campaigns tables.
+.table {
+  @apply w-full text-left text-sm;
+
+  th {
+    @apply text-muted-foreground border-b pr-4 pb-2 text-xs font-medium;
+  }
+
+  td {
+    @apply border-b py-2 pr-4 align-top;
+  }
+}
+
+// The first column of a table row (product or campaign name).
+.strong {
+  @apply font-medium;
+}
+
+// The Discoverable switch with its text.
+.switchRow {
+  @apply flex items-center gap-2 text-sm;
+}
+
+// The big completeness number.
+.percent {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+// The three setup sections, ticked when done.
+.checklist {
+  @apply grid gap-1 text-sm;
+}
+
+// One section line.
+.checkItem {
+  @apply flex items-center gap-2;
+}
+
+// Connected accounts.
+.accounts {
+  @apply grid gap-3;
+}
+
+// One account: platform tile and its line.
+.account {
+  @apply flex items-center gap-3 text-sm;
+}
+
+// "Instagram · @aurumfoods Verified · 48,200 followers".
+.accountText {
+  @apply min-w-0;
+}

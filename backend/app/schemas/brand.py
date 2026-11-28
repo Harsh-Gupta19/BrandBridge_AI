@@ -16,6 +16,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.core.taxonomy.normalise import to_stored_id
 from app.schemas.creator import ApiPlatform, SectionStatus, SocialAccountOut
 
 GSTIN_PATTERN = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$")
@@ -105,6 +106,8 @@ class BrandProfileOut(BaseModel):
 
     brand_name: str
     industry: str | None
+    # Market vertical: a taxonomy category id, or an older value (see GET /taxonomy legacy list).
+    vertical: str | None = None
     website_url: str | None
     description: str | None
     logo_uri: str | None
@@ -152,6 +155,8 @@ class BrandProfileFields(BaseModel):
 
     brand_name: str | None = Field(default=None, min_length=1, max_length=120)
     industry: str | None = Field(default=None, max_length=120)
+    # brand_profiles.vertical is VARCHAR(32) with ck_brand_vertical: a category id only.
+    vertical: str | None = Field(default=None, max_length=32)
     website_url: str | None = Field(default=None, max_length=500)
     description: str | None = Field(default=None, max_length=280)
     logo_uri: str | None = Field(default=None, max_length=3_000_000)
@@ -177,6 +182,24 @@ class BrandProfileFields(BaseModel):
     def upper_country(cls, value: str | None) -> str | None:
         return value.upper() if value else value
 
+    @field_validator("vertical", mode="before")
+    @classmethod
+    def vertical_is_a_taxonomy_category(cls, value: object) -> object:
+        """Stored as a taxonomy CATEGORY id: a subcategory becomes its parent category, an older
+        word its new category; an ambiguous word (entertainment) is refused. Runs before the
+        length check, so what is checked and stored is the category id (27 characters at most)."""
+        if not isinstance(value, str):
+            return value
+        value = value.strip()
+        if not value:
+            return None
+        if len(value) > 64:  # no taxonomy id is longer; the length check answers
+            return value
+        return to_stored_id(value, what="vertical", level="category")
+
+
+PRODUCT_DESCRIPTION_MAX = 1000
+
 
 class BrandProductWrite(BaseModel):
     """A product row on D04. New rows have no id; a retired one sends status RETIRED."""
@@ -186,6 +209,9 @@ class BrandProductWrite(BaseModel):
     id: UUID | None = None
     name: str = Field(min_length=1, max_length=255)
     category: str | None = Field(default=None, max_length=64)
+    # What the product is, in the brand's words. It is part of the brand's and its campaigns'
+    # search embeddings. Left out: the stored description is kept (older clients).
+    description: str | None = Field(default=None, max_length=PRODUCT_DESCRIPTION_MAX)
     price_inr: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     status: BrandProductStatusApi = BrandProductStatusApi.ACTIVE
 

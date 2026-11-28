@@ -1,3 +1,5 @@
+import { categoryName } from "@/features/taxonomy/categories";
+import { CATEGORY_OPTIONS } from "@/features/taxonomy/taxonomySnapshot";
 import type { TranslationKey } from "@/i18n";
 import { trans } from "@/i18n";
 import {
@@ -285,25 +287,14 @@ export function buildRateRows(profile: CreatorProfile): RateCardItem[] {
   return [...platformRows, ...customRows];
 }
 
-export const CATEGORIES: { value: string; labelKey: TranslationKey }[] = [
-  { value: "food", labelKey: "creatorSetup.categories.food" },
-  { value: "fitness", labelKey: "creatorSetup.categories.fitness" },
-  { value: "health", labelKey: "creatorSetup.categories.health" },
-  { value: "beauty", labelKey: "creatorSetup.categories.beauty" },
-  { value: "fashion", labelKey: "creatorSetup.categories.fashion" },
-  { value: "travel", labelKey: "creatorSetup.categories.travel" },
-  { value: "parenting", labelKey: "creatorSetup.categories.parenting" },
-  { value: "tech", labelKey: "creatorSetup.categories.tech" },
-  { value: "finance", labelKey: "creatorSetup.categories.finance" },
-  { value: "gaming", labelKey: "creatorSetup.categories.gaming" },
-  { value: "education", labelKey: "creatorSetup.categories.education" },
-  { value: "lifestyle", labelKey: "creatorSetup.categories.lifestyle" },
-];
+// Creator categories are the shared taxonomy (features/taxonomy). Stored values are taxonomy ids;
+// older words ("food", "fitness") are shown as the term they now mean.
+export const CATEGORIES: { value: string; label: string }[] = CATEGORY_OPTIONS.map((category) => ({
+  value: category.value,
+  label: category.label,
+}));
 
-export function categoryLabel(value: string) {
-  const entry = CATEGORIES.find((category) => category.value === value);
-  return entry ? trans(entry.labelKey) : value;
-}
+export const categoryLabel = categoryName;
 
 export const LANGUAGES: { code: string; labelKey: TranslationKey }[] = [
   { code: "en", labelKey: "creatorSetup.languages.en" },

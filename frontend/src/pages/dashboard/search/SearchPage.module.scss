@@ -32,3 +32,8 @@
 .snippet {
   @apply whitespace-pre-line break-words text-sm text-muted-foreground;
 }
+
+// The API's reason and the "see fit" link (Matching v3.1 flag).
+.matchLinks {
+  @apply flex flex-wrap items-center justify-between gap-2;
+}

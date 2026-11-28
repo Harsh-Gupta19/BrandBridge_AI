@@ -1,0 +1,9 @@
+// Plain information lines under a row or a detail (not warnings).
+.notes {
+  @apply flex flex-col gap-1;
+}
+
+// One note: a small info icon and muted text.
+.note {
+  @apply text-muted-foreground flex items-center gap-1.5 text-xs;
+}

@@ -1,0 +1,22 @@
+// Three scores side by side: overall, brand side, creator side.
+.scores {
+  @apply flex flex-wrap gap-4;
+}
+
+// One score: a small label over the number.
+.score {
+  @apply flex flex-col text-sm;
+
+  dt {
+    @apply text-muted-foreground text-xs;
+  }
+
+  dd {
+    @apply font-heading font-semibold tabular-nums;
+  }
+}
+
+// The overall fit is the headline number.
+.overall {
+  @apply text-primary text-lg;
+}

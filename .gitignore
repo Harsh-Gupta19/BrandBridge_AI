@@ -93,3 +93,6 @@ docs/architecture/TechArchitecture_UIWireframe/BrandBridge_Database_Tables_and_C
 /backend/app/ml/training/content_understanding/models/
 # dataset_v1 and later exports (Parquet, manifest, card copy, re-annotation lists)
 /data/content_understanding/
+
+# Local deploy state written by scripts/deploy_api.ps1 (rollback target).
+scripts/.last_deploy.json

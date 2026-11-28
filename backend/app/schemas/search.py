@@ -52,6 +52,8 @@ class SearchResponse(BaseModel):
     corpus_version: str
     ranking_version: str = "rrf-v1"
     scope: str = "Public brands, published campaigns and discoverable creators"
+    # Matching v3.1 fallback: entries matched by keyword only because they have no current vector.
+    keyword_only: int | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 # ---- Creator opportunities ---------------------------------------------------

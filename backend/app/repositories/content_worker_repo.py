@@ -75,12 +75,17 @@ class ContentWorkerRepository:
         rows = self.db.execute(stmt.order_by(requested_at, CreatorProfile.id).limit(limit)).all()
         return [(creator_id, when) for creator_id, when in rows]
 
-    def count_open_run_requests(self, *, exclude_splits: Sequence[str]) -> int:
-        """Open requests from creators outside these ml_split groups (NULL included)."""
+    def count_open_run_requests(self, *, splits: Sequence[str] | None = None,
+                                exclude_splits: Sequence[str] | None = None) -> int:
+        """Open requests: all of them; with splits, only creators in those ml_split groups; with
+        exclude_splits, only creators outside them (NULL included)."""
         stmt = select(func.count()).select_from(CreatorProfile).where(
-            *self._open_request_filter(),
-            or_(CreatorProfile.ml_split.is_(None),
-                CreatorProfile.ml_split.not_in(list(exclude_splits))))
+            *self._open_request_filter())
+        if splits:
+            stmt = stmt.where(CreatorProfile.ml_split.in_(list(splits)))
+        if exclude_splits:
+            stmt = stmt.where(or_(CreatorProfile.ml_split.is_(None),
+                                  CreatorProfile.ml_split.not_in(list(exclude_splits))))
         return int(self.db.scalar(stmt) or 0)
 
     def items_with_platform(self, creator_id: UUID) -> list[tuple[CreatorContentItem, str | None]]:
