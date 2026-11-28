@@ -2566,6 +2566,13 @@ export const en = {
       add: "Add product",
       addRow: "Add",
       cancelRow: "Cancel",
+      addDialog: {
+        title: "Add a product",
+        description: "What a campaign can be about. Only the name is required; you can change the rest later.",
+        save: "Add product",
+        saving: "Adding…",
+      },
+      rowMenu: "Actions for $product",
       descriptionLabel: "Description",
       descriptionPlaceholder:
         "What it is, who it's for and what makes it different, e.g. Baked ragi chips, no palm oil, 30 g festive packs.",
