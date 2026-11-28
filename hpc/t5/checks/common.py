@@ -69,6 +69,10 @@ def subset(pin: dict, n: int = SUBSET_SIZE) -> list[str]:
 # ---- clock ----------------------------------------------------------------------------------
 
 _REAL_TIMERS = ("monotonic", "monotonic_ns", "perf_counter", "perf_counter_ns")
+# Libraries with lazy module attributes: freezegun's start-up scan would import them under the
+# frozen clock, and pydantic then fails on FakeDatetime fields. None of them decides a date.
+_NOT_FROZEN = ("langchain", "langsmith", "langgraph", "openai", "groq", "transformers",
+               "huggingface_hub", "sentence_transformers", "torch")
 
 
 @contextlib.contextmanager
@@ -79,7 +83,7 @@ def frozen_date(as_of: date | str, clock: str = "12:00:00") -> Iterator[None]:
     import freezegun.api as fapi
 
     day = as_of.isoformat() if isinstance(as_of, date) else as_of
-    with freezegun.freeze_time(f"{day}T{clock}+00:00", tick=True):
+    with freezegun.freeze_time(f"{day}T{clock}+00:00", tick=True, ignore=list(_NOT_FROZEN)):
         saved = {n: getattr(time, n) for n in _REAL_TIMERS}
         for n in _REAL_TIMERS:
             setattr(time, n, getattr(fapi, f"real_{n}"))
@@ -249,6 +253,23 @@ def tamper(df, spec: Spec):
 
 # ---- CLI -------------------------------------------------------------------------------------
 
+def instrument_if_timers() -> dict[str, Any] | None:
+    """PIPELINE_TIMERS=1: apply hpc/t5/instrument.py (the harness spans) before the run, so a
+    compare proves the instrumented code gives the same results. Returns what was wrapped."""
+    if os.environ.get("PIPELINE_TIMERS") != "1":
+        return None
+    if str(T5) not in sys.path:
+        sys.path.insert(0, str(T5))
+    import instrument
+
+    from hpc.profiling import spans
+
+    applied = instrument.apply()
+    spans.configure(run_id=spans.new_run_id("check"))
+    return {"wrapped": len(applied.wrapped), "missing": applied.missing,
+            "run_id": spans.run_id()}
+
+
 def run_cli(spec: Spec, build, argv: Sequence[str] | None = None) -> int:
     """dump  -> write ref/<name>.parquet (or --out)
     compare -> build a new frame and compare with --ref (exit 1 on a difference)
@@ -268,10 +289,12 @@ def run_cli(spec: Spec, build, argv: Sequence[str] | None = None) -> int:
     p.add_argument("--report", type=Path, default=None, help="compare: write the JSON report")
     args = p.parse_args(argv)
     ref = args.ref or ref_path(spec.name)
+    instrumented = instrument_if_timers()
     started = time.perf_counter()
     df, meta = build(args)
     meta = {**meta, "manifest_sha256": args.manifest_sha, "git_sha": git_sha(),
-            "build_s": round(time.perf_counter() - started, 3)}
+            "build_s": round(time.perf_counter() - started, 3),
+            "pipeline_timers": instrumented}
     if args.command == "dump":
         info = write_dump(df, spec, args.out or ref, meta)
         print(json.dumps({"dump": str((args.out or ref).relative_to(REPO)), **info}, indent=2,
@@ -287,7 +310,7 @@ def run_cli(spec: Spec, build, argv: Sequence[str] | None = None) -> int:
     result.update(ref=str(ref.relative_to(REPO)), ref_git_sha=old_meta.get("git_sha"),
                   new_git_sha=meta["git_sha"], ref_manifest=old_meta.get("manifest_sha256"),
                   new_manifest=meta["manifest_sha256"], tampered=tampered,
-                  build_s=meta["build_s"])
+                  build_s=meta["build_s"], pipeline_timers=instrumented)
     text = json.dumps(result, indent=2, default=str)
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

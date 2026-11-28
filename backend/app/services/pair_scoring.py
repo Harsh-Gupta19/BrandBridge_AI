@@ -23,6 +23,7 @@ from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 
 from app.core.matching.config import MatchingConfig
+from app.core.profiling import span
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
@@ -203,26 +204,29 @@ class PairScoringService:
         ``creator_ids``): the rules' run, the shared pool and one PairInput per creator. The
         evaluation harness scores the same inputs under several configurations; it reads the
         labelled campaigns as stored (``require_confirmed=False``), matching never does."""
-        campaign = self._eligibility.campaign_facts(
-            [campaign_id], today=today, require_confirmed=require_confirmed)[campaign_id]
-        creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
-        run = rules.evaluate_all(creators, campaign, self._config.eligibility,
-                                 self._config.files["eligibility"].sha256)
-        if relax_rule:
-            run = relax(run, relax_rule)
-        pool = self.pool_for(campaign.platforms, creators if creator_ids is None else None)
-        scorable = [c for c in creators if c.creator_id in run.scorable]
-        creator_rows = self._matches.creator_representations([c.creator_id for c in scorable])
-        campaign_row = self._matches.campaign_representations([campaign_id]).get(campaign_id)
-        content = self._content_for(scorable)
-        inputs = {
-            creator.creator_id: PairInput(
-                rules.PairFacts(creator, campaign),
-                self._scoring(creator, campaign, creator_rows.get(creator.creator_id),
-                              campaign_row,
-                              content.get(creator.creator_id, (None, MODELS_NOT_ACTIVE))))
-            for creator in creators
-        }
+        with span("match.load_facts"):
+            campaign = self._eligibility.campaign_facts(
+                [campaign_id], today=today, require_confirmed=require_confirmed)[campaign_id]
+            creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
+        with span("match.rules"):
+            run = rules.evaluate_all(creators, campaign, self._config.eligibility,
+                                     self._config.files["eligibility"].sha256)
+            if relax_rule:
+                run = relax(run, relax_rule)
+        with span("match.features"):
+            pool = self.pool_for(campaign.platforms, creators if creator_ids is None else None)
+            scorable = [c for c in creators if c.creator_id in run.scorable]
+            creator_rows = self._matches.creator_representations([c.creator_id for c in scorable])
+            campaign_row = self._matches.campaign_representations([campaign_id]).get(campaign_id)
+            content = self._content_for(scorable)
+            inputs = {
+                creator.creator_id: PairInput(
+                    rules.PairFacts(creator, campaign),
+                    self._scoring(creator, campaign, creator_rows.get(creator.creator_id),
+                                  campaign_row,
+                                  content.get(creator.creator_id, (None, MODELS_NOT_ACTIVE))))
+                for creator in creators
+            }
         return CampaignInputs(campaign, run, pool, inputs)
 
     def eligibility_run(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
@@ -257,13 +261,14 @@ class PairScoringService:
         campaign, run, pool = loaded.campaign, loaded.run, loaded.pool
         run_id = run_id or str(uuid4())
         results = []
-        for i, (creator_id, pair_input) in enumerate(loaded.inputs.items()):
-            if deadline is not None and i % 100 == 0 and time.monotonic() > deadline:
-                raise ScoringTimeout(
-                    f"scoring stopped after {i} of {len(loaded.inputs)} creators")
-            results.append(self._engine.score(pair_input, self._config, pool, run_id=run_id,
-                                              eligibility=run.pairs[creator_id]))
-        scored = sorted((r for r in results if r.scored), key=rank_key)
+        with span("match.score"):
+            for i, (creator_id, pair_input) in enumerate(loaded.inputs.items()):
+                if deadline is not None and i % 100 == 0 and time.monotonic() > deadline:
+                    raise ScoringTimeout(
+                        f"scoring stopped after {i} of {len(loaded.inputs)} creators")
+                results.append(self._engine.score(pair_input, self._config, pool, run_id=run_id,
+                                                  eligibility=run.pairs[creator_id]))
+            scored = sorted((r for r in results if r.scored), key=rank_key)
         return ScoredSet(campaign, run, pool, run_id,
                          scored + [r for r in results if not r.scored])
 
@@ -273,29 +278,34 @@ class PairScoringService:
                       today: date | None = None, run_id: str | None = None) -> CreatorSet:
         """Score one creator against the given campaigns (each with confirmed requirements). Each
         campaign's pool is the same one score_campaign uses, so a pair scores the same both ways."""
-        facts = self._eligibility.campaign_facts(list(campaign_ids), today=today)
-        campaigns = [facts[i] for i in campaign_ids if i in facts]
-        creators = self._eligibility.creator_facts(campaigns, creator_ids=[creator_id])
+        with span("match.load_facts"):
+            facts = self._eligibility.campaign_facts(list(campaign_ids), today=today)
+            campaigns = [facts[i] for i in campaign_ids if i in facts]
+            creators = self._eligibility.creator_facts(campaigns, creator_ids=[creator_id])
         run_id = run_id or str(uuid4())
         if not creators or not campaigns:
             return CreatorSet(creator_id, {}, run_id, [])
         creator = creators[0]
-        creator_row = self._matches.creator_representations([creator_id]).get(creator_id)
-        campaign_rows = self._matches.campaign_representations([c.campaign_id for c in campaigns])
-        content = self._content_for([creator])[creator_id]
+        with span("match.features"):
+            creator_row = self._matches.creator_representations([creator_id]).get(creator_id)
+            campaign_rows = self._matches.campaign_representations(
+                [c.campaign_id for c in campaigns])
+            content = self._content_for([creator])[creator_id]
         pools: dict[tuple[str, ...], PoolStats] = {}
         runs, results = {}, []
-        for campaign in campaigns:
-            run = rules.evaluate_all([creator], campaign, self._config.eligibility,
-                                     self._config.files["eligibility"].sha256)
-            runs[campaign.campaign_id] = run
-            key = tuple(sorted(campaign.platforms))
-            if key not in pools:
-                pools[key] = self.pool_for(campaign.platforms)
-            results.append(self._engine.score(
-                PairInput(rules.PairFacts(creator, campaign),
-                          self._scoring(creator, campaign, creator_row,
-                                        campaign_rows.get(campaign.campaign_id), content)),
-                self._config, pools[key], run_id=run_id, eligibility=run.pairs[creator_id]))
-        scored = sorted((r for r in results if r.scored), key=rank_key)
+        # One creator: the rules, pool and score of each campaign run together in this loop.
+        with span("match.score", includes="rules,pool"):
+            for campaign in campaigns:
+                run = rules.evaluate_all([creator], campaign, self._config.eligibility,
+                                         self._config.files["eligibility"].sha256)
+                runs[campaign.campaign_id] = run
+                key = tuple(sorted(campaign.platforms))
+                if key not in pools:
+                    pools[key] = self.pool_for(campaign.platforms)
+                results.append(self._engine.score(
+                    PairInput(rules.PairFacts(creator, campaign),
+                              self._scoring(creator, campaign, creator_row,
+                                            campaign_rows.get(campaign.campaign_id), content)),
+                    self._config, pools[key], run_id=run_id, eligibility=run.pairs[creator_id]))
+            scored = sorted((r for r in results if r.scored), key=rank_key)
         return CreatorSet(creator_id, runs, run_id, scored + [r for r in results if not r.scored])

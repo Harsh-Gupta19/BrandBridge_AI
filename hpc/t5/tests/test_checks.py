@@ -129,3 +129,14 @@ def test_capture_wraps_and_restores_the_scoring_service():
         assert cls.score_campaign is not before[0]
         assert cap.campaign_sets == [] and cap.creator_sets == []
     assert (cls.score_campaign, cls.score_creator) == before
+
+
+def test_frozen_date_does_not_import_lazy_library_attributes_under_the_frozen_clock():
+    pytest.importorskip("langchain_core")
+    import importlib
+
+    for name in [m for m in list(sys.modules) if m.startswith("langchain_core.messages")]:
+        del sys.modules[name]
+    importlib.import_module("langchain_core.messages")  # lazy __getattr__ attributes
+    with frozen_date("2026-11-28"):
+        assert datetime.now(UTC).date() == date(2026, 11, 28)

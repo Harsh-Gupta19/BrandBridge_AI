@@ -161,21 +161,23 @@ who waits:
 The details per step (DB calls, loops) are in sections 6–8. Workload = the pin (section 2):
 46 campaigns × 1,382 creators, as_of 2026-11-28.
 
+The Span column gives the names **as instrumented** (`hpc/t5/instrument.py` + the in-code `match.*` stage spans), see `hpc/t5/reports/instrumentation.md`. The finer names in sections 6-8 were the plan; the report lists which of them became counters instead.
+
 ### 4A. New campaign: create → save → confirm (generate in the request) → first view
 
 | # | Step | file:function | Who waits | Freshness delay | Span |
 |---|---|---|---|---|---|
-| A1 | create, with the rule-based brief parse (no LLM) | `backend/app/services/campaign.py:179` `create` → `:270` `_apply_describe` → `backend/app/services/brief_reader.py:285` `read_brief` | in-request | – | `campaign.create`, `campaign.parse.rules` |
-| A2 | save the wizard steps (describe, competitors, discovery) | `campaign.py:199` `update` → `:221` `_save` | in-request | – | `campaign.save` |
-| A3 | confirm (`PUT /campaigns/{id}` with `check`) | `campaign.py:361` `_apply_check`, COMMIT | in-request | – | `campaign.confirm` |
-| A4a | generate: load facts (4 campaign SELECTs + 8–9 bulk creator SELECTs over 1,382 IDs) | `backend/app/services/discovery.py:1451` `generate_after_confirm` → `backend/app/services/pair_scoring.py:249` `score_campaign` → `backend/app/services/eligibility_v4.py:1242/1306` | in-request (same PUT, **10 s deadline**) | – | `campaign.generate.load_facts.*` |
-| A4b | generate: 13 rules × 1,382 creators | `eligibility_v4.py:1148` `evaluate_all` | in-request | – | `campaign.generate.eligibility` |
-| A4c | generate: 14 features + score | `backend/app/services/pair_engine.py:294` `PairEngine.score` | in-request | – | `campaign.generate.score` |
-| A4d | generate: write the top 200 ELIGIBLE + summary + run | `discovery.py:554` `_write_campaign` → `match_storage.campaign_selection`, `put_run`, `replace_scores`, `replace_summary`, COMMIT | in-request | – | `campaign.generate.replace_scores` |
-| A5 | first view: recommendations page (~17 SELECTs) | `discovery.py:900` `recommendations` | in-request | – | `campaign.recommendations` |
-| A6 | explanation: `match_detail`, then routing, then `explain_match_v1` (**fake LLM, fixed 1.85 s**; only on route `main`/`fallback`, see P1b section 6), else template | `backend/app/services/match_explanation.py:162` `explain` | in-request | – | `campaign.explain.*` |
-| (A7) | campaign search vector (after publish only) | `scripts/search_index.py` rebuild (flow E) | manual | until an operator runs E | `search_index.rebuild.*` |
-| (A8) | creators' top-3 opportunities including this campaign | flow D `write_creator_tops`, or a creator's refresh (B5) | batch / per creator | until D runs or the creator refreshes | `discovery.generate_all.creator_tops` |
+| A1 | create, with the rule-based brief parse (no LLM) | `backend/app/services/campaign.py:179` `create` → `:270` `_apply_describe` → `backend/app/services/brief_reader.py:285` `read_brief` | in-request | – | `campaign.create` > `campaign.save` > `campaign.parse.rules` |
+| A2 | save the wizard steps (describe, competitors, discovery) | `campaign.py:199` `update` → `:221` `_save` | in-request | – | `campaign.update` > `campaign.save` |
+| A3 | confirm (`PUT /campaigns/{id}` with `check`) | `campaign.py:361` `_apply_check`, COMMIT | in-request | – | `campaign.update` > `campaign.save` > `campaign.check` |
+| A4a | generate: load facts (4 campaign SELECTs + 8–9 bulk creator SELECTs over 1,382 IDs) | `backend/app/services/discovery.py:1451` `generate_after_confirm` → `backend/app/services/pair_scoring.py:249` `score_campaign` → `backend/app/services/eligibility_v4.py:1242/1306` | in-request (same PUT, **10 s deadline**) | – | `campaign.confirm` > `match.generate` > `match.load_facts` |
+| A4b | generate: 13 rules × 1,382 creators | `eligibility_v4.py:1148` `evaluate_all` | in-request | – | `match.rules` |
+| A4c | generate: 14 features + score | `backend/app/services/pair_engine.py:294` `PairEngine.score` | in-request | – | `match.features`, `match.score` |
+| A4d | generate: write the top 200 ELIGIBLE + summary + run | `discovery.py:554` `_write_campaign` → `match_storage.campaign_selection`, `put_run`, `replace_scores`, `replace_summary`, COMMIT | in-request | – | `match.write` (rows) |
+| A5 | first view: recommendations page (~17 SELECTs) | `discovery.py:900` `recommendations` | in-request | – | `campaign.recommendations`, `campaign.exclusions` |
+| A6 | explanation: `match_detail`, then routing, then `explain_match_v1` (**fake LLM, fixed 1.85 s**; only on route `main`/`fallback`, see P1b section 6), else template | `backend/app/services/match_explanation.py:162` `explain` | in-request | – | `campaign.explain` > `llm.route` (route, decision) > `llm.chain` (llm attempts) |
+| (A7) | campaign search vector (after publish only) | `scripts/search_index.py` rebuild (flow E) | manual | until an operator runs E | `search.rebuild` > `search.split` (+ encode, rows counters) |
+| (A8) | creators' top-3 opportunities including this campaign | flow D `write_creator_tops`, or a creator's refresh (B5) | batch / per creator | until D runs or the creator refreshes | `match.write_creator_tops` (rows) |
 
 The reference timing before PR62 (P1b section 4) was a dry run of the same scoring: **7.3–19.4 s per campaign** on this
 laptop, 38 of 46 above the 10 s deadline. P3 measures A4 with spans on the 0020 code.
@@ -209,9 +211,9 @@ Legend: solid blue = in-request (the user waits); dashed grey = batch / manual (
 | B2b | read the account, metrics and posts (**T5: recorded posts, no platform calls**) | `social_connection.py:795` `run_connection` | background (BackgroundTask) | seconds (the browser polls) | `creator.sync.read_account` |
 | B2c | import at profile save: account, snapshot, posts (N+1 per post) | POST/PUT `/creators` → `import_connection` → adapter `persist_*_combined` | in-request | – | `creator.sync.import` |
 | B3 | ask for content analysis (the frontend calls it on the setup step) | `backend/app/services/creator_content_analysis.py:84` `request_run` | in-request | – | `creator.analysis.request` |
-| B4 | worker tick: queue count → model fetch (Blob + SHA) → claim ≤ 20 → Output01 E5 + MLP (batch 64) + post vectors → Output02/03 subprocesses → summary → close | `backend/scripts/worker_job.sh`, `backend/scripts/content_intelligence.py` `watch`, `backend/app/services/content_worker.py` | batch (Azure cron `*/5`) | **0–300 s wait + tick time** | `worker.tick.*` |
-| B5 | opportunities refresh: score vs the 46 live campaigns, store the top 3 | `discovery.py:1198` `refresh_for_creator` | in-request (`MATCHING_V2_ENABLED`) | – | `creator.opportunities.refresh` |
-| B6 | search vector for this creator | `scripts/search_index.py` rebuild `--apply` (typed phrase, whole corpus, 1 encoder call per stale entity) | manual | until an operator runs it | `search_index.rebuild.*` |
+| B4 | worker tick: queue count → model fetch (Blob + SHA) → claim ≤ 20 → Output01 E5 + MLP (batch 64) + post vectors → Output02/03 subprocesses → summary → close | `backend/scripts/worker_job.sh`, `backend/scripts/content_intelligence.py` `watch`, `backend/app/services/content_worker.py` | batch (Azure cron `*/5`) | **0–300 s wait + tick time** | `worker.watch` (idle) > `worker.tick` > `worker.run` > `worker.models`, `worker.predict` (rows, encode), `worker.summary` |
+| B5 | opportunities refresh: score vs the 46 live campaigns, store the top 3 | `discovery.py:1198` `refresh_for_creator` | in-request (`MATCHING_V2_ENABLED`) | – | `creator.opportunities.refresh` > `match.load_facts`, `match.features`, `match.score` |
+| B6 | search vector for this creator | `scripts/search_index.py` rebuild `--apply` (typed phrase, whole corpus, 1 encoder call per stale entity) | manual | until an operator runs it | `search.rebuild` > `search.split` (+ encode, rows counters) |
 | B7 | content clusters + cluster engagement | `content_intelligence build-clusters --creator ID` (ML venv) | manual | until an operator runs it | `worker.clusters.rebuild` |
 
 **Time to fully matchable** = B1…B3 (the user waits) + cron wait (0–300 s) + B4 tick + **B6
@@ -244,9 +246,9 @@ flowchart TD
 | C1 | signup | `auth_service.py:72` `register` | in-request | – | `brand.signup` |
 | C2 | brand setup + publish (`is_discoverable`) | `backend/app/services/brand.py:438` `_save` | in-request | – | `brand.setup` |
 | C3a | guideline upload: checksum, page count (pypdf), file write, INSERT `GUIDELINE`, COMMIT (`async def` route calling sync code) | `backend/app/api/v1/endpoints/brands.py:231` → `brand.py:315` `upload_document` | in-request | – | `brand.upload` |
-| C3b | ingest: extract → chunk (300/50 tokens) → E5 (64 per call, batch 32, changed chunks only) → replace chunks → READY | `backend/app/services/knowledge.py:279` `ingest_in_background` | background | seconds to minutes (PDF size) | `brand.ingest.{extract,chunk,embed,write}` |
-| C4 | brand search vector (profile + ACTIVE products) | `scripts/search_index.py` rebuild `--apply` (flow E) | manual | until an operator runs it | `search_index.rebuild.*` |
-| – | product sheets | stay in pipeline F (`scripts/load_product_docs.py`); there is no HTTP path for them | batch | – | `product_docs.*` |
+| C3b | ingest: extract → chunk (300/50 tokens) → E5 (64 per call, batch 32, changed chunks only) → replace chunks → READY | `backend/app/services/knowledge.py:279` `ingest_in_background` | background | seconds to minutes (PDF size) | `ingest.document` > `ingest.extract`, `ingest.chunk`, `ingest.embed`, `ingest.write` |
+| C4 | brand search vector (profile + ACTIVE products) | `scripts/search_index.py` rebuild `--apply` (flow E) | manual | until an operator runs it | `search.rebuild` > `search.split` (+ encode, rows counters) |
+| – | product sheets | stay in pipeline F (`scripts/load_product_docs.py`); there is no HTTP path for them | batch | – | `product_docs.load` > `ingest.document` > `ingest.*` |
 
 ```mermaid
 flowchart TD

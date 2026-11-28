@@ -28,7 +28,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from hpc.profiling.spans import format_duration
+from hpc.profiling.spans import format_duration  # noqa: E402  (after sys.path insert)
 
 C1_HEADER = ["item", "setting", "repeat", "wall_s", "cpu_s", "max_rss_mb", "p50_s", "p95_s",
              "git_sha", "manifest_sha", "lock_hash", "image_digest", "cpu_model", "cores",
