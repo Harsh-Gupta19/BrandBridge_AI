@@ -52,6 +52,23 @@ class Settings(BaseSettings):
     # LLM_MAX_RETRIES.
     rag_llm_timeout_seconds: float = 5
     rag_llm_max_retries: int = 0
+    # Run 3 (docs/rag/README.md §17). The defaults are the frozen run 3 configuration (dev
+    # decisions of 27 Nov); run 2 is answer prompt v1, rules / fallback "f61", no total
+    # deadline and no prompt trim.
+    # - answer prompt: v1 (run 2) or v2 (scope + evidence quotes, FIX 1b / FIX 2);
+    # - total deadline for the whole answer (FIX 3): None = run 2's per-call deadline
+    #   (RAG_LLM_TIMEOUT_SECONDS); a number = the model gets what is left after retrieval
+    #   (run 3: 5 s, the §17 latency decision rule);
+    # - prompt trim (FIX 3): excerpts sent to the model and words kept per excerpt
+    #   (None = all RAG_TOP_K excerpts, whole; run 3: all 5, 150 words each).
+    rag_answer_prompt: Literal["v1", "v2"] = "v2"
+    # Router rule set (FIX 1a): "f61" = run 2's rules, "run3" = plus the new groups.
+    rag_router_rules: Literal["f61", "run3"] = "run3"
+    # Extractive fallback (FIX 4): "f61" = run 2, "run3" = weighted overlap + list headings.
+    rag_extractive: Literal["f61", "run3"] = "run3"
+    rag_total_deadline_seconds: float | None = Field(default=5, gt=0)
+    rag_prompt_top_k: int | None = Field(default=None, ge=1)
+    rag_max_excerpt_words: int | None = Field(default=150, ge=20)
     # POST /knowledge/ask (docs/rag/README.md §16). Off by default: the endpoint is a 404.
     # Limits are in-process (one API instance): model-call slots (no slot within 100 ms ->
     # extractive "busy"), per-user requests per minute / per day (-> 429), and model calls per

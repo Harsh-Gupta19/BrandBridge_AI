@@ -51,13 +51,15 @@ def fake_model(monkeypatch, tmp_path):
 
 @pytest.fixture
 def fake_chat(monkeypatch):
+    """The interactive client is the Groq fallback (app/ai/routing.py: Ask is real data)."""
     built = []
 
-    def get_chat_model(config):
+    def get_fallback_chat_model(config):
         built.append(config)
         return object()
 
-    monkeypatch.setattr(knowledge_api, "get_chat_model", get_chat_model)
+    monkeypatch.setattr(settings, "groq_zdr_confirmed", True)
+    monkeypatch.setattr(knowledge_api, "get_fallback_chat_model", get_fallback_chat_model)
     knowledge_api._build_chat_model.cache_clear()
     yield built
     knowledge_api._build_chat_model.cache_clear()
@@ -137,11 +139,17 @@ def test_warm_up_survives_a_missing_model(monkeypatch, tmp_path, fake_chat):
 def test_no_chat_client_is_built_when_the_llm_is_off(monkeypatch, fake_chat):
     from app.services import knowledge_answer
 
-    built = []
-    monkeypatch.setattr(knowledge_answer, "get_chat_model", lambda *a, **k: built.append(1))
     monkeypatch.setattr(settings, "rag_llm_enabled", False)
-
     knowledge_answer.KnowledgeAnswerService(None, None, retriever=object())
+    assert fake_chat == []
 
-    assert built == []
+
+def test_no_chat_client_without_zdr_and_never_gemini(monkeypatch, fake_chat):
+    from app.ai.llm import provider
+
+    monkeypatch.setattr(settings, "groq_zdr_confirmed", False)
+    monkeypatch.setattr(provider, "get_chat_model", lambda *a, **k: pytest.fail("Gemini built"))
+    knowledge_api._build_chat_model.cache_clear()
+    assert knowledge_api.ask_route().name == "none"
+    assert knowledge_api.interactive_chat_model() is None
     assert fake_chat == []

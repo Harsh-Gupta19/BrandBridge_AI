@@ -89,3 +89,34 @@ def check(answer: str, citations: list[str], chunks: dict[str, str],
     for value in sorted(numbers(answer) - allowed):
         violations.append(Violation("NUMBER_NOT_IN_CITED", value))
     return violations
+
+
+# ---- Evidence quotes (run 3, FIX 2; knowledge_answer_v2) -----------------------------------
+# An ANSWERED reply must carry at least one evidence quote, and every quote must appear word
+# for word in one of the CITED excerpts. Compared after a light normalisation only: case,
+# whitespace, curly quotes / apostrophes, dashes and list bullets; an ellipsis splits a quote
+# into parts that must each be found. No fuzzy matching: a reworded or translated quote fails.
+
+_QUOTES = str.maketrans({"‘": "'", "’": "'", "‚": "'", "“": '"', "”": '"', "„": '"',
+                         "–": "-", "—": "-", "‑": "-", "•": " ", "·": " "})
+_ELLIPSIS = re.compile(r"\.{3,}|…")
+_EDGE = " \t\n\"'.,;:!?।-"
+
+
+def _norm(text: str) -> str:
+    return " ".join(text.translate(_QUOTES).casefold().split())
+
+
+def evidence_violations(quotes: list[str], citations: list[str],
+                        chunks: dict[str, str]) -> list[Violation]:
+    """Violations for an ANSWERED reply's evidence quotes: NO_EVIDENCE (no usable quote) or
+    QUOTE_NOT_IN_CITED (a quote, or a part of one around an ellipsis, found in no cited
+    excerpt). ``chunks``: excerpt id -> text, as for ``check``."""
+    known = {cid.lower(): _norm(text) for cid, text in chunks.items()}
+    cited = [known[c.strip().lower()] for c in citations if c.strip().lower() in known]
+    parts = [p.strip(_EDGE) for q in quotes for p in _ELLIPSIS.split(_norm(q))]
+    parts = [p for p in parts if p]
+    if not parts:
+        return [Violation("NO_EVIDENCE")]
+    return [Violation("QUOTE_NOT_IN_CITED", p[:60]) for p in parts
+            if not any(p in text for text in cited)]

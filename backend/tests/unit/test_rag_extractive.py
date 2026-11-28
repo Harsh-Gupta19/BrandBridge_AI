@@ -92,3 +92,34 @@ def test_an_unrelated_request_gets_no_quote():
              "Never post before the brand approves the draft.")
     assert extract("Could you book me a train ticket to Pune for tomorrow?",
                    [("c1", rules)], titles=["Creator rules"]) is None
+
+
+# ---- run 3 (FIX 4): weighted overlap and list headings ---------------------------------
+
+
+def test_run3_quotes_a_never_bullet_with_its_heading():
+    chunk = ("Glow Serum — Rules: Never:\n• Promise guaranteed results in a week.\n"
+             "• Show the product on a child.")
+    quote = extract("Can I promise guaranteed results in a week?", [("c1", chunk)],
+                    titles=["Glow Serum"], weighted=True, min_weight=0.5)
+    assert quote is not None and quote.answer.startswith("Never: Promise guaranteed results")
+    old = extract("Can I promise guaranteed results in a week?", [("c1", chunk)],
+                  titles=["Glow Serum"])
+    assert old is not None and not old.answer.startswith("Never:")  # run 2 is unchanged
+
+
+def test_run3_common_words_across_chunks_do_not_make_a_match():
+    chunks = [("c1", "G — A: Creators post one reel on Instagram."),
+              ("c2", "G — B: Creators tag the brand on Instagram."),
+              ("c3", "G — C: Creators shoot at home on Instagram.")]
+    question = "Can creators on Instagram get discount codes?"
+    assert extract(question, chunks, titles=["G"]) is not None  # run 2: 2 shared words
+    assert extract(question, chunks, titles=["G"], weighted=True) is None
+
+
+def test_run3_a_rare_matching_word_still_quotes():
+    chunks = [("c1", "G — A: Payment is within 21 days of the content going live."),
+              ("c2", "G — B: Creators tag the brand."), ("c3", "G — C: Creators shoot at home.")]
+    quote = extract("How many days until payment after content goes live?", chunks,
+                    titles=["G"], weighted=True)
+    assert quote is not None and "21 days" in quote.answer
