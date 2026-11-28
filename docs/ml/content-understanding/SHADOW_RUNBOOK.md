@@ -146,6 +146,8 @@ CONTENT_SHADOW_ENABLED=true python -m scripts.content_shadow catch-up --watch --
 `CONTENT_SHADOW_ENABLED=true` in the worker's environment for this. Turning it back to `false`
 stops all shadow scoring; nothing else depends on it.
 
+**Recommended cadence:** run `catch-up --skip-revisions` every 10 minutes (new posts), and the full revision pass (`catch-up` without `--skip-revisions`) once a day, because it reads every scored post's caption.
+
 ## 6. What success looks like
 
 - `status`: `output01_missing_or_failed` is 0 (or only posts that arrived in the last minutes);
