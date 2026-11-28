@@ -1,0 +1,14 @@
+// The toggle group.
+.choice {
+  @apply flex-wrap;
+}
+
+// One option.
+.option {
+  @apply px-3 text-xs;
+}
+
+// The selected option.
+.option[data-state="on"] {
+  @apply border-primary bg-primary text-primary-foreground;
+}

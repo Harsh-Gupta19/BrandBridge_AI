@@ -599,7 +599,7 @@ Full text: [DECISIONS.md](DECISIONS.md).
 | 8 | 4 |
 | 8 (addendum) | 1 |
 | 9 | 14 |
-| 10 | 5 |
+| 10 | 7 |
 
 <details><summary>All decisions (first sentence)</summary>
 
@@ -786,6 +786,8 @@ Full text: [DECISIONS.md](DECISIONS.md).
 | D179 | 10 | Monastery isolation rule: only new files (`frontend/src/features/monastery/`, `frontend/monastery.html`, its own Vite config); no changes to the app router, navigation, shared components or dependencies; `package.json` g |
 | D180 | 10 | Commercial intent uses A + the disclosure rule (M4 hybrid, code id `C1_disclosure`) although M4 is −0.006 [−0.013, −0.001] vs A alone on validation (Phase 5): a deliberate trade-off fixed in the Phase 9 design before the |
 | D181 | 10 | Final results report (`final_report.md`, figures in `final_report/`), Monastery snapshot v7 (all phases, privacy-checked), the filled decision log (D01–D65 and D83–D92 from the project log; D01–D180 complete) and the viv |
+| D182 | 10 | Exception to frontend rule 5 for Monastery: its user-facing strings live in `frontend/src/features/monastery/strings.ts` (typed keys, the same `$name` interpolation as `trans`), not in the shared `src/i18n/en.ts` |
+| D183 | 10 | Local frontend toolchain: Node 22 LTS (Homebrew `node@22`, keg-only) instead of the requested `node@20`, which Homebrew disabled on 2026-10-28 (end of upstream support); `npm ci` rebuilt `node_modules` from the unchanged |
 
 </details>
 

@@ -1,0 +1,34 @@
+// One metric: a bar on a track, its interval whisker and the number.
+.metric {
+  @apply flex min-w-40 items-center gap-2;
+}
+
+// The full 0–1 track behind the bar.
+.track {
+  @apply relative h-2.5 flex-1 overflow-hidden rounded-full bg-muted;
+}
+
+// The value bar.
+.fill {
+  @apply absolute inset-y-0 left-0 rounded-full bg-primary/60;
+}
+
+// The chosen system's bar.
+.fillChosen {
+  @apply bg-primary;
+}
+
+// Reference systems (B0, Z, production today).
+.fillMuted {
+  @apply bg-muted-foreground/40;
+}
+
+// The 95% interval drawn over the bar.
+.whisker {
+  @apply absolute top-1/2 h-0.5 -translate-y-1/2 bg-foreground;
+}
+
+// The number beside the bar.
+.value {
+  @apply w-12 text-right text-sm tabular-nums;
+}

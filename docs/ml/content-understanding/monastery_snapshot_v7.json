@@ -2,7 +2,7 @@
  "name": "monastery_snapshot_v7",
  "schema": "monastery_snapshot/7",
  "phase": 10,
- "generated_at": "2026-11-28T03:37:41+00:00",
+ "generated_at": "2026-11-28T03:55:09+00:00",
  "notes": [
   "Aggregates only: counts, rates, metrics with 95% creator-bootstrap CIs.",
   "Examples are synthetic posts only (D105); handles as @user.",
@@ -20537,6 +20537,20 @@
    "phase": "10",
    "decision": "Final results report (`final_report.md`, figures in `final_report/`), Monastery snapshot v7 (all phases, privacy-checked), the filled decision log (D01–D65 and D83–D92 from the project log; D01–D180 complete) and the viva questions Q01–Q24 approved and committed with the Phase 10 code and tests. Next: the Monastery viewer (Phase A item 3, D178 / D179).",
    "why": "Project owner's approval."
+  },
+  {
+   "id": "D182",
+   "date": "2026-11-28",
+   "phase": "10",
+   "decision": "Exception to frontend rule 5 for Monastery: its user-facing strings live in `frontend/src/features/monastery/strings.ts` (typed keys, the same `$name` interpolation as `trans`), not in the shared `src/i18n/en.ts`. Forced by the isolation rule (D179: no changes to shared files); moving them into `en.ts` is part of the PR-time decision on whether Monastery goes to `main`.",
+   "why": "Project owner's decision."
+  },
+  {
+   "id": "D183",
+   "date": "2026-11-28",
+   "phase": "10",
+   "decision": "Local frontend toolchain: Node 22 LTS (Homebrew `node@22`, keg-only) instead of the requested `node@20`, which Homebrew disabled on 2026-10-28 (end of upstream support); `npm ci` rebuilt `node_modules` from the unchanged lockfile. The Dockerfile's `node:20-alpine` is unchanged; lint / tests / build are run on Node 22.",
+   "why": "Node 20 not installable; nearest supported LTS."
   }
  ],
  "deviations": [

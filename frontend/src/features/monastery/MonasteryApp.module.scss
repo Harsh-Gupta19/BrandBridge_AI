@@ -1,0 +1,36 @@
+// ---- Monastery shell ----
+
+// The whole viewer page.
+.root {
+  @apply mx-auto flex min-h-screen max-w-7xl flex-col gap-4 bg-background p-4 text-foreground md:p-8;
+}
+
+// Title on the left, snapshot picker and theme menu on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+// The viewer's name.
+.title {
+  @apply font-heading text-3xl leading-9 font-semibold;
+}
+
+// Snapshot picker and theme menu.
+.headerControls {
+  @apply flex items-center gap-2;
+}
+
+// The snapshot version picker.
+.versionSelect {
+  @apply w-24;
+}
+
+// The view tabs and their content.
+.tabs {
+  @apply gap-4;
+}
+
+// The row of view tabs; scrolls on narrow screens.
+.tabList {
+  @apply max-w-full overflow-x-auto;
+}

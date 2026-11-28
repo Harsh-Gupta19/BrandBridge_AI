@@ -1,0 +1,107 @@
+// ---- Layout shared by the Monastery views ----
+
+// A view: a column of cards.
+.view {
+  @apply flex flex-col gap-5;
+}
+
+// A row of controls above a table (toggles, selects, search).
+.controls {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// A grid of cards that wraps on narrow screens.
+.cardGrid {
+  @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
+}
+
+// A large number in a summary card.
+.bigNumber {
+  @apply font-heading text-2xl leading-8 font-semibold tabular-nums;
+}
+
+// Tables scroll sideways inside their card on small screens.
+.tableWrap {
+  @apply overflow-x-auto;
+}
+
+// Two wide cards side by side (abstain and seeds; examples).
+.cardPair {
+  @apply grid gap-4 lg:grid-cols-2;
+}
+
+// A label cell that may wrap (long subcategory names).
+.labelCell {
+  @apply whitespace-normal;
+}
+
+// A numeric table cell.
+.numberCell {
+  @apply text-right tabular-nums;
+}
+
+// A system name cell; long names wrap so the value column keeps its room.
+.systemCell {
+  @apply max-w-44 whitespace-normal;
+}
+
+.systemChosen {
+  @apply font-semibold;
+}
+
+// Reference systems (B0, Z, production today) read quieter.
+.systemReference {
+  @apply text-muted-foreground;
+}
+
+// A small badge after a system name.
+.tag {
+  @apply ml-2 align-middle text-[10px];
+}
+
+// A paired difference whose interval excludes 0.
+.diffSignificant {
+  @apply font-semibold;
+}
+
+// A long text cell (decision text, reasons).
+.textCell {
+  @apply min-w-72 align-top text-sm leading-5 whitespace-normal;
+}
+
+// A short id / date cell.
+.idCell {
+  @apply align-top font-mono text-xs whitespace-nowrap;
+}
+
+// The card's one-line note under its title.
+.cardNote {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// ---- Examples ----
+
+// One example card's caption text.
+.exampleText {
+  @apply text-sm leading-6;
+}
+
+// A label that matches the gold label.
+.labelMatch {
+  @apply text-success;
+}
+
+// A label that differs from the gold label.
+.labelMismatch {
+  @apply text-destructive;
+}
+
+// The search box in the decisions view.
+.search {
+  @apply max-w-sm;
+}
+
+// Stability "chart": one row per number of posts.
+.stabilityRow {
+  @apply grid grid-cols-[5rem_1fr] items-center gap-3;
+}
