@@ -76,6 +76,13 @@ class Settings(BaseSettings):
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
+    # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
+    # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
+    # scored live when a screen asks (E02 / E04), never listed on E01.
+    matching_store_per_campaign: int = 200
+    matching_store_per_creator: int = 3
+    # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
+    matching_live_cache_seconds: int = 120
 
     # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
     # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a

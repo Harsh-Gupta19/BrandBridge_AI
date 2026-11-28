@@ -65,6 +65,8 @@ EXPECTED_TABLES = {
     "model_versions",
     "match_scores",
     "match_evidence",
+    "match_runs",
+    "match_campaign_summaries",
     "eligibility_exclusions",
     "pair_labels",
     "experiment_runs",

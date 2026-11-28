@@ -37,7 +37,21 @@ rater; only the human test labels measure agreement with people.
 |---|---|
 | One campaign | automatic on D08 confirm (timeout `MATCHING_GENERATE_TIMEOUT_SECONDS`, default 10; on timeout the set is cleared and reads say `not_generated`), or `POST /campaigns/{id}/recommendations/generate` |
 | One creator | `POST /creators/me/opportunities/refresh` (B11 Refresh, shown when the set is stale) |
-| Every live campaign | `python -m scripts.discovery generate-all` (dry run: counts), then `generate-all --apply` (phrase `write matches`); `--campaign <id>` for some. Refuses the LOCAL COPY (127.0.0.1:55440/brandbridge): use a throwaway copy locally |
+| Every live campaign | `python -m scripts.discovery generate-all` (dry run: counts), then `generate-all --apply` (phrase `write matches`); `--campaign <id>` for some. Refuses the LOCAL COPY (127.0.0.1:55440/brandbridge): use a throwaway copy locally, where `--apply --yes-local` replaces the typed phrase (refused for any host but 127.0.0.1 / localhost) |
+
+**What is stored (0020_match_storage_slim).** Per campaign its top `MATCHING_STORE_PER_CAMPAIGN`
+(200) ELIGIBLE creators with their full-ranking ranks (E01), per creator her top
+`MATCHING_STORE_PER_CREATOR` (3) campaigns (B11), one compact evidence JSONB per stored row, the
+versions once per run (`match_runs`) and one summary row per campaign
+(`match_campaign_summaries`: the full run's counts by status and rule, the best scores and the
+compact exclusion list, each left-out creator once with her FAIL / REVIEW rule codes). No
+`match_evidence` or `eligibility_exclusions` rows are written. E03 reads the summary's list; the
+detail text of the rows on a page, E04's "why not eligible" and E02 / E04 for a pair outside the
+stored top come live from the same code (within `MATCHING_GENERATE_TIMEOUT_SECONDS`), cached for
+`MATCHING_LIVE_CACHE_SECONDS`. E01 numbers the listed creators 1, 2, 3... (`position`) and keeps
+the full-run `rank`. D08 generate, `POST …/generate` and B11 Refresh follow the same caps. On the
+LOCAL COPY (46 live campaigns on 2026-11-28): 8,314 rows and 46 summaries, about 36.6 MB, instead
+of about 285 MB.
 
 Reads never recompute; they report `stale` (inputs changed since the run) and the `run_id`.
 

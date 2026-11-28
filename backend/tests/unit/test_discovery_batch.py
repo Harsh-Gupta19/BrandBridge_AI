@@ -1,7 +1,7 @@
 """Batch generation (scripts/discovery.py generate-all) and the generate timeout on D08 confirm:
 a dry run writes nothing, a re-run replaces cleanly, both directions are equal, --apply needs the
 typed confirmation and refuses the LOCAL COPY; past the timeout the confirmation stands and the
-set reads "not_generated". The pool is recorded in components.versions.
+set reads "not_generated". The pool is recorded in the run's versions (match_runs).
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from app.models.brand_profile import BrandProfile
 from app.models.eligibility_exclusion import EligibilityExclusion
 from app.models.match_evidence import MatchEvidence
+from app.models.match_run import MatchCampaignSummary, MatchRun
 from app.models.match_score import MatchScore
 from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND
 from app.services import discovery
@@ -65,7 +66,8 @@ def test_apply_writes_both_directions_equal_and_a_rerun_replaces_cleanly(db):
     assert report["applied"] and report["written"]["scores"] == count(db, MatchScore)
     run_id = report["run_id"]
     rows = list(db.scalars(select(MatchScore)))
-    assert {r.components["versions"]["run_id"] for r in rows} == {run_id}
+    assert {str(r.run_id) for r in rows} == {run_id}  # 0020: versions once, in match_runs
+    assert db.get(MatchRun, rows[0].run_id).versions["run_id"] == run_id
     pairs = {}
     for row in rows:
         pairs.setdefault((row.campaign_id, row.creator_id), {})[row.direction] = row
@@ -85,16 +87,16 @@ def test_apply_writes_both_directions_equal_and_a_rerun_replaces_cleanly(db):
         assert [r.final_rank for r in mine] == list(range(1, len(mine) + 1))
         assert [r.reciprocal_score for r in mine] == sorted(
             (r.reciprocal_score for r in mine), reverse=True)
-    assert report["creator_rows_ranked"] == count(db, MatchScore,
-                                                  MatchScore.direction == CREATOR_TO_BRAND)
+    assert report["creator_rows"]["creator_rows"] == count(
+        db, MatchScore, MatchScore.direction == CREATOR_TO_BRAND)
     exclusions = count(db, EligibilityExclusion)
-    assert exclusions == report["written"]["exclusions"]  # written once, not per direction
+    assert exclusions == report["written"]["exclusions"] == 0  # 0020: a summary per campaign
+    assert count(db, MatchCampaignSummary) == 2
     before = (count(db, MatchScore), count(db, MatchEvidence), exclusions)
     again = cli.main(["generate-all", "--apply"], deps(db))
     after = (count(db, MatchScore), count(db, MatchEvidence), count(db, EligibilityExclusion))
     assert after == before and again["run_id"] != run_id
-    assert {r.components["versions"]["run_id"] for r in db.scalars(select(MatchScore))} == {
-        again["run_id"]}
+    assert {str(r.run_id) for r in db.scalars(select(MatchScore))} == {again["run_id"]}
     # the feeds read what the batch wrote
     her = d.as_user(db.get(type(fits[0]), fits[0].id).user_id, d.UserRole.CREATOR)
     feed = DiscoveryService(db).opportunities_for_user(her)
@@ -115,7 +117,7 @@ def test_apply_needs_the_typed_confirmation_and_refuses_the_local_copy(db):
 def test_the_pool_is_recorded_in_the_versions(db):
     campaign, *_ = d.world(db)
     DiscoveryService(db).generate_for_campaign(campaign.id, d.owner(db, campaign))
-    versions = db.scalars(select(MatchScore)).first().components["versions"]
+    versions = db.get(MatchRun, db.scalars(select(MatchScore)).first().run_id).versions
     assert versions["pool"] == "discoverable creators, best account on INSTAGRAM"
     assert versions["pool_size"] == 5  # every discoverable creator with a count, excluded ones too
 
@@ -137,8 +139,11 @@ def test_past_the_timeout_the_confirmation_stands_and_the_set_reads_not_generate
     assert settings.matching_generate_timeout_seconds == 10.0
 
 
-def test_the_batch_and_her_refresh_give_one_opportunities_order(db):
+def test_the_batch_and_her_refresh_give_one_opportunities_order(db, monkeypatch):
     """Equal Sr: coverage decides, then the campaign id; the same in both paths."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "matching_store_per_creator", 5)  # all 4 campaigns stored
     campaign, brand, fits, *_ = d.world(db)
     twins = []
     for _ in range(3):  # identical campaigns: equal Sr and coverage for each creator

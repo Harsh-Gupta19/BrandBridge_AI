@@ -55,7 +55,8 @@ class RecommendationRow(BaseModel):
     campaign_id: UUID
     creator_id: UUID
     creator_name: str | None = None
-    rank: int | None = None
+    rank: int | None = None  # the pair's rank in the full run (stored for reference)
+    position: int | None = None  # 1, 2, 3... among the listed creators of this filter
     status: Literal["eligible", "review"]
     brand_side_score: float
     creator_side_score: float
@@ -89,6 +90,7 @@ class RecommendationPage(BaseModel):
     platform: str | None = None
     total: int  # rows of this filter, over the full set
     totals: dict[str, int]  # eligible / review / excluded, over the full set
+    listed: dict[str, int] = {}  # eligible / review rows stored for the list (0020: review = 0)
     limit: int
     offset: int
     items: list[RecommendationRow]

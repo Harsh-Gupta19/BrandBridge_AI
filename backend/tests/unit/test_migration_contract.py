@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0019_active_role"
+    assert head == "0020_match_storage_slim"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -122,15 +122,26 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
         "WHERE ml_split IS NOT NULL" in mi
     )
     # 0019_active_role: one nullable column on users, no table, no backfill.
-    ar = sql[sql.index("-- Running upgrade 0018_matching_inputs -> 0019_active_role"):]
+    ar = sql[sql.index("-- Running upgrade 0018_matching_inputs -> 0019_active_role"):
+             sql.index("-- Running upgrade 0019_active_role -> 0020_match_storage_slim")]
     assert "ALTER TABLE users ADD COLUMN active_role VARCHAR(16)" in ar
     assert (
         "ALTER TABLE users ADD CONSTRAINT ck_users_active_role CHECK "
         "(active_role IS NULL OR active_role IN ('CREATOR', 'BRAND'))" in ar
     )
     assert "CREATE TABLE" not in ar and "UPDATE users" not in ar
-    for absent in ("match_runs", "campaign_terms"):
-        assert f"CREATE TABLE {absent}" not in sql
+    # 0020_match_storage_slim: additive, match tables only (the versions once per run in
+    # match_runs, one summary row per campaign, the evidence as one JSONB per stored pair).
+    ms = sql[sql.index("-- Running upgrade 0019_active_role -> 0020_match_storage_slim"):]
+    assert "ALTER TABLE match_scores ADD COLUMN evidence JSONB" in ms
+    assert "ALTER TABLE match_scores ADD COLUMN run_id UUID" in ms
+    assert "CREATE TABLE match_runs" in ms and "CREATE TABLE match_campaign_summaries" in ms
+    summaries = ms[ms.index("CREATE TABLE match_campaign_summaries"):]
+    assert "exclusions JSONB," in summaries[:summaries.index(";")]  # E03's compact list
+    assert "DROP" not in ms and "UPDATE match" not in ms  # no backfill
+    for table in ("users", "creator_profiles", "brand_profiles", "campaigns", "documents"):
+        assert f"ALTER TABLE {table}" not in ms
+    assert "CREATE TABLE campaign_terms" not in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)
