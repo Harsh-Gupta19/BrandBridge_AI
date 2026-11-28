@@ -173,7 +173,13 @@ export function MonasteryApp() {
           </TabsContent>
           <TabsContent value="samples">
             <NeedsSection present={!!s?.examples} version={version}>
-              {s?.examples && <SamplesView examples={s.examples} pack={pack} />}
+              {s?.examples && (
+                <SamplesView
+                  examples={s.examples}
+                  pack={pack}
+                  selectedPredictions={!!s.examples_predicted_by}
+                />
+              )}
             </NeedsSection>
           </TabsContent>
           <TabsContent value="walkthrough">

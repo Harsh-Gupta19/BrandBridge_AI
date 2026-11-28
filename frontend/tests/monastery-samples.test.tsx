@@ -212,6 +212,13 @@ describe("Sample data view", () => {
   });
 });
 
+describe("Sample data note (v11)", () => {
+  it("says the synthetic predictions come from the selected systems when the snapshot does", () => {
+    render(<SamplesView examples={examples} pack={null} selectedPredictions />);
+    expect(screen.getByText(/predictions from the selected systems/)).toBeInTheDocument();
+  });
+});
+
 describe("Walkthrough view", () => {
   it("steps through one caption like the hand check, with stats beside it", async () => {
     render(<WalkthroughView snapshot={snapshot} pack={pack} />);

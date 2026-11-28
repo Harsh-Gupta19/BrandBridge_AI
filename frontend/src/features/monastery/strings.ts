@@ -260,6 +260,10 @@ const strings = {
       "Validation posts from the local pack: 50 chosen to include errors and 10 right on every dimension. Wrong = differs from the dataset_v1 annotation.",
     syntheticHint:
       "Synthetic posts (D105) with the predictions stored in snapshot v1 (Phase 3 systems, not the selected ones).",
+    syntheticHintSelected:
+      "Synthetic posts (D105) with predictions from the selected systems (D196).",
+    noPackSelected:
+      "Synthetic posts (D105) with predictions from the selected systems (D196). The real-caption pack shows only under npm run monastery, when it exists locally; it is never part of a build.",
     noPack:
       "Synthetic posts (D105) with the predictions stored in snapshot v1 (Phase 3 systems, not the selected ones). The real-caption pack shows only under npm run monastery, when it exists locally; it is never part of a build.",
     source: "Source",

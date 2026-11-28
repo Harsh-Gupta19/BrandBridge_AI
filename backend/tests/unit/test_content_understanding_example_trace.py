@@ -104,3 +104,25 @@ def test_trace_follows_the_path_and_passes_the_privacy_check():
     prep = next(s for s in t["steps"] if s["node"] == "preprocess_v2")
     assert "[link: amzn.to/x]" in prep["body"] and "@user" in prep["body"]
     assert ET.shown("go https://amzn.to/3xYzAbC now") == "go [link: amzn.to/3xYzAbC] now"
+
+
+def test_synthetic_predictions_keep_gold_dimensions_and_the_decision_fields():
+    import numpy as np
+
+    from app.ml.training.content_understanding.experiments.labels import spec
+    from app.ml.training.content_understanding.experiments.phase10 import (
+        synthetic_predictions as SP,
+    )
+
+    cats = list(spec("category").labels)
+    dec = {"category": {"component": "A", "index": np.array([0, 1]), "confidence": np.array([0.9, 0.4]),
+                        "abstain": np.array([False, True]), "decided_by": np.array(["MODEL", "MODEL"])}}  # fmt: skip
+    ex = [
+        {"ref": "ex01", "gold": {"category": cats[0]}},
+        {"ref": "ex02", "gold": {"category": cats[0]}},
+    ]
+    out = SP.predicted(ex, dec)
+    assert out[0]["predicted"]["category"] == {"system": "A", "label": cats[0], "confidence": 0.9,
+                                               "abstain": False, "decided_by": "MODEL"}  # fmt: skip
+    assert out[1]["predicted"]["category"]["abstain"] is True
+    assert set(out[1]["predicted"]) == {"category"}

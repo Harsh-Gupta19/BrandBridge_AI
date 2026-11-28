@@ -71,7 +71,11 @@ export interface Example {
   provenance: string;
   text: string;
   gold: Record<string, string>;
-  predicted: Record<string, { system: string; label: string }>;
+  /** v1-v10: Phase 3 predictions; v11+: the selected systems (confidence, abstain, decided_by). */
+  predicted: Record<
+    string,
+    { system: string; label: string; confidence?: number; abstain?: boolean; decided_by?: string }
+  >;
 }
 
 export interface Decision {
@@ -521,6 +525,8 @@ export interface LearningCurve {
 
 export interface SnapshotV10 extends SnapshotV9 {
   example_trace?: ExampleTrace;
+  /** v11+: who predicted the synthetic examples (absent: Phase 3 systems, from v1). */
+  examples_predicted_by?: string;
   phase2?: Phase2Detail;
   phase5?: {
     summary_v3: { commercial_modes: Record<string, Record<string, number>> };

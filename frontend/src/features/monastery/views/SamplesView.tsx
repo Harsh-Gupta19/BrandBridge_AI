@@ -121,7 +121,16 @@ function SampleDetail({ s }: { s: Sample }) {
 }
 
 // Sample data: real validation posts (local pack, dev only) or the synthetic examples, with filters.
-export function SamplesView({ examples, pack }: { examples: Example[]; pack: PrivatePack | null }) {
+export function SamplesView({
+  examples,
+  pack,
+  selectedPredictions = false,
+}: {
+  examples: Example[];
+  pack: PrivatePack | null;
+  /** v11+: the synthetic examples carry the selected systems' predictions. */
+  selectedPredictions?: boolean;
+}) {
   const [source, setSource] = useState<"pack" | "synthetic">(pack ? "pack" : "synthetic");
   const [filter, setFilter] = useState<SampleFilter>(NO_FILTER);
   const [current, setCurrent] = useState<string | null>(null);
@@ -150,8 +159,10 @@ export function SamplesView({ examples, pack }: { examples: Example[]; pack: Pri
             {source === "pack"
               ? mt("samples.packHint")
               : pack
-                ? mt("samples.syntheticHint")
-                : mt("samples.noPack")}
+                ? mt(
+                    selectedPredictions ? "samples.syntheticHintSelected" : "samples.syntheticHint",
+                  )
+                : mt(selectedPredictions ? "samples.noPackSelected" : "samples.noPack")}
           </CardDescription>
         </CardHeader>
         <CardContent className={styles.filters}>

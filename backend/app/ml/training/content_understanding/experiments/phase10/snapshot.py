@@ -20,12 +20,13 @@ import pandas as pd
 from app.ml.training.content_understanding.experiments.labels import DIMENSIONS, PRIMARY
 from app.ml.training.content_understanding.experiments.phase3 import ROOT
 from app.ml.training.content_understanding.experiments.phase9 import test_run as TR
+from app.ml.training.content_understanding.experiments.phase10 import synthetic_predictions as SP
 
 LOCAL = ROOT / "data/content_understanding"
 DOCS = ROOT / "docs/ml/content-understanding"
-VERSION = (
-    10  # v10: v9 + example_trace (D192) + explain per map node (D193); v9: Phase B data (D185-D186)
-)
+# v11: synthetic examples predicted by the selected systems (D196); v10: example_trace + explain
+# (D192-D193); v9: Phase B data (D185-D186)
+VERSION = 11
 OUT = DOCS / f"monastery_snapshot_v{VERSION}.json"
 RECHECK = LOCAL / "phase6/recheck_agreement.json"
 LC_COPY = LOCAL / "runs_p4_lc_copy"
@@ -550,11 +551,23 @@ def build() -> dict:
         "phase9": phase9(rec, m, ref, diag),
         "decisions": decisions(),
         "deviations": deviations(),
-        "examples": v1["examples"],
+        "examples": selected_examples(v1["examples"]),
+        "examples_predicted_by": SP.PREDICTED_BY,
         **phase_b_sections(),
         "example_trace": example_trace(),
     }
     return snap
+
+
+def selected_examples(examples: list[dict]) -> list[dict]:
+    """v11: the synthetic examples with the selected systems' predictions (D196); gold unchanged."""
+    if not SP.OUT.exists():
+        raise SystemExit("run phase10.synthetic_predictions first (cache missing)")
+    cache = json.loads(SP.OUT.read_text())
+    pred = {e["ref"]: e["predicted"] for e in cache["examples"]}
+    if set(pred) != {e["ref"] for e in examples}:
+        raise SystemExit("synthetic predictions do not cover the examples")
+    return [{**e, "predicted": pred[e["ref"]]} for e in examples]
 
 
 def explain_text() -> dict:
