@@ -111,11 +111,11 @@ Components per bundle:
  },
  "gate_unclear_posts": 2,
  "seconds": {
-  "preprocess": 96.7,
-  "models_batched": 284.8,
-  "per_post_ms_batched": 23.4
+  "preprocess": 94.9,
+  "models_batched": 290.4,
+  "per_post_ms_batched": 23.6
  },
- "peak_rss_mb": 1995.1
+ "peak_rss_mb": 1880.9
 }
 ```
 

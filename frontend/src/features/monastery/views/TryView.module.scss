@@ -1,0 +1,73 @@
+// ---- Try a caption ----
+
+// The view: form, then the result (summary, map, walk).
+.root {
+  @apply flex flex-col gap-4;
+}
+
+// The caption form.
+.form {
+  @apply flex flex-col gap-3;
+}
+
+// The caption text box.
+.textarea {
+  @apply min-h-36 font-sans text-sm leading-6;
+}
+
+// Platform, hashtags, counter and run; or the example buttons.
+.row {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// The optional hashtags field.
+.hashtags {
+  @apply max-w-sm;
+}
+
+// "120 / 5,000".
+.counter {
+  @apply ml-auto text-xs text-muted-foreground tabular-nums;
+}
+
+// The start command in the "server not running" message.
+.code {
+  @apply rounded bg-muted px-1.5 py-0.5 font-mono text-xs;
+}
+
+// ---- Result ----
+
+// The 7 final labels.
+.summary {
+  @apply grid gap-x-6 gap-y-2 md:grid-cols-2;
+}
+
+// One dimension and its final label.
+.summaryRow {
+  @apply grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-3;
+}
+
+// The dimension's name.
+.summaryDim {
+  @apply text-sm font-medium text-muted-foreground;
+}
+
+// The map with the caption's path.
+.diagram {
+  @apply pt-5;
+}
+
+// The walk below the map: stepper and the current node's output.
+.walk {
+  @apply flex flex-col gap-4 rounded-xl border bg-card p-5;
+}
+
+// Previous · step n of N · next.
+.stepper {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// "Step 3 of 15: A".
+.stepLabel {
+  @apply font-heading text-base leading-6 font-semibold tabular-nums;
+}

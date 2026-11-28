@@ -66,6 +66,15 @@ export default defineConfig({
   },
   server: {
     port: 5174,
+    // "Try a caption" (D197): the dev server forwards to the local bundles server on 127.0.0.1;
+    // a build has no proxy and no Try view.
+    proxy: {
+      "/__monastery_try": {
+        target: "http://127.0.0.1:8790",
+        changeOrigin: false,
+        rewrite: (p) => p.replace(/^\/__monastery_try/, ""),
+      },
+    },
     open: "/monastery.html",
     // The snapshots live in docs/ml/content-understanding, outside the frontend folder.
     fs: { allow: [repoRoot] },

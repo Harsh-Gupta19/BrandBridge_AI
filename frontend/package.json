@@ -10,7 +10,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "monastery": "vite --config vite.monastery.config.ts",
-    "monastery:build": "vite build --config vite.monastery.config.ts"
+    "monastery:build": "vite build --config vite.monastery.config.ts",
+    "monastery:try": "node scripts/monastery-try.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",

@@ -53,12 +53,14 @@ def _round(x, n: int = 4):
     return round(float(x), n)
 
 
-def build_trace(out: dict) -> dict:
-    """Group the loader's output (`Pipeline.predict`) by map node."""
+def build_trace(
+    out: dict, caption: str = CAPTION, platform: str = PLATFORM, notes: list[str] | None = None
+) -> dict:
+    """Group the loader's output (`Pipeline.predict`) by map node (also used by "Try a caption")."""
     prep, models, decide, final = out["prepare"], out["models"], out["decide"], out["final"]
     steps: dict[str, dict] = {}
-    steps["caption"] = {"platform": PLATFORM.lower(), "text": shown(CAPTION),
-                        "lines": CAPTION.count("\n") + 1, "words": len(CAPTION.split())}  # fmt: skip
+    steps["caption"] = {"platform": platform.lower(), "text": shown(caption),
+                        "lines": caption.count("\n") + 1, "words": len(caption.split())}  # fmt: skip
     steps["preprocess_v2"] = {
         "removed_lines": [{"rule": r["rule"], "text": shown(r["text"])} for r in prep["removed_lines"]],
         "links": prep["links"], "affiliate_flag": prep["affiliate_flag"],
@@ -121,7 +123,7 @@ def build_trace(out: dict) -> dict:
     }  # fmt: skip
     steps["matching"] = {"note": "Not evaluated in this experiment."}
     ordered = [{"node": n, **steps[n]} for n in PATH]
-    return {"platform": PLATFORM.lower(), "notes": NOTES, "path": PATH, "steps": ordered,
+    return {"platform": platform.lower(), "notes": NOTES if notes is None else notes, "path": PATH, "steps": ordered,
             "final": {d: steps[d]["final"] for d in (*A_DIMS, *C1_DIMS)},
             "bundles": out["bundles"]}  # fmt: skip
 

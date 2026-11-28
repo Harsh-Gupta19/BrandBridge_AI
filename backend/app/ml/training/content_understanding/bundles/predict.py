@@ -166,6 +166,12 @@ class C1Part:
     def proba(self, texts: list[str], batch_size: int = 64) -> dict[str, np.ndarray]:
         import torch
 
+        with torch.inference_mode():  # any thread: a server runs requests in worker threads
+            return self._proba(texts, batch_size)
+
+    def _proba(self, texts: list[str], batch_size: int) -> dict[str, np.ndarray]:
+        import torch
+
         from app.ml.training.content_understanding.model_c.model import head_scores
 
         enc = self.tokenizer(list(texts), truncation=True, max_length=self.cfg.max_length)[

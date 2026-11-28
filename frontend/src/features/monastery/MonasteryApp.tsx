@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 import { NeedsSection } from "./components/NeedsSection";
 import { available, loadSnapshot } from "./data/snapshots";
@@ -34,6 +34,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import common from "@/common.module.scss";
 
 import styles from "./MonasteryApp.module.scss";
+
+// "Try a caption" (D197): dev server only. In a build this branch is removed, so neither the
+// view nor its request code is bundled.
+const TryView = import.meta.env.DEV
+  ? lazy(() => import("./views/TryView").then((m) => ({ default: m.TryView })))
+  : null;
 
 // Monastery: the standalone read-only viewer of the committed snapshots (D161, D178, D179).
 export function MonasteryApp() {
@@ -171,6 +177,17 @@ export function MonasteryApp() {
               )}
             </NeedsSection>
           </TabsContent>
+          {TryView && (
+            <TabsContent value="try">
+              <NeedsSection present={!!s?.map} version={version} needs={9}>
+                {s?.map && (
+                  <Suspense fallback={<PageLoader label={mt("app.loading")} />}>
+                    <TryView map={s.map} />
+                  </Suspense>
+                )}
+              </NeedsSection>
+            </TabsContent>
+          )}
           <TabsContent value="samples">
             <NeedsSection present={!!s?.examples} version={version}>
               {s?.examples && (

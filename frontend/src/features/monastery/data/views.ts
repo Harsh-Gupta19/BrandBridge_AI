@@ -1,7 +1,8 @@
 // The viewer's views, in tab order. The map is the home; the others are detail views.
-export const VIEWS = [
+const ALL_VIEWS = [
   "map",
   "taxonomy",
+  "try",
   "samples",
   "walkthrough",
   "data",
@@ -16,7 +17,12 @@ export const VIEWS = [
   "decisions",
 ] as const;
 
-export type View = (typeof VIEWS)[number];
+export type View = (typeof ALL_VIEWS)[number];
+
+/** "Try a caption" needs the local server, so it exists only under the dev server (D197). */
+export const VIEWS: readonly View[] = import.meta.env.DEV
+  ? ALL_VIEWS
+  : ALL_VIEWS.filter((v) => v !== "try");
 
 /** Old links keep working: #examples became the Sample data view. */
 const RENAMED: Record<string, View> = { examples: "samples" };
