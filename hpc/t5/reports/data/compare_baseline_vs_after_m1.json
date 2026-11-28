@@ -1,0 +1,616 @@
+{
+ "base": "baseline",
+ "after": "after_m1",
+ "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads, Windows 10",
+ "after_env": {
+  "tag": "after_m1",
+  "steps": "a,b,e_campaign,checks",
+  "env": [
+   "T5_BRIEF_ONCE=1",
+   "T5_FACTS_ONCE=1"
+  ],
+  "cpu_gate_pct": 20.0,
+  "profile": "idle"
+ },
+ "gate": {
+  "baseline": 20.0,
+  "after_m1": 20.0
+ },
+ "generate": {
+  "wall": {
+   "p50": {
+    "base": 368.457237,
+    "after": 166.589806,
+    "speedup": 2.21176340766013
+   },
+   "p95": {
+    "base": 370.055061,
+    "after": 169.84134219999999,
+    "speedup": 2.178827935569624
+   },
+   "p99": {
+    "base": 370.1970898,
+    "after": 170.13036763999997,
+    "speedup": 2.175961263913484
+   }
+  },
+  "cv": {
+   "base": 0.004477810892113696,
+   "after": 0.020943600939503614
+  },
+  "per_campaign": {
+   "pc_p50": {
+    "base": 7.787057,
+    "after": 3.4264195,
+    "speedup": 2.272651378501669
+   },
+   "pc_p95": {
+    "base": 9.6511703,
+    "after": 4.88629335,
+    "speedup": 1.9751516351346365
+   },
+   "pc_p99": {
+    "base": 10.22419609,
+    "after": 6.376307809999999,
+    "speedup": 1.603466519286496
+   }
+  },
+  "deadline": {
+   "base": [
+    6,
+    138,
+    0.043478260869565216
+   ],
+   "after": [
+    0,
+    138,
+    0.0
+   ]
+  },
+  "throughput": {
+   "campaigns_per_s": {
+    "base": 0.12484488125280058,
+    "after": 0.2761273399886185,
+    "speedup": 2.21176340766013
+   },
+   "pairs_per_s": {
+    "base": 172.5356258913704,
+    "after": 381.60798386427075,
+    "speedup": 2.21176340766013
+   }
+  },
+  "stages": {
+   "match.load_facts": {
+    "base_p50": 157.294497,
+    "after_p50": 6.0541849999999995,
+    "speedup": 25.981118350364255,
+    "base_sql_n": 552,
+    "after_sql_n": 237,
+    "base_sql_ms": 32897.752,
+    "after_sql_ms": 1718.445
+   },
+   "match.rules": {
+    "base_p50": 84.432796,
+    "after_p50": 87.267813,
+    "speedup": 0.967513600919505,
+    "base_sql_n": 0,
+    "after_sql_n": 0,
+    "base_sql_ms": 0.0,
+    "after_sql_ms": 0.0
+   },
+   "match.features": {
+    "base_p50": 29.024958,
+    "after_p50": 29.085066,
+    "speedup": 0.9979333724049311,
+    "base_sql_n": 138,
+    "after_sql_n": 138,
+    "base_sql_ms": 4308.8665,
+    "after_sql_ms": 4442.5402
+   },
+   "match.score": {
+    "base_p50": 84.683572,
+    "after_p50": 30.301861,
+    "speedup": 2.7946657137658972,
+    "base_sql_n": 0,
+    "after_sql_n": 0,
+    "base_sql_ms": 0.0,
+    "after_sql_ms": 0.0
+   },
+   "match.write": {
+    "base_p50": 5.407301,
+    "after_p50": 5.172764,
+    "speedup": 1.0453407501289447,
+    "base_sql_n": 44,
+    "after_sql_n": 44,
+    "base_sql_ms": 721.0454,
+    "after_sql_ms": 724.861
+   },
+   "match.write_creator_tops": {
+    "base_p50": 4.664558,
+    "after_p50": 4.974942,
+    "speedup": 0.9376105289267694,
+    "base_sql_n": 3,
+    "after_sql_n": 3,
+    "base_sql_ms": 691.8289,
+    "after_sql_ms": 720.9749
+   },
+   "other (generate_all self + glue)": {
+    "base_p50": 3.1168739999999957,
+    "after_p50": 2.4037449999999865,
+    "speedup": 1.2966741480481554,
+    "base_sql_n": 0,
+    "after_sql_n": 0,
+    "base_sql_ms": 0.0,
+    "after_sql_ms": 0.0
+   },
+   "total (discovery.generate_all)": {
+    "base_p50": 368.457237,
+    "after_p50": 166.589806,
+    "speedup": 2.21176340766013,
+    "base_sql_n": 737,
+    "after_sql_n": 422,
+    "base_sql_ms": 38619.4928,
+    "after_sql_ms": 7606.8211
+   }
+  }
+ },
+ "apply": {
+  "wall": {
+   "base": 380.697155,
+   "after": 170.32573,
+   "speedup": 2.2351124225329904
+  },
+  "rows": {
+   "base": 8331,
+   "after": 8331
+  },
+  "mb": {
+   "base": 37.14,
+   "after": 37.13
+  },
+  "wal_mb": {
+   "base": 41.69,
+   "after": 37.82
+  }
+ },
+ "flows": {
+  "campaign": {
+   "in_request_s_50": {
+    "base": 18.131173,
+    "after": 17.092025,
+    "speedup": 1.0607972431587247
+   },
+   "in_request_s_95": {
+    "base": 23.477323600000002,
+    "after": 23.286077199999998,
+    "speedup": 1.0082129075823902
+   },
+   "background_s_50": {
+    "base": 0.065587,
+    "after": 0.065064,
+    "speedup": 1.0080382392721015
+   },
+   "background_s_95": {
+    "base": 0.0685119,
+    "after": 0.06825099999999999,
+    "speedup": 1.0038226546131193
+   },
+   "fully_matchable_s_50": {
+    "base": 6.170259982055664,
+    "after": 5.66484399899292,
+    "speedup": 1.0892197531216385
+   },
+   "fully_matchable_s_95": {
+    "base": 7.98142175620575,
+    "after": 5.986870377847288,
+    "speedup": 1.3331542613213627
+   },
+   "llm_calls_per_event": {
+    "base": 3.0,
+    "after": 3.0
+   },
+   "sql_per_event": {
+    "base": 319.0,
+    "after": 319.0
+   }
+  }
+ },
+ "cost": {
+  "generate_dry_run_46": {
+   "wall_s": {
+    "base": 368.54171866666667,
+    "after": 166.67169466666667
+   },
+   "process_cpu_s": {
+    "base": 335.796875,
+    "after": 160.046875
+   },
+   "core_s": {
+    "base": 480.09524170533336,
+    "after": 207.544333952
+   },
+   "core_h": {
+    "base": 0.1333597893625926,
+    "after": 0.05765120387555555
+   },
+   "sql_statements": {
+    "base": 739.0,
+    "after": 424.0
+   },
+   "sql_ms": {
+    "base": 38718.38766666667,
+    "after": 7820.3511
+   },
+   "rows": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "mb": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "wal_mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "llm_calls": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 564.7,
+    "after": 468.6
+   }
+  },
+  "generate_dry_per_campaign": {
+   "wall_s": {
+    "base": 8.011776492753624,
+    "after": 3.6232977101449277
+   },
+   "process_cpu_s": {
+    "base": 7.299932065217392,
+    "after": 3.4792798913043477
+   },
+   "core_s": {
+    "base": 10.436853080550724,
+    "after": 4.511833346782608
+   },
+   "core_h": {
+    "base": 0.0028991258557085346,
+    "after": 0.0012532870407729467
+   },
+   "sql_statements": {
+    "base": 16.065217391304348,
+    "after": 9.217391304347826
+   },
+   "sql_ms": {
+    "base": 841.704079710145,
+    "after": 170.00763260869564
+   },
+   "rows": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "mb": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "wal_mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "llm_calls": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 564.7,
+    "after": 468.6
+   }
+  },
+  "generate_apply_run_46": {
+   "wall_s": {
+    "base": 380.697155,
+    "after": 170.32573
+   },
+   "process_cpu_s": {
+    "base": 343.171875,
+    "after": 160.28125
+   },
+   "core_s": {
+    "base": 499.47466735999996,
+    "after": 204.390876
+   },
+   "core_h": {
+    "base": 0.13874296315555554,
+    "after": 0.05677524333333333
+   },
+   "sql_statements": {
+    "base": 1204.0,
+    "after": 889.0
+   },
+   "sql_ms": {
+    "base": 44640.067,
+    "after": 14002.7528
+   },
+   "rows": {
+    "base": 8331.0,
+    "after": 8331.0
+   },
+   "mb": {
+    "base": 37.14,
+    "after": 37.13
+   },
+   "wal_mb": {
+    "base": 41.69,
+    "after": 37.82
+   },
+   "llm_calls": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 561.7,
+    "after": 469.3
+   }
+  },
+  "generate_apply_per_campaign": {
+   "wall_s": {
+    "base": 8.276025108695652,
+    "after": 3.702733260869565
+   },
+   "process_cpu_s": {
+    "base": 7.460258152173913,
+    "after": 3.484375
+   },
+   "core_s": {
+    "base": 10.858144942608694,
+    "after": 4.443279913043478
+   },
+   "core_h": {
+    "base": 0.0030161513729468595,
+    "after": 0.001234244420289855
+   },
+   "sql_statements": {
+    "base": 26.17391304347826,
+    "after": 19.32608695652174
+   },
+   "sql_ms": {
+    "base": 970.4362391304348,
+    "after": 304.4076695652174
+   },
+   "rows": {
+    "base": 181.1086956521739,
+    "after": 181.1086956521739
+   },
+   "mb": {
+    "base": 0.8073913043478261,
+    "after": 0.8071739130434783
+   },
+   "wal_mb": {
+    "base": 0.9063043478260869,
+    "after": 0.8221739130434783
+   },
+   "llm_calls": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 561.7,
+    "after": 469.3
+   }
+  },
+  "flow_campaign_per_event": {
+   "wall_s": {
+    "base": 18.8530354,
+    "after": 17.932997733333334
+   },
+   "process_cpu_s": {
+    "base": 10.259375,
+    "after": 9.09375
+   },
+   "core_s": {
+    "base": 23.106613554933332,
+    "after": 19.370200634133333
+   },
+   "core_h": {
+    "base": 0.006418503765259259,
+    "after": 0.005380611287259259
+   },
+   "sql_statements": {
+    "base": 319.0,
+    "after": 319.0
+   },
+   "sql_ms": {
+    "base": 3069.4407066666668,
+    "after": 3007.9755133333333
+   },
+   "rows": {
+    "base": 202.0,
+    "after": 202.0
+   },
+   "mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "wal_mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "llm_calls": {
+    "base": 3.0,
+    "after": 3.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 347.578,
+    "after": 344.945
+   }
+  },
+  "flow_campaign_per_100_events": {
+   "wall_s": {
+    "base": 1885.3035399999999,
+    "after": 1793.2997733333334
+   },
+   "process_cpu_s": {
+    "base": 1025.9375,
+    "after": 909.375
+   },
+   "core_s": {
+    "base": 2310.6613554933333,
+    "after": 1937.0200634133332
+   },
+   "core_h": {
+    "base": 0.6418503765259259,
+    "after": 0.5380611287259259
+   },
+   "sql_statements": {
+    "base": 31900.0,
+    "after": 31900.0
+   },
+   "sql_ms": {
+    "base": 306944.07066666667,
+    "after": 300797.5513333333
+   },
+   "rows": {
+    "base": 20200.0,
+    "after": 20200.0
+   },
+   "mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "wal_mb": {
+    "base": "not recorded",
+    "after": "not recorded"
+   },
+   "llm_calls": {
+    "base": 300.0,
+    "after": 300.0
+   },
+   "encoder_texts": {
+    "base": 0.0,
+    "after": 0.0
+   },
+   "peak_rss_mb": {
+    "base": 347.578,
+    "after": 344.945
+   }
+  }
+ },
+ "sql_round_trips_per_campaign": {
+  "base": 16.065217391304348,
+  "after": 9.217391304347826
+ },
+ "peak_rss_mb": {
+  "base": {
+   "generate_dry": 564.7,
+   "generate_stage": {
+    "match.load_facts": 559.1,
+    "match.rules": 559.1,
+    "match.features": 564.7,
+    "match.score": 559.1,
+    "match.write": 559.1,
+    "match.write_creator_tops": 559.6
+   },
+   "generate_apply": 561.7,
+   "search_rebuild": "not recorded",
+   "ingestion_b0": "not recorded",
+   "flow_api_process": {
+    "campaign": 347.578,
+    "creator": 229.727,
+    "brand": 172.445
+   },
+   "flow_worker_processes": "not recorded (worker venv has no psutil)"
+  },
+  "after": {
+   "generate_dry": 468.6,
+   "generate_stage": {
+    "match.load_facts": 452.6,
+    "match.rules": 451.6,
+    "match.features": 468.6,
+    "match.score": 460.3,
+    "match.write": 452.3,
+    "match.write_creator_tops": 459.9
+   },
+   "generate_apply": 469.3,
+   "flow_api_process": {
+    "campaign": 344.945
+   },
+   "flow_worker_processes": "not recorded (worker venv has no psutil)"
+  }
+ },
+ "batch_fill": {
+  "base": {
+   "search_rebuild": {
+    "calls": 1924,
+    "texts": 1924,
+    "texts_per_call": 1.0,
+    "batch_size": 32,
+    "batch_fill_pct": "not recorded (one document per call; the document's token chunks are not counted)"
+   },
+   "ingestion_b0": {
+    "calls": 200,
+    "texts": 926,
+    "texts_per_call": 4.63,
+    "batch_size": 32,
+    "batch_fill_pct": 14.46875
+   },
+   "flows": {
+    "campaign": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    },
+    "creator": {
+     "calls_per_event": 7.0,
+     "texts_per_event": 119.0
+    },
+    "brand": {
+     "calls_per_event": 4.0,
+     "texts_per_event": 10.4
+    }
+   }
+  },
+  "after": {
+   "flows": {
+    "campaign": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    }
+   }
+  }
+ },
+ "checks": {
+  "base": {
+   "same_scores": "PASS",
+   "same_exclusions": "PASS",
+   "same_opportunities": "PASS",
+   "same_stored": "PASS"
+  },
+  "after": {
+   "same_scores": "PASS",
+   "same_exclusions": "PASS",
+   "same_opportunities": "PASS",
+   "same_stored": "PASS"
+  }
+ }
+}

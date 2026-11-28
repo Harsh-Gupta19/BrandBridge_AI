@@ -193,8 +193,8 @@ def fig_cost(cost: dict) -> str:
              ("search_rebuild_per_1000_docs", "search rebuild, per 1,000 docs"),
              ("ingestion_b0_per_1000_pdfs", "ingestion, per 1,000 PDFs")]
     fig, ax = plt.subplots(figsize=(9.5, 4.3), dpi=150)
-    ys = np.arange(len(units))
     units = [u for u in units if u[0] in cost]
+    ys = np.arange(len(units))
     cs = [cost[k]["core_s"] for k, _ in units]
     wall = [cost[k]["wall_s"] for k, _ in units]
     ax.barh(ys - 0.18, cs, height=0.34, color="#257de0", label="core-seconds (4 logical threads)")
