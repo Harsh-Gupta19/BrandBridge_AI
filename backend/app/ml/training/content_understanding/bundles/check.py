@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from app.ml.training.content_understanding.bundles.assemble import BUNDLES, LOCAL
-from app.ml.training.content_understanding.bundles.predict import DIMENSIONS, Pipeline
+from app.ml.training.content_understanding.bundles.predict import DIMENSIONS, Pipeline, is_s2
 from app.ml.training.content_understanding.experiments.labels import spec
 
 OUT = LOCAL / "bundles_v1"
@@ -54,7 +54,29 @@ def stored_scores(dim: str, post_ids) -> np.ndarray:
     return df.loc[list(post_ids)][list(spec(dim).labels)].to_numpy(np.float64)
 
 
-def validation(encoder: Path, root: Path = OUT) -> dict:
+def s2_reference(post_ids, c1_reference: Path | None) -> tuple[np.ndarray, int]:
+    """Subcategory scores the S2 category is checked against: the stored Phase 9 C1 scores, and
+    for posts without them (no gold subcategory) the unmerged v1 C1 scores (check_v1_1 merged)."""
+    from app.ml.training.content_understanding.experiments.phase9 import test_run as TR
+
+    rec = TR.locked_record()
+    sel = rec["selection"][TR.SELECTION]["final"]["subcategory"]["system"]
+    run = next(x for x in rec["systems"]["subcategory"] if x["name"] == sel)["run_id"]
+    f = RUNS / run / "predictions_val.parquet"
+    f = f if f.exists() else RUNS / run / "predictions_val_subcategory.parquet"
+    labels = list(spec("subcategory").labels)
+    stored = pd.read_parquet(f).set_index("post_id")[labels]
+    ids = list(post_ids)
+    missing = [i for i in ids if i not in stored.index]
+    if missing:
+        if c1_reference is None:
+            raise RuntimeError(f"{len(missing)} posts have no stored subcategory scores")
+        extra = pd.read_parquet(c1_reference).set_index("post_id")[labels].loc[missing]
+        stored = pd.concat([stored, extra])
+    return stored.loc[ids].to_numpy(np.float64), len(missing)
+
+
+def validation(encoder: Path, root: Path = OUT, c1_reference: Path | None = None) -> dict:
     from app.ml.training.content_understanding.dataset_io import load_dataset
     from app.ml.training.content_understanding.experiments.phase3 import DATASET
     from app.ml.training.content_understanding.experiments.phase10 import validation_page as VP
@@ -90,8 +112,13 @@ def validation(encoder: Path, root: Path = OUT) -> dict:
         m = s.mask(ds)
         ids = ds.post_id[m]
         rows = pos[ids].to_numpy()
-        ref_raw = stored_scores(dim, ids)
-        ours = raw[dim][rows]
+        s2 = is_s2(pipe.decisions[dim])
+        if s2:  # category from the subcategory (D199): compared on the subcategory distribution
+            ref_raw, from_unmerged = s2_reference(ids, c1_reference)
+            ours = raw["subcategory"][rows]
+        else:
+            ref_raw, from_unmerged = stored_scores(dim, ids), 0
+            ours = raw[dim][rows]
         sub = feats.iloc[rows].reset_index(drop=True)
         ref_dec = pipe.decide_one(dim, sub, ref_raw)
         our_dec = pipe.decide_one(dim, sub, ours)
@@ -106,10 +133,15 @@ def validation(encoder: Path, root: Path = OUT) -> dict:
                      abstain_match=float(np.mean(our_dec["abstain"] == ref_dec["abstain"])),
                      confidence_max_abs_diff=float(np.abs(our_dec["confidence"] - ref_dec["confidence"]).max()),
                      decided_by_rule=int((our_dec["decided_by"] == "RULE").sum()))  # fmt: skip
-            vp = VP.dimension_results(dim, frame.sort_values("post_id").reset_index(drop=True), rec)
-            labels = list(s.labels)
-            vp_pred = np.array([labels.index(vp[p]["predicted"]) for p in ids])
-            r["reference_vs_validation_page"] = float(np.mean(vp_pred == ref_dec["index"]))
+            if s2:
+                r["reference"] = ("S2 on the stored C1 subcategory scores; posts without them: "
+                                  "the unmerged v1 C1")
+                r["reference_posts_from_unmerged_c1"] = from_unmerged
+            else:
+                vp = VP.dimension_results(dim, frame.sort_values("post_id").reset_index(drop=True), rec)
+                labels = list(s.labels)
+                vp_pred = np.array([labels.index(vp[p]["predicted"]) for p in ids])
+                r["reference_vs_validation_page"] = float(np.mean(vp_pred == ref_dec["index"]))
         report["dimensions"][dim] = r
     report["gate_unclear_posts"] = int(feats.gate_unclear.sum())
     report["seconds"] = {"preprocess": round(t_pre, 1), "models_batched": round(t_models, 1),

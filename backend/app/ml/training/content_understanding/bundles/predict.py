@@ -10,6 +10,12 @@ editorial_format, intent) → kept rules (disclosure, other-Indic script) → te
 (τ) / D141 decision rules → 7 final labels with confidence, decided_by and component, plus every
 intermediate output (`trace`). Category `unclear` comes from the preprocess rule gate.
 
+Bundles v1.1 (D201, D202): output01 is C1 alone: the LoRA adapter + heads (as in v1) on the pinned
+base e5 (hash-checked); the loader applies the LoRA update at load time in plain PyTorch
+(W + scale·B·A on the target modules), never importing peft. The category is the parent of C1's
+subcategory (rule S2, D199) with the calibrated marginal over the parent's children (D200).
+commercial_intent and language keep the v1 files under v1.1 manifests. v1 bundles still load.
+
 Every file is checked against its bundle's SHA256SUMS and manifest before anything loads; the
 pinned base encoder, preprocess config, rule files and selection record are checked by hash too.
 Any mismatch raises BundleError and nothing runs.
@@ -29,9 +35,24 @@ from app.ml.training.content_understanding.bundles.components import LinearPart,
 from app.ml.training.content_understanding.experiments import data as D
 from app.ml.training.content_understanding.experiments.labels import MAX_LABELS, spec
 
+ADDENDUM = "phase9_selection_record_v1_1_addendum.json"
+
+
+def addendum_sha256() -> str:
+    """The approved record addendum (v1.1), as pinned by its committed .sha256 file."""
+    from app.ml.training.content_understanding import CONFIG_DIR
+
+    pinned = (CONFIG_DIR / f"{ADDENDUM}.sha256").read_text().split()[0]
+    if sha256(CONFIG_DIR / ADDENDUM) != pinned:
+        raise BundleError("the record addendum differs from its .sha256")
+    return pinned
+
 DIMENSIONS = ("category", "subcategory", "subject_tags", "editorial_format", "intent",
               "commercial_intent", "language")  # fmt: skip
 BUNDLE_KIND = "content_understanding_bundle_v1"
+BUNDLE_KIND_V1_1 = "content_understanding_bundle_v1_1"
+KINDS = (BUNDLE_KIND, BUNDLE_KIND_V1_1)
+S2_RULE = "S2_subcategory_first"
 GATE_LABEL = "unclear"
 
 
@@ -62,8 +83,8 @@ def verify_bundle(folder: Path) -> dict:
         if sha256(folder / name) != digest:
             raise BundleError(f"{folder.name}: {name} changed")
     manifest = json.loads((folder / "manifest.json").read_text())
-    if manifest.get("kind") != BUNDLE_KIND:
-        raise BundleError(f"{folder.name}: not a {BUNDLE_KIND}")
+    if manifest.get("kind") not in KINDS:
+        raise BundleError(f"{folder.name}: not a content-understanding bundle ({KINDS})")
     for comp in manifest["components"]:
         for name, digest in comp["files"].items():
             if sums.get(name) != digest:
@@ -151,16 +172,25 @@ def structured_rows(feats: pd.DataFrame, prior: np.ndarray) -> np.ndarray:
 
 
 class C1Part:
-    """The C1 bundle (LoRA e5-small, six heads), CPU fp32."""
+    """The C1 bundle (LoRA e5-small, six heads), CPU fp32, on the pinned base encoder.
 
-    def __init__(self, folder: Path, encoder_dir: Path):
+    lora="peft" (v1): peft wraps the base model. lora="torch" (v1.1, D202): the adapter's update is
+    added to the base weights at load time in plain PyTorch; peft is never imported."""
+
+    def __init__(self, folder: Path, encoder_dir: Path, lora: str = "peft"):
         import torch
         from transformers import AutoTokenizer
 
-        from app.ml.training.content_understanding.model_c.export import load_bundle
-
         torch.set_grad_enabled(False)
-        self.model, self.cfg = load_bundle(folder, encoder_dir)  # checks SHA256SUMS + base weights
+        if lora == "torch":
+            self.model, self.cfg, self.lora = load_c1_plain(Path(folder), Path(encoder_dir))
+        elif lora == "peft":
+            from app.ml.training.content_understanding.model_c.export import load_bundle
+
+            self.model, self.cfg = load_bundle(folder, encoder_dir)  # SHA256SUMS + base weights
+            self.lora = {"applied_by": "peft"}
+        else:
+            raise ValueError(f"lora must be 'peft' or 'torch', not {lora!r}")
         self.tokenizer = AutoTokenizer.from_pretrained(str(encoder_dir), local_files_only=True)
 
     def proba(self, texts: list[str], batch_size: int = 64) -> dict[str, np.ndarray]:
@@ -196,6 +226,88 @@ class C1Part:
         return {h: np.concatenate(v)[back] for h, v in parts.items()}
 
 
+LORA_PREFIX = "base_model.model."
+
+
+def apply_lora(encoder, adapter_dir: Path) -> dict[str, Any]:
+    """Add the LoRA update to the base weights in place: W ← W + (lora_alpha / r)·B·A for every
+    adapted Linear (plain PyTorch, D202). Only plain LoRA is accepted (no rsLoRA, DoRA, bias,
+    fan-in/fan-out flip, per-module ranks or extra trained modules); every target module of the
+    base must receive exactly one update."""
+    import torch
+    from safetensors.torch import load_file
+
+    conf = json.loads((adapter_dir / "adapter_config.json").read_text())
+    plain = {"peft_type": "LORA", "use_rslora": False, "use_dora": False, "fan_in_fan_out": False,
+             "bias": "none", "rank_pattern": {}, "alpha_pattern": {}, "modules_to_save": None,
+             "layers_to_transform": None}  # fmt: skip
+    for k, v in plain.items():
+        if conf.get(k, v) != v:
+            raise BundleError(f"LoRA adapter: {k} = {conf.get(k)!r} is not supported")
+    scale = conf["lora_alpha"] / conf["r"]
+    state = load_file(str(adapter_dir / "adapter_model.safetensors"))
+    params = dict(encoder.named_parameters())
+    done = []
+    for key in sorted(state):
+        if not key.endswith(".lora_A.weight"):
+            continue
+        module = key[len(LORA_PREFIX):-len(".lora_A.weight")]
+        a, b = state[key], state[f"{LORA_PREFIX}{module}.lora_B.weight"]
+        w = params[f"{module}.weight"]
+        if a.shape != (conf["r"], w.shape[1]) or b.shape != (w.shape[0], conf["r"]):
+            raise BundleError(f"LoRA adapter: shapes do not fit {module}")
+        with torch.no_grad():
+            w += (b.to(w.dtype) @ a.to(w.dtype)) * scale
+        done.append(module)
+    targets = {n[: -len(".weight")] for n in params if n.endswith(".weight")
+               and any(n[: -len(".weight")].endswith(t) for t in conf["target_modules"])}
+    if set(done) != targets or len(state) != 2 * len(done):
+        raise BundleError(f"LoRA adapter covers {len(done)} modules, the base has {len(targets)} targets")
+    return {"applied_by": "plain PyTorch at load time", "modules": len(done), "rank": conf["r"],
+            "alpha": conf["lora_alpha"], "scale": scale, "targets": sorted(conf["target_modules"])}
+
+
+def load_c1_plain(folder: Path, encoder_dir: Path):
+    """v1.1 C1 (D202): checks the bundle's SHA256SUMS and the pinned base (id, revision, weights
+    SHA-256), loads the base with transformers, applies the LoRA update, loads the heads."""
+    from safetensors.torch import load_file
+    from transformers import AutoModel
+
+    from app.ml.inference.content_encoder import ENCODER_WEIGHTS_SHA256, PinnedContentEncoder
+    from app.ml.training.content_understanding.model_c.config import TrainConfig
+    from app.ml.training.content_understanding.model_c.model import MultiTaskModel
+
+    for line in (folder / "SHA256SUMS").read_text().splitlines():
+        digest, name = line.split(None, 1)
+        if sha256(folder / name) != digest:
+            raise BundleError(f"c1: {name} changed")
+    meta = json.loads((folder / "config.json").read_text())
+    if meta.get("base_weights_sha256") != ENCODER_WEIGHTS_SHA256:
+        raise BundleError("c1: trained on another base encoder")
+    PinnedContentEncoder(encoder_dir)  # id, revision and weights SHA-256 of the local folder
+    cfg = TrainConfig.from_dict(meta["config"])
+    if cfg.variant != "C1":
+        raise BundleError("c1: not a LoRA (C1) bundle")
+    enc = AutoModel.from_pretrained(str(encoder_dir), local_files_only=True)
+    info = apply_lora(enc, folder / "adapter")
+    model = MultiTaskModel(enc, cfg)
+    model.heads.load_state_dict(load_file(str(folder / "heads.safetensors")))
+    return model.eval(), cfg, info
+
+
+def subcategory_parent() -> np.ndarray:
+    """Category index of every subcategory (ids are "<category>__<name>")."""
+    cats = list(spec("category").labels)
+    return np.array([cats.index(s.split("__")[0]) for s in spec("subcategory").labels])
+
+
+def marginal(sub_probs: np.ndarray, parent: np.ndarray, n_categories: int) -> np.ndarray:
+    """(n, S) subcategory probabilities -> (n, C): the sum over each category's children."""
+    out = np.zeros((len(sub_probs), n_categories))
+    np.add.at(out.T, parent, np.asarray(sub_probs, dtype=float).T)
+    return out
+
+
 # ---------- decisions ----------
 
 
@@ -207,6 +319,27 @@ def decide_single(probs: np.ndarray, decided: np.ndarray, temperature: float, ta
     conf = cal[np.arange(len(cal)), k]
     return {"index": k, "confidence": conf, "raw_confidence": probs[np.arange(len(probs)), k],
             "abstain": conf < tau, "calibrated": cal, "decided_by": decided}  # fmt: skip
+
+
+def decide_s2(sub_probs: np.ndarray, temperature: float, tau: float) -> dict:
+    """S2 (D199, D200): category = the parent of the calibrated subcategory argmax; confidence =
+    the calibrated subcategory mass over that parent's children; abstain below tau."""
+    from app.ml.training.content_understanding.experiments.phase5 import calibrate as CAL
+
+    parent, n_cat = subcategory_parent(), len(spec("category").labels)
+    cal_sub = CAL.apply_temperature(sub_probs, temperature)
+    k = parent[cal_sub.argmax(1)]
+    cal = marginal(cal_sub, parent, n_cat)
+    raw = marginal(sub_probs, parent, n_cat)
+    rows = np.arange(len(k))
+    return {"index": k, "confidence": cal[rows, k], "raw_confidence": raw[rows, k],
+            "abstain": cal[rows, k] < tau, "calibrated": cal, "after_rules": raw,
+            "rule_names": np.array([""] * len(k), dtype=object),
+            "decided_by": np.array(["MODEL"] * len(k), dtype=object)}  # fmt: skip
+
+
+def is_s2(decision: dict) -> bool:
+    return decision.get("rule") == S2_RULE
 
 
 def decide_multi(
@@ -255,6 +388,8 @@ class Pipeline:
             m = verify_bundle(Path(f))
             if m["record_sha256"] != TR.RECORD_SHA256:
                 raise BundleError(f"{m['name']}: built from another selection record")
+            if m["kind"] == BUNDLE_KIND_V1_1 and m.get("addendum_sha256") != addendum_sha256():
+                raise BundleError(f"{m['name']}: built from another record addendum")
             manifests[m["name"]], paths[m["name"]] = m, Path(f)
             for fn in ("calibration.json", "d141_rules.json"):
                 fp = Path(f) / fn
@@ -300,7 +435,8 @@ class Pipeline:
             if "a_language" in comps:
                 pipe.language = LanguagePart.load(p / "a" / "language")
             if "c1" in comps:
-                pipe.c1 = C1Part(p / "c1", Path(encoder_dir))
+                lora = "torch" if manifests[name]["kind"] == BUNDLE_KIND_V1_1 else "peft"
+                pipe.c1 = C1Part(p / "c1", Path(encoder_dir), lora=lora)
             for which in ("commercial", "language"):
                 f = p / "rules" / f"{which}_rules_v1.yaml"
                 if f.exists():
@@ -308,6 +444,10 @@ class Pipeline:
         missing = [d for d in DIMENSIONS if d not in decisions]
         if missing:
             raise BundleError(f"no bundle covers {missing}")
+        if len({m["kind"] for m in manifests.values()}) > 1:
+            raise BundleError("bundles of different versions (v1 and v1.1) cannot be mixed")
+        if is_s2(decisions["category"]) and pipe.c1 is None:
+            raise BundleError("category S2 needs the C1 subcategory")
         return pipe
 
     # ---- batch (validation check) ----
@@ -340,6 +480,9 @@ class Pipeline:
             c = self.c1.proba(feats.model_input_256.tolist())
             for dim in ("subcategory", "subject_tags", "editorial_format", "intent"):
                 out[dim] = c[dim]
+            if is_s2(self.decisions["category"]):  # C1's marginal (= its category head)
+                out["category"] = marginal(c["subcategory"], subcategory_parent(),
+                                           len(spec("category").labels))
         return out
 
     def rule_names(self, feats: pd.DataFrame, dim: str) -> np.ndarray:
@@ -360,6 +503,9 @@ class Pipeline:
 
         d, s = self.decisions[dim], spec(dim)
         res: dict[str, Any] = {"component": d["component"], "raw": scores}
+        if is_s2(d):  # `scores` is the SUBCATEGORY distribution (see decide)
+            res.update(decide_s2(scores, d["temperature"], d["tau"]))
+            return res
         if s.multi:
             pred, thr = decide_multi(
                 scores, d["decision_rule"]["rule"], d["decision_rule"]["fitted"], dim
@@ -379,7 +525,12 @@ class Pipeline:
         return res
 
     def decide(self, feats: pd.DataFrame, raw: dict[str, np.ndarray]) -> dict[str, dict]:
-        return {dim: self.decide_one(dim, feats, raw[dim]) for dim in DIMENSIONS}
+        return {dim: self.decide_one(dim, feats, raw[self.decision_input(dim)])
+                for dim in DIMENSIONS}
+
+    def decision_input(self, dim: str) -> str:
+        """The raw scores a dimension decides from: its own, or the subcategory's under S2."""
+        return "subcategory" if is_s2(self.decisions[dim]) else dim
 
     def run(
         self, posts: pd.DataFrame
@@ -425,6 +576,16 @@ class Pipeline:
                 continue
             k = int(r["index"][0])
             rule = str(r["rule_names"][0]) or None
+            if is_s2(d):
+                decide[dim] = {"rule": S2_RULE, "derived_from": "subcategory",
+                               "subcategory": spec("subcategory").labels[int(np.argmax(raw["subcategory"][0]))],
+                               "temperature": d["temperature"], "raw_confidence": float(r["raw_confidence"][0]),
+                               "calibrated_confidence": float(r["confidence"][0]), "tau": d["tau"],
+                               "abstain": bool(r["abstain"][0])}  # fmt: skip
+                final[dim] = {"label": labels[k], "confidence": float(r["confidence"][0]),
+                              "abstain": bool(r["abstain"][0]), "decided_by": "MODEL",
+                              "component": d["component"]}  # fmt: skip
+                continue
             decide[dim] = {"rule_fired": rule, "rule_label": labels[k] if rule else None,
                            "temperature": d["temperature"], "raw_confidence": float(raw[dim][0].max()),
                            "after_rules_confidence": float(r["after_rules"][0].max()),

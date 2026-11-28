@@ -1,6 +1,6 @@
 {
   "addendum": "phase9_selection_record_v1.1",
-  "status": "PROPOSED - not approved; bundles v1 and selection record v1 unchanged until the owner approves",
+  "status": "APPROVED (team review, 2026-11-29): S2 subcategory-first; OUTPUT01 = C1 alone (bundles v1.1). Selection record v1 unchanged; this addendum amends it.",
   "date": "2026-11-28",
   "amends": {
     "file": "phase9_selection_record_v1.json",
@@ -9,7 +9,14 @@
   "decisions": {
     "pre_registration": "D198",
     "result": "D199",
-    "follow_up": "D200"
+    "follow_up": "D200",
+    "approval": [
+      "D201",
+      "D202",
+      "D203",
+      "D204",
+      "D205"
+    ]
   },
   "pre_registration_decisions_md_sha256": "d88b3eb67170b29e7e162f0bf4f49cb9ea6a3993e92ebfb9bb7f0bb8162fd523",
   "scope": "category and subcategory of the OUTPUT01 composite; other dimensions unchanged",
@@ -180,7 +187,7 @@
     "category_confidence_and_abstain": "C1's calibrated category probability of the parent: the subcategory distribution after the subcategory temperature (bundle T = 0.8394, unchanged) summed over the parent's children; abstain when it is below tau_category = 0.8301 (90% coverage, cross-fitted on validation)"
   },
   "follow_up_D200": {
-    "status": "PROPOSED - not approved",
+    "status": "APPROVED (team review, 2026-11-29)",
     "result_file": {
       "path": "data/content_understanding/phase10/s2_confidence_v1.json (local, not in git)",
       "sha256": "470baa188db25d7b7b09f86acd50a68dab17a3e5747f9230ad7c14464522e36e"
@@ -250,5 +257,9 @@
       ],
       "reproduction_check": "a new category reference is needed: today's reference is A's stored scores; the new one is derived from the stored C1 subcategory scores with the S2 rule; the other six dimensions keep their references"
     }
+  },
+  "approved": {
+    "by": "team review",
+    "on": "2026-11-29"
   }
 }
