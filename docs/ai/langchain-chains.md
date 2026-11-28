@@ -7,7 +7,8 @@ through the schema-checked call `extract_with_stats` (`app/ai/llm/structured.py`
 
 | Flow | Manual | Route | Who | Prompt | Service | Fallback |
 | --- | --- | --- | --- | --- | --- | --- |
-| E02 "In a sentence" | F9 | `POST /matches/{campaign_id}/{creator_id}/explain` | the campaign's brand (the API also answers the matched creator) | `explain_match_v1` | `app/services/match_explanation.py` | E02 shows the evidence list only |
+| E02 "The short answer" / B12 "Why this suits you" | F9 | `POST /matches/{campaign_id}/{creator_id}/explain` | the campaign's brand or the matched creator (facts shaped per side) | `explain_match_v1` | `app/services/match_explanation.py` | the card is hidden; the evidence list stands alone |
+| B12 "The brief in short" | — | `POST /matches/{campaign_id}/{creator_id}/brief-summary` | the campaign's brand or the matched creator | `brief_summary_v1` | `app/services/brief_summary.py` | the card is hidden; the brief stands alone, word for word |
 | Invitation / proposal draft (for E05 / C01) | F10 | `POST /ai/proposals/draft` | either side of a stored match | `proposal_draft_v1` | `app/services/proposal_draft.py` | template letter |
 | Brief parser (for D08) | F6 | `POST /campaigns/{campaign_id}/parse-brief` | the campaign's brand | `campaign_parser_v1` | `app/services/brief_parse.py` | none: D08 keeps the rule-based reading |
 | Run status | §6 | `GET /ai/runs/{run_id}` | the user who made the call | — | `app/services/ai_runs.py` | — |
@@ -87,18 +88,28 @@ text in `<name>.md`, typed payload and output in `<name>.py`), the number check 
 | `AI_COST_PER_1K_INPUT_TOKENS`, `AI_COST_PER_1K_OUTPUT_TOKENS` | `0` | USD prices for `estimated_cost`; 0 = not estimated |
 | `VITE_AI_CHAINS_ENABLED` (frontend) | `false` | The cards on the match page and D08 |
 
-The explanation and draft routes also need `MATCHING_V2_ENABLED` (they read stored matches).
+The explanation, brief-summary and draft routes also need `MATCHING_V2_ENABLED` (they read stored matches).
 
 ## Screens
 
-The UI follows the post-login screens v8 exactly; nothing is added beyond them.
+The UI follows the post-login screens (v8, with v9/v10 changes); B12's two AI cards were added
+beyond the spec at the product owner's request (2026-11-28).
 
-- **E02 Why this creator (brand)**, as in the mock: an "In a sentence" card at the top of the
+- **E02 Why this creator (brand)**, as in the mock: a "The short answer" card (v9 title; "In a
+  sentence" in v8) at the top of the
   main column (one AI sentence, "AI-generated" badge, the numbers highlighted, "N numbers checked")
   and the "If a number does not check out" note in the right column. When the sentence is not
   usable (AI off, failure, a number not in the evidence) the card is not shown and the evidence
   list stands alone (the mock's "evidence-only fallback, logged").
-- **B12 Creator campaign detail**: no AI text (the mock has none; "Why this suits you" is code).
+- **B12 Creator campaign detail**: above the brief, "Why this suits you" (the same `/explain`
+  call, the creator's facts) and "The brief in short" (`brief_summary_v1`: two to four plain
+  points from the brief and the confirmed terms, every number checked). Each card is shown only
+  when the AI wrote it; the brief itself stays on the page word for word (the spec's "the brief
+  word for word"). The brief is text a brand typed, so the call is real data: it needs the Groq
+  fallback with `GROQ_ZDR_CONFIRMED=true`, otherwise nothing is sent and the card is hidden.
+- **E01 and B11**: a plain, code-written reason per row from the reader's side
+  (`discovery.short_reason`: the brand's features on E01, the creator's on B11), and every E01
+  row links "Why ranked Nth" to E02.
 - **E05 Invite the shortlist (brand)**, as in the mock: each creator's message starts as the
   "AI-assisted draft" (`/ai/proposals/draft`), with Regenerate; with AI off, or when the draft is
   not usable, the plain template ("Template draft"). Send and Save wait until the drafts are in.

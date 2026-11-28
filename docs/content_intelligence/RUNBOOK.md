@@ -111,8 +111,13 @@ Matching reads summaries and clusters only when **all** content models are activ
 
 ## 3a. Run on continue (worker `--watch`)
 
-When a creator reaches **What you create** (after "Save and continue" on the first-sync step) and
-their summary is pending or stale, the page calls `POST /creators/{id}/content-analysis/run`
+A run is requested by the server when a creator connects an account (the imported posts) and when
+they save any "Your profile" section (`CreatorService._save` →
+`CreatorContentAnalysisService.queue`), as long as some post has no current prediction. The save
+also re-encodes the creator's search vector after the response (`search_refresh.refresh_creator`;
+discoverable creators only). In addition, when a creator reaches **What you create** (after "Save
+and continue" on the first-sync step) and their summary is pending or stale, the page calls
+`POST /creators/{id}/content-analysis/run`
 (owner only, idempotent). The API only records the request in
 `creator_profiles.content_analysis["run_request"]` (no schema change) and answers `202 queued`,
 or `200` with `up_to_date`, `no_posts` or `disabled`. The page polls
@@ -136,7 +141,11 @@ the API image, which has no torch or models):
 - A tick that fails (e.g. the database is unreachable) is logged and the watch goes on. Ctrl-C or
   SIGTERM stops it at once; an interrupted creator keeps its request open (at most one batch is
   lost) and is processed again on the next start.
-- Clusters are not rebuilt by the watch (`build-clusters` needs the ML environment).
+- After each completed run the watch rebuilds that creator's content clusters
+  (`creator_content_clusters`) from the post vectors the run just stored in
+  `content_item_embeddings` (role `CONTENT_CLUSTER_ROLE`, default `query`), so no extra encoding is
+  needed. A cluster failure is logged and counted in the tick's `clusters`; the request still
+  closes as `completed`. `build-clusters --all` stays available for a full rebuild.
 - One watcher answers the queue at a time (exclusive advisory lock per tick); a second one logs
   `"skipped": "another_watcher"` and takes nothing.
 - `python -m scripts.content_intelligence queue-count [--split test]` prints the number of open

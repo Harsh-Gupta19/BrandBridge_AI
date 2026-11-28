@@ -95,13 +95,14 @@ def estimated_cost(run: ChainRun | None) -> Decimal | None:
     return Decimal(str(round(cost, 5)))
 
 
-def match_route(router: Any, detail: Any) -> tuple[Route, Placeholders]:
+def match_route(router: Any, detail: Any, *, user_text: bool = False) -> tuple[Route, Placeholders]:
     """The data route for a call about one match (campaign, its brand, the creator) and the
-    placeholders for the brand's and the creator's names."""
+    placeholders for the brand's and the creator's names. ``user_text``: the call also carries
+    text a user typed (e.g. the brief)."""
     terms = getattr(detail, "terms", None)
     subjects = Subjects.of(creators=[detail.creator_id],
                            brands=[terms.brand_id if terms else None],
-                           campaigns=[detail.campaign_id])
+                           campaigns=[detail.campaign_id], user_text=user_text)
     names = Placeholders.build(brands=[terms.brand_name if terms else None],
                                people=[getattr(detail, "creator_name", None)])
     return router.route(subjects), names

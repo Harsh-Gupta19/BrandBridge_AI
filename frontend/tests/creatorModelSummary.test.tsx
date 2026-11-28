@@ -97,10 +97,11 @@ describe("creator model summary", () => {
     expect(screen.getByText(/An area needs at least 10% of your posts and 3 posts\. 0 posts/)).toBeInTheDocument();
     expect(screen.getByText("English")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
-    // Posts that are paid: every intent but organic.
-    expect(screen.getByRole("heading", { name: "Posts that are paid" })).toBeInTheDocument();
-    expect(screen.getByText("Brand-sponsored")).toBeInTheDocument();
-    expect(screen.queryByText("Organic")).not.toBeInTheDocument();
+    // Commercial intent: Output02's whole mix, organic included, largest first.
+    expect(screen.getByRole("heading", { name: "Commercial intent of your posts" })).toBeInTheDocument();
+    const organic = screen.getByText("Organic");
+    const sponsored = screen.getByText("Brand-sponsored");
+    expect(organic.compareDocumentPosition(sponsored) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/From 20 posts · 18 read · 1 too short to tell · updated/)).toBeInTheDocument();
     expect(screen.getByText(/5% of posts look like high-confidence sponsored/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
