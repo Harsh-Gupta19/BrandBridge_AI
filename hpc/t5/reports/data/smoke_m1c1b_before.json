@@ -1,0 +1,59 @@
+{
+ "label": "smoke_m1c1b_before",
+ "flags": [
+  "T5_BRIEF_ONCE=1",
+  "T5_FACTS_ONCE=1",
+  "T5_KEYWORD_ONCE=1",
+  "T5_EVIDENCE_LAZY=1"
+ ],
+ "run_id": "generate-smoke-20261128T215004Z-7ac8",
+ "campaigns": 3,
+ "pairs": 4146,
+ "read_intents_calls": 3,
+ "read_intents_per_campaign": 1.0,
+ "creator_facts_calls": 3,
+ "sql_statements_per_campaign": [
+  16,
+  9,
+  9
+ ],
+ "generate_wall_s": [
+  11.316264,
+  6.957354,
+  2.615314
+ ],
+ "total_wall_s": 24.970212,
+ "stages": {
+  "match.load_facts": 5.2159699999999996,
+  "match.rules": 4.105034,
+  "match.features": 5.092944,
+  "match.score": 1.232133,
+  "match.write": 1.8436439999999998,
+  "match.write_creator_tops": 3.540727
+ },
+ "peak_rss_mb": 268.988,
+ "coverage_ok": false,
+ "load_facts_per_campaign_s": [
+  4.998879,
+  0.103631,
+  0.11346
+ ],
+ "load_facts_sql_per_campaign": [
+  12,
+  5,
+  5
+ ],
+ "facts_cache": {
+  "builds": 1,
+  "creators": 1382,
+  "build_s": 4.268,
+  "pickled_mb": 4.776,
+  "pickle_s_best_of_3": 0.5154,
+  "unpickle_s_best_of_3": 0.7559,
+  "fingerprint_after_build": "04462070cdaa0700f6ebae5d1b314a5701b0ac36153eb32db83421e8c3e11458",
+  "fingerprint_after_all_campaigns": "04462070cdaa0700f6ebae5d1b314a5701b0ac36153eb32db83421e8c3e11458",
+  "unchanged_by_scoring": true,
+  "unpickled_equal": true,
+  "no_clock_library_type": true
+ }
+}

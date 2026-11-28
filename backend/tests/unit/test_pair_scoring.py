@@ -194,3 +194,28 @@ def test_creator_tops_skipping_items_outside_the_current_top_keeps_the_final_top
             if skipping.would_enter("c", item):
                 skipping.add("c", item)
         assert skipping.top("c") == everything.top("c")
+
+
+def test_run_inputs_cache_changes_no_result(db):
+    """T5_INPUTS_ONCE: vectors, content signals and pools from the run give the same results for
+    every campaign, alone and with the facts cache; requests never have one."""
+    first, _ = _world(db, creators=4)
+    others = [v3.campaign(db) for _ in range(2)]
+    for row in others:
+        db.get(CampaignRequirement, row.id).collaboration_model = "PAID"
+    db.commit()
+    ids = [first.id] + [c.id for c in others]
+
+    def dump(scored):
+        return [r.model_dump_json() for r in scored.results]
+
+    plain = [dump(PairScoringService(db).score_campaign(i, run_id="t5-inputs")) for i in ids]
+    for facts_too in (False, True):
+        service = PairScoringService(db)
+        assert service._run_inputs is None
+        service.use_run_inputs_cache()
+        if facts_too:
+            service.use_run_facts_cache()
+        cached = [dump(service.score_campaign(i, run_id="t5-inputs")) for i in ids]
+        assert cached == plain, facts_too
+        assert service._run_inputs is not None and service._run_inputs.pools

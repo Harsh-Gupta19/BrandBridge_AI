@@ -614,6 +614,11 @@ class DiscoveryService:
         creator facts across campaigns. A request-scoped service never calls this."""
         self._scoring.use_run_facts_cache()
 
+    def use_run_inputs_cache(self) -> None:
+        """generate-all only (T5_INPUTS_ONCE): creator vectors, content signals and pools once
+        per run. A request-scoped service never calls this."""
+        self._scoring.use_run_inputs_cache()
+
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
 

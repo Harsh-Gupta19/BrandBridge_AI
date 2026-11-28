@@ -110,6 +110,8 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
 
         if get_settings().t5_facts_once:  # one run: campaign-independent creator facts once
             service.use_run_facts_cache()
+        if get_settings().t5_inputs_once:  # one run: vectors, content signals, pools once
+            service.use_run_inputs_cache()
         tops = service.new_creator_tops()
         for campaign_id in wanted:
             if str(campaign_id) in not_live:

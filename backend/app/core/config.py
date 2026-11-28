@@ -106,6 +106,8 @@ class Settings(BaseSettings):
     t5_keyword_once: bool = False
     # T5_EVIDENCE_LAZY: generate-all builds components/evidence only for pairs it may store.
     t5_evidence_lazy: bool = False
+    # T5_INPUTS_ONCE: campaign-independent scoring inputs once per generate-all run.
+    t5_inputs_once: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

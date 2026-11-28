@@ -70,6 +70,17 @@ class ScoredSet:
 
 
 @dataclass(frozen=True)
+class RunInputs:
+    """T5_INPUTS_ONCE: what campaign_inputs reads that does not depend on the campaign, for
+    every discoverable creator of one generate-all run: her vector of the search encoder, her
+    content signals (or why there are none), and the pool per campaign platform list."""
+
+    vectors: dict[UUID, Vector | None]
+    content: dict[UUID, tuple]
+    pools: dict[tuple, PoolStats]
+
+
+@dataclass(frozen=True)
 class CampaignInputs:
     """One campaign's loaded facts: what score_campaign scores, reusable under other configs."""
 
@@ -130,10 +141,28 @@ class PairScoringService:
         self._content = ContentIntelligenceRepository(db)
         self._engine = PairEngine()
         self._pool_accounts: dict[UUID, list[rules.Account]] | None = None
+        self._run_inputs: RunInputs | None = None
+        self._run_inputs_enabled = False
 
     @property
     def config(self) -> MatchingConfig:
         return self._config
+
+    def use_run_inputs_cache(self) -> None:
+        """generate-all only (T5_INPUTS_ONCE): creator vectors, content signals and pools are
+        built once per run (they do not depend on the campaign); never for a request."""
+        self._run_inputs_enabled = True
+        self._run_inputs = None
+
+    def _inputs_for_run(self, creators: Sequence[rules.CreatorFacts]) -> RunInputs:
+        """Every discoverable creator's vector and content signals, once per run: one query
+        for the vectors and one for the clusters instead of one per campaign."""
+        if self._run_inputs is None:
+            rows = self._matches.creator_representations([c.creator_id for c in creators])
+            self._run_inputs = RunInputs(
+                vectors={i: self._vector(row, "overall_embedding") for i, row in rows.items()},
+                content=self._content_for(creators), pools={})
+        return self._run_inputs
 
     def use_run_facts_cache(self) -> None:
         """generate-all only (T5_FACTS_ONCE): see EligibilityV4Service.enable_run_cache."""
@@ -235,6 +264,9 @@ class PairScoringService:
             if relax_rule:
                 run = relax(run, relax_rule)
         with span("match.features"):
+            if self._run_inputs_enabled and creator_ids is None:  # T5_INPUTS_ONCE
+                return CampaignInputs(campaign, run, *self._inputs_from_run(campaign, creators,
+                                                                            run))
             pool = self.pool_for(campaign.platforms, creators if creator_ids is None else None)
             scorable = [c for c in creators if c.creator_id in run.scorable]
             creator_rows = self._matches.creator_representations([c.creator_id for c in scorable])
@@ -249,6 +281,34 @@ class PairScoringService:
                 for creator in creators
             }
         return CampaignInputs(campaign, run, pool, inputs)
+
+    def _inputs_from_run(self, campaign: rules.CampaignFacts,
+                         creators: Sequence[rules.CreatorFacts],
+                         run: rules.EligibilityRun) -> tuple[PoolStats, dict]:
+        """The same pool and PairInputs as the per-campaign path, from the run's inputs: a
+        scorable creator gets her vector and content signals, an excluded one none (as before)."""
+        cached = self._inputs_for_run(creators)
+        key = tuple(campaign.platforms)
+        if key not in cached.pools:
+            cached.pools[key] = self.pool_for(campaign.platforms, creators)
+        campaign_row = self._matches.campaign_representations(
+            [campaign.campaign_id]).get(campaign.campaign_id)
+        campaign_vector = self._vector(campaign_row, "embedding")
+        none = (None, MODELS_NOT_ACTIVE)
+        inputs = {}
+        for creator in creators:
+            scorable = creator.creator_id in run.scorable
+            content = cached.content.get(creator.creator_id, none) if scorable else none
+            inputs[creator.creator_id] = PairInput(
+                rules.PairFacts(creator, campaign),
+                ScoringFacts(
+                    creator_vector=cached.vectors.get(creator.creator_id) if scorable else None,
+                    campaign_vector=campaign_vector,
+                    creator_categories=creator.categories,
+                    accepted_categories=creator.accepted_categories,
+                    preferred_categories=campaign.preferred_categories,
+                    content=content[0], content_reason=content[1]))
+        return cached.pools[key], inputs
 
     def eligibility_run(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
                         today: date | None = None) -> rules.EligibilityRun:
