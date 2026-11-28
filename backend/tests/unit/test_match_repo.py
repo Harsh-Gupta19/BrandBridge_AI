@@ -49,7 +49,8 @@ VECTOR = [1.0] + [0.0] * 383
 
 TABLES = base.TABLES | {
     "brand_products", "rate_card_bundles", "proposals", "collaborations", "match_scores",
-    "match_evidence", "creator_representations", "campaign_representations",
+    "match_evidence", "match_runs", "match_campaign_summaries", "creator_representations",
+    "campaign_representations",
     "creator_content_clusters", "model_versions",
 }
 

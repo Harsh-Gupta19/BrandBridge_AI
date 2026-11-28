@@ -3,16 +3,16 @@
 Layer rule (Build Manual §3.1): the only service that touches ML, AI and repositories at once.
 
 - ``generate_for_campaign``: score every discoverable creator for one campaign and replace the
-  campaign's BRAND_TO_CREATOR set (scores, evidence, FAIL / REVIEW exclusion rows) in one
-  transaction.
+  campaign's BRAND_TO_CREATOR set (its top eligible creators with their evidence, and the
+  summary: counts, best scores, the compact FAIL / REVIEW list) in one transaction (0020).
 - ``refresh_for_creator``: score one creator against every live campaign and replace her
-  CREATOR_TO_BRAND set.
+  CREATOR_TO_BRAND set (her top campaigns).
 - Reads: the recommendation page (totals over the full set), exclusions with a recovery
   suggestion, the role-shaped match detail, the shortlist check, the Opportunities feed and the
   public brand page.
 
 Every run has a fresh ``run_id``; the versions (both config SHA-256s, the encoder revision, ...)
-are in each row's components. A stored set is *stale* when an input it was computed from is newer
+are in match_runs once per run (older rows: in each row's components). A stored set is *stale* when an input it was computed from is newer
 (design §8); reads report it and never recompute on their own.
 
 INFO notes are information, never flags. OAuth is a "verified" badge only. Brand-only numbers
@@ -26,7 +26,7 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -34,11 +34,13 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.content_types import current_content_types
 from app.core.matching.config import MatchingConfig
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
 from app.models.match_evidence import MatchEvidence
+from app.models.match_run import MatchCampaignSummary
 from app.models.match_score import MatchScore
 from app.models.user import User
 from app.repositories.brand_repo import BrandRepository
@@ -74,12 +76,67 @@ from app.schemas.discovery import (
 from app.schemas.matching import PairResult
 from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunitySideScore
 from app.services import eligibility_v4 as rules
+from app.services import match_storage as storage
 from app.services.budget_policy import shortlist_total
 from app.services.matching_config import active_matching_config
 from app.services.pair_engine import EVIDENCE_NAMESPACE
 from app.services.pair_scoring import PairScoringService, ScoringTimeout
 
 logger = logging.getLogger(__name__)
+
+# Live answers for pairs that are not stored (E02 / E04 / B11 "why not", E03 details), reused for
+# MATCHING_LIVE_CACHE_SECONDS in this process. Keyed by the config SHA-256s, so a new config is
+# never answered from an old entry.
+_LIVE: dict[tuple, tuple[float, Any]] = {}
+LIVE_ENTRIES = 512
+
+
+def _live_cached(key: tuple, compute):
+    ttl = settings.matching_live_cache_seconds
+    now = time.monotonic()
+    hit = _LIVE.get(key)
+    if ttl > 0 and hit is not None and now - hit[0] < ttl:
+        return hit[1]
+    value = compute()
+    if ttl > 0:
+        if len(_LIVE) >= LIVE_ENTRIES:
+            _LIVE.clear()
+        _LIVE[key] = (now, value)
+    return value
+
+
+def clear_live_cache() -> None:
+    _LIVE.clear()
+
+
+@dataclass
+class LivePair:
+    """A pair scored on request (not stored): the attributes readers use from a stored row."""
+
+    campaign_id: UUID
+    creator_id: UUID
+    direction: str
+    eligibility_status: str
+    brand_side_score: Decimal | None
+    creator_side_score: Decimal | None
+    reciprocal_score: Decimal | None
+    components: dict[str, Any]
+    computed_at: datetime
+    final_rank: int | None = None
+    id: UUID | None = None
+    run_id: UUID | None = None
+
+
+
+@dataclass(frozen=True)
+class ExclusionEntry:
+    """One FAIL / REVIEW of a campaign's stored exclusion list (detail filled in for a page)."""
+
+    creator_id: UUID
+    rule_code: str
+    outcome: str
+    detail: str | None = None
+
 
 TOP_N = 20  # the recovery suggestion counts creators who would reach the top 20
 # Rules a brand can relax for the recovery suggestion. A creator's own blocks (R6) and a signed
@@ -191,6 +248,30 @@ def evidence_rows(result: PairResult, direction: str) -> list[MatchEvidence]:
     ]
 
 
+NIL_UUID = "00000000-0000-0000-0000-000000000000"
+LIVE_BUSY = "This match is taking too long to work out right now. Try again in a moment."
+
+
+def _run_id_of(row: Any) -> str | None:
+    """The run of a stored row: its run_id column (0020), else the versions in components."""
+    run_id = getattr(row, "run_id", None)
+    if run_id is not None:
+        return str(run_id)
+    return ((row.components or {}).get("versions") or {}).get("run_id")
+
+
+def creator_top_key(item: tuple) -> tuple:
+    """Opportunities order for a CreatorTops item: ("new", PairResult, review) or ("old", row)."""
+    if item[0] == "new":
+        result = item[1]
+        coverage = result.components.coverage
+        return opportunity_order(result.reciprocal_score,
+                                 coverage.model_dump() if coverage else None, result.campaign_id)
+    row = item[1]
+    return opportunity_order(row.reciprocal_score, (row.components or {}).get("coverage"),
+                             row.campaign_id)
+
+
 def verified_from(evidence: Iterable[Any]) -> bool:
     """An OAuth-connected account is behind the numbers (a badge, never a score)."""
     for item in evidence:
@@ -217,14 +298,14 @@ def short_reason(components: Mapping[str, Any], review: Sequence[ReviewReason]) 
 def recommendation_row(*, campaign_id: UUID, creator_id: UUID, creator_name: str | None,
                        rank: int | None, eligibility_status: str, sb: float, sc: float,
                        sr: float, components: Mapping[str, Any], review: list[ReviewReason],
-                       verified: bool, creator: CreatorSnapshot | None = None
-                       ) -> RecommendationRow:
+                       verified: bool, creator: CreatorSnapshot | None = None,
+                       position: int | None = None) -> RecommendationRow:
     gate = components.get("gate") or {}
     price = components.get("price") or {}
     below = gate.get("state") == "BELOW"
     return RecommendationRow(
         campaign_id=campaign_id, creator_id=creator_id, creator_name=creator_name, rank=rank,
-        status=STATUS[eligibility_status], brand_side_score=sb, creator_side_score=sc,
+        position=position, status=STATUS[eligibility_status], brand_side_score=sb, creator_side_score=sc,
         reciprocal_score=sr,
         gate=GateBadge(state=gate.get("state", "PASS"),
                        badge="Unlikely to accept" if below else None),
@@ -315,12 +396,24 @@ class DiscoveryService:
         campaign = self._own_campaign(campaign_id, actor)
         rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id,
                                         creator_ids=[creator_id])
-        fails, _ = self._matches.exclusions_for(campaign_id=campaign_id,
-                                                creator_ids=[creator_id], outcome="FAIL")
+        live = None
+        if self._summary(campaign_id) is not None:
+            # 0020: a creator outside the stored top is checked live by the same rules and, when
+            # they let her through, scored live (never stored, no rank).
+            fails = [] if rows else [
+                r for r in self._live_exclusions_for(campaign_id, creator_id)
+                if r.outcome == "FAIL"]
+            if not rows and not fails:
+                found = self._live_pair(campaign_id, creator_id, BRAND_TO_CREATOR,
+                                        deadline=self._deadline())
+                live = found[0] if found else None
+        else:
+            fails, _ = self._matches.exclusions_for(campaign_id=campaign_id,
+                                                    creator_ids=[creator_id], outcome="FAIL")
         profile = self._matches.creators([creator_id]).get(creator_id)
-        if profile is None or (not rows and not fails):
+        if profile is None or (not rows and not fails and live is None):
             raise DiscoveryNotFound("This creator is not in the campaign's list.")
-        row = rows[0] if rows else None
+        row = rows[0] if rows else live
         components = (row.components or {}) if row else {}
         price = components.get("price") or {}
         accounts = self._matches.accounts_for([creator_id], now=datetime.now(UTC)).get(
@@ -379,7 +472,8 @@ class DiscoveryService:
             rank=row.final_rank if row else None,
             status=STATUS[_status(row.eligibility_status)] if row else None,
             reciprocal_score=float(row.reciprocal_score) if row else None,
-            review_reasons=self._review_rows(campaign_id, [creator_id]).get(creator_id, []),
+            review_reasons=self._review_rows(campaign_id, [creator_id], rows=rows).get(
+                creator_id, []),
             excluded_by=sorted({f.rule_code for f in fails}))
 
     def _campaign_summary(self, campaign) -> CampaignSummary:
@@ -412,6 +506,226 @@ class DiscoveryService:
     def _names(self, creator_ids: Sequence[UUID]) -> dict[UUID, str]:
         return {i: p.display_name for i, p in self._matches.creators(list(creator_ids)).items()}
 
+    # ---- the stored set (0020_match_storage_slim) -----------------------------------------
+
+    def _shas(self) -> tuple[str, str]:
+        return (self._config.files["eligibility"].sha256, self._config.files["scoring"].sha256)
+
+    @staticmethod
+    def _review_of(run: Any, creator_id: UUID) -> list[dict[str, Any]]:
+        """The pair's REVIEW reasons as the old exclusion rows held them."""
+        result = run.pairs.get(creator_id) if run is not None else None
+        return [{"rule": o.code, "detail": o.detail} for o in (result.outcomes if result else ())
+                if o.outcome == rules.Outcome.REVIEW]
+
+    def _versions(self, scored: Any) -> dict[str, Any]:
+        ranked = scored.ranked
+        if ranked:
+            return ranked[0].components.versions.model_dump(mode="json")
+        return {"rule_config_sha256": self._config.files["eligibility"].sha256,
+                "scoring_config_sha256": self._config.files["scoring"].sha256,
+                "run_id": scored.run_id}
+
+    def _stored_rows(self, picks: Sequence[tuple[Any, str, int | None, list[dict[str, Any]]]],
+                     computed_at: datetime, run_id: UUID) -> list[MatchScore]:
+        """Rows in the 0020 format for (result, direction, rank, review) picks: the evidence as
+        one compact list and the REVIEW reasons in components, both in the order the database
+        returned them before (kind, label, id / rule code, under its collation)."""
+        evidence = [evidence_rows(result, direction) for result, direction, _, _ in picks]
+        keys = [(i, e.kind, e.label, str(e.id)) for i, items in enumerate(evidence) for e in items]
+        flat = [e for items in evidence for e in items]
+        ordered: list[list[Any]] = [[] for _ in picks]
+        for pos in self._matches.db_order(keys):
+            ordered[keys[pos][0]].append(flat[pos])
+        rkeys = [(i, r["rule"], "", NIL_UUID) for i, pick in enumerate(picks) for r in pick[3]]
+        rflat = [r for pick in picks for r in pick[3]]
+        reviews: list[list[dict[str, Any]]] = [[] for _ in picks]
+        for pos in self._matches.db_order(rkeys):
+            reviews[rkeys[pos][0]].append(rflat[pos])
+        rows = []
+        for i, (result, direction, rank, _) in enumerate(picks):
+            row = score_row(result, direction, rank, computed_at)
+            row.components = storage.slim_components(row.components, reviews[i])
+            row.evidence = storage.evidence_json(ordered[i])
+            row.run_id = run_id
+            rows.append(row)
+        return rows
+
+    def _write_campaign(self, campaign_id: UUID, scored: Any, computed_at: datetime, *,
+                        dry_run: bool) -> tuple[list[tuple[int, Any]], dict[str, int]]:
+        """The campaign's stored set: its top ELIGIBLE creators (BRAND_TO_CREATOR, with their
+        full-ranking ranks), the run's versions once and the campaign summary. Old evidence and
+        exclusion rows of the campaign are deleted. Never commits."""
+        picks = storage.campaign_selection(scored.ranked)
+        run_id = UUID(str(scored.run_id))
+        rows = self._stored_rows(
+            [(r, BRAND_TO_CREATOR, rank, self._review_of(scored.run, r.creator_id))
+             for rank, r in picks], computed_at, run_id)
+        counts, top = storage.summary_counts(scored.run, scored.ranked, len(rows),
+                                             fail=rules.Outcome.FAIL,
+                                             review=rules.Outcome.REVIEW)
+        written = {"scores": len(rows), "evidence": sum(len(r.evidence) for r in rows),
+                   "exclusions": 0, "summaries": 1}
+        if not dry_run:
+            self._matches.put_run(run_id, self._versions(scored))
+            self._matches.replace_scores(campaign_id=campaign_id, direction=BRAND_TO_CREATOR,
+                                         scores=rows)
+            flagged = {creator_id: [(o.code, o.outcome.value) for o in result.flagged()]
+                       for creator_id, result in scored.run.pairs.items()}
+            self._matches.replace_summary(MatchCampaignSummary(
+                campaign_id=campaign_id, run_id=run_id, computed_at=computed_at, counts=counts,
+                top_scores=top, exclusions=storage.exclusion_list(flagged)))
+        return picks, written
+
+    def write_creator_tops(self, tops: storage.CreatorTops, campaign_ids: Sequence[UUID], *,
+                           run_id: str, dry_run: bool = False) -> dict[str, int]:
+        """Each creator's top campaigns (CREATOR_TO_BRAND, ranks 1..N in Opportunities order)
+        from a batch over ``campaign_ids``. Her stored rows on other campaigns compete for the
+        same places, so she never has more than MATCHING_STORE_PER_CREATOR rows."""
+        computed_at = datetime.now(UTC)
+        existing = self._matches.creator_rows_elsewhere(tops.creators(), campaign_ids)
+        for row in existing:
+            tops.add(row.creator_id, ("old", row))
+        picks, ranks = [], {}
+        for creator_id in tops.creators():
+            for rank, item in enumerate(tops.top(creator_id), 1):
+                if item[0] == "new":
+                    picks.append((item[1], CREATOR_TO_BRAND, rank, item[2]))
+                else:
+                    ranks[item[1].id] = rank
+        dropped = [r.id for r in existing if r.id not in ranks]
+        rows = self._stored_rows(picks, computed_at, UUID(str(run_id)))
+        if not dry_run:
+            try:
+                self._matches.replace_creator_tops(campaign_ids=list(campaign_ids),
+                                                   drop_ids=dropped, scores=rows, ranks=ranks)
+                self._db.commit()
+            except Exception:
+                self._db.rollback()
+                raise
+        return {"creator_rows": len(rows) + len(ranks), "written": len(rows),
+                "kept": len(ranks), "dropped": len(dropped),
+                "evidence": sum(len(r.evidence) for r in rows)}
+
+    def new_creator_tops(self) -> storage.CreatorTops:
+        return storage.CreatorTops(creator_top_key)
+
+    # ---- live answers for pairs that are not stored ---------------------------------------
+
+    def _summary(self, campaign_id: UUID) -> MatchCampaignSummary | None:
+        return self._matches.summary_for(campaign_id)
+
+    def _live_run(self, campaign_id: UUID, creator_ids: Sequence[UUID] | None = None):
+        """The rules alone for the campaign (or these creators), or None if it can't be matched."""
+        key = ("run", campaign_id, tuple(sorted(creator_ids)) if creator_ids is not None
+               else None, self._shas())
+
+        def compute():
+            try:
+                return self._scoring.eligibility_run(campaign_id, creator_ids=creator_ids)
+            except (rules.EligibilityV4Error, KeyError):
+                return None
+        return _live_cached(key, compute)
+
+    def _live_creator_runs(self, creator_id: UUID, campaign_ids: Sequence[UUID]) -> dict:
+        key = ("creator", creator_id, tuple(sorted(campaign_ids)), self._shas())
+        return _live_cached(key, lambda: self._scoring.creator_eligibility(creator_id,
+                                                                           campaign_ids))
+
+    def _campaign_exclusions(self, campaign_id: UUID,
+                             summary: MatchCampaignSummary) -> list[ExclusionEntry]:
+        """The campaign's FAIL / REVIEW pairs from its summary (no detail text), in the old
+        eligibility_exclusions order (rule_code, outcome, creator_id). A summary without the
+        list falls back to the live rules."""
+        if summary.exclusions is None:
+            return [ExclusionEntry(r.creator_id, r.rule_code, r.outcome, r.detail)
+                    for r in self._live_exclusions(campaign_id)]
+        key = ("excl", campaign_id, summary.run_id, summary.computed_at)
+
+        def compute():
+            entries = storage.exclusion_entries(summary.exclusions)
+            order = self._matches.db_order([(0, code, outcome, str(creator_id))
+                                            for creator_id, code, outcome in entries])
+            return [ExclusionEntry(*entries[i]) for i in order]
+        return _live_cached(key, compute)
+
+    def _with_details(self, campaign_id: UUID,
+                      rows: Sequence[ExclusionEntry]) -> list[ExclusionEntry]:
+        """The detail text (the rule's reason and threshold) of the rows on one page, live from
+        the same rules for those creators only."""
+        missing = list(dict.fromkeys(r.creator_id for r in rows if r.detail is None))
+        if not missing:
+            return list(rows)
+        run = self._live_run(campaign_id, missing)
+        details = ({(r.creator_id, r.rule_code, r.outcome): r.detail
+                    for r in rules.exclusion_rows(run)} if run is not None else {})
+        return [r if r.detail is not None
+                else replace(r, detail=details.get((r.creator_id, r.rule_code, r.outcome)))
+                for r in rows]
+
+    def _live_exclusions(self, campaign_id: UUID) -> list[Any]:
+        """The campaign's FAIL / REVIEW rows as the old eligibility_exclusions held them, in its
+        (rule_code, outcome, creator_id) order."""
+        run = self._live_run(campaign_id)
+        rows = rules.exclusion_rows(run) if run is not None else []
+        order = self._matches.db_order([(0, r.rule_code, r.outcome, str(r.creator_id))
+                                        for r in rows])
+        return [rows[i] for i in order]
+
+    def _live_pair(self, campaign_id: UUID, creator_id: UUID, direction: str, *,
+                   deadline: float | None = None) -> tuple[LivePair, list[Any]] | None:
+        """One pair scored on request with the same code as a run (never stored), or None when
+        the rules exclude it. Raises ScoringTimeout past ``deadline``."""
+        key = ("pair", campaign_id, creator_id, direction, self._shas())
+
+        def compute():
+            try:
+                scored = self._scoring.score_campaign(campaign_id, creator_ids=[creator_id],
+                                                      deadline=deadline)
+            except (rules.EligibilityV4Error, KeyError):
+                return None
+            except ScoringTimeout as exc:
+                raise DiscoveryRejected(LIVE_BUSY) from exc
+            result = next((r for r in scored.ranked if r.creator_id == creator_id), None)
+            if result is None:
+                return None
+            items = evidence_rows(result, direction)
+            order = self._matches.db_order([(0, e.kind, e.label, str(e.id)) for e in items])
+            pair = LivePair(
+                campaign_id=campaign_id, creator_id=creator_id, direction=direction,
+                eligibility_status=result.eligibility_status,
+                brand_side_score=_score(result.brand_side_score),
+                creator_side_score=_score(result.creator_side_score),
+                reciprocal_score=_score(result.reciprocal_score),
+                components=components_for_storage(result, direction),
+                computed_at=datetime.now(UTC))
+            return pair, [items[i] for i in order], self._review_of(scored.run, creator_id)
+        found = _live_cached(key, compute)
+        return None if found is None else (found[0], found[1])
+
+    @staticmethod
+    def _deadline() -> float:
+        return time.monotonic() + float(settings.matching_generate_timeout_seconds)
+
+    def _live_exclusions_for(self, campaign_id: UUID, creator_id: UUID) -> list[Any]:
+        run = self._live_run(campaign_id, [creator_id])
+        return rules.exclusion_rows(run) if run is not None else []
+
+    def _live_review(self, campaign_id: UUID, creator_id: UUID) -> list[ReviewReason]:
+        run = self._live_run(campaign_id, [creator_id])
+        reasons = self._review_of(run, creator_id)
+        order = self._matches.db_order([(0, r["rule"], "", NIL_UUID) for r in reasons])
+        return [ReviewReason(rule=reasons[i]["rule"], detail=reasons[i]["detail"])
+                for i in order]
+
+    def _components(self, row: Any) -> dict[str, Any]:
+        """A row's components as readers knew them (versions back in from match_runs)."""
+        components = row.components or {}
+        if "versions" in components or getattr(row, "run_id", None) is None:
+            return storage.full_components(components, None)
+        versions = self._matches.runs_for([row.run_id]).get(row.run_id)
+        return storage.full_components(components, versions)
+
     # ---- generate (Discover) --------------------------------------------------------------
 
     def generate_for_campaign(self, campaign_id: UUID, actor: User | None, *,
@@ -431,35 +745,30 @@ class DiscoveryService:
             raise ScoringTimeout("scoring finished after the deadline; nothing written")
         computed_at = datetime.now(UTC)
         ranked = scored.ranked
-        scores = [score_row(r, BRAND_TO_CREATOR, rank, computed_at)
-                  for rank, r in enumerate(ranked, 1)]
-        evidence = {(r.campaign_id, r.creator_id): evidence_rows(r, BRAND_TO_CREATOR)
-                    for r in ranked}
-        exclusions = rules.exclusion_rows(scored.run)
-        written = {"scores": len(scores), "evidence": sum(len(v) for v in evidence.values()),
-                   "exclusions": len(exclusions)}
-        if not dry_run:
-            try:
-                self._matches.replace_scores(
-                    campaign_id=campaign_id, direction=BRAND_TO_CREATOR, scores=scores,
-                    evidence=evidence, exclusions=exclusions)
+        # The same rule as the batch: only the top MATCHING_STORE_PER_CAMPAIGN ELIGIBLE creators
+        # are stored, so publishing or regenerating a campaign never grows the set.
+        try:
+            picks, written = self._write_campaign(campaign_id, scored, computed_at,
+                                                  dry_run=dry_run)
+            if not dry_run:
                 self._db.commit()
-            except Exception:
-                self._db.rollback()
-                raise
+        except Exception:
+            self._db.rollback()
+            raise
         status = scored.run.status_counts()
         outcomes = [o for r in scored.run.pairs.values() for o in r.outcomes]
-        names = self._names([r.creator_id for r in ranked[:TOP_N]])
+        first = picks[:TOP_N]
+        names = self._names([r.creator_id for _, r in first])
         items = [
             recommendation_row(
                 campaign_id=campaign_id, creator_id=r.creator_id,
-                creator_name=names.get(r.creator_id), rank=i,
+                creator_name=names.get(r.creator_id), rank=rank,
                 eligibility_status=r.eligibility_status, sb=r.brand_side_score,
                 sc=r.creator_side_score, sr=r.reciprocal_score,
                 components=r.components.model_dump(mode="json"),
                 review=review_reasons_from(scored.run.pairs.get(r.creator_id)),
-                verified=verified_from(r.evidence))
-            for i, r in enumerate(ranked[:TOP_N], 1)
+                verified=verified_from(r.evidence), position=i + 1)
+            for i, (rank, r) in enumerate(first)
         ]
         return GenerateResult(
             campaign_id=campaign_id, run_id=scored.run_id, dry_run=dry_run,
@@ -476,9 +785,10 @@ class DiscoveryService:
                 "scoring_config_sha256": self._config.files["scoring"].sha256,
                 "run_id": scored.run_id}),
             first_page=RecommendationPage(
-                campaign_id=campaign_id, status="all", total=len(ranked),
+                campaign_id=campaign_id, status="all", total=len(picks),
                 totals={"eligible": status["ELIGIBLE"], "review": status["REVIEW"],
                         "excluded": status["EXCLUDED"]},
+                listed={"eligible": len(picks), "review": 0},
                 limit=TOP_N, offset=0, items=items,
                 staleness=Staleness(stale=dry_run, reasons=["dry_run"] if dry_run else [],
                                     computed_at=None if dry_run else computed_at),
@@ -490,51 +800,40 @@ class DiscoveryService:
         "not_generated" instead of an out-of-date ranking."""
         self._matches.replace_scores(campaign_id=campaign_id, direction=BRAND_TO_CREATOR,
                                      scores=[])
+        self._matches.delete_summary(campaign_id)
         self._db.commit()
 
     # ---- batch: both directions -----------------------------------------------------------
 
     def generate_both(self, campaign_id: UUID, *, run_id: str, today: date | None = None,
-                      dry_run: bool = True) -> dict[str, Any]:
-        """Score every pair of one campaign once and write both directions in one transaction:
-        the campaign's BRAND_TO_CREATOR set and, for the same pairs, the creators'
-        CREATOR_TO_BRAND rows on this campaign (ranked per creator by rerank_creators
-        afterwards). The exclusion rows are written once; they have no direction."""
+                      dry_run: bool = True,
+                      tops: storage.CreatorTops | None = None) -> dict[str, Any]:
+        """Score every pair of one campaign once: write the campaign's stored set (its top
+        ELIGIBLE creators and the summary) in one transaction, and offer every scored pair to
+        ``tops``, from which ``write_creator_tops`` writes each creator's top campaigns after the
+        batch (CREATOR_TO_BRAND)."""
         try:
             scored = self._scoring.score_campaign(campaign_id, today=today, run_id=run_id)
         except rules.EligibilityV4Error as exc:
             raise DiscoveryRejected(str(exc)) from exc
         computed_at = datetime.now(UTC)
-        ranked = scored.ranked
-        sets = {}
-        for direction in (BRAND_TO_CREATOR, CREATOR_TO_BRAND):
-            sets[direction] = (
-                [score_row(r, direction, rank if direction == BRAND_TO_CREATOR else None,
-                           computed_at) for rank, r in enumerate(ranked, 1)],
-                {(r.campaign_id, r.creator_id): evidence_rows(r, direction) for r in ranked},
-            )
-        exclusions = rules.exclusion_rows(scored.run)
+        try:
+            _, written = self._write_campaign(campaign_id, scored, computed_at, dry_run=dry_run)
+            if not dry_run:
+                self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        if tops is not None:
+            for result in scored.ranked:
+                tops.add(result.creator_id,
+                         ("new", result, self._review_of(scored.run, result.creator_id)))
         status = scored.run.status_counts()
-        counts = {
+        return {
             "candidates": len(scored.run.pairs), "eligible": status["ELIGIBLE"],
             "review": status["REVIEW"], "excluded": status["EXCLUDED"],
-            "scores": 2 * len(ranked),
-            "evidence": sum(len(v) for _, ev in sets.values() for v in ev.values()),
-            "exclusions": len(exclusions),
+            "scores": written["scores"], "evidence": written["evidence"], "exclusions": 0,
         }
-        if not dry_run:
-            try:
-                for direction, (rows, evidence) in sets.items():
-                    first = direction == BRAND_TO_CREATOR
-                    self._matches.replace_scores(
-                        campaign_id=campaign_id, direction=direction, scores=rows,
-                        evidence=evidence, exclusions=exclusions if first else (),
-                        replace_exclusions=first)
-                self._db.commit()
-            except Exception:
-                self._db.rollback()
-                raise
-        return counts
 
     def rerank_creators(self, campaign_ids: Sequence[UUID]) -> int:
         """Each creator's CREATOR_TO_BRAND ranks on these campaigns, in opportunity_order."""
@@ -551,13 +850,29 @@ class DiscoveryService:
 
     # ---- recommendations ------------------------------------------------------------------
 
-    def _review_rows(self, campaign_id: UUID, creator_ids: Sequence[UUID]
-                     ) -> dict[UUID, list[ReviewReason]]:
-        rows, _ = self._matches.exclusions_for(campaign_id=campaign_id, creator_ids=creator_ids,
-                                               outcome="REVIEW")
+    def _review_rows(self, campaign_id: UUID, creator_ids: Sequence[UUID],
+                     rows: Sequence[Any] | None = None) -> dict[UUID, list[ReviewReason]]:
+        """REVIEW reasons per creator: from the stored row (0020), else live from the rules
+        when the campaign is in the 0020 format, else from the old exclusion rows."""
         out: dict[UUID, list[ReviewReason]] = defaultdict(list)
-        for row in rows:
-            out[row.creator_id].append(ReviewReason(rule=row.rule_code, detail=row.detail))
+        stored = {r.creator_id: r for r in rows or []}
+        new_format = self._summary(campaign_id) is not None
+        legacy = []
+        for creator_id in creator_ids:
+            row = stored.get(creator_id)
+            components = (row.components or {}) if row is not None else {}
+            if "review" in components:
+                out[creator_id] = [ReviewReason(rule=r["rule"], detail=r.get("detail"))
+                                   for r in components["review"]]
+            elif new_format and (row is None or getattr(row, "run_id", None) is not None):
+                out[creator_id] = self._live_review(campaign_id, creator_id)
+            else:
+                legacy.append(creator_id)
+        if legacy:
+            found, _ = self._matches.exclusions_for(campaign_id=campaign_id, creator_ids=legacy,
+                                                    outcome="REVIEW")
+            for row in found:
+                out[row.creator_id].append(ReviewReason(rule=row.rule_code, detail=row.detail))
         return out
 
     def _staleness(self, rows: Sequence[MatchScore],
@@ -567,7 +882,9 @@ class DiscoveryService:
         computed = min(_aware(r.computed_at) for r in rows)
         reasons = [name for name, when in changes.items()
                    if when is not None and _aware(when) > computed]
-        versions = (rows[0].components or {}).get("versions") or {}
+        versions = ((rows[0].components or {}).get("versions")
+                    or self._matches.runs_for([getattr(rows[0], "run_id", None)]).get(
+                        getattr(rows[0], "run_id", None)) or {})
         if (versions.get("rule_config_sha256") != self._config.files["eligibility"].sha256
                 or versions.get("scoring_config_sha256")
                 != self._config.files["scoring"].sha256):
@@ -601,13 +918,22 @@ class DiscoveryService:
                 rows = [r for r in rows if r.creator_id in on]
             filtered_total = len(rows)
             page = replace(page, rows=rows[offset:offset + limit])
-        failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
+        summary = self._summary(campaign_id)
+        if summary is not None:  # 0020: the full run's counts (only the top creators are stored)
+            totals = {"eligible": int(summary.counts.get("eligible", 0)),
+                      "review": int(summary.counts.get("review", 0)),
+                      "excluded": int(summary.counts.get("excluded", 0))}
+        else:
+            failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
+            totals = {"eligible": page.totals.get("PASS", 0),
+                      "review": page.totals.get("REVIEW_REQUIRED", 0),
+                      "excluded": len({row.creator_id for row in failed})}
         ids = [r.creator_id for r in page.rows]
         names = self._names(ids)
         campaign = self._campaigns.get(campaign_id)
         snapshots = self._snapshots(ids, campaign.preferred_platforms if campaign else None)
-        review = self._review_rows(campaign_id, ids)
-        evidence = self._matches.evidence_for([r.id for r in page.rows])
+        review = self._review_rows(campaign_id, ids, rows=page.rows)
+        evidence = self._matches.evidence_for([r.id for r in page.rows], rows=page.rows)
         items = [
             recommendation_row(
                 campaign_id=campaign_id, creator_id=r.creator_id,
@@ -617,19 +943,18 @@ class DiscoveryService:
                 sr=float(r.reciprocal_score), components=r.components or {},
                 review=review.get(r.creator_id, []),
                 verified=verified_from(evidence.get(r.id, [])),
-                creator=snapshots.get(r.creator_id))
-            for r in page.rows
+                creator=snapshots.get(r.creator_id), position=offset + i + 1)
+            for i, r in enumerate(page.rows)
         ]
         all_rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        run_id = (((all_rows[0].components or {}).get("versions") or {}).get("run_id")
-                  if all_rows else None)
+        run_id = _run_id_of(all_rows[0]) if all_rows else None
         return RecommendationPage(
             campaign_id=campaign_id, status=status, price_band=price_band, platform=platform,
             total=(filtered_total if filtered_total is not None
                    else page.totals.get(stored, 0) if stored else page.total),
-            totals={"eligible": page.totals.get("PASS", 0),
-                    "review": page.totals.get("REVIEW_REQUIRED", 0),
-                    "excluded": len({row.creator_id for row in failed})},
+            totals=totals,
+            listed={"eligible": page.totals.get("PASS", 0),
+                    "review": page.totals.get("REVIEW_REQUIRED", 0)},
             limit=limit, offset=offset, items=items,
             staleness=self.staleness_for_campaign(campaign_id, all_rows), run_id=run_id,
             campaign=self._campaign_summary(campaign) if campaign else None)
@@ -640,13 +965,29 @@ class DiscoveryService:
                    outcome: str | None = None, limit: int = 50, offset: int = 0,
                    suggest: bool = True) -> ExclusionPage:
         self._own_campaign(campaign_id, actor)
-        rows, total = self._matches.exclusions_for(campaign_id=campaign_id, rule=rule,
-                                                   outcome=outcome, limit=limit, offset=offset)
+        summary = self._summary(campaign_id)
+        if summary is not None:
+            # 0020: who was left out by which rules, from the summary; the detail text of this
+            # page's rows from the same rules.
+            stored = self._campaign_exclusions(campaign_id, summary)
+            chosen = [r for r in stored if (not rule or r.rule_code == rule)
+                      and (not outcome or r.outcome == outcome)]
+            rows = self._with_details(campaign_id, chosen[offset:offset + limit])
+            total = len(chosen)
+            counts: dict[str, dict[str, int]] = {}
+            for row in stored:
+                by = counts.setdefault(row.rule_code, {})
+                by[row.outcome] = by.get(row.outcome, 0) + 1
+        else:
+            rows, total = self._matches.exclusions_for(campaign_id=campaign_id, rule=rule,
+                                                       outcome=outcome, limit=limit,
+                                                       offset=offset)
+            counts = self._matches.exclusion_counts_by_outcome(campaign_id)
         names = self._names([r.creator_id for r in rows])
         suggestions = self.recovery_suggestions(campaign_id) if suggest else []
         return ExclusionPage(
             campaign_id=campaign_id,
-            counts=self._matches.exclusion_counts_by_outcome(campaign_id),
+            counts=counts,
             total=total, limit=limit, offset=offset,
             items=[ExclusionRow(creator_id=r.creator_id, creator_name=names.get(r.creator_id),
                                 rule=r.rule_code, outcome=r.outcome, detail=r.detail)
@@ -656,7 +997,12 @@ class DiscoveryService:
     def recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
         """For each hard rule a brand can relax: the creators excluded only by that rule, their
         shadow Sr computed in memory (never stored), and how many would reach the top 20."""
-        failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
+        summary = self._summary(campaign_id)
+        if summary is not None:
+            failed = [r for r in self._campaign_exclusions(campaign_id, summary)
+                      if r.outcome == "FAIL"]
+        else:
+            failed, _ = self._matches.exclusions_for(campaign_id=campaign_id, outcome="FAIL")
         by_creator: dict[UUID, set[str]] = defaultdict(set)
         for row in failed:
             by_creator[row.creator_id].add(row.rule_code)
@@ -664,9 +1010,13 @@ class DiscoveryService:
         for creator_id, codes in by_creator.items():
             if len(codes) == 1 and next(iter(codes)) in RELAXABLE:
                 only[next(iter(codes))].append(creator_id)
-        stored = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        top = sorted((float(r.reciprocal_score) for r in stored
-                      if r.reciprocal_score is not None), reverse=True)
+        if summary is not None:  # the full ranking's best scores (not only the stored ones)
+            top = [float(s) for s in summary.top_scores or []]
+        else:
+            stored = self._matches.scores_for(direction=BRAND_TO_CREATOR,
+                                              campaign_id=campaign_id)
+            top = sorted((float(r.reciprocal_score) for r in stored
+                          if r.reciprocal_score is not None), reverse=True)
         threshold = top[TOP_N - 1] if len(top) >= TOP_N else None
         room = TOP_N - len(top) if threshold is None else TOP_N
         suggestions = []
@@ -727,10 +1077,19 @@ class DiscoveryService:
             if found is not None:
                 row, evidence = found
                 break
+        if row is None and self._summary(campaign_id) is not None:
+            # 0020: a pair outside the stored top is scored live with the same code (never
+            # stored); within MATCHING_GENERATE_TIMEOUT_SECONDS, else a plain "try again".
+            live = self._live_pair(campaign_id, creator_id, directions[0],
+                                   deadline=self._deadline())
+            if live is not None:
+                row, evidence = live
         if row is None:
             raise DiscoveryNotFound("No stored match for this pair yet.")
-        components = dict(row.components or {})
-        review = self._review_rows(campaign_id, [creator_id]).get(creator_id, [])
+        components = self._components(row)
+        review = self._review_rows(campaign_id, [creator_id],
+                                   rows=[row] if row.id is not None else None
+                                   ).get(creator_id, [])
         items = [EvidenceOut(id=e.id, kind=e.kind, label=e.label, value_text=e.value_text,
                              value_numeric=_float(e.value_numeric),
                              source=SOURCE.get(_status(e.provenance or "")),
@@ -802,8 +1161,23 @@ class DiscoveryService:
                         creator_ids: Sequence[UUID]) -> ShortlistCheckOut:
         campaign = self._own_campaign(campaign_id, actor)
         requirements = self._campaigns.get_requirements(campaign_id)
-        rows = {r.creator_id: r for r in self._matches.scores_for(
+        rows: dict[UUID, Any] = {r.creator_id: r for r in self._matches.scores_for(
             direction=BRAND_TO_CREATOR, campaign_id=campaign_id, creator_ids=creator_ids)}
+        missing = [c for c in dict.fromkeys(creator_ids) if c not in rows]
+        if missing and self._summary(campaign_id) is not None:
+            # 0020: shortlisted creators outside the stored top get their ask from a live score.
+            try:
+                ranked = self._scoring.score_campaign(campaign_id, creator_ids=missing,
+                                                      deadline=self._deadline()).ranked
+            except ScoringTimeout:
+                ranked = []  # their asks are reported unknown, as for a creator without a rate
+            for result in ranked:
+                rows[result.creator_id] = LivePair(
+                    campaign_id=campaign_id, creator_id=result.creator_id,
+                    direction=BRAND_TO_CREATOR, eligibility_status=result.eligibility_status,
+                    brand_side_score=None, creator_side_score=None, reciprocal_score=None,
+                    components=result.components.model_dump(mode="json"),
+                    computed_at=datetime.now(UTC))
         asks, unknown = [], []
         for creator_id in dict.fromkeys(creator_ids):
             row = rows.get(creator_id)
@@ -831,18 +1205,21 @@ class DiscoveryService:
         ranked = sorted(scored.ranked, key=lambda r: opportunity_order(
             r.reciprocal_score, r.components.coverage.model_dump()
             if r.components.coverage else None, r.campaign_id))
-        scores = [score_row(r, CREATOR_TO_BRAND, rank, computed_at)
-                  for rank, r in enumerate(ranked, 1)]
-        evidence = {(r.campaign_id, r.creator_id): evidence_rows(r, CREATOR_TO_BRAND)
-                    for r in ranked}
-        exclusions = [row for run in scored.runs.values() for row in rules.exclusion_rows(run)]
-        written = {"scores": len(scores), "evidence": sum(len(v) for v in evidence.values()),
-                   "exclusions": len(exclusions)}
+        # The same rule as the batch: only her top MATCHING_STORE_PER_CREATOR campaigns.
+        top = ranked[:storage.per_creator()]
+        scores = self._stored_rows(
+            [(r, CREATOR_TO_BRAND, rank, self._review_of(scored.runs.get(r.campaign_id),
+                                                         creator_id))
+             for rank, r in enumerate(top, 1)], computed_at, UUID(str(scored.run_id)))
+        written = {"scores": len(scores), "evidence": sum(len(r.evidence) for r in scores),
+                   "exclusions": 0}
         if not dry_run:
             try:
+                if top:
+                    self._matches.put_run(UUID(str(scored.run_id)),
+                                          top[0].components.versions.model_dump(mode="json"))
                 self._matches.replace_scores(
                     creator_id=creator_id, direction=CREATOR_TO_BRAND, scores=scores,
-                    evidence=evidence, exclusions=exclusions,
                     exclusion_campaign_ids=list(scored.runs))
                 self._db.commit()
             except Exception:
@@ -865,17 +1242,28 @@ class DiscoveryService:
         by_id = {c.id: c for c in live}
         rows = self._matches.scores_for(direction=CREATOR_TO_BRAND, creator_id=profile.id,
                                         campaign_ids=list(by_id))
-        flagged, _ = self._matches.exclusions_for(creator_id=profile.id,
-                                                  campaign_ids=list(by_id))
         review: dict[UUID, list[ReviewReason]] = defaultdict(list)
         fails: dict[UUID, list[str]] = defaultdict(list)
+        scorable = len(rows)
+        if all(getattr(r, "run_id", None) is not None for r in rows):
+            # 0020: only her top campaigns are stored; the rules' reasons for every live
+            # campaign come live (cached briefly), the same decisions a run stores.
+            runs = self._live_creator_runs(profile.id, list(by_id))
+            flagged = [row for run in runs.values() for row in rules.exclusion_rows(run)]
+            order = self._matches.db_order([(0, r.rule_code, r.outcome, str(r.campaign_id))
+                                            for r in flagged])
+            flagged = [flagged[i] for i in order]
+            scorable = sum(1 for run in runs.values() if profile.id in run.scorable)
+        else:
+            flagged, _ = self._matches.exclusions_for(creator_id=profile.id,
+                                                      campaign_ids=list(by_id))
         for row in flagged:
             if row.outcome == "REVIEW":
                 review[row.campaign_id].append(ReviewReason(rule=row.rule_code,
                                                             detail=row.detail))
             else:
                 fails[row.campaign_id].append(f"{row.rule_code}: {row.detail}")
-        evidence = self._matches.evidence_for([r.id for r in rows])
+        evidence = self._matches.evidence_for([r.id for r in rows], rows=rows)
         recommended = [r for r in rows
                        if ((r.components or {}).get("gate") or {}).get("state") != "BELOW"]
         worth = [r for r in rows if r not in recommended]
@@ -944,11 +1332,11 @@ class DiscoveryService:
         scored_ids = {r.campaign_id for r in rows}
         staleness = self._staleness(rows, self._matches.latest_changes(
             creator_ids=[profile.id], campaign_ids=list(by_id)))
-        run_id = ((rows[0].components or {}).get("versions") or {}).get("run_id") if rows else None
+        run_id = _run_id_of(rows[0]) if rows else None
         return OpportunitiesV2(
             creator_id=profile.id, creator_name=profile.display_name,
             categories=profile.categories or [], topics=profile.content_topics or [],
-            as_of=today, candidates_evaluated=len(live), eligible_count=len(rows),
+            as_of=today, candidates_evaluated=len(live), eligible_count=scorable,
             below_similarity_count=0, below_creator_score_count=len(worth),
             min_creator_score=self._config.gate.creator_side_gate,
             creator_gate_excluded=[OpportunityDecision(
@@ -1012,6 +1400,9 @@ class DiscoveryService:
         if profile is not None and ids:
             rows, _ = self._matches.exclusions_for(creator_id=profile.id, campaign_ids=ids,
                                                    outcome="FAIL")
+            if not rows:  # 0020 writes none: the rules' answer live (cached briefly)
+                rows = [row for run in self._live_creator_runs(profile.id, ids).values()
+                        for row in rules.exclusion_rows(run) if row.outcome == "FAIL"]
             for row in rows:
                 fails[row.campaign_id].add(row.rule_code)
         products = self._campaigns.product_names([c.product_id for c in live if c.product_id])

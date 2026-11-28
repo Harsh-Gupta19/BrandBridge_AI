@@ -225,6 +225,27 @@ class PairScoringService:
         }
         return CampaignInputs(campaign, run, pool, inputs)
 
+    def eligibility_run(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
+                        today: date | None = None) -> rules.EligibilityRun:
+        """The rules alone for one campaign (no scoring): who is excluded or needs review, and
+        why. The same facts and config score_campaign evaluates, so the same decisions."""
+        campaign = self._eligibility.campaign_facts([campaign_id], today=today)[campaign_id]
+        creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
+        return rules.evaluate_all(creators, campaign, self._config.eligibility,
+                                  self._config.files["eligibility"].sha256)
+
+    def creator_eligibility(self, creator_id: UUID, campaign_ids: Sequence[UUID], *,
+                            today: date | None = None) -> dict[UUID, rules.EligibilityRun]:
+        """The rules alone for one creator against these campaigns (as score_creator runs them)."""
+        facts = self._eligibility.campaign_facts(list(campaign_ids), today=today)
+        campaigns = [facts[i] for i in campaign_ids if i in facts]
+        creators = self._eligibility.creator_facts(campaigns, creator_ids=[creator_id])
+        if not creators:
+            return {}
+        return {c.campaign_id: rules.evaluate_all(creators, c, self._config.eligibility,
+                                                  self._config.files["eligibility"].sha256)
+                for c in campaigns}
+
     def score_campaign(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
                        today: date | None = None, run_id: str | None = None,
                        relax_rule: str | None = None,

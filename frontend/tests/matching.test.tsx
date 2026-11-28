@@ -217,6 +217,44 @@ describe("E01 recommended creators", () => {
     expect(screen.getAllByText(/a recommendation allowance, not permission to spend/).length).toBeGreaterThan(0);
   });
 
+  it("numbers the listed creators 1, 2, 3… and keeps the full-run rank for reference", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(
+      response(
+        page({
+          listed: { eligible: 2, review: 0 },
+          items: [
+            row({ rank: 1, position: 1 }),
+            row({ creator_id: "k3", creator_name: "Meera Bakes", rank: 3, position: 2 }),
+          ],
+        }),
+      ),
+    );
+    open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
+    const second = (await screen.findByText("Meera Bakes")).closest("article") as HTMLElement;
+    const shown = within(second).getByText("2");
+    expect(shown).toHaveAttribute("title", "Rank 3 in the full run");
+    expect(within(second).queryByText("3")).not.toBeInTheDocument();
+    const first = screen.getByText("Priya Cooks").closest("article") as HTMLElement;
+    expect(within(first).getByText("1")).not.toHaveAttribute("title");
+  });
+
+  it("hides the Hide flagged filter when no flagged (review) creators are stored", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(
+      response(page({ listed: { eligible: 2, review: 0 }, items: [row()] })),
+    );
+    const { unmount } = open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
+    await screen.findByText("Priya Cooks");
+    expect(screen.queryByRole("button", { name: "Hide flagged" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Verified only" })).toBeInTheDocument();
+    unmount();
+    // Stored review rows (older sets): the filter is there.
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(
+      response(page({ listed: { eligible: 1, review: 1 } })),
+    );
+    open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
+    expect(await screen.findByRole("button", { name: "Hide flagged" })).toBeInTheDocument();
+  });
+
   it("filters send the right query", async () => {
     const call = vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
     open("/c/c1?flagged=hide&price=ABOVE_BUDGET&platform=YOUTUBE", "/c/:id", <CampaignRecommendationsPage />);

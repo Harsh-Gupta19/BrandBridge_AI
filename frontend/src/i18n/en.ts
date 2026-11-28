@@ -146,6 +146,7 @@ export const en = {
       allPlatforms: "All platforms",
       verifiedOnly: "Verified only",
       hideFlagged: "Hide flagged",
+      fullRank: "Rank $rank in the full run",
       fairness: "Give newer creators a fair chance",
       fairnessHint: "Set on the campaign's shortlist step (D09).",
       columns: {

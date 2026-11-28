@@ -49,6 +49,11 @@ class MatchScore(Base):
     components: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
+    # 0020: the pair's evidence as one compact list (no match_evidence rows) and the run whose
+    # versions (match_runs) apply; components then carry no "versions" copy. NULL on rows
+    # written before 0020 (their evidence is in match_evidence, versions in components).
+    evidence: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(), nullable=True)
+    run_id: Mapped[UUID | None] = mapped_column(PostgresUUID(as_uuid=True), nullable=True)
     computed_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, server_default=sa.text("now()")
     )
