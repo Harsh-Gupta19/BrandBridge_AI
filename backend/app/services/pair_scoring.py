@@ -18,6 +18,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
@@ -52,10 +53,20 @@ class ScoredSet:
     pool: PoolStats
     run_id: str
     results: list[PairResult]  # scored pairs in rank order, then the excluded ones
+    # T5_EVIDENCE_LAZY: results are LightResults; full(result) makes the full PairResult of a
+    # pair (components and evidence) with the same inputs, for the pairs that are stored.
+    full_of: Any = None
 
     @property
     def ranked(self) -> list[PairResult]:
         return [r for r in self.results if r.scored]
+
+    @property
+    def lazy(self) -> bool:
+        return self.full_of is not None
+
+    def full(self, result: Any) -> PairResult:
+        return result if self.full_of is None else self.full_of(result.creator_id)
 
 
 @dataclass(frozen=True)
@@ -263,9 +274,12 @@ class PairScoringService:
     def score_campaign(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
                        today: date | None = None, run_id: str | None = None,
                        relax_rule: str | None = None,
-                       deadline: float | None = None) -> ScoredSet:
+                       deadline: float | None = None, lazy: bool = False) -> ScoredSet:
         """Score the discoverable creators (or ``creator_ids``). ``relax_rule`` scores the pairs
-        that only that rule excludes as if it did not (in memory; the recovery suggestion)."""
+        that only that rule excludes as if it did not (in memory; the recovery suggestion).
+        ``lazy`` (generate-all with T5_EVIDENCE_LAZY on): LightResults for every pair, and the
+        full result only on request (ScoredSet.full) for the pairs that are stored."""
+        lazy = lazy and settings.t5_evidence_lazy
         loaded = self.campaign_inputs(campaign_id, creator_ids=creator_ids, today=today,
                                       relax_rule=relax_rule)
         campaign, run, pool = loaded.campaign, loaded.run, loaded.pool
@@ -284,10 +298,17 @@ class PairScoringService:
                         f"scoring stopped after {i} of {len(loaded.inputs)} creators")
                 results.append(self._engine.score(pair_input, self._config, pool, run_id=run_id,
                                                   eligibility=run.pairs[creator_id],
-                                                  clock=clock, wanted=wanted))
+                                                  clock=clock, wanted=wanted, light=lazy))
             scored = sorted((r for r in results if r.scored), key=rank_key)
+
+        def full_of(creator_id: UUID) -> PairResult:
+            return self._engine.score(loaded.inputs[creator_id], self._config, pool,
+                                      run_id=run_id, eligibility=run.pairs[creator_id],
+                                      wanted=wanted)
+
         return ScoredSet(campaign, run, pool, run_id,
-                         scored + [r for r in results if not r.scored])
+                         scored + [r for r in results if not r.scored],
+                         full_of=full_of if lazy else None)
 
     # ---- one creator -> campaigns -----------------------------------------------------------
 

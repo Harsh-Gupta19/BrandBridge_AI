@@ -276,6 +276,54 @@ class _Evidence:
                         source_table=item.source_table, source_id=item.source_id)
 
 
+class _NoEvidence:
+    """T5_EVIDENCE_LAZY: the scores of a pair need no evidence; ids are not made."""
+
+    items: dict[str, EvidenceItem] = {}
+
+    def add(self, *args: Any, **kwargs: Any) -> str:
+        return ""
+
+    def from_rule(self, item: rules.Evidence) -> str:
+        return ""
+
+
+@dataclass(frozen=True)
+class LightCoverage:
+    """Coverage of a light result: the same two floats as components.coverage."""
+
+    brand: float
+    creator: float
+
+    def model_dump(self) -> dict[str, float]:
+        return {"brand": self.brand, "creator": self.creator}
+
+
+@dataclass(frozen=True)
+class LightComponents:
+    coverage: LightCoverage | None = None
+
+
+@dataclass(frozen=True)
+class LightResult:
+    """T5_EVIDENCE_LAZY: a pair's status and scores (Sb, Sc, Sr, coverage), bit-identical to the
+    full PairResult, without components or evidence. The full result is made only for pairs that
+    are stored (PairScoringService ScoredSet.full)."""
+
+    campaign_id: uuid.UUID
+    creator_id: uuid.UUID
+    status: str
+    eligibility_status: str
+    scored: bool
+    brand_side_score: float | None = None
+    creator_side_score: float | None = None
+    reciprocal_score: float | None = None
+    semantic_score: float | None = None
+    objective: str | None = None
+    components: LightComponents = LightComponents()
+    evidence: tuple = ()
+
+
 @dataclass
 class _Signal:
     """A feature before its weight: None value means missing."""
@@ -298,18 +346,22 @@ class PairEngine:
               *, run_id: str | None = None,
               eligibility: rules.PairResult | None = None,
               clock: StageClock | None = None,
-              wanted: tuple[dict[str, float], dict[str, list[str]]] | None = None) -> PairResult:
+              wanted: tuple[dict[str, float], dict[str, list[str]]] | None = None,
+              light: bool = False) -> PairResult | LightResult:
         # ``clock`` (profiling only, else None) splits the time into rules / features /
         # weighted_sum (excluded pairs: rules / excluded); it never changes the result.
         # ``wanted``: the campaign's wanted_intents(objective, brief, settings), computed once
         # per campaign by the caller (T5_BRIEF_ONCE); None reads the brief here, per pair.
+        # ``light`` (T5_EVIDENCE_LAZY): the same status and scores as a LightResult, without
+        # components, evidence or versions; the same code computes every value.
         pool_stats = pool_stats or PoolStats()
         pair, scoring = facts.pair, facts.scoring
         creator, campaign = pair.creator, pair.campaign
         outcome = eligibility or rules.evaluate(pair, config.eligibility)
-        evidence = _Evidence(campaign.campaign_id, creator.creator_id)
+        evidence: _Evidence | _NoEvidence = (
+            _NoEvidence() if light else _Evidence(campaign.campaign_id, creator.creator_id))
         info = []
-        for rule_outcome in outcome.outcomes:
+        for rule_outcome in () if light else outcome.outcomes:
             for item in rule_outcome.evidence:
                 ident = evidence.from_rule(item)
                 if item.kind == "INFO":  # shown as information; never part of a score
@@ -321,7 +373,7 @@ class PairEngine:
         content_block: dict[str, Any] = (
             {"used": True, "reason": "all content models active"} if models_active
             else {"used": False, "reason": scoring.content_reason})
-        versions = Versions(
+        versions = None if light else Versions(
             rule=config.eligibility.version,
             rule_config_sha256=config.files["eligibility"].sha256,
             scoring=config.scoring.version,
@@ -348,6 +400,10 @@ class PairEngine:
             eligibility_status=rules.STORED_STATUS[outcome.status].value,
             objective=objective,
         )
+        if outcome.status == rules.PairStatus.EXCLUDED and light:
+            if clock is not None:
+                clock.lap("excluded")
+            return LightResult(**base, scored=False)
         if outcome.status == rules.PairStatus.EXCLUDED:
             excluded = PairResult(
                 **base, scored=False,
@@ -385,6 +441,22 @@ class PairEngine:
         }
         if clock is not None:
             clock.lap("features")
+        if light:  # the same parts, sums and reciprocal as below, without the models
+            b = self._feature_parts(brand_signals, config.scoring.brand_weights(objective), config)
+            c = self._feature_parts(creator_signals, dict(config.scoring.creator_side), config)
+            s_brand = math.fsum(p[3] for p in b)
+            s_creator = math.fsum(p[3] for p in c)
+            light_result = LightResult(
+                **base, scored=True, brand_side_score=s_brand, creator_side_score=s_creator,
+                reciprocal_score=reciprocal.reciprocal(s_brand, s_creator,
+                                                       config.scoring.combine),
+                semantic_score=profile.value,
+                components=LightComponents(LightCoverage(
+                    brand=math.fsum(float(p[1]) * float(p[4]) for p in b),
+                    creator=math.fsum(float(p[1]) * float(p[4]) for p in c))))
+            if clock is not None:
+                clock.lap("weighted_sum")
+            return light_result
         brand = self._features(brand_signals, config.scoring.brand_weights(objective), config)
         mine = self._features(creator_signals, dict(config.scoring.creator_side), config)
         s_brand = math.fsum(f.contribution for f in brand)
@@ -426,22 +498,29 @@ class PairEngine:
                   config: MatchingConfig) -> list[Feature]:
         """One Feature per configured weight, in the config's order. A missing signal takes the
         neutral prior with confidence 0; the other weights are left as they are."""
+        return [Feature(name=name, raw=signal.raw, value=value, weight=weight,
+                        contribution=contribution, confidence=confidence,
+                        evidence_ids=list(signal.evidence_ids), note=signal.note)
+                for name, weight, value, contribution, confidence, signal
+                in PairEngine._feature_parts(signals, weights, config)]
+
+    @staticmethod
+    def _feature_parts(signals: Mapping[str, _Signal], weights: Mapping[str, float],
+                       config: MatchingConfig) -> list[tuple]:
+        """(name, weight, value, contribution, confidence, signal) per configured weight, in the
+        config's order: the one place that computes them, for the full and the light result."""
         policy = config.scoring.missing_value_policy
-        features = []
+        parts = []
         for name, weight in weights.items():
             signal = signals[name]
             missing = signal.value is None
             value = clamp(float(
                 (signal.prior if signal.prior is not None else policy.default_prior)
                 if missing else signal.value))
-            features.append(Feature(
-                name=name, raw=signal.raw, value=value, weight=weight,
-                contribution=weight * value,
-                confidence=policy.confidence_when_missing if missing else (
-                    1.0 if signal.confidence is None else signal.confidence),
-                evidence_ids=list(signal.evidence_ids), note=signal.note,
-            ))
-        return features
+            confidence = policy.confidence_when_missing if missing else (
+                1.0 if signal.confidence is None else signal.confidence)
+            parts.append((name, weight, value, weight * value, confidence, signal))
+        return parts
 
     # ---- brand side ---------------------------------------------------------------------
 

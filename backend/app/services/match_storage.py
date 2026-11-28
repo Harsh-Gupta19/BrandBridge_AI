@@ -81,6 +81,18 @@ class CreatorTops:
             entries.sort(key=lambda e: e[0])
             del entries[self.limit:]
 
+    def would_enter(self, creator_id: UUID, item: Any) -> bool:
+        """Would ``item`` be in the creator's top ``limit`` now? Keys are unique per creator
+        (they end with the campaign id), so an item outside the current top never reaches the
+        final one (T5_EVIDENCE_LAZY builds the full result only for items that do)."""
+        if self.limit <= 0:  # top() is always empty then
+            return False
+        entries = self._by_creator.get(creator_id, [])
+        if len(entries) < self.limit:
+            return True
+        kth = sorted(key for key, _ in entries)[self.limit - 1]
+        return self._key(item) < kth
+
     def creators(self) -> list[UUID]:
         return list(self._by_creator)
 

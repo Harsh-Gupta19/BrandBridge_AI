@@ -153,3 +153,44 @@ def test_run_facts_cache_changes_no_result_is_never_modified_and_pickles(db):
     copy = pickle.loads(pickle.dumps(cache))  # what an M2 worker would receive
     assert copy == cache and copy.fingerprint() == before
     assert b"freezegun" not in pickle.dumps(cache)
+
+
+def test_evidence_lazy_light_results_are_bit_identical_and_full_equals_eager(db, monkeypatch):
+    """T5_EVIDENCE_LAZY: every pair's status, Sb, Sc, Sr and coverage as floats equal to the full
+    result's; full(result) is exactly the eager PairResult."""
+    from app.core.config import settings
+
+    campaign, _ = _world(db, creators=5)
+    eager = PairScoringService(db).score_campaign(campaign.id, run_id="t5-lazy")
+    monkeypatch.setattr(settings, "t5_evidence_lazy", True)
+    lazy = PairScoringService(db).score_campaign(campaign.id, run_id="t5-lazy", lazy=True)
+    assert lazy.lazy and not eager.lazy
+    assert len(lazy.results) == len(eager.results)
+    for light, full in zip(lazy.results, eager.results, strict=True):
+        assert (light.creator_id, light.status, light.eligibility_status, light.scored) == (
+            full.creator_id, full.status, full.eligibility_status, full.scored)
+        for name in ("brand_side_score", "creator_side_score", "reciprocal_score",
+                     "semantic_score"):
+            assert repr(getattr(light, name)) == repr(getattr(full, name)), name
+        if full.scored:
+            assert light.components.coverage.model_dump() == full.components.coverage.model_dump()
+            assert lazy.full(light).model_dump_json() == full.model_dump_json()
+    # without the flag, lazy=True changes nothing
+    monkeypatch.setattr(settings, "t5_evidence_lazy", False)
+    assert not PairScoringService(db).score_campaign(campaign.id, lazy=True).lazy
+
+
+def test_creator_tops_skipping_items_outside_the_current_top_keeps_the_final_top():
+    import random
+
+    from app.services.match_storage import CreatorTops
+
+    rng = random.Random(7)
+    for _ in range(200):
+        items = [(rng.random(), f"campaign-{i}") for i in range(rng.randint(0, 30))]
+        everything, skipping = CreatorTops(key=lambda it: it), CreatorTops(key=lambda it: it)
+        for item in items:
+            everything.add("c", item)
+            if skipping.would_enter("c", item):
+                skipping.add("c", item)
+        assert skipping.top("c") == everything.top("c")

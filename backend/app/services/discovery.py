@@ -520,7 +520,8 @@ class DiscoveryService:
     def _versions(self, scored: Any) -> dict[str, Any]:
         ranked = scored.ranked
         if ranked:
-            return ranked[0].components.versions.model_dump(mode="json")
+            first = scored.full(ranked[0]) if getattr(scored, "lazy", False) else ranked[0]
+            return first.components.versions.model_dump(mode="json")
         return {"rule_config_sha256": self._config.files["eligibility"].sha256,
                 "scoring_config_sha256": self._config.files["scoring"].sha256,
                 "run_id": scored.run_id}
@@ -556,6 +557,8 @@ class DiscoveryService:
         full-ranking ranks), the run's versions once and the campaign summary. Old evidence and
         exclusion rows of the campaign are deleted. Never commits."""
         picks = storage.campaign_selection(scored.ranked)
+        if getattr(scored, "lazy", False):  # the stored rows need the full results
+            picks = [(rank, scored.full(result)) for rank, result in picks]
         run_id = UUID(str(scored.run_id))
         rows = self._stored_rows(
             [(r, BRAND_TO_CREATOR, rank, self._review_of(scored.run, r.creator_id))
@@ -817,7 +820,10 @@ class DiscoveryService:
         ``tops``, from which ``write_creator_tops`` writes each creator's top campaigns after the
         batch (CREATOR_TO_BRAND)."""
         try:
-            scored = self._scoring.score_campaign(campaign_id, today=today, run_id=run_id)
+            # lazy: with T5_EVIDENCE_LAZY on, every pair's status and scores, and the full
+            # result (components, evidence) only for the pairs this run may store.
+            scored = self._scoring.score_campaign(campaign_id, today=today, run_id=run_id,
+                                                  lazy=True)
         except rules.EligibilityV4Error as exc:
             raise DiscoveryRejected(str(exc)) from exc
         computed_at = datetime.now(UTC)
@@ -830,8 +836,14 @@ class DiscoveryService:
             raise
         if tops is not None:
             for result in scored.ranked:
-                tops.add(result.creator_id,
-                         ("new", result, self._review_of(scored.run, result.creator_id)))
+                item = ("new", result, self._review_of(scored.run, result.creator_id))
+                if getattr(scored, "lazy", False):
+                    # a pair outside the creator's current top can never reach the final top
+                    # (keys only get better); the full result is made for the others only
+                    if not tops.would_enter(result.creator_id, item):
+                        continue
+                    item = ("new", scored.full(result), item[2])
+                tops.add(result.creator_id, item)
         status = scored.run.status_counts()
         return {
             "candidates": len(scored.run.pairs), "eligible": status["ELIGIBLE"],
