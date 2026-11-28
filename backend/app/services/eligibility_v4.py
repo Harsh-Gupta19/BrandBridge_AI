@@ -35,6 +35,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.content_types import (
     current_content_type,
     current_content_types,
@@ -694,11 +695,57 @@ def _whole(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(phrase.lower())}(?!\w)")
 
 
+def keyword_hits(campaign: CampaignFacts,
+                 keywords: Mapping[str, Sequence[str]]) -> dict[str, tuple[str, str] | None]:
+    """T5_KEYWORD_ONCE: for every word of the keyword table, the first (phrase, where) that
+    blocked_keyword would find in this campaign's texts, in the same order (the word itself, then
+    its synonyms; industry, vertical, product name, product category, brief). The texts are the
+    campaign's, so this is computed once per CampaignFacts object (one campaign of a run, or one
+    request) and kept on it; nothing is shared across requests."""
+    store = campaign.__dict__.setdefault("_t5_keyword_hits", {})
+    entry = store.get(id(keywords))
+    if entry is not None and entry[0] is keywords:
+        return entry[1]
+    table = {_norm(word): list(synonyms or ()) for word, synonyms in keywords.items()}
+    texts = _keyword_texts(campaign)
+    hits: dict[str, tuple[str, str] | None] = {}
+    for word, synonyms in table.items():
+        hit = None
+        for phrase in dict.fromkeys([word, *(_norm(x) for x in synonyms)]):
+            pattern = _whole(phrase)
+            hit = next(((phrase, label) for label, text in texts if pattern.search(text)), None)
+            if hit:
+                break
+        hits[word] = hit
+    store[id(keywords)] = (keywords, hits)
+    return hits
+
+
+def _keyword_texts(campaign: CampaignFacts) -> list[tuple[str, str]]:
+    where = [
+        ("the brand's industry", campaign.brand_industry),
+        ("the brand's vertical", (campaign.brand_vertical or "").replace("_", " ")),
+        ("the product name", campaign.product_name),
+        ("the product category", (campaign.product_category or "").replace("_", " ")),
+        ("the brief", campaign.brief),
+    ]
+    return [(label, text.lower()) for label, text in where if text and text.strip()]
+
+
 def blocked_keyword(creator: CreatorFacts, campaign: CampaignFacts,
                     keywords: Mapping[str, Sequence[str]]) -> tuple[str, str, str] | None:
     """(her blocked word, the word found, where) for a blocked word that is not a taxonomy
     category: its synonyms are searched as whole words in the brand's industry and vertical, the
     product's name and category, and the brief."""
+    if settings.t5_keyword_once:  # the campaign's hits once, then a lookup per word
+        hits = keyword_hits(campaign, keywords)
+        for word in creator.excluded_categories:
+            norm = _norm(word)
+            if norm not in hits or _refs(word):
+                continue
+            if hits[norm] is not None:
+                return (word, *hits[norm])
+        return None
     table = {_norm(word): list(synonyms or ()) for word, synonyms in keywords.items()}
     where = [
         ("the brand's industry", campaign.brand_industry),

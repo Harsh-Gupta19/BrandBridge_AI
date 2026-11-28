@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     # T5_FACTS_ONCE: generate-all loads the creators' campaign-independent facts once per run
     # (eligibility_v4.CreatorFactsCache); never used by a request.
     t5_facts_once: bool = False
+    # T5_KEYWORD_ONCE: R6's blocked-keyword search once per campaign (per request in confirm).
+    t5_keyword_once: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

@@ -23,7 +23,8 @@ from pathlib import Path
 
 T5 = Path(__file__).resolve().parents[1]
 DATA = T5 / "reports" / "data"
-ALLOWED = ("T5_BRIEF_ONCE", "T5_FACTS_ONCE")
+ALLOWED = ("T5_BRIEF_ONCE", "T5_FACTS_ONCE", "T5_KEYWORD_ONCE", "T5_EVIDENCE_LAZY",
+           "T5_INPUTS_ONCE", "T5_RULES_VEC")
 
 
 def main() -> int:
