@@ -303,7 +303,7 @@ def build(m: dict, ref: dict, diag: dict, markers: dict) -> tuple[str, dict]:
             f"({un['abstain_rate']:.1%})** (Instagram {un['per_platform']['instagram']['abstain']}"
             f" / {un['per_platform']['instagram']['posts']}, YouTube "
             f"{un['per_platform']['youtube']['abstain']} / {un['per_platform']['youtube']['posts']}"
-            f"), against {cmp_['all_labelled_test_posts']['abstain_rate']:.1%} of all labelled "
+            f"), against (unweighted post counts) {cmp_['all_labelled_test_posts']['abstain_rate']:.1%} of all labelled "
             f"test posts and {cmp_['labelled_26nov_batch_posts']['abstain_rate']:.1%} of the "
             f"labelled posts from the same 26 Nov batch. Scored by refitting A exactly as in the "
             f"test run (stored test scores reproduced, max diff "
