@@ -1,0 +1,80 @@
+{
+ "repeats": 3,
+ "campaigns": [
+  {
+   "campaign": "7d02277e",
+   "creators": 1382,
+   "per_pair_s": 0.8472110999991855,
+   "table_plus_arrays_s": 0.8522577000003366,
+   "table_build_s": 0.16850530000010622
+  },
+  {
+   "campaign": "03a99c1b",
+   "creators": 1382,
+   "per_pair_s": 0.884958500000721,
+   "table_plus_arrays_s": 0.7190927000001466,
+   "table_build_s": 0.08695729999999458
+  },
+  {
+   "campaign": "460e586a",
+   "creators": 1382,
+   "per_pair_s": 0.7686089000007996,
+   "table_plus_arrays_s": 0.6209291000004669,
+   "table_build_s": 0.09461350000037783
+  },
+  {
+   "campaign": "05c31cfe",
+   "creators": 1382,
+   "per_pair_s": 0.8919290000003457,
+   "table_plus_arrays_s": 0.7156669999994847,
+   "table_build_s": 0.0854074999997465
+  },
+  {
+   "campaign": "b5a28cad",
+   "creators": 1382,
+   "per_pair_s": 0.683512100000371,
+   "table_plus_arrays_s": 0.6083748999999443,
+   "table_build_s": 0.09422170000016195
+  },
+  {
+   "campaign": "ea428377",
+   "creators": 1382,
+   "per_pair_s": 0.7859981999999945,
+   "table_plus_arrays_s": 0.6225951000005807,
+   "table_build_s": 0.09024970000064059
+  },
+  {
+   "campaign": "179f0c91",
+   "creators": 1382,
+   "per_pair_s": 0.8386006999999154,
+   "table_plus_arrays_s": 0.6425146999999924,
+   "table_build_s": 0.11985379999987344
+  },
+  {
+   "campaign": "a8c5bd45",
+   "creators": 1382,
+   "per_pair_s": 0.9720872999996573,
+   "table_plus_arrays_s": 0.715915199999472,
+   "table_build_s": 0.0919090999996115
+  },
+  {
+   "campaign": "989dad82",
+   "creators": 1382,
+   "per_pair_s": 0.8470555000003515,
+   "table_plus_arrays_s": 0.71235870000055,
+   "table_build_s": 0.09679490000053192
+  },
+  {
+   "campaign": "9a2756e0",
+   "creators": 1382,
+   "per_pair_s": 0.747394500000155,
+   "table_plus_arrays_s": 0.6400513999997202,
+   "table_build_s": 0.10032709999995859
+  }
+ ],
+ "per_pair_p50_s": 0.8428281000001334,
+ "table_plus_arrays_p50_s": 0.6774367000002712,
+ "arrays_faster_campaigns": 9,
+ "speedup_p50": 1.2441429583011903,
+ "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads, Windows 10"
+}
