@@ -1,0 +1,31 @@
+{
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "pin_as_of_date": "2026-11-28",
+  "real_today_utc": "2026-11-28",
+  "probe": [
+    {
+      "frozen_date": "2026-11-28",
+      "script_today": "2026-11-28",
+      "live": 46,
+      "pinned_live": 46,
+      "pinned_not_live": 0,
+      "live_set_equals_pin": true
+    },
+    {
+      "frozen_date": "2026-11-25",
+      "script_today": "2026-11-25",
+      "live": 54,
+      "pinned_live": 46,
+      "pinned_not_live": 0,
+      "live_set_equals_pin": false
+    },
+    {
+      "frozen_date": "2026-12-05",
+      "script_today": "2026-12-05",
+      "live": 17,
+      "pinned_live": 17,
+      "pinned_not_live": 29,
+      "live_set_equals_pin": false
+    }
+  ]
+}

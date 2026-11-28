@@ -1,0 +1,5 @@
+# Topic 5 harness packages installed INTO backend/.venv (the checks import the app), on top of
+# backend/requirements*.txt. Test/dev only: never imported by app code.
+#   backend/.venv/Scripts/python -m pip install -r hpc/t5/requirements-t5-app.txt
+freezegun==1.5.5   # P3.0: freeze the date (datetime.now/date.today) at the pin's as_of_date
+pyarrow==26.0.1    # P3.1: parquet reference dumps (pandas is already in backend/.venv)

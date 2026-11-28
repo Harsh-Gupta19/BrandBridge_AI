@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from guard import assert_safe_db, describe
+from guard import assert_safe_db, describe  # noqa: E402  (after sys.path insert)
 
 LIVE_WHERE = """
     c.status = 'PUBLISHED' AND c.is_discoverable IS TRUE AND b.is_discoverable IS TRUE

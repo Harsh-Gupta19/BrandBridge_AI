@@ -23,7 +23,7 @@ REPO_ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from guard import assert_safe_db, describe
+from guard import assert_safe_db, describe  # noqa: E402  (after sys.path insert)
 
 
 def collect(url: str) -> dict[str, dict]:

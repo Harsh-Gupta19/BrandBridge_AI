@@ -26,7 +26,7 @@ def main() -> None:
     empty = sorted(n for n, r in rows.items() if not r)
 
     fig, ax = plt.subplots(figsize=(9, 0.26 * len(filled) + 2.2), dpi=150)
-    names, counts = zip(*filled)
+    names, counts = zip(*filled, strict=True)
     ax.barh(names, counts, color=SERIES, height=0.7, edgecolor="white", linewidth=1)
     ax.set_xscale("log")
     for y, c in enumerate(counts):
