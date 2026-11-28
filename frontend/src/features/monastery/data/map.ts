@@ -214,7 +214,7 @@ export function nodeResults(node: MapNode, s: SnapshotV9): NodeResults | null {
         key: "handCheck",
         values: { ok: s.phase2.hand_check.ok, posts: s.phase2.hand_check.posts },
       },
-      view: "data",
+      view: "preprocessing",
     };
   }
   if (id in BOARD_NAME && s.leaderboards) {
@@ -285,7 +285,7 @@ export function nodeResults(node: MapNode, s: SnapshotV9): NodeResults | null {
     return {
       columns: ["system", "modelOnly", "withRules"],
       rows: Object.entries(modes).map(([sys, m]) => [sys, f3(m.M1), f3(m.M4)]),
-      view: "decisions",
+      view: "calibration",
     };
   }
   if (id === "calibration" && s.phase9) {
@@ -298,7 +298,7 @@ export function nodeResults(node: MapNode, s: SnapshotV9): NodeResults | null {
         f3(a.error_all),
         f3(a.error_covered),
       ]),
-      view: "test",
+      view: "calibration",
     };
   }
   if (id === "creator_profile" && s.phase7?.C) {
@@ -318,4 +318,22 @@ export function nodeResults(node: MapNode, s: SnapshotV9): NodeResults | null {
     return { columns: [], rows: [], view: "profiles" };
   }
   return null;
+}
+
+/** More detail views reachable from a node, after its main "Open …" link. */
+const EXTRA_VIEWS: Record<string, View[]> = {
+  caption: ["samples"],
+  preprocess_v2: ["walkthrough", "ablations"],
+  A: ["cost"],
+  C1: ["extensibility", "cost"],
+  C2: ["ablations"],
+  calibration: ["test"],
+  ...Object.fromEntries(DIMS.map((d) => [d, ["samples"] as View[]])),
+  subject_tags: ["samples", "extensibility"],
+  editorial_format: ["samples", "extensibility"],
+  subcategory: ["samples", "extensibility"],
+};
+
+export function moreViews(nodeId: string, main: View): View[] {
+  return (EXTRA_VIEWS[nodeId] ?? []).filter((v) => v !== main);
 }

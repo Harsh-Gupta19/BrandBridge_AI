@@ -2,17 +2,24 @@ import { useEffect, useState } from "react";
 
 import { NeedsSection } from "./components/NeedsSection";
 import { available, loadSnapshot } from "./data/snapshots";
-import type { Snapshot, SnapshotV10 } from "./data/types";
+import { loadPrivatePack } from "./data/privatePack";
+import type { PrivatePack, Snapshot, SnapshotV10 } from "./data/types";
 import { VIEWS, viewFromHash, type View } from "./data/views";
 import { mt, type MonasteryKey } from "./strings";
 import { CreatorProfiles } from "./views/CreatorProfiles";
 import { DataOverview } from "./views/DataOverview";
 import { DecisionsView } from "./views/DecisionsView";
-import { ExamplesView } from "./views/ExamplesView";
 import { Leaderboards } from "./views/Leaderboards";
+import { AblationsView } from "./views/details/AblationsView";
+import { CalibrationView } from "./views/details/CalibrationView";
+import { CostView } from "./views/details/CostView";
+import { ExtensibilityView } from "./views/details/ExtensibilityView";
+import { PreprocessingView } from "./views/details/PreprocessingView";
 import { MapView } from "./views/MapView";
+import { SamplesView } from "./views/SamplesView";
 import { TaxonomyView } from "./views/TaxonomyView";
 import { TestResults } from "./views/TestResults";
+import { WalkthroughView } from "./views/WalkthroughView";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { PageLoader } from "@/components/PageLoader";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -35,6 +42,14 @@ export function MonasteryApp() {
   const [view, setView] = useState<View>(() => viewFromHash(window.location.hash));
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  // Real-caption pack (D186): only under `npm run monastery`; null in any build.
+  const [pack, setPack] = useState<PrivatePack | null>(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    loadPrivatePack(ctrl.signal).then((p) => !ctrl.signal.aborted && setPack(p));
+    return () => ctrl.abort();
+  }, []);
 
   useEffect(() => {
     let live = true;
@@ -156,9 +171,45 @@ export function MonasteryApp() {
               )}
             </NeedsSection>
           </TabsContent>
-          <TabsContent value="examples">
+          <TabsContent value="samples">
             <NeedsSection present={!!s?.examples} version={version}>
-              {s?.examples && <ExamplesView examples={s.examples} />}
+              {s?.examples && <SamplesView examples={s.examples} pack={pack} />}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="walkthrough">
+            <NeedsSection present={!!s?.walkthrough} version={version} needs={9}>
+              {s?.walkthrough && <WalkthroughView snapshot={s as SnapshotV10} pack={pack} />}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="preprocessing">
+            <NeedsSection present={!!s?.phase2?.signal_in_model_input} version={version}>
+              {s?.phase2?.signal_in_model_input && <PreprocessingView p2={s.phase2} />}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="calibration">
+            <NeedsSection present={!!s?.phase5?.chosen_calibration} version={version}>
+              {s?.phase5?.chosen_calibration && (
+                <CalibrationView
+                  chosen={chosen}
+                  calibration={s.phase5.chosen_calibration}
+                  commercialModes={s.phase5.summary_v3.commercial_modes}
+                />
+              )}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="ablations">
+            <NeedsSection present={!!s?.phase6?.error_codes} version={version}>
+              {s?.phase6?.error_codes && <AblationsView p6={s.phase6} curve={s.learning_curve} />}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="extensibility">
+            <NeedsSection present={!!s?.phase8?.fewshot} version={version}>
+              {s?.phase8?.fewshot && <ExtensibilityView p8={s.phase8} />}
+            </NeedsSection>
+          </TabsContent>
+          <TabsContent value="cost">
+            <NeedsSection present={!!s?.cost?.c1} version={version}>
+              {s?.cost?.c1 && <CostView cost={s.cost} />}
             </NeedsSection>
           </TabsContent>
         </Tabs>

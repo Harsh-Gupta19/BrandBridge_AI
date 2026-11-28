@@ -4,15 +4,45 @@
 // (D161, D178, D179). No backend, no Drive. Run `npm run monastery`, open
 // http://localhost:5174/monastery.html. Kept separate from the app's vite.config.ts.
 
+import fs from "node:fs";
 import path from "node:path";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const repoRoot = path.resolve(__dirname, "..");
 
+// The real-caption examples pack (D186) is local only: git-ignored, and served by the DEV server
+// alone, at a fixed path, from the private data folder. A build never contains it: this route
+// does not exist outside `npm run monastery`, and the viewer only asks for it in dev mode
+// (same path in src/features/monastery/data/privatePack.ts).
+const PRIVATE_PACK_ROUTE = "/__monastery_private/examples_pack_v1.json";
+const PRIVATE_PACK_FILE = path.join(
+  repoRoot,
+  "data/content_understanding/monastery_private/examples_pack_v1.json",
+);
+
+function privatePackDevOnly(): Plugin {
+  return {
+    name: "monastery-private-pack-dev-only",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(PRIVATE_PACK_ROUTE, (_req, res) => {
+        if (!fs.existsSync(PRIVATE_PACK_FILE)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        fs.createReadStream(PRIVATE_PACK_FILE).pipe(res);
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), privatePackDevOnly()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

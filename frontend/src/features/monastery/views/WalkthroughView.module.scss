@@ -1,0 +1,157 @@
+// ---- Preprocessing walkthrough ----
+
+// The view.
+.root {
+  @apply flex flex-col gap-4;
+}
+
+// "Local only · real training captions".
+.banner {
+  @apply flex items-start gap-3 rounded-xl border border-warning/60 bg-warning/10 p-3 text-sm leading-6 font-medium;
+}
+
+// The banner's icon.
+.bannerIcon {
+  @apply mt-0.5 size-5 shrink-0 text-warning;
+}
+
+// Source and post pickers.
+.controls {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// The post picker.
+.select {
+  @apply w-full max-w-xl;
+}
+
+// The step on the left, the stats beside it.
+.split {
+  @apply grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+// ---- Steps ----
+
+// The row of step chips.
+.stepHeader {
+  @apply pb-0;
+}
+
+.steps {
+  @apply flex flex-wrap gap-1.5;
+}
+
+// One step chip.
+.stepChip {
+  @apply rounded-full border px-2.5 py-1 text-xs leading-4 hover:bg-accent;
+}
+
+// A step already passed.
+.stepDone {
+  @apply border-primary/40 text-primary;
+}
+
+// The current step.
+.stepNow {
+  @apply border-primary bg-primary text-primary-foreground hover:bg-primary;
+}
+
+// The current step's content.
+.stepBody {
+  @apply flex flex-col gap-3 pt-4;
+}
+
+// "Step 3 of 8: Typed links".
+.stepTitle {
+  @apply font-heading text-lg leading-7 font-semibold;
+}
+
+// Previous / next.
+.nav {
+  @apply flex justify-between gap-3 pt-2;
+}
+
+// A column of parts.
+.stack {
+  @apply flex flex-col gap-2;
+}
+
+// A small caption.
+.small {
+  @apply text-xs leading-4 font-semibold tracking-wide text-muted-foreground uppercase;
+}
+
+// Raw text, cleaned body, dropped tail.
+.text {
+  @apply max-h-96 overflow-y-auto rounded-lg bg-muted p-3 font-sans text-sm leading-6 whitespace-pre-wrap;
+}
+
+// The tail cut off at the token budget.
+.droppedText {
+  @apply text-muted-foreground line-through;
+}
+
+// Model input / language input.
+.mono {
+  @apply rounded-lg bg-muted p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap;
+}
+
+// Removed lines, links.
+.lines {
+  @apply flex flex-col gap-1.5 text-sm;
+}
+
+// A removed line and its rule.
+.removed {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The removed text.
+.struck {
+  @apply text-muted-foreground line-through;
+}
+
+// Hashtag and section chips.
+.chips {
+  @apply flex flex-wrap gap-1;
+}
+
+.chip {
+  @apply rounded-md border bg-card px-1.5 py-0.5 text-xs leading-5;
+}
+
+.chip_content {
+  @apply border-primary/40 bg-primary/10;
+}
+
+.chip_generic {
+  @apply text-muted-foreground line-through;
+}
+
+.chip_disclosure {
+  @apply border-warning/60 bg-warning/15;
+}
+
+// ---- Stats beside the step ----
+
+// The stats card.
+.stats {
+  @apply lg:sticky lg:top-4;
+}
+
+.statList {
+  @apply flex flex-col gap-3;
+}
+
+// Label / value pairs.
+.dl {
+  @apply grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm;
+
+  dt {
+    @apply text-muted-foreground;
+  }
+
+  dd {
+    @apply text-right font-medium tabular-nums;
+  }
+}

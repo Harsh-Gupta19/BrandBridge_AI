@@ -105,3 +105,15 @@
 .stabilityRow {
   @apply grid grid-cols-[5rem_1fr] items-center gap-3;
 }
+
+// ---- Detail views (Phase B) ----
+
+// A card body that scrolls when its table is long.
+.scrollBox {
+  @apply max-h-[28rem] overflow-y-auto;
+}
+
+// A chart with its table beside it on wide screens.
+.chartRow {
+  @apply grid items-start gap-6 xl:grid-cols-[minmax(0,560px)_minmax(0,1fr)];
+}

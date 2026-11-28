@@ -107,7 +107,7 @@
   @apply truncate text-xs leading-4;
 }
 
-// The link to the detail view.
-.open {
-  @apply self-start;
+// The links to the detail views (the main one first).
+.links {
+  @apply flex flex-wrap gap-2;
 }

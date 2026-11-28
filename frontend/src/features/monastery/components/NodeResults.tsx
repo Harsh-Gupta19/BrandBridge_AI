@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 
-import { nodeResults } from "../data/map";
+import { moreViews, nodeResults } from "../data/map";
 import type { MapNode, SnapshotV9 } from "../data/types";
 import type { View } from "../data/views";
 import { mt, type MonasteryKey } from "../strings";
@@ -104,15 +104,19 @@ export function NodeResults({
         )}
       </div>
       {r && (
-        <Button
-          variant="outline"
-          size="sm"
-          className={styles.open}
-          onClick={() => onOpenView(r.view)}
-        >
-          {mt("map.open", { view: mt(`views.${r.view}` as MonasteryKey) })}
-          <ArrowRight aria-hidden />
-        </Button>
+        <div className={styles.links}>
+          {[r.view, ...moreViews(node.id, r.view)].map((v, i) => (
+            <Button
+              key={v}
+              variant={i === 0 ? "outline" : "ghost"}
+              size="sm"
+              onClick={() => onOpenView(v)}
+            >
+              {mt("map.open", { view: mt(`views.${v}` as MonasteryKey) })}
+              <ArrowRight aria-hidden />
+            </Button>
+          ))}
+        </div>
       )}
     </div>
   );

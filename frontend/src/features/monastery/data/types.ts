@@ -300,8 +300,237 @@ export interface ExampleTrace {
   final: Record<string, FinalLabel>;
 }
 
+/** One caption through preprocess_v2, step by step (snapshot walkthrough, private pack). */
+export interface WalkStep {
+  raw: string;
+  removed_lines: { rule: string; text: string }[];
+  links: { type: string; domain: string; affiliate: boolean; source?: string | null }[];
+  hashtags: {
+    content: string[];
+    content_segmented: string[];
+    generic: string[];
+    disclosure: string[];
+    inline: string[];
+    trailing: string[];
+  };
+  handles_masked: number;
+  body: string;
+  tags_section: string[];
+  links_section: string[];
+  budget: {
+    max_tokens: number;
+    tokens_used: number;
+    body_tokens: number;
+    truncated: boolean;
+    tags_kept: number;
+    links_kept: number;
+  };
+  cut: { kept_chars: number; body_chars: number; dropped: string } | null;
+  model_input: string;
+  language_input: string;
+  gate_unclear: boolean;
+}
+
+/** A walkthrough post: synthetic (snapshot) or a hand-check train post (private pack). */
+export type WalkPost = WalkStep & {
+  ref?: string;
+  id?: string;
+  handcheck_ref?: string;
+  handcheck_verdict?: string;
+  platform: string;
+  provenance: string;
+  shows: string | string[];
+};
+
+/** One dimension's stored result for a validation post (private pack). */
+export interface PackResult {
+  kind: "single" | "multi";
+  family: string;
+  decided_by: string;
+  predicted: string | string[];
+  gold: string | string[];
+  right: boolean;
+  confidence?: number;
+  abstain?: boolean;
+  tau?: number;
+  top3: [string, number][];
+  rule?: string;
+}
+
+/** A validation post with its preprocessing and the selected systems' results (private pack). */
+export interface PackPost {
+  id: string;
+  platform: string;
+  provenance: string;
+  caption: string;
+  body: string;
+  removed: { rule: string; text: string }[];
+  links: { type: string; domain: string; affiliate: boolean }[];
+  tags: { content: string[]; generic: string[]; disclosure: string[] };
+  model_input: string;
+  truncated: boolean;
+  tokens: number;
+  body_tokens: number;
+  language_input: string;
+  results: Record<string, PackResult | null>;
+  selection: "error_mix" | "all_right";
+}
+
+/** The local, git-ignored real-caption pack (D186): served by the dev server only. */
+export interface PrivatePack {
+  name: string;
+  private: true;
+  policy: string;
+  notes: string[];
+  counts: Record<string, Record<string, unknown>>;
+  predictions: PackPost[];
+  walkthrough: WalkPost[];
+}
+
+// ---- Detail sections read by the Phase B detail views (already in v7+) ----
+
+export interface CiDiff {
+  diff: number;
+  ci95: Interval;
+  significant: boolean;
+}
+
+export interface Phase2Detail {
+  hand_check: { posts: number; ok: number; youtube: number; instagram: number };
+  truncation: {
+    platform: string;
+    split: string;
+    posts: number;
+    body_tokens_median_p90: string;
+    truncated_128: string;
+    truncated_256: string;
+    truncated_512: string;
+  }[];
+  signal_in_model_input: {
+    platform: string;
+    label: string;
+    posts: number;
+    signal_in_features: string;
+    in_input_128: string;
+    in_input_256: string;
+    in_input_512: string;
+  }[];
+  youtube_affiliate_signal_at_256_before_links_section: string;
+  typed_link_coverage: number;
+  gate_unclear: { posts: number; of: number };
+}
+
+export interface CalibrationDetail {
+  ece_before: number;
+  ece_after: number;
+  temperature: number;
+  tau: number;
+  at_tau: { coverage: number; risk_all: number; risk_covered: number };
+}
+
+export interface Phase6Detail {
+  c_ablations: {
+    on: string;
+    heads: Record<string, Record<string, { text: string; significant: boolean }>>;
+  };
+  input_ablations_B: Record<string, Record<string, CiDiff>>;
+  recheck_agreement: {
+    items: number;
+    primary_code: {
+      agreement: number;
+      agreement_ci95: Interval;
+      kappa: number;
+      kappa_ci95: Interval;
+    };
+    g1_vs_not_g1: {
+      agreement: number;
+      agreement_ci95: Interval;
+      kappa: number;
+      kappa_ci95: Interval;
+    };
+  } | null;
+  error_codes: { rows_coded: number; codes: Record<string, { meaning: string; total: number }> };
+  noise: Record<
+    string,
+    {
+      system: string;
+      g1_rows: number;
+      sample_rows: number;
+      observed_post_accuracy: number;
+      adjusted_post_accuracy: number;
+    }
+  >;
+}
+
+export interface MeanSd {
+  mean: number;
+  sd: number;
+}
+
+export interface FewshotPoint {
+  ap: MeanSd;
+  f1: MeanSd;
+  old_macro: MeanSd;
+}
+
+export interface Phase8Detail {
+  fewshot: Record<
+    string,
+    Record<
+      string,
+      {
+        label: string;
+        validation_positives: number;
+        full_retrain_upper_bound: { ap: number; f1: number };
+        methods: Record<string, Record<string, FewshotPoint>>;
+      }
+    >
+  >;
+  balanced_head_update: Record<string, { head_update_balanced: Record<string, FewshotPoint> }>;
+  discovery_simulated: Record<
+    string,
+    {
+      label: string;
+      clusters: number;
+      best_cluster: { purity: number; recall: number; size: number };
+    }
+  >;
+  discovery_real_clusters: number;
+}
+
+export interface CostDetail {
+  c1: {
+    parameters_total_m: number;
+    parameters_trained_m: number;
+    adapter_mb_fp16: number;
+    gpu_l4_posts_per_s: number;
+    cpu_6_threads_forward_posts_per_s: number;
+  };
+  pipeline_cpu_6_threads: {
+    used: Record<string, number>;
+    length_sorted_supplementary_D168: Record<string, number>;
+    cpu_model: string;
+    posts_timed: number;
+  };
+}
+
+export interface LearningCurve {
+  system: string;
+  points: { train_fraction: number; heads: Record<string, ValueCi>; mean_primary: number }[];
+}
+
 export interface SnapshotV10 extends SnapshotV9 {
   example_trace?: ExampleTrace;
+  phase2?: Phase2Detail;
+  phase5?: {
+    summary_v3: { commercial_modes: Record<string, Record<string, number>> };
+    chosen_calibration: Record<string, Record<string, CalibrationDetail>>;
+  };
+  phase6?: Phase6Detail;
+  phase8?: Phase8Detail;
+  cost?: CostDetail;
+  learning_curve?: LearningCurve | null;
+  walkthrough?: { notes: string[]; examples: WalkPost[] };
 }
 
 /** Any snapshot version: older ones carry fewer sections. */
