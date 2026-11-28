@@ -4,8 +4,9 @@
 (measured at this run's pre-flight: mean 1.66%, max 4.2%). Every after-run uses the same profile and gate
 (`run_baseline.sh --cpu-max 20`; the script refuses another gate).
 
-Machine: **i5-6300U, 2 cores / 4 threads, 15.9 GiB, Windows 10**, power plan **High
-performance**, on AC. Docker VM: 4 CPUs / 7.7 GiB. Run: `BASELINE COMPLETE` at 2026-11-28T17:55:40Z,
+Hardware: **Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB
+RAM, Windows 10, plugged in, High performance.** Core-seconds in this report use the 4 logical
+threads. Docker VM: 4 CPUs / 7.7 GiB. Run: `BASELINE COMPLETE` at 2026-11-28T17:55:40Z,
 25 steps, all ok, all four checks PASS. Every number below comes from
 `hpc/t5/reports/data/baseline_*` (summary: `baseline_summary.json`); rows in `results.csv` start
 with `baseline_` and carry the gate, the pre-flight CPU and their step's CPU in `flags`.
@@ -263,21 +264,81 @@ it is single-threaded.** Only the E5 steps (search rebuild, ingestion) use more 
 (torch, 3 threads). The 2 cores are mostly idle during matching, which leaves room for the planned
 parallel steps.
 
-## 12. Top 3 targets
+## 12. Parameters
+
+From the frozen outputs only (no new runs); full values in `data/baseline_parameters.json`,
+built by `hpc/t5/baseline/make_parameters.py`. "not recorded" means the run did not measure it.
+
+| Parameter | Value |
+|---|---|
+| Per-campaign latency, `match.generate` (138 dry-run samples) p50 / p95 / **p99** / max (s) | 7.79 / 9.65 / **10.22** / 10.33 |
+| Campaigns over the 10 s deadline (dry runs) | 6 of 138 (**4.3%**); with writes 3 of 46 |
+| Flow A confirms (A3, generate in the request): deadline misses | **0 of 15** (all `generated`) |
+| Peak RSS, generate-all dry run / with writes (MB) | **564.7** / 561.7 |
+| Peak RSS per stage, generate-all (MB) | load_facts 559.1 · rules 559.1 · features **564.7** · score 559.1 · write 559.1 · write_creator_tops 559.6 (the process holds the pool from the first campaign on) |
+| Peak RSS, flow API process A / B / C (MB) | 347.6 / 229.7 / 172.4 |
+| Peak RSS, search rebuild, ingestion, flow ML steps (worker venv) | not recorded (no psutil in the worker venv) |
+| SQL per campaign, client spans: statements / ms (mean; p50) | 16.1 / 842 (16 / 807) |
+| SQL per campaign, pg_stat_statements: calls / execution ms | 16.3 / 693 |
+| SQL per campaign with writes, client spans: statements / ms | 26.2 / 970 |
+| SQL per flow event, client spans: statements / ms (A / B / C) | 319 / 3,069 · 475 / 2,361 · 85 / 1,172 |
+| SQL per flow event, pg_stat_statements | not recorded (each flow's clone is dropped before the dump, so its statements no longer join `pg_database`) |
+| Encoder texts per call / batch fill, search rebuild | 1 document per call (1,924 calls); batch 32; fill not recorded (each document's token chunks are not counted) |
+| Encoder texts per call / batch fill, ingestion B0 | 4.63 chunks per call (926 / 200); batch 32 → **14.5%** fill |
+| Encoder calls / texts per flow event (B / C) | 7 / 119 · 4 / 10.4 |
+| Commits per run | search rebuild **1,924** (one per document); generate-all, ingestion, flows: not recorded (pg_stat_statements kept the top 25 statements only) |
+| CPU split, generate-all dry run (per run of 46) | 480 core-s in total (368.5 s × 32.6% × 4); Python process **335.8 s (70%)**; Postgres + other **144 core-s (30%, derived)**; pg_stat_statements execution 31.9 s (lower bound for Postgres) |
+| CPU split, other workloads | not recorded (system CPU was sampled machine-wide, not per process) |
+
+## 13. Computational cost
+
+Core-seconds = wall × mean system CPU % of the step × **4 logical threads** (the i5-6300U has 2
+physical cores with Hyper-Threading, so 4 logical threads; a fully busy machine is 4 core-s per
+second). Process CPU (\*) is `time.process_time()` of the Python process (plus its worker-venv
+child processes for flow ML steps), low precision on Windows (~15.6 ms ticks); it can exceed wall
+when torch uses 3 threads. Flow units use the sum of the event's step walls (in-request +
+background + worker + operator steps; prep excluded).
+
+| Workload / unit | Wall (s) | Process CPU\* (s) | Core-s | Core-h | SQL statements | SQL (ms) | Rows | MB written | WAL (MB) | LLM calls | Encoder texts | Peak RSS (MB) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| generate-all dry, per run (46 campaigns) | 368.5 | 335.8 | 480.1 | 0.133 | 739 | 38,718 | 0 | 0 | not recorded | 0 | 0 | 564.7 |
+| generate-all dry, **per campaign** | **8.01** | 7.30 | **10.44** | 0.0029 | 16.1 | 842 | 0 | 0 | not recorded | 0 | 0 | 564.7 |
+| generate-all with writes, per run (46) | 380.7 | 343.2 | 499.5 | 0.139 | 1,204 | 44,640 | 8,331 | 37.1 | 41.7 | 0 | 0 | 561.7 |
+| generate-all with writes, per campaign | 8.28 | 7.46 | 10.86 | 0.0030 | 26.2 | 970 | 181 | 0.81 | 0.91 | 0 | 0 | 561.7 |
+| search rebuild, per run (1,924 docs) | 1,227.7 | 3,589.0 | 3,692.9 | 1.026 | 7,704 | 27,017 | 1,924 | not recorded | not recorded | 0 | 1,924 | not recorded |
+| search rebuild, **per 1,000 docs** | **638.1** | 1,865.4 | **1,919.4** | 0.533 | 4,004 | 14,042 | 1,000 | not recorded | not recorded | 0 | 1,000 | not recorded |
+| ingestion B0, per run (200 PDFs) | 215.7 | 614.1 | 611.8 | 0.170 | 1,807 | 6,436 | 1,126 | not recorded (36 MB `document_chunks` table after) | not recorded | 0 | 926 | not recorded |
+| ingestion B0, **per 1,000 PDFs** | **1,078.5** | 3,070.4 | **3,058.8** | 0.850 | 9,035 | 32,178 | 5,630 | not recorded | not recorded | 0 | 4,630 | not recorded |
+| flow A, **per new-campaign event** | **18.85** | 10.26 | **23.11** | 0.0064 | 319 | 3,069 | 202 | not recorded | not recorded | 3 | 0 | 347.6 (API) |
+| flow A, per 100 events | 1,885 | 1,026 | 2,311 | 0.642 | 31,900 | 306,944 | 20,200 | not recorded | not recorded | 300 | 0 | 347.6 (API) |
+| flow B, **per new-creator event** | **77.70** | 52.20 | **91.84** | 0.0255 | 475 | 2,361 | 110 | not recorded | not recorded | 0 | 119 | 229.7 (API); worker not recorded |
+| flow B, per 100 events | 7,770 | 5,220 | 9,184 | 2.551 | 47,500 | 236,079 | 11,000 | not recorded | not recorded | 0 | 11,900 | 229.7 (API) |
+| flow C, **per new-brand event** | **44.89** | 33.45 | **53.75** | 0.0149 | 85 | 1,172 | 3 | not recorded | not recorded | 0 | 10.4 | 172.4 (API); worker not recorded |
+| flow C, per 100 events | 4,489 | 3,345 | 5,375 | 1.493 | 8,500 | 117,249 | 300 | not recorded | not recorded | 0 | 1,040 | 172.4 (API) |
+
+Reading: one campaign costs ~10.4 core-s (one logical thread busy, plus Postgres); a new creator
+costs ~9× a new campaign in core-seconds, almost all of it in worker-venv process start-up and
+E5; the search rebuild is the single most expensive job per run (1.03 core-hours).
+
+![computational cost per unit](../figures/baseline_cost_per_unit.png)
+
+## 14. Top 3 targets
 
 | # | Step | Seconds | % of its pipeline / flow | Likely cause | Planned fix | Gating check |
 |---|---|---|---|---|---|---|
-| 1 | `match.load_facts` (generate-all) | **157.3** per 46 campaigns (3.4 s per campaign) | **42.7%** of generate-all | the same 1,382-creator pool's facts are loaded and rebuilt for every campaign (552 queries, 32.9 s SQL; ~124 s Python: `campaign_inputs` → `creator_facts`) | **M3**: build creator facts once per run and reuse them across campaigns | same_scores, same_exclusions, same_opportunities, same_stored |
-| 2 | brief intents inside `match.score` | **~44** per 46 campaigns (52% of match.score's 84.7 s) | ~12% of generate-all; ~10–12% of each confirm | `read_intents()` (regex over the brief) runs once **per pair** (1,382× per campaign) instead of once per campaign; shows up as "excluded" and "features" time | **M1**: compute `wanted_intents` once per campaign (cache by objective + brief); keep every rule evaluation | same_scores, **same_exclusions** (every rule outcome kept), same_stored |
+| 1 | `match.load_facts` (generate-all) | **157.3** per 46 campaigns (3.4 s per campaign) | **42.7%** of generate-all | the same 1,382-creator pool's facts are loaded and rebuilt for every campaign (552 queries, 32.9 s SQL; ~124 s Python: `campaign_inputs` → `creator_facts`) | **M1b**: build the campaign-independent creator facts once per generate-all run (not across confirm requests) | same_scores, same_exclusions, same_opportunities, same_stored |
+| 2 | brief intents inside `match.score` | **~44** per 46 campaigns (52% of match.score's 84.7 s) | ~12% of generate-all; ~10–12% of each confirm | `read_intents()` (regex over the brief) runs once **per pair** (1,382× per campaign) instead of once per campaign; shows up as "excluded" and "features" time | **M1a**: read the campaign brief (`read_intents`) once per campaign and pass the intents to pair scoring; keep every rule evaluation | same_scores, **same_exclusions** (every rule outcome kept), same_stored |
 | 3 | search rebuild (operator, C4/E) | **1,229** for 1,924 documents | 100% of the rebuild; C4 is 50% of flow C's fully-matchable time | one encoder call and one commit per document (batch size 1), long creator texts | **P2**: batch documents per encoder call and per commit | vectors equal to `bb_t5_throwaway_e5` within tolerance (new check `same_search`, to add before P2) |
 
-Next in line (measured above): worker freshness in flow B, where five fresh processes pay ~15 s
-of imports each (**W-items**: do B6/B7 inside the tick that already has the model, slimmer
-imports); ingestion embedding at 80% of B0 (**B1/B4**: batch chunks across documents); the
-exclusions page re-scoring (**E8**, A5 p50 5.24 s); the LLM client start-up on the first explain
-(**A8**).
+Next in line (measured above): **M1c** vectorise rules and features (later); **M2** parallel
+campaigns (later; generate-all keeps one of 4 logical threads busy); **M3** COPY writes (low
+priority: writes are 5.7% with `--apply`); **M4** dropped (writes ~3% of the run). Outside
+matching: worker freshness in flow B, where three fresh processes pay ~15 s of imports each
+(**W-items**: do B6/B7 inside the tick that already has the model, slimmer imports); ingestion
+embedding at 80% of B0 (**B1/B4**: batch chunks across documents); the exclusions page
+re-scoring (**E8**, A5 p50 5.24 s); the LLM client start-up on the first explain (**A8**).
 
-## 13. Checks after the run
+## 15. Checks after the run
 
 | Check | Result |
 |---|---|
@@ -288,15 +349,16 @@ exclusions page re-scoring (**E8**, A5 p50 5.24 s); the LLM client start-up on t
 
 These references are the baseline references for every after-run.
 
-## 14. Files
+## 16. Files
 
 - Run: `data/baseline_run.log`, `data/baseline_steps.tsv`, `data/baseline_<step>.out` (connection
   strings masked), `data/baseline_<step>.json`, `data/baseline_<step>_pgss.json`
-  (pg_stat_statements top 25 per step), `data/baseline_preflight.json`, `data/baseline_summary.json`.
+  (pg_stat_statements top 25 per step), `data/baseline_preflight.json`, `data/baseline_summary.json`,
+  `data/baseline_parameters.json` (sections 12–13, from `hpc/t5/baseline/make_parameters.py`).
 - Spans: `profiles/spans/baseline-*.jsonl` and `flow-*.jsonl`; profiles: `profiles/pyspy/`
   (SVG), `profiles/cprofile/` (.prof); the 12 MB pyinstrument HTML stays local (its top frames
   are in section 5 and `baseline_summary.json`).
 - Figures: `figures/baseline_generate_stages.png`, `baseline_generate_per_campaign.png`,
-  `baseline_score_split.png`, `baseline_flows.png`.
+  `baseline_score_split.png`, `baseline_flows.png`, `baseline_cost_per_unit.png`.
 - Rebuild the numbers: `hpc/t5/.venv/Scripts/python hpc/t5/baseline/make_baseline.py`; re-run the
   profile: `bash hpc/t5/baseline/run_baseline.sh --tag <after_x> --cpu-max 20`.
