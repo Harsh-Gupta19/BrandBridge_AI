@@ -123,3 +123,58 @@ def load_gold(config: OracleConfig, root: Path = REPO_ROOT) -> list[dict[str, An
                *(f"{d}_state" for d in ("category", "subcategory", "subject_tags", "editorial_format",
                                         "intent", "commercial_intent", "language"))]
     return frame[columns].to_dict("records")
+
+
+def post_coverage(records: Sequence[Mapping[str, Any]], posts_per_creator: Mapping[str, int]) -> dict[str, Any]:
+    """Per split: creators with gold, their gold posts and all their posts; creators without gold."""
+    gold_per_creator: dict[str, Counter] = defaultdict(Counter)
+    for record in records:
+        gold_per_creator[record["split"]][record["creator_pid"]] += 1
+    out: dict[str, Any] = {}
+    for split, counts in sorted(gold_per_creator.items()):
+        total = sum(posts_per_creator.get(pid, 0) for pid in counts)
+        out[split] = {"creators": len(counts), "gold_posts": sum(counts.values()), "all_posts_of_these_creators": total,
+                      "gold_share_of_their_posts": round(sum(counts.values()) / total, 4) if total else None}
+    with_gold = {pid for counts in gold_per_creator.values() for pid in counts}
+    out["export_creators_without_gold"] = len(set(posts_per_creator) - with_gold)
+    return out
+
+
+def run_folder(posts_dir: Path, runs_root: Path, config: Any, root: Path = REPO_ROOT) -> Path:
+    """ORACLE rows for every gold-labelled export post, recorded in a run folder; returns it."""
+    import json
+
+    from app.ml.training.content_understanding.dataset_io import TRAINVAL_FILE
+    from app.ml.training.matching_experiment.content_rebuild.old_output01 import verify_export
+    from app.ml.training.matching_experiment.content_rebuild.prediction_store import (
+        write_predictions,
+    )
+    from app.ml.training.matching_experiment.posts_export import read_export
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_experiment.timing import stage
+
+    cfg = config.oracle
+    posts_file = verify_export(posts_dir, config.posts_export.file_name)
+    trainval = root / cfg.dataset_dir / TRAINVAL_FILE
+    with start_run(runs_root, "oracle", config, inputs=[posts_file, trainval]) as run:
+        with stage("load", run.timings) as t:
+            posts = read_export(posts_file)
+            hashes = {p.post_id: p.input_hash for p in posts}
+            per_creator = Counter(p.creator_pid for p in posts)
+            records = load_gold(cfg, root)
+            t.items = len(records)
+        with stage("map", run.timings) as t:
+            rows, counts = gold_rows(records, hashes, cfg)
+            t.items = len(rows)
+        target = write_predictions(rows, run.folder / cfg.predictions_file)
+        coverage_doc = post_coverage(records, per_creator)
+        files = {target.name: {"sha256": sha256_file(target), "bytes": target.stat().st_size}}
+        manifest = {"kind": "matching_experiment_oracle", "splits": list(cfg.splits), "counts": dict(sorted(counts.items())),
+                    "rows_by_output_type": dict(sorted(Counter(r["output_type"] for r in rows).items())),
+                    "coverage": coverage_doc, "files": files}
+        (run.folder / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        sums = {target.name: files[target.name]["sha256"], "manifest.json": sha256_file(run.folder / "manifest.json")}
+        (run.folder / "SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sorted(sums.items())))
+        run.metrics = {k: manifest[k] for k in ("counts", "rows_by_output_type", "coverage", "files")}
+        run.outputs = [target]
+    return run.folder

@@ -111,3 +111,41 @@ def test_run_aux_runs_commercial_then_language_with_counts():
     assert commercial == prediction_row("1", "h-1", "COMMERCIAL_INTENT", map_commercial(
         _commercial({"content_item_id": "1", "input_index": 0})))
     assert result.counts["missing_output01"] == 1 and result.counts["language_completed"] == 2
+
+
+def test_vector_lookup_reads_a_memory_mapped_run(tmp_path):
+    matrix = np.stack([_unit(), -_unit()]).astype(np.float32)
+    np.save(tmp_path / "v.npy", matrix)
+    lookup = oa.VectorLookup(np.load(tmp_path / "v.npy", mmap_mode="r"), {"a": 0, "b": 1})
+    assert np.array_equal(lookup.get("b"), -_unit()) and lookup.get("zz") is None
+
+
+def test_run_folder_records_a_limited_run_and_closes_the_runtimes(tmp_path):
+    import json
+
+    from app.ml.training.matching_experiment.config import RebuildConfig
+    from app.ml.training.matching_experiment.content_rebuild import old_output01 as oo
+    from app.ml.training.matching_experiment.posts_export import build_rows, write_export
+    from tests.unit.test_matching_experiment_old_output01 import _Runtime as Output01Runtime
+
+    export = build_rows([{"post_id": f"00000000-0000-0000-0000-0000000000{i:02d}", "creator_id": f"x{i % 2}",
+                          "platform": "INSTAGRAM", "caption": f"Synthetic caption {i}", "hashtags": None}
+                         for i in range(6)], b"s" * 40)
+    write_export(export, tmp_path / "posts", RebuildConfig().posts_export, {})
+    o1 = oo.run_folder(tmp_path / "posts", tmp_path / "b", tmp_path / "e", tmp_path / "o1", RebuildConfig(),
+                       runtime_loader=lambda *a: Output01Runtime())
+    closed = []
+
+    class Closing(_Runtime):
+        version = "v"
+
+        def close(self):
+            closed.append(True)
+
+    makers = {"02": _commercial, "03": _language}
+    folder = oa.run_folder(tmp_path / "posts", o1, tmp_path / "runs", RebuildConfig(), limit=4,
+                           runtime_loader=lambda output, cfg: Closing(makers[output]))
+    metrics = json.loads((folder / "metrics.json").read_text())
+    assert metrics["counts"]["commercial_completed"] == 4 and metrics["counts"]["language_completed"] == 4
+    assert metrics["counts"]["vector_from_run"] == 4 and len(closed) == 2
+    assert json.loads((folder / "progress.json").read_text())["posts_finished"] == 4

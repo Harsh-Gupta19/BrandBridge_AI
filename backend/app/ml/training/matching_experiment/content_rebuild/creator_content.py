@@ -91,18 +91,22 @@ def summarise(items: Sequence[ItemSignals], models: Mapping[str, uuid.UUID], com
     return summarise_creator(items, computed_at=computed_at, model_versions=models, digest=digest)
 
 
-def centroids(plans: Sequence[Any], vectors: Mapping[str, np.ndarray],
+def centroids(plans: Sequence[Any], vectors: Any,
               encode_missing: Callable[[Sequence[str]], Mapping[str, np.ndarray]],
               counts: Counter) -> list[np.ndarray]:
     """One centroid per plan from stored vectors; missing ones come from the fallback encoder."""
     from app.services.content_clusters import centroid
 
     needed = [str(i) for p in plans for i in p.item_ids]
-    missing = [pid for pid in needed if pid not in vectors]
+    missing = [pid for pid in needed if vectors.get(pid) is None]
     extra = dict(encode_missing(missing)) if missing else {}
     counts["vectors_reencoded"] += len(missing)
-    lookup = {**extra, **vectors}
-    return [centroid(np.stack([lookup[str(i)] for i in p.item_ids])) for p in plans]
+
+    def vector(pid: str) -> np.ndarray:
+        stored = vectors.get(pid)
+        return stored if stored is not None else extra[pid]
+
+    return [centroid(np.stack([vector(str(i)) for i in p.item_ids])) for p in plans]
 
 
 def engagements(plans: Sequence[Any], post_counts: Mapping[str, PostCounts],
@@ -115,7 +119,7 @@ def engagements(plans: Sequence[Any], post_counts: Mapping[str, PostCounts],
 
 
 def build_creator(creator_pid: str, post_ids: Sequence[str], predictions: Mapping[str, Sequence[Prediction]],
-                  vectors: Mapping[str, np.ndarray], post_counts: Mapping[str, PostCounts], generation: str,
+                  vectors: Any, post_counts: Mapping[str, PostCounts], generation: str,
                   config: CreatorContentConfig, *, encoder_revision: str,
                   encode_missing: Callable[[Sequence[str]], Mapping[str, np.ndarray]]) -> CreatorContent:
     """Summary and clusters of one creator for one generation, from the production functions."""

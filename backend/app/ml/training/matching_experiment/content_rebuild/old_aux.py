@@ -130,17 +130,102 @@ def load_runtime(output: str, config: OldAuxConfig, root: Path = REPO_ROOT) -> A
     return AuxiliaryRuntime(output, root / bundle, root / python)
 
 
+class VectorLookup:
+    """`get(post_id)` over a run's float32 vector matrix (memory-mapped) and its index."""
+
+    def __init__(self, matrix: np.ndarray, rows: Mapping[str, int]) -> None:
+        self.matrix = matrix
+        self.rows = rows
+
+    @classmethod
+    def from_run(cls, run_dir: Path, vectors_file: str, index_file: str) -> VectorLookup:
+        """The vectors of an OLD Output01 run folder."""
+        import pyarrow.parquet as pq
+
+        index = pq.read_table(Path(run_dir) / index_file, columns=["row", "post_id"]).to_pydict()
+        return cls(np.load(Path(run_dir) / vectors_file, mmap_mode="r"),
+                   dict(zip(index["post_id"], index["row"], strict=True)))
+
+    def __contains__(self, post_id: object) -> bool:
+        return post_id in self.rows
+
+    def get(self, post_id: str) -> np.ndarray | None:
+        """The vector of a post, or None."""
+        row = self.rows.get(post_id)
+        return None if row is None else np.asarray(self.matrix[row])
+
+
 def run_aux(posts: Sequence[PostRow], output01: Mapping[str, Mapping[str, Any]],
-            vectors: Mapping[str, np.ndarray], runtimes: Mapping[str, Any], config: OldAuxConfig, *,
-            prepare: Callable[[Any, Any], Mapping[str, Any]]) -> AuxResult:
-    """Output02 then Output03 over the posts (export order: creator, post id); rows and counts."""
+            vectors: Any, runtimes: Mapping[str, Any], config: OldAuxConfig, *,
+            prepare: Callable[[Any, Any], Mapping[str, Any]],
+            on_creator: Callable[[int], None] | None = None) -> AuxResult:
+    """Output02 then Output03, creator by creator (export order: creator, post id); rows and counts.
+
+    Per creator, as the worker: Output02 on the posts its rules allow, then Output03 on all of them.
+    Records with vectors exist for one creator at a time only."""
     from app.services.content_worker import map_commercial, map_language
 
-    counts: Counter = Counter()
-    commercial = run_batches(commercial_queue(posts, output01, vectors, prepare, counts),
-                             runtimes["02"], COMMERCIAL, config.batch_size, map_commercial)
-    language = run_batches(language_queue(posts), runtimes["03"], LANGUAGE, config.batch_size, map_language)
-    out = AuxResult(rows=commercial.rows + language.rows, counts=counts)
-    out.counts.update({f"commercial_{k}": v for k, v in commercial.counts.items()})
-    out.counts.update({f"language_{k}": v for k, v in language.counts.items()})
+    out = AuxResult()
+    for _, group in groupby(posts, key=lambda p: p.creator_pid):
+        mine = list(group)
+        commercial = run_batches(commercial_queue(mine, output01, vectors, prepare, out.counts),
+                                 runtimes["02"], COMMERCIAL, config.batch_size, map_commercial)
+        language = run_batches(language_queue(mine), runtimes["03"], LANGUAGE, config.batch_size, map_language)
+        out.rows.extend(commercial.rows + language.rows)
+        out.counts.update({f"commercial_{k}": v for k, v in commercial.counts.items()})
+        out.counts.update({f"language_{k}": v for k, v in language.counts.items()})
+        if on_creator is not None:
+            on_creator(len(mine))
     return out
+
+
+def run_folder(posts_dir: Path, output01_dir: Path, runs_root: Path, config: Any, *, limit: int | None = None,
+               runtime_loader: Callable[[str, OldAuxConfig], Any] = load_runtime) -> Path:
+    """OLD Output02/03 over the export (or its first `limit` posts), recorded in a run folder; returns it."""
+    import json
+
+    from app.core.output01_inputs import prepare_input
+    from app.ml.training.matching_experiment.content_rebuild.old_output01 import verify_export
+    from app.ml.training.matching_experiment.content_rebuild.prediction_store import (
+        read_rows,
+        write_predictions,
+    )
+    from app.ml.training.matching_experiment.posts_export import read_export
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_experiment.timing import peak_rss_mb, stage
+
+    cfg, o1 = config.old_aux, config.output01
+    posts_file = verify_export(posts_dir, config.posts_export.file_name)
+    output01_dir = Path(output01_dir)
+    inputs = [posts_file, *(output01_dir / n for n in (o1.predictions_file, o1.vectors_file, o1.vector_index_file))]
+    with start_run(runs_root, "old_aux", config, inputs=inputs) as run:
+        with stage("load", run.timings) as t:
+            posts = read_export(posts_file)[:limit]
+            dependencies = output01_rows(read_rows([output01_dir / o1.predictions_file]))
+            vectors = VectorLookup.from_run(output01_dir, o1.vectors_file, o1.vector_index_file)
+            t.items = len(posts)
+        runtimes = {}
+        with stage("load_runtimes", run.timings):
+            runtimes = {"02": runtime_loader("02", cfg), "03": runtime_loader("03", cfg)}
+        try:
+            with stage("predict", run.timings) as t:
+                def progress(n: int) -> None:
+                    t.items += n
+                    (run.folder / "progress.json").write_text(json.dumps(
+                        {"posts_finished": t.items, "posts_total": len(posts), "peak_rss_mb": round(peak_rss_mb(), 1)}))
+                result = run_aux(posts, dependencies, vectors, runtimes, cfg, prepare=prepare_input,
+                                 on_creator=progress)
+        finally:
+            for runtime in runtimes.values():
+                runtime.close()
+        target = write_predictions(result.rows, run.folder / cfg.predictions_file)
+        files = {target.name: {"sha256": sha256_file(target), "bytes": target.stat().st_size}}
+        manifest = {"kind": "matching_experiment_old_aux", "limit": limit, "counts": dict(sorted(result.counts.items())),
+                    "model_versions": {k: getattr(r, "version", None) for k, r in runtimes.items()}, "files": files}
+        (run.folder / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        sums = {target.name: files[target.name]["sha256"], "manifest.json": sha256_file(run.folder / "manifest.json")}
+        (run.folder / "SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sorted(sums.items())))
+        run.metrics = {"counts": manifest["counts"], "model_versions": manifest["model_versions"],
+                       "peak_rss_mb": round(peak_rss_mb(), 1)}
+        run.outputs = [target]
+    return run.folder

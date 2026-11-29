@@ -79,3 +79,36 @@ def test_coverage_counts_posts_and_creators_per_split():
 def test_the_module_never_names_the_test_file():
     assert "dataset_v1_test" not in inspect.getsource(oracle)
     assert "allow_test" not in inspect.getsource(oracle)
+
+
+def test_post_coverage_per_split_and_creators_without_gold():
+    records = [_record("1"), _record("1b", creator_pid="c_1"), _record("2", split="validation")]
+    out = oracle.post_coverage(records, {"c_1": 4, "c_2": 2, "c_9": 5})
+    assert out["train"] == {"creators": 1, "gold_posts": 2, "all_posts_of_these_creators": 4,
+                            "gold_share_of_their_posts": 0.5}
+    assert out["validation"]["creators"] == 1 and out["export_creators_without_gold"] == 1
+
+
+def test_run_folder_writes_rows_coverage_and_sums(tmp_path, monkeypatch):
+    from app.ml.training.matching_experiment.config import RebuildConfig
+    from app.ml.training.matching_experiment.posts_export import (
+        build_rows,
+        pseudonymise,
+        write_export,
+    )
+
+    salt = b"s" * 40
+    export = build_rows([{"post_id": f"p{i}", "creator_id": "x", "platform": "INSTAGRAM", "caption": "c",
+                          "hashtags": None} for i in range(3)], salt)
+    write_export(export, tmp_path / "posts", RebuildConfig().posts_export, {})
+    pid = pseudonymise("x", salt)
+    monkeypatch.setattr(oracle, "load_gold", lambda cfg, root: [_record("p0", creator_pid=pid),
+                                                                 _record("p1", creator_pid=pid, split="validation")])
+    trainval = tmp_path / RebuildConfig().oracle.dataset_dir / "dataset_v1_trainval.parquet"
+    trainval.parent.mkdir(parents=True)
+    trainval.write_bytes(b"placeholder: load_gold is stubbed")
+    folder = oracle.run_folder(tmp_path / "posts", tmp_path / "runs", RebuildConfig(), root=tmp_path)
+    metrics = json.loads((folder / "metrics.json").read_text())
+    assert metrics["rows_by_output_type"] == {"COMMERCIAL_INTENT": 2, "LANGUAGE": 2, "OUTPUT01": 2}
+    assert metrics["coverage"]["train"]["all_posts_of_these_creators"] == 3
+    assert (folder / "SHA256SUMS").read_text().count("\n") == 2

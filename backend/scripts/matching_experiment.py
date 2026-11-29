@@ -8,6 +8,12 @@
     python -m scripts.matching_experiment rebuild-export [--config <rebuild.yaml>]
     python -m scripts.matching_experiment rebuild-new --posts-dir <posts_export run> [--limit N] [--check]
     python -m scripts.matching_experiment rebuild-parity --posts-dir <posts_export run> --reference-dir <run>
+    python -m scripts.matching_experiment rebuild-oracle --posts-dir <posts_export run>
+    python -m scripts.matching_experiment rebuild-old-aux --posts-dir <posts_export run> --output01-dir <run> [--limit N]
+    python -m scripts.matching_experiment rebuild-db-inputs --output01-dir <run> --predictions <file> ...
+    python -m scripts.matching_experiment rebuild-search-vectors [--limit N]
+    python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
+                                                                  --new … --oracle … --output01-dir …
 
 Read-only: the session is opened with default_transaction_read_only = on. Uses DATABASE_URL (the
 local database; never printed). Outputs with aggregates only.
@@ -546,6 +552,98 @@ def rebuild_parity(args) -> dict:
             "timings": json.loads((folder / "timings.json").read_text())}
 
 
+def rebuild_oracle(args) -> dict:
+    """Phase 2: ORACLE rows from the train / validation gold file (the test file is never opened)."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.oracle import run_folder
+
+    config = load_config(args.config)
+    folder = run_folder(args.posts_dir, REPO_ROOT / config.evidence_dir / "runs", config)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def rebuild_old_aux(args) -> dict:
+    """Phase 2: OLD Output02/03 on this machine, with the worker's dependency rules."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.old_aux import run_folder
+
+    config = load_config(args.config)
+    folder = run_folder(args.posts_dir, args.output01_dir, REPO_ROOT / config.evidence_dir / "runs", config,
+                        limit=args.limit)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
+def _salt() -> bytes:
+    from app.ml.training.content_understanding.pseudonym import load_or_create_salt, salt_path
+
+    if not salt_path().exists():
+        raise SystemExit("the content-understanding salt file is missing; refusing to create a new one")
+    return load_or_create_salt()
+
+
+def _pinned_encoder(config):
+    from app.ml.inference.content_encoder import PinnedContentEncoder
+
+    return PinnedContentEncoder(REPO_ROOT / config.new_bundles.encoder_dir)
+
+
+def rebuild_db_inputs(args) -> dict:
+    """Phase 2: post facts (engagement inputs) and fallback vectors from the local database (read-only)."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.post_facts import run_folder
+    from scripts import _matching_experiment_db as edge
+
+    def facts():
+        with _local_session() as db:
+            return edge.post_fact_inputs(db)
+
+    def items(post_ids):
+        with _local_session() as db:
+            return edge.content_items(db, post_ids)
+
+    config = load_config(args.config)
+    folder = run_folder(facts, items, args.output01_dir, args.predictions, REPO_ROOT / config.evidence_dir / "runs",
+                        config, _salt(), lambda: _pinned_encoder(config))
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def rebuild_search_vectors(args) -> dict:
+    """Phase 2: creator and campaign search vectors for the local pool (read-only); --limit to measure."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.search_vectors import run_folder
+    from scripts import _matching_experiment_db as edge
+
+    def documents():
+        with _local_session() as db:
+            return edge.search_documents(db)
+
+    config = load_config(args.config)
+    folder = run_folder(documents, REPO_ROOT / config.evidence_dir / "runs", config, _salt(),
+                        lambda: _pinned_encoder(config), limit=args.limit)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
+def rebuild_creator_content(args) -> dict:
+    """Phase 2: summaries, clusters and profile accuracy for OLD, NEW, ORACLE (files only, no database)."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.generations import (
+        Generation,
+        run_folder,
+    )
+
+    config = load_config(args.config)
+    old = (args.old_output01, args.old_aux)
+    gens = [Generation("old", old, False), Generation("new", (args.new,), False),
+            Generation("oracle", (args.oracle,), True), Generation("new_on_gold", (args.new,), True),
+            Generation("old_on_gold", old, True)]
+    folder = run_folder(args.posts_dir, gens, args.oracle, args.output01_dir, args.db_inputs,
+                        REPO_ROOT / config.evidence_dir / "runs", config)
+    metrics = json.loads((folder / "metrics.json").read_text())
+    return {"run": folder.name, "metrics": metrics, "timings": json.loads((folder / "timings.json").read_text())}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -586,6 +684,25 @@ def main(argv=None) -> None:
     pa_.add_argument("--posts-dir", type=Path, required=True, help="a posts_export run folder")
     pa_.add_argument("--reference-dir", type=Path, required=True, help="the OLD Output01 reference run folder")
     pa_.add_argument("--config", type=Path, default=None)
+    orc = sub.add_parser("rebuild-oracle")
+    orc.add_argument("--posts-dir", type=Path, required=True)
+    orc.add_argument("--config", type=Path, default=None)
+    aux = sub.add_parser("rebuild-old-aux")
+    aux.add_argument("--posts-dir", type=Path, required=True)
+    aux.add_argument("--output01-dir", type=Path, required=True, help="the OLD Output01 run folder (working copy)")
+    aux.add_argument("--limit", type=int, default=None)
+    aux.add_argument("--config", type=Path, default=None)
+    dbi = sub.add_parser("rebuild-db-inputs")
+    dbi.add_argument("--output01-dir", type=Path, required=True)
+    dbi.add_argument("--predictions", type=Path, nargs="+", required=True, help="prediction files of every generation")
+    dbi.add_argument("--config", type=Path, default=None)
+    sv = sub.add_parser("rebuild-search-vectors")
+    sv.add_argument("--limit", type=int, default=None)
+    sv.add_argument("--config", type=Path, default=None)
+    cc_ = sub.add_parser("rebuild-creator-content")
+    for name in ("posts-dir", "output01-dir", "db-inputs", "old-output01", "old-aux", "new", "oracle"):
+        cc_.add_argument(f"--{name}", type=Path, required=True)
+    cc_.add_argument("--config", type=Path, default=None)
     for x in (b, r, c, bt, sl, tc, bl, ins, fr):
         x.add_argument("--out", type=Path, default=DEFAULT_OUT)
     a = p.parse_args(argv)
@@ -594,7 +711,10 @@ def main(argv=None) -> None:
           "judge-seal": judge_seal, "judge-test-compare": judge_test_compare,
           "judge-build-label": judge_build_label, "judge-insert": judge_insert,
           "dataset-freeze": dataset_freeze, "rebuild-export": rebuild_export,
-          "rebuild-new": rebuild_new, "rebuild-parity": rebuild_parity}[a.command]
+          "rebuild-new": rebuild_new, "rebuild-parity": rebuild_parity,
+          "rebuild-oracle": rebuild_oracle, "rebuild-old-aux": rebuild_old_aux,
+          "rebuild-db-inputs": rebuild_db_inputs, "rebuild-search-vectors": rebuild_search_vectors,
+          "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 
