@@ -99,6 +99,20 @@ class Settings(BaseSettings):
     content_shadow_bundles_dir: Path | None = None
     content_shadow_encoder_dir: Path | None = None
     content_shadow_batch_size: int = Field(default=64, ge=1, le=512)
+    # Comma-separated emails whose posts the shadow job leaves alone (their creator and brand
+    # profiles are never scored, revised or counted), e.g. accounts kept for manual checks.
+    content_shadow_excluded_emails: str = ""
+    # Comma-separated ml_split groups (creator or brand profiles) the shadow job leaves alone,
+    # e.g. "test" so the held-out test creators stay untouched until the comparison.
+    content_shadow_excluded_splits: str = ""
+    # Comma-separated creator emails whose profile screen shows the v1.1 candidates' summary
+    # (marked Preview) instead of the active models'. Matching and every other creator
+    # are unaffected; nothing is stored. For testing v1.1 in the app (D206).
+    content_shadow_preview_emails: str = ""
+    # Creators in an ml_split group (the imported evaluation creators) keep their stated
+    # categories and topics as imported, except these comma-separated emails (test accounts),
+    # which the posts fill like any real creator (app/services/profile_autofill.py).
+    content_autofill_split_emails: str = ""
     # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
     # and generate on D08 confirm. Off: everything behaves as before.

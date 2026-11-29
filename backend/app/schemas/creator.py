@@ -200,11 +200,6 @@ class DetectedFormat(BaseModel):
     seen: int
 
 
-class CategoryShare(BaseModel):
-    category: str
-    share: float
-
-
 class ContentAnalysisOut(BaseModel):
     status: ContentAnalysisStatus
     posts_read: int = 0
@@ -215,7 +210,6 @@ class ContentAnalysisOut(BaseModel):
     detected_formats: list[DetectedFormat] = []
     suggested_categories: list[str] = []
     suggested_topics: list[str] = []
-    low_content_categories: list[CategoryShare] = []
     decision: SuggestionDecision | None = None
 
 

@@ -339,6 +339,49 @@ def test_other_platforms_are_not_queued(db, tmp_path):
     assert CS.ShadowCatchUp(db, FakeRuntime()).run()["posts"] == 0
 
 
+def test_posts_of_excluded_users_are_never_scored_revised_or_counted(db, tmp_path):
+    from app.models.creator_content_item import CreatorContentItem
+    from app.models.user import User
+
+    _register(db, tmp_path)
+    _, kept_items = _posts(db)
+    skipped, skipped_items = creator(db, ["kept for a manual check", "another one"])
+    email = db.get(User, skipped.user_id).email
+    job = CS.ShadowCatchUp(db, FakeRuntime(), excluded_emails=[f"  {email.upper()} "])
+    assert job.run()["posts"] == 3
+    scored = {r.content_item_id for r in db.scalars(select(ContentItemPrediction))}
+    assert scored == {i.id for i in kept_items}
+    status = job.status()
+    assert status["eligible_posts"] == 3 and status["excluded_profiles"] == 1
+    assert status["output01_missing_or_failed"] == 0
+    # an edited caption of an excluded user is not picked up by the revision pass either
+    db.get(CreatorContentItem, skipped_items[0].id).caption = "edited"
+    db.commit()
+    assert job.run()["posts"] == 0
+    # without the exclusion the same posts are queued
+    assert CS.ShadowCatchUp(db, FakeRuntime()).run()["posts"] == 2
+
+
+def test_profiles_in_excluded_splits_are_left_alone(db, tmp_path):
+    from datetime import UTC, datetime
+
+    _register(db, tmp_path)
+    train, train_items = creator(db, ["a train post"])
+    held_out, _ = creator(db, ["a test post", "another test post"])
+    unsplit, unsplit_items = creator(db, ["no split yet"])
+    now = datetime.now(UTC)
+    train.ml_split, train.ml_split_assigned_at = "train", now
+    held_out.ml_split, held_out.ml_split_assigned_at = "test", now
+    db.commit()
+    job = CS.ShadowCatchUp(db, FakeRuntime(), excluded_splits=["test"])
+    assert job.run()["posts"] == 2
+    scored = {r.content_item_id for r in db.scalars(select(ContentItemPrediction))}
+    assert scored == {train_items[0].id, unsplit_items[0].id}
+    status = job.status()
+    assert status["eligible_posts"] == 2 and status["excluded_splits"] == ["test"]
+    assert status["output01_missing_or_failed"] == 0
+
+
 def test_catch_up_refuses_unregistered_bundles(db):
     with pytest.raises(CS.ShadowError):
         CS.ShadowCatchUp(db, FakeRuntime())
@@ -463,3 +506,55 @@ def test_an_edited_stored_hashtag_list_also_counts_as_a_new_revision(db, tmp_pat
     items[2].metrics_json = {"hashtags": ["#recipe", "#hindi"]}
     db.commit()
     assert job.run()["revised"] == 1
+
+
+def test_a_targeted_catch_up_scores_only_the_named_creators(db, tmp_path):
+    from app.models.user import User
+
+    _register(db, tmp_path)
+    picked, picked_items = creator(db, ["picked one", "picked two"])
+    _posts(db)
+    email = db.get(User, picked.user_id).email
+    out = CS.ShadowCatchUp(db, FakeRuntime(), only_emails=[email]).run()
+    assert out["posts"] == 2
+    assert {r.content_item_id for r in db.scalars(select(ContentItemPrediction))} == {
+        i.id for i in picked_items}
+    with pytest.raises(CS.ShadowError):
+        CS.ShadowCatchUp(db, FakeRuntime(), only_emails=["nobody@example.test"])
+
+
+def test_the_v1_1_summary_and_the_comparison_are_computed_without_writing(db, tmp_path):
+    _register(db, tmp_path)
+    profile, _ = _posts(db)
+    assert CS.shadow_summary(db, profile.id) == (None, {})  # nothing scored yet
+    CS.ShadowCatchUp(db, FakeRuntime()).run()
+    before = db.get(CreatorProfile, profile.id).content_analysis
+    summary, models = CS.shadow_summary(db, profile.id)
+    assert summary["posts"]["completed"] == 2 and summary["posts"]["gated"] == 1
+    assert set(summary["category_shares"]) == {"food_and_cooking"}
+    assert {m.status for m in models.values()} == {"candidate"}
+    report = CS.compare_creator(db, profile.id)
+    assert report["new"]["posts"]["total"] == 3
+    assert report["posts_compared"] == 0  # no active (old) model in this database
+    assert db.get(CreatorProfile, profile.id).content_analysis == before
+
+
+def test_preview_creators_see_the_v1_1_summary_on_their_screen(db, tmp_path):
+    from types import SimpleNamespace as NS
+
+    from app.models.user import User
+    from app.services.creator_content_analysis import CreatorContentAnalysisService
+
+    _register(db, tmp_path)
+    profile, _ = _posts(db)
+    CS.ShadowCatchUp(db, FakeRuntime()).run()
+    owner = db.get(User, profile.user_id)
+    plain = CreatorContentAnalysisService(db, NS(content_analysis_enabled=True,
+                                                 content_shadow_preview_emails=""))
+    assert plain.read(owner, profile.id).status == "pending"  # the stored (old) summary: none
+    preview = CreatorContentAnalysisService(db, NS(content_analysis_enabled=True,
+                                                   content_shadow_preview_emails=owner.email.upper()))
+    out = preview.read(owner, profile.id)
+    assert out.status == "ready" and out.usable_for_matching is False
+    assert {m.status for m in out.models} == {"candidate"}
+    assert out.summary.category_shares == {"food_and_cooking": 1.0}

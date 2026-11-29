@@ -193,7 +193,7 @@ class CreatorService:
             offset=offset,
         )
         return ContentItemPage(
-            items=[_present_content_item(item, item_platform) for item, item_platform in rows],
+            items=[present_content_item(item, item_platform) for item, item_platform in rows],
             total=total,
             limit=limit,
             offset=offset,
@@ -323,12 +323,18 @@ class CreatorService:
         analysis = analyse_content(samples, analysed_at=_now())
         previous = profile.content_analysis or {}
         analysis["decision"] = previous.get("decision")
-        # The Output01 summary (ContentSignalsService) and the worker's run request
-        # (content_analysis_runs) are not part of this analysis; keep them across re-analysis.
-        for key in ("output01", "run_request"):
+        # The Output01 summary (ContentSignalsService), the worker's run request
+        # (content_analysis_runs) and the creator's own edits (human_edits) are not part of this
+        # analysis; keep them across re-analysis.
+        for key in ("output01", "run_request", "human_edits", "autofill"):
             if key in previous:
                 analysis[key] = previous[key]
         profile.content_analysis = analysis
+        # Fill "What you create about" / "Topics you actually cover" from the posts: the model
+        # summary when there is one, else this caption analysis (profile_autofill).
+        from app.services.profile_autofill import apply_autofill
+
+        apply_autofill(profile)
 
         # Until the creator picks formats on B04, show the formats their posts are in.
         detected = [entry["format"] for entry in analysis.get("detected_formats", [])]
@@ -687,7 +693,7 @@ def _present_metrics(snapshot: SocialMetricSnapshot) -> SocialMetricsOut:
     )
 
 
-def _present_content_item(item: CreatorContentItem, platform: Platform | None) -> ContentItemOut:
+def present_content_item(item: CreatorContentItem, platform: Platform | None) -> ContentItemOut:
     metrics: dict[str, Any] = item.metrics_json or {}
     url = next(
         (
