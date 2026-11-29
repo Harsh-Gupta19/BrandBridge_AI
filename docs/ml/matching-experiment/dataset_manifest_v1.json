@@ -1,0 +1,233 @@
+{
+ "dataset": "matching-pairs-v1",
+ "frozen_at": "2026-11-29T11:34:50+00:00",
+ "rows": 4543,
+ "export_file": "pair_labels_v1.csv",
+ "export_sha256": "9ccbc0779538628312d07f5af082aa6ff0089c609f5db0b1eba2f51849f3c317",
+ "judge_prompt_sha256": "2d57dfd7ec1e016d59ac7c567ee6c9470bb8a97e03e293856eeeedfdcd3d448b",
+ "use_flag": {
+  "rule": "excluded by eligibility: not for ranker training or ranking evaluation",
+  "applies_to": "v5 rows whose eligibility-v4 status was EXCLUDED when sampled",
+  "rows": 285
+ },
+ "per_source": [
+  {
+   "split": "test",
+   "label_source": "pairs-v1-human",
+   "ratings": 1192,
+   "pairs": 596,
+   "campaigns": 50,
+   "creators": 524,
+   "brand_positive_pairs": 104,
+   "creator_positive_pairs": 124,
+   "mutual_positive_pairs": 66,
+   "campaigns_with_mutual_positive": 27,
+   "campaigns_with_brand_positive": 32,
+   "campaigns_with_creator_positive": 34
+  },
+  {
+   "split": "test",
+   "label_source": "pairs-v2-human-adj",
+   "ratings": 82,
+   "pairs": 82,
+   "campaigns": 23,
+   "creators": 80,
+   "brand_positive_pairs": 82,
+   "creator_positive_pairs": 82,
+   "mutual_positive_pairs": 82,
+   "campaigns_with_mutual_positive": 23,
+   "campaigns_with_brand_positive": 23,
+   "campaigns_with_creator_positive": 23
+  },
+  {
+   "split": "test",
+   "label_source": "pairs-v2-rubric",
+   "ratings": 507,
+   "pairs": 507,
+   "campaigns": 50,
+   "creators": 460,
+   "brand_positive_pairs": 109,
+   "creator_positive_pairs": 88,
+   "mutual_positive_pairs": 0,
+   "campaigns_with_mutual_positive": 0,
+   "campaigns_with_brand_positive": 32,
+   "campaigns_with_creator_positive": 26
+  },
+  {
+   "split": "train",
+   "label_source": "pairs-v4-ai-train",
+   "ratings": 1454,
+   "pairs": 1454,
+   "campaigns": 364,
+   "creators": 1090,
+   "brand_positive_pairs": 525,
+   "creator_positive_pairs": 497,
+   "mutual_positive_pairs": 421,
+   "campaigns_with_mutual_positive": 235,
+   "campaigns_with_brand_positive": 287,
+   "campaigns_with_creator_positive": 256
+  },
+  {
+   "split": "train",
+   "label_source": "pairs-v5-ai-train",
+   "ratings": 450,
+   "pairs": 450,
+   "campaigns": 364,
+   "creators": 363,
+   "brand_positive_pairs": 65,
+   "creator_positive_pairs": 71,
+   "mutual_positive_pairs": 31,
+   "campaigns_with_mutual_positive": 31,
+   "campaigns_with_brand_positive": 65,
+   "campaigns_with_creator_positive": 70
+  },
+  {
+   "split": "validation",
+   "label_source": "pairs-v4-ai-val",
+   "ratings": 312,
+   "pairs": 312,
+   "campaigns": 78,
+   "creators": 312,
+   "brand_positive_pairs": 103,
+   "creator_positive_pairs": 91,
+   "mutual_positive_pairs": 77,
+   "campaigns_with_mutual_positive": 50,
+   "campaigns_with_brand_positive": 63,
+   "campaigns_with_creator_positive": 52
+  },
+  {
+   "split": "validation",
+   "label_source": "pairs-v5-ai-val",
+   "ratings": 546,
+   "pairs": 546,
+   "campaigns": 78,
+   "creators": 220,
+   "brand_positive_pairs": 81,
+   "creator_positive_pairs": 99,
+   "mutual_positive_pairs": 37,
+   "campaigns_with_mutual_positive": 28,
+   "campaigns_with_brand_positive": 46,
+   "campaigns_with_creator_positive": 50
+  }
+ ],
+ "v5_per_source_without_excluded": [
+  {
+   "split": "train",
+   "label_source": "pairs-v5-ai-train",
+   "ratings": 322,
+   "pairs": 322,
+   "campaigns": 274,
+   "creators": 262,
+   "brand_positive_pairs": 58,
+   "creator_positive_pairs": 54,
+   "mutual_positive_pairs": 30,
+   "campaigns_with_mutual_positive": 30,
+   "campaigns_with_brand_positive": 58,
+   "campaigns_with_creator_positive": 53
+  },
+  {
+   "split": "validation",
+   "label_source": "pairs-v5-ai-val",
+   "ratings": 389,
+   "pairs": 389,
+   "campaigns": 78,
+   "creators": 157,
+   "brand_positive_pairs": 76,
+   "creator_positive_pairs": 68,
+   "mutual_positive_pairs": 37,
+   "campaigns_with_mutual_positive": 28,
+   "campaigns_with_brand_positive": 45,
+   "campaigns_with_creator_positive": 39
+  }
+ ],
+ "v5_by_eligibility_status": {
+  "v5-validation": {
+   "ELIGIBLE": {
+    "pairs": 188,
+    "brand_positive": 42,
+    "creator_positive": 39,
+    "mutual_positive": 24
+   },
+   "EXCLUDED": {
+    "pairs": 157,
+    "brand_positive": 5,
+    "creator_positive": 31,
+    "mutual_positive": 0
+   },
+   "REVIEW": {
+    "pairs": 201,
+    "brand_positive": 34,
+    "creator_positive": 29,
+    "mutual_positive": 13
+   }
+  },
+  "v5-train": {
+   "ELIGIBLE": {
+    "pairs": 181,
+    "brand_positive": 40,
+    "creator_positive": 43,
+    "mutual_positive": 26
+   },
+   "EXCLUDED": {
+    "pairs": 128,
+    "brand_positive": 7,
+    "creator_positive": 17,
+    "mutual_positive": 1
+   },
+   "REVIEW": {
+    "pairs": 141,
+    "brand_positive": 18,
+    "creator_positive": 11,
+    "mutual_positive": 4
+   }
+  }
+ },
+ "harness_default_view": [
+  {
+   "split": "train",
+   "sources": [
+    "pairs-v4-ai-train"
+   ],
+   "pairs": 1454,
+   "campaigns": 364,
+   "creators": 1090,
+   "brand_positive_pairs": 525,
+   "creator_positive_pairs": 497,
+   "mutual_positive_pairs": 421,
+   "campaigns_with_mutual_positive": 235,
+   "campaigns_with_brand_positive": 287,
+   "campaigns_with_creator_positive": 256
+  },
+  {
+   "split": "validation",
+   "sources": [
+    "pairs-v4-ai-val"
+   ],
+   "pairs": 312,
+   "campaigns": 78,
+   "creators": 312,
+   "brand_positive_pairs": 103,
+   "creator_positive_pairs": 91,
+   "mutual_positive_pairs": 77,
+   "campaigns_with_mutual_positive": 50,
+   "campaigns_with_brand_positive": 63,
+   "campaigns_with_creator_positive": 52
+  },
+  {
+   "split": "test",
+   "sources": [
+    "pairs-v1-human",
+    "pairs-v2-human-adj"
+   ],
+   "pairs": 596,
+   "campaigns": 50,
+   "creators": 524,
+   "brand_positive_pairs": 142,
+   "creator_positive_pairs": 156,
+   "mutual_positive_pairs": 112,
+   "campaigns_with_mutual_positive": 31,
+   "campaigns_with_brand_positive": 36,
+   "campaigns_with_creator_positive": 35
+  }
+ ]
+}
