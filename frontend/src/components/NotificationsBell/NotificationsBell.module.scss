@@ -1,0 +1,143 @@
+// A06 Notifications: the header bell and its popover (v10 mock, page 80).
+
+// The bell button in the header's account area.
+.bell {
+  @apply text-muted-foreground hover:text-foreground hover:bg-muted relative inline-flex size-9 items-center justify-center rounded-md transition-colors;
+}
+
+.bellIcon {
+  @apply size-5;
+}
+
+// The coral dot when something is unread.
+.dot {
+  @apply bg-primary ring-background absolute top-1.5 right-2 size-2 rounded-full ring-2;
+}
+
+// The popover card.
+.panel {
+  @apply bg-popover text-popover-foreground z-50 flex max-h-[min(80vh,640px)] w-[400px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border shadow-lg;
+}
+
+.head {
+  @apply flex items-center justify-between px-4 pt-4 pb-2;
+}
+
+.title {
+  @apply text-base font-semibold;
+}
+
+// "✓✓ Mark all as read", coral.
+.markAll {
+  @apply text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline disabled:opacity-50 disabled:no-underline;
+}
+
+.markAllIcon {
+  @apply size-4;
+}
+
+// All / Unread 3.
+.tabs {
+  @apply bg-muted mx-4 mb-3 inline-flex w-fit gap-1 rounded-lg p-1;
+}
+
+.tab {
+  @apply text-muted-foreground rounded-md px-3 py-1 text-sm font-medium;
+}
+
+.tabOn {
+  @apply bg-background text-foreground shadow-sm;
+}
+
+.tabCount {
+  @apply text-muted-foreground ml-1 text-xs;
+}
+
+.body {
+  @apply min-h-0 flex-1 overflow-y-auto border-t;
+}
+
+// "Today" / "Earlier".
+.group {
+  @apply text-muted-foreground bg-muted/40 border-b px-4 py-2 text-xs font-medium;
+}
+
+.list {
+  @apply divide-y border-b;
+}
+
+.item {
+  @apply relative;
+}
+
+// Unread rows are tinted, as in the mock.
+.itemUnread {
+  @apply bg-primary/5;
+}
+
+// An object deleted since: greyed, "No longer available".
+.itemGone {
+  @apply opacity-60;
+}
+
+.itemLink {
+  @apply hover:bg-muted/60 flex items-start gap-3 px-4 py-3 text-left transition-colors;
+}
+
+.docIcon {
+  @apply bg-success/10 text-success flex size-8 shrink-0 items-center justify-center rounded-full;
+
+  svg {
+    @apply size-4;
+  }
+}
+
+.text {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.line {
+  @apply text-sm font-semibold;
+}
+
+.detail {
+  @apply text-muted-foreground text-sm;
+}
+
+// "Review" / "Open draft": a small outlined button look inside the row link.
+.action {
+  @apply bg-background mt-2 w-fit rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs;
+}
+
+.meta {
+  @apply flex shrink-0 flex-col items-end gap-2;
+}
+
+.time {
+  @apply text-muted-foreground text-xs whitespace-nowrap;
+}
+
+.unreadDot {
+  @apply bg-primary size-2 rounded-full;
+}
+
+.empty {
+  @apply text-muted-foreground px-4 py-8 text-center text-sm;
+}
+
+.skeletons {
+  @apply flex flex-col gap-2 p-4;
+}
+
+.skeletonRow {
+  @apply h-12 w-full;
+}
+
+.foot {
+  @apply flex items-center justify-between border-t px-2 py-1.5;
+}
+
+// "View all", coral.
+.viewAll {
+  @apply text-primary px-2 text-sm font-medium hover:underline;
+}

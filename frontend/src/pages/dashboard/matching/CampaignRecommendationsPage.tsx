@@ -1,5 +1,5 @@
 import { BadgeCheck, BarChart3, Check, Download, Fingerprint, Flag, RefreshCw, Scale, Search, Send, TriangleAlert, UserX } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { InfoNotes } from "@/features/matching/InfoNotes";
 import { useShortlist } from "@/features/matching/useShortlist";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
-import { bundleText, compactCount, priceLabel, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
+import { bundleText, compactCount, ordinal, priceLabel, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
 import { Trans, trans } from "@/i18n";
 import { matchingService } from "@/services/Matching/matchingService";
@@ -61,11 +61,116 @@ function evidenceLine(row: RecommendationRow): string {
 const platformName = (p: string): string =>
   (PLATFORMS as string[]).includes(p) ? trans(`matching.discover.platformNames.${p as MatchPlatform}`) : p;
 
-const ordinal = (n: number | null): string => {
-  if (n == null) return "–";
-  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
-  return `${n}${tail}`;
-};
+/** One E01 row (v9): tick, position, the creator with the evidence line, their bundle against the
+ * cap, each side's fit, the match and why. Shared by Discover and the brand's search (A05b), which
+ * adds why the creator matched the words as ``children`` and its own ``whyLabel`` (the row's
+ * place in a search is not its Discover rank, which E02 shows). */
+export function DiscoverRow({ campaignId, row, selected, onToggle, bundle, whyLabel, children }: {
+  campaignId: string;
+  row: RecommendationRow;
+  selected: boolean;
+  onToggle: (on: boolean) => void;
+  bundle?: string | null;
+  whyLabel?: string;
+  children?: ReactNode;
+}) {
+  const flagged = row.review_reasons.length > 0;
+  const position = row.position ?? row.rank;
+  const isSelected = selected;
+  const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <article className={mergeClassProp(styles.row, isSelected && styles.rowSelected)}>
+      <div className={styles.rowMain}>
+        <Checkbox
+          checked={isSelected}
+          onCheckedChange={(on) => onToggle(on === true)}
+          aria-label={trans("matching.recommendations.select", { name: row.creator_name ?? row.creator_id })}
+        />
+        <span
+          className={styles.rank}
+          title={row.rank != null && row.rank !== position ? trans("matching.discover.fullRank", { rank: row.rank }) : undefined}
+        >
+          {position ?? "—"}
+        </span>
+        <div className={styles.who}>
+          <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
+          <div className={styles.whoText}>
+            <p className={styles.name}>
+              <Link to={paths.dashboard.campaignCreator(campaignId, row.creator_id)} className={styles.nameLink}>
+                {row.creator_name ?? row.creator_id}
+              </Link>
+              {row.verified && (
+                <Badge variant="outline" className={common.badgeSuccess}>
+                  <BadgeCheck aria-hidden />
+                  {trans("matching.discover.verified")}
+                </Badge>
+              )}
+              {flagged && (
+                <Badge variant="outline" className={common.badgeWarning}>
+                  <Flag aria-hidden />
+                  {trans(row.review_reasons.length === 1 ? "matching.discover.flags" : "matching.discover.flagsMany", {
+                    count: row.review_reasons.length,
+                  })}
+                </Badge>
+              )}
+            </p>
+            {where && <p className={common.hint}>{where}</p>}
+          </div>
+        </div>
+        <div className={styles.bundle}>
+          <p className={styles.ask}>{row.price.ask != null ? `₹${rupees(row.price.ask)}` : priceLabel(row.price)}</p>
+          {bundle && <p className={common.hint}>{bundle}</p>}
+          <p className={common.hint}>{capLine(row)}</p>
+        </div>
+        <FitBars
+          mine={row.brand_side_score}
+          theirs={row.creator_side_score}
+          mineLabel={trans("matching.discover.forYou")}
+          theirsLabel={trans("matching.discover.forThem")}
+        />
+        <div className={styles.right}>
+          <MatchPill value={row.reciprocal_score} />
+        </div>
+      </div>
+      <p className={styles.evidence}>{evidenceLine(row)}</p>
+      {/* Why they fit (v9 E01): the plain reason and the way to E02. A flagged row says
+          both in its flag box below instead. */}
+      {!flagged && (
+        <p className={styles.why}>
+          <span>{row.reason}</span>
+          <Link to={paths.dashboard.match(campaignId, row.creator_id)} className={styles.accentLink}>
+            {whyLabel ?? trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
+          </Link>
+        </p>
+      )}
+      {flagged && (
+        <div className={styles.flagBox}>
+          <Flag aria-hidden className={common.iconSmall} />
+          <ul className={styles.flagList}>
+            {row.review_reasons.map((flag) => (
+              <li key={`${flag.rule}-${flag.detail}`}>
+                <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
+              </li>
+            ))}
+          </ul>
+          <Link to={paths.dashboard.match(campaignId, row.creator_id)} className={styles.accentLink}>
+            {whyLabel ?? trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
+          </Link>
+        </div>
+      )}
+      {!flagged && row.gate.badge && (
+        <div className={styles.infoBox}>
+          <Scale aria-hidden className={common.iconSmall} />
+          <span>{row.gate.badge}</span>
+        </div>
+      )}
+      <InfoNotes notes={row.info} />
+    {children}
+    </article>
+  );
+}
 
 /** E01 Discover · Ranked list (v9): the stored ranking with its evidence, each side's fit and the
  * shortlist (E05). Every number comes from the API; nothing is re-scored here. */
@@ -282,103 +387,16 @@ export function CampaignRecommendationsPage() {
             <span className={styles.right}>{trans("matching.discover.columns.match")}</span>
           </div>
           {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
-          {visible.map((row) => {
-            const flagged = row.review_reasons.length > 0;
-            const position = row.position ?? row.rank;
-            const isSelected = shortlist.has(row.creator_id);
-            const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <article key={row.creator_id} className={mergeClassProp(styles.row, isSelected && styles.rowSelected)}>
-                <div className={styles.rowMain}>
-                  <Checkbox
-                    checked={isSelected}
-                    onCheckedChange={(on) => toggle(row, on === true)}
-                    aria-label={trans("matching.recommendations.select", { name: row.creator_name ?? row.creator_id })}
-                  />
-                  <span
-                    className={styles.rank}
-                    title={row.rank != null && row.rank !== position ? trans("matching.discover.fullRank", { rank: row.rank }) : undefined}
-                  >
-                    {position ?? "—"}
-                  </span>
-                  <div className={styles.who}>
-                    <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
-                    <div className={styles.whoText}>
-                      <p className={styles.name}>
-                        <Link to={paths.dashboard.campaignCreator(id, row.creator_id)} className={styles.nameLink}>
-                          {row.creator_name ?? row.creator_id}
-                        </Link>
-                        {row.verified && (
-                          <Badge variant="outline" className={common.badgeSuccess}>
-                            <BadgeCheck aria-hidden />
-                            {trans("matching.discover.verified")}
-                          </Badge>
-                        )}
-                        {flagged && (
-                          <Badge variant="outline" className={common.badgeWarning}>
-                            <Flag aria-hidden />
-                            {trans(row.review_reasons.length === 1 ? "matching.discover.flags" : "matching.discover.flagsMany", {
-                              count: row.review_reasons.length,
-                            })}
-                          </Badge>
-                        )}
-                      </p>
-                      {where && <p className={common.hint}>{where}</p>}
-                    </div>
-                  </div>
-                  <div className={styles.bundle}>
-                    <p className={styles.ask}>{row.price.ask != null ? `₹${rupees(row.price.ask)}` : priceLabel(row.price)}</p>
-                    {bundle && <p className={common.hint}>{bundle}</p>}
-                    <p className={common.hint}>{capLine(row)}</p>
-                  </div>
-                  <FitBars
-                    mine={row.brand_side_score}
-                    theirs={row.creator_side_score}
-                    mineLabel={trans("matching.discover.forYou")}
-                    theirsLabel={trans("matching.discover.forThem")}
-                  />
-                  <div className={styles.right}>
-                    <MatchPill value={row.reciprocal_score} />
-                  </div>
-                </div>
-                <p className={styles.evidence}>{evidenceLine(row)}</p>
-                {/* Why they fit (v9 E01): the plain reason and the way to E02. A flagged row says
-                    both in its flag box below instead. */}
-                {!flagged && (
-                  <p className={styles.why}>
-                    <span>{row.reason}</span>
-                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
-                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
-                    </Link>
-                  </p>
-                )}
-                {flagged && (
-                  <div className={styles.flagBox}>
-                    <Flag aria-hidden className={common.iconSmall} />
-                    <ul className={styles.flagList}>
-                      {row.review_reasons.map((flag) => (
-                        <li key={`${flag.rule}-${flag.detail}`}>
-                          <strong>{ruleName(flag.rule)}</strong>: {flag.detail}
-                        </li>
-                      ))}
-                    </ul>
-                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
-                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
-                    </Link>
-                  </div>
-                )}
-                {!flagged && row.gate.badge && (
-                  <div className={styles.infoBox}>
-                    <Scale aria-hidden className={common.iconSmall} />
-                    <span>{row.gate.badge}</span>
-                  </div>
-                )}
-                <InfoNotes notes={row.info} />
-              </article>
-            );
-          })}
+          {visible.map((row) => (
+            <DiscoverRow
+              key={row.creator_id}
+              campaignId={id}
+              row={row}
+              selected={shortlist.has(row.creator_id)}
+              onToggle={(on) => toggle(row, on)}
+              bundle={bundle}
+            />
+          ))}
           <footer className={styles.pager}>
             <span className={common.hint}>
               {trans("matching.discover.showing", {

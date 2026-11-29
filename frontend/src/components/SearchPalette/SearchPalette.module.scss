@@ -1,0 +1,165 @@
+// A04 / A04b · Universal search: the header box and the palette that opens under it (v10 mock).
+
+// Takes the header's search slot, centred and growing.
+.root {
+  @apply relative order-last flex w-full items-center md:order-none md:mx-auto md:max-w-xl md:flex-1;
+}
+
+// While open, the box and palette sit above the dimmed page.
+.rootOpen {
+  @apply z-50;
+}
+
+// The page behind the palette, dimmed (click to close).
+.backdrop {
+  @apply fixed inset-0 -z-10 bg-black/30;
+}
+
+// ---- Header box ----
+
+.box {
+  @apply relative flex w-full items-center;
+}
+
+.icon {
+  @apply text-muted-foreground pointer-events-none absolute left-3 size-4;
+}
+
+.input {
+  @apply border-input bg-muted/60 text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/30 h-9 w-full min-w-0 rounded-lg border pr-14 pl-9 text-sm outline-none focus-visible:ring-3;
+}
+
+.rootOpen .input {
+  @apply bg-background border-primary;
+}
+
+// "⌘K".
+.kbd {
+  @apply pointer-events-none absolute right-2.5;
+}
+
+// ---- Palette ----
+
+.panel {
+  @apply bg-popover text-popover-foreground absolute top-full left-1/2 mt-2 flex w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border shadow-xl;
+}
+
+// "12 results for millet" on the left; "Searching as Creator · Priya Nair" or "Ranked for […]".
+.status {
+  @apply text-muted-foreground flex items-center justify-between gap-3 border-b px-3 py-2 text-xs;
+}
+
+.statusQuery {
+  @apply text-foreground font-semibold;
+}
+
+.rankedFor {
+  @apply flex min-w-0 items-center gap-1.5;
+}
+
+// The brand's campaign picker ("Millet Munchies — Diwali ⌄").
+.campaignSelect {
+  @apply border-input bg-background text-foreground max-w-[14rem] truncate rounded-md border px-1.5 py-0.5 text-xs;
+}
+
+.body {
+  @apply max-h-[60vh] overflow-y-auto p-1.5;
+}
+
+.skeletons {
+  @apply grid gap-2 p-2;
+}
+
+.skeletonRow {
+  @apply h-10 w-full;
+}
+
+.empty {
+  @apply text-muted-foreground px-3 py-6 text-center text-sm;
+}
+
+// One column that never grows past the panel, so long hints truncate instead of pushing the
+// match and badges out of view.
+.list {
+  @apply grid grid-cols-[minmax(0,1fr)];
+}
+
+// "Campaigns", "CREATORS · BEST MATCH FIRST", "Actions"…
+.groupLabel {
+  @apply text-muted-foreground px-2 pt-2.5 pb-1 text-xs font-medium tracking-wide uppercase;
+}
+
+.item {
+  @apply flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5;
+}
+
+// The row the keyboard (or pointer) is on: tinted like the mock's first row.
+.itemActive {
+  @apply bg-primary/8;
+}
+
+.itemIcon {
+  @apply bg-card text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md border;
+
+  svg {
+    @apply size-4;
+  }
+}
+
+.itemActive .itemIcon {
+  @apply text-primary;
+}
+
+// The creator's place in the ranked list (1, 2, 3).
+.position {
+  @apply text-muted-foreground w-6 shrink-0 text-center text-base tabular-nums;
+}
+
+.itemText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+.itemTitle {
+  @apply text-foreground truncate text-sm font-medium;
+}
+
+.nameLine {
+  @apply inline-flex items-center gap-1.5;
+}
+
+.itemHint {
+  @apply text-muted-foreground truncate text-xs;
+}
+
+.matchRight {
+  @apply flex shrink-0 items-center gap-2;
+}
+
+.openWord {
+  @apply text-muted-foreground text-xs;
+}
+
+// "you 86% / her 82%".
+.sides {
+  @apply text-muted-foreground flex flex-col items-end text-[11px] leading-tight tabular-nums;
+}
+
+// "+ 11 more · 3 left out (budget 2, followers 1)".
+.moreLine {
+  @apply text-muted-foreground px-2 py-1.5 pl-11 text-xs;
+}
+
+// ---- Footer ----
+
+.footer {
+  @apply bg-muted/50 text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-xs;
+}
+
+.keys {
+  @apply flex items-center gap-1.5;
+}
+
+// "See all results for 'millet' →" (A05 / A05b), coral.
+.seeAll {
+  @apply text-primary flex items-center gap-1 font-medium hover:underline;
+}

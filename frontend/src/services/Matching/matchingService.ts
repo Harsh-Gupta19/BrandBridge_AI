@@ -1,7 +1,11 @@
 import { api } from "@/services/apiClient";
 
 import type {
+  CampaignSearchPage,
+  CampaignSearchQuery,
   CreatorBrandView,
+  CreatorSearchPage,
+  CreatorSearchQuery,
   BrandPublic,
   ExclusionPage,
   GenerateResult,
@@ -76,4 +80,16 @@ export const matchingService = {
   /** B16. */
   brandPublic: (signal: AbortSignal, brandId: string) =>
     api.get<BrandPublic>(`/brands/${brandId}/public`, { signal }),
+  /** A05 / A05c / A04: campaigns open to me that match the words, best for me first. */
+  searchCampaigns: (signal: AbortSignal, query: CampaignSearchQuery) =>
+    api.get<CampaignSearchPage>("/creators/me/search/campaigns", {
+      signal,
+      params: { ...query, platform: query.platform ?? undefined },
+    }),
+  /** A05b / A04b: creators who match the words, ranked for my campaign like Discover. */
+  searchCreators: (signal: AbortSignal, campaignId: string, query: CreatorSearchQuery) =>
+    api.get<CreatorSearchPage>(`/campaigns/${campaignId}/search/creators`, {
+      signal,
+      params: { ...query, platform: query.platform ?? undefined },
+    }),
 };

@@ -2,10 +2,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { z } from "zod";
 
-import { paths } from "@/app/paths";
 import { ErrorScreen } from "@/components/ErrorScreen";
 import { FormError } from "@/components/FormError";
 import { Badge } from "@/components/ui/badge";
@@ -21,14 +20,24 @@ import { trans } from "@/i18n";
 import { searchService, type SearchKind } from "@/services/Search/searchService";
 import common from "@/common.module.scss";
 
+import { BrandSearchResults } from "./BrandSearchResults";
+import { CreatorSearchResults } from "./CreatorSearchResults";
 import styles from "./SearchPage.module.scss";
 
 const allKinds = ["brand", "campaign", "creator"] as const;
 
+/** A05 / A05c / A05b (v10): with Matching v3.1, a creator's search is Opportunities with a query
+ * and a brand's search is Discover with a query. Without it, the relevance-only page below. */
 export function SearchPage() {
   const role = useAuthStore((state) => state.activeRole ?? state.user?.roles[0] ?? null);
+  if (!isMatchingV2Enabled()) return <RelevanceSearchPage />;
+  return role === "CREATOR" ? <CreatorSearchResults /> : <BrandSearchResults />;
+}
+
+/** The relevance-only search (before Matching v3.1). */
+function RelevanceSearchPage() {
+  const role = useAuthStore((state) => state.activeRole ?? state.user?.roles[0] ?? null);
   const isCreator = role === "CREATOR";
-  const matchingOn = isMatchingV2Enabled();
   const kinds = allKinds.filter((value) => !isCreator || value !== "creator");
   const [params, setParams] = useSearchParams();
   const q = params.get("q")?.trim() ?? "";
@@ -138,12 +147,6 @@ export function SearchPage() {
                     <Badge variant="outline">{label(item.kind)}</Badge>
                     <h2 className={common.sectionHeading}>{item.title}</h2>
                     <p className={styles.snippet}>{item.snippet}</p>
-                    {matchingOn && (
-                      <div className={styles.matchLinks}>
-                        <p className={common.hint}>{item.reason}</p>
-                        <SeeFit kind={item.kind} id={item.id} isCreator={isCreator} />
-                      </div>
-                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -165,29 +168,6 @@ export function SearchPage() {
       )}
     </div>
   );
-}
-
-/** A05: results stay relevance only; this only links to where the fit is worked out. */
-function SeeFit({ kind, id, isCreator }: { kind: SearchKind; id: string; isCreator: boolean }) {
-  if (kind === "brand")
-    return (
-      <Link className={common.link} to={paths.dashboard.brandPublic(id)}>
-        {trans("matching.search.brandPage")}
-      </Link>
-    );
-  if (kind === "campaign" && isCreator)
-    return (
-      <Link className={common.link} to={paths.dashboard.opportunities}>
-        {trans("matching.search.seeFitOpportunities")}
-      </Link>
-    );
-  if (kind === "creator" && !isCreator)
-    return (
-      <Link className={common.link} to={paths.dashboard.campaigns}>
-        {trans("matching.search.seeFitDiscover")}
-      </Link>
-    );
-  return null;
 }
 
 export { SearchPage as Component };

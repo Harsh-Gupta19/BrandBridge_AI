@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { matchingRoutes } from "@/app/matchingRoutes";
+import { useAuthStore } from "@/features/auth/authStore";
 import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { priceLabel } from "@/features/matching/format";
 import { BrandPublicPage } from "@/pages/dashboard/matching/BrandPublicPage";
@@ -568,7 +569,8 @@ describe("D08 deal terms", () => {
 });
 
 describe("A05 search", () => {
-  it("shows the API's reason and a see-fit link with the flag", async () => {
+  it("without the flag, lists relevance results", async () => {
+    vi.stubEnv("VITE_MATCHING_V2_ENABLED", "false");
     const { SearchPage } = await import("@/pages/dashboard/search/SearchPage");
     vi.spyOn(searchService, "search").mockResolvedValue(
       response({
@@ -583,7 +585,24 @@ describe("A05 search", () => {
         <SearchPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText("Keyword relevance (no current vector for this entry)")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Brand page" })).toHaveAttribute("href", "/dashboard/brands/b1");
+    expect(await screen.findByRole("heading", { name: "Aurum" })).toBeInTheDocument();
+    expect(screen.getByText("Millet snacks")).toBeInTheDocument();
+  });
+
+  it("with the flag, a creator's search is ranked like Opportunities (v10 A05)", async () => {
+    const { SearchPage } = await import("@/pages/dashboard/search/SearchPage");
+    useAuthStore.setState({ activeRole: "CREATOR" });
+    const ranked = vi.spyOn(matchingService, "searchCampaigns").mockResolvedValue(
+      response({ query: "millet", sort: "match", platform: null, brands: [], matched: 0, total: 0, limit: 20,
+        offset: 0, campaigns: [], not_open: 0, not_open_by_rule: {} }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/s?q=millet"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <SearchPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Nothing open to you matches “millet”.")).toBeInTheDocument();
+    expect(ranked).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ q: "millet", sort: "match" }));
+    useAuthStore.setState({ activeRole: null });
   });
 });
