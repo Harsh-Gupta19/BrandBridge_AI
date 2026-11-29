@@ -26,6 +26,18 @@ class Settings(BaseSettings):
     supabase_key: str | None = None
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
+    # The API's connection pool (app/database/engine_options.py). The defaults are SQLAlchemy's
+    # own (5 kept + 10 extra, wait 30 s), i.e. the behaviour before these settings existed.
+    # Supabase's pooler has a fixed number of server connections shared by every client (API,
+    # jobs, scripts): keep pool_size + max_overflow, times the API processes, well under it.
+    db_pool_size: int = Field(default=5, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout_seconds: float = Field(default=30, gt=0)
+    # Transaction-mode poolers (Supabase/Supavisor port 6543, PgBouncer) hand each transaction
+    # to any server connection, so psycopg's prepared statements must be off there. "auto" turns
+    # them off when DATABASE_URL uses port 6543; "on" / "off" force it. Only the API may use the
+    # transaction pooler: the content worker, watcher and shadow job take session advisory locks.
+    db_prepared_statements: Literal["auto", "on", "off"] = "auto"
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
