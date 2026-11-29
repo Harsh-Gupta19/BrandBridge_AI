@@ -1,0 +1,78 @@
+{
+ "label": "p2_smoke_threads_t4",
+ "run_id": "p2-smoke-threads-t4-20261129T143210Z-ee76",
+ "database": "bb_t5_throwaway",
+ "result": {
+  "total": 300,
+  "written": 0,
+  "unchanged": 0,
+  "encode_only": true
+ },
+ "wall_s": 144.997,
+ "import_s": 16.56,
+ "model_load_s": 2.429,
+ "documents_encoded": 300,
+ "encode_s": 142.556,
+ "texts_per_s": 2.104,
+ "docs_per_s": 2.069,
+ "commits": 0,
+ "save_s": 0.0,
+ "commit_s": 0.0,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "brand": {
+   "encode_s": 9.474,
+   "documents": 50.0,
+   "chars": 43291.0,
+   "s_per_document": 0.1895,
+   "texts_per_s": 5.278
+  },
+  "campaign": {
+   "encode_s": 16.947,
+   "documents": 37.0,
+   "chars": 87478.0,
+   "s_per_document": 0.458,
+   "texts_per_s": 2.183
+  },
+  "creator": {
+   "encode_s": 116.135,
+   "documents": 213.0,
+   "chars": 576133.0,
+   "s_per_document": 0.5452,
+   "texts_per_s": 1.834
+  }
+ },
+ "torch_threads": 4,
+ "process_cpu_s": 499.203,
+ "peak_rss_mb": 1098.2,
+ "batching": {
+  "batches": 43,
+  "slots": 688,
+  "real_tokens": 204044,
+  "padded_tokens": 213318,
+  "pieces": 647,
+  "documents": 300,
+  "encode_calls": 43,
+  "batch_fill_pct": 94.04,
+  "padding_waste_pct": 4.35,
+  "pieces_per_s": 4.539
+ },
+ "flags": {
+  "T5_SEARCH_BATCH": "1",
+  "T5_SEARCH_BATCH_SIZE": "16",
+  "T5_SEARCH_GROUP": null,
+  "T5_SEARCH_BULKWRITE": null,
+  "T5_SEARCH_WRITE_MODE": null,
+  "T5_SEARCH_THREADS": "4",
+  "EMBED_THREADS": null
+ },
+ "mode": "encode_only",
+ "subset": 300,
+ "vs_reference": {
+  "ref_db": "bb_t5_throwaway_e5",
+  "min_cosine": 0.9999998807907104,
+  "mean_cosine": 1.0000000007947285,
+  "below_0_9999": 0,
+  "bit_identical": 0
+ }
+}

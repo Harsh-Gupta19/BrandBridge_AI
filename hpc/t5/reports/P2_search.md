@@ -1,0 +1,336 @@
+# P2: the search-index rebuild
+
+Hardware: **Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB
+RAM, Windows 10, plugged in, High performance.** Code: base origin/main **9ec2b6d** (frozen), on
+top of HEAD `da65a3a`; Alembic 0021 (**no schema change, no migration**); data manifest
+`49291dad…`; encoder E5 **fd1525a9** (`encoder_revision` unchanged). Every timing here is a
+**smoke** on a busy laptop: the background used 30–50% CPU (VS Code, Docker, the Claude
+session) before any run. The idle `after_p2` run (section 9) is the measurement.
+
+| Sub-step | Flag | Gate (same_vectors, same_top10, four matching checks) | Outcome |
+|---|---|---|---|
+| **P2a** batched, length-sorted encoding | `T5_SEARCH_BATCH` (+ `_BATCH_SIZE`) | same_vectors PASS (min cosine 0.99999988), same_top10 PASS (200/200), 3 matching checks PASS, **same_stored FAIL** (9 stored `semantic` scores move by 1e-5) | **reverted**: batching cannot give bit-identical vectors (section 5) |
+| **P2b** bulk write, one commit per 200 documents | **`T5_SEARCH_BULKWRITE=1`** | **all PASS**: 1,924 / 1,924 vectors bit-identical, 200/200 top-10 identical, 4 matching checks PASS | **kept** |
+| **P2c** torch threads 2 vs 4 | `T5_SEARCH_THREADS` | 4 threads 11% faster than 2, but any change from the baseline's 3 threads changes the vectors' bits | **reverted with P2a** |
+| **P2d** incremental rebuild | none: already in the code | `index()` already skips unchanged documents | measured: one changed creator = **3.6 s** of rebuild work |
+| Speed-up, full rebuild | | Amdahl with P2b alone: write 51.7 → 6.1 s of 1,229 s | **≈ 1.04× (projected)**; the smoke with batching reached 1.29× |
+
+The passing flag is **`T5_SEARCH_BULKWRITE=1`**. The write mode defaults to `insert` and the
+group to 200 documents.
+
+## 1. Baseline facts (BASELINE.md §7)
+
+The baseline rebuild (`d_search`) took **1,229 s for 1,924 documents**:
+- 1.64 texts/s, with one encoder call and one commit per document (1,924 of each);
+- encoding is 95.5% of the time (1,173 s); save 39.1 s, commit 12.6 s;
+- creator documents (1,382, about 2,790 characters each) take 85% of the encode time;
+- torch ran 3 threads (`EMBED_THREADS` auto = `os.cpu_count() - 1`), with the machine at 75% CPU.
+
+The after-run uses the same setup: a fresh clone of the original template
+`bb_t5_throwaway`, whose current vectors are from encoder revision `614241f6`. So every document
+is re-encoded with fd1525a9.
+
+## 2. Pipeline before and after
+
+```mermaid
+flowchart LR
+  subgraph B["Before: baseline, and P2b off"]
+    D1["1,924 documents"] --> L1["for each document"]
+    L1 --> E1["encode: split into 400-token pieces,<br/>one model.encode call per document"]
+    E1 --> S1["save: lock the parent, retire the old row,<br/>insert the new row"]
+    S1 --> C1["commit<br/>(1,924 commits)"]
+    C1 --> L1
+  end
+  subgraph A["After: P2b, T5_SEARCH_BULKWRITE=1 (kept)"]
+    D2["1,924 documents"] --> G2["groups: up to 200 consecutive documents of one kind"]
+    G2 --> E2["encode each document exactly as before<br/>(same calls, so bit-identical vectors)"]
+    E2 --> S2["save_many: lock the parents in id order, one SELECT,<br/>one UPDATE to retire, one multi-row INSERT"]
+    S2 --> C2["one commit per group<br/>(11 commits)"]
+    C2 --> G2
+  end
+  subgraph X["Measured and reverted: P2a + P2c"]
+    D3["group of documents"] --> F3["flatten all pieces"] --> O3["sort by token length,<br/>longest first"]
+    O3 --> K3["encode 16 pieces per call<br/>(4 threads)"] --> M3["mean per document,<br/>pieces in original order"]
+  end
+```
+
+## 3. Checks (new, `hpc/t5/checks/`)
+
+| Check | What it compares | Old vs old | One changed vector |
+|---|---|---|---|
+| `same_vectors.py` | every current passage vector (creator, brand, campaign) on the target vs `bb_t5_throwaway_e5` (the baseline's output). PASS: the same document set, cosine ≥ 0.9999 for every pair, revision fd1525a9 and the same `representation_version` | **PASS**: 1,924 / 1,924 compared, all bit-identical | **FAIL**: 1 vector below 0.9999 (cosine 0.048) |
+| `same_top10.py` | 200 fixed synthetic queries (`ref/search_queries_200.json`: 40 generic topics × 5 phrasings, no data from the database). The app's `SearchService` (RRF of semantic and keyword ranks, strict path) on both databases; the top-10 ids must be identical; differences only between equal RRF scores are counted as tie-order, separately | **PASS**: 200 same, 0 tie-order, 0 different (84 s) | **FAIL**: 19 of 200 queries differ |
+
+`same_top10` memoises the keyword score's normalised word sets. The scores are the same,
+and the check verifies this on 5 queries × 1,924 documents before it runs. Without the memo, a
+run took more than 10 minutes.
+
+**The matching gate needs new references.** Search vectors feed content_fit. The original
+references (`ref/*.parquet`) were taken on `bb_t5_throwaway`, with vectors of revision
+`614241f6`. Against the E5 index those references differ by 2,730 scores (`same_scores`) and
+1,677 stored rows (`same_stored`). So the four matching checks were dumped again on
+`bb_t5_throwaway_e5` (flags off) into `hpc/t5/checks/ref/e5/`, and a rebuilt index is compared
+against those.
+
+**`same_stored` and representation row ids.** A rebuild gives every vector a new row id
+(uuid4). The stored evidence records that id (`source_id`), and an evidence id is
+`uuid5(pair, kind, label, table, source_id)` that the components point to. So the components and
+evidence hashes differed after **any** rebuild, even the bit-identical P2b one (1,677 / 1,677).
+`T5_CHECK_STABLE_IDS=1` (check-side only) handles this:
+- it masks `source_id` where the source is a representation row;
+- it re-derives each evidence id from the masked item and maps the old ids inside the
+  components;
+- it sorts the items, because the stored order breaks ties by id.
+
+Every value is still compared exactly. With it:
+
+| same_stored (stable ids) | Result |
+|---|---|
+| old vs old (clone of `_e5`) | **PASS** |
+| one value changed (`--tamper`) | **FAIL** (1 score) |
+| replay rebuild, per-document write (the baseline path) | **PASS** |
+| replay rebuild, bulk write (P2b) | **PASS** |
+
+## 4. P2a: batch-size sweep (300-document subset, encode only, 3 threads)
+
+The subset is the 300 documents with the smallest sha256(kind:id), a fixed mix of kinds. It is
+encoded per document (the baseline path), then batched at each size. Every vector is compared
+with `_e5`.
+
+| variant | texts/s | × per document | pieces/s | encode calls | batch fill (%) | padding waste (%) | encode (s) | process CPU (s) | min cosine vs e5 | bit-identical |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| per document (baseline path) | 1.148 | 1.00 | – | 300 | – | – | 261.4 | 406.3 | 0.9999999 | **300 / 300** |
+| **batch 16** | **1.847** | **1.61** | 3.983 | 43 | 94.0 | 4.4 | 162.4 | 451.0 | 0.9999999 | 4 / 300 |
+| batch 32 | 1.806 | 1.57 | 3.896 | 23 | 87.9 | 7.7 | 166.1 | 469.2 | 0.9999999 | 7 / 300 |
+| batch 64 | 1.734 | 1.51 | 3.740 | 12 | 84.2 | 11.5 | 173.0 | 493.4 | 0.9999999 | 18 / 300 |
+| batch 128 | 1.636 | 1.43 | 3.527 | 7 | 72.2 | 15.7 | 183.4 | 523.4 | 0.9999999 | 30 / 300 |
+| batch 256 | 1.586 | 1.38 | 3.420 | 5 | 50.6 | 22.2 | 189.2 | 548.5 | 0.9999999 | 2 / 300 |
+
+![batch-size sweep](../figures/p2_batch_sweep.png)
+
+**Batch 16 was the best:** 1.61× the per-document path in the same session. Batch fill is
+pieces divided by the slots offered (batches × size). Padding waste is 1 − real tokens / padded
+tokens.
+
+**Why batching and length sorting help:**
+- **Per-call overhead.** The baseline makes one `model.encode` call per document, and a creator
+  is only about 2 pieces. Every call pays tokenisation, tensor set-up and the Python
+  sentence-transformers loop for 1–3 sequences. Batching 16 pieces spreads that cost over 8×
+  more work.
+- **Fuller matrix multiplies.** BERT's layers are matrix multiplies of (batch × tokens × 384).
+  With 2 sequences, MKL's blocked kernels run on thin matrices and the 3 threads have little to
+  split. With 16 sequences each multiply is 8× taller, so the threads and SIMD units stay busy.
+- **Length sorting keeps padding small.** A batch pads every sequence to its longest member.
+  Sorting all pieces by token length (longest first) puts the full 400-token windows together
+  and the short tails together. At batch 16 only **4.4%** of the computed tokens are padding.
+  Without sorting, a 400-token window and a 30-token tail would share a batch and waste most of
+  it.
+
+**Why larger batches lose here:**
+- Padding grows with the batch: 4.4% → 22.2%. A larger batch spans a wider range of lengths,
+  and attention cost grows with the square of the padded length.
+- The last batch of each group is part-empty: fill drops to 51% at 256.
+- 16 × 400-token activations already fill the 3 MB L3 cache of this CPU.
+
+## 5. Why P2a and P2c were reverted (gate)
+
+The full rebuild with P2a + P2b + P2c (batch 16, 4 threads, bulk write) took **951.5 s**, against
+1,229 s at baseline (1.29×, smoke). Its gates:
+- same_vectors **PASS**: min cosine 0.99999988, max |Δ| 8.2e-8, 0 of 1,924 bit-identical;
+- same_top10 **PASS**: 200 / 200 identical;
+- same_scores, same_exclusions, same_opportunities **PASS**;
+- **same_stored FAIL**: 9 stored `semantic` scores differ by 1e-5 (the 5th decimal rounds the
+  other way). The raw cosine kept in every row's evidence differs at about 1e-8, so with stable
+  ids the evidence still differs. These are real, if tiny, changes in stored results.
+
+**Can batching be made bit-identical? No.** On the real model (6 synthetic 2-piece documents):
+
+| Encoding of the same pieces | threads 3 | threads 4 | threads 2 |
+|---|---|---|---|
+| one call per document (the baseline) | reference | **not** identical | **not** identical |
+| all 12 pieces in one call (batch 16) | 0 / 6 identical | 0 / 6 | 1 / 6 |
+| two documents per call (same padded length) | 0 / 6 identical | 0 / 6 | 3 / 6 |
+
+A piece's vector depends on the shape of the call it is in, and on the thread count. MKL picks
+its blocking and reduction order by matrix shape and thread count. Only the exact per-document
+call at the baseline's thread count reproduces the baseline bits. So, as instructed, **P2a and
+P2c were reverted** (the app code has no batching and no thread setting), and P2b continues on
+its own. The reverted code is kept as `hpc/t5/p2/p2a_p2c_batched_encode.patch`. It applies
+cleanly on top of P2b, and `hpc/t5/p2/sweep.sh` repeats the smokes with it.
+
+**For your decision (not done):** the baseline's own vectors already depend on the machine:
+- `EMBED_THREADS` defaults to `os.cpu_count() - 1`, so 3 threads here;
+- on a 1-vCPU host such as Azure B1 it is 1 thread, which gives other bits.
+
+Bit-identity of vectors across environments therefore never held. If a tolerance-based
+same_stored is acceptable for P2 (vectors within cosine 0.9999, stored scores within 1e-5),
+applying the patch gives the batched path back (1.29× in the smoke).
+
+## 6. P2c: threads 2 vs 4 (batch 16, the same subset)
+
+| threads | texts/s | encode (s) | process CPU (s) | CPU-s per encode-s | peak RSS (MB) |
+|---:|---:|---:|---:|---:|---:|
+| 2 (physical cores) | 1.903 | 157.6 | 311.6 | 1.98 | 1,097 |
+| **4 (logical threads)** | **2.104** | 142.6 | 499.2 | 3.50 | 1,098 |
+
+Measured with the batched path:
+- **4 threads was 11% faster**, so it was the default under the flag.
+- The cost: 60% more CPU seconds, because the two Hyper-Threads of a core share its execution
+  units. They overlap memory stalls in the matrix multiplies, but do not double the arithmetic.
+
+On a dedicated rebuild 4 is the faster choice; on a shared machine 2 costs less. Reverted with
+P2a: any thread count other than the baseline's 3 changes the vectors' bits (section 5).
+
+## 7. P2b: bulk write (kept)
+
+Write path alone: an encoder that replays `_e5`'s vectors, so rebuild() runs the real save and
+commit code with no encoding. Each mode ran on a fresh clone of the original template:
+
+| mode | wall (s) | save (s) | commit (s) | commits | written | same_vectors |
+|---|---:|---:|---:|---:|---:|---:|
+| per document (baseline path) | 49.24 | 32.64 | 13.22 | 1,924 | 1,924 | PASS, bit-identical |
+| **insert** (multi-row INSERT per group) | **8.80** | 5.69 | 0.07 | 11 | 1,924 | PASS, bit-identical |
+| copy (COPY into a temporary staging table, one INSERT … SELECT) | 9.14 | 6.11 | 0.08 | 11 | 1,924 | PASS, bit-identical |
+
+- **Writes: 45.9 → 5.8 s (7.9×), commits: 1,924 → 11.**
+- INSERT and COPY are within noise. With only up to 200 rows of 384 floats per statement, COPY's
+  streaming has nothing to win. INSERT is the default because it needs no temporary table.
+- No schema change: the staging table is `CREATE TEMP TABLE … (LIKE … INCLUDING DEFAULTS) ON
+  COMMIT DROP`, used only in copy mode.
+
+The end state is the same as `save()`, for each document:
+- the parent row is locked (here in id order, so two rebuilds cannot deadlock);
+- an unchanged version is skipped;
+- the old current row is retired (`is_current = false`, so history is kept);
+- the new row is added with the same columns.
+
+Unit tests are in `tests/unit/test_search_bulkwrite.py`. The full unit suite (Rule A, dead
+DATABASE_URL) gave **1,707 passed** with the same 5 known failures, none in search.
+
+**Full rebuild with P2b on its own** (smoke, fresh clone, all gates):
+
+| run | wall (s) | encode (s) | texts/s | docs/s | encode calls | commits | save + commit (s) | threads | process CPU (s) | peak RSS (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline (idle) | 1,229.0 | 1,173.1 | 1.640 | 1.566 | 1,924 | 1,924 | 51.7 | 3 | (3,589 sampled) | not recorded |
+| **P2b bulk write (smoke)** | 1,264.1 | 1,255.1 | 1.533 | 1.522 | 1,924 | **11** | **6.1** | 3 | 3,549.4 | 1,068 |
+| P2a+b+c batched, reverted (smoke) | 951.5 | 941.8 | 2.043 | 2.022 | 268 | 11 | 6.9 | 4 | 3,243.6 | 1,191 |
+
+Notes on the table:
+- The baseline's process CPU comes from the CPU sampler. The others are `time.process_time()`,
+  which counts all threads.
+- The P2b smoke's encode is slower than the baseline's because of the background load, not
+  because of P2b: P2b does not touch encoding.
+
+P2b gates on that full rebuild:
+- same_vectors **PASS**, 1,924 / 1,924 bit-identical;
+- same_top10 **PASS**, 200 / 200;
+- same_scores, same_exclusions, same_opportunities **PASS**;
+- same_stored: the run used the hashes without stable ids. With stable ids it **PASS**es on
+  the bulk-write replay index (section 3), which has the same bit-identical vectors. The idle
+  `p2` step runs same_stored with stable ids on its own rebuilt index.
+
+![rebuild parts](../figures/p2_rebuild_parts.png)
+
+| Full rebuild per document type | documents | encode (s) | save (s) | commit (s) | commits | texts/s | s per document |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| baseline, brand | 326 | 52.6 | 5.9 | 1.7 | 326 | 6.200 | 0.1846 |
+| baseline, campaign | 216 | 126.0 | 4.1 | 1.4 | 216 | 1.714 | 0.6088 |
+| baseline, creator | 1,382 | 994.5 | 29.1 | 9.5 | 1,382 | 1.390 | 0.7476 |
+| P2b, brand | 326 | 57.3 | 1.0 | 0.0 | 2 | 5.692 | 0.1788 |
+| P2b, campaign | 216 | 136.6 | 0.6 | 0.0 | 2 | 1.581 | 0.6354 |
+| P2b, creator | 1,382 | 1,061.2 | 4.4 | 0.1 | 7 | 1.302 | 0.7711 |
+
+## 8. P2d: incremental rebuild (already in the code)
+
+`SearchIndexService.index()` already skips every document whose `representation_version`
+matches the stored current row. That version is sha256 of the text hash, the encoder name, the
+revision and the recipe, and the text hash is the existing `source_hash` column. So a rebuild
+re-encodes only what changed, with no new flag, column or migration. Measured on a clone of
+`_e5`, whose index is current:
+
+| case | written | unchanged | rebuild work (s) | encode (s) | commits | imports (s) | model load (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| no change, per-document write | 0 | 1,924 | 2.78 | 0.00 | 0 | 17.6 | 2.23 |
+| one creator's bio changed, per-document write | 1 | 1,923 | **3.61** | 0.90 | 1 | 17.9 | 2.19 |
+| no change, bulk write | 0 | 1,924 | 2.63 | 0.00 | 0 | 17.3 | 2.34 |
+| one creator's bio changed, bulk write | 1 | 1,923 | **3.59** | 0.93 | 1 | 17.4 | 2.24 |
+
+The flow B/C case, one new or edited creator:
+- **3.6 s of rebuild work**: 2.7 s to read and hash all 1,924 documents and the current
+  versions, and 0.9 s to encode the one creator.
+- On top of that, the process start: about 17 s of imports and 2.2 s of model load.
+- So in flows B/C the imports dominate, not the rebuild (BASELINE.md §8: C4 22 s = imports 14.7
+  + work 5.2).
+
+The unit tests `test_rebuild_versions_changed_sources_and_preserves_history_in_database` (in
+test_global_search) and `test_grouped_rebuild_matches_the_per_document_rebuild` cover the skip.
+
+## 9. Amdahl estimate and the idle run
+
+**Amdahl estimate with what was kept:**
+- **P2b alone:** writes are 51.7 s of 1,229 s (4.2%) and drop to 6.1 s. That gives
+  S = 1 / (0.958 + 0.042 / 8.5) = **1.04×**, saving about 46 s per full rebuild. The 1,924
+  commits become 11.
+- **If batching were accepted** (section 5, your decision): encoding is 95.5% of the time. The
+  same-session encode factor is 1.61× (batch 16, 3 threads) × 1.11 (4 threads) = 1.78×, so
+  S = 1 / (0.045 / 8.5 + 0.955 / 1.78) ≈ **1.84×** (projection from smokes). The busy-machine
+  full rebuild already measured 1.29× against the idle baseline.
+
+**Idle-profile step `p2`** (`run_baseline.sh --steps p2`). Each step records texts/s, docs/s,
+encode calls, batch fill and padding (when batching), commits, wall per document type, process
+CPU, peak RSS, and the machine's CPU (core-seconds) via the sampler:
+- `p2_rebuild_r1`, `p2_rebuild_r2`: full rebuild with the `--env` flags on a fresh clone of
+  `bb_t5_throwaway`, as `d_search`. r1's clone is dropped and r2's is kept for the checks.
+- `p2_same_vectors`, `p2_same_top10`: r2's index vs `_e5`.
+- `p2_check_<4 checks>`: matching on r2's index vs `ref/e5`. same_stored uses a
+  `bb_t5_checks_p2` clone with `T5_CHECK_STABLE_IDS=1`. Both databases are dropped at the end.
+- Dry-tested: `--dry-run --steps p2` runs the 8 steps in order.
+
+```
+cd /c/BrandBridgeAI2/BrandBridge_AI && T5ENV=/c/bb_t5_runtimes/t5env.sh bash hpc/t5/baseline/run_baseline.sh --tag after_p2 --cpu-max 20 --steps p2 --env "T5_SEARCH_BULKWRITE=1"
+```
+
+Expected: about **50 minutes** (45–60 with idle-gate waits):
+- pre-flight: about 1 minute;
+- 2 full rebuilds of about 20.5 minutes each (encoding is unchanged), plus clone, imports and
+  model load of about 1 minute each;
+- same_vectors 10 s, same_top10 about 1.5 minutes, the 4 matching checks about 3 minutes.
+
+## 10. Alembic
+
+No schema change and no migration:
+- the text hash is the existing `source_hash` column;
+- COPY mode uses a temporary staging table only (`ON COMMIT DROP`).
+
+If a migration is ever needed for P2, it must be `0023_<short_name>` with `down_revision = 0021`
+(the frozen base), applied only to the throwaway and its clones. **At the final test-merge,
+0023's `down_revision` must be re-pointed to 0022** (Harshit's migration on main), so that
+Alembic keeps a single head.
+
+## 11. Results rows
+
+`results.csv` gets 54 `p2_smoke_*` rows, flagged `smoke(not idle-gated, background 30-50% CPU)`
+with the flags of each run, git = HEAD + uncommitted P2:
+- sweep: texts/s, batch fill, padding waste and encode seconds per variant;
+- threads: texts/s and process CPU, with peak RSS;
+- write path: wall, save, commit and commits per mode;
+- full rebuilds: wall, encode, texts/s, docs/s, commits and process CPU, with peak RSS;
+- incremental: rebuild work.
+
+Tables: `data/p2_smoke_tables.md`; summary: `data/p2_smoke_summary.json`.
+
+## 12. Files
+
+| File | What |
+|---|---|
+| `backend/app/repositories/search_repo.py` | `save_many` (set-based save, modes insert / copy), `_copy_insert` |
+| `backend/app/services/search.py` | `_index_grouped` under `T5_SEARCH_BULKWRITE` (per-document encoding, one commit per group) |
+| `backend/app/core/config.py` | `t5_search_bulkwrite` (off), `t5_search_group` (200), `t5_search_write_mode` (insert) |
+| `backend/tests/unit/test_search_bulkwrite.py` | 3 tests |
+| `hpc/t5/checks/same_vectors.py`, `same_top10.py`, `ref/search_queries_200.json` | the P2 checks |
+| `hpc/t5/checks/same_stored.py` | `T5_CHECK_STABLE_IDS` (representation row ids masked) |
+| `hpc/t5/checks/ref/e5/*` | the four matching references on `bb_t5_throwaway_e5` |
+| `hpc/t5/baseline/run_search.py` | P2 counters, process CPU, peak RSS, `--subset --encode-only`, `--replay-from` |
+| `hpc/t5/baseline/run_baseline.sh` | step `p2` |
+| `hpc/t5/p2/sweep.sh`, `write_smoke.sh`, `gate.sh`, `incremental.sh`, `make_p2_report.py` | smokes, tables, figures, rows |
+| `hpc/t5/p2/p2a_p2c_batched_encode.patch` | the reverted batched encoder and thread setting |

@@ -1,0 +1,67 @@
+{
+ "label": "p2_smoke_sweep_perdoc",
+ "run_id": "p2-smoke-sweep-perdoc-20261129T140700Z-0da8",
+ "database": "bb_t5_throwaway",
+ "result": {
+  "total": 300,
+  "written": 0,
+  "unchanged": 0,
+  "encode_only": true
+ },
+ "wall_s": 270.519,
+ "import_s": 24.45,
+ "model_load_s": 3.356,
+ "documents_encoded": 300,
+ "encode_s": 261.43,
+ "texts_per_s": 1.148,
+ "docs_per_s": 1.109,
+ "commits": 0,
+ "save_s": 0.0,
+ "commit_s": 0.0,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "brand": {
+   "encode_s": 20.706,
+   "documents": 50.0,
+   "chars": 43291.0,
+   "s_per_document": 0.4141,
+   "texts_per_s": 2.415
+  },
+  "campaign": {
+   "encode_s": 40.837,
+   "documents": 37.0,
+   "chars": 87478.0,
+   "s_per_document": 1.1037,
+   "texts_per_s": 0.906
+  },
+  "creator": {
+   "encode_s": 199.887,
+   "documents": 213.0,
+   "chars": 576133.0,
+   "s_per_document": 0.9384,
+   "texts_per_s": 1.066
+  }
+ },
+ "torch_threads": 3,
+ "process_cpu_s": 406.281,
+ "peak_rss_mb": null,
+ "batching": null,
+ "flags": {
+  "T5_SEARCH_BATCH": "0",
+  "T5_SEARCH_BATCH_SIZE": null,
+  "T5_SEARCH_GROUP": null,
+  "T5_SEARCH_BULKWRITE": null,
+  "T5_SEARCH_WRITE_MODE": null,
+  "T5_SEARCH_THREADS": null,
+  "EMBED_THREADS": null
+ },
+ "mode": "encode_only",
+ "subset": 300,
+ "vs_reference": {
+  "ref_db": "bb_t5_throwaway_e5",
+  "min_cosine": 0.9999998807907104,
+  "mean_cosine": 1.0000000061591465,
+  "below_0_9999": 0,
+  "bit_identical": 300
+ }
+}
