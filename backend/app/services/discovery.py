@@ -609,12 +609,22 @@ class DiscoveryService:
         return picks, written
 
     def write_creator_tops(self, tops: storage.CreatorTops, campaign_ids: Sequence[UUID], *,
-                           run_id: str, dry_run: bool = False) -> dict[str, int]:
+                           run_id: str, dry_run: bool = False,
+                           today: date | None = None) -> dict[str, int]:
         """Each creator's top campaigns (CREATOR_TO_BRAND, ranks 1..N in Opportunities order)
-        from a batch over ``campaign_ids``. Her stored rows on other campaigns compete for the
-        same places, so she never has more than MATCHING_STORE_PER_CREATOR rows."""
+        from a batch over ``campaign_ids``. Her stored rows on other LIVE campaigns (the
+        generate-all rule as of ``today``) compete for the same places, so she never has more
+        than MATCHING_STORE_PER_CREATOR rows. Rows on campaigns that are no longer live (ended,
+        paused, hidden) never keep a place: they are deleted for every creator, and a creator who
+        loses one has her remaining rows ranked again, so B11 does not empty as campaigns end
+        (A1, 30 Nov 2026). BRAND_TO_CREATOR rows are never touched."""
         computed_at = datetime.now(UTC)
-        existing = self._matches.creator_rows_elsewhere(tops.creators(), campaign_ids)
+        today = today or computed_at.date()
+        live = {c.id for c in self._campaigns.list_opportunity_candidates(today)}
+        stale = self._matches.creator_rows_outside(live | set(campaign_ids))
+        creators = list(dict.fromkeys([*tops.creators(), *(c for _, c in stale)]))
+        existing = [row for row in self._matches.creator_rows_elsewhere(creators, campaign_ids)
+                    if row.campaign_id in live]
         for row in existing:
             tops.add(row.creator_id, ("old", row))
         picks, ranks = [], {}
@@ -625,17 +635,19 @@ class DiscoveryService:
                 else:
                     ranks[item[1].id] = rank
         dropped = [r.id for r in existing if r.id not in ranks]
+        not_live = [row_id for row_id, _ in stale]
         rows = self._stored_rows(picks, computed_at, UUID(str(run_id)))
         if not dry_run:
             try:
                 self._matches.replace_creator_tops(campaign_ids=list(campaign_ids),
-                                                   drop_ids=dropped, scores=rows, ranks=ranks)
+                                                   drop_ids=[*dropped, *not_live], scores=rows,
+                                                   ranks=ranks)
                 self._db.commit()
             except Exception:
                 self._db.rollback()
                 raise
         return {"creator_rows": len(rows) + len(ranks), "written": len(rows),
-                "kept": len(ranks), "dropped": len(dropped),
+                "kept": len(ranks), "dropped": len(dropped), "not_live_dropped": len(not_live),
                 "evidence": sum(len(r.evidence) for r in rows)}
 
     def new_creator_tops(self) -> storage.CreatorTops:
