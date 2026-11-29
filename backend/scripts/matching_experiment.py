@@ -15,13 +15,24 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import app.models  # noqa: F401  (registers every mapper)
+from app.ml.training.matching_experiment.db_guard import require_local_settings
 from scripts._matching_eval import DEFAULT_SPLITS_FILE, held_out_creators
 from scripts.content_intelligence import connection_session
 
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / ".local" / "evidence" / "matching_experiment" / "dataset_v1"
+
+
+@contextmanager
+def _local_session() -> Iterator:
+    """The only way this CLI opens a database session: refuses unless DATABASE_URL is local (M21)."""
+    require_local_settings()
+    with connection_session() as db:
+        yield db
 
 
 def _read_only(db) -> None:
@@ -36,7 +47,7 @@ def inventory(args) -> dict:
     from app.ml.training.matching_experiment import inventory as inv
 
     held = held_out_creators(args.splits_file)
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         res = inv.inventory(db, held)
         db.rollback()
@@ -80,7 +91,7 @@ def judge_build(args) -> dict:
     for other in args.exclude:
         exclude |= {tuple(p) for p in _load(args.out / "judge" / other / "plan.json")["pairs"].values()}
     seed = f"matching-judge-{args.stage}"
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         rows = [dict(r._mapping) for r in db.execute(text("""
             select l.campaign_id::text as campaign_id, l.creator_id::text as creator_id,
@@ -184,7 +195,7 @@ def judge_build_test(args) -> dict:
     if jg.sha256_text(prompt_text) != FROZEN_PROMPT_SHA:
         raise SystemExit("the prompt differs from the frozen v2; refusing")
     seed = "matching-judge-test"
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         keys = [tuple(r) for r in db.execute(text("""
             select campaign_id::text, creator_id::text from pair_labels
@@ -246,7 +257,7 @@ def judge_test_compare(args) -> dict:
     ratings = _load(d / "ratings.json")
     judge = {tuple(doc["pairs"][c]): r for c, r in ratings.items()}
     changed = {r["creator_id"] for r in _load(M03_MANIFEST)["rows"]}
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         rows = [dict(r._mapping) for r in db.execute(text("""
             select campaign_id::text as campaign_id, creator_id::text as creator_id, rater_id,
@@ -305,7 +316,7 @@ def judge_build_label(args) -> dict:
         raise SystemExit("the prompt differs from the frozen v2; refusing")
     held = {str(x) for x in held_out_creators(args.splits_file)}
     seed = f"matching-judge-v5-{split}"
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         camps = [r[0] for r in db.execute(text("""
             select c.id::text from campaigns c
@@ -399,7 +410,7 @@ def judge_insert(args) -> dict:
         raise SystemExit("already inserted (manifest exists)")
     cols = ["id", "campaign_id", "creator_id", "rater_id", "brand_rating", "creator_rating", "rationale",
             "label_source", "rubric_version", "ml_split"]
-    with connection_session() as db:
+    with _local_session() as db:
         before = db.execute(text(CHECKSUM_SQL)).one()
         per_before = dict(db.execute(text("select label_source, count(*) from pair_labels group by 1")).all())
         if any(src in per_before for src in lb.SOURCES.values()):
@@ -455,7 +466,7 @@ def dataset_freeze(args) -> dict:
     plans = {s: _load(root / s / "plan.json") for s in ("v5-validation", "v5-train")}
     ratings = {s: _load(root / s / "ratings.json") for s in plans}
     v5_status = {tuple(doc["pairs"][c]): st for doc in plans.values() for c, st in doc["status"].items()}
-    with connection_session() as db:
+    with _local_session() as db:
         _read_only(db)
         rows = EvaluationRepository(db).pair_labels()
         db.rollback()
