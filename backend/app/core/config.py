@@ -110,6 +110,16 @@ class Settings(BaseSettings):
     t5_inputs_once: bool = False
     # T5_RULES_VEC: creator table as arrays once per run; array decisions for seven rules.
     t5_rules_vec: bool = False
+    # T5_WORKERS: generate-all scores campaigns in this many worker processes (needs
+    # T5_FACTS_ONCE and T5_INPUTS_ONCE); 1 = the serial path. The confirm request never does.
+    t5_workers: int = 1
+    # T5_WORKER_FETCH: how a worker gets each campaign's own rows: "prefetch" (the main process
+    # reads them and sends them with the task; workers have no database) or "engine" (each
+    # worker has its own read-only engine).
+    t5_worker_fetch: str = "prefetch"
+    # T5_ORDER_HINT: optional JSON file {campaign_id: seconds} to schedule the slowest campaigns
+    # first (longest processing time first); without it, campaigns go in their usual order.
+    t5_order_hint: str = ""
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

@@ -261,6 +261,56 @@ def _run_id_of(row: Any) -> str | None:
     return ((row.components or {}).get("versions") or {}).get("run_id")
 
 
+def review_of(run: Any, creator_id: UUID) -> list[dict[str, Any]]:
+    """The pair's REVIEW reasons as the old exclusion rows held them."""
+    result = run.pairs.get(creator_id) if run is not None else None
+    return [{"rule": o.code, "detail": o.detail} for o in (result.outcomes if result else ())
+            if o.outcome == rules.Outcome.REVIEW]
+
+
+def versions_of(scored: Any, config: MatchingConfig) -> dict[str, Any]:
+    """The run's versions (match_runs): those of the first ranked pair, else the configs'."""
+    ranked = scored.ranked
+    if ranked:
+        first = scored.full(ranked[0]) if getattr(scored, "lazy", False) else ranked[0]
+        return first.components.versions.model_dump(mode="json")
+    return {"rule_config_sha256": config.files["eligibility"].sha256,
+            "scoring_config_sha256": config.files["scoring"].sha256,
+            "run_id": scored.run_id}
+
+
+@dataclass(frozen=True)
+class CampaignPayload:
+    """What a campaign's stored set needs besides the database (T5_WORKERS: a worker builds it,
+    the main process writes it): the picks as (rank, full result, REVIEW reasons), the summary
+    counts and top scores, and, unless a dry run, the exclusion list and the run's versions."""
+
+    run_id: str
+    picks: list[tuple[int, Any, list[dict[str, Any]]]]
+    counts: dict[str, Any]
+    top: Any
+    exclusions: Any = None
+    versions: dict[str, Any] | None = None
+
+
+def campaign_payload(scored: Any, config: MatchingConfig, *, dry_run: bool) -> CampaignPayload:
+    """The database-free part of writing one campaign's stored set."""
+    picks = storage.campaign_selection(scored.ranked)
+    if getattr(scored, "lazy", False):  # the stored rows need the full results
+        picks = [(rank, scored.full(result)) for rank, result in picks]
+    counts, top = storage.summary_counts(scored.run, scored.ranked, len(picks),
+                                         fail=rules.Outcome.FAIL, review=rules.Outcome.REVIEW)
+    exclusions = versions = None
+    if not dry_run:
+        flagged = {creator_id: [(o.code, o.outcome.value) for o in result.flagged()]
+                   for creator_id, result in scored.run.pairs.items()}
+        exclusions = storage.exclusion_list(flagged)
+        versions = versions_of(scored, config)
+    return CampaignPayload(str(scored.run_id),
+                           [(rank, r, review_of(scored.run, r.creator_id)) for rank, r in picks],
+                           counts, top, exclusions, versions)
+
+
 def creator_top_key(item: tuple) -> tuple:
     """Opportunities order for a CreatorTops item: ("new", PairResult, review) or ("old", row)."""
     if item[0] == "new":
@@ -514,18 +564,10 @@ class DiscoveryService:
     @staticmethod
     def _review_of(run: Any, creator_id: UUID) -> list[dict[str, Any]]:
         """The pair's REVIEW reasons as the old exclusion rows held them."""
-        result = run.pairs.get(creator_id) if run is not None else None
-        return [{"rule": o.code, "detail": o.detail} for o in (result.outcomes if result else ())
-                if o.outcome == rules.Outcome.REVIEW]
+        return review_of(run, creator_id)
 
     def _versions(self, scored: Any) -> dict[str, Any]:
-        ranked = scored.ranked
-        if ranked:
-            first = scored.full(ranked[0]) if getattr(scored, "lazy", False) else ranked[0]
-            return first.components.versions.model_dump(mode="json")
-        return {"rule_config_sha256": self._config.files["eligibility"].sha256,
-                "scoring_config_sha256": self._config.files["scoring"].sha256,
-                "run_id": scored.run_id}
+        return versions_of(scored, self._config)
 
     def _stored_rows(self, picks: Sequence[tuple[Any, str, int | None, list[dict[str, Any]]]],
                      computed_at: datetime, run_id: UUID) -> list[MatchScore]:
@@ -557,28 +599,28 @@ class DiscoveryService:
         """The campaign's stored set: its top ELIGIBLE creators (BRAND_TO_CREATOR, with their
         full-ranking ranks), the run's versions once and the campaign summary. Old evidence and
         exclusion rows of the campaign are deleted. Never commits."""
-        picks = storage.campaign_selection(scored.ranked)
-        if getattr(scored, "lazy", False):  # the stored rows need the full results
-            picks = [(rank, scored.full(result)) for rank, result in picks]
-        run_id = UUID(str(scored.run_id))
-        rows = self._stored_rows(
-            [(r, BRAND_TO_CREATOR, rank, self._review_of(scored.run, r.creator_id))
-             for rank, r in picks], computed_at, run_id)
-        counts, top = storage.summary_counts(scored.run, scored.ranked, len(rows),
-                                             fail=rules.Outcome.FAIL,
-                                             review=rules.Outcome.REVIEW)
+        return self.put_campaign(campaign_id, campaign_payload(scored, self._config,
+                                                               dry_run=dry_run),
+                                 computed_at, dry_run=dry_run)
+
+    def put_campaign(self, campaign_id: UUID, payload: CampaignPayload, computed_at: datetime,
+                     *, dry_run: bool) -> tuple[list[tuple[int, Any]], dict[str, int]]:
+        """The database part of _write_campaign (T5_WORKERS: run by the one writer, the main
+        process, for a payload a worker built): the stored rows in the database's order, then,
+        unless a dry run, the run's versions, the scores and the summary. Never commits."""
+        run_id = UUID(payload.run_id)
+        rows = self._stored_rows([(r, BRAND_TO_CREATOR, rank, review)
+                                  for rank, r, review in payload.picks], computed_at, run_id)
         written = {"scores": len(rows), "evidence": sum(len(r.evidence) for r in rows),
                    "exclusions": 0, "summaries": 1}
         if not dry_run:
-            self._matches.put_run(run_id, self._versions(scored))
+            self._matches.put_run(run_id, payload.versions)
             self._matches.replace_scores(campaign_id=campaign_id, direction=BRAND_TO_CREATOR,
                                          scores=rows)
-            flagged = {creator_id: [(o.code, o.outcome.value) for o in result.flagged()]
-                       for creator_id, result in scored.run.pairs.items()}
             self._matches.replace_summary(MatchCampaignSummary(
-                campaign_id=campaign_id, run_id=run_id, computed_at=computed_at, counts=counts,
-                top_scores=top, exclusions=storage.exclusion_list(flagged)))
-        return picks, written
+                campaign_id=campaign_id, run_id=run_id, computed_at=computed_at,
+                counts=payload.counts, top_scores=payload.top, exclusions=payload.exclusions))
+        return [(rank, r) for rank, r, _ in payload.picks], written
 
     def write_creator_tops(self, tops: storage.CreatorTops, campaign_ids: Sequence[UUID], *,
                            run_id: str, dry_run: bool = False) -> dict[str, int]:

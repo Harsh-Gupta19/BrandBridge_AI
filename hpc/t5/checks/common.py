@@ -83,15 +83,23 @@ def frozen_date(as_of: date | str, clock: str = "12:00:00") -> Iterator[None]:
     import freezegun.api as fapi
 
     day = as_of.isoformat() if isinstance(as_of, date) else as_of
+    env = {"T5_FROZEN_AS_OF": day, "T5_FROZEN_CLOCK": clock}  # for M2 workers (m2/worker_hook)
+    old_env = {k: os.environ.get(k) for k in env}
     with freezegun.freeze_time(f"{day}T{clock}+00:00", tick=True, ignore=list(_NOT_FROZEN)):
         saved = {n: getattr(time, n) for n in _REAL_TIMERS}
         for n in _REAL_TIMERS:
             setattr(time, n, getattr(fapi, f"real_{n}"))
+        os.environ.update(env)
         try:
             yield
         finally:
             for n, fn in saved.items():
                 setattr(time, n, fn)
+            for k, v in old_env.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 # ---- database -------------------------------------------------------------------------------

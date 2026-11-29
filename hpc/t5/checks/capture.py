@@ -47,11 +47,30 @@ def capture() -> Iterator[Capture]:
         cap.creator_sets.append(scored)
         return scored
 
+    from app.services import parallel_discovery as par
+
+    orig_receive = par.receive
+
+    def receive(result):  # T5_WORKERS: the ScoredSet a worker sent back (m2/worker_hook)
+        result = orig_receive(result)
+        scored = result.extra.pop("scored", None)
+        if scored is not None:
+            cap.campaign_sets.append(scored)
+        return result
+
     cls.score_campaign, cls.score_creator = score_campaign, score_creator
+    par.receive = receive
+    old_env = os.environ.get("T5_CAPTURE_SCORED")
+    os.environ["T5_CAPTURE_SCORED"] = "1"
     try:
         yield cap
     finally:
         cls.score_campaign, cls.score_creator = orig_campaign, orig_creator
+        par.receive = orig_receive
+        if old_env is None:
+            os.environ.pop("T5_CAPTURE_SCORED", None)
+        else:
+            os.environ["T5_CAPTURE_SCORED"] = old_env
 
 
 def run_generate_all(campaign_ids: Sequence[str], as_of: str, *, apply: bool = False,
@@ -71,6 +90,10 @@ def run_generate_all(campaign_ids: Sequence[str], as_of: str, *, apply: bool = F
         argv += ["--apply", "--yes-local"]
     out = [] if quiet else None
     deps = cli.Deps(out=(out.append if quiet else print))
+    t5 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if t5 not in sys.path:  # spawned workers inherit sys.path: they import m2.worker_hook
+        sys.path.append(t5)
+    os.environ.setdefault("T5_WORKER_INIT", "m2.worker_hook:setup")  # T5_WORKERS > 1 only
     with frozen_date(as_of), (capture() if keep else contextlib.nullcontext(Capture())) as cap:
         report = cli.main(argv, deps)
     if report.get("refused"):
@@ -81,7 +104,7 @@ def run_generate_all(campaign_ids: Sequence[str], as_of: str, *, apply: bool = F
 def safe_report(report: dict[str, Any]) -> dict[str, Any]:
     """The generate-all report without anything but counts and campaign IDs."""
     keep = ("target", "applied", "dry_run", "live_campaigns", "campaigns", "not_live",
-            "skipped", "totals", "seconds")
+            "skipped", "totals", "seconds", "parallel", "parallel_refused")
     out = {k: report.get(k) for k in keep}
     out["per_campaign_seconds"] = {c["campaign"]: c["seconds"]
                                    for c in report.get("per_campaign", [])}

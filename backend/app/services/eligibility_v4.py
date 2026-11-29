@@ -1361,6 +1361,41 @@ def _negotiation_facts(rows: Iterable[Any]) -> list[Negotiation]:
     ]
 
 
+@dataclass(frozen=True)
+class CampaignParts:
+    """One campaign's creator facts that are not in the run cache (T5_FACTS_ONCE): signed
+    deals and competitor posts per creator, as the rules' facts. Picklable (M2 prefetch)."""
+
+    deals: dict[UUID, tuple[Deal, ...]]
+    posts: dict[UUID, tuple[Post, ...]]
+
+
+def facts_from_parts(cache: CreatorFactsCache, parts: CampaignParts) -> list[CreatorFacts]:
+    """creator_facts from the run cache and one campaign's parts, without the database; every
+    list is new, so a reader never touches the cache or the parts."""
+    facts = []
+    for c in cache.creators:
+        summary = json.loads(c.summary_json) if c.summary_json else {}
+        facts.append(CreatorFacts(
+            creator_id=c.creator_id, country_code=c.country_code, city=c.city,
+            languages=list(c.languages), travel_willingness=c.travel_willingness,
+            rates=list(c.rates), bundles=list(c.bundles), accounts=list(c.accounts),
+            preferred_models=list(c.preferred_models),
+            excluded_categories=list(c.excluded_categories),
+            excluded_brand_ids=list(c.excluded_brand_ids),
+            content_restrictions=list(c.content_restrictions),
+            min_rate_inr=c.min_rate_inr, max_campaigns_month=c.max_campaigns_month,
+            is_paused=c.is_paused, availability=list(c.availability),
+            posts=list(parts.posts.get(c.creator_id, ())),
+            deals=list(parts.deals.get(c.creator_id, ())),
+            negotiations=list(c.negotiations),
+            language_shares=summary.get("language_shares"),
+            categories=list(c.categories), accepted_categories=list(c.accepted_categories),
+            content_summary=summary or None,
+        ))
+    return facts
+
+
 class EligibilityV4Service:
     """Loads the facts with a fixed number of queries, runs the rules, writes
     eligibility_exclusions. Owns the transaction when it persists."""
@@ -1388,6 +1423,18 @@ class EligibilityV4Service:
     @property
     def run_cache(self) -> CreatorFactsCache | None:
         return self._run_cache
+
+    def prime_run_cache(self) -> CreatorFactsCache:
+        """The run cache, built now if it is not yet (generate-all with T5_FACTS_ONCE)."""
+        if not self._run_cache_enabled:
+            raise RuntimeError("the run cache is enabled only by generate-all (T5_FACTS_ONCE)")
+        if self._run_cache is None:
+            self._run_cache = self.build_facts_cache()
+        return self._run_cache
+
+    def adopt_run_cache(self, cache: CreatorFactsCache) -> None:
+        """T5_WORKERS: a worker uses the main process's cache (the same values) as its own."""
+        self._run_cache_enabled, self._run_cache = True, cache
 
     def build_facts_cache(self) -> CreatorFactsCache:
         """The campaign-independent part of creator_facts for every discoverable creator, in the
@@ -1443,31 +1490,20 @@ class EligibilityV4Service:
                           campaigns: Sequence[CampaignFacts]) -> list[CreatorFacts]:
         """creator_facts from the run cache: the campaign-dependent deals and competitor posts
         are loaded for these campaigns; every list is new, so a reader never touches the cache."""
+        return facts_from_parts(cache, self.campaign_parts(cache, campaigns))
+
+    def campaign_parts(self, cache: CreatorFactsCache,
+                       campaigns: Sequence[CampaignFacts]) -> CampaignParts:
+        """The campaign-dependent facts of the cached creators (two queries): signed deals
+        since a year before the earliest campaign window, and competitor posts (R9). Plain
+        values, so a generate-all worker can receive them instead of reading the database."""
         ids = cache.ids
         earliest = min((c.starts_on or c.today for c in campaigns), default=cache.now.date())
         deals = self._matches.signed_deals_for(ids, since=earliest - timedelta(days=366))
         posts = self._competitor_posts(ids, campaigns)
-        facts = []
-        for c in cache.creators:
-            summary = json.loads(c.summary_json) if c.summary_json else {}
-            facts.append(CreatorFacts(
-                creator_id=c.creator_id, country_code=c.country_code, city=c.city,
-                languages=list(c.languages), travel_willingness=c.travel_willingness,
-                rates=list(c.rates), bundles=list(c.bundles), accounts=list(c.accounts),
-                preferred_models=list(c.preferred_models),
-                excluded_categories=list(c.excluded_categories),
-                excluded_brand_ids=list(c.excluded_brand_ids),
-                content_restrictions=list(c.content_restrictions),
-                min_rate_inr=c.min_rate_inr, max_campaigns_month=c.max_campaigns_month,
-                is_paused=c.is_paused, availability=list(c.availability),
-                posts=_post_facts(posts.get(c.creator_id, [])),
-                deals=_deal_facts(deals.get(c.creator_id, [])),
-                negotiations=list(c.negotiations),
-                language_shares=summary.get("language_shares"),
-                categories=list(c.categories), accepted_categories=list(c.accepted_categories),
-                content_summary=summary or None,
-            ))
-        return facts
+        return CampaignParts(
+            deals={i: tuple(_deal_facts(rows)) for i, rows in deals.items() if rows},
+            posts={i: tuple(_post_facts(rows)) for i, rows in posts.items() if rows})
 
     def _competitor_posts(self, ids: Sequence[UUID],
                           campaigns: Sequence[CampaignFacts]) -> dict[UUID, list]:

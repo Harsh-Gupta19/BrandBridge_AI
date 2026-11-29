@@ -83,6 +83,29 @@ class RunInputs:
 
 
 @dataclass(frozen=True)
+class RunState:
+    """T5_WORKERS (M2): what one generate-all run shares with each worker process once (the
+    broadcast): the matching config, the creator facts cache (T5_FACTS_ONCE), the creator table
+    (T5_RULES_VEC, else None) and the run inputs (T5_INPUTS_ONCE). Picklable."""
+
+    config: MatchingConfig
+    facts: rules.CreatorFactsCache
+    table: creator_table.CreatorTable | None
+    inputs: RunInputs
+
+
+@dataclass(frozen=True)
+class CampaignBundle:
+    """T5_WORKERS prefetch (M2): one campaign's database reads, made by the main process and
+    sent with the task, so a worker scores the campaign without a database: the campaign facts,
+    its creators' deals and competitor posts, and the campaign's search vector."""
+
+    campaign: rules.CampaignFacts
+    parts: rules.CampaignParts
+    campaign_vector: Vector | None
+
+
+@dataclass(frozen=True)
 class CampaignInputs:
     """One campaign's loaded facts: what score_campaign scores, reusable under other configs."""
 
@@ -145,10 +168,50 @@ class PairScoringService:
         self._pool_accounts: dict[UUID, list[rules.Account]] | None = None
         self._run_inputs: RunInputs | None = None
         self._run_inputs_enabled = False
+        self._bundle: CampaignBundle | None = None
 
     @property
     def config(self) -> MatchingConfig:
         return self._config
+
+    # ---- T5_WORKERS (M2): the run's shared state and prefetched campaigns --------------------
+
+    def run_state(self) -> RunState:
+        """Build the run caches now (facts, table, inputs) and return them as one picklable
+        broadcast. generate-all only, with T5_FACTS_ONCE and T5_INPUTS_ONCE enabled."""
+        cache = self._eligibility.prime_run_cache()
+        creators = rules.facts_from_parts(cache, rules.CampaignParts({}, {}))
+        table = self._creator_table(creators) if settings.t5_rules_vec else None
+        return RunState(self._config, cache, table, self._inputs_for_run(creators))
+
+    def adopt_run_state(self, state: RunState) -> None:
+        """A worker takes the main process's broadcast as its own run caches (same values, so
+        the same results as the serial run); nothing is read from the database for them."""
+        self._config = state.config
+        self._eligibility.adopt_run_cache(state.facts)
+        self._run_inputs_enabled, self._run_inputs = True, state.inputs
+        if state.table is not None:
+            self._table, self._table_cache = state.table, state.facts
+
+    def prefetch(self, campaign_id: UUID, *, today: date | None = None) -> CampaignBundle:
+        """The database reads of one campaign for a worker without a database (raises
+        EligibilityV4Error, as score_campaign would, for an unconfirmed brief)."""
+        campaign = self._eligibility.campaign_facts([campaign_id], today=today)[campaign_id]
+        parts = self._eligibility.campaign_parts(self._eligibility.prime_run_cache(),
+                                                 [campaign])
+        row = self._matches.campaign_representations([campaign_id]).get(campaign_id)
+        return CampaignBundle(campaign, parts, self._vector(row, "embedding"))
+
+    def use_bundle(self, bundle: CampaignBundle | None) -> None:
+        """The next score_campaign of bundle's campaign reads it instead of the database."""
+        self._bundle = bundle
+
+    def _bundle_for(self, campaign_id: UUID,
+                    creator_ids: Sequence[UUID] | None) -> CampaignBundle | None:
+        b = self._bundle
+        if b is None or creator_ids is not None or b.campaign.campaign_id != campaign_id:
+            return None
+        return b
 
     def use_run_inputs_cache(self) -> None:
         """generate-all only (T5_INPUTS_ONCE): creator vectors, content signals and pools are
@@ -268,10 +331,15 @@ class PairScoringService:
         ``creator_ids``): the rules' run, the shared pool and one PairInput per creator. The
         evaluation harness scores the same inputs under several configurations; it reads the
         labelled campaigns as stored (``require_confirmed=False``), matching never does."""
+        bundle = self._bundle_for(campaign_id, creator_ids)
         with span("match.load_facts"):
-            campaign = self._eligibility.campaign_facts(
-                [campaign_id], today=today, require_confirmed=require_confirmed)[campaign_id]
-            creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
+            if bundle is not None:  # T5_WORKERS prefetch: the main process read the database
+                campaign = bundle.campaign
+                creators = rules.facts_from_parts(self._eligibility.run_cache, bundle.parts)
+            else:
+                campaign = self._eligibility.campaign_facts(
+                    [campaign_id], today=today, require_confirmed=require_confirmed)[campaign_id]
+                creators = self._eligibility.creator_facts([campaign], creator_ids=creator_ids)
         with span("match.rules"):
             table = (self._creator_table(creators) if settings.t5_rules_vec
                      and creator_ids is None else None)
@@ -287,7 +355,7 @@ class PairScoringService:
         with span("match.features"):
             if self._run_inputs_enabled and creator_ids is None:  # T5_INPUTS_ONCE
                 return CampaignInputs(campaign, run, *self._inputs_from_run(campaign, creators,
-                                                                            run))
+                                                                            run, bundle))
             pool = self.pool_for(campaign.platforms, creators if creator_ids is None else None)
             scorable = [c for c in creators if c.creator_id in run.scorable]
             creator_rows = self._matches.creator_representations([c.creator_id for c in scorable])
@@ -305,16 +373,20 @@ class PairScoringService:
 
     def _inputs_from_run(self, campaign: rules.CampaignFacts,
                          creators: Sequence[rules.CreatorFacts],
-                         run: rules.EligibilityRun) -> tuple[PoolStats, dict]:
+                         run: rules.EligibilityRun,
+                         bundle: CampaignBundle | None = None) -> tuple[PoolStats, dict]:
         """The same pool and PairInputs as the per-campaign path, from the run's inputs: a
         scorable creator gets her vector and content signals, an excluded one none (as before)."""
         cached = self._inputs_for_run(creators)
         key = tuple(campaign.platforms)
         if key not in cached.pools:
             cached.pools[key] = self.pool_for(campaign.platforms, creators)
-        campaign_row = self._matches.campaign_representations(
-            [campaign.campaign_id]).get(campaign.campaign_id)
-        campaign_vector = self._vector(campaign_row, "embedding")
+        if bundle is not None:
+            campaign_vector = bundle.campaign_vector
+        else:
+            campaign_row = self._matches.campaign_representations(
+                [campaign.campaign_id]).get(campaign.campaign_id)
+            campaign_vector = self._vector(campaign_row, "embedding")
         none = (None, MODELS_NOT_ACTIVE)
         inputs = {}
         for creator in creators:
