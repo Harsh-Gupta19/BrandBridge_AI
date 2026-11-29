@@ -12,9 +12,14 @@
 # same gate as the baseline); on a CPU failure the top 5 processes (name and %) are logged; on
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
-# e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> check_<4 checks>.
+# e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> check_<4 checks>.
+# m2 (T5_WORKERS, parallel campaigns): m2_p<p>_r<r> = generate-all dry run with p = 1..4 workers,
+# 3 repeats each (repeat-major, so drift spreads over every p), slowest campaigns first
+# (hpc/t5/m2/lpt_after_m1c.json), with per-process CPU and RSS (--proc-sample); m2_apply =
+# --apply once at the p with the lowest median dry-run wall; m2_check_<4 checks> at p = 4.
 # --steps: comma list of groups to run (default all): a, b, c, d, e, e_campaign, e_creator,
-# e_brand, f, g, checks; a step outside the list is logged as "not selected" and not marked done.
+# e_brand, f, g, m2, checks; a step outside the list is logged as "not selected" and not marked
+# done.
 # --env: space-separated T5_NAME=value flags (only T5_* names) exported to every step and recorded
 # in <tag>_run_env.json with the steps and the gate, for the reports and results.csv flags.
 # Every step: skipped if <tag>_done/<step>.done exists; before and after it runs, the branch must
@@ -204,6 +209,38 @@ s_g() {
   pgss dump --label "$1"
   drop bb_t5_base_ingest
 }
+M2_HINT=$REPO/hpc/t5/m2/lpt_after_m1c.json
+s_m2() {  # label: <tag>_m2_p<p>_r<r>
+  local p=${1##*_m2_p}; p=${p%%_r*}
+  db bb_t5_throwaway; pgss reset
+  T5_WORKERS=$p T5_ORDER_HINT=$(winpath "$M2_HINT")     "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 --proc-sample && pgss dump --label "$1"
+}
+m2_best_p() {  # the p with the lowest median wall over this tag's m2 dry runs
+  "$BPY" -c "import glob, json, re, statistics, sys
+walls = {}
+for f in glob.glob(sys.argv[1] + '_m2_p*_r*.json'):
+    m = re.search(r'_m2_p(\d+)_r\d+\.json$', f)
+    if m: walls.setdefault(int(m.group(1)), []).append(json.load(open(f))['wall_s'])
+print(min(walls, key=lambda p: statistics.median(walls[p])) if walls else 4)" "$DATA_W/${TAG}"
+}
+s_m2_apply() {  # label: <tag>_m2_apply (at the best p of the dry runs)
+  local p; p=$(m2_best_p) || return 1
+  echo "m2_apply at T5_WORKERS=$p (lowest median dry-run wall)"
+  clone bb_t5_base_apply || return 1
+  "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_before.json" || return 1
+  db bb_t5_base_apply; pgss reset
+  T5_WORKERS=$p T5_ORDER_HINT=$(winpath "$M2_HINT")     "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 --apply --proc-sample || return 1
+  pgss dump --label "$1"
+  "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_after.json" || return 1
+  "$TPY" "$B/dbstats.py" diff "$DATA/$1_db_before.json" "$DATA/$1_db_after.json" --label "$1" || return 1
+  drop bb_t5_base_apply
+}
+s_m2_check() {  # label: <tag>_m2_check_<name>: a check with 4 workers
+  local c=${1#"${TAG}"_m2_check_}
+  if [[ $c == same_scores ]]; then bash "$REPO/hpc/t5/checks/make_checks_db.sh" || return 1; fi
+  if [[ $c == same_stored ]]; then db bb_t5_checks; else db bb_t5_throwaway; fi
+  T5_WORKERS=4 T5_ORDER_HINT=$(winpath "$M2_HINT") PIPELINE_TIMERS=0     "$BPY" "$REPO/hpc/t5/checks/$c.py" compare --report "$DATA/$1.json"
+}
 s_check() {  # label: <tag>_check_<name>
   local c=${1#"${TAG}"_check_}
   if [[ $c == same_scores ]]; then bash "$REPO/hpc/t5/checks/make_checks_db.sh" || return 1; fi
@@ -277,6 +314,9 @@ step d_e5_manifest s_d_manifest
 for r in 1 2 3; do for f in campaign creator brand; do step "e_${f}_r$r" s_e; done; done
 step f_importtime s_f
 step g_ingest s_g
+for r in 1 2 3; do for p in 1 2 3 4; do step "m2_p${p}_r$r" s_m2; done; done
+step m2_apply s_m2_apply
+for c in same_scores same_exclusions same_opportunities same_stored; do step "m2_check_$c" s_m2_check; done
 for c in same_scores same_exclusions same_opportunities same_stored; do step "check_$c" s_check; done
 log "$WORD COMPLETE"
 [[ $DRY == 1 ]] && echo "dry-run files: $DATA"

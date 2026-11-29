@@ -15,6 +15,7 @@ profiles/spans/<run_id>.jsonl.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -73,6 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--label", required=True)
     p.add_argument("--campaigns", type=int, default=46)
     p.add_argument("--apply", action="store_true")
+    p.add_argument("--proc-sample", action="store_true",
+                   help="per-process CPU and RSS of the main process and its workers (M2)")
     a = p.parse_args(argv)
     if os.environ.get("PIPELINE_TIMERS") != "1":
         raise SystemExit("set PIPELINE_TIMERS=1")
@@ -89,8 +92,13 @@ def main(argv: list[str] | None = None) -> int:
         spans._write_profile = lambda profiler, name: sessions.append(profiler.last_session)
     pin = load_pin()
     ids = subset(pin, a.campaigns)
+    sampler = None
+    if a.proc_sample:
+        from m2.proc_sampler import ProcSampler
+
+        sampler = ProcSampler()
     started = time.perf_counter()
-    with app_db(read_only=not a.apply) as target:
+    with app_db(read_only=not a.apply) as target, (sampler or contextlib.nullcontext()):
         rep, _ = run_generate_all(ids, pin["as_of_date"], apply=a.apply, keep=False)
     wall = time.perf_counter() - started
     spans.flush()
@@ -98,7 +106,12 @@ def main(argv: list[str] | None = None) -> int:
            "apply": a.apply, "campaigns": len(ids), "as_of_date": pin["as_of_date"],
            "wall_s": round(wall, 3), "wrapped": len(applied.wrapped),
            "missing": applied.missing, "profile_span": os.environ.get("PIPELINE_PROFILE"),
+           "workers": int(os.environ.get("T5_WORKERS", "1") or 1),
+           "worker_fetch": os.environ.get("T5_WORKER_FETCH", "prefetch"),
+           "order_hint": os.path.basename(os.environ.get("T5_ORDER_HINT", "")) or None,
            "run": safe_report(rep)}
+    if sampler is not None:
+        out["proc"] = sampler.summary()
     if sessions:
         out["pyinstrument"] = combine_profiles(sessions, a.label)
     (DATA / f"{a.label}.json").write_text(json.dumps(out, indent=1, default=str) + "\n",

@@ -1,0 +1,562 @@
+{
+ "run_id": "flow-campaign-20261129T054349Z-6d64",
+ "flow": "campaign",
+ "n": 5,
+ "repeats": 1,
+ "git_sha": "57e975f0e6bf30286ec8e703fbb204d61bcc19e6+dirty",
+ "manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+ "ts_utc": "20261129T054349Z",
+ "mode": "cold",
+ "as_of": "2026-11-28",
+ "clone": "bb_t5_flow_campaign_1129054341",
+ "clone_create_s": 2.746,
+ "total_s": 88.039,
+ "template": "bb_t5_throwaway",
+ "label": "after_m1c_e_campaign_r1",
+ "other_jobs": [],
+ "contended": false,
+ "status": "ok",
+ "wrapped": 59,
+ "missing": [],
+ "win_compat": true,
+ "fake_llm": {
+  "delay_s": 1.85,
+  "ok": 15,
+  "errors": 0,
+  "seconds": 27.760627600000362
+ },
+ "youtube_stub_calls": {},
+ "youtube_channels": [],
+ "steps": [
+  {
+   "event": 0,
+   "step": "prep",
+   "label": "brand completes setup (fixture prep, untimed)",
+   "kind": "prep",
+   "wall_s": 0.469905
+  },
+  {
+   "event": 0,
+   "step": "A1",
+   "label": "POST /campaigns: create + rules brief parse",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.237541
+  },
+  {
+   "event": 0,
+   "step": "A2",
+   "label": "PUT /campaigns/{id}: save describe step",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.10084
+  },
+  {
+   "event": 0,
+   "step": "A3",
+   "label": "PUT confirm: check + generate in request (10 s deadline)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 4.722013
+  },
+  {
+   "event": 0,
+   "step": "A5",
+   "label": "GET recommendations + exclusions (first view)",
+   "kind": "in_request",
+   "status": 200,
+   "recommendations": 20,
+   "wall_s": 4.652113
+  },
+  {
+   "event": 0,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 0,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.22784
+  },
+  {
+   "event": 0,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 1,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.14711
+  },
+  {
+   "event": 0,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 2,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.141524
+  },
+  {
+   "event": 0,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 0,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 7.680093
+  },
+  {
+   "event": 0,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 1,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.023948
+  },
+  {
+   "event": 0,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 2,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.021094
+  },
+  {
+   "event": 1,
+   "step": "prep",
+   "label": "brand completes setup (fixture prep, untimed)",
+   "kind": "prep",
+   "wall_s": 0.254797
+  },
+  {
+   "event": 1,
+   "step": "A1",
+   "label": "POST /campaigns: create + rules brief parse",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.121541
+  },
+  {
+   "event": 1,
+   "step": "A2",
+   "label": "PUT /campaigns/{id}: save describe step",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.094086
+  },
+  {
+   "event": 1,
+   "step": "A3",
+   "label": "PUT confirm: check + generate in request (10 s deadline)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 5.477782
+  },
+  {
+   "event": 1,
+   "step": "A5",
+   "label": "GET recommendations + exclusions (first view)",
+   "kind": "in_request",
+   "status": 200,
+   "recommendations": 20,
+   "wall_s": 3.133789
+  },
+  {
+   "event": 1,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 0,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.148515
+  },
+  {
+   "event": 1,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 1,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.159441
+  },
+  {
+   "event": 1,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 2,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.152635
+  },
+  {
+   "event": 1,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 0,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.009768
+  },
+  {
+   "event": 1,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 1,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 3.131046
+  },
+  {
+   "event": 1,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 2,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.021949
+  },
+  {
+   "event": 2,
+   "step": "prep",
+   "label": "brand completes setup (fixture prep, untimed)",
+   "kind": "prep",
+   "wall_s": 0.245272
+  },
+  {
+   "event": 2,
+   "step": "A1",
+   "label": "POST /campaigns: create + rules brief parse",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.120844
+  },
+  {
+   "event": 2,
+   "step": "A2",
+   "label": "PUT /campaigns/{id}: save describe step",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.091835
+  },
+  {
+   "event": 2,
+   "step": "A3",
+   "label": "PUT confirm: check + generate in request (10 s deadline)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 5.157618
+  },
+  {
+   "event": 2,
+   "step": "A5",
+   "label": "GET recommendations + exclusions (first view)",
+   "kind": "in_request",
+   "status": 200,
+   "recommendations": 20,
+   "wall_s": 3.016533
+  },
+  {
+   "event": 2,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 0,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.144847
+  },
+  {
+   "event": 2,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 1,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.139709
+  },
+  {
+   "event": 2,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 2,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.138763
+  },
+  {
+   "event": 2,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 0,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.182712
+  },
+  {
+   "event": 2,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 1,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.026205
+  },
+  {
+   "event": 2,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 2,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.021499
+  },
+  {
+   "event": 3,
+   "step": "prep",
+   "label": "brand completes setup (fixture prep, untimed)",
+   "kind": "prep",
+   "wall_s": 0.254786
+  },
+  {
+   "event": 3,
+   "step": "A1",
+   "label": "POST /campaigns: create + rules brief parse",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.12646
+  },
+  {
+   "event": 3,
+   "step": "A2",
+   "label": "PUT /campaigns/{id}: save describe step",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.096719
+  },
+  {
+   "event": 3,
+   "step": "A3",
+   "label": "PUT confirm: check + generate in request (10 s deadline)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 4.507855
+  },
+  {
+   "event": 3,
+   "step": "A5",
+   "label": "GET recommendations + exclusions (first view)",
+   "kind": "in_request",
+   "status": 200,
+   "recommendations": 20,
+   "wall_s": 4.687711
+  },
+  {
+   "event": 3,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 0,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.139097
+  },
+  {
+   "event": 3,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 1,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.142476
+  },
+  {
+   "event": 3,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 2,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.139306
+  },
+  {
+   "event": 3,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 0,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.014964
+  },
+  {
+   "event": 3,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 1,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.01638
+  },
+  {
+   "event": 3,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 2,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.023031
+  },
+  {
+   "event": 4,
+   "step": "prep",
+   "label": "brand completes setup (fixture prep, untimed)",
+   "kind": "prep",
+   "wall_s": 0.256071
+  },
+  {
+   "event": 4,
+   "step": "A1",
+   "label": "POST /campaigns: create + rules brief parse",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.118008
+  },
+  {
+   "event": 4,
+   "step": "A2",
+   "label": "PUT /campaigns/{id}: save describe step",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.096351
+  },
+  {
+   "event": 4,
+   "step": "A3",
+   "label": "PUT confirm: check + generate in request (10 s deadline)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 4.628407
+  },
+  {
+   "event": 4,
+   "step": "A5",
+   "label": "GET recommendations + exclusions (first view)",
+   "kind": "in_request",
+   "status": 200,
+   "recommendations": 20,
+   "wall_s": 4.823673
+  },
+  {
+   "event": 4,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 0,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.143489
+  },
+  {
+   "event": 4,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 1,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.145767
+  },
+  {
+   "event": 4,
+   "step": "A6.production",
+   "label": "POST explain (production mode)",
+   "kind": "in_request",
+   "mode": "production",
+   "pair": 2,
+   "status": 200,
+   "source": "template",
+   "wall_s": 0.14802
+  },
+  {
+   "event": 4,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 0,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.010021
+  },
+  {
+   "event": 4,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 1,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.017883
+  },
+  {
+   "event": 4,
+   "step": "A6.llm",
+   "label": "POST explain (llm mode)",
+   "kind": "in_request",
+   "mode": "llm",
+   "pair": 2,
+   "status": 200,
+   "source": "ai",
+   "wall_s": 2.04448
+  }
+ ]
+}

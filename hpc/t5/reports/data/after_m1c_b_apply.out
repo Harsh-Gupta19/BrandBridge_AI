@@ -1,0 +1,5 @@
+NOTICE:  database "bb_t5_base_apply" does not exist, skipping
+2026-11-29T05:42:04Z   clone bb_t5_base_apply from bb_t5_throwaway
+{"label": "after_m1c_b_apply", "run_id": "after-m1c-b-apply-20261129T054210Z-0dc0", "target": "127.0.0.1:56450/bb_t5_base_apply", "database": "bb_t5_base_apply", "apply": true, "campaigns": 46, "as_of_date": "2026-11-28", "wall_s": 82.732, "wrapped": 59, "missing": [], "profile_span": null}
+{"label": "after_m1c_b_apply", "db": "bb_t5_base_apply", "wal_mb": 37.87, "tables": {"match_campaign_summaries": {"rows_before": 0, "rows_after": 46, "rows_delta": 46, "mb_before": 0.02, "mb_after": 1.55, "mb_delta": 1.53}, "match_evidence": {"rows_before": 0, "rows_after": 0, "rows_delta": 0, "mb_before": 0.01, "mb_after": 0.01, "mb_delta": 0.0}, "match_runs": {"rows_before": 0, "rows_after": 1, "rows_delta": 1, "mb_before": 0.02, "mb_after": 0.03, "mb_delta": 0.02}, "match_scores": {"rows_before": 0, "rows_after": 8284, "rows_delta": 8284, "mb_before": 0.04, "mb_after": 35.62, "mb_delta": 35.59}}, "total_mb_after": 37.21}
+2026-11-29T05:43:36Z   dropped bb_t5_base_apply

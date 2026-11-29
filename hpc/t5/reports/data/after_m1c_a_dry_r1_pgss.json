@@ -1,0 +1,212 @@
+{
+ "label": "after_m1c_a_dry_r1",
+ "db_like": "bb_t5_%",
+ "totals": {
+  "statements": 29,
+  "calls": 346,
+  "total_ms": 1138.9,
+  "rows": 157216
+ },
+ "top": [
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 345.4,
+   "mean_ms": 345.393,
+   "rows": 2473,
+   "query": "SELECT social_accounts.id, social_accounts.profile_id, social_accounts.profile_kind, social_accounts.platform, social_accounts.external_account_id, social_accounts.handle, social_accounts.profile_url, social_accounts.account_type, social_accounts.verified_by_oauth, social_accounts.token_ciphertext, "
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 241.1,
+   "mean_ms": 241.139,
+   "rows": 1381,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 143.1,
+   "mean_ms": 143.124,
+   "rows": 40755,
+   "query": "SELECT creator_availability.id, creator_availability.creator_id, creator_availability.start_date, creator_availability.end_date, creator_availability.status, creator_availability.notes FROM creator_availability WHERE creator_availability.creator_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUI"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 103.4,
+   "mean_ms": 103.432,
+   "rows": 45545,
+   "query": "SELECT o FROM unnest(CAST($1 AS int[]), CAST($2 AS text[]), CAST($3 AS text[]), CAST($4 AS uuid[]), CAST($5 AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 45,
+   "total_ms": 100.1,
+   "mean_ms": 2.224,
+   "rows": 56155,
+   "query": "SELECT o FROM unnest(CAST($1 AS int[]), CAST($2 AS text[]), CAST($3 AS text[]), CAST($4 AS uuid[]), CAST($5 AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 99.1,
+   "mean_ms": 99.052,
+   "rows": 1382,
+   "query": "SELECT creator_profiles.id, creator_profiles.user_id, creator_profiles.display_name, creator_profiles.bio, creator_profiles.location, creator_profiles.categories, creator_profiles.audience_summary, creator_profiles.country_code, creator_profiles.city, creator_profiles.languages, creator_profiles.con"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 41.7,
+   "mean_ms": 41.702,
+   "rows": 5677,
+   "query": "SELECT rate_card_items.id, rate_card_items.creator_id, rate_card_items.platform, rate_card_items.content_type, rate_card_items.rate_format, rate_card_items.label, rate_card_items.rate_amount, rate_card_items.usage_days, rate_card_items.currency, rate_card_items.is_negotiable, rate_card_items.active,"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 18.8,
+   "mean_ms": 18.844,
+   "rows": 1382,
+   "query": "SELECT creator_preferences.creator_id, creator_preferences.accepted_categories, creator_preferences.excluded_categories, creator_preferences.excluded_brand_ids, creator_preferences.preferred_models, creator_preferences.min_rate_inr, creator_preferences.values_statement, creator_preferences.content_r"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 14.6,
+   "mean_ms": 14.558,
+   "rows": 2140,
+   "query": "SELECT rate_card_bundles.id, rate_card_bundles.creator_id, rate_card_bundles.name, rate_card_bundles.items, rate_card_bundles.price_inr, rate_card_bundles.active, rate_card_bundles.created_at, rate_card_bundles.updated_at FROM rate_card_bundles WHERE rate_card_bundles.creator_id IN ($1::UUID, $2::UU"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 46,
+   "total_ms": 9.8,
+   "mean_ms": 0.214,
+   "rows": 46,
+   "query": "SELECT campaign_representations.campaign_id, campaign_representations.id, campaign_representations.source_text, campaign_representations.source_hash, campaign_representations.encoder_name, campaign_representations.encoder_revision, campaign_representations.recipe_version, campaign_representations.re"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 46,
+   "total_ms": 8.7,
+   "mean_ms": 0.189,
+   "rows": 46,
+   "query": "SELECT campaigns.id, campaigns.brand_profile_id, campaigns.product_id, campaigns.is_discoverable, campaigns.setup_step, campaigns.title, campaigns.brief, campaigns.budget_amount, campaigns.target_country, campaigns.target_audience, campaigns.preferred_platforms, campaigns.creator_categories, campaig"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 7.3,
+   "mean_ms": 7.313,
+   "rows": 46,
+   "query": "SELECT campaigns.id, campaigns.brand_profile_id, campaigns.product_id, campaigns.is_discoverable, campaigns.setup_step, campaigns.title, campaigns.brief, campaigns.budget_amount, campaigns.target_country, campaigns.target_audience, campaigns.preferred_platforms, campaigns.creator_categories, campaig"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 46,
+   "total_ms": 2.9,
+   "mean_ms": 0.064,
+   "rows": 185,
+   "query": "SELECT brand_products.id, brand_products.brand_id, brand_products.name, brand_products.description, brand_products.category, brand_products.price_inr, brand_products.status, brand_products.retired_at, brand_products.created_at, brand_products.updated_at FROM brand_products WHERE brand_products.brand"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 47,
+   "total_ms": 1.0,
+   "mean_ms": 0.021,
+   "rows": 0,
+   "query": "SELECT model_versions.id, model_versions.model_version, model_versions.algorithm, model_versions.feature_version, model_versions.trained_at, model_versions.train_rows, model_versions.metrics, model_versions.artifact_path, model_versions.is_active, model_versions.task, model_versions.status, model_ve"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 46,
+   "total_ms": 0.8,
+   "mean_ms": 0.018,
+   "rows": 0,
+   "query": "SELECT campaign_competitor_policies.id, campaign_competitor_policies.campaign_id, campaign_competitor_policies.competitor_id, campaign_competitor_policies.association_type, campaign_competitor_policies.lookback_days, campaign_competitor_policies.action, competitor_registry.id AS id_1, competitor_reg"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 46,
+   "total_ms": 0.8,
+   "mean_ms": 0.017,
+   "rows": 0,
+   "query": "SELECT collaborations.id, collaborations.accepted_proposal_id, collaborations.campaign_id, collaborations.creator_id, collaborations.brand_id, collaborations.status, collaborations.agreed_amount, collaborations.currency, collaborations.starts_on, collaborations.ends_on, collaborations.created_at, co"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.1,
+   "mean_ms": 0.059,
+   "rows": 1,
+   "query": "SELECT model_versions.id, model_versions.model_version, model_versions.algorithm, model_versions.feature_version, model_versions.trained_at, model_versions.train_rows, model_versions.metrics, model_versions.artifact_path, model_versions.is_active, model_versions.task, model_versions.status, model_ve"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.047,
+   "rows": 1,
+   "query": "select current_schema()"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.025,
+   "rows": 0,
+   "query": "DEALLOCATE ALL"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.013,
+   "rows": 0,
+   "query": "SELECT proposals.id, proposals.campaign_id, proposals.creator_profile_id, proposals.status, proposals.message, proposals.commercial_offer, proposals.initiated_by, proposals.match_score_id, proposals.deliverables, proposals.currency, proposals.collaboration_model, proposals.available_from, proposals."
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.012,
+   "rows": 0,
+   "query": "SELECT typname AS name, oid, typarray AS array_oid, oid::regtype::text AS regtype, typdelim AS delimiter FROM pg_type t WHERE t.oid = to_regtype($1) ORDER BY t.oid"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.009,
+   "rows": 0,
+   "query": "show transaction isolation level"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.008,
+   "rows": 0,
+   "query": "SELECT match_scores.id, match_scores.campaign_id, match_scores.creator_id, match_scores.direction, match_scores.eligibility_status, match_scores.structured_score, match_scores.semantic_score, match_scores.brand_side_score, match_scores.creator_side_score, match_scores.reciprocal_score, match_scores."
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 2,
+   "total_ms": 0.0,
+   "mean_ms": 0.004,
+   "rows": 0,
+   "query": "BEGIN"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.006,
+   "rows": 1,
+   "query": "select pg_catalog.version()"
+  }
+ ]
+}
