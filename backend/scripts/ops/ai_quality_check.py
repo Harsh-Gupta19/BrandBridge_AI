@@ -30,6 +30,7 @@ import sys
 import time
 from collections.abc import Callable
 from typing import Any
+from unittest import mock
 
 PLACEHOLDER = re.compile(r"\b(?:BRAND|PERSON)_\d+\b")
 BRANDS = ["Aurum Foods", "Kesar Skincare", "Trailhead Gear", "Nimbu Beverages", "Lumen Audio",
@@ -203,11 +204,16 @@ def run(args, out: Callable[[str], None] = print,
         return 0
     guard = RateGuard()
     report: dict[str, Any] = {}
-    for label, (build, _info) in chosen.items():
+    for label, (build, info) in chosen.items():
         model = build()
         if model is None:
             out(f"{label}: not configured (LLM_FALLBACK*_* settings); skipped")
             continue
+        # An injected model goes through run_chain, which names the call after the main (Gemini)
+        # model. Name it after the model under test so stats and the structured-output method
+        # cache belong to it (production's run_ordered passes each slot's own info).
+        patcher = mock.patch("app.ai.chains.base.model_info", info)
+        patcher.start()
         key = label
         for chain in CHAINS:
             rows = []
@@ -236,6 +242,7 @@ def run(args, out: Callable[[str], None] = print,
                 "failures": sorted({r["failure"] for r in rows if r["failure"]}),
                 "tokens": sum(r["tokens"] for r in rows)}
             out(f"{label} | {chain}: {json.dumps(report[f'{label} | {chain}'])}")
+        patcher.stop()
     out(json.dumps(report, indent=1, ensure_ascii=False))
     return 0
 

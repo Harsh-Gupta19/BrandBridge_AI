@@ -159,3 +159,24 @@ def test_run_scores_valid_numbers_and_names_with_a_fake_model(monkeypatch):
     assert '"names_pct": 100' in rows["primary fake | proposal_draft_v1"]
     # the parser's 999,999 budget is not in the brief: numbers fail for both cases
     assert '"numbers_pct": 0' in rows["primary fake | campaign_parser_v1"]
+
+
+def test_calls_are_named_after_the_model_under_test(monkeypatch):
+    from app.ai.chains import base
+
+    seen: list[str | None] = []
+    fake = FakeLLM(*answers(0))
+    original = base.extract_with_stats
+
+    def spy(schema, messages, *, model=None, info=None):
+        seen.append(info["model"])
+        return original(schema, messages, model=model, info=info)
+
+    monkeypatch.setattr(base, "extract_with_stats", spy)
+    info = lambda: {"provider": "openai_compatible", "model": "groq-under-test",  # noqa: E731
+                    "base_url_host": "api.groq.example"}
+    monkeypatch.setattr(quality, "models", lambda which: {"primary x": (lambda: fake, info)})
+    args = SimpleNamespace(run=True, models="primary", cases=1)
+    assert quality.run(args, out=lambda _line: None, sleep=lambda s: None) == 0
+    assert seen and set(seen) == {"groq-under-test"}
+    assert base.model_info()["model"] != "groq-under-test"  # patch removed afterwards
