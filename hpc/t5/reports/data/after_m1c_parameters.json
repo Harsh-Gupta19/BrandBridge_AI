@@ -1,0 +1,317 @@
+{
+ "tag": "after_m1c",
+ "parameters": {
+  "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB RAM, Windows 10, plugged in, High performance",
+  "process_cpu_low_precision": true,
+  "run_env": {
+   "tag": "after_m1c",
+   "steps": "a,b,e_campaign,checks",
+   "env": [
+    "T5_BRIEF_ONCE=1",
+    "T5_FACTS_ONCE=1",
+    "T5_KEYWORD_ONCE=1",
+    "T5_EVIDENCE_LAZY=1",
+    "T5_INPUTS_ONCE=1",
+    "T5_RULES_VEC=1"
+   ],
+   "cpu_gate_pct": 20.0,
+   "profile": "idle"
+  },
+  "per_campaign_latency_s": {
+   "samples": 138,
+   "p50": 1.2866849999999999,
+   "p95": 2.1205871000000003,
+   "p99": 4.9302040599999994,
+   "max": 4.99597,
+   "over_10s": 0,
+   "miss_rate": 0.0
+  },
+  "sql_per_campaign": {
+   "span_statements_p50": 7.0,
+   "span_ms_p50": 33.9616,
+   "span_statements_run_mean": 7.260869565217392,
+   "span_ms_run_mean": 75.90989782608696,
+   "pgss_calls_mean": 7.521739130434782,
+   "pgss_exec_ms_mean": 24.247101449275362
+  },
+  "cpu_split_python_vs_postgres": {
+   "generate_dry": {
+    "core_s_total": 81.43373,
+    "python_process_cpu_s": 68.609375,
+    "postgres_and_other_core_s_derived": 12.824355000000002,
+    "pgss_exec_s": 1.1153666666666668
+   },
+   "note": "system CPU was sampled machine-wide, not per process: Postgres CPU is derived (total core-s minus the Python process CPU) and includes Docker and Windows background; pg_stat_statements execution time is a lower bound for Postgres work"
+  },
+  "flow_a_confirm_deadline": {
+   "confirms": 15,
+   "misses": 0
+  },
+  "peak_rss_mb": {
+   "generate_dry": 441.6,
+   "generate_stage": {
+    "match.load_facts": 431.3,
+    "match.rules": 431.3,
+    "match.features": 431.3,
+    "match.score": 431.3,
+    "match.write": 432.7,
+    "match.write_creator_tops": 441.6
+   },
+   "generate_apply": 441.6,
+   "flow_api_process": {
+    "campaign": 357.059
+   },
+   "flow_worker_processes": "not recorded (worker venv has no psutil)"
+  },
+  "sql_per_flow_event": {
+   "campaign": {
+    "span_statements_mean": 319.0,
+    "span_ms_mean": 3010.46614,
+    "pgss_calls_mean": "not recorded",
+    "pgss_exec_ms_mean": "not recorded"
+   }
+  },
+  "encoder": {
+   "flows": {
+    "campaign": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    }
+   }
+  },
+  "commits_per_run": {
+   "search_rebuild": "not run",
+   "generate_apply": "not recorded",
+   "ingestion_b0": "not recorded",
+   "flows": "not recorded",
+   "note": "pg_stat_statements kept the top 25 statements only; COMMIT counts were not saved"
+  }
+ },
+ "cost": {
+  "generate_dry_run_46": {
+   "wall_s": 71.48609133333333,
+   "process_cpu_s": 68.609375,
+   "core_s": 81.43373,
+   "core_h": 0.022620480555555555,
+   "sql_statements": 334.0,
+   "sql_ms": 3491.8553,
+   "rows": 0.0,
+   "mb": 0.0,
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 441.6
+  },
+  "generate_dry_per_campaign": {
+   "wall_s": 1.554045463768116,
+   "process_cpu_s": 1.491508152173913,
+   "core_s": 1.7702984782608695,
+   "core_h": 0.000491749577294686,
+   "sql_statements": 7.260869565217392,
+   "sql_ms": 75.90989782608696,
+   "rows": 0.0,
+   "mb": 0.0,
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 441.6
+  },
+  "generate_apply_run_46": {
+   "wall_s": 82.102719,
+   "process_cpu_s": 74.921875,
+   "core_s": 101.80737155999999,
+   "core_h": 0.028279825433333333,
+   "sql_statements": 799.0,
+   "sql_ms": 9926.7718,
+   "rows": 8331.0,
+   "mb": 37.14,
+   "wal_mb": 37.87,
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 441.6
+  },
+  "generate_apply_per_campaign": {
+   "wall_s": 1.7848417173913043,
+   "process_cpu_s": 1.6287364130434783,
+   "core_s": 2.213203729565217,
+   "core_h": 0.0006147788137681159,
+   "sql_statements": 17.369565217391305,
+   "sql_ms": 215.79938695652174,
+   "rows": 181.1086956521739,
+   "mb": 0.8073913043478261,
+   "wal_mb": 0.8232608695652174,
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 441.6
+  },
+  "flow_campaign_per_event": {
+   "wall_s": 17.1559824,
+   "process_cpu_s": 8.417708333333334,
+   "core_s": 19.792759365333335,
+   "core_h": 0.005497988712592593,
+   "sql_statements": 319.0,
+   "sql_ms": 3010.46614,
+   "rows": 202.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 3.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 357.059
+  },
+  "flow_campaign_per_100_events": {
+   "wall_s": 1715.5982399999998,
+   "process_cpu_s": 841.7708333333334,
+   "core_s": 1979.2759365333336,
+   "core_h": 0.5497988712592593,
+   "sql_statements": 31900.0,
+   "sql_ms": 301046.614,
+   "rows": 20200.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 300.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 357.059
+  }
+ },
+ "flows": {
+  "campaign": {
+   "events": 15,
+   "wall_s": {
+    "mean": 17.1559824,
+    "p50": 16.175579000000003,
+    "p95": 21.700032700000005
+   },
+   "process_cpu_s": {
+    "mean": 8.417708333333334,
+    "p50": 7.625,
+    "p95": 11.73125
+   },
+   "core_s": {
+    "mean": 19.792759365333335,
+    "p50": 18.606665792,
+    "p95": 24.930812975200006
+   },
+   "sql_n": {
+    "mean": 319.0,
+    "p50": 313.0,
+    "p95": 328.0
+   },
+   "sql_ms": {
+    "mean": 3010.46614,
+    "p50": 3022.8365,
+    "p95": 3250.0381099999995
+   },
+   "llm_n": {
+    "mean": 3.0,
+    "p50": 3.0,
+    "p95": 3.0
+   },
+   "enc_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_texts": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "rows": {
+    "mean": 202.0,
+    "p50": 202.0,
+    "p95": 202.0
+   },
+   "pgss_calls_per_event": "not recorded",
+   "pgss_ms_per_event": "not recorded",
+   "peak_rss_mb_api": 357.059,
+   "peak_rss_mb_worker": "n/a (no worker step)"
+  }
+ },
+ "generate_runs": [
+  {
+   "run_id": "after-m1c-a-dry-r1-20261129T053803Z-210b",
+   "campaigns": 46,
+   "wall_s": 69.853855,
+   "process_cpu_s": 66.859375,
+   "step_cpu_mean_pct": 27.9,
+   "core_s": 77.95690217999999,
+   "sql_n": 334,
+   "sql_ms": 3505.2703,
+   "pgss_calls": 346,
+   "pgss_ms": 1138.9,
+   "peak_rss_mb": 441.4,
+   "stage_peak_rss_mb": {
+    "match.load_facts": 431.3,
+    "match.rules": 431.3,
+    "match.features": 431.3,
+    "match.score": 431.3,
+    "match.write": 432.7,
+    "match.write_creator_tops": 441.4
+   }
+  },
+  {
+   "run_id": "after-m1c-a-dry-r2-20261129T053921Z-d5b9",
+   "campaigns": 46,
+   "wall_s": 71.183892,
+   "process_cpu_s": 68.390625,
+   "step_cpu_mean_pct": 28.2,
+   "core_s": 80.295430176,
+   "sql_n": 334,
+   "sql_ms": 3462.983,
+   "pgss_calls": 346,
+   "pgss_ms": 1076.3,
+   "peak_rss_mb": 441.6,
+   "stage_peak_rss_mb": {
+    "match.load_facts": 430.9,
+    "match.rules": 430.9,
+    "match.features": 430.9,
+    "match.score": 430.9,
+    "match.write": 432.6,
+    "match.write_creator_tops": 441.6
+   }
+  },
+  {
+   "run_id": "after-m1c-a-dry-r3-20261129T054041Z-8c4d",
+   "campaigns": 46,
+   "wall_s": 73.420527,
+   "process_cpu_s": 70.578125,
+   "step_cpu_mean_pct": 29.3,
+   "core_s": 86.04885764400002,
+   "sql_n": 334,
+   "sql_ms": 3507.3126,
+   "pgss_calls": 346,
+   "pgss_ms": 1130.9,
+   "peak_rss_mb": 439.7,
+   "stage_peak_rss_mb": {
+    "match.load_facts": 430.4,
+    "match.rules": 430.6,
+    "match.features": 430.6,
+    "match.score": 430.6,
+    "match.write": 432.1,
+    "match.write_creator_tops": 439.7
+   }
+  }
+ ],
+ "apply_run": {
+  "run_id": "after-m1c-b-apply-20261129T054210Z-0dc0",
+  "campaigns": 46,
+  "wall_s": 82.102719,
+  "process_cpu_s": 74.921875,
+  "step_cpu_mean_pct": 31.0,
+  "core_s": 101.80737155999999,
+  "sql_n": 799,
+  "sql_ms": 9926.7718,
+  "pgss_calls": 9141,
+  "pgss_ms": 4193.8,
+  "peak_rss_mb": 441.6,
+  "stage_peak_rss_mb": {
+   "match.load_facts": 429.6,
+   "match.rules": 429.6,
+   "match.features": 429.6,
+   "match.score": 429.6,
+   "match.write": 430.7,
+   "match.write_creator_tops": 441.6
+  }
+ },
+ "figure": "hpc/t5/figures/after_m1c_cost_per_unit.png"
+}

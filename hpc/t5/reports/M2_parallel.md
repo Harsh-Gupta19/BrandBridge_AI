@@ -291,6 +291,12 @@ uses workers).
 processes only add start-up, memory and CPU. **p = 3 is the laptop setting**, used for all later
 after-runs and the final run (`--env "... T5_WORKERS=3"`).
 
+**Cumulative:** baseline 368.46 s → M1 166.59 s → M1c 71.18 s → M2 at p = 3 50.98 s, **7.23×**
+overall (the `discovery.generate_all` span, p50 of 3 idle runs each). Against the projections,
+the table and chart are in `compare_after_m1c.md` §7.
+
+![cumulative](../figures/t5_cumulative.png)
+
 ### 3.7 Next fix (not in this step)
 
 **M2b: move campaign prefetch to a background thread.** Today the main process prefetches all 46

@@ -6,7 +6,8 @@
 
 Needs <tag>_summary.json and <tag>_parameters.json for both tags. Writes
 hpc/t5/reports/data/compare_<base>_vs_<after>.json and .md, and figures
-compare_<after>_stages.png, compare_<after>_per_campaign.png. Only workloads present in both runs
+compare_<after>_stages.png, compare_<after>_per_campaign.png (compare_<base>_vs_<after>_* when
+the base is not "baseline"). Only workloads present in both runs
 are compared; the rest are listed as "not in both runs". Speed-up = base / after (higher is
 better); CV = sample standard deviation / mean across repeats.
 """
@@ -150,10 +151,10 @@ def main() -> int:
                       f"{fmt(v['speedup'])}× | {fmt(v['base_sql_n'], 0)} → {fmt(v['after_sql_n'], 0)} | "
                       f"{fmt(v['base_sql_ms'], 0)} → {fmt(v['after_sql_ms'], 0)} |")
         md.append("")
-        fig_stages(g["stages"], a.after)
+        fig_stages(g["stages"], a.base, a.after)
         fig_campaigns(gb["per_campaign"], ga["per_campaign"], a.base, a.after)
-        md += [f"![stages](../figures/compare_{a.after}_stages.png)", "",
-               f"![per campaign](../figures/compare_{a.after}_per_campaign.png)", ""]
+        md += [f"![stages](../figures/{fig_prefix(a.base, a.after)}_stages.png)", "",
+               f"![per campaign](../figures/{fig_prefix(a.base, a.after)}_per_campaign.png)", ""]
     else:
         md += ["generate-all: not in both runs", ""]
 
@@ -276,12 +277,17 @@ def main() -> int:
     return 0
 
 
-def fig_stages(stages: dict, after: str) -> None:
+def fig_prefix(base: str, after: str) -> str:
+    """compare_<after> against the baseline (the original names), else compare_<base>_vs_<after>."""
+    return f"compare_{after}" if base == "baseline" else f"compare_{base}_vs_{after}"
+
+
+def fig_stages(stages: dict, base: str, after: str) -> None:
     names = list(stages)
     y = np.arange(len(names))
     fig, ax = plt.subplots(figsize=(9.5, 0.55 * len(names) + 1.6), dpi=150)
     ax.barh(y - 0.2, [stages[n]["base_p50"] for n in names], height=0.38, color=BASE_C,
-            label="baseline")
+            label=base)
     ax.barh(y + 0.2, [stages[n]["after_p50"] for n in names], height=0.38, color=AFTER_C,
             label=after)
     for i, n in enumerate(names):
@@ -291,7 +297,7 @@ def fig_stages(stages: dict, after: str) -> None:
     ax.set_yticks(y, [n.replace("match.", "") for n in names], fontsize=8)
     ax.invert_yaxis()
     ax.set_xlabel("seconds per run, p50 (s)", color=INK)
-    ax.set_title(f"generate-all stages: baseline vs {after}", color=INK, fontsize=10, loc="left")
+    ax.set_title(f"generate-all stages: {base} vs {after}", color=INK, fontsize=10, loc="left")
     ax.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
     ax.grid(axis="x", color="#e6e6e6", linewidth=0.6)
     ax.set_axisbelow(True)
@@ -299,7 +305,7 @@ def fig_stages(stages: dict, after: str) -> None:
         ax.spines[side].set_visible(False)
     fig.text(0.01, 0.01, f"{HW} · idle profile", fontsize=6.5, color=MUTED)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(FIG / f"compare_{after}_stages.png")
+    fig.savefig(FIG / f"{fig_prefix(base, after)}_stages.png")
     plt.close(fig)
 
 
@@ -325,7 +331,7 @@ def fig_campaigns(base: list[float], after_v: list[float], base_tag: str, after:
         ax.spines[side].set_visible(False)
     fig.text(0.01, 0.01, f"{HW} · idle profile", fontsize=6.5, color=MUTED)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
-    fig.savefig(FIG / f"compare_{after}_per_campaign.png")
+    fig.savefig(FIG / f"{fig_prefix(base_tag, after)}_per_campaign.png")
     plt.close(fig)
 
 
