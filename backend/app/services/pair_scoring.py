@@ -155,6 +155,7 @@ class PairScoringService:
             if all_active:
                 summary = creator.content_summary
                 if usable_for_matching(summary, active_ids):
+                    removed = set(summary.get("removed_categories") or [])
                     content = ContentSignals(
                         category_shares=dict(summary.get("category_shares") or {}),
                         sponsored_share=summary.get("sponsored_share"),
@@ -166,6 +167,8 @@ class PairScoringService:
                                 category_id=c.category_id, engagement=c.engagement,
                                 exemplar_item_ids=tuple(c.exemplar_item_ids or ()), id=c.id)
                             for c in clusters.get(creator.creator_id, [])
+                            # a category the creator removed is not matched on
+                            if c.category_id not in removed
                         ],
                         model_ids=sorted(active_ids),
                         intent_shares=summary.get("intent_shares"),

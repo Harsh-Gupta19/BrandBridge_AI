@@ -45,6 +45,30 @@ export const en = {
       "Topic shares use analysed posts; unclear, failed and pending posts are left out. Language and commercial shares use every post with a result.",
     refresh: "Refresh insights",
     syncNow: "Sync now",
+    topPosts: "Your top 3 posts",
+    topPostsNote: "By views (likes where the platform doesn't share views).",
+    noTopPosts: "No posts read from your accounts yet.",
+    noCaption: "(no caption)",
+    views: "$count views",
+    likes: "$count likes",
+    comments: "$count comments",
+    openPost: "Open post",
+    edit: {
+      addCategory: "Add category",
+      remove: "Remove $name",
+      removed: "You removed:",
+      putBack: "Put back $name",
+      addedByYou: "$name · added by you",
+      note: "Your changes apply on top of what the models read. A category you add counts as 5% until your posts show it (the rest keep their proportions and still total 100%), and it's added to “What you create about” below.",
+      categoryTitle: "Add a category",
+      categoryDescription:
+        "Pick a category your content is about that the models didn't find. It's also added to “What you create about”.",
+      category: "Category",
+      choose: "Choose…",
+      add: "Add",
+      cancel: "Cancel",
+      failed: "We couldn't save your change. Try again.",
+    },
   },
   opportunities: {
     title: "Opportunities",
@@ -3374,7 +3398,7 @@ export const en = {
         "Connect an account to get suggestions from your posts. Meanwhile, pick everything by hand.",
       createTitle: "What you create about",
       createDescription:
-        "Categories are the broad label; topics say what you actually make inside them.",
+        "Filled from your posts once we've read them, including categories you add on the graph above. Change anything: your own picks always stay.",
       categories: "Categories · up to $max",
       categoriesUsed: "$count of $max used",
       suggested: "$categories suggested",
@@ -3383,12 +3407,9 @@ export const en = {
       narrow: "$category — narrow it down (optional)",
       categoriesUpdated:
         "We updated your categories to the new shared list. Check them and save.",
-      littleTitle: "Little or none of this in your posts",
-      littleHint:
-        "So you can see what you don't make. You can still pick one — brands will see how few posts back it up.",
       topics: "Topics you actually cover",
       topicsHint:
-        "Your own words, as many as you need. “Use these” above adds the suggested topics; it never removes yours.",
+        "Filled from what your posts are about once we've read them. Add your own words or remove any; we never put back a topic you removed.",
       topicPlaceholder: "e.g. millet recipes",
       formatsTitle: "Formats you deliver",
       formatsDescription:

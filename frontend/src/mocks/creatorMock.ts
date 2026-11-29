@@ -534,7 +534,6 @@ function emptyAnalysis(status: ContentAnalysisStatus): CreatorProfile["content_a
     detected_formats: [],
     suggested_categories: [],
     suggested_topics: [],
-    low_content_categories: [],
     decision: null,
   };
 }
@@ -591,12 +590,6 @@ function advanceAnalysis(profile: StoredProfile) {
       .map(({ format, seen }) => ({ format, seen })),
     suggested_categories: ["food", "fitness", "health"],
     suggested_topics: ["millet & grains", "high-protein meal prep", "gym vlogs"],
-    low_content_categories: [
-      { category: "beauty", share: 0 },
-      { category: "travel", share: 0.02 },
-      { category: "tech", share: 0 },
-      { category: "finance", share: 0 },
-    ],
   };
   profile.analysis_started_at = null;
 }

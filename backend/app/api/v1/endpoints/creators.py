@@ -6,6 +6,7 @@ PUT  /api/v1/creators/{creator_id}          every later "Save and continue"
 GET  /api/v1/creators/{creator_id}/content  posts read from connected platforms
 GET  /api/v1/creators/{creator_id}/content-analysis      the model summary of those posts
 POST /api/v1/creators/{creator_id}/content-analysis/run  ask the worker to analyse them
+PUT  /api/v1/creators/{creator_id}/content-analysis/edits  the creator's own category / topic edits
 GET  /api/v1/creators/me/content-insights          B17 header stats and content area cards
 GET  /api/v1/creators/me/content-insights/posts    B17 posts with their labels (filter, paging)
 POST /api/v1/creators/me/content-items/{item_id}/topic   B17 the creator fixes one post's topic
@@ -23,7 +24,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
 from app.models.user import User
-from app.schemas.content_analysis import ContentAnalysisRunRequestOut, CreatorContentAnalysisOut
+from app.schemas.content_analysis import (
+    ContentAnalysisRunRequestOut,
+    ContentEditsIn,
+    CreatorContentAnalysisOut,
+)
 from app.schemas.content_insights import (
     ContentInsightsOut,
     InsightPostOut,
@@ -53,7 +58,10 @@ from app.services.creator import (
     InvalidRateCardError,
     ProfileIncompleteError,
 )
-from app.services.creator_content_analysis import CreatorContentAnalysisService
+from app.services.creator_content_analysis import (
+    CreatorContentAnalysisService,
+    InvalidContentEdit,
+)
 from app.services.social_connection import ConnectionNotFoundError, ConnectionRejectedError
 
 router = APIRouter(prefix="/creators", tags=["creators"])
@@ -91,7 +99,7 @@ def _translate(error: Exception) -> HTTPException:
         return HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
     if isinstance(error, ContentItemNotFound):
         return HTTPException(status.HTTP_404_NOT_FOUND, "Post not found.")
-    if isinstance(error, (InvalidTopic, TaxonomyError)):
+    if isinstance(error, (InvalidTopic, TaxonomyError, InvalidContentEdit)):
         return HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error))
     raise error
 
@@ -251,3 +259,25 @@ def request_content_analysis(
     if result.status != "queued":
         response.status_code = status.HTTP_200_OK
     return result
+
+
+@router.put(
+    "/{creator_id}/content-analysis/edits",
+    response_model=CreatorContentAnalysisOut,
+    summary="Save the creator's own added / removed categories on the graph (owner only)",
+)
+def save_content_analysis_edits(
+    creator_id: UUID,
+    body: ContentEditsIn,
+    user: Creator,
+    service: Annotated[CreatorContentAnalysisService, Depends(get_content_analysis_service)],
+    background_tasks: BackgroundTasks,
+    db: DbSession,
+) -> CreatorContentAnalysisOut:
+    try:
+        out = service.save_edits(user, creator_id, body)
+    except Exception as error:
+        raise _translate(error) from error
+    if service.profile_filled:  # "What you create about" changed: re-encode the search vector
+        background_tasks.add_task(search_refresh.refresh_creator, db.get_bind(), creator_id)
+    return out

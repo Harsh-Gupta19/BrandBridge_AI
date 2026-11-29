@@ -155,10 +155,14 @@ def test_stale_reasons_combine(db):
 def test_pending_disabled_and_active_models(db):
     profile, _ = creator(db, ["Paneer tikka at home"])
     owner = db.get(User, profile.user_id)
-    assert client(db, owner).get(f"/creators/{profile.id}/content-analysis").json() == {
+    pending = client(db, owner).get(f"/creators/{profile.id}/content-analysis").json()
+    # the top posts show before any model has read them
+    assert [p["caption"] for p in pending.pop("top_posts")] == ["Paneer tikka at home"]
+    assert pending == {
         "creator_id": str(profile.id), "status": "pending", "is_stale": False,
         "stale_reasons": [], "usable_for_matching": False, "models": [], "summary": None,
-        "run": None}
+        "run": None,
+        "edits": {"added_categories": [], "removed_categories": []}}
     assert client(db, owner, enabled=False).get(
         f"/creators/{profile.id}/content-analysis").json()["status"] == "disabled"
     models, analysed_profile, _, analysed_owner = analysed(db)
@@ -220,3 +224,126 @@ import app.api.v1.endpoints.creators, app.services.creator_content_analysis
     result = subprocess.run([sys.executable, "-c", script], cwd=BACKEND, capture_output=True,
                             text=True)
     assert result.returncode == 0, result.stderr
+
+
+def _other_category():
+    return sorted(taxonomy.ids("category") - {"food_and_cooking", "health_and_wellness",
+                                               "unclear"})[0]
+
+
+def test_the_creator_adds_and_removes_categories_and_topics(db):
+    _, profile, _, owner = analysed(db)
+    new = _other_category()
+    api = client(db, owner)
+    body = api.put(f"/creators/{profile.id}/content-analysis/edits", json={
+        "added_categories": [new], "removed_categories": ["health_and_wellness"]}).json()
+    summary = body["summary"]
+    assert summary["category_shares"] == {"food_and_cooking": 0.95, new: 0.05}
+    assert summary["content_areas"] == ["food_and_cooking", new]
+    assert summary["category_sources"][new] == "creator" and summary["human_edited"] is True
+    assert body["edits"]["removed_categories"] == ["health_and_wellness"]
+    # the stored model summary is untouched; a later read applies the edits again
+    db.refresh(profile)
+    assert profile.content_analysis["output01"]["category_shares"]["health_and_wellness"] == 0.25
+    again = api.get(f"/creators/{profile.id}/content-analysis").json()
+    assert again["summary"]["category_shares"] == summary["category_shares"]
+    # saving an empty set undoes everything
+    undone = api.put(f"/creators/{profile.id}/content-analysis/edits", json={}).json()
+    assert undone["summary"]["category_shares"] == {"food_and_cooking": 0.75,
+                                                    "health_and_wellness": 0.25}
+
+
+def test_edits_are_checked_against_the_taxonomy_and_the_owner(db):
+    _, profile, _, owner = analysed(db)
+    url = f"/creators/{profile.id}/content-analysis/edits"
+    assert client(db, owner).put(url, json={"added_categories": ["not_a_category"]}
+                                 ).status_code == 422
+    assert client(db, owner).put(url, json={"added_categories": ["unclear"]}).status_code == 422
+    assert client(db, owner).put(url, json={"added_topics": ["anything"]}
+                                 ).status_code == 422  # topics are edited on the profile now
+    assert client(db, owner).put(url, json={"added_categories": ["food_and_cooking"],
+                                            "removed_categories": ["food_and_cooking"]}
+                                 ).status_code == 422
+    stranger = user(db, UserRole.CREATOR)
+    db.commit()
+    assert client(db, stranger).put(url, json={}).status_code == 403
+
+
+def test_edits_survive_a_new_summary_from_the_worker(db):
+    models, profile, items, owner = analysed(db)
+    api = client(db, owner)
+    api.put(f"/creators/{profile.id}/content-analysis/edits",
+            json={"removed_categories": ["health_and_wellness"]})
+    db.add(CreatorContentItem(id=uuid4(), creator_id=profile.id,
+                              social_account_id=items[0].social_account_id,
+                              caption="Morning yoga flow again", data_provenance="CREATOR_PROVIDED"))
+    db.commit()
+    ContentWorker(db, StubRuntimes(), store_vectors=True,
+                  summary_model_ids=[m.id for m in models.values()]).run()
+    body = api.get(f"/creators/{profile.id}/content-analysis").json()
+    assert body["summary"]["posts"]["completed"] == 5
+    assert body["summary"]["category_shares"] == {"food_and_cooking": 1.0}
+    assert body["edits"]["removed_categories"] == ["health_and_wellness"]
+
+
+def test_the_top_three_posts_by_views_then_likes(db):
+    _, profile, items, owner = analysed(db)
+    for item, views, likes in zip(items, (None, 500, 20, None), (90, 1, 5, 3), strict=True):
+        item.view_count, item.like_count = views, likes
+    db.commit()
+    body = client(db, owner).get(f"/creators/{profile.id}/content-analysis").json()
+    assert [p["id"] for p in body["top_posts"]] == [str(items[1].id), str(items[2].id),
+                                                   str(items[0].id)]
+    assert body["top_posts"][0]["view_count"] == 500
+
+
+def test_a_model_run_fills_what_you_create_about_and_your_topics(db):
+    _, profile, _, owner = analysed(db)
+    db.refresh(profile)
+    summary = profile.content_analysis["output01"]
+    assert profile.categories == summary["content_areas"] == ["food_and_cooking"]
+    assert len(profile.content_topics) == len(summary["top_subject_tags"])
+    assert profile.content_analysis["autofill"]["source"] == "models"
+
+
+def test_a_category_added_on_the_graph_shows_in_what_you_create_about(db):
+    _, profile, _, owner = analysed(db)
+    new = _other_category()
+    api = client(db, owner)
+    api.put(f"/creators/{profile.id}/content-analysis/edits", json={"added_categories": [new]})
+    db.refresh(profile)
+    assert profile.categories == ["food_and_cooking", new]
+    api.put(f"/creators/{profile.id}/content-analysis/edits", json={})  # removed again
+    db.refresh(profile)
+    assert profile.categories == ["food_and_cooking"]
+
+
+def test_the_imported_split_creators_keep_their_stated_fields(db):
+    models = register(db, OUTPUT01, COMMERCIAL, LANGUAGE)
+    profile, _ = creator(db, ["Paneer tikka at home"] * 3)
+    profile.ml_split, profile.ml_split_assigned_at = "train", datetime.now(UTC)
+    profile.categories, profile.content_topics = ["travel"], ["as imported"]
+    db.commit()
+    ContentWorker(db, StubRuntimes(), store_vectors=True,
+                  summary_model_ids=[m.id for m in models.values()]).run()
+    db.refresh(profile)
+    assert profile.categories == ["travel"] and profile.content_topics == ["as imported"]
+
+
+def test_a_listed_split_test_creator_is_filled_and_its_hashtags_replaced(db, monkeypatch):
+    from app.core.config import get_settings
+
+    models = register(db, OUTPUT01, COMMERCIAL, LANGUAGE)
+    profile, _ = creator(db, ["Paneer tikka at home #homecooking"] * 3)
+    owner = db.get(User, profile.user_id)
+    profile.ml_split, profile.ml_split_assigned_at = "train", datetime.now(UTC)
+    profile.content_topics = ["#homecooking", "home"]  # "home": the stub posts' stored hashtag
+    db.commit()
+    monkeypatch.setattr(get_settings(), "content_autofill_split_emails", owner.email.upper())
+    ContentWorker(db, StubRuntimes(), store_vectors=True,
+                  summary_model_ids=[m.id for m in models.values()]).run()
+    db.refresh(profile)
+    summary = profile.content_analysis["output01"]
+    assert profile.categories == summary["content_areas"]
+    assert "#homecooking" not in profile.content_topics and "home" not in profile.content_topics
+    assert len(profile.content_topics) == len(summary["top_subject_tags"])

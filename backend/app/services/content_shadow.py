@@ -17,7 +17,7 @@ import json
 import logging
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -186,10 +186,19 @@ class ShadowCatchUp:
     """Scores posts that have no prediction of the candidate versions yet; idempotent."""
 
     def __init__(self, db: Session, runtime, *, batch_size: int = 64,
-                 should_stop: Callable[[], bool] = lambda: False) -> None:
+                 should_stop: Callable[[], bool] = lambda: False,
+                 excluded_emails: Sequence[str] = (), excluded_splits: Sequence[str] = (),
+                 only_emails: Sequence[str] | None = None) -> None:
         self.db = db
         self.runtime = runtime
-        self.repo = ContentShadowRepository(db)
+        lookup = ContentShadowRepository(db)
+        excluded = lookup.profile_ids_for_emails(excluded_emails)
+        only = None if only_emails is None else lookup.profile_ids_for_emails(only_emails)
+        if only_emails is not None and not only:
+            raise ShadowError("No creator or brand profile has these emails.")
+        self.repo = ContentShadowRepository(db, excluded_profile_ids=excluded,
+                                            excluded_splits=excluded_splits,
+                                            only_profile_ids=only)
         self.storage = ContentStorageService(db, taxonomy_ids=lambda kind: set(taxonomy.ids(kind)))
         self.batch_size = batch_size
         self.should_stop = should_stop
@@ -203,7 +212,8 @@ class ShadowCatchUp:
 
     def status(self) -> dict[str, Any]:
         ids = {OUTPUT_TYPES[n]: v.id for n, v in self.versions.items()}
-        return {**self.repo.counts(ids),
+        return {**self.repo.counts(ids), "excluded_profiles": len(self.repo.excluded_profile_ids),
+                "excluded_splits": self.repo.excluded_splits,
                 "output01_missing_or_failed": self.repo.failed_or_missing(self.versions["output01"].id)}
 
     def run(self, *, limit: int | None = None, retry_failed: bool = False,
@@ -308,3 +318,67 @@ class ShadowCatchUp:
             model_version_id=self.versions["output01"].id, output_type="OUTPUT01",
             status="FAILED", input_hash=None, decided_by="MODEL", error_code=error[:80],
             result={"schema": schema_v2.SCHEMA_VERSION}))
+
+
+# ---- v1.1 next to the active models (D206: test creators) -------------------------------------
+
+
+def shadow_summary(db: Session, creator_id: UUID, *, now: datetime | None = None
+                   ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """The creator summary the v1.1 candidates would give, computed in memory from their stored
+    rows (nothing is written). (None, {}) when v1.1 isn't registered or hasn't scored a post."""
+    from app.ml.content.signals import summarise_creator
+    from app.services.content_signals import ContentSignalsService
+
+    versions = ContentShadowRepository(db).shadow_candidates()
+    if len(versions) != len(TASKS):
+        return None, {}
+    signals = ContentSignalsService(db, model_ids=[v.id for v in versions])
+    pairs, digest, models = signals.signals(creator_id)
+    if not any(sig.status != "PENDING" for _, sig in pairs):
+        return None, {}
+    summary = summarise_creator([sig for _, sig in pairs], computed_at=now or datetime.now(UTC),
+                                model_versions={t: m.id for t, m in models.items()}, digest=digest)
+    return summary, models
+
+
+COMPARE_FIELDS = {"category": "category", "language": "language_group",
+                  "commercial_intent": "commercial_intent"}
+
+
+def compare_creator(db: Session, creator_id: UUID, *, examples: int = 5) -> dict[str, Any]:
+    """Old (active) vs v1.1 for one creator: both summaries and the posts where they disagree
+    (post id and link only; no caption text)."""
+    from app.ml.content.signals import summarise_creator
+    from app.services.content_signals import ContentSignalsService
+
+    old_pairs, old_digest, old_models = ContentSignalsService(db).signals(creator_id)
+    old = summarise_creator([s for _, s in old_pairs], computed_at=datetime.now(UTC),
+                            model_versions={t: m.id for t, m in old_models.items()},
+                            digest=old_digest) if old_pairs else None
+    new, _ = shadow_summary(db, creator_id)
+    versions = ContentShadowRepository(db).shadow_candidates()
+    new_pairs = dict((item.id, sig) for item, sig in ContentSignalsService(
+        db, model_ids=[v.id for v in versions]).signals(creator_id)[0]) if versions else {}
+    both = 0
+    disagree: dict[str, list[dict[str, Any]]] = {k: [] for k in COMPARE_FIELDS}
+    counts = Counter()
+    for item, old_sig in old_pairs:
+        new_sig = new_pairs.get(item.id)
+        if new_sig is None or old_sig.status == "PENDING" or new_sig.status == "PENDING":
+            continue
+        both += 1
+        for name, attr in COMPARE_FIELDS.items():
+            a, b = getattr(old_sig, attr), getattr(new_sig, attr)
+            if a != b:
+                counts[name] += 1
+                if len(disagree[name]) < examples:
+                    url = next((item.metrics_json.get(k) for k in ("permalink", "video_url",
+                                                                   "post_url")
+                                if isinstance((item.metrics_json or {}).get(k), str)), None)
+                    disagree[name].append({"item_id": str(item.id), "url": url,
+                                           "old": a, "new": b})
+    return {"creator_id": str(creator_id), "posts_compared": both,
+            "agreement": {k: (round(1 - counts[k] / both, 4) if both else None)
+                          for k in COMPARE_FIELDS},
+            "old": old, "new": new, "disagreements": disagree}

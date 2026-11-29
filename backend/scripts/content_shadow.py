@@ -8,13 +8,17 @@
     python -m scripts.content_shadow status
     python -m scripts.content_shadow catch-up [--limit N] [--retry-failed] [--skip-revisions]
     python -m scripts.content_shadow catch-up --watch [--interval 600]          # scheduled
+    python -m scripts.content_shadow catch-up --creator a@x.com --creator b@y.com   # targeted
+    python -m scripts.content_shadow compare --creator a@x.com --out report.md      # old vs v1.1
 
 The bundles and the pinned base e5 come from CONTENT_SHADOW_BUNDLES_DIR and
 CONTENT_SHADOW_ENCODER_DIR (or --bundles / --encoder). register writes candidate rows only;
 nothing is ever activated by this script. catch-up needs CONTENT_SHADOW_ENABLED=true, writes
 only predictions of the candidate versions, stops cleanly between batches on Ctrl-C / SIGTERM
 and resumes where it stopped. Each run also rescores posts whose caption changed since their
-candidate row (a new current row; the old one stays as history), unless --skip-revisions. No caption text is printed or logged. Uses DATABASE_URL (never
+candidate row (a new current row; the old one stays as history), unless --skip-revisions.
+Posts of the users in CONTENT_SHADOW_EXCLUDED_EMAILS and of the profiles in the ml_split groups in
+CONTENT_SHADOW_EXCLUDED_SPLITS (both comma-separated) are never scored. No caption text is printed or logged. Uses DATABASE_URL (never
 printed).
 """
 
@@ -29,6 +33,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from app.models.creator_profile import CreatorProfile
 from scripts._matching_eval import Deps
 
 PHRASE = "register shadow models"
@@ -47,6 +52,9 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--report", type=Path, required=True)
     r.add_argument("--apply", action="store_true")
     sub.add_parser("status")
+    cmp_ = sub.add_parser("compare", help="old (active) vs v1.1 for some creators; reads only")
+    cmp_.add_argument("--creator", action="append", metavar="EMAIL", required=True)
+    cmp_.add_argument("--out", type=Path, required=True, help="report file (.json)")
     u = sub.add_parser("catch-up")
     u.add_argument("--limit", type=int)
     u.add_argument("--retry-failed", action="store_true")
@@ -54,6 +62,8 @@ def parser() -> argparse.ArgumentParser:
                    help="skip the edited-caption pass (only new posts)")
     u.add_argument("--watch", action="store_true", help="repeat every --interval seconds")
     u.add_argument("--interval", type=int, default=600)
+    u.add_argument("--creator", action="append", metavar="EMAIL",
+                   help="score only this user's profiles (repeatable); exclusions still apply")
     return p
 
 
@@ -85,6 +95,15 @@ class _Stop:
 
     def __call__(self, *_):
         self.requested = True
+
+
+def _excluded() -> dict[str, list[str]]:
+    from app.core.config import get_settings
+
+    s = get_settings()
+    split = lambda v: [x.strip() for x in v.split(",") if x.strip()]  # noqa: E731
+    return {"excluded_emails": split(s.content_shadow_excluded_emails),
+            "excluded_splits": split(s.content_shadow_excluded_splits)}
 
 
 def run(args, deps: Deps) -> dict[str, Any]:
@@ -134,11 +153,27 @@ def run(args, deps: Deps) -> dict[str, Any]:
                     "registered": [{"model_version": r.model_version, "task": r.task, "status": r.status}
                                    for r in rows]}
 
+    if args.command == "compare":
+        from app.repositories.content_shadow_repo import ContentShadowRepository
+        from app.services.content_shadow import compare_creator
+
+        with deps.session() as session:
+            out = []
+            for email in args.creator:
+                ids = ContentShadowRepository(session).profile_ids_for_emails([email])
+                for creator_id in ids:
+                    if session.get(CreatorProfile, creator_id) is not None:
+                        out.append({"email": email, **compare_creator(session, creator_id)})
+            session.rollback()
+        args.out.write_text(json.dumps(out, indent=1, default=str) + "\n")
+        return {**report, "creators": len(out), "report": str(args.out),
+                "agreement": {o["email"]: o["agreement"] for o in out}}
+
     rt = _runtime(args)
     if args.command == "status":
         with deps.session() as session:
             try:
-                return {**report, **ShadowCatchUp(session, rt).status()}
+                return {**report, **ShadowCatchUp(session, rt, **_excluded()).status()}
             except ShadowError as error:
                 return {**report, "refused": str(error)}
 
@@ -157,7 +192,8 @@ def run(args, deps: Deps) -> dict[str, Any]:
                 return {**report, "refused": "another catch-up is running"}
             try:
                 job = ShadowCatchUp(session, rt, batch_size=get_settings().content_shadow_batch_size,
-                                    should_stop=lambda: stop.requested)
+                                    should_stop=lambda: stop.requested,
+                                    only_emails=args.creator, **_excluded())
                 while True:
                     runs.append(job.run(limit=args.limit, retry_failed=args.retry_failed,
                                         revisions=not args.skip_revisions))
