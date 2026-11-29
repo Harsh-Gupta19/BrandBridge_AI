@@ -104,7 +104,7 @@ def rules_detail() -> None:
     ax.barh(list(y), [v for _, v in items], height=0.6, edgecolor="white",
             color=[AFTER if k.split("_")[0] in arr else ("#f47230" if k.startswith("R6_") else BEFORE)
                    for k, _ in items])
-    for i, (k, v) in enumerate(items):
+    for i, (_, v) in enumerate(items):
         ax.text(v + 0.15, i, f"{v:.2f} s ({100 * v / total:.1f}%)", va="center", fontsize=7,
                 color=INK)
     ax.set_yticks(list(y), [k for k, _ in items])
@@ -174,7 +174,7 @@ def amdahl() -> None:
     rows = [("after_m1 (measured)", base), ("after M1c, conservative", lo),
             ("after M1c, optimistic", hi)]
     fig, ax = plt.subplots(figsize=(9.5, 2.9), dpi=150)
-    for i, (label, st) in enumerate(rows):
+    for i, (_, st) in enumerate(rows):
         left = 0.0
         for k, c in zip(order, colors, strict=True):
             v = st.get(k, 0.0)
