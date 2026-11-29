@@ -1,0 +1,534 @@
+"""Matching experiment CLI (thin; the logic is in app.ml.training.matching_experiment).
+
+    cd backend
+    python -m scripts.matching_experiment inventory --splits-file <splits_v1.json> [--out <dir>]
+    python -m scripts.matching_experiment judge-build --stage dev1 --n 200 [--exclude dev0 ...]
+    python -m scripts.matching_experiment judge-record --stage dev1 --batch 3 --file <ratings.json>
+    python -m scripts.matching_experiment judge-compare --stage dev1
+
+Read-only: the session is opened with default_transaction_read_only = on. Uses DATABASE_URL (the
+local database; never printed). Outputs with aggregates only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import app.models  # noqa: F401  (registers every mapper)
+from scripts._matching_eval import DEFAULT_SPLITS_FILE, held_out_creators
+from scripts.content_intelligence import connection_session
+
+DEFAULT_OUT = Path(__file__).resolve().parents[2] / ".local" / "evidence" / "matching_experiment" / "dataset_v1"
+
+
+def _read_only(db) -> None:
+    from sqlalchemy import text
+
+    db.execute(text("set transaction read only"))
+    if db.execute(text("show transaction_read_only")).scalar() != "on":
+        raise SystemExit("the session is not read-only; refusing")
+
+
+def inventory(args) -> dict:
+    from app.ml.training.matching_experiment import inventory as inv
+
+    held = held_out_creators(args.splits_file)
+    with connection_session() as db:
+        _read_only(db)
+        res = inv.inventory(db, held)
+        db.rollback()
+    args.out.mkdir(parents=True, exist_ok=True)
+    res["by_label_source"].to_csv(args.out / "stage1_by_label_source.csv", index=False)
+    res["campaigns"].to_csv(args.out / "stage1_campaigns_per_split.csv", index=False)
+    summary = {"held_out_creators": len(held), "overlaps": res["overlaps"],
+               "creators_per_split": res["creators_per_split"]}
+    (args.out / "stage1_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    return {**summary, "by_label_source": res["by_label_source"].to_dict("records"),
+            "campaigns": res["campaigns"].to_dict("records")}
+
+
+JUDGE_SOURCE = "pairs-v4-ai-train"
+
+
+def _judge_dir(args) -> Path:
+    return args.out / "judge" / args.stage
+
+
+def _write(path: Path, doc) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+
+
+def _load(path: Path):
+    return json.loads(path.read_text())
+
+
+def judge_build(args) -> dict:
+    """Sample, plan and render one judge stage (read-only database)."""
+    from sqlalchemy import text
+
+    from app.ml.training.matching_experiment import judge as jg
+    from app.repositories.pair_card_repo import PairCardRepository
+
+    d = _judge_dir(args)
+    if (d / "plan.json").exists():
+        raise SystemExit(f"{d.name} already built; refusing to overwrite")
+    exclude = set()
+    for other in args.exclude:
+        exclude |= {tuple(p) for p in _load(args.out / "judge" / other / "plan.json")["pairs"].values()}
+    seed = f"matching-judge-{args.stage}"
+    with connection_session() as db:
+        _read_only(db)
+        rows = [dict(r._mapping) for r in db.execute(text("""
+            select l.campaign_id::text as campaign_id, l.creator_id::text as creator_id,
+                   c.objective, l.brand_rating, l.creator_rating,
+                   coalesce(l.rationale, '') like '[unsure]%' as unsure
+            from pair_labels l join campaigns c on c.id = l.campaign_id
+            where l.label_source = :src"""), {"src": JUDGE_SOURCE})]
+        if len({(r["campaign_id"], r["creator_id"]) for r in rows}) != len(rows):
+            raise SystemExit("the source has more than one row per pair")
+        picked = jg.stratified_sample(rows, args.n, seed, exclude)
+        doc = jg.plan([(r["campaign_id"], r["creator_id"]) for r in picked], args.prefix, seed)
+        repo = PairCardRepository(db)
+        campaigns = repo.campaigns({p[0] for p in doc["pairs"].values()})
+        creators = repo.creators({p[1] for p in doc["pairs"].values()})
+        db.rollback()
+    cards = jg.render_cards(doc, campaigns, creators)
+    forbidden = [x for p in doc["pairs"].values() for x in p] + list(pc_hidden())
+    leaks = jg.check_blind(cards.values(), forbidden)
+    if leaks:
+        raise SystemExit(f"blind check failed: {len(leaks)} forbidden strings on the cards")
+    by_pair = {(r["campaign_id"], r["creator_id"]): r for r in picked}
+    reference = {cid: {k: by_pair[tuple(p)][k] for k in ("brand_rating", "creator_rating", "unsure")}
+                 for cid, p in doc["pairs"].items()}
+    strata = {cid: f"{by_pair[tuple(p)]['objective']}|{jg.v4_class(by_pair[tuple(p)]['brand_rating'], by_pair[tuple(p)]['creator_rating'])}"
+              for cid, p in doc["pairs"].items()}
+    prompt_text = jg.prompt(jg.NOTES[args.prompt_version])
+    _write(d / "plan.json", {**doc, "seed": seed, "source": JUDGE_SOURCE, "excluded_stages": args.exclude,
+                             "prompt_version": args.prompt_version,
+                             "strata": strata})
+    _write(d / "reference_v4.json", reference)
+    _write(d / "cards.json", cards)
+    (d / "prompt.txt").write_text(prompt_text)
+    for i, b in enumerate(doc["batches"], 1):
+        (d / "messages" / f"batch_{i:02d}.txt").parent.mkdir(parents=True, exist_ok=True)
+        (d / "messages" / f"batch_{i:02d}.txt").write_text(jg.batch_message(prompt_text, cards, b))
+    from collections import Counter
+    return {"stage": args.stage, "pairs": len(doc["pairs"]), "repeats": len(doc["repeats"]),
+            "cards": len(cards), "batches": [len(b) for b in doc["batches"]],
+            "prompt_sha256": jg.sha256_text(prompt_text),
+            "rubric_sha256": jg.sha256_text(jg.RUBRIC_TEXT),
+            "strata": dict(sorted(Counter(strata.values()).items())),
+            "source_pairs": len(rows), "excluded_pairs": len(exclude)}
+
+
+def pc_hidden() -> tuple[str, ...]:
+    from app.ml.labels import pair_cards as pc
+
+    return tuple(h for h in pc.HIDDEN)
+
+
+def judge_record(args) -> dict:
+    from app.ml.training.matching_experiment import judge as jg
+
+    d = _judge_dir(args)
+    doc = _load(d / "plan.json")
+    batch = doc["batches"][args.batch - 1]
+    path = d / "ratings.json"
+    rated = _load(path) if path.exists() else {}
+    new = jg.record(_load(args.file), batch, rated)
+    rated.update(new)
+    _write(path, dict(sorted(rated.items())))
+    total = len(doc["pairs"]) + len(doc["repeats"])
+    return {"stage": args.stage, "batch": args.batch, "recorded": len(new), "rated": len(rated),
+            "of": total}
+
+
+def judge_compare(args) -> dict:
+    from app.ml.training.matching_experiment import judge as jg
+
+    d = _judge_dir(args)
+    doc = _load(d / "plan.json")
+    judge = _load(d / "ratings.json")
+    ref = _load(d / "reference_v4.json")
+    res = jg.compare(judge, ref, doc["repeats"])
+    res["stage"] = args.stage
+    res["prompt_sha256"] = jg.sha256_text((d / "prompt.txt").read_text())
+    _write(d / "compare.json", res)
+    picks = jg.disagreements(judge, ref, doc["repeats"], 20, doc["seed"])
+    cards = _load(d / "cards.json")
+    _write(d / "disagreements_private.json",
+           [{"card_id": c, "judge": judge[c], "v4": ref[c], "card": cards[c]} for c in picks])
+    return res
+
+
+FROZEN_PROMPT_SHA = "2d57dfd7ec1e016d59ac7c567ee6c9470bb8a97e03e293856eeeedfdcd3d448b"  # M13
+TEST_SOURCE = "pairs-v1-human"
+
+
+def judge_build_test(args) -> dict:
+    """The one-time test check (M14): the test pairs with >= 2 human raters, selected by keys and
+    rater counts only (no rating column is read), rendered with the frozen prompt, no repeats."""
+    from sqlalchemy import text
+
+    from app.ml.training.matching_experiment import judge as jg
+    from app.repositories.pair_card_repo import PairCardRepository
+
+    d = args.out / "judge" / "test"
+    if (d / "plan.json").exists():
+        raise SystemExit("the test check is already built; it runs once")
+    prompt_text = jg.prompt(jg.NOTES["v2"])
+    if jg.sha256_text(prompt_text) != FROZEN_PROMPT_SHA:
+        raise SystemExit("the prompt differs from the frozen v2; refusing")
+    seed = "matching-judge-test"
+    with connection_session() as db:
+        _read_only(db)
+        keys = [tuple(r) for r in db.execute(text("""
+            select campaign_id::text, creator_id::text from pair_labels
+            where label_source = :src and ml_split = 'test'
+            group by campaign_id, creator_id having count(distinct rater_id) >= 2"""), {"src": TEST_SOURCE})]
+        doc = jg.plan(keys, "T-", seed, share=0.0)
+        repo = PairCardRepository(db)
+        campaigns = repo.campaigns({p[0] for p in doc["pairs"].values()})
+        creators = repo.creators({p[1] for p in doc["pairs"].values()})
+        db.rollback()
+    cards = jg.render_cards(doc, campaigns, creators)
+    leaks = jg.check_blind(cards.values(), [x for p in doc["pairs"].values() for x in p] + list(pc_hidden()))
+    if leaks:
+        raise SystemExit(f"blind check failed: {len(leaks)} forbidden strings on the cards")
+    _write(d / "plan.json", {**doc, "seed": seed, "source": TEST_SOURCE, "prompt_version": "v2"})
+    _write(d / "cards.json", cards)
+    (d / "prompt.txt").write_text(prompt_text)
+    for i, b in enumerate(doc["batches"], 1):
+        (d / "messages" / f"batch_{i:02d}.txt").parent.mkdir(parents=True, exist_ok=True)
+        (d / "messages" / f"batch_{i:02d}.txt").write_text(jg.batch_message(prompt_text, cards, b))
+    return {"pairs": len(doc["pairs"]), "repeats": len(doc["repeats"]), "batches": len(doc["batches"]),
+            "batch_sizes": sorted({len(b) for b in doc["batches"]}), "prompt_sha256": jg.sha256_text(prompt_text),
+            "campaigns": len(campaigns), "creators": len(creators)}
+
+
+def judge_seal(args) -> dict:
+    """Write the SHA-256 of the complete test ratings file (before any human test rating is read)."""
+    import hashlib
+
+    d = args.out / "judge" / "test"
+    doc = _load(d / "plan.json")
+    ratings = _load(d / "ratings.json")
+    if set(ratings) != set(doc["pairs"]):
+        raise SystemExit(f"ratings incomplete: {len(ratings)} of {len(doc['pairs'])}")
+    if (d / "ratings.sha256").exists():
+        raise SystemExit("already sealed")
+    sha = hashlib.sha256((d / "ratings.json").read_bytes()).hexdigest()
+    (d / "ratings.sha256").write_text(f"{sha}  ratings.json\n")
+    return {"rated": len(ratings), "ratings_sha256": sha}
+
+
+M03_MANIFEST = (Path(__file__).resolve().parents[2] / ".local" / "backups"
+                / "creator_preferences_models_import_manifest_2026-11-29.json")
+
+
+def judge_test_compare(args) -> dict:
+    """M14: refuses unless the sealed SHA-256 matches; only then reads the human test ratings."""
+    import hashlib
+
+    from sqlalchemy import text
+
+    from app.ml.training.matching_experiment import judge as jg
+
+    d = args.out / "judge" / "test"
+    sealed = (d / "ratings.sha256").read_text().split()[0]
+    if hashlib.sha256((d / "ratings.json").read_bytes()).hexdigest() != sealed:
+        raise SystemExit("ratings.json does not match its sealed SHA-256; refusing")
+    doc = _load(d / "plan.json")
+    ratings = _load(d / "ratings.json")
+    judge = {tuple(doc["pairs"][c]): r for c, r in ratings.items()}
+    changed = {r["creator_id"] for r in _load(M03_MANIFEST)["rows"]}
+    with connection_session() as db:
+        _read_only(db)
+        rows = [dict(r._mapping) for r in db.execute(text("""
+            select campaign_id::text as campaign_id, creator_id::text as creator_id, rater_id,
+                   brand_rating, creator_rating, created_at
+            from pair_labels where label_source = :src and ml_split = 'test'"""), {"src": TEST_SOURCE})]
+        db.rollback()
+    human = jg.first_rating_per_rater(rows)
+    human = {p: v for p, v in human.items() if p in judge}
+    if len(human) != len(judge) or any(len(v) < 2 for v in human.values()):
+        raise SystemExit("the human labels no longer match the 589 sealed pairs")
+    raters = sorted({r for v in human.values() for r in v})
+    alias = {r: f"H{i}" for i, r in enumerate(raters, 1)}
+
+    def anon(res):
+        for side in jg.SIDES:
+            res[side]["by_rater"] = {alias[r]: v for r, v in res[side]["by_rater"].items()}
+        return res
+
+    pairs = sorted(judge)
+    out = {"ratings_sha256": sealed, "prompt_sha256": jg.sha256_text((d / "prompt.txt").read_text()),
+           "all": anon(jg.test_check(judge, human, raters, pairs))}
+    for name, sub in (("m03_changed", [p for p in pairs if p[1] in changed]),
+                      ("m03_unchanged", [p for p in pairs if p[1] not in changed])):
+        out[name] = anon(jg.test_check(judge, human, raters, sub))
+    _write(d / "test_check.json", out)
+    return out
+
+
+BUDGET_CAP = 2100  # M10
+
+
+def _ratings_used(out: Path) -> int:
+    root = out / "judge"
+    return sum(len(_load(f)) for f in root.glob("*/ratings.json"))
+
+
+def judge_build_label(args) -> dict:
+    """Stage 5 (M16): sample the new pairs of one split by eligibility-v4 status and render them."""
+    from collections import Counter
+    from uuid import UUID
+
+    from sqlalchemy import text
+
+    from app.ml.training.matching_experiment import judge as jg
+    from app.ml.training.matching_experiment import labelling as lb
+    from app.repositories.pair_card_repo import PairCardRepository
+    from app.services import eligibility_v4 as rules
+
+    split = args.split
+    stage = f"v5-{split}"
+    d = args.out / "judge" / stage
+    if (d / "plan.json").exists():
+        raise SystemExit(f"{stage} already built; refusing to overwrite")
+    prompt_text = jg.prompt(jg.NOTES["v2"])
+    if jg.sha256_text(prompt_text) != FROZEN_PROMPT_SHA:
+        raise SystemExit("the prompt differs from the frozen v2; refusing")
+    held = {str(x) for x in held_out_creators(args.splits_file)}
+    seed = f"matching-judge-v5-{split}"
+    with connection_session() as db:
+        _read_only(db)
+        camps = [r[0] for r in db.execute(text("""
+            select c.id::text from campaigns c
+            join brand_profiles b on b.id = c.brand_profile_id
+            join campaign_requirements r on r.campaign_id = c.id
+            where b.ml_split = :split"""), {"split": split})]
+        creators = sorted(r[0] for r in db.execute(text(
+            "select id::text from creator_profiles where ml_split = :split"), {"split": split})
+            if r[0] not in held)
+        taken = {(r[0], r[1]) for r in db.execute(text(
+            "select distinct campaign_id::text, creator_id::text from pair_labels"))}
+        svc = rules.EligibilityV4Service(db)
+        facts = svc.campaign_facts([UUID(c) for c in camps], require_confirmed=False)
+        cfacts = svc.creator_facts(list(facts.values()), creator_ids=[UUID(c) for c in creators])
+        statuses = {}
+        for cid, campaign in facts.items():
+            run = rules.evaluate_all(cfacts, campaign, svc.config, svc.config_sha256)
+            statuses[str(cid)] = {str(k): r.status.value for k, r in run.pairs.items()}
+        wanted = lb.campaign_slots(sorted(statuses), split, seed)
+        picked = lb.sample(statuses, wanted, taken, seed, lb.MAX_PER_CREATOR[split])
+        doc = jg.plan([(r["campaign_id"], r["creator_id"]) for r in picked], args.prefix, seed)
+        n_new = len(doc["pairs"]) + len(doc["repeats"])
+        used = _ratings_used(args.out)
+        if used + n_new > BUDGET_CAP:
+            raise SystemExit(f"budget: {used} used + {n_new} would exceed {BUDGET_CAP}; refusing")
+        repo = PairCardRepository(db)
+        campaigns = repo.campaigns({p[0] for p in doc["pairs"].values()})
+        creator_cards = repo.creators({p[1] for p in doc["pairs"].values()})
+        db.rollback()
+    if set(creators) & held or any(p[1] in held for p in doc["pairs"].values()):
+        raise SystemExit("a held-out creator was drawn; refusing")
+    cards = jg.render_cards(doc, campaigns, creator_cards)
+    leaks = jg.check_blind(cards.values(), [x for p in doc["pairs"].values() for x in p] + list(pc_hidden()))
+    if leaks:
+        raise SystemExit(f"blind check failed: {len(leaks)} forbidden strings on the cards")
+    status_of = {(r["campaign_id"], r["creator_id"]): r["status"] for r in picked}
+    _write(d / "plan.json", {**doc, "seed": seed, "split": split, "prompt_version": "v2",
+                             "status": {c: status_of[tuple(p)] for c, p in doc["pairs"].items()}})
+    _write(d / "cards.json", cards)
+    (d / "prompt.txt").write_text(prompt_text)
+    for i, b in enumerate(doc["batches"], 1):
+        (d / "messages" / f"batch_{i:02d}.txt").parent.mkdir(parents=True, exist_ok=True)
+        (d / "messages" / f"batch_{i:02d}.txt").write_text(jg.batch_message(prompt_text, cards, b))
+    per_camp = Counter(r["campaign_id"] for r in picked)
+    return {"stage": stage, "campaigns_with_facts": len(facts), "campaigns_listed": len(camps),
+            "candidate_creators": len(creators), "pairs": len(doc["pairs"]), "repeats": len(doc["repeats"]),
+            "batches": len(doc["batches"]), "status": dict(Counter(r["status"] for r in picked)),
+            "wanted": dict(Counter(r["wanted"] for r in picked)),
+            "pairs_per_campaign": dict(Counter(per_camp.values())),
+            "campaigns_with_pairs": len(per_camp), "max_per_creator": max(Counter(
+                r["creator_id"] for r in picked).values()),
+            "candidate_status_counts": dict(Counter(s for v in statuses.values() for s in v.values())),
+            "ratings_used_before": used, "after_this_stage": used + n_new}
+
+
+CHECKSUM_SQL = """select count(*), md5(string_agg(id::text || ':' || coalesce(brand_rating, -1) || ':' ||
+    coalesce(creator_rating, -1) || ':' || md5(coalesce(rationale, '')) || ':' || label_source || ':' ||
+    coalesce(ml_split, '-'), ',' order by id)) from pair_labels"""
+
+
+def judge_insert(args) -> dict:
+    """Insert the v5 labels (M16) into the LOCAL pair_labels, one transaction, INSERTs only.
+
+    Refuses unless the target is the local database, a pair_labels backup with its SHA-256 is
+    given and matches, both v5 stages are fully rated, and no id or pair exists already."""
+    import hashlib
+    from collections import Counter
+
+    from sqlalchemy import text
+
+    from app.ml.training.matching_experiment import labelling as lb
+    from scripts._matching_eval import database_target
+
+    host, port, name = database_target()
+    if host not in ("localhost", "127.0.0.1"):
+        raise SystemExit("the target is not the local database; refusing")
+    if hashlib.sha256(args.backup.read_bytes()).hexdigest() != args.backup_sha256:
+        raise SystemExit("the backup's SHA-256 does not match; refusing")
+    rows = []
+    for split in ("validation", "train"):
+        d = args.out / "judge" / f"v5-{split}"
+        doc, ratings = _load(d / "plan.json"), _load(d / "ratings.json")
+        if set(ratings) != set(doc["pairs"]) | set(doc["repeats"]):
+            raise SystemExit(f"v5-{split} is not fully rated ({len(ratings)})")
+        rows += lb.label_rows(ratings, doc["pairs"], doc["repeats"], split)
+    pairs = {(r["campaign_id"], r["creator_id"]) for r in rows}
+    if len(pairs) != len(rows):
+        raise SystemExit("the same pair twice in the new labels")
+    manifest_path = args.out / "judge" / "v5_insert_manifest.json"
+    if manifest_path.exists():
+        raise SystemExit("already inserted (manifest exists)")
+    cols = ["id", "campaign_id", "creator_id", "rater_id", "brand_rating", "creator_rating", "rationale",
+            "label_source", "rubric_version", "ml_split"]
+    with connection_session() as db:
+        before = db.execute(text(CHECKSUM_SQL)).one()
+        per_before = dict(db.execute(text("select label_source, count(*) from pair_labels group by 1")).all())
+        if any(src in per_before for src in lb.SOURCES.values()):
+            raise SystemExit("a v5 label source already exists; refusing")
+        existing = {(r[0], r[1]) for r in db.execute(text(
+            "select campaign_id::text, creator_id::text from pair_labels"))}
+        if existing & pairs:
+            raise SystemExit(f"{len(existing & pairs)} pairs already labelled; refusing")
+        db.execute(text(f"insert into pair_labels ({', '.join(cols)}) values "
+                        f"({', '.join(':' + c for c in cols)})"), rows)
+        after_old = db.execute(text(CHECKSUM_SQL.replace(
+            "from pair_labels", "from pair_labels where label_source not like 'pairs-v5-%'"))).one()
+        if tuple(after_old) != tuple(before):
+            db.rollback()
+            raise SystemExit("existing rows changed; rolled back")
+        n_after = db.execute(text("select count(*) from pair_labels")).scalar()
+        if n_after != before[0] + len(rows):
+            db.rollback()
+            raise SystemExit("unexpected row count; rolled back")
+        db.commit()
+        per_after = dict(db.execute(text("select label_source, count(*) from pair_labels group by 1")).all())
+    manifest = {"kind": "pair_labels v5 judge labels (M16)", "date": __import__("datetime").datetime.now(__import__("datetime").UTC).isoformat(timespec="seconds"),
+                "target": {"host": host, "database": name},
+                "backup": {"file": args.backup.name, "sha256": args.backup_sha256,
+                           "bytes": args.backup.stat().st_size},
+                "inserted": len(rows), "by_source": dict(Counter(r["label_source"] for r in rows)),
+                "ids": sorted(r["id"] for r in rows),
+                "rows_before": before[0], "rows_after": n_after,
+                "existing_rows_checksum": before[1], "per_source_before": per_before,
+                "per_source_after": per_after,
+                "undo": "delete from pair_labels where label_source in ('pairs-v5-ai-val', 'pairs-v5-ai-train') "
+                        "and id in (<ids>)"}
+    _write(manifest_path, manifest)
+    sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    return {**{k: v for k, v in manifest.items() if k != "ids"}, "manifest_sha256": sha}
+
+
+DOCS_DIR = Path(__file__).resolve().parents[2] / "docs" / "ml" / "matching-experiment"
+
+
+def dataset_freeze(args) -> dict:
+    """Stage 6: export the pair labels as dataset v1 (private) and its aggregate manifest (docs)."""
+    import csv
+    import hashlib
+
+    from app.ml.training.matching_experiment import freeze as fz
+    from app.repositories.evaluation_repo import EvaluationRepository
+
+    out_dir = args.out / "dataset_v1_frozen"
+    if out_dir.exists():
+        raise SystemExit("dataset v1 is already frozen; refusing to overwrite")
+    root = args.out / "judge"
+    plans = {s: _load(root / s / "plan.json") for s in ("v5-validation", "v5-train")}
+    ratings = {s: _load(root / s / "ratings.json") for s in plans}
+    v5_status = {tuple(doc["pairs"][c]): st for doc in plans.values() for c, st in doc["status"].items()}
+    with connection_session() as db:
+        _read_only(db)
+        rows = EvaluationRepository(db).pair_labels()
+        db.rollback()
+    export = fz.export_rows(rows, v5_status)
+    out_dir.mkdir(parents=True)
+    path = out_dir / "pair_labels_v1.csv"
+    with path.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(export[0]))
+        w.writeheader()
+        w.writerows(export)
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    excluded = [r["label_id"] for r in export if r["use"] == fz.EXCLUDED_USE]
+    per_source = fz.per_source(rows)
+    harness = [fz.harness_view(rows, sp) for sp in ("train", "validation", "test")]
+    usable_v5 = [r for r in rows if not (r["label_source"] in fz.V5_SOURCES
+                 and v5_status.get((str(r["campaign_id"]), str(r["creator_id"]))) == "EXCLUDED")]
+    per_source_usable = [x for x in fz.per_source(usable_v5) if x["label_source"] in fz.V5_SOURCES]
+    status = fz.status_table(plans, ratings)
+    aggregate = {"dataset": "matching-pairs-v1", "frozen_at": __import__("datetime").datetime.now(
+                     __import__("datetime").UTC).isoformat(timespec="seconds"),
+                 "rows": len(export), "export_file": path.name, "export_sha256": sha,
+                 "judge_prompt_sha256": FROZEN_PROMPT_SHA,
+                 "use_flag": {"rule": fz.EXCLUDED_USE, "applies_to": "v5 rows whose eligibility-v4 status was "
+                              "EXCLUDED when sampled", "rows": len(excluded)},
+                 "per_source": per_source, "v5_per_source_without_excluded": per_source_usable,
+                 "v5_by_eligibility_status": status, "harness_default_view": harness}
+    _write(out_dir / "manifest_private.json", {**aggregate, "excluded_label_ids": sorted(excluded)})
+    _write(DOCS_DIR / "dataset_manifest_v1.json", aggregate)
+    (out_dir / "SHA256SUMS").write_text("".join(
+        f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
+        for f in sorted(out_dir.iterdir()) if f.name != "SHA256SUMS"))
+    return aggregate
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="command", required=True)
+    i = sub.add_parser("inventory")
+    i.add_argument("--splits-file", type=Path, default=DEFAULT_SPLITS_FILE)
+    i.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    b = sub.add_parser("judge-build")
+    b.add_argument("--stage", required=True)
+    b.add_argument("--n", type=int, required=True)
+    b.add_argument("--prefix", required=True, help="card id prefix, e.g. D1-")
+    b.add_argument("--exclude", nargs="*", default=[], help="earlier stages whose pairs are never drawn")
+    b.add_argument("--prompt-version", choices=["v1", "v2"], default="v1")
+    r = sub.add_parser("judge-record")
+    r.add_argument("--stage", required=True)
+    r.add_argument("--batch", type=int, required=True)
+    r.add_argument("--file", type=Path, required=True)
+    c = sub.add_parser("judge-compare")
+    c.add_argument("--stage", required=True)
+    bt = sub.add_parser("judge-build-test")
+    sl = sub.add_parser("judge-seal")
+    tc = sub.add_parser("judge-test-compare")
+    ins = sub.add_parser("judge-insert")
+    ins.add_argument("--backup", type=Path, required=True)
+    ins.add_argument("--backup-sha256", required=True)
+    fr = sub.add_parser("dataset-freeze")
+    bl = sub.add_parser("judge-build-label")
+    bl.add_argument("--split", choices=["validation", "train"], required=True)
+    bl.add_argument("--prefix", required=True)
+    bl.add_argument("--splits-file", type=Path, default=DEFAULT_SPLITS_FILE)
+    for x in (b, r, c, bt, sl, tc, bl, ins, fr):
+        x.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    a = p.parse_args(argv)
+    fn = {"inventory": inventory, "judge-build": judge_build, "judge-record": judge_record,
+          "judge-compare": judge_compare, "judge-build-test": judge_build_test,
+          "judge-seal": judge_seal, "judge-test-compare": judge_test_compare,
+          "judge-build-label": judge_build_label, "judge-insert": judge_insert,
+          "dataset-freeze": dataset_freeze}[a.command]
+    print(json.dumps(fn(a), indent=1, default=str))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
