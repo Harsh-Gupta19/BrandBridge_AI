@@ -7,8 +7,10 @@ creator_profiles.content_analysis["run_request"] (no schema change):
      "error": exception class name, only when outcome == "failed"}
 
 A request is *open* while completed_at is empty. ``content_intelligence worker --watch`` takes
-open requests oldest first, runs Output01/02/03 for that creator (the run refreshes the creator's
-summary) and closes the request. A request recorded again while the worker was busy with the same
+open requests oldest first, runs Output01/02/03 for that creator (the run stores the posts'
+vectors in content_item_embeddings and refreshes the creator's summary), rebuilds the creator's
+content clusters (``after_run``) and closes the request. A cluster failure is logged and counted
+(``clusters``); it never fails the request. A request recorded again while the worker was busy with the same
 creator is left open, so it is processed once more. --split limits the worker to creators in
 those ml_split groups; other requests stay open. One watcher answers at a time (an exclusive
 advisory lock per tick), so overlapping scheduled job runs never take the same request;
@@ -22,7 +24,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -67,10 +69,15 @@ def record_request(profile: CreatorProfile, now: datetime) -> dict[str, Any]:
 class ContentAnalysisQueue:
     """Worker side: take open requests and close them after the run."""
 
-    def __init__(self, db: Session, splits: Sequence[str] | None = None) -> None:
+    def __init__(self, db: Session, splits: Sequence[str] | None = None, *,
+                 after_run: Callable[[UUID], str] | None = None) -> None:
         self.db = db
         self.splits = list(splits) if splits else None
         self.repo = ContentWorkerRepository(db)
+        # Called with the creator after a completed run (the watch rebuilds the clusters);
+        # returns a short outcome for the tick report.
+        self.after_run = after_run
+        self.cluster_outcomes: Counter = Counter()
 
     def open_requests(self, limit: int) -> list[tuple[UUID, str]]:
         return self.repo.open_run_requests(limit=limit, splits=self.splits)
@@ -101,6 +108,8 @@ class ContentAnalysisQueue:
             locks.release_watch_lock()
             self.db.commit()
         report: dict[str, Any] = {"processed": sum(outcomes.values()), "outcomes": dict(outcomes)}
+        if self.cluster_outcomes:
+            report["clusters"] = dict(self.cluster_outcomes)
         waiting = self.waiting_outside_split()
         if waiting:
             report["waiting_outside_split"] = waiting
@@ -110,6 +119,8 @@ class ContentAnalysisQueue:
         outcomes: Counter = Counter()
         for creator_id, requested_at in self.open_requests(limit):
             outcome, error = self._run(worker, creator_id)
+            if outcome == "completed" and self.after_run is not None:
+                self._after(creator_id)
             self.close(creator_id, requested_at, outcome, error=error,
                        now=now() if callable(now) else now)
             outcomes[outcome] += 1
@@ -127,6 +138,14 @@ class ContentAnalysisQueue:
         if not report.get("creators"):
             return "no_posts", None
         return "completed", None
+
+    def _after(self, creator_id: UUID) -> None:
+        try:
+            self.cluster_outcomes[self.after_run(creator_id)] += 1
+        except Exception as error:  # clusters are extra: the analysis itself succeeded
+            self.db.rollback()
+            log.exception("cluster rebuild failed for creator %s", creator_id)
+            self.cluster_outcomes[f"failed:{type(error).__name__}"] += 1
 
     def close(self, creator_id: UUID, requested_at: str, outcome: str, *,
               error: str | None = None, now: datetime | None = None) -> bool:

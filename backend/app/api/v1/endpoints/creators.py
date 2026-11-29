@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 
 from app.api.deps import DbSession, require_role
 from app.models.enums import UserRole
@@ -37,6 +37,7 @@ from app.schemas.creator import (
     CreatorProfileOut,
     CreatorProfileWrite,
 )
+from app.services import search_refresh
 from app.services.content_insights import (
     ContentInsightsDisabled,
     ContentInsightsService,
@@ -161,7 +162,8 @@ def fix_content_item_topic(
     summary="First save of the creator profile",
 )
 def create_profile(
-    body: CreatorProfileWrite, user: Creator, service: CreatorServiceDep, response: Response
+    body: CreatorProfileWrite, user: Creator, service: CreatorServiceDep, response: Response,
+    background_tasks: BackgroundTasks, db: DbSession,
 ) -> CreatorProfileOut:
     try:
         profile, created = service.create(user, body)
@@ -169,6 +171,7 @@ def create_profile(
         raise _translate(error) from error
     if not created:
         response.status_code = status.HTTP_200_OK
+    background_tasks.add_task(search_refresh.refresh_creator, db.get_bind(), profile.id)
     return profile
 
 
@@ -178,12 +181,16 @@ def create_profile(
     summary="Save one setup step of the creator profile",
 )
 def update_profile(
-    creator_id: UUID, body: CreatorProfileWrite, user: Creator, service: CreatorServiceDep
+    creator_id: UUID, body: CreatorProfileWrite, user: Creator, service: CreatorServiceDep,
+    background_tasks: BackgroundTasks, db: DbSession,
 ) -> CreatorProfileOut:
     try:
-        return service.update(user, creator_id, body)
+        out = service.update(user, creator_id, body)
     except Exception as error:
         raise _translate(error) from error
+    # The profile text and the newest captions feed the creator's search vector.
+    background_tasks.add_task(search_refresh.refresh_creator, db.get_bind(), creator_id)
+    return out
 
 
 @router.get(

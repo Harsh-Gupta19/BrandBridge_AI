@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { CONTENT_FORMATS, languageLabel, platformName } from "@/features/creators/setup/catalog";
+import { platformName } from "@/features/creators/setup/catalog";
 import { formatDateTime } from "@/features/creators/setup/format";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import type { TranslationKey } from "@/i18n";
 import { creatorService } from "@/services/Creators/creatorService";
-import type { ContentAnalysis, SocialAccount } from "@/services/Creators/types";
+import type { SocialAccount } from "@/services/Creators/types";
 import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
 import type { ContentSummary } from "@/types/creatorAnalysis";
 import { taxonomyNames, type TaxonomyKind } from "@/types/taxonomy";
@@ -29,8 +29,6 @@ import styles from "./CreatorModelSummary.module.scss";
 const POLL_MS = 15000;
 // A request nobody has picked up after this long is shown as queued, not as "analysing".
 const QUEUED_AFTER_MS = 5 * 60 * 1000;
-/** The rows of "Posts that are paid" (v9 B04): every commercial intent except organic. */
-const PAID_INTENTS = ["brand_sponsored", "affiliate_marketplace", "self_promotion"];
 /** Compact mode (B13) shows the top few areas and languages. */
 const COMPACT_ROWS = 3;
 
@@ -84,13 +82,11 @@ function postsLine(summary: ContentSummary, accounts: SocialAccount[] | undefine
 
 export function CreatorModelSummary({
   creatorId,
-  legacyAnalysis,
   accounts,
   compact = false,
   footer,
 }: {
   creatorId: string;
-  legacyAnalysis?: ContentAnalysis;
   /** The creator's connected accounts, for the per-platform post split. */
   accounts?: SocialAccount[];
   /** B13 "Content insights" card: areas and languages only, "Sync now" when out of date. */
@@ -165,12 +161,12 @@ export function CreatorModelSummary({
         .sort(([, a], [, b]) => b - a)
         .map(([id, share]) => ({ id, share, label: label("language", id) }))
     : [];
-  const paidRows = summary
-    ? PAID_INTENTS.filter((id) => (summary.commercial_shares[id] ?? 0) > 0).map((id) => ({
-        id,
-        share: summary.commercial_shares[id],
-        label: label("commercial_intent", id),
-      }))
+  // Output02's whole mix, organic included, largest first.
+  const commercialRows = summary
+    ? Object.entries(summary.commercial_shares)
+        .filter(([, share]) => share > 0)
+        .sort(([, a], [, b]) => b - a)
+        .map(([id, share]) => ({ id, share, label: label("commercial_intent", id) }))
     : [];
 
   return (
@@ -269,9 +265,9 @@ export function CreatorModelSummary({
                     />
                     {!compact && (
                       <Shares
-                        title="creatorModelSummary.paidGroup"
-                        empty="creatorModelSummary.noPaid"
-                        rows={paidRows}
+                        title="creatorModelSummary.commercialGroup"
+                        empty="creatorModelSummary.noCommercial"
+                        rows={commercialRows}
                       />
                     )}
                   </div>
@@ -287,48 +283,6 @@ export function CreatorModelSummary({
             )}
           </>
         )}
-        {!compact &&
-          legacyAnalysis &&
-          legacyAnalysis.topics.length +
-            legacyAnalysis.detected_formats.length +
-            legacyAnalysis.languages.length >
-            0 && (
-            <details className={styles.postDetails}>
-              <summary>{trans("creatorModelSummary.details")}</summary>
-              <div className={styles.mixes}>
-                <section>
-                  <h4 className={styles.heading}>{trans("creatorModelSummary.hashtags")}</h4>
-                  {legacyAnalysis.topics.map((topic) => (
-                    <ShareBar key={topic.label} label={topic.label} share={topic.share} />
-                  ))}
-                </section>
-                <section>
-                  <h4 className={styles.heading}>{trans("creatorModelSummary.platformFormats")}</h4>
-                  {legacyAnalysis.detected_formats.map((format) => {
-                    const catalog = CONTENT_FORMATS.find((entry) => entry.format === format.format);
-                    return (
-                      <p key={format.format}>
-                        {catalog ? trans(catalog.labelKey) : format.format} · {format.seen}
-                      </p>
-                    );
-                  })}
-                </section>
-                <section>
-                  <h4 className={styles.heading}>
-                    {trans("creatorModelSummary.providerLanguages")}
-                  </h4>
-                  <p className={styles.note}>{trans("creatorModelSummary.providerNote")}</p>
-                  {legacyAnalysis.languages.map((language) => (
-                    <ShareBar
-                      key={language.code}
-                      label={languageLabel(language.code)}
-                      share={language.share}
-                    />
-                  ))}
-                </section>
-              </div>
-            </details>
-          )}
         {!compact && <p className={styles.note}>{trans("creatorModelSummary.denominator")}</p>}
         <div className={styles.actions}>
           {/* Compact (B13): "Sync now" only when the summary is behind the posts. */}

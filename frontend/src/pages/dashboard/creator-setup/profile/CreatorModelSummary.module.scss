@@ -71,21 +71,7 @@
   @apply italic;
 }
 
-// ---- Platform details and actions ----
-
-// Name of each platform-detail list.
-.heading {
-  @apply font-heading font-semibold;
-}
-
-// Provider metadata and hashtags, kept separate from predicted labels.
-.postDetails {
-  @apply border-t pt-4;
-
-  summary {
-    @apply cursor-pointer font-medium;
-  }
-}
+// ---- Actions ----
 
 // "Refresh insights" / "Sync now" and any links passed in, at the start of the card.
 .actions {

@@ -34,6 +34,19 @@ class MatchExplanationOut(BaseModel):
     run_id: UUID | None = None
 
 
+class BriefSummaryOut(BaseModel):
+    """B12 "The brief in short". ``source`` template means no points are shown (off, failed, no
+    brief, or a number did not check out): B12 then shows the brief word for word only."""
+
+    points: list[str] = []
+    numbers_checked: int = 0
+    source: TextSource
+    note: str | None = None
+    prompt_version: str
+    cache_hit: bool = False
+    run_id: UUID | None = None
+
+
 class ProposalDraftIn(BaseModel):
     campaign_id: UUID
     creator_id: UUID

@@ -31,10 +31,19 @@ function Highlighted({ text }: { text: string }) {
   );
 }
 
-/** E02 "In a sentence" (screens v8): one AI sentence whose numbers were checked against the
- * match's real figures. When the check failed or the AI is off, the card is not shown at all and
- * the evidence list below stands alone (the mock's "evidence-only fallback"). */
-export function InASentence({ campaignId, creatorId }: { campaignId: string; creatorId: string }) {
+/** E02 "The short answer" (screens v9/v10; B12 "Why this suits you" for the creator): one AI
+ * sentence whose numbers were checked against the match's real figures. When the check failed or
+ * the AI is off, the card is not shown at all and the evidence list below stands alone (the
+ * mock's "evidence-only fallback"). The API shapes the facts for the caller's side. */
+export function InASentence({
+  campaignId,
+  creatorId,
+  reader = "brand",
+}: {
+  campaignId: string;
+  creatorId: string;
+  reader?: "brand" | "creator";
+}) {
   const explanation = useApi(aiService.explanation);
   const { execute } = explanation;
   useEffect(() => {
@@ -48,7 +57,7 @@ export function InASentence({ campaignId, creatorId }: { campaignId: string; cre
       <CardHeader className={styles.sentenceHeader}>
         <CardTitle className={styles.title}>
           <Sparkles aria-hidden className={common.iconMuted} />
-          {trans("ai.sentence.title")}
+          {trans(reader === "creator" ? "ai.sentence.titleCreator" : "ai.sentence.title")}
         </CardTitle>
         <Badge variant="outline" className={styles.aiBadge}>
           <WandSparkles aria-hidden />

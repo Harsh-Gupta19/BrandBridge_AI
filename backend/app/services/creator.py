@@ -280,6 +280,13 @@ class CreatorService:
             if body.profile is None or "is_discoverable" not in body.profile.model_fields_set:
                 profile.is_discoverable = True
         profile.profile_version = (profile.profile_version or 1) + 1
+        # New posts (an account was just imported) or a profile save ("Your profile") ask the
+        # worker to run Output01/02/03 over the posts with no current prediction; the worker
+        # also stores their vectors and rebuilds the creator's content clusters.
+        if body.social_accounts or body.profile is not None:
+            from app.services.creator_content_analysis import CreatorContentAnalysisService
+
+            CreatorContentAnalysisService(self._db).queue(profile)
         self._db.commit()
         self._db.refresh(profile)
         return self._present(profile)

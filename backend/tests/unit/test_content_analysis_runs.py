@@ -307,3 +307,79 @@ def test_a_new_sync_keeps_the_run_request(db):
     db.commit()
     db.refresh(profile)
     assert profile.content_analysis["run_request"]["requested_at"].startswith("2026-11-22")
+
+
+# ---- clusters after a run, and saves that queue a run ---------------------------------------------
+
+CLUSTER_CAPTIONS = ["Paneer tikka at home"] * 7 + ["Morning yoga flow"] * 4
+
+
+def activate(db, models):
+    for model in models.values():
+        model.status, model.is_active = "active", True
+        model.approved_at = model.activated_at = datetime.now(UTC)
+        model.validation_report_uri = "reports/stub.md"
+    db.commit()
+
+
+def test_watch_stores_the_vectors_and_rebuilds_the_clusters_after_the_run(db):
+    from sqlalchemy import func, select
+
+    from app.models.content_intelligence import ContentItemEmbedding
+    from app.models.creator_content_cluster import CreatorContentCluster
+
+    activate(db, register(db, OUTPUT01, COMMERCIAL, LANGUAGE))
+    profile, _ = creator(db, CLUSTER_CAPTIONS)
+    client(db, owner_of(db, profile)).post(run_url(profile))
+
+    report, _ = watch_once(db, "--store-vectors")
+
+    assert report["outcomes"] == {"completed": 1}
+    assert report["clusters"] == {"rebuilt": 1}
+    assert db.scalar(select(func.count()).select_from(ContentItemEmbedding)) == 11
+    clusters = list(db.scalars(select(CreatorContentCluster).where(
+        CreatorContentCluster.creator_id == profile.id, CreatorContentCluster.is_current)))
+    assert {c.label for c in clusters} == {"food_and_cooking", "health_and_wellness"}
+    assert {c.embedding_role for c in clusters} == {"query"}
+
+
+def test_a_cluster_failure_never_fails_the_request(db):
+    from app.ai.embeddings.search_encoder import EncoderUnavailable
+
+    def no_encoder():
+        raise EncoderUnavailable("no model here")
+
+    activate(db, register(db, OUTPUT01, COMMERCIAL, LANGUAGE))
+    profile, _ = creator(db, CLUSTER_CAPTIONS)
+    client(db, owner_of(db, profile)).post(run_url(profile))
+
+    report, _ = watch_once(db, encoder=no_encoder)
+
+    assert report["outcomes"] == {"completed": 1}
+    assert report["clusters"] == {"failed:EncoderUnavailable": 1}
+    db.refresh(profile)
+    assert profile.content_analysis["run_request"]["outcome"] == "completed"
+
+
+def test_queue_records_a_request_only_while_posts_lack_predictions(db):
+    from app.services.creator_content_analysis import CreatorContentAnalysisService
+
+    register(db, OUTPUT01, COMMERCIAL, LANGUAGE)
+    profile, _ = creator(db, CAPTIONS)
+    empty, _ = creator(db, [])
+    service = CreatorContentAnalysisService(db)
+
+    assert service.queue(empty) == "no_posts"
+    assert service.queue(profile) == "queued"
+    db.commit()
+    db.refresh(profile)
+    first = profile.content_analysis["run_request"]
+    assert first["completed_at"] is None
+    assert service.queue(profile) == "queued"  # the open request is kept as it is
+    assert profile.content_analysis["run_request"] == first
+
+    watch_once(db)  # every post now has a current prediction
+    db.refresh(profile)
+    answered = profile.content_analysis["run_request"]
+    assert service.queue(profile) == "up_to_date"
+    assert profile.content_analysis["run_request"] == answered

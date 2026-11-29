@@ -37,15 +37,10 @@ export const en = {
       "An area needs at least 10% of your posts and 3 posts. $below posts in other topics are below that.",
     areaRuleOne: "An area needs at least 10% of your posts and 3 posts. 1 post in other topics is below that.",
     languageGroup: "Languages you post in",
-    paidGroup: "Posts that are paid",
+    commercialGroup: "Commercial intent of your posts",
     noLanguages: "No languages predicted yet.",
-    noPaid: "No paid posts found.",
+    noCommercial: "No commercial intent predicted yet.",
     sponsored: "$percent% of posts look like high-confidence sponsored content — not proof of payment.",
-    details: "Other details from your posts",
-    hashtags: "Common hashtags",
-    platformFormats: "Post types",
-    providerLanguages: "Platform language metadata",
-    providerNote: "Reported by the platforms; separate from the predicted language mix above.",
     denominator:
       "Topic shares use analysed posts; unclear, failed and pending posts are left out. Language and commercial shares use every post with a result.",
     refresh: "Refresh insights",
@@ -652,7 +647,9 @@ export const en = {
   },
   ai: {
     sentence: {
-      title: "In a sentence",
+      // E02 (screens v9/v10) and, for the creator, B12.
+      title: "The short answer",
+      titleCreator: "Why this suits you",
       badge: "AI-generated",
       loading: "Writing the sentence",
       checked: "$count numbers checked",
@@ -660,6 +657,12 @@ export const en = {
       noteTitle: "If a number does not check out",
       noteBody:
         "Had the AI written a number that is not in the evidence, our check would have caught it. You would see only the evidence list, never a sentence with a wrong number, and we note each time it happens.",
+    },
+    // B12: a few plain points above the brief, which stays word for word.
+    briefInShort: {
+      title: "The brief in short",
+      loading: "Reading the brief",
+      hint: "Written by AI from the brief and the terms below, with every number checked. The brief itself is what you'd agree to.",
     },
   },
   // E05 Invite the shortlist (screens v8).
@@ -3385,7 +3388,7 @@ export const en = {
         "So you can see what you don't make. You can still pick one — brands will see how few posts back it up.",
       topics: "Topics you actually cover",
       topicsHint:
-        "Your own words, up to $max. “Use these” above adds the suggested topics; it never removes yours.",
+        "Your own words, as many as you need. “Use these” above adds the suggested topics; it never removes yours.",
       topicPlaceholder: "e.g. millet recipes",
       formatsTitle: "Formats you deliver",
       formatsDescription:
@@ -3405,7 +3408,6 @@ export const en = {
         categoriesRequired: "Pick at least one category",
         tooManyCategories: "Pick at most $max categories",
         formatsRequired: "Tick or add at least one format you deliver",
-        tooManyTopics: "Add at most $max topics",
       },
       rail: {
         suggestTitle: "Suggestion, not autofill",

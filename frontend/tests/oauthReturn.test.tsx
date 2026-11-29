@@ -31,6 +31,15 @@ it("does not intercept dashboard visits or unrecognized callback paths", () => {
   ).toBeNull();
 });
 
+it("intercepts a brand's return to the brand connect dialog", () => {
+  expect(
+    readOAuthReturn({
+      pathname: "/dashboard/setup/brand/accounts/connect/instagram",
+      search: "?state=s&code=c",
+    }),
+  ).toEqual({ platform: "INSTAGRAM", body: { state: "s", code: "c", error: null } });
+});
+
 it.each([true, false])(
   "completes once without a login session in StrictMode (ok=%s)",
   async (ok) => {

@@ -344,6 +344,16 @@ export function CampaignRecommendationsPage() {
                   </div>
                 </div>
                 <p className={styles.evidence}>{evidenceLine(row)}</p>
+                {/* Why they fit (v9 E01): the plain reason and the way to E02. A flagged row says
+                    both in its flag box below instead. */}
+                {!flagged && (
+                  <p className={styles.why}>
+                    <span>{row.reason}</span>
+                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
+                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
+                    </Link>
+                  </p>
+                )}
                 {flagged && (
                   <div className={styles.flagBox}>
                     <Flag aria-hidden className={common.iconSmall} />

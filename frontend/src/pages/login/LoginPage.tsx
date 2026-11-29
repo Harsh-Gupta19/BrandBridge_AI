@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import { useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { z as zod } from "zod";
 
 import { paths } from "@/app/paths";
@@ -46,7 +46,6 @@ const createLoginFormSchema = () => {
 type LoginFormValues = zod.infer<ReturnType<typeof createLoginFormSchema>>;
 
 export const LoginPage = () => {
-  const location = useLocation();
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
 
@@ -74,14 +73,9 @@ export const LoginPage = () => {
       if (!session) return;
       // Signs in and reads the stored active role, so the user lands in the role they left.
       await startSession(session);
-      const from = location.state?.from;
-      const destination =
-        typeof from?.pathname === "string" &&
-        from.pathname.startsWith("/") &&
-        !from.pathname.startsWith("//")
-          ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
-          : homePathFor();
-      navigateTo(destination, { replace: true });
+      // Always the signed-in role's home, never the page the last user was on: after a sign-out
+      // as a brand on a campaign page, a creator signing in must not land on that campaign.
+      navigateTo(homePathFor(), { replace: true });
     },
     () => focusFirstInvalid(formRef.current),
   );

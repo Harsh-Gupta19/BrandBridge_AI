@@ -3,6 +3,9 @@ behind AI_CHAINS_ENABLED (404 when off):
 
 - POST /matches/{campaign_id}/{creator_id}/explain  "Why this match?" from stored evidence (F9);
   the campaign's brand or the matched creator; also needs MATCHING_V2_ENABLED
+- POST /matches/{campaign_id}/{creator_id}/brief-summary  B12 "The brief in short": a few
+  plain points about the campaign's brief; the same people as explain; also needs
+  MATCHING_V2_ENABLED
 - POST /ai/proposals/draft    an editable draft for either side of a stored match; not saved or
   sent (F10); also needs MATCHING_V2_ENABLED
 - POST /campaigns/{campaign_id}/parse-brief  the brief read into a requirements draft with
@@ -25,12 +28,14 @@ from app.models.user import User
 from app.schemas.ai import (
     AIRunOut,
     BriefDraftOut,
+    BriefSummaryOut,
     MatchExplanationOut,
     ProposalDraftIn,
     ProposalDraftOut,
 )
 from app.services.ai_runs import AIRunNotFound, AIRunService
 from app.services.brief_parse import BriefParseNotFound, BriefParseRejected, BriefParseService
+from app.services.brief_summary import BriefSummaryService
 from app.services.discovery import DiscoveryNotFound
 from app.services.match_explanation import MatchExplanationService
 from app.services.proposal_draft import ProposalDraftService
@@ -55,6 +60,10 @@ def get_explanation_service(db: DbSession) -> MatchExplanationService:
     return MatchExplanationService(db)
 
 
+def get_brief_summary_service(db: DbSession) -> BriefSummaryService:
+    return BriefSummaryService(db)
+
+
 def get_proposal_service(db: DbSession) -> ProposalDraftService:
     return ProposalDraftService(db)
 
@@ -77,6 +86,20 @@ def explain_match(
     try:
         return service.explain(campaign_id, creator_id, user,
                                correlation_id=correlation_id_of(request))
+    except DiscoveryNotFound as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+
+
+@router.post("/matches/{campaign_id}/{creator_id}/brief-summary", response_model=BriefSummaryOut,
+             dependencies=[Depends(matching_enabled)],
+             summary="The brief in short: plain points about the campaign's brief (B12)")
+def summarise_brief(
+    campaign_id: UUID, creator_id: UUID, user: CurrentUser, request: Request,
+    service: Annotated[BriefSummaryService, Depends(get_brief_summary_service)],
+) -> BriefSummaryOut:
+    try:
+        return service.summarise(campaign_id, creator_id, user,
+                                 correlation_id=correlation_id_of(request))
     except DiscoveryNotFound as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
 
