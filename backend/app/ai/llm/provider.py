@@ -132,3 +132,48 @@ def get_fallback_chat_model(config: Settings | None = None) -> BaseChatModel | N
         logger.warning("llm.provider fallback %s could not be used (%s)",
                        config.llm_fallback_provider, type(exc).__name__)
         return None
+
+
+# ---- second fallback (LLM_FALLBACK2_*), chains only, AI_PROVIDER_ORDER=groq_first (Task C) ----
+
+def fallback2_configured(config: Settings | None = None) -> bool:
+    config = config or settings
+    return bool(config.llm_fallback2_provider and config.llm_fallback2_model
+                and config.llm_fallback2_api_key is not None
+                and config.llm_fallback2_api_key.get_secret_value().strip())
+
+
+def fallback2_info(config: Settings | None = None) -> dict[str, str | None]:
+    """Provider, model and endpoint host of the second fallback, for logs. Never the key."""
+    config = config or settings
+    base = config.llm_fallback2_base_url
+    host = urlparse(base).hostname if base else None
+    return {"provider": config.llm_fallback2_provider, "model": config.llm_fallback2_model,
+            "base_url_host": host if config.llm_fallback2_provider == OPENAI_COMPATIBLE
+            else None}
+
+
+def get_fallback2_chat_model(config: Settings | None = None) -> BaseChatModel | None:
+    """The second fallback chat model (same temperature, timeout, retries and token budget as
+    ``config``; no reasoning_effort), or ``None``."""
+    config = config or settings
+    if not fallback2_configured(config):
+        return None
+    from langchain.chat_models import init_chat_model
+
+    common: dict[str, Any] = {
+        "temperature": config.llm_temperature, "timeout": config.llm_timeout_seconds,
+        "max_tokens": config.llm_max_tokens, "max_retries": config.llm_max_retries,
+    }
+    if config.llm_fallback2_provider == OPENAI_COMPATIBLE:
+        kwargs = {"model": config.llm_fallback2_model, "model_provider": "openai",
+                  "base_url": config.llm_fallback2_base_url, **common}
+    else:
+        kwargs = {"model": config.llm_fallback2_model,
+                  "model_provider": config.llm_fallback2_provider, **common}
+    try:
+        return init_chat_model(api_key=config.llm_fallback2_api_key.get_secret_value(), **kwargs)
+    except (ValueError, ImportError) as exc:
+        logger.warning("llm.provider fallback2 %s could not be used (%s)",
+                       config.llm_fallback2_provider, type(exc).__name__)
+        return None
