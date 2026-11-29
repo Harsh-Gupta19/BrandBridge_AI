@@ -561,15 +561,20 @@ def package_for(creator: CreatorFacts, campaign: CampaignFacts) -> tuple[Decimal
     """Her price for what the campaign asks, from her own active INR rates, and the rates used.
 
     With confirmed deliverables: the sum of count x rate, or a cheaper bundle that covers all of
-    it. Without them: the cheapest matching rate, as eligibility-v3 does. None: price unknown.
+    it. Without counts but with content types: one of each type, priced the same way (her card
+    for the bundle, never only its cheapest line). With neither: the cheapest rate on the
+    campaign's platforms. None: price unknown.
     """
     rates: dict[tuple[str, str], Rate] = {}
     for r in creator.rates:
         key = (r.platform.upper(), r.content_type.upper())
         if r.currency.upper() == "INR" and (key not in rates or r.amount < rates[key].amount):
             rates[key] = r
-    if campaign.deliverables:
-        wanted = [Deliverable(*rate_key(name), n) for name, n in campaign.deliverables]
+    lines = list(campaign.deliverables) or [
+        (name, 1) for name in dict.fromkeys(campaign.content_types)
+    ]
+    if lines:
+        wanted = [Deliverable(*rate_key(name), n) for name, n in lines]
         price = package_price(
             wanted,
             {key: r.amount for key, r in rates.items()},
@@ -579,9 +584,7 @@ def package_for(creator: CreatorFacts, campaign: CampaignFacts) -> tuple[Decimal
                 if (d.platform, d.content_type) in rates]
         return price, used
     platforms = set(_upper(campaign.platforms))
-    keys = {rate_key(name) for name in campaign.content_types}
-    matching = [r for key, r in rates.items()
-                if (key in keys if keys else not platforms or key[0] in platforms)]
+    matching = [r for key, r in rates.items() if not platforms or key[0] in platforms]
     if not matching:
         return None, []
     cheapest = min(matching, key=lambda r: r.amount)

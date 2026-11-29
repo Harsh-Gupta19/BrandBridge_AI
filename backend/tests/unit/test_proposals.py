@@ -48,7 +48,7 @@ from tests.unit.test_ai_chains import FakeLLM
 TABLES = {
     "users", "user_roles", "creator_profiles", "brand_profiles", "campaigns",
     "campaign_requirements", "proposals", "proposal_versions", "messages", "collaborations",
-    "agreements", "match_scores", "match_evidence", "documents", "document_chunks", "rate_card_items",
+    "agreements", "match_scores", "match_evidence", "documents", "document_chunks", "rate_card_items", "rate_card_bundles",
     "collaboration_outcomes", "ai_execution_logs", "model_versions",
     "social_accounts", "social_metric_snapshots", "creator_content_items",
 }  # fmt: skip
@@ -312,7 +312,10 @@ def test_detail_context_prices_the_offer_at_the_creators_card(client, world, ses
                            eligibility_status=EligibilityStatus.PASS, feature_version="feat-v1",
                            model_version="rules-v1", scoring_profile="UNIVERSAL", final_rank=2,
                            reciprocal_score=Decimal("0.78"), brand_side_score=Decimal("0.81"),
-                           creator_side_score=Decimal("0.75"), components={})  # fmt: skip
+                           creator_side_score=Decimal("0.75"),
+                           # A stale ask (e.g. scored before the deliverables were confirmed):
+                           # the page must still add up to the creator's own card.
+                           components={"price": {"ask": 3000}})  # fmt: skip
         db.add(score)
         db.flush()
         db.add(MatchEvidence(match_score_id=score.id, kind="ENGAGE", label="4.7% engagement"))

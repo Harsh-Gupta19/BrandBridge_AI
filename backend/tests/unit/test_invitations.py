@@ -27,9 +27,11 @@ from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.creator_profile import CreatorProfile
-from app.models.enums import CampaignStatus, InitiatedBy, ProposalStatus
+from app.models.enums import CampaignStatus, ContentType, InitiatedBy, Platform, ProposalStatus
 from app.models.proposal import Proposal
 from app.models.proposal_version import ProposalVersion
+from app.models.rate_card_bundle import RateCardBundle
+from app.models.rate_card_item import RateCardItem
 from app.models.user import User
 from app.schemas.discovery import MatchTerms, PriceLine
 from app.schemas.proposal import InvitationIn
@@ -38,7 +40,6 @@ from app.services.invitation import (
     InvitationConflict,
     InvitationNotFound,
     InvitationService,
-    card_total,
 )
 
 
@@ -49,7 +50,12 @@ def compile_jsonb(_type, _compiler, **_kwargs):
 
 TABLES = {"users", "brand_profiles", "creator_profiles", "campaigns", "campaign_requirements",
           "proposals", "proposal_versions", "match_scores", "match_evidence",
-          "ai_execution_logs", "rate_card_items"}
+          "ai_execution_logs", "rate_card_items", "rate_card_bundles"}
+
+
+def rate(creator_id, platform, content_type, amount, **extra) -> RateCardItem:
+    return RateCardItem(creator_id=creator_id, platform=platform, content_type=content_type,
+                        rate_amount=Decimal(amount), effective_from=date(2026, 1, 1), **extra)
 
 
 @pytest.fixture()
@@ -93,6 +99,17 @@ def world(db):
         campaign_id=campaign.id, max_rate_inr=Decimal("18000"), collaboration_model="PAID",
         deliverables=[{"content_type": "INSTAGRAM_REEL", "count": 1},
                       {"content_type": "INSTAGRAM_STORY", "count": 2}]))
+    meera, priya = creators[0], creators[1]
+    db.add_all([
+        # Meera: Reel 8,000 + 2 x Story 1,500 = 11,000 at her rates, or her 9,500 bundle.
+        rate(meera.id, Platform.INSTAGRAM, ContentType.REEL, "8000"),
+        rate(meera.id, Platform.INSTAGRAM, ContentType.STORY, "1500"),
+        RateCardBundle(creator_id=meera.id, name="Reel + 2 Stories", price_inr=Decimal("9500"),
+                       items=[{"rate_key": "INSTAGRAM_REEL", "quantity": 1},
+                              {"rate_key": "INSTAGRAM_STORY", "quantity": 2}]),
+        # Priya: no Story on her card, so her price for the package is unknown.
+        rate(priya.id, Platform.INSTAGRAM, ContentType.REEL, "8000"),
+    ])
     db.commit()
     return SimpleNamespace(brand_user=brand_user, other_user=other_user, campaign=campaign,
                            meera=creators[0], priya=creators[1], nomatch=creators[2])
@@ -115,7 +132,8 @@ class FakeDiscovery:
         return SimpleNamespace(
             view="brand", rank=1 if meera else 2, reciprocal_score=0.84 if meera else 0.78,
             match_score_id=None, creator_name="Meera Iyer" if meera else "Priya Nair",
-            components={"price": {"ask": 9500}} if meera else {}, terms=MatchTerms(
+            # A stale stored ask: E05 prices from the rate card, not from this.
+            components={"price": {"ask": 3000}} if meera else {}, terms=MatchTerms(
                 campaign_title=w.campaign.title, brand_id=w.campaign.brand_profile_id,
                 brand_name="Aurum Foods", deliverables=[{"content_type": "INSTAGRAM_REEL",
                                                          "count": 1}],
@@ -130,13 +148,29 @@ def proposals(db) -> list[Proposal]:
     return list(db.execute(select(Proposal)).scalars())
 
 
-def test_card_total_needs_every_line_priced():
-    assert card_total([PriceLine(content_type="A", count=1, rate=5, total=5),
-                       PriceLine(content_type="B", count=2, rate=2, total=4)]) == 9
-    assert card_total([PriceLine(content_type="A", count=1)]) is None
-    assert card_total([]) is None
-    # The stored match's ask (bundle prices, as E01 / E04 show it) wins.
-    assert card_total([PriceLine(content_type="A", count=1, rate=5, total=5)], 3) == 3
+def test_card_total_is_read_from_the_creators_rate_card(db, world):
+    s = service(db, world)
+    lines = [PriceLine(content_type="INSTAGRAM_REEL", count=1),
+             PriceLine(content_type="INSTAGRAM_STORY", count=2)]
+    assert s.card_total(world.meera.id, lines) == 9500  # her bundle covers it for less
+    assert s.card_total(world.meera.id, lines[:1]) == 8000  # the bundle doesn't fit one reel
+    assert s.card_total(world.priya.id, lines) is None  # no Story rate: unknown, never partial
+    assert s.card_total(world.meera.id, []) is None
+
+
+def test_card_total_is_reel_plus_story_not_the_cheapest_line(db, world):
+    """Anishka: Reel 16,500 + Story 4,300 on her card; E05 pre-filled 4,300 (the cheapest line)."""
+    anishka = CreatorProfile(user_id=user(db).id, display_name="Anishka Village Lifestyle Vlog")
+    db.add(anishka)
+    db.flush()
+    db.add_all([rate(anishka.id, Platform.INSTAGRAM, ContentType.REEL, "16500"),
+                rate(anishka.id, Platform.INSTAGRAM, ContentType.STORY, "4300"),
+                rate(anishka.id, Platform.INSTAGRAM, ContentType.REEL, "12500", active=False),
+                rate(anishka.id, Platform.YOUTUBE, ContentType.VIDEO, "15500")])
+    db.commit()
+    lines = [PriceLine(content_type="INSTAGRAM_REEL", count=1),
+             PriceLine(content_type="INSTAGRAM_STORY", count=1)]
+    assert service(db, world).card_total(anishka.id, lines) == 20800
 
 
 def test_page_lists_the_shortlist_with_card_totals_and_a_template(db, world):
@@ -146,7 +180,7 @@ def test_page_lists_the_shortlist_with_card_totals_and_a_template(db, world):
     assert page.title == "Millet Munchies — Diwali" and page.cap == 18000 and page.published
     assert page.budget_max == 300000 and [d.count for d in page.deliverables] == [1, 2]
     meera, priya = page.creators
-    # Meera: the match's bundle ask; Priya: no ask stored and a story with no rate on her card.
+    # Meera: her bundle (9,500) from her rate card; Priya: a story with no rate on her card.
     assert (meera.display_name, meera.rank, meera.card_total) == ("Meera Iyer", 1, 9500)
     assert priya.card_total is None
     assert "Hi Meera Iyer" in meera.template_message

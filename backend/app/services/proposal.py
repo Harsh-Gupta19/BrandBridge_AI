@@ -59,6 +59,7 @@ from app.schemas.proposal import (
     ProposalSummaryOut,
     VersionOut,
 )
+from app.services.card_price import card_price
 from app.services.invitation import ai_drafted
 
 BRAND = InitiatedBy.BRAND.value
@@ -66,23 +67,21 @@ CREATOR = InitiatedBy.CREATOR.value
 
 
 def card_total(rates, content_types: list[str]) -> float | None:
-    """Sum of the creator's cheapest active rate per deliverable; None when a deliverable has
-    no rate (the brand then sees "no card rate" rather than a wrong total)."""
+    """One of each deliverable at the creator's own active rate for that platform and format
+    (app/services/card_price.py); None when a deliverable has no rate (the brand then sees "no
+    card rate" rather than a wrong total)."""
     if not content_types:
         return None
-    total = 0.0
-    for wanted in content_types:
-        key = rate_card_key(wanted)[1]  # INSTAGRAM_REEL -> REEL, YOUTUBE_LIVE -> OTHER
-        matching = [
-            float(r.rate_amount)
-            for r in rates
-            if str(getattr(r.content_type, "value", r.content_type)).upper() == key
-            and r.rate_amount is not None
-        ]
-        if not matching:
-            return None
-        total += min(matching)
-    return total
+    return card_price([(kind, 1) for kind in content_types], rates).total
+
+
+def deliverable_name(item: dict) -> str:
+    """``INSTAGRAM_REEL``; an older line stored as ``REEL`` with ``platform`` gets its prefix."""
+    kind = str(item.get("content_type") or "").upper()
+    platform = str(item.get("platform") or "").upper()
+    if platform and "_" not in kind and rate_card_key(kind)[1] == "":
+        return f"{platform}_{kind}"
+    return kind
 
 
 def quantity_of(item: dict) -> int:
@@ -430,30 +429,28 @@ class ProposalService:
         creator = self._creators.get(proposal.creator_profile_id)
         requirements = self._campaigns.get_requirements(proposal.campaign_id)
         rates = self._creators.list_active_rates(proposal.creator_profile_id)
-        lines: list[CardLineOut] = []
-        for item in proposal.deliverables or []:
-            content_type = str(item.get("content_type") or "")
-            quantity = quantity_of(item)
-            unit = card_total(rates, [content_type])
-            lines.append(
-                CardLineOut(
-                    content_type=content_type,
-                    quantity=quantity,
-                    platform=item.get("platform"),
-                    unit_rate=unit,
-                    line_total=unit * quantity if unit is not None else None,
-                )
-            )
-        totals = [line.line_total for line in lines]
-        total = sum(t for t in totals if t is not None) if totals and None not in totals else None
-        # "Your card for this bundle" (C02): the stored match prices the campaign's deliverables
-        # from the creator's rate-card bundles, as E01 / E04 / E05 show it; else the lines' sum.
-        found = self._matches.get_pair(
-            proposal.campaign_id, proposal.creator_profile_id, BRAND_TO_CREATOR
+        items = list(proposal.deliverables or [])
+        # "Your card for this bundle" (C02): this proposal's own lines at the creator's rate card
+        # (or a cheaper bundle of theirs covering all of them), so it always adds up to the table.
+        # Never the stored match's ask: that may predate the proposal or price other deliverables.
+        price = card_price(
+            [(deliverable_name(item), quantity_of(item)) for item in items],
+            rates,
+            self._matches.active_bundles_for([proposal.creator_profile_id]).get(
+                proposal.creator_profile_id, []
+            ),
         )
-        ask = ((found[0].components or {}).get("price") or {}).get("ask") if found else None
-        if ask is not None:
-            total = float(ask)
+        lines = [
+            CardLineOut(
+                content_type=str(item.get("content_type") or ""),
+                quantity=quantity_of(item),
+                platform=item.get("platform"),
+                unit_rate=unit,
+                line_total=unit * quantity_of(item) if unit is not None else None,
+            )
+            for item, unit in zip(items, price.units, strict=True)
+        ]
+        total = price.total if items else None
         return ProposalContextOut(
             card_lines=lines,
             card_total=total,
