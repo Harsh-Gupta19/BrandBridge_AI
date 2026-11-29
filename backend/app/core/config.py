@@ -120,6 +120,14 @@ class Settings(BaseSettings):
     # T5_ORDER_HINT: optional JSON file {campaign_id: seconds} to schedule the slowest campaigns
     # first (longest processing time first); without it, campaigns go in their usual order.
     t5_order_hint: str = ""
+    # T5_SEARCH_BULKWRITE: a search-index rebuild writes the changed documents' vectors a group
+    # at a time (T5_SEARCH_GROUP documents of one kind) with set-based statements and one commit
+    # per group, instead of one save and one commit per document. Encoding is unchanged (one
+    # encoder call per document), so every stored vector is bit-identical. Mode "insert"
+    # (multi-row INSERT) or "copy" (COPY into a temporary staging table, then INSERT ... SELECT).
+    t5_search_bulkwrite: bool = False
+    t5_search_group: int = 200
+    t5_search_write_mode: str = "insert"
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

@@ -1,10 +1,10 @@
 """Search source text, actor lookups and vector storage SQL. No commits or encoding."""
 
 from dataclasses import dataclass
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.taxonomy import normalise, resolve
@@ -265,3 +265,76 @@ class SearchRepresentationRepository:
         }))
         self.db.flush()
         return True
+
+    def save_many(
+        self, rows: list[tuple[SearchDocument, np.ndarray, str]], *, encoder_name: str,
+        encoder_revision: str, recipe: str, role: str = "passage", mode: str = "insert",
+    ) -> int:
+        """``save`` for many documents at once (T5_SEARCH_BULKWRITE), with the same end state.
+        Per kind: lock the parents (in id order), read their current rows once, retire the
+        changed ones with one UPDATE, then add the new rows with one multi-row INSERT
+        (``mode="insert"``) or COPY into a temporary staging table and one INSERT ... SELECT
+        (``mode="copy"``). Returns how many documents changed. No commit."""
+        changed = 0
+        by_kind: dict = {}
+        for doc, vector, version in rows:
+            by_kind.setdefault(doc.kind, []).append((doc, vector, version))
+        for kind, items in by_kind.items():
+            model, field, vector_field, parent = TABLES[kind]
+            key = getattr(model, field)
+            ids = sorted({doc.id for doc, _, _ in items})
+            if len(ids) != len(items):
+                raise ValueError("save_many: a document appears twice in one group.")
+            self.db.execute(
+                select(parent.id).where(parent.id.in_(ids)).order_by(parent.id).with_for_update())
+            old = {r[1]: (r[0], r[2]) for r in self.db.execute(
+                select(model.id, key, model.representation_version).where(
+                    key.in_(ids), model.is_current.is_(True), model.embedding_role == role))}
+            new = [(doc, vector, version) for doc, vector, version in items
+                   if not (doc.id in old and old[doc.id][1] == version)]
+            if not new:
+                continue
+            retire = [old[doc.id][0] for doc, _, _ in new if doc.id in old]
+            if retire:
+                self.db.execute(update(model).where(model.id.in_(retire)).values(
+                    is_current=False).execution_options(synchronize_session=False))
+            records = [{
+                "id": uuid4(), field: doc.id, vector_field: vector.tolist(),
+                "source_text": doc.text, "source_hash": source_hash_of(doc.text),
+                "encoder_name": encoder_name, "encoder_revision": encoder_revision,
+                "recipe_version": recipe, "embedding_role": role,
+                "representation_version": version, "is_current": True,
+            } for doc, vector, version in new]
+            if mode == "copy":
+                self._copy_insert(model, records)
+            else:
+                self.db.execute(insert(model), records)
+            changed += len(new)
+        return changed
+
+    def _copy_insert(self, model, records: list[dict]) -> None:
+        """COPY the records into a temporary staging table (dropped at commit), then one
+        INSERT ... SELECT into ``model``'s table; other columns take the table's defaults."""
+        table = model.__table__.name
+        stage = f"t5_stage_{table}"
+        cols = list(records[0])
+        self.db.execute(text(
+            f"CREATE TEMP TABLE IF NOT EXISTS {stage} "
+            f"(LIKE {table} INCLUDING DEFAULTS) ON COMMIT DROP"))
+        raw = self.db.connection().connection.driver_connection
+        with raw.cursor() as cur, cur.copy(
+                f"COPY {stage} ({', '.join(cols)}) FROM STDIN") as copy:
+            for record in records:
+                copy.write_row([
+                    "[" + ",".join(repr(float(x)) for x in v) + "]" if isinstance(v, list) else v
+                    for v in (record[c] for c in cols)])
+        names = ", ".join(cols)
+        self.db.execute(text(f"INSERT INTO {table} ({names}) SELECT {names} FROM {stage}"))
+        self.db.execute(text(f"TRUNCATE {stage}"))
+
+
+def source_hash_of(text_: str) -> str:
+    """sha256 of the source text (app.services.search.source_hash, without the import cycle)."""
+    import hashlib
+
+    return hashlib.sha256(text_.encode()).hexdigest()
