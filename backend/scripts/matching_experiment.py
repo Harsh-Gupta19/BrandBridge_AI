@@ -5,6 +5,7 @@
     python -m scripts.matching_experiment judge-build --stage dev1 --n 200 [--exclude dev0 ...]
     python -m scripts.matching_experiment judge-record --stage dev1 --batch 3 --file <ratings.json>
     python -m scripts.matching_experiment judge-compare --stage dev1
+    python -m scripts.matching_experiment rebuild-export [--config <rebuild.yaml>]
 
 Read-only: the session is opened with default_transaction_read_only = on. Uses DATABASE_URL (the
 local database; never printed). Outputs with aggregates only.
@@ -24,7 +25,8 @@ from app.ml.training.matching_experiment.db_guard import require_local_settings
 from scripts._matching_eval import DEFAULT_SPLITS_FILE, held_out_creators
 from scripts.content_intelligence import connection_session
 
-DEFAULT_OUT = Path(__file__).resolve().parents[2] / ".local" / "evidence" / "matching_experiment" / "dataset_v1"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_OUT = REPO_ROOT / ".local" / "evidence" / "matching_experiment" / "dataset_v1"
 
 
 @contextmanager
@@ -501,6 +503,20 @@ def dataset_freeze(args) -> dict:
     return aggregate
 
 
+def rebuild_export(args) -> dict:
+    """Phase 2: export all posts (captions; private) for the Colab OLD Output01 run (M29)."""
+    from app.ml.training.content_understanding.pseudonym import load_or_create_salt, salt_path
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.posts_export import run_export
+
+    if not salt_path().exists():
+        raise SystemExit("the content-understanding salt file is missing; refusing to create a new one")
+    config = load_config(args.config)
+    root = REPO_ROOT / config.evidence_dir / "runs"
+    folder, manifest = run_export(_local_session, root, config, load_or_create_salt())
+    return {"run": folder.name, "counts": manifest["counts"], "files": manifest["files"]}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -530,6 +546,8 @@ def main(argv=None) -> None:
     bl.add_argument("--split", choices=["validation", "train"], required=True)
     bl.add_argument("--prefix", required=True)
     bl.add_argument("--splits-file", type=Path, default=DEFAULT_SPLITS_FILE)
+    ex = sub.add_parser("rebuild-export")
+    ex.add_argument("--config", type=Path, default=None, help="YAML over the RebuildConfig defaults")
     for x in (b, r, c, bt, sl, tc, bl, ins, fr):
         x.add_argument("--out", type=Path, default=DEFAULT_OUT)
     a = p.parse_args(argv)
@@ -537,7 +555,7 @@ def main(argv=None) -> None:
           "judge-compare": judge_compare, "judge-build-test": judge_build_test,
           "judge-seal": judge_seal, "judge-test-compare": judge_test_compare,
           "judge-build-label": judge_build_label, "judge-insert": judge_insert,
-          "dataset-freeze": dataset_freeze}[a.command]
+          "dataset-freeze": dataset_freeze, "rebuild-export": rebuild_export}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 

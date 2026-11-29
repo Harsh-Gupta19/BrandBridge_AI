@@ -77,5 +77,5 @@ def test_the_cli_opens_sessions_only_through_the_guard():
 
 def test_the_experiment_never_names_the_shared_database_or_its_credentials():
     pattern = re.compile(r"supabase|use_supabase|readonly\.env", re.IGNORECASE)
-    for path in [CLI, *sorted(PACKAGE.glob("*.py"))]:
+    for path in [CLI, *sorted(PACKAGE.rglob("*.py"))]:
         assert not pattern.search(path.read_text(encoding="utf-8")), path.name
