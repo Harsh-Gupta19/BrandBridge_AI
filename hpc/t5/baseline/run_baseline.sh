@@ -14,13 +14,18 @@
 # same gate as the baseline); on a CPU failure the top 5 processes (name and %) are logged; on
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
-# e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> check_<4 checks>.
+# e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> p2 ->
+# check_<4 checks>.
 # m2 (T5_WORKERS, parallel campaigns): m2_p<p>_r<r> = generate-all dry run with p = 1..4 workers,
 # 3 repeats each (repeat-major, so drift spreads over every p), slowest campaigns first
 # (hpc/t5/m2/lpt_after_m1c.json), with per-process CPU and RSS (--proc-sample); m2_apply =
 # --apply once at the p with the lowest median dry-run wall; m2_check_<4 checks> at p = 4.
+# p2 (batched search rebuild): p2_rebuild_r1..2 = full rebuild on a fresh clone of the original
+# template (as d_search) with the --env flags; p2_same_vectors and p2_same_top10 on r2's index vs
+# bb_t5_throwaway_e5; p2_check_<4 checks> = matching on r2's index vs the references taken on
+# bb_t5_throwaway_e5 (hpc/t5/checks/ref/e5; search vectors feed content_fit).
 # --steps: comma list of groups to run (default all): a, b, c, d, e, e_campaign, e_creator,
-# e_brand, f, g, m2, checks; a step outside the list is logged as "not selected" and not marked
+# e_brand, f, g, m2, p2, checks; a step outside the list is logged as "not selected" and not marked
 # done.
 # --env: space-separated T5_NAME=value flags (only T5_* names) exported to every step and recorded
 # in <tag>_run_env.json with the steps and the gate, for the reports and results.csv flags.
@@ -249,6 +254,33 @@ s_check() {  # label: <tag>_check_<name>
   if [[ $c == same_stored ]]; then db bb_t5_checks; else db bb_t5_throwaway; fi
   PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare --report "$DATA/$1.json"
 }
+P2_REF=$REPO/hpc/t5/checks/ref/e5   # matching references taken on bb_t5_throwaway_e5 (flags off)
+s_p2_rebuild() {  # label: <tag>_p2_rebuild_r<r>: full rebuild on a fresh clone of the original
+  local r=${1##*_r} keep=bb_t5_base_p2
+  local name=bb_t5_base_p2_r$r; [[ $r == 2 ]] && name=$keep   # r2's index is checked below
+  clone "$name" || return 1
+  db "$name"; pgss reset
+  "$WPY" -X utf8 "$B/run_search.py" --label "$1" || return 1
+  pgss dump --label "$1"
+  [[ $name == "$keep" ]] || drop "$name"
+}
+s_p2_vectors() { db bb_t5_base_p2; "$BPY" "$REPO/hpc/t5/checks/same_vectors.py" --report "$DATA/$1.json"; }
+s_p2_top10() { db bb_t5_base_p2; "$WPY" -X utf8 "$REPO/hpc/t5/checks/same_top10.py" --report "$DATA/$1.json"; }
+s_p2_check() {  # label: <tag>_p2_check_<name>: matching on the rebuilt index vs the e5 references
+  local c=${1#"${TAG}"_p2_check_}
+  if [[ $c == same_stored ]]; then
+    psqlc "DROP DATABASE IF EXISTS bb_t5_checks_p2 WITH (FORCE)" >/dev/null &&
+      psqlc "CREATE DATABASE bb_t5_checks_p2 TEMPLATE bb_t5_base_p2" >/dev/null || return 1
+    db bb_t5_checks_p2
+  else
+    db bb_t5_base_p2
+  fi
+  T5_CHECK_STABLE_IDS=1 PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare --ref "$(winpath "$P2_REF/$c.parquet")" \
+    --report "$DATA/$1.json" || return 1
+  if [[ $c == same_stored ]]; then
+    psqlc "DROP DATABASE IF EXISTS bb_t5_checks_p2" >/dev/null && drop bb_t5_base_p2
+  fi
+}
 
 # ---------------------------------------------------------------- pre-flight with retries
 worktree_check() {  # warn only: other worktrees must be idle during an idle run
@@ -326,6 +358,10 @@ step g_ingest s_g
 for r in 1 2 3; do for p in 1 2 3 4; do step "m2_p${p}_r$r" s_m2; done; done
 step m2_apply s_m2_apply
 for c in same_scores same_exclusions same_opportunities same_stored; do step "m2_check_$c" s_m2_check; done
+for r in 1 2; do step "p2_rebuild_r$r" s_p2_rebuild; done
+step p2_same_vectors s_p2_vectors
+step p2_same_top10 s_p2_top10
+for c in same_scores same_exclusions same_opportunities same_stored; do step "p2_check_$c" s_p2_check; done
 for c in same_scores same_exclusions same_opportunities same_stored; do step "check_$c" s_check; done
 log "$WORD COMPLETE"
 [[ $DRY == 1 ]] && echo "dry-run files: $DATA"
