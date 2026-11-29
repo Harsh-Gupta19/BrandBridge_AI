@@ -125,7 +125,7 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
             # Each creator's top campaigns (CREATOR_TO_BRAND), after every campaign was scored.
             creators = service.write_creator_tops(
                 tops, [UUID(c["campaign"]) for c in campaigns], run_id=run_id,
-                dry_run=not args.apply)
+                dry_run=not args.apply, today=today)
             totals["creator_scores"] = creators["written"]
             totals["scores"] += creators["written"]
             totals["evidence"] += creators["evidence"]

@@ -109,6 +109,7 @@ class CallStats:
     server_error: bool = False  # the last failure was a transient server error (F6.2)
     finish_reason: str | None = None
     model_version: str | None = None  # as reported by the endpoint, when it reports one
+    retry_after_s: float | None = None  # a rate-limited call's Retry-After header (Task C)
 
 
 @dataclass
@@ -174,6 +175,26 @@ def describe_failure(exc: BaseException) -> dict[str, Any]:
             info.update(found)
             break
     return info
+
+
+def retry_after(exc: BaseException) -> float | None:
+    """Seconds from a Retry-After header in the error's HTTP response (cause chain included),
+    or None. Only the delay-seconds form; an HTTP date is ignored."""
+    for current in _chain(exc):
+        headers = getattr(getattr(current, "response", None), "headers", None)
+        if headers is None:
+            continue
+        try:
+            value = headers.get("retry-after") or headers.get("Retry-After")
+        except AttributeError:
+            continue
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            continue
+        if seconds >= 0:
+            return seconds
+    return None
 
 
 def _chain(exc: BaseException) -> list[BaseException]:
@@ -281,6 +302,8 @@ def extract_with_stats[T: BaseModel](
                 continue
             result = _failed(classify_error(exc))
             stats.server_error = is_server_error(exc)
+            if result.category == "rate_limited":
+                stats.retry_after_s = retry_after(exc)
             logger.info("llm.structured call failed category=%s %s", result.category,
                         describe_failure(exc))
             break

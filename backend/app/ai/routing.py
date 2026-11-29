@@ -90,7 +90,7 @@ class Subjects:
 def decide(kinds: Iterable[DataKind], config: Settings | None = None, *,
            fallback_ready: bool | None = None) -> Route:
     """The one routing rule. ``kinds`` holds one entry per subject in the call."""
-    from app.ai.llm.provider import fallback_configured
+    from app.ai.llm.provider import fallback2_configured, fallback_configured
 
     config = config or settings
     kinds = list(kinds)
@@ -100,7 +100,10 @@ def decide(kinds: Iterable[DataKind], config: Settings | None = None, *,
         return Route("main", "all_synthetic")
     if not config.groq_zdr_confirmed:
         return Route("none", "real_data_no_zdr")
-    ready = fallback_configured(config) if fallback_ready is None else fallback_ready
+    if fallback_ready is None:
+        fallback_ready = fallback_configured(config) or (
+            config.ai_provider_order == "groq_first" and fallback2_configured(config))
+    ready = fallback_ready
     return Route("fallback", "real_data_zdr") if ready else Route("none", "real_data_no_fallback")
 
 
