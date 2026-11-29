@@ -213,6 +213,10 @@ Create, update, run now, pause:
 .\infra\deployment\nightly_matching_job.ps1 -Disable      # or -Enable
 ```
 
+Sizing: 1 vCPU / 2Gi, replica timeout 7200 s. A local dry run over 216 live campaigns took
+12.4 min on one core with a 620 MB peak; the real run on 29 Nov took about 31 min, so expect
+30-50 minutes a night. The run is CPU-bound, so more replicas would not help.
+
 Check runs and logs:
 
 ```bash

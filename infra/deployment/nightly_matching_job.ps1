@@ -15,7 +15,9 @@ creator's top campaigns, and removes creator tops on campaigns that are no longe
 
 -ImageTag     a brandbridge-api tag that is already in ACR AND contains scripts/discovery.py
               (the Dockerfile copies it since the A2 change): deploy the API first.
--Cpu/-Memory  default 1 / 2Gi (see azure-backend.md for how they were chosen).
+-Cpu/-Memory  default 1 / 2Gi: a local dry run over 216 live campaigns took 12.4 min, one core,
+              peak 620 MB; the real run (writes, remote database) took ~31 min on 29 Nov.
+-TimeoutSeconds  replica timeout, default 7200 (room for a slow night; a run is ~30-50 min).
 -RunNow       after creating or updating, start one execution and print its name.
 -Update       the job exists already: change its image (and settings) instead of creating it.
 
@@ -27,6 +29,7 @@ param(
     [string]$ImageTag = "",
     [string]$Cpu = "1",
     [string]$Memory = "2Gi",
+    [int]$TimeoutSeconds = 7200,
     [string]$Cron = "30 21 * * *",
     [switch]$RunNow,
     [switch]$Update,
@@ -99,7 +102,7 @@ if (-not $SkipCreate) {
         Invoke-Az (@("containerapp", "job", "create", "-n", $JobName, "-g", $ResourceGroup,
                      "--environment", $Environment, "--trigger-type", "Schedule",
                      "--cron-expression", $Cron, "--parallelism", "1", "--replica-completion-count", "1",
-                     "--replica-timeout", "3600", "--replica-retry-limit", "1",
+                     "--replica-timeout", "$TimeoutSeconds", "--replica-retry-limit", "1",
                      "--image", $Placeholder, "--cpu", $Cpu, "--memory", $Memory,
                      "--mi-system-assigned", "--secrets", "database-url=$plain",
                      "--env-vars") + $envVars + @("-o", "none"))
@@ -129,5 +132,5 @@ if ($RunNow) {
                         "--query", "name", "-o", "tsv")
     Write-Host "Execution: $($name.Trim())"
     Write-Host "Check: az containerapp job execution list -n $JobName -g $ResourceGroup -o table"
-    Write-Host "A run takes about 30-50 minutes; the last log line is the JSON summary."
+    Write-Host "A run takes about 30-50 minutes (timeout 2 h); the last log line is the JSON summary."
 }
