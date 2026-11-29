@@ -294,6 +294,42 @@ def test_exclusions_count_by_rule_and_outcome_and_suggest_a_recovery(db):
     assert count(db, MatchScore) == db.get(MatchCampaignSummary, campaign.id).counts["stored"]
 
 
+def test_exclusions_without_suggestions_and_a_per_run_suggestion_cache(db, monkeypatch):
+    from app.services import discovery as module
+    campaign, *_ = world(db, rates=(7000, 7000, 20000))
+    module.clear_live_cache()
+    user = owner(db, campaign)
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, user)
+    calls = []
+    real = DiscoveryService.recovery_suggestions
+
+    def counting(self, campaign_id):
+        calls.append(campaign_id)
+        return real(self, campaign_id)
+    monkeypatch.setattr(DiscoveryService, "recovery_suggestions", counting)
+
+    # the page itself never waits for the shadow scoring
+    page = service.exclusions(campaign.id, user, suggest=False)
+    assert page.suggestions == [] and page.suggestion is None and page.total == 3
+    assert calls == []
+    # the suggestions come on their own, once per stored run
+    first = service.suggestions(campaign.id, user)
+    again = service.suggestions(campaign.id, user)
+    assert {s.rule for s in first.suggestions} == {"BUDGET", "GEOGRAPHY"}
+    assert again == first and len(calls) == 1
+    assert service.exclusions(campaign.id, user).suggestions == first.suggestions
+    assert len(calls) == 1
+    # a new run is a new key: computed again
+    service.generate_for_campaign(campaign.id, user)
+    service.suggestions(campaign.id, user)
+    assert len(calls) == 2
+    # someone else's campaign is "not found"
+    stranger = as_user(uuid4(), UserRole.BRAND)
+    with pytest.raises(DiscoveryNotFound):
+        service.suggestions(campaign.id, stranger)
+
+
 # ---- match detail --------------------------------------------------------------------------
 
 
@@ -719,3 +755,26 @@ def test_the_short_reason_speaks_to_its_reader_in_plain_words():
     flag = discovery.ReviewReason(rule="COMPETITOR", detail="works with a rival")
     assert discovery.short_reason(components, [flag], "creator") == (
         "Check competitor: works with a rival")
+
+
+def test_a_live_pair_is_cached_per_stored_run(db, monkeypatch):
+    from app.services import discovery as module
+    campaign, _, fits, *_ = world(db)
+    module.clear_live_cache()
+    user = owner(db, campaign)
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, user)
+    calls = []
+    real = type(service._scoring).score_campaign
+
+    def counting(self, *args, **kwargs):
+        calls.append(1)
+        return real(self, *args, **kwargs)
+    monkeypatch.setattr(type(service._scoring), "score_campaign", counting)
+    first = service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    second = service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    assert first is not None and second is not None and len(calls) == 1
+    service.generate_for_campaign(campaign.id, user)  # a new run: not answered from the old one
+    before = len(calls)
+    service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    assert len(calls) == before + 1
