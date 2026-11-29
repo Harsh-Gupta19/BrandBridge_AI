@@ -1,0 +1,20 @@
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "How much does it cost? (Aurum Millet Bar)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What must I say or tag in a paid post? (Aurum Millet Bar)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "Is there anything I am not allowed to claim? (Aurum Millet Bar)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What are the key product facts? (Aurum Millet Bar)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "How much does it cost? (Breeze Linen Shirt)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What must I say or tag in a paid post? (Breeze Linen Shirt)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "Is there anything I am not allowed to claim? (Breeze Linen Shirt)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What are the key product facts? (Breeze Linen Shirt)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "How much does it cost? (Glow SPF 50 Sunscreen)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What must I say or tag in a paid post? (Glow SPF 50 Sunscreen)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "Is there anything I am not allowed to claim? (Glow SPF 50 Sunscreen)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What are the key product facts? (Glow SPF 50 Sunscreen)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "How much does it cost? (Trailblaze Running Shoe)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What must I say or tag in a paid post? (Trailblaze Running Shoe)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "Is there anything I am not allowed to claim? (Trailblaze Running Shoe)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What are the key product facts? (Trailblaze Running Shoe)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "How much does it cost? (Brewhouse Cold Coffee)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What must I say or tag in a paid post? (Brewhouse Cold Coffee)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "Is there anything I am not allowed to claim? (Brewhouse Cold Coffee)"}}
+{"item": "rag_api", "method": "POST", "path": "/api/v1/knowledge/ask", "json": {"question": "What are the key product facts? (Brewhouse Cold Coffee)"}}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1054 174" width="1054" height="174" role="img" aria-label="Where the time goes · p9-O2-after">
+<style>:root{--surface:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e6e5e1;--box:#9a998f;--c0:#2a78d6;--c1:#eb6834;--c2:#1baf7a;--c3:#eda100;--c4:#e87ba4;--c5:#008300;--c6:#6250d6;--c7:#e34948;}@media (prefers-color-scheme: dark){:root{--surface:#1a1a19;--ink:#f0efec;--ink2:#c3c2b7;--grid:#34332f;--box:#77766e;--c0:#3987e5;--c1:#d95926;--c2:#199e70;--c3:#c98500;--c4:#d55181;--c5:#0ca30c;--c6:#9085e9;--c7:#e66767;}}svg{font-family:system-ui,-apple-system,'Segoe UI',sans-serif}.bg{fill:var(--surface)}.t{fill:var(--ink);font-size:12px}.t2{fill:var(--ink2);font-size:11px}.h{fill:var(--ink);font-size:15px;font-weight:600}.g{stroke:var(--grid);stroke-width:1}.box{fill:none;stroke:var(--box);stroke-width:1}.gap{stroke:var(--surface);stroke-width:2}.v{fill:var(--ink);font-size:11px}.s0{fill:var(--c0)}.s1{fill:var(--c1)}.s2{fill:var(--c2)}.s3{fill:var(--c3)}.s4{fill:var(--c4)}.s5{fill:var(--c5)}.s6{fill:var(--c6)}.s7{fill:var(--c7)}</style>
+<rect class="bg" width="100%" height="100%"/>
+<text class="h" x="16" y="24">Where the time goes · p9-O2-after</text>
+<text class="t2" x="16" y="42">mean time per request, split by what it was spent on · hover a segment for the exact value</text>
+<rect class="s0" x="16.0" y="49" width="10" height="10" rx="2"/><text class="t" x="31.0" y="58">TTFT</text>
+<rect class="s1" x="104.6" y="49" width="10" height="10" rx="2"/><text class="t" x="119.6" y="58">Decode</text>
+<rect class="s4" x="193.2" y="49" width="10" height="10" rx="2"/><text class="t" x="208.2" y="58">Set-up</text>
+<rect class="s5" x="281.8" y="49" width="10" height="10" rx="2"/><text class="t" x="296.8" y="58">Retrieval</text>
+<rect class="s7" x="370.4" y="49" width="10" height="10" rx="2"/><text class="t" x="385.4" y="58">Other</text>
+<line class="g" x1="261.6" y1="76" x2="261.6" y2="118"/>
+<text class="t2" x="261.6" y="132" text-anchor="middle">0.0 ms</text>
+<line class="g" x1="414.4" y1="76" x2="414.4" y2="118"/>
+<text class="t2" x="414.4" y="132" text-anchor="middle">2.00 s</text>
+<line class="g" x1="567.2" y1="76" x2="567.2" y2="118"/>
+<text class="t2" x="567.2" y="132" text-anchor="middle">4.00 s</text>
+<line class="g" x1="720.0" y1="76" x2="720.0" y2="118"/>
+<text class="t2" x="720.0" y="132" text-anchor="middle">6.00 s</text>
+<line class="g" x1="872.7" y1="76" x2="872.7" y2="118"/>
+<text class="t2" x="872.7" y="132" text-anchor="middle">8.00 s</text>
+<text class="t" x="16" y="101.0">graph.start (5 candidates, mock LLM)</text>
+<clipPath id="clip0"><rect x="261.6" y="82" width="720.0" height="30" rx="4"/></clipPath>
+<g clip-path="url(#clip0)">
+<rect class="s0 gap" x="261.6" y="82" width="120.3" height="30"><title>graph.start (5 candidates, mock LLM)
+TTFT: 1.57 s (17%)</title></rect>
+<rect class="s1 gap" x="381.9" y="82" width="598.5" height="30"><title>graph.start (5 candidates, mock LLM)
+Decode: 7.83 s (83%)</title></rect>
+<rect class="s4 gap" x="980.3" y="82" width="0.8" height="30"><title>graph.start (5 candidates, mock LLM)
+Set-up: 10.3 ms (0%)</title></rect>
+<rect class="s5 gap" x="981.1" y="82" width="0.0" height="30"><title>graph.start (5 candidates, mock LLM)
+Retrieval: 0.0 ms (0%)</title></rect>
+<rect class="s7 gap" x="981.1" y="82" width="0.5" height="30"><title>graph.start (5 candidates, mock LLM)
+Other: 6.1 ms (0%)</title></rect>
+</g>
+<text class="v" x="321.7" y="78" text-anchor="middle">1.57 s</text>
+<text class="v" x="681.1" y="78" text-anchor="middle">7.83 s</text>
+<text class="t" x="987.6" y="101.0">9.42 s</text>
+</svg>

@@ -22,6 +22,7 @@ Layer rule: the service owns the transaction; the chain never touches the databa
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 
@@ -30,6 +31,7 @@ from sqlalchemy.orm import Session
 from app.ai.chains.base import DEFAULT_MODEL
 from app.ai.chains.explain_match import explain_match
 from app.ai.chains.grounding_numbers import numbers_in, ungrounded_numbers
+from app.ai.parallel import Failed, ordered_map, unwrap
 from app.ai.prompts.explain_match_v1 import (
     PROMPT_VERSION,
     CampaignFacts,
@@ -43,6 +45,7 @@ from app.ai.prompts.explain_match_v1 import (
 )
 from app.core.config import settings
 from app.models.user import User
+from app.observability.steps import step, timed_step
 from app.schemas.ai import MatchExplanationOut
 from app.schemas.discovery import MatchDetail
 from app.services.ai_chain_support import label, log_chain, long_date, note_for, whole
@@ -142,6 +145,14 @@ def template_explanation(facts: MatchEvidence) -> str:
     return f"Overall match {facts.scores.overall_pct} %{reason}.{status}"
 
 
+@dataclass(frozen=True)
+class _Pending:
+    """What the model call needs, read on the request thread."""
+
+    key: str | None
+    facts: MatchEvidence
+
+
 class MatchExplanationService:
     def __init__(self, db: Session, *, discovery: Any = None, model: Any = DEFAULT_MODEL,
                  cache: TTLCache | None = None) -> None:
@@ -150,24 +161,96 @@ class MatchExplanationService:
         self._cache = cache if cache is not None else default_cache()
         self._model = model
 
+    @timed_step("chain.explain_match_v1")
     def explain(self, campaign_id: UUID, creator_id: UUID, actor: User, *,
                 correlation_id: str | None = None) -> MatchExplanationOut:
         started = time.perf_counter()
-        detail: MatchDetail = self._discovery.match_detail(campaign_id, creator_id, actor)
-        key = cache_key(detail)
-        cached = self._cache.get(key) if key else None
+        pending = self._prepare(campaign_id, creator_id, actor)
+        if isinstance(pending, MatchExplanationOut):  # a cache hit
+            return self._finish_cached(pending, actor, campaign_id, started, correlation_id)
+        run, reason, violations = self._generate(pending)
+        return self._finish(pending, run, reason, violations, actor, campaign_id, started,
+                            correlation_id)
+
+    def explain_many(self, campaign_id: UUID, creator_ids: list[UUID], actor: User, *,
+                     workers: int, correlation_id: str | None = None,
+                     step_name: str = "chain.explain_match_v1.item"
+                     ) -> list[MatchExplanationOut]:
+        """HPC P9 O2: ``[explain(…, c) for c in creator_ids]`` with the model calls overlapped.
+        The reads (match detail, cache) and the writes (log row, cache, commit) stay on this
+        thread, one creator after another in order, as in the loop; only the chain calls, which
+        touch no session, run on up to ``workers`` threads. Same outputs and rows as the loop;
+        the first error is raised in order (rows of the creators before it are written)."""
+        started = [time.perf_counter()] * len(creator_ids)
+        prepared: list[Any] = []
+        for creator_id in creator_ids:
+            try:
+                prepared.append(self._prepare(campaign_id, creator_id, actor))
+            except Exception as exc:  # raised in order below, like the loop
+                prepared.append(Failed(exc))
+        to_generate = [(i, p) for i, p in enumerate(prepared) if isinstance(p, _Pending)]
+
+        def generate(pair: tuple[int, _Pending]):
+            i, pending = pair
+            with step(f"{step_name}[{i}]"):
+                return self._generate(pending)
+
+        generated = dict(zip([i for i, _ in to_generate],
+                             ordered_map(generate, to_generate, workers=workers,
+                                         thread_name="explain"), strict=True))
+        outs = []
+        for i, pending in enumerate(prepared):
+            pending = unwrap(pending)
+            if isinstance(pending, MatchExplanationOut):
+                outs.append(self._finish_cached(pending, actor, campaign_id, started[i],
+                                                correlation_id))
+                continue
+            run, reason, violations = unwrap(generated[i])
+            outs.append(self._finish(pending, run, reason, violations, actor, campaign_id,
+                                     started[i], correlation_id))
+        return outs
+
+    # ---- the three parts of one explanation: reads, model call (no DB), writes -----------
+
+    def _prepare(self, campaign_id: UUID, creator_id: UUID,
+                 actor: User) -> _Pending | MatchExplanationOut:
+        with step("chain.build_facts"):
+            detail: MatchDetail = self._discovery.match_detail(campaign_id, creator_id, actor)
+        with step("chain.cache_lookup") as s:
+            key = cache_key(detail)
+            cached = self._cache.get(key) if key else None
+            s.set(cache_hit=cached is not None)
         if cached is not None:
+            return MatchExplanationOut(**{**cached, "cache_hit": True})
+        with step("chain.facts_payload"):
+            facts = match_evidence(detail)
+        return _Pending(key, facts)
+
+    def _generate(self, pending: _Pending) -> tuple[Any, str | None, list[str]]:
+        """The chain call and the number check: no database, safe on another thread."""
+        run = explain_match(pending.facts, model=self._model)
+        reason, violations = run.failure, []
+        with step("chain.parse_validate"):
+            if run.output is not None and ungrounded_numbers(run.output.summary,
+                                                             facts_json(pending.facts)):
+                reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
+        return run, reason, violations
+
+    def _finish_cached(self, cached: MatchExplanationOut, actor: User, campaign_id: UUID,
+                       started: float, correlation_id: str | None) -> MatchExplanationOut:
+        with step("chain.log_write"):
             run_id = self._log(actor, campaign_id, None, None, [], started, correlation_id,
                                cache_hit=True)
             self._db.commit()
-            return MatchExplanationOut(**{**cached, "cache_hit": True, "run_id": run_id})
+        return cached.model_copy(update={"run_id": run_id})
 
-        facts = match_evidence(detail)
-        run = explain_match(facts, model=self._model)
-        reason, violations = run.failure, []
-        if run.output is not None and ungrounded_numbers(run.output.summary, facts_json(facts)):
-            reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
-        run_id = self._log(actor, campaign_id, run, reason, violations, started, correlation_id)
+    def _finish(self, pending: _Pending, run, reason: str | None, violations: list[str],
+                actor: User, campaign_id: UUID, started: float,
+                correlation_id: str | None) -> MatchExplanationOut:
+        facts, key = pending.facts, pending.key
+        with step("chain.log_write"):
+            run_id = self._log(actor, campaign_id, run, reason, violations, started,
+                               correlation_id)
         if reason is None and run.output is not None:
             out = MatchExplanationOut(summary=run.output.summary,
                                       numbers_checked=len(numbers_in(run.output.summary)),
@@ -175,10 +258,12 @@ class MatchExplanationService:
             if key:  # only model text that passed the check; a failure is tried again next time
                 self._cache.set(key, out.model_dump(mode="json", exclude={"run_id"}))
         else:
-            out = MatchExplanationOut(summary=template_explanation(facts), source="template",
-                                      note=note_for(reason), prompt_version=PROMPT_VERSION,
-                                      run_id=run_id)
-        self._db.commit()
+            with step("chain.fallback_template", reason=reason):
+                out = MatchExplanationOut(summary=template_explanation(facts),
+                                          source="template", note=note_for(reason),
+                                          prompt_version=PROMPT_VERSION, run_id=run_id)
+        with step("chain.commit"):
+            self._db.commit()
         return out
 
     def _log(self, actor: User, campaign_id: UUID, run, reason: str | None,

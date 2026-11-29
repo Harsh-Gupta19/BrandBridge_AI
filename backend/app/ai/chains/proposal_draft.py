@@ -11,8 +11,11 @@ from app.ai.prompts.proposal_draft_v1 import (
     ProposalFacts,
     build_messages,
 )
+from app.observability.steps import step
 
 
 def draft_proposal(facts: ProposalFacts, guidelines: list[Guideline], *,
                    model: Any = DEFAULT_MODEL) -> ChainRun[ProposalDraftOutput]:
-    return run_chain(ProposalDraftOutput, build_messages(facts, guidelines), model=model)
+    with step("chain.render_prompt", guidelines=len(guidelines)):
+        messages = build_messages(facts, guidelines)
+    return run_chain(ProposalDraftOutput, messages, model=model)

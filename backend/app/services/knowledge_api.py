@@ -30,6 +30,7 @@ from app.ai.rag.scope import BrandScope, CreatorScope
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.models.user import User
+from app.observability.steps import step
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.chunk_search_repo import ChunkSearchRepository, KnowledgeAccessRepository
 from app.repositories.creator_repo import CreatorRepository
@@ -142,23 +143,28 @@ class KnowledgeApiService:
     def ask(self, user: User, role: UserRole, body: KnowledgeAskIn) -> KnowledgeAnswerOut:
         started = time.perf_counter()
         try:
-            limiter().check(str(user.id))
+            with step("rag.rate_limit"):
+                limiter().check(str(user.id))
         except RateLimited as limited:
             raise KnowledgeRateLimited(limited.window) from None
-        scope = self._scope(user, role)
-        product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+        with step("rag.scope"):
+            scope = self._scope(user, role)
+            product_id = self._visible_product(scope, body.campaign_id, body.product_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
-        service = self._answer_service or KnowledgeAnswerService(
-            self._db, self._encoder if self._encoder is not None else default_encoder(),
-            chat_model=self._chat_model if self._chat_model is not None
-            else interactive_chat_model() if settings.rag_llm_enabled else None,
-            llm_gate=llm_gate(), actor_user_id=user.id)
+        with step("rag.service_init"):  # encoder + chat client: cached after the first call
+            service = self._answer_service or KnowledgeAnswerService(
+                self._db, self._encoder if self._encoder is not None else default_encoder(),
+                chat_model=self._chat_model if self._chat_model is not None
+                else interactive_chat_model() if settings.rag_llm_enabled else None,
+                llm_gate=llm_gate(), actor_user_id=user.id)
         t = time.perf_counter()
-        result = service.answer(body.question, scope, product_id=product_id)
+        with step("rag.answer"):
+            result = service.answer(body.question, scope, product_id=product_id)
         answer_ms = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
-        public = self._public(result)
+        with step("rag.public"):  # citations with snippets (reads the chunks again)
+            public = self._public(result)
         self.last_stages_ms = {"scope": scope_ms, **result.stages_ms, "answer": answer_ms,
                                "response": round((time.perf_counter() - t) * 1000, 1)}
         return public

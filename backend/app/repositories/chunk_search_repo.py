@@ -131,6 +131,92 @@ class ChunkSearchRepository:
         return [Candidate(r.id, r.document_id, i, float(r.rank))
                 for i, r in enumerate(rows, start=1)]
 
+    def fused_candidates(self, qvec: Any, query: str, scope: Any, n: int, *, k: int,
+                         rrf_k: int) -> tuple[list[Candidate], list[Candidate],
+                                              dict[UUID, ChunkRow]]:
+        """HPC Topic 2 P9 (O6, RAG_FUSED_SQL): ``vector_candidates``, ``keyword_candidates``
+        and ``chunks`` of the fused top ``k`` in ONE statement (plus one for the HNSW
+        settings) instead of five. Same ORDER BY / LIMIT as the separate queries, so the
+        candidate lists are identical; reciprocal-rank fusion is repeated in SQL only to
+        pick which rows carry their text. The caller still fuses in Python (``rrf_fuse``) and
+        loads any chunk the SQL didn't include, so the result never depends on the SQL
+        ranking."""
+        if is_empty(scope) or n <= 0:
+            return [], [], {}
+        scoped, params = _scope_sql(scope)
+        self._db.execute(text(
+            "SELECT set_config('hnsw.iterative_scan', 'relaxed_order', true), "
+            "set_config('hnsw.ef_search', :ef, true)"), {"ef": str(max(40, 2 * int(n)))})
+        rows = self._db.execute(text(f"""
+            WITH scoped_documents AS ({scoped}),
+                 q AS (SELECT websearch_to_tsquery('{TS_CONFIG}', :query) AS query),
+                 vec_raw AS (
+                     SELECT c.id, c.document_id,
+                            c.embedding <=> CAST(:qvec AS vector) AS distance
+                       FROM document_chunks c
+                      WHERE c.document_id IN (SELECT id FROM scoped_documents)
+                        AND c.embedding IS NOT NULL
+                      ORDER BY distance
+                      LIMIT :n),
+                 vec AS (SELECT id, document_id, distance,
+                                row_number() OVER (ORDER BY distance, id::text) AS rank
+                           FROM vec_raw),
+                 kw_raw AS (
+                     SELECT c.id, c.document_id, ts_rank_cd(c.tsv, q.query) AS score
+                       FROM document_chunks c, q
+                      WHERE :query <> ''
+                        AND c.tsv @@ q.query
+                        AND c.document_id IN (SELECT id FROM scoped_documents)
+                      ORDER BY score DESC, c.id
+                      LIMIT :n),
+                 kw AS (SELECT id, document_id, score,
+                               row_number() OVER (ORDER BY score DESC, id) AS rank
+                          FROM kw_raw),
+                 fused AS (
+                     SELECT coalesce(v.id, w.id) AS id,
+                            coalesce(v.document_id, w.document_id) AS document_id,
+                            v.rank AS vrank, v.distance, w.rank AS krank, w.score AS kscore,
+                            row_number() OVER (ORDER BY
+                                coalesce(1.0::float8 / (:rrf_k + v.rank), 0)
+                                + coalesce(1.0::float8 / (:rrf_k + w.rank), 0) DESC,
+                                least(v.rank, w.rank), coalesce(v.rank, 1000000000),
+                                coalesce(v.id, w.id)::text) AS pos
+                       FROM vec v FULL OUTER JOIN kw w ON w.id = v.id)
+            SELECT f.id, f.document_id, f.vrank, f.distance, f.krank, f.kscore,
+                   f.pos <= :k AS top, c.chunk_index, d.title, c.section_title,
+                   c.page_from, c.page_to,
+                   CASE WHEN f.pos <= :k THEN c.chunk_text END AS chunk_text
+              FROM fused f
+              JOIN document_chunks c ON c.id = f.id
+              JOIN documents d ON d.id = f.document_id
+        """), {**params, "qvec": _vector_literal(qvec), "query": query, "n": int(n),
+               "k": int(k), "rrf_k": int(rrf_k)}).all()
+        vector = sorted((r for r in rows if r.vrank is not None), key=lambda r: r.vrank)
+        keyword = sorted((r for r in rows if r.krank is not None), key=lambda r: r.krank)
+        return (
+            [Candidate(r.id, r.document_id, r.vrank, 1.0 - float(r.distance)) for r in vector],
+            [Candidate(r.id, r.document_id, r.krank, float(r.kscore)) for r in keyword],
+            {r.id: ChunkRow(r.id, r.document_id, r.chunk_index, r.title, r.section_title,
+                            r.page_from, r.page_to, r.chunk_text) for r in rows if r.top},
+        )
+
+    def corpus_version(self, scope: Any) -> str:
+        """A fingerprint of the documents a scope can see (ids and ``updated_at``): changes
+        when a document is added, re-ingested, removed, re-scoped, or when a creator's linked
+        campaigns change. Keys the retrieval cache (O6)."""
+        if is_empty(scope):
+            return "empty"
+        scoped, params = _scope_sql(scope)
+        row = self._db.execute(text(f"""
+            WITH scoped_documents AS ({scoped})
+            SELECT count(*) AS n,
+                   md5(coalesce(string_agg(d.id::text || '@' || d.updated_at::text, ','
+                                           ORDER BY d.id), '')) AS digest
+              FROM documents d
+             WHERE d.id IN (SELECT id FROM scoped_documents)
+        """), params).one()
+        return f"{row.n}:{row.digest}"
+
     def chunks(self, chunk_ids: list[UUID]) -> dict[UUID, ChunkRow]:
         if not chunk_ids:
             return {}

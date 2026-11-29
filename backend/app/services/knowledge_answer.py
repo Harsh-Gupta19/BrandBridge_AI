@@ -26,7 +26,6 @@ import hashlib
 import logging
 import re
 import time
-from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -46,15 +45,16 @@ from app.ai.rag.router import route as route_question
 from app.ai.rag.scope import BrandScope, CreatorScope, GlobalScope
 from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
+from app.observability.steps import current_trace_id, in_context, step
 from app.repositories.ai_log_repo import AILogRepository
 from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.chunk_search_repo import ChunkSearchRepository
 from app.services.retrieval import Retriever
+from app.services.ttl_cache import CACHE_SIZE, TTLCache  # noqa: F401 - re-exported
 
 logger = logging.getLogger(__name__)
 
 WORKFLOW = "RAG_ASK"
-CACHE_SIZE = 1000
 NOT_COVERED_TEXT = "Your documents don't cover this."
 # F6.1: the model failed and no excerpt matches the question well enough to quote.
 FALLBACK_NOT_FOUND_TEXT = "I couldn't find this in the documents right now."
@@ -74,32 +74,6 @@ class AnswerCache(Protocol):
     def get(self, key: str) -> dict[str, Any] | None: ...
 
     def set(self, key: str, value: dict[str, Any]) -> None: ...
-
-
-class TTLCache:
-    """In-process LRU cache with a time-to-live (one per worker process)."""
-
-    def __init__(self, ttl_seconds: int, size: int = CACHE_SIZE,
-                 clock: Callable[[], float] = time.monotonic) -> None:
-        self._ttl, self._size, self._clock = ttl_seconds, size, clock
-        self._items: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
-
-    def get(self, key: str) -> dict[str, Any] | None:
-        item = self._items.get(key)
-        if item is None:
-            return None
-        stored_at, value = item
-        if self._clock() - stored_at > self._ttl:
-            del self._items[key]
-            return None
-        self._items.move_to_end(key)
-        return value
-
-    def set(self, key: str, value: dict[str, Any]) -> None:
-        self._items[key] = (self._clock(), value)
-        self._items.move_to_end(key)
-        while len(self._items) > self._size:
-            self._items.popitem(last=False)
 
 
 _default_cache: TTLCache | None = None
@@ -175,6 +149,18 @@ def _citation(chunk: RetrievedChunk) -> dict[str, Any]:
             "page_from": chunk.page_from, "page_to": chunk.page_to}
 
 
+def _llm_call_attrs(outcome: Any) -> dict[str, Any]:
+    """Profiler attrs of the rag.llm_call step (only built while profiling)."""
+    if outcome is None:
+        return {"outcome": "deadline"}
+    stats = outcome.stats
+    return {"outcome": outcome.result.category if isinstance(outcome.result, ParseFailed)
+            else "ok", "attempts": stats.attempts, "method": stats.method,
+            "tokens_in": stats.input_tokens, "tokens_out": stats.output_tokens,
+            "ttft_ms": getattr(stats, "ttft_ms", None),
+            "decode_ms": getattr(stats, "decode_ms", None)}
+
+
 class KnowledgeAnswerService:
     def __init__(
         self,
@@ -221,7 +207,10 @@ class KnowledgeAnswerService:
         timings: dict[str, float] = {}
         role = "CREATOR" if isinstance(scope, CreatorScope) else "BRAND"
         language = detect_language(question)
-        decision = route_question(question, role)
+        with step("rag.route") as s:
+            decision = route_question(question, role)
+            if s.active:
+                s.set(route=decision.route)
         if decision.route != "DOCUMENT":
             result = KnowledgeAnswer(
                 status="OUT_OF_SCOPE", answer=ROUTE_REPLIES[decision.route], citations=[],
@@ -231,11 +220,15 @@ class KnowledgeAnswerService:
 
         scope = self._narrow(scope, product_id, campaign_id)
         t = time.perf_counter()
-        found = self._retriever.search(question, scope)
+        with step("rag.retrieve") as s:
+            found = self._retriever.search(question, scope)
+            if s.active:
+                s.set(chunks=len(found.chunks), mode=getattr(found, "mode", None))
         chunks = found.chunks
         timings["retrieve"] = round((time.perf_counter() - t) * 1000, 1)
         self._stages = {k: v for k, v in (getattr(found, "timings_ms", None) or {}).items()
-                        if k in ("embed", "vector", "keyword", "fuse")}
+                        if k in ("embed", "vector", "keyword", "fuse", "sql_fused",
+                                 "retrieval_cache")}
         if not chunks:
             result = KnowledgeAnswer(status="NOT_COVERED", answer=NOT_COVERED_TEXT, citations=[],
                                      route=None, fallback="none", language=language)
@@ -279,8 +272,10 @@ class KnowledgeAnswerService:
                   language: str, timings: dict[str, float]) -> KnowledgeAnswer:
         cids = {f"c{i}": chunk for i, chunk in enumerate(chunks, start=1)}
         t = time.perf_counter()
-        key = self.cache_key(question, scope, chunks)
-        cached = self._cache.get(key)
+        with step("rag.cache_lookup") as s:
+            key = self.cache_key(question, scope, chunks)
+            cached = self._cache.get(key)
+            s.set(cache_hit=cached is not None)
         self._stages["cache"] = round((time.perf_counter() - t) * 1000, 1)
         if cached is not None:
             result = self._from_cache(cached, cids)
@@ -288,7 +283,9 @@ class KnowledgeAnswerService:
             return result
 
         if self._llm_gate is not None:
-            refused = self._llm_gate.acquire()  # "busy" or "daily_limit"
+            with step("rag.llm_gate") as s:
+                refused = self._llm_gate.acquire()  # "busy" or "daily_limit"
+                s.set(refused=refused)
             if refused:
                 return self._extractive(question, cids, language, refused)
             try:
@@ -299,15 +296,23 @@ class KnowledgeAnswerService:
 
     def _generate_call(self, question: str, key: str, cids: dict[str, RetrievedChunk],
                        language: str, timings: dict[str, float]) -> KnowledgeAnswer:
-        messages = build_messages(question, [
-            (cid, c.title, c.section_title, c.page_from, c.page_to, c.text)
-            for cid, c in cids.items()])
+        with step("rag.build_prompt") as s:
+            messages = build_messages(question, [
+                (cid, c.title, c.section_title, c.page_from, c.page_to, c.text)
+                for cid, c in cids.items()])
+            if s.active:
+                chars = sum(len(m.content) for m in messages
+                            if isinstance(getattr(m, "content", None), str))
+                s.set(prompt_chars=chars, tokens_in_est=chars // 4, excerpts=len(cids))
         if self._before_llm_call is not None:
             waited = time.perf_counter()
             self._before_llm_call()  # e.g. a script's rate limit: not part of the latency
             self._excluded_ms += (time.perf_counter() - waited) * 1000
         t = time.perf_counter()
-        outcome = self._call_model(messages)
+        with step("rag.llm_call", provider=self._provider, model=self._model) as s:
+            outcome = self._call_model(messages)
+            if s.active:
+                s.set(**_llm_call_attrs(outcome))
         timings["llm"] = round((time.perf_counter() - t) * 1000, 1)
         if outcome is None:  # the interactive deadline passed
             result = self._extractive(question, cids, language, "timeout")
@@ -323,8 +328,11 @@ class KnowledgeAnswerService:
 
         out: AnswerOutput = outcome.result
         t = time.perf_counter()
-        violations = grounding.check(out.answer, out.citations,
-                                     {cid: c.text for cid, c in cids.items()}, out.status)
+        with step("rag.grounding_check") as s:
+            violations = grounding.check(out.answer, out.citations,
+                                         {cid: c.text for cid, c in cids.items()}, out.status)
+            if s.active:
+                s.set(violations=len(violations))
         self._stages["grounding"] = round((time.perf_counter() - t) * 1000, 1)
         if violations:
             result = self._extractive(question, cids, language, "grounding")
@@ -351,7 +359,9 @@ class KnowledgeAnswerService:
         deadline = time.monotonic() + settings.rag_llm_timeout_seconds
         first = None
         for attempt in (1, 2):
-            future = _llm_pool.submit(extract_with_stats, AnswerOutput, messages,
+            # in_context: the worker's llm.attempt steps join this request's trace (profiler
+            # only; it is extract_with_stats itself when profiling is off)
+            future = _llm_pool.submit(in_context(extract_with_stats), AnswerOutput, messages,
                                       model=self._chat_model)
             try:
                 outcome = future.result(timeout=max(0.0, deadline - time.monotonic()))
@@ -376,9 +386,10 @@ class KnowledgeAnswerService:
 
     def _extractive(self, question: str, cids: dict[str, RetrievedChunk], language: str,
                     category: str) -> KnowledgeAnswer:
-        quote = extractive_answer(question, [(cid, c.text) for cid, c in cids.items()],
-                                  titles=[c.title for c in cids.values()],
-                                  exclude=self._brand_names(cids))
+        with step("rag.extractive", reason=category):
+            quote = extractive_answer(question, [(cid, c.text) for cid, c in cids.items()],
+                                      titles=[c.title for c in cids.values()],
+                                      exclude=self._brand_names(cids))
         if quote is None:  # nothing matches well enough: no quote, the reason is kept
             return KnowledgeAnswer(status="NOT_COVERED", answer=FALLBACK_NOT_FOUND_TEXT,
                                    citations=[],
@@ -425,7 +436,8 @@ class KnowledgeAnswerService:
         timings.setdefault("llm", 0.0)
         result.latency_ms = timings
         t = time.perf_counter()
-        self._log(result, question, scope, route, chunks)
+        with step("rag.log_write"):
+            self._log(result, question, scope, route, chunks)
         self._stages["llm"] = timings["llm"]
         self._stages["log"] = round((time.perf_counter() - t) * 1000, 1)
         result.stages_ms = dict(self._stages)
@@ -459,6 +471,7 @@ class KnowledgeAnswerService:
                                 else c.fused_score} for c in chunks],
                     "violations": result.violations,
                     "timings_ms": result.latency_ms,
+                    "trace_id": current_trace_id(),  # HPC profiler only; dropped when off
                 },
             ))
             self._db.commit()

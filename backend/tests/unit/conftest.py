@@ -17,6 +17,17 @@ from app.ml.inference.repository_path import ensure_experiments_importable
 ensure_experiments_importable()
 
 
+@pytest.fixture(autouse=True)
+def _fresh_llm_clients():
+    """HPC P9 O1 (AI_CLIENT_CACHE): tests replace ``init_chat_model`` with fakes, so a client
+    cached by one test must never reach the next."""
+    from app.ai.llm import provider
+
+    provider.clear_client_cache()
+    yield
+    provider.clear_client_cache()
+
+
 @pytest.fixture
 def content_db(monkeypatch):
     """SQLite session with the content-intelligence tables (tests/support/content_db.py)."""

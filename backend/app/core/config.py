@@ -100,6 +100,36 @@ class Settings(BaseSettings):
     # How many top matches the flow explains before the approval stop.
     ai_workflow_top_n: int = 5
 
+    # HPC Topic 2 step profiler (app/observability/steps.py): off by default. When on, every
+    # request writes one JSON line of step timings to HPC_STEP_TRACE_DIR (default
+    # hpc/t2/traces at the repository root) and answers with an X-Step-Trace-Id header.
+    hpc_step_profiling: bool = False
+    hpc_step_trace_dir: str | None = None
+    # While profiling, stream json_schema LLM calls (same result) to split TTFT from decode.
+    hpc_llm_streaming: bool = True
+
+    # HPC Topic 2 P9 optimisations (hpc/t2/LEARNING_REPORT.md, Part 3). All off by default;
+    # each is measured before / after against the mock LLM.
+    # O1: reuse chat clients per (provider, model, endpoint, timeout, tokens, retries, key),
+    # build the chains' fallback client only when it is needed, and warm the chain libraries up
+    # in the background at startup (the first call paid 3 s of imports, P7).
+    ai_client_cache: bool = False
+    # O2: the LangGraph explain step runs its N explain calls on up to this many threads (the
+    # database work stays on the request thread, in order). 0 or 1: one after another.
+    ai_parallel_explain_workers: int = 0
+    # O3: one deadline for a whole chain run, across SDK retries, the repair retry and the
+    # fallback provider (seconds; 0: no deadline, each attempt has its own timeout).
+    ai_chain_total_budget_seconds: float = 0
+    # O7: broken JSON gets the repair retry in both structured modes (P5 findings G1 / G2:
+    # json_schema raised ValidationError → "error"; function_calling looked "blocked").
+    ai_repair_invalid_json: bool = False
+    # O6: hybrid retrieval in one SQL statement (vector + keyword candidates + the top
+    # chunks' text) instead of five round trips, and a retrieval cache keyed on (question,
+    # scope, corpus version) that skips the question encoder and the SQL on a repeat.
+    rag_fused_sql: bool = False
+    rag_retrieval_cache: bool = False
+    rag_retrieval_cache_ttl_seconds: int = 600
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.

@@ -1,0 +1,26 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 00:48:58  Samples:  77
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 9.130     CPU time: 0.142
+/   _/                      v5.1.1
+
+Profile at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/hpc/t2/profile_targets.py:41
+
+9.130 profile  profile_targets.py:38
+└─ 9.130 <lambda>  profile_targets.py:60
+   └─ 9.130 graph_start  scenarios.py:144
+      └─ 9.130 start  app/ai/agents/graph.py:73
+         └─ 9.103 CompiledStateGraph.invoke  langgraph/pregel/main.py:3043
+               [4 frames hidden]  langgraph
+                  9.094 RunnableCallable.invoke  langgraph/_internal/_runnable.py:330
+                  └─ 9.093 run  app/ai/agents/graph.py:40
+                     └─ 9.093 generate_explanation  app/ai/agents/nodes.py:125
+                        └─ 9.093 Deps.explain  scenarios.py:166
+                           └─ 9.093 explain_match  app/ai/chains/explain_match.py:12
+                              └─ 9.092 run_chain  app/ai/chains/base.py:83
+                                 └─ 9.085 _once  app/ai/chains/base.py:71
+                                    └─ 9.085 extract_with_stats  app/ai/llm/structured.py:304
+                                       └─ 9.085 _invoke  app/ai/llm/structured.py:249
+                                          └─ 9.080 RunnableSequence.invoke  langchain_core/runnables/base.py:3236
+                                                [3 frames hidden]  langchain_core, concurrent, threading
+                                                   9.033 lock.acquire  <built-in>
+

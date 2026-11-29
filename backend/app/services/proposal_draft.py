@@ -39,6 +39,7 @@ from app.ai.prompts.proposal_draft_v1 import (
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.core.config import settings
 from app.models.user import User
+from app.observability.steps import step, timed_step
 from app.repositories.creator_repo import CreatorRepository
 from app.schemas.ai import ProposalDraftOut
 from app.schemas.discovery import MatchDetail
@@ -157,35 +158,42 @@ class ProposalDraftService:
         self._guidelines = guidelines or retrieve_guidelines(db)
         self._model = model
 
+    @timed_step("chain.proposal_draft_v1")
     def draft(self, actor: User, campaign_id: UUID, creator_id: UUID, *,
               correlation_id: str | None = None) -> ProposalDraftOut:
         started = time.perf_counter()
-        detail: MatchDetail = self._discovery.match_detail(campaign_id, creator_id, actor)
-        facts = proposal_facts(detail, self._creators.list_active_rates(creator_id))
+        with step("chain.build_facts"):
+            detail: MatchDetail = self._discovery.match_detail(campaign_id, creator_id, actor)
+            facts = proposal_facts(detail, self._creators.list_active_rates(creator_id))
         scope = (BrandScope(detail.terms.brand_id) if facts.sender == "brand" and detail.terms
                  else CreatorScope(creator_id))
-        guidelines = self._guidelines(scope, GUIDELINE_QUERY.format(title=facts.campaign_title),
-                                      settings.ai_guideline_chunks)
+        with step("chain.guidelines"):  # RAG retrieval of brand / creator guidance
+            guidelines = self._guidelines(
+                scope, GUIDELINE_QUERY.format(title=facts.campaign_title),
+                settings.ai_guideline_chunks)
         run = draft_proposal(facts, guidelines, model=self._model)
         reason, violations = run.failure, []
-        allowed = f"{facts_json(facts)}\n{guidelines_text(guidelines)}"
-        if run.output is not None and ungrounded_numbers(
-                f"{run.output.subject} {run.output.message}", allowed):
-            reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
-        run_id = log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
-                           subject_type="campaign", subject_id=campaign_id,
-                           prompt_version=PROMPT_VERSION, run=run, fallback_reason=reason,
-                           violations=violations,
-                           latency_ms=round((time.perf_counter() - started) * 1000),
-                           correlation_id=correlation_id)
-        self._db.commit()
+        with step("chain.parse_validate"):
+            allowed = f"{facts_json(facts)}\n{guidelines_text(guidelines)}"
+            if run.output is not None and ungrounded_numbers(
+                    f"{run.output.subject} {run.output.message}", allowed):
+                reason, violations = "numeric_validator_rejected", ["NUMBER_NOT_IN_FACTS"]
+        with step("chain.log_write"):
+            run_id = log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
+                               subject_type="campaign", subject_id=campaign_id,
+                               prompt_version=PROMPT_VERSION, run=run, fallback_reason=reason,
+                               violations=violations,
+                               latency_ms=round((time.perf_counter() - started) * 1000),
+                               correlation_id=correlation_id)
+            self._db.commit()
         if reason is None and run.output is not None:
             return ProposalDraftOut(sender=facts.sender, subject=run.output.subject,
                                     message=run.output.message, source="ai",
                                     prompt_version=PROMPT_VERSION,
                                     guideline_sources=[g.source for g in guidelines],
                                     run_id=run_id)
-        subject, message = template_proposal(facts)
+        with step("chain.fallback_template", reason=reason):
+            subject, message = template_proposal(facts)
         return ProposalDraftOut(sender=facts.sender, subject=subject, message=message,
                                 source="template", note=note_for(reason, "the campaign terms"),
                                 prompt_version=PROMPT_VERSION, run_id=run_id)

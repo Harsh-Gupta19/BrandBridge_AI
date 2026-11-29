@@ -6,8 +6,11 @@ from typing import Any
 
 from app.ai.chains.base import DEFAULT_MODEL, ChainRun, run_chain
 from app.ai.prompts.explain_match_v1 import ExplanationOutput, MatchEvidence, build_messages
+from app.observability.steps import step
 
 
 def explain_match(evidence: MatchEvidence, *,
                   model: Any = DEFAULT_MODEL) -> ChainRun[ExplanationOutput]:
-    return run_chain(ExplanationOutput, build_messages(evidence), model=model)
+    with step("chain.render_prompt"):
+        messages = build_messages(evidence)
+    return run_chain(ExplanationOutput, messages, model=model)

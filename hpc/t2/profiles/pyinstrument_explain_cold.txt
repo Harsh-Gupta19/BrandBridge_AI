@@ -1,0 +1,24 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 00:48:44  Samples:  2780
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 4.976     CPU time: 2.481
+/   _/                      v5.1.1
+
+Profile at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/hpc/t2/profile_targets.py:41
+
+4.975 profile  profile_targets.py:38
+└─ 4.975 <lambda>  profile_targets.py:51
+   └─ 4.975 explain_match  app/ai/chains/explain_match.py:12
+      └─ 4.975 run_chain  app/ai/chains/base.py:83
+         ├─ 3.107 chain_fallback_model  app/ai/chains/base.py:63
+         │  └─ 3.107 get_fallback_chat_model  app/ai/llm/provider.py:111
+         │     ├─ 2.266 <module>  langchain/chat_models/__init__.py:1
+         │     │     [67 frames hidden]  langchain, langchain_core, importlib,...
+         │     └─ 0.840 init_chat_model  langchain/chat_models/base.py:71
+         │           [30 frames hidden]  langchain, langchain_openai, openai, ...
+         └─ 1.868 _once  app/ai/chains/base.py:71
+            └─ 1.868 extract_with_stats  app/ai/llm/structured.py:304
+               └─ 1.868 _invoke  app/ai/llm/structured.py:249
+                  └─ 1.866 RunnableSequence.invoke  langchain_core/runnables/base.py:3236
+                        [3 frames hidden]  langchain_core, concurrent, threading
+                           1.854 lock.acquire  <built-in>
+

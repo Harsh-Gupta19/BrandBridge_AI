@@ -48,6 +48,7 @@ from app.models.creator_profile import CreatorProfile
 from app.models.enums import CollaborationStatus, InitiatedBy
 from app.models.message import Message
 from app.models.user import User
+from app.observability.steps import step, timed_step
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.collaboration_repo import CollaborationRepository
@@ -444,19 +445,24 @@ class CollaborationService:
         self._db.commit()
         return self.get(user, collaboration_id)
 
+    @timed_step("chain.agreement_draft_v1")
     def add_draft(self, user: User, collaboration: Collaboration, parties: Any) -> Agreement:
         """Add the next agreement version without committing (C05 accepts and drafts in one
         transaction). One ai_execution_logs row (no text)."""
         started = time.perf_counter()
-        proposal = self._proposals.get(collaboration.accepted_proposal_id)
-        version = self._proposals.current_version(proposal) if proposal else None
-        source = version.deliverables if version else (proposal.deliverables if proposal else [])
-        deliverables = list(source or [])
-        guidelines = [
-            {"filename": g.source, "page": None, "text": g.text}
-            for g in self._guidelines(BrandScope(parties.brand.id),
-                                      GUIDELINE_QUERY.format(title=parties.campaign.title), 3)
-        ]
+        with step("chain.build_facts"):
+            proposal = self._proposals.get(collaboration.accepted_proposal_id)
+            version = self._proposals.current_version(proposal) if proposal else None
+            source = version.deliverables if version else (
+                proposal.deliverables if proposal else [])
+            deliverables = list(source or [])
+        with step("chain.guidelines"):
+            guidelines = [
+                {"filename": g.source, "page": None, "text": g.text}
+                for g in self._guidelines(BrandScope(parties.brand.id),
+                                          GUIDELINE_QUERY.format(title=parties.campaign.title),
+                                          3)
+            ]
         template = template_agreement(
             parties.campaign,
             parties.brand,
@@ -469,19 +475,21 @@ class CollaborationService:
         run = (run_agreement_chain(lines, [g["text"] for g in guidelines], model=self._model)
                if settings.ai_chains_enabled else None)
         keep = [parties.brand.brand_name, parties.creator.display_name]
-        text, reason, violations = rewrite_clauses(
-            template, run.output.clauses if run and run.output is not None else None,
-            guidelines, keep)
+        with step("chain.parse_validate"):  # clause count, numbers, names; else the template
+            text, reason, violations = rewrite_clauses(
+                template, run.output.clauses if run and run.output is not None else None,
+                guidelines, keep)
         if run is None:
             reason = "unconfigured"
         elif run.failure:
             reason = run.failure
         generated_by = "AI_DRAFT" if reason is None else "TEMPLATE"
-        log_chain(self._db, workflow=DRAFT_WORKFLOW, actor_user_id=user.id,
-                  subject_type="collaboration", subject_id=collaboration.id,
-                  prompt_version=AGREEMENT_PROMPT_VERSION, run=run, fallback_reason=reason,
-                  violations=violations,
-                  latency_ms=round((time.perf_counter() - started) * 1000))
+        with step("chain.log_write"):
+            log_chain(self._db, workflow=DRAFT_WORKFLOW, actor_user_id=user.id,
+                      subject_type="collaboration", subject_id=collaboration.id,
+                      prompt_version=AGREEMENT_PROMPT_VERSION, run=run, fallback_reason=reason,
+                      violations=violations,
+                      latency_ms=round((time.perf_counter() - started) * 1000))
         previous = self._collaborations.latest_agreement(collaboration.id)
         evidence: list[dict] = [
             {
