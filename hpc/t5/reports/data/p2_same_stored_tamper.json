@@ -1,0 +1,41 @@
+{
+  "check": "same_stored",
+  "rows_ref": 1680,
+  "rows_new": 1680,
+  "tol": 5e-06,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {
+    "sb": 1
+  },
+  "max_abs_diff": {
+    "sb": 5.999999999994898e-05,
+    "sc": 0.0,
+    "sr": 0.0,
+    "structured": 0.0,
+    "semantic": 0.0
+  },
+  "examples": [
+    {
+      "campaign_id": "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+      "creator_key": "8934eb29cde52e1f",
+      "direction": "CREATOR_TO_BRAND",
+      "column": "sb",
+      "ref": 0.76493,
+      "new": 0.76499
+    }
+  ],
+  "ok": false,
+  "ref": "hpc\\t5\\checks\\ref\\e5\\same_stored.parquet",
+  "ref_git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "new_git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": {
+    "column": "sb",
+    "row": 0
+  },
+  "build_s": 36.581,
+  "pipeline_timers": null
+}

@@ -1,0 +1,51 @@
+{
+  "check": "same_vectors",
+  "target_db": "bb_t5_throwaway_e5",
+  "ref_db": "bb_t5_throwaway_e5",
+  "documents_ref": 1924,
+  "documents_new": 1924,
+  "missing": 0,
+  "extra": 0,
+  "compared": 1924,
+  "threshold": 0.9999,
+  "min_cosine": 0.04795331507921219,
+  "mean_cosine": 0.999505207070349,
+  "below_threshold": 1,
+  "max_abs_diff": 0.19146254658699036,
+  "bit_identical": 1923,
+  "revision_mismatch": 0,
+  "version_mismatch": 0,
+  "per_kind": {
+    "brand": {
+      "documents": 326,
+      "min_cosine": 0.04795331507921219,
+      "bit_identical": 325
+    },
+    "campaign": {
+      "documents": 216,
+      "min_cosine": 1.0,
+      "bit_identical": 216
+    },
+    "creator": {
+      "documents": 1382,
+      "min_cosine": 1.0,
+      "bit_identical": 1382
+    }
+  },
+  "examples": [
+    {
+      "kind": "brand",
+      "entity_key": "cb2e2142d8196b45",
+      "why": [
+        "cosine 0.047953"
+      ]
+    }
+  ],
+  "ok": false,
+  "tampered": {
+    "kind": "brand",
+    "entity_key": "cb2e2142d8196b45",
+    "change": "roll by 1"
+  },
+  "git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty"
+}

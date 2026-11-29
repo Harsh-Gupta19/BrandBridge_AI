@@ -20,6 +20,7 @@ throwaway keeps manifest 49291dad. Refused on any other database.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -50,7 +51,46 @@ def _f(x):
     return None if x is None else round(float(x), 5)
 
 
+REP_TABLES = {"creator_representations", "campaign_representations", "brand_representations"}
+
+
+def stable_ids(components, evidence):
+    """T5_CHECK_STABLE_IDS=1 (P2, search rebuilds): a rebuild gives every vector a new row id
+    (uuid4), and an evidence item's id is uuid5(pair, kind, label, table, source_id). So mask
+    the source id where the source is a representation row, re-derive each evidence id from
+    the masked item, map the old ids inside components to the new ones, and sort the items (the
+    stored order breaks ties by id). Every value (scores, raw cosine, labels, texts) is still
+    compared exactly. Stored items use the compact keys of match_repo.EVIDENCE_KEYS."""
+    if not evidence:
+        return components, evidence
+    remap, items = {}, []
+    for item in evidence:
+        it = dict(item)
+        table = it.get("st", it.get("source_table"))
+        for key in ("s", "source_id"):
+            if table in REP_TABLES and it.get(key):
+                it[key] = "<representation row>"
+        new = sha256_text(json.dumps({k: v for k, v in it.items() if k not in ("i", "id")},
+                                     sort_keys=True, default=str))[:32]
+        for key in ("i", "id"):
+            if it.get(key):
+                remap[str(it[key])] = new
+                it[key] = new
+        items.append(it)
+
+    def sub(v):
+        if isinstance(v, dict):
+            return {k: sub(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [sub(x) for x in v]
+        return remap.get(v, v) if isinstance(v, str) else v
+
+    items.sort(key=lambda it: json.dumps(it, sort_keys=True, default=str))
+    return sub(components), items
+
+
 def stored_rows(url: str, campaign_ids: list[str]) -> list[dict]:
+    stable = os.environ.get("T5_CHECK_STABLE_IDS") == "1"
     import sqlalchemy as sa
 
     engine = sa.create_engine(url)
@@ -65,12 +105,14 @@ def stored_rows(url: str, campaign_ids: list[str]) -> list[dict]:
             FROM match_scores WHERE campaign_id::text = ANY(:ids)"""),
             {"ids": campaign_ids}).all()
         for s in scores:
+            components, evidence = stable_ids(s[14], s[15]) if stable else (s[14], s[15])
             rows.append({"campaign_id": s[0], "creator_key": creator_key(s[1]),
                          "direction": s[2], "eligibility_status": s[3], "sb": _f(s[4]),
                          "sc": _f(s[5]), "sr": _f(s[6]), "structured": _f(s[7]),
                          "semantic": _f(s[8]), "final_rank": s[9],
                          "versions": f"{s[10]}|{s[11]}|{s[12]}|{s[13]}",
-                         "components_sha": canonical(s[14]), "evidence_sha": canonical(s[15]),
+                         "components_sha": canonical(components),
+                         "evidence_sha": canonical(evidence),
                          "evidence_n": len(s[15] or []), "summary": None})
         summaries = conn.execute(sa.text("""
             SELECT campaign_id::text, counts, top_scores, exclusions

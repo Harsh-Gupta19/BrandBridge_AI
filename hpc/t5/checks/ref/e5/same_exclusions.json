@@ -1,0 +1,50 @@
+{
+  "check": "same_exclusions",
+  "rows": 53976,
+  "keys": [
+    "campaign_id",
+    "creator_key",
+    "rule_code"
+  ],
+  "floats": [],
+  "tol": 0.0,
+  "target": "127.0.0.1:56450/bb_t5_throwaway_e5",
+  "as_of_date": "2026-11-28",
+  "campaigns": [
+    "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+    "03a99c1b-82f8-5fcb-b80a-c329d1769006",
+    "460e586a-df54-599a-b343-3d3834a434b8"
+  ],
+  "run": {
+    "target": "127.0.0.1:56450/bb_t5_throwaway_e5",
+    "applied": false,
+    "dry_run": true,
+    "live_campaigns": 46,
+    "campaigns": 3,
+    "not_live": [],
+    "skipped": [],
+    "totals": {
+      "candidates": 4146,
+      "eligible": 312,
+      "review": 1053,
+      "excluded": 2781,
+      "scores": 1677,
+      "evidence": 23905,
+      "exclusions": 0,
+      "creator_scores": 1365
+    },
+    "seconds": 28.3,
+    "parallel": null,
+    "parallel_refused": null,
+    "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 9.95,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 6.75,
+      "460e586a-df54-599a-b343-3d3834a434b8": 9.14
+    }
+  },
+  "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "build_s": 32.257,
+  "pipeline_timers": null,
+  "parquet_sha256": "772b807472c3cec79926bf9b84905019ae7b314c24d1b2bd5b6c72237e53d1ea"
+}

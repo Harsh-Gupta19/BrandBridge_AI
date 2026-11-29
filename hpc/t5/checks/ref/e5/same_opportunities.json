@@ -1,0 +1,31 @@
+{
+  "check": "same_opportunities",
+  "rows": 230,
+  "keys": [
+    "creator_key",
+    "campaign_id"
+  ],
+  "floats": [
+    "sb",
+    "sc",
+    "sr"
+  ],
+  "tol": 5e-06,
+  "target": "127.0.0.1:56450/bb_t5_throwaway_e5",
+  "as_of_date": "2026-11-28",
+  "creators": 5,
+  "pool_size": 1382,
+  "live_campaigns_per_creator": [
+    46,
+    46,
+    46,
+    46,
+    46
+  ],
+  "top_per_creator": 3,
+  "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "build_s": 6.882,
+  "pipeline_timers": null,
+  "parquet_sha256": "5bfa7272f8c7ca4234edb881deba3e0ea6def4b1d58c5ff7c9fd5902a295c694"
+}
