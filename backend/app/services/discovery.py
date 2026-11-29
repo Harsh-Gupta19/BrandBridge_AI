@@ -27,7 +27,7 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -650,6 +650,23 @@ class DiscoveryService:
         return {"creator_rows": len(rows) + len(ranks), "written": len(rows),
                 "kept": len(ranks), "dropped": len(dropped), "not_live_dropped": len(not_live),
                 "evidence": sum(len(r.evidence) for r in rows)}
+
+    def purge_ended(self, *, days: int, today: date | None = None,
+                    dry_run: bool = False) -> dict[str, int]:
+        """Remove stored rows of campaigns that ended more than ``days`` days ago
+        (MATCHING_KEEP_ENDED_DAYS; 0 = keep forever, nothing happens)."""
+        if days <= 0:
+            return {"scores": 0, "summaries": 0}
+        today = today or datetime.now(UTC).date()
+        try:
+            counts = self._matches.purge_ended_campaigns(today - timedelta(days=days),
+                                                         dry_run=dry_run)
+            if not dry_run:
+                self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        return counts
 
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
