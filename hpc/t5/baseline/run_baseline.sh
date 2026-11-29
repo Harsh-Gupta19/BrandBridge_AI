@@ -7,7 +7,9 @@
 #                                  [--dry-head-change STEP]]
 #
 # Order: pre-flight (gate: branch Manjusha-Data-pipeline-workflow, no other job, only
-# bb-t5-throwaway in docker, git clean, base frozen at 9ec2b6d, CPU mean <= --cpu-max % over
+# bb-t5-throwaway in docker, git clean, base frozen at 9ec2b6d; lists every git worktree and
+# warns, without failing, about another worktree with uncommitted changes or a python process
+# working inside it (hpc/t5/WORKING_RULES.md); CPU mean <= --cpu-max % over
 # 30 s (default 10; the idle profile on this laptop uses 20, and every after-run must use the
 # same gate as the baseline); on a CPU failure the top 5 processes (name and %) are logged; on
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
@@ -249,6 +251,12 @@ s_check() {  # label: <tag>_check_<name>
 }
 
 # ---------------------------------------------------------------- pre-flight with retries
+worktree_check() {  # warn only: other worktrees must be idle during an idle run
+  local line
+  while IFS= read -r line; do
+    log "  $line"
+  done < <("$TPY" "$B/worktrees.py" "$REPO_W" 2>&1 || echo "worktree check failed (ignored)")
+}
 preflight() {
   CURRENT=preflight
   local attempt why b
@@ -256,6 +264,7 @@ preflight() {
   [[ $b == "$BRANCH" ]] || stop preflight "branch is '${b}', not $BRANCH (branch/HEAD changed)"
   HEAD0=$(git -C "$REPO" rev-parse HEAD)
   log "pre-flight: branch $BRANCH at ${HEAD0:0:7}"
+  worktree_check
   for attempt in $(seq 1 $(( RETRIES + 1 ))); do
     log "pre-flight attempt $attempt of $(( RETRIES + 1 ))"
     if [[ $DRY == 1 ]]; then
