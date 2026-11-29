@@ -138,6 +138,7 @@ def test_encoder_defers_loading_weights_until_text_encoding(tmp_path, monkeypatc
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(
         SentenceTransformer=unavailable,
     ))
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(set_num_threads=lambda n: None))
     encoder = E5SearchEncoder(tmp_path)
     assert encoder.revision == tmp_path.name == policy.ENCODER_REVISION
     assert encoder.model is None and not loaded
@@ -169,6 +170,7 @@ def test_lazy_encoder_reuses_model_and_preserves_chunk_pooling(tmp_path, monkeyp
     monkeypatch.setitem(sys.modules, "sentence_transformers", SimpleNamespace(
         SentenceTransformer=Model,
     ))
+    monkeypatch.setitem(sys.modules, "torch", SimpleNamespace(set_num_threads=lambda n: None))
     encoder = E5SearchEncoder(tmp_path)
     first = encoder.query("protein")
     second = encoder.query("recipes")

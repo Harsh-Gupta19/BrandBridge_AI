@@ -104,8 +104,10 @@ export const DELIVERABLES: { value: Deliverable; platform: Platform; labelKey: T
     { value: Deliverable.InstagramReel, platform: Platform.Instagram, labelKey: "campaign.deliverables.INSTAGRAM_REEL" },
     { value: Deliverable.InstagramStory, platform: Platform.Instagram, labelKey: "campaign.deliverables.INSTAGRAM_STORY" },
     { value: Deliverable.InstagramPost, platform: Platform.Instagram, labelKey: "campaign.deliverables.INSTAGRAM_POST" },
+    { value: Deliverable.InstagramCarousel, platform: Platform.Instagram, labelKey: "campaign.deliverables.INSTAGRAM_CAROUSEL" },
     { value: Deliverable.YouTubeVideo, platform: Platform.YouTube, labelKey: "campaign.deliverables.YOUTUBE_VIDEO" },
     { value: Deliverable.YouTubeShort, platform: Platform.YouTube, labelKey: "campaign.deliverables.YOUTUBE_SHORT" },
+    { value: Deliverable.YouTubeLive, platform: Platform.YouTube, labelKey: "campaign.deliverables.YOUTUBE_LIVE" },
     { value: Deliverable.BlueskyPost, platform: Platform.Bluesky, labelKey: "campaign.deliverables.BLUESKY_POST" },
   ];
 

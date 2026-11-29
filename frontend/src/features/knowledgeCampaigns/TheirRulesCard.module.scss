@@ -1,0 +1,14 @@
+// The card's text and its Ask button.
+.body {
+  @apply grid gap-3;
+}
+
+// "Creator guidelines · N documents ready. …" / the locked note.
+.text {
+  @apply text-muted-foreground text-sm;
+}
+
+// "Ask about their rules", as wide as its label.
+.ask {
+  @apply w-fit;
+}

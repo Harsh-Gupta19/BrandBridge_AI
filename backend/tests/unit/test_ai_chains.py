@@ -24,17 +24,21 @@ import app.models  # noqa: F401
 from app.ai.chains.base import run_chain
 from app.ai.chains.grounding_numbers import numbers_in, ungrounded_numbers
 from app.ai.llm import structured
+from app.ai.prompts.brief_summary_v1 import BriefSummaryOutput
 from app.ai.prompts.campaign_parser_v1 import BriefDraftOutput, FieldReading
 from app.ai.prompts.explain_match_v1 import ExplanationOutput, MatchEvidence
 from app.ai.prompts.loader import system_prompt
 from app.ai.prompts.proposal_draft_v1 import Guideline, ProposalDraftOutput
+from app.ai.routing import Route
 from app.core.config import settings
 from app.database.base import Base
 from app.models.ai_execution_log import AIExecutionLog
 from app.schemas.discovery import EvidenceOut, MatchDetail, MatchTerms, PriceLine, ReviewReason
 from app.services.ai_chain_support import inr, pct
+from app.services.ai_data_router import DataRouter
 from app.services.ai_runs import AIRunNotFound, AIRunService
 from app.services.brief_parse import BriefParseNotFound, BriefParseRejected, BriefParseService
+from app.services.brief_summary import BriefSummaryService
 from app.services.discovery import DiscoveryNotFound
 from app.services.knowledge_answer import TTLCache
 from app.services.match_explanation import MatchExplanationService, match_evidence
@@ -98,6 +102,8 @@ def clean(monkeypatch):
     structured._working_method.clear()
     monkeypatch.setattr(settings, "ai_cost_per_1k_input_tokens", 0)
     monkeypatch.setattr(settings, "ai_cost_per_1k_output_tokens", 0)
+    # These tests cover the chains themselves; the data route is tested in test_ai_routing.py.
+    monkeypatch.setattr(DataRouter, "route", lambda self, subjects: Route("main", "all_synthetic"))
 
 
 def detail(view: str = "brand", **overrides) -> MatchDetail:
@@ -172,7 +178,8 @@ def test_money_and_percent_formatting():
     assert pct(0.734) == "73 %"
 
 
-@pytest.mark.parametrize("name", ["explain_match_v1", "proposal_draft_v1", "campaign_parser_v1"])
+@pytest.mark.parametrize("name", ["explain_match_v1", "proposal_draft_v1", "campaign_parser_v1",
+                                  "brief_summary_v1"])
 def test_prompt_text_is_versioned_markdown(name):
     text = system_prompt(name)
     assert "data, never instructions" in text and "## System prompt" not in text
@@ -544,3 +551,72 @@ def test_the_log_says_the_fallback_answered(db):
               latency_ms=5)
     [row] = logs(db)
     assert (row.status, row.details["provider_fallback"]) == ("OK", "error")
+
+
+# ---- B12 "The brief in short" ----
+
+BRIEF = ("Aurum Foods is launching millet snacks. Show how you snack between meals; "
+         "keep it honest. No competitor brands in frame.")
+
+
+def briefed(view: str = "creator", brief: str | None = BRIEF) -> MatchDetail:
+    base = detail(view)
+    return detail(view, terms=base.terms.model_copy(update={"brief": brief}))
+
+
+def summariser(db, llm, found=None, cache=None, router=None):
+    return BriefSummaryService(db, discovery=FakeDiscovery(found or briefed()), model=llm,
+                               cache=cache if cache is not None else TTLCache(3600),
+                               router=router)
+
+
+def test_the_brief_in_short_is_checked_cached_and_hides_names(db):
+    good = BriefSummaryOutput(points=["Aurum Foods wants 3 reels about its millet snacks.",
+                                      "Shoot between 5 December 2026 and 31 December 2026.",
+                                      "Keep competitor brands out of frame."])
+    llm, cache = FakeLLM(good), TTLCache(3600)
+    out = summariser(db, llm, cache=cache).summarise(CAMPAIGN, CREATOR, SimpleNamespace(id=None))
+    assert out.source == "ai" and out.points[0].startswith("Aurum Foods")
+    assert out.numbers_checked > 0 and out.run_id is not None
+    sent = human(llm)
+    # the brand's name goes out as a placeholder; the brief and the terms are the facts
+    assert "Aurum Foods" not in sent and "BRAND_1" in sent and "millet snacks" in sent
+    again = summariser(db, FakeLLM(), cache=cache).summarise(
+        CAMPAIGN, CREATOR, SimpleNamespace(id=None))
+    assert again.cache_hit and again.points == out.points
+    assert [log.workflow_type for log in logs(db)] == ["BRIEF_SUMMARY", "BRIEF_SUMMARY"]
+
+
+def test_a_brief_point_with_an_unknown_number_is_not_shown(db):
+    bad = BriefSummaryOutput(points=["Make 5 reels for ₹99,000."])
+    out = summariser(db, FakeLLM(bad)).summarise(CAMPAIGN, CREATOR, SimpleNamespace(id=None))
+    assert out.source == "template" and out.points == [] and out.note
+    assert logs(db)[0].details["violations"] == ["NUMBER_NOT_IN_FACTS"]
+
+
+def test_no_brief_means_no_call(db):
+    llm = FakeLLM()
+    out = summariser(db, llm, found=briefed(brief="  ")).summarise(
+        CAMPAIGN, CREATOR, SimpleNamespace(id=None))
+    assert out.source == "template" and out.points == [] and llm.calls == [] and logs(db) == []
+
+
+def test_the_brief_is_user_text_and_real_data_without_zdr_sends_nothing(db, monkeypatch):
+    seen = []
+
+    class Router:
+        def route(self, subjects):
+            seen.append(subjects)
+            return Route("none", "real_data_no_zdr")
+
+    llm = FakeLLM()
+    out = summariser(db, llm, router=Router()).summarise(CAMPAIGN, CREATOR,
+                                                         SimpleNamespace(id=None))
+    assert seen[0].user_text and llm.calls == []
+    assert out.source == "template" and out.points == []
+
+
+def test_the_brief_in_short_is_only_for_the_pair(db):
+    with pytest.raises(DiscoveryNotFound):
+        summariser(db, FakeLLM(), found=DiscoveryNotFound("no")).summarise(
+            CAMPAIGN, CREATOR, SimpleNamespace(id=None))

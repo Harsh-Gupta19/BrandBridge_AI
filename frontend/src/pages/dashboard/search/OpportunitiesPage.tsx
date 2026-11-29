@@ -47,7 +47,7 @@ function OpportunitiesToday() {
           {results.isLoading && <Spinner aria-hidden />}
           {trans("opportunities.refresh")}
         </Button>
-        <Link className={common.link} to={paths.dashboard.creatorPortal}>
+        <Link className={common.link} to={paths.dashboard.profile}>
           {trans("opportunities.profile")}
         </Link>
       </div>

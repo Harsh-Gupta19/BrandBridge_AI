@@ -10,6 +10,10 @@ fallback answered; ``stats`` then describe the fallback call.
 Every chain's caller still has a plain-code fallback, so when both providers fail, nothing
 reaches the user as an error (docs/ai/langchain-chains.md).
 
+Which providers a call may use depends on its data (``run_routed``, app/ai/routing.py): only
+all-synthetic data takes the path above; real or gold data goes to LLM_FALLBACK_* alone (Groq,
+Zero Data Retention confirmed) or to no model at all.
+
 Layer rule (Build Manual §3.1): never owns a transaction, decides eligibility or invents a metric.
 """
 
@@ -23,6 +27,7 @@ from pydantic import BaseModel
 
 from app.ai.llm.provider import fallback_info, get_chat_model, get_fallback_chat_model, model_info
 from app.ai.llm.structured import CallStats, FailureCategory, ParseFailed, extract_with_stats
+from app.ai.routing import Route
 from app.core.config import Settings, settings
 
 # Pass ``model=DEFAULT_MODEL`` (the default) to build the configured model; ``None`` means "no
@@ -74,6 +79,30 @@ def _once(schema, messages, model, info) -> ChainRun:
     if isinstance(extraction.result, ParseFailed):
         return ChainRun(None, extraction.result.category, extraction.stats)
     return ChainRun(extraction.result, None, extraction.stats)
+
+
+def not_routed() -> ChainRun:
+    return ChainRun(None, "not_routed", CallStats(None, None))
+
+
+def run_routed[T: BaseModel](schema: type[T], messages: list[BaseMessage],
+                             route: Route | None, *, model: Any = DEFAULT_MODEL) -> ChainRun[T]:
+    """Run a chain on the provider ``route`` allows (app/ai/routing.py).
+
+    - ``main`` (all synthetic): LLM_*, then LLM_FALLBACK_* once if it fails (``run_chain``).
+    - ``fallback`` (real or gold data, ZDR confirmed): LLM_FALLBACK_* only. The main provider is
+      never tried, not even when the fallback fails.
+    - ``none``: no call.
+    A production call without a route sends nothing; only a test that injects its own model may
+    leave the route out."""
+    if route is None:
+        return not_routed() if model is DEFAULT_MODEL else run_chain(schema, messages, model=model)
+    if not route.calls_llm:
+        return not_routed()
+    if route.name == "main":
+        return run_chain(schema, messages, model=model)
+    chosen = chain_fallback_model() if model is DEFAULT_MODEL else model
+    return _once(schema, messages, chosen, fallback_info())
 
 
 def run_chain[T: BaseModel](schema: type[T], messages: list[BaseMessage], *,

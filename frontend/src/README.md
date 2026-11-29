@@ -72,8 +72,7 @@ pages/
     |-- creators/CreatorsPage.tsx, CreatorProfilePage.tsx
     |-- recommendations/RecommendationsPage.tsx
     |-- proposals/ProposalsPage.tsx
-    |-- creator-portal/CreatorPortalPage.tsx
-    |-- brand-portal/BrandPortalPage.tsx
+    |-- profile/UserProfilePage.tsx (B13 creator/ or D11 brand/, by active role)
 ```
 
 Files used by only one section (a campaign form, a section-specific card) sit in that section's folder next to its page.

@@ -1,7 +1,18 @@
 import { isAxiosError, type AxiosResponse } from "axios";
 
 import { api } from "@/services/apiClient";
-import type { ContentAnalysisRunRequest, CreatorContentAnalysis } from "@/types/creatorAnalysis";
+import type {
+  ContentInsights,
+  InsightPost,
+  InsightPostsPage,
+  InsightsFilter,
+  TopicFix,
+} from "@/types/contentInsights";
+import type {
+  ContentAnalysisRunRequest,
+  ContentEdits,
+  CreatorContentAnalysis,
+} from "@/types/creatorAnalysis";
 
 import type {
   ContentItemPage,
@@ -17,6 +28,11 @@ export const creatorService = {
   /** Ask the worker to analyse the creator's posts (idempotent: an open request is kept). */
   requestAnalysis: (signal: AbortSignal, creatorId: string) =>
     api.post<ContentAnalysisRunRequest>(`/creators/${creatorId}/content-analysis/run`, undefined, {
+      signal,
+    }),
+  /** Save the creator's own added / removed categories and topics (replaces the previous set). */
+  saveAnalysisEdits: (signal: AbortSignal, creatorId: string, body: ContentEdits) =>
+    api.put<CreatorContentAnalysis>(`/creators/${creatorId}/content-analysis/edits`, body, {
       signal,
     }),
   /** The signed-in creator's profile, or `null` while they haven't started (the API answers 404). */
@@ -36,6 +52,18 @@ export const creatorService = {
   /** Every later step saves its own sections here. */
   update: (signal: AbortSignal, creatorId: string, body: CreatorProfileWrite) =>
     api.put<CreatorProfile>(`/creators/${creatorId}`, body, { signal }),
+  /** B17: how the content models read the signed-in creator's posts (header and areas). */
+  getInsights: (signal: AbortSignal) =>
+    api.get<ContentInsights>("/creators/me/content-insights", { signal }),
+  /** B17: one page of posts with their topic, language and paid labels. */
+  getInsightPosts: (signal: AbortSignal, filter: InsightsFilter, offset: number, limit = 20) =>
+    api.get<InsightPostsPage>("/creators/me/content-insights/posts", {
+      signal,
+      params: { filter, offset, limit },
+    }),
+  /** B17: fix one post's topic; used from the next analysis refresh. */
+  fixTopic: (signal: AbortSignal, itemId: string, body: TopicFix) =>
+    api.post<InsightPost>(`/creators/me/content-items/${itemId}/topic`, body, { signal }),
   /** Posts read from the connected platforms, newest first, with likes and comments. */
   listContent: (signal: AbortSignal, creatorId: string, query: ContentItemQuery = {}) =>
     api.get<ContentItemPage>(`/creators/${creatorId}/content`, { signal, params: query }),

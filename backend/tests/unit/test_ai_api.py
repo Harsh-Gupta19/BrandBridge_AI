@@ -15,13 +15,20 @@ from app.api.deps import get_current_user
 from app.api.v1.endpoints import ai as endpoint
 from app.core.config import settings
 from app.core.errors import CorrelationIdMiddleware
-from app.schemas.ai import AIRunOut, BriefDraftOut, MatchExplanationOut, ProposalDraftOut
+from app.schemas.ai import (
+    AIRunOut,
+    BriefDraftOut,
+    BriefSummaryOut,
+    MatchExplanationOut,
+    ProposalDraftOut,
+)
 from app.services.ai_runs import AIRunNotFound
 from app.services.brief_parse import BriefParseNotFound, BriefParseRejected
 from app.services.discovery import DiscoveryNotFound
 
 C, R = uuid4(), uuid4()
 EXPLAIN = f"/api/v1/matches/{C}/{R}/explain"
+BRIEF = f"/api/v1/matches/{C}/{R}/brief-summary"
 DRAFT = "/api/v1/ai/proposals/draft"
 PARSE = f"/api/v1/campaigns/{C}/parse-brief"
 RUN = f"/api/v1/ai/runs/{uuid4()}"
@@ -38,7 +45,7 @@ class FakeService:
             raise self.error
         return self.result
 
-    explain = draft = parse = get = _answer
+    explain = draft = parse = get = summarise = _answer
 
 
 def client(monkeypatch, *, service=None, chains=True, matching=True, role="BRAND",
@@ -50,7 +57,8 @@ def client(monkeypatch, *, service=None, chains=True, matching=True, role="BRAND
     app.include_router(endpoint.router, prefix="/api/v1")
     fake = service or FakeService()
     for dep in (endpoint.get_explanation_service, endpoint.get_proposal_service,
-                endpoint.get_brief_service, endpoint.get_run_service):
+                endpoint.get_brief_service, endpoint.get_run_service,
+                endpoint.get_brief_summary_service):
         # A closure, not a default argument: FastAPI deep-copies parameter defaults.
         app.dependency_overrides[dep] = (lambda f: lambda: f)(fake)
     if user:
@@ -132,3 +140,16 @@ def test_run_status(monkeypatch):
     assert response.status_code == 200 and response.json()["fallback"] is False
     missing = client(monkeypatch, service=FakeService(error=AIRunNotFound("Run not found.")))
     assert missing.get(RUN).status_code == 404
+
+
+def test_the_brief_in_short_for_the_pair_behind_both_flags(monkeypatch):
+    out = BriefSummaryOut(points=["Make 3 reels."], source="ai", prompt_version="brief_summary_v1")
+    fake = FakeService(out)
+    response = client(monkeypatch, service=fake, role="CREATOR").post(
+        BRIEF, headers={"X-Correlation-ID": "b12"})
+    assert response.status_code == 200 and response.json()["points"] == ["Make 3 reels."]
+    assert fake.kwargs["correlation_id"] == "b12"
+    assert client(monkeypatch, matching=False).post(BRIEF).status_code == 404
+    assert client(monkeypatch, chains=False).post(BRIEF).status_code == 404
+    missing = client(monkeypatch, service=FakeService(error=DiscoveryNotFound("No match.")))
+    assert missing.post(BRIEF).status_code == 404

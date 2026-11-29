@@ -18,6 +18,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.ai.chains.base import ChainRun
+from app.ai.routing import Placeholders, Route, Subjects
 from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
 from app.repositories.ai_log_repo import AILogRepository
@@ -28,6 +29,7 @@ logger = logging.getLogger(__name__)
 NOTES = {
     "unconfigured": "Written from {what}. The AI assistant isn't set up.",
     "numeric_validator_rejected": "Written from {what}, because the AI text didn't match the numbers.",
+    "not_routed": "Written from {what}. The AI assistant isn't used for this data.",
 }
 DEFAULT_NOTE = "Written from {what}. The AI assistant is unavailable right now."
 
@@ -93,13 +95,28 @@ def estimated_cost(run: ChainRun | None) -> Decimal | None:
     return Decimal(str(round(cost, 5)))
 
 
+def match_route(router: Any, detail: Any, *, user_text: bool = False) -> tuple[Route, Placeholders]:
+    """The data route for a call about one match (campaign, its brand, the creator) and the
+    placeholders for the brand's and the creator's names. ``user_text``: the call also carries
+    text a user typed (e.g. the brief)."""
+    terms = getattr(detail, "terms", None)
+    subjects = Subjects.of(creators=[detail.creator_id],
+                           brands=[terms.brand_id if terms else None],
+                           campaigns=[detail.campaign_id], user_text=user_text)
+    names = Placeholders.build(brands=[terms.brand_name if terms else None],
+                               people=[getattr(detail, "creator_name", None)])
+    return router.route(subjects), names
+
+
 def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject_type: str | None,
               subject_id: UUID | None, prompt_version: str, run: ChainRun | None,
               fallback_reason: str | None, violations: list[str], latency_ms: int,
-              correlation_id: str | None = None, cache_hit: bool = False) -> UUID | None:
+              correlation_id: str | None = None, cache_hit: bool = False,
+              route: Route | None = None) -> UUID | None:
     """Add the log row (the caller commits) and return its id, the run id. A logging failure
     never fails the request (it returns None). When the fallback provider answered, provider
-    and model are the fallback's and details.provider_fallback says why."""
+    and model are the fallback's and details.provider_fallback says why. details.llm_route and
+    llm_route_reason name the data route (app/ai/routing.py); never ids or text."""
     stats = run.stats if run is not None else None
     called = bool(stats and stats.attempts)
     try:
@@ -125,6 +142,8 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
                 "timings_ms": {"llm": stats.latency_ms if stats else 0, "total": latency_ms},
                 # the first provider failed and the fallback provider answered (or tried)
                 "provider_fallback": run.fell_back_from if run is not None else None,
+                "llm_route": route.name if route else None,
+                "llm_route_reason": route.reason if route else None,
             },
         ))
         return row.id

@@ -277,7 +277,9 @@ describe("VITE_RAG_ENABLED", () => {
     await waitFor(() => expect(list.mock.calls.length).toBeLessThanOrEqual(1));
   });
 
-  it("shows the nav item for brands and the panel for creators when on", () => {
+  // Phase 5 (D4): creators ask on B15 only, so the campaign page shows an "Ask about their rules"
+  // button (to B15) instead of the embedded panel.
+  it("shows the nav item for brands and the Ask button for creators when on", () => {
     expect(knowledgeItem()?.enabled?.()).toBe(true);
     expect(knowledgeItem()?.roles).toEqual(["BRAND"]);
     useAuthStore.setState({ activeRole: "CREATOR" });
@@ -287,7 +289,7 @@ describe("VITE_RAG_ENABLED", () => {
       </Routes>,
       "/c/camp-1",
     );
-    expect(screen.getByText("Ask about this product")).toBeInTheDocument();
+    expect(screen.getByText("Ask about their rules")).toBeInTheDocument();
     unmount();
     useAuthStore.setState({ activeRole: "BRAND" });
     wrap(
@@ -296,6 +298,6 @@ describe("VITE_RAG_ENABLED", () => {
       </Routes>,
       "/c/camp-1",
     );
-    expect(screen.queryByText("Ask about this product")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ask about their rules")).not.toBeInTheDocument();
   });
 });

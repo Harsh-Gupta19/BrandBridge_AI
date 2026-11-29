@@ -131,7 +131,8 @@ class InvitationService:
                 template_message=message, open_proposal=creator_id in open_ids,
                 draft_proposal_id=draft.id if draft else None,
                 draft_amount=_float(draft.commercial_offer) if draft else None,
-                draft_message=draft.message if draft else None))
+                draft_message=draft.message if draft else None,
+                draft_ai_assisted=bool(draft and draft.ai_assisted)))
         return InvitePageOut(
             campaign_id=campaign_id, title=campaign.title,
             published=campaign.status == CampaignStatus.PUBLISHED,

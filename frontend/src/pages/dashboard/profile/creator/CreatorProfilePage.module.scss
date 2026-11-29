@@ -1,0 +1,170 @@
+// B13 · My profile (creator).
+.root {
+  @apply text-foreground mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 md:px-8;
+}
+
+// ---- Header ----
+
+// Title and badge on the left, Discoverable and Preview on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-4;
+}
+
+// "My profile · Published" and the visibility line.
+.titleBlock {
+  @apply grid gap-1;
+}
+
+// Discoverable switch and "Preview as a brand".
+.headerActions {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// The Discoverable switch with its label, framed like a button.
+.switchBox {
+  @apply flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm;
+}
+
+// "Discoverable".
+.switchLabel {
+  @apply font-medium;
+}
+
+// Text for screen readers only (what the switch does).
+.srOnly {
+  @apply sr-only;
+}
+
+// The card preview dialog, wide enough for the card.
+.previewDialog {
+  @apply sm:max-w-xl;
+}
+
+// ---- Section tabs ----
+
+// Overview · Accounts · Your profile · Rates & availability · Values.
+.tabs {
+  @apply flex flex-wrap gap-2;
+}
+
+// One section tab (a link to its setup step).
+.tab {
+  @apply rounded-full border px-3 py-1 text-sm font-medium transition-colors;
+
+  &:hover {
+    @apply bg-accent;
+  }
+}
+
+// The tab of this page.
+.tabCurrent {
+  @apply bg-primary text-primary-foreground border-transparent;
+
+  &:hover {
+    @apply bg-primary;
+  }
+}
+
+// "Finish your profile" under 60 %.
+.finish {
+  @apply border-warning/40;
+}
+
+// ---- Layout ----
+
+// Main cards on the left, completeness and availability on the right.
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px];
+}
+
+// The left column.
+.main {
+  @apply grid content-start gap-5;
+}
+
+// About you and What you create side by side.
+.pair {
+  @apply grid gap-5 md:grid-cols-2;
+}
+
+// The right column.
+.side {
+  @apply grid content-start gap-5;
+}
+
+// ---- Cards ----
+
+// A card title with its Edit link (or the completeness %).
+.cardHead {
+  @apply flex flex-row items-center justify-between gap-3;
+}
+
+// "Edit" next to a card title.
+.edit {
+  @apply shrink-0;
+}
+
+// The label / value rows of an overview card.
+.rows {
+  @apply grid gap-2 text-sm;
+}
+
+// One row: a small caps label and its value.
+.row {
+  @apply grid grid-cols-[96px_minmax(0,1fr)] gap-3;
+
+  dt {
+    @apply text-muted-foreground text-xs font-medium tracking-wide uppercase;
+  }
+}
+
+// The big completeness number.
+.percent {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+// The four setup sections under the completeness bar.
+.sections {
+  @apply grid gap-1;
+}
+
+// One section row, a link to its first step.
+.section {
+  @apply flex items-center gap-3 rounded-md px-2 py-2 text-sm;
+
+  &:hover {
+    @apply bg-accent;
+  }
+}
+
+// Section name above its hint.
+.sectionText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+// The section name.
+.sectionTitle {
+  @apply font-medium;
+}
+
+// ---- Connected accounts ----
+
+// The account list.
+.accounts {
+  @apply grid divide-y;
+}
+
+// One account: icon, name and stats, Reconnect.
+.account {
+  @apply flex items-center gap-3 py-3;
+}
+
+// Platform, badge and the stats line.
+.accountText {
+  @apply grid min-w-0 flex-1 gap-0.5 text-sm;
+}
+
+// "No accounts connected yet" with its button.
+.empty {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}

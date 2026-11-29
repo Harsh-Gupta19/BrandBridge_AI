@@ -12,9 +12,10 @@ Layer rule: repositories own SQL; they do not commit or call other layers.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -36,8 +37,9 @@ from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.creator_representation import CreatorRepresentation
 from app.models.eligibility_exclusion import EligibilityExclusion
-from app.models.enums import CollaborationStatus, InitiatedBy, ProposalStatus
+from app.models.enums import CollaborationStatus, DataProvenance, InitiatedBy, ProposalStatus
 from app.models.match_evidence import MatchEvidence
+from app.models.match_run import MatchCampaignSummary, MatchRun
 from app.models.match_score import MatchScore
 from app.models.proposal import Proposal
 from app.models.rate_card_bundle import RateCardBundle
@@ -173,6 +175,72 @@ def _row(obj: Any) -> dict[str, Any]:
     }
 
 
+# ---- the compact evidence format (0020_match_storage_slim) ------------------------------------
+
+# short keys: the list is stored once per row and repeated per item
+EVIDENCE_KEYS = {"id": "i", "kind": "k", "label": "l", "value_text": "t", "value_numeric": "n",
+                 "provenance": "p", "source_table": "st", "source_id": "s"}
+FOUR_PLACES = Decimal("0.0001")
+
+
+def _status_text(value: Any) -> str:
+    return str(getattr(value, "value", value))
+
+
+@dataclass(frozen=True)
+class StoredEvidence:
+    """One evidence item read back from match_scores.evidence; the same attributes as a
+    match_evidence row, so the readers need no change."""
+
+    id: UUID
+    kind: str
+    label: str
+    value_text: str | None
+    value_numeric: Decimal | None
+    provenance: DataProvenance | None
+    source_table: str | None
+    source_id: UUID | None
+    match_score_id: UUID | None = None
+
+
+def evidence_json(items: Iterable[Any]) -> list[dict[str, Any]]:
+    """match_evidence objects (already in read order) -> the compact list; empty values left out."""
+    out = []
+    for item in items:
+        entry: dict[str, Any] = {}
+        for attr, key in EVIDENCE_KEYS.items():
+            value = getattr(item, attr, None)
+            if value is None:
+                continue
+            if isinstance(value, UUID):
+                value = str(value)
+            elif isinstance(value, Decimal):
+                value = float(value)
+            elif attr == "provenance":
+                value = _status_text(value)
+            entry[key] = value
+        out.append(entry)
+    return out
+
+
+def evidence_from_json(items: Sequence[Mapping[str, Any]] | None,
+                       match_score_id: UUID | None = None) -> list[StoredEvidence]:
+    out = []
+    for entry in items or []:
+        number = entry.get("n")
+        source_id = entry.get("s")
+        provenance = entry.get("p")
+        out.append(StoredEvidence(
+            id=UUID(entry["i"]), kind=entry.get("k", ""), label=entry.get("l", ""),
+            value_text=entry.get("t"),
+            value_numeric=None if number is None else Decimal(str(number)).quantize(FOUR_PLACES),
+            provenance=DataProvenance(provenance) if provenance else None,
+            source_table=entry.get("st"),
+            source_id=UUID(source_id) if source_id else None,
+            match_score_id=match_score_id))
+    return out
+
+
 class MatchRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
@@ -300,6 +368,14 @@ class MatchRepository:
                     MatchEvidence.match_score_id.in_(select(MatchScore.id).where(*in_scope))
                 )
             )
+            # proposals.match_score_id ("which ranking this came from", nullable) has no ON DELETE:
+            # a proposal keeps its row and loses the link to a ranking that is being replaced,
+            # instead of blocking the regeneration (the effect of ON DELETE SET NULL, no migration).
+            self._db.execute(
+                update(Proposal)
+                .where(Proposal.match_score_id.in_(select(MatchScore.id).where(*in_scope)))
+                .values(match_score_id=None)
+            )
             self._db.execute(delete(MatchScore).where(*in_scope))
             if replace_exclusions:  # False: the other direction of the same run writes them
                 self._db.execute(old_exclusions)
@@ -384,12 +460,7 @@ class MatchRepository:
         ).scalar_one_or_none()
         if score is None:
             return None
-        evidence = self._db.execute(
-            select(MatchEvidence)
-            .where(MatchEvidence.match_score_id == score.id)
-            .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id)
-        ).scalars()
-        return score, list(evidence)
+        return score, self.evidence_for([score.id], rows=[score]).get(score.id, [])
 
     def scores_for(self, *, direction: str, campaign_id: UUID | None = None,
                    creator_id: UUID | None = None,
@@ -419,16 +490,113 @@ class MatchRepository:
             SocialAccount.platform == platform.upper())
         return set(self._db.execute(stmt).scalars())
 
-    def evidence_for(self, score_ids: Sequence[UUID]) -> dict[UUID, list[MatchEvidence]]:
-        """match_score_id -> its evidence rows (one query)."""
-        found: dict[UUID, list[MatchEvidence]] = {}
+    def evidence_for(self, score_ids: Sequence[UUID], *,
+                     rows: Sequence[MatchScore] | None = None) -> dict[UUID, list[Any]]:
+        """match_score_id -> its evidence, in (kind, label, id) order. Rows written since 0020
+        carry it in match_scores.evidence (``rows`` may pass them, else one query); older rows
+        read their match_evidence rows (one query)."""
+        found: dict[UUID, list[Any]] = {}
         if not score_ids:
             return found
-        stmt = (select(MatchEvidence).where(MatchEvidence.match_score_id.in_(list(score_ids)))
-                .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id))
-        for row in self._db.execute(stmt).scalars():
-            found.setdefault(row.match_score_id, []).append(row)
+        ids = list(score_ids)
+        compact = ({r.id: r.evidence for r in rows if r.id in set(ids)} if rows is not None
+                   else dict(self._db.execute(select(MatchScore.id, MatchScore.evidence)
+                                              .where(MatchScore.id.in_(ids))).all()))
+        legacy = [i for i in ids if compact.get(i) is None]
+        for score_id, items in compact.items():
+            if items is not None:
+                found[score_id] = evidence_from_json(items, score_id)
+        if legacy:
+            stmt = (select(MatchEvidence).where(MatchEvidence.match_score_id.in_(legacy))
+                    .order_by(MatchEvidence.kind, MatchEvidence.label, MatchEvidence.id))
+            for row in self._db.execute(stmt).scalars():
+                found.setdefault(row.match_score_id, []).append(row)
         return found
+
+    # ---- 0020: runs, campaign summaries, creator tops -------------------------------------
+
+    def put_run(self, run_id: UUID, versions: Mapping[str, Any]) -> None:
+        """The run's versions, once (a second write of the same run keeps the first)."""
+        if self._db.get(MatchRun, run_id) is None:
+            self._db.add(MatchRun(run_id=run_id, versions=dict(versions)))
+            self._db.flush()
+
+    def runs_for(self, run_ids: Sequence[UUID | None]) -> dict[UUID, dict[str, Any]]:
+        ids = [i for i in dict.fromkeys(run_ids) if i is not None]
+        if not ids:
+            return {}
+        return dict(self._db.execute(select(MatchRun.run_id, MatchRun.versions)
+                                     .where(MatchRun.run_id.in_(ids))).all())
+
+    def replace_summary(self, summary: MatchCampaignSummary) -> None:
+        self._db.execute(delete(MatchCampaignSummary)
+                         .where(MatchCampaignSummary.campaign_id == summary.campaign_id))
+        self._db.add(summary)
+        self._db.flush()
+
+    def summary_for(self, campaign_id: UUID) -> MatchCampaignSummary | None:
+        return self._db.get(MatchCampaignSummary, campaign_id)
+
+    def delete_summary(self, campaign_id: UUID) -> None:
+        self._db.execute(delete(MatchCampaignSummary)
+                         .where(MatchCampaignSummary.campaign_id == campaign_id))
+
+    def db_order(self, keys: Sequence[tuple[int, str, str, str]]) -> list[int]:
+        """Positions of ``keys`` (group, a, b, uuid) sorted as the database sorts them: text
+        under its collation, the last field as a UUID. So stored lists keep the order the old
+        ``ORDER BY kind, label, id`` reads returned. SQLite (unit tests): Python order."""
+        if not keys:
+            return []
+        if self._db.get_bind().dialect.name != "postgresql":
+            return sorted(range(len(keys)), key=lambda i: (keys[i][0], keys[i][1], keys[i][2],
+                                                           UUID(keys[i][3])))
+        from sqlalchemy import text
+
+        rows = self._db.execute(text(
+            "SELECT o FROM unnest(CAST(:g AS int[]), CAST(:a AS text[]), CAST(:b AS text[]), "
+            "CAST(:c AS uuid[]), CAST(:o AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"),
+            {"g": [k[0] for k in keys], "a": [k[1] for k in keys], "b": [k[2] for k in keys],
+             "c": [k[3] for k in keys], "o": list(range(len(keys)))}).scalars()
+        return list(rows)
+
+    def creator_rows_elsewhere(self, creator_ids: Sequence[UUID],
+                               campaign_ids: Sequence[UUID]) -> list[MatchScore]:
+        """Stored CREATOR_TO_BRAND rows of these creators on campaigns outside ``campaign_ids``
+        (they compete for a creator's top places when only some campaigns were regenerated)."""
+        if not creator_ids:
+            return []
+        stmt = select(MatchScore).where(MatchScore.direction == CREATOR_TO_BRAND,
+                                        MatchScore.creator_id.in_(list(creator_ids)))
+        if campaign_ids:
+            stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
+        return list(self._db.execute(stmt).scalars())
+
+    def replace_creator_tops(self, *, campaign_ids: Sequence[UUID], drop_ids: Sequence[UUID],
+                             scores: Sequence[MatchScore], ranks: Mapping[UUID, int]) -> int:
+        """In one savepoint: delete every CREATOR_TO_BRAND row on ``campaign_ids`` and the rows
+        ``drop_ids`` (pushed out of a creator's top places), insert ``scores``, and set the kept
+        rows' ``ranks``. Never commits."""
+        rows = []
+        for score in scores:
+            if score.direction != CREATOR_TO_BRAND or score.campaign_id not in set(campaign_ids):
+                raise ValueError("A creator top is outside the campaigns being replaced.")
+            rows.append(_row(score))
+        doomed = or_(
+            (MatchScore.direction == CREATOR_TO_BRAND)
+            & MatchScore.campaign_id.in_(list(campaign_ids) or [uuid4()]),
+            MatchScore.id.in_(list(drop_ids) or [uuid4()]))
+        with self._db.begin_nested():
+            self._db.execute(delete(MatchEvidence).where(
+                MatchEvidence.match_score_id.in_(select(MatchScore.id).where(doomed))))
+            self._db.execute(update(Proposal).where(
+                Proposal.match_score_id.in_(select(MatchScore.id).where(doomed)))
+                .values(match_score_id=None))
+            self._db.execute(delete(MatchScore).where(doomed))
+            self._insert(MatchScore, rows)
+            if ranks:
+                self.set_final_ranks(ranks)
+        self._db.expire_all()
+        return len(rows)
 
     def exclusions_for(self, *, campaign_id: UUID | None = None,
                        creator_id: UUID | None = None,

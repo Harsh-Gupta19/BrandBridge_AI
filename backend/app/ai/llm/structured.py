@@ -40,6 +40,7 @@ logger = logging.getLogger(__name__)
 FailureCategory = Literal[
     "unconfigured", "timeout", "rate_limited", "blocked", "auth", "unavailable",
     "invalid_output", "error",
+    "not_routed",  # app/ai/routing.py chose no LLM for this data (nothing was sent)
 ]
 StructuredMethod = Literal["json_schema", "function_calling"]
 

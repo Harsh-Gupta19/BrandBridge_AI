@@ -27,7 +27,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { homePathFor } from "@/features/auth/homePath";
-import { useAuthStore } from "@/features/auth/authStore";
+import { startSession } from "@/features/auth/session";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
@@ -109,7 +109,6 @@ type RegistrationFormValues = zod.infer<ReturnType<typeof createRegistrationForm
 export const RegisterPage = () => {
   const formRef = useRef<HTMLFormElement>(null);
   const { navigateTo } = useAppNavigate();
-  const signIn = useAuthStore((state) => state.signIn);
 
   const schema = useMemo(createRegistrationFormSchema, []);
   const form = useForm<RegistrationFormValues>({
@@ -176,7 +175,7 @@ export const RegisterPage = () => {
         accepted_terms: terms,
       });
       if (!session) return;
-      signIn(session);
+      await startSession(session);
       navigateTo(homePathFor(), { replace: true });
     },
     () => focusFirstInvalid(formRef.current),

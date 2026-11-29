@@ -49,11 +49,15 @@ def test_generate_and_refresh_write_the_same_pair_the_same_way(db):
     result = service.generate_for_campaign(camp.id, owner)
     assert result.counts.excluded == 1 and result.counts.excluded_by_rule == {"BUDGET": 1}
     assert count(db, "match_scores") == 3
-    assert count(db, "match_evidence") == result.counts.written["evidence"] > 0
-    assert count(db, "eligibility_exclusions", "outcome = 'FAIL'") == 1
+    # 0020: the evidence is one JSONB per row, the versions once per run, a summary per campaign
+    assert count(db, "match_evidence") == 0 == count(db, "eligibility_exclusions")
+    assert db.scalar(sa.text("select sum(jsonb_array_length(evidence)) from match_scores")) == (
+        result.counts.written["evidence"]) > 0
+    assert db.scalar(sa.text(
+        "select counts->'excluded_by_rule'->>'BUDGET' from match_campaign_summaries")) == "1"
     stored = db.execute(sa.text(
-        "select components->'versions'->>'encoder_revision', components->'versions'->>'run_id' "
-        "from match_scores")).all()
+        "select r.versions->>'encoder_revision', r.versions->>'run_id' "
+        "from match_scores m join match_runs r on r.run_id = m.run_id")).all()
     assert {row for row in stored} == {("fd1525a9fd15316a2d503bf26ab031a61d056e98",
                                         result.run_id)}
 
@@ -68,7 +72,7 @@ def test_generate_and_refresh_write_the_same_pair_the_same_way(db):
 
     again = service.generate_for_campaign(camp.id, owner)
     assert count(db, "match_scores", f"direction = '{BRAND_TO_CREATOR}'") == 3
-    assert count(db, "match_scores", f"components->'versions'->>'run_id' = '{again.run_id}'") == 3
+    assert count(db, "match_scores", f"run_id = '{again.run_id}'") == 3
     page = service.recommendations(camp.id, owner, status="all")
     assert page.total == 3 and page.totals["excluded"] == 1
     assert page.totals["eligible"] + page.totals["review"] == 3

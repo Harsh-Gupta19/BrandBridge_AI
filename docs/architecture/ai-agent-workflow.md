@@ -4,7 +4,7 @@ This document explains how AI features should fit into BrandBridge AI.
 
 Current status: the LLM layer (`backend/app/ai/llm/`), document Q&A (RAG, `docs/rag/README.md`)
 and three LangChain chains (`backend/app/ai/chains/`, see `docs/ai/langchain-chains.md`: "Why this
-match?", proposal draft, brief reading) are built. The LangGraph workflow below is still planned.
+match?", proposal draft, brief reading) are built, and the LangGraph campaign-match flow (`docs/architecture/langgraph-workflow.md`).
 
 ## Why This Is Separated
 
@@ -210,7 +210,7 @@ The AI can draft, rank, and explain. A user should approve important actions.
 
 Current planning files:
 
-- `backend/app/ai/agents/planned_workflow.py`
+- `backend/app/ai/agents/` (graph, nodes, state: the LangGraph flow, `docs/architecture/langgraph-workflow.md`)
 - `backend/app/ai/tools/planned_tools.py`
 - `docs/architecture/langgraph-workflow.md`
 

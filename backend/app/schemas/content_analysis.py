@@ -1,13 +1,17 @@
 """GET /creators/{id}/content-analysis: the creator's model summary (no ORM imports).
 
 POST /creators/{id}/content-analysis/run: ask the worker to analyse the creator's posts.
+PUT  /creators/{id}/content-analysis/edits: the creator's own added / removed categories on the
+graph, applied on top of the model summary (app/ml/content/human_edits.py).
 """
 
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.creator import ContentItemOut
 
 AnalysisStatus = Literal["pending", "ready", "stale", "disabled"]
 ModelStatus = Literal["candidate", "active", "retired"]
@@ -18,6 +22,8 @@ StaleReason = Literal["new_posts", "waiting_for_reprocessing", "correction_not_a
 RunOutcome = Literal["completed", "failed", "no_models", "no_posts"]
 # Answer to a run request: queued (now or earlier), nothing to do, or the feature is off.
 RunRequestStatus = Literal["queued", "up_to_date", "no_posts", "disabled"]
+# Who put a category or topic in the summary: the models, or the creator by hand.
+LabelSource = Literal["model", "creator"]
 
 
 class SummaryPosts(BaseModel):
@@ -49,6 +55,8 @@ class ContentSummaryOut(BaseModel):
     human_corrected: int = 0
     sufficient_support: bool
     computed_at: str
+    category_sources: dict[str, LabelSource] = {}
+    human_edited: bool = False
 
 
 class ContentModelOut(BaseModel):
@@ -68,6 +76,23 @@ class ContentAnalysisRunOut(BaseModel):
     outcome: RunOutcome | None = None
 
 
+TaxonomyIds = Field(default_factory=list, max_length=30)
+
+
+class ContentEditsIn(BaseModel):
+    """The creator's whole set of graph edits (each save replaces the previous one); taxonomy
+    category ids."""
+
+    model_config = ConfigDict(extra="forbid")
+    added_categories: list[str] = TaxonomyIds
+    removed_categories: list[str] = TaxonomyIds
+
+
+class ContentEditsOut(BaseModel):
+    added_categories: list[str] = []
+    removed_categories: list[str] = []
+
+
 class CreatorContentAnalysisOut(BaseModel):
     creator_id: UUID
     status: AnalysisStatus
@@ -77,6 +102,9 @@ class CreatorContentAnalysisOut(BaseModel):
     models: list[ContentModelOut] = []
     summary: ContentSummaryOut | None = None
     run: ContentAnalysisRunOut | None = None
+    edits: ContentEditsOut = ContentEditsOut()
+    # The creator's three posts with the most views (likes when the platform shares no views).
+    top_posts: list[ContentItemOut] = []
 
 
 class ContentAnalysisRunRequestOut(BaseModel):

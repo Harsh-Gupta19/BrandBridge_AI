@@ -2,7 +2,7 @@ import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
@@ -21,8 +21,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # background, so startup isn't held up and the first question doesn't pay for them
     # (docs/rag/README.md §16).
     if settings.rag_enabled:
-        from app.services.knowledge_api import warm_up
+        from app.services.knowledge_api import RAG_STATE, warm_up
 
+        RAG_STATE["rag"] = "warming"  # before the thread starts: /health/ready waits for it
         threading.Thread(target=warm_up, name="rag-warm-up", daemon=True).start()
     yield
 
@@ -48,6 +49,18 @@ register_error_handling(app)
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> HealthResponse:
     return get_health_status()
+
+
+@app.get("/health/ready", tags=["health"])
+def ready(response: Response) -> dict[str, str]:
+    """Readiness (run 3, FIX 3): 503 while the RAG warm-up loads E5 and the chat client,
+    200 once it is done (or RAG is off). Point a platform health check here so traffic waits
+    for the encoder; /health stays a plain liveness check."""
+    from app.services.knowledge_api import RAG_STATE
+
+    if RAG_STATE["rag"] == "warming":
+        response.status_code = 503
+    return {"rag": RAG_STATE["rag"]}
 
 
 app.include_router(api_router, prefix=settings.api_v1_prefix)

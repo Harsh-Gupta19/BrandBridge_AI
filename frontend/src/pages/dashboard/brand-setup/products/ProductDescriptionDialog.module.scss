@@ -1,0 +1,16 @@
+// D04 · "Describe this product" dialog.
+
+// Room for a few sentences.
+.dialog {
+  @apply sm:max-w-lg;
+}
+
+// The description box: a few lines tall, growing with the text.
+.textarea {
+  @apply min-h-28;
+}
+
+// The hint on the left, the character count on the right.
+.hintRow {
+  @apply flex items-start justify-between gap-3;
+}

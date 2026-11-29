@@ -60,3 +60,32 @@ def test_work_session_needs_a_configured_url(monkeypatch) -> None:
             work_session.get_work_engine()
     finally:
         work_session.get_work_engine.cache_clear()
+
+
+# ---- run 3 (FIX 3): readiness waits for the RAG warm-up --------------------------------
+
+
+@pytest.mark.parametrize(("state", "code"), [("off", 200), ("warming", 503), ("ready", 200),
+                                             ("keyword_only", 200)])
+def test_ready_is_503_only_while_rag_warms_up(monkeypatch, state, code) -> None:
+    from app.services import knowledge_api
+
+    monkeypatch.setitem(knowledge_api.RAG_STATE, "rag", state)
+    response = client.get("/health/ready")
+    assert (response.status_code, response.json()) == (code, {"rag": state})
+
+
+def test_warm_up_marks_ready_or_keyword_only(monkeypatch) -> None:
+    from app.services import knowledge_api
+
+    class Encoder:
+        def query(self, _text):
+            return [0.0]
+
+    monkeypatch.setattr(knowledge_api.settings, "rag_llm_enabled", False)
+    monkeypatch.setattr(knowledge_api, "default_encoder", lambda: Encoder())
+    knowledge_api.warm_up()
+    assert knowledge_api.RAG_STATE["rag"] == "ready"
+    monkeypatch.setattr(knowledge_api, "default_encoder", lambda: None)
+    knowledge_api.warm_up()
+    assert knowledge_api.RAG_STATE["rag"] == "keyword_only"

@@ -19,13 +19,39 @@
   @apply flex-wrap;
 }
 
-// Deliverable checkboxes in a grid, each with its platform's logo.
+// ---- Deliverables bundle -----------------------------------------------------------
+
+// One tile per format in a grid: tick it, then set how many each creator makes.
 .deliverables {
   @apply grid gap-2 sm:grid-cols-2 lg:grid-cols-3;
 }
 
 .deliverable {
-  @apply flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted has-data-checked:border-primary has-data-checked:bg-primary/5;
+  @apply flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-sm transition-colors hover:bg-muted;
+}
+
+// A format in the bundle.
+.deliverableChosen {
+  @apply border-primary bg-primary/5 hover:bg-primary/10;
+}
+
+// The tick, logo and format name: the whole area toggles the format.
+.deliverableName {
+  @apply flex min-w-0 grow cursor-pointer items-center gap-2;
+}
+
+// − count + for a chosen format.
+.deliverableStepper {
+  @apply flex shrink-0 items-center gap-0.5;
+}
+
+.deliverableCount {
+  @apply min-w-7 text-center font-medium tabular-nums;
+}
+
+// "Each creator delivers: 1 × Reel + 2 × Story".
+.bundleSummary {
+  @apply text-sm font-medium;
 }
 
 // "Reading your brief…" card while extraction runs.

@@ -31,7 +31,8 @@ Rules:
    convert "lakh", "crore" or "k" words: return null for those.
 5. Dates as YYYY-MM-DD only when the brief gives the day, the month and the year.
 6. "platforms": INSTAGRAM, YOUTUBE or BLUESKY. "content_types": INSTAGRAM_REEL,
-   INSTAGRAM_STORY, INSTAGRAM_POST, YOUTUBE_VIDEO, YOUTUBE_SHORT or BLUESKY_POST.
+   INSTAGRAM_STORY, INSTAGRAM_POST, INSTAGRAM_CAROUSEL, YOUTUBE_VIDEO (a long-form video),
+   YOUTUBE_SHORT, YOUTUBE_LIVE (a live stream) or BLUESKY_POST.
 7. "geographies": "IN" for India, state codes such as "IN-MH", or city names as written.
    "languages": ISO 639-1 codes such as "en", "hi", "ta".
 8. "preferred_categories": only ids from <category_ids>.

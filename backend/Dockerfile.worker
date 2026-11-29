@@ -1,0 +1,134 @@
+# syntax=docker/dockerfile:1.7
+# Content-analysis worker image: an Azure Container Apps scheduled Job (every 5 minutes) that
+# answers creators' analysis requests. NOT the API image: backend/Dockerfile stays model-free.
+#
+# The final image contains NO model file. Each job run that has work downloads the release from
+# Azure Blob Storage (scripts/fetch_models.py: managed identity, or a SAS for local tests) into
+# MODEL_CACHE_DIR and verifies it against SHA256SUMS before the worker starts.
+#
+# Build from the REPOSITORY ROOT. The local release in .local/models/<release> is read at build
+# time only: its lock files define the Output02 / Output03 environments, and a separate
+# "model-check" stage (never part of the final image) starts both subprocesses with it:
+#   docker build -f backend/Dockerfile.worker \
+#     --build-arg MODEL_RELEASE=brandbridge_models_2026-11-21 -t brandbridge-worker:<tag> .
+#
+# Build-time checks (any failure fails the build): CPU-only torch and no nvidia-* package in any
+# environment; pip check for Output03; pinned experiment sources (scripts.check_source_pins);
+# the local release against its SHA256SUMS; Output02 / Output03 start and report "ready".
+# No secret is copied: settings come from the job's environment.
+
+ARG PYTHON_IMAGE=python:3.12.16-slim-bookworm
+ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
+
+# ---- 1. virtual environments (worker + Output02 + Output03), CPU-only torch ------------------
+FROM ${PYTHON_IMAGE} AS venvs
+ARG MODEL_RELEASE
+ARG TORCH_INDEX
+# Slow or flaky links: a timed-out index read otherwise looks like "no matching distribution".
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10
+RUN test -n "${MODEL_RELEASE}" || (echo "--build-arg MODEL_RELEASE=<release> is required" && exit 1)
+WORKDIR /build
+
+# The worker and Output02 lock files are complete freezes, so they are installed exactly as
+# pinned with --no-deps (what `uv pip sync` does): nothing extra is resolved. That keeps CUDA
+# out: on Linux, xgboost would otherwise pull nvidia-nccl-cu12 (336 MB) and a PyPI torch the
+# CUDA libraries. torch is installed first from the CPU index (torch==2.6.0 -> 2.6.0+cpu). The
+# pip cache is a build cache mount (not in any layer), so the torch wheel downloads once.
+# Every environment is checked: no nvidia-* package, CPU-only torch where present.
+COPY backend/requirements-worker.txt worker.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m venv /opt/worker \
+ && /opt/worker/bin/pip install --index-url "${TORCH_INDEX}" --no-deps "torch==2.6.0" \
+ && /opt/worker/bin/pip install --no-deps -r worker.txt \
+ && /opt/worker/bin/python -c "import torch, transformers, xgboost, sqlalchemy, psycopg, azure.identity, azure.storage.blob; assert not torch.version.cuda" \
+ && ! /opt/worker/bin/pip list 2>/dev/null | grep -i '^nvidia-'
+
+# Output02 / Output03 subprocess interpreters, from the release's own lock files.
+COPY .local/models/${MODEL_RELEASE}/output02/python/pip_freeze.txt output02.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m venv /opt/output02 \
+ && if grep -qiE '^torch==' output02.txt; then \
+      /opt/output02/bin/pip install --index-url "${TORCH_INDEX}" --no-deps \
+        "$(grep -iE '^torch==' output02.txt)"; fi \
+ && /opt/output02/bin/pip install --no-deps -r output02.txt \
+ && /opt/output02/bin/python -c "import importlib.util as u; assert not u.find_spec('torch') or not __import__('torch').version.cuda" \
+ && ! /opt/output02/bin/pip list 2>/dev/null | grep -i '^nvidia-'
+# Output03's requirements.lock.txt pins only its direct packages (no pydantic_core, threadpoolctl,
+# ...), so its dependencies are resolved here; none of them is CUDA-related.
+COPY .local/models/${MODEL_RELEASE}/output03/bundle/requirements.lock.txt output03.txt
+RUN --mount=type=cache,target=/root/.cache/pip \
+    python -m venv /opt/output03 \
+ && /opt/output03/bin/pip install -r output03.txt \
+ && /opt/output03/bin/pip check \
+ && ! /opt/output03/bin/pip list 2>/dev/null | grep -i '^nvidia-'
+
+# ---- 2. runtime: environments + code, no model ------------------------------------------------
+FROM ${PYTHON_IMAGE} AS runtime
+ARG MODEL_RELEASE
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH=/opt/worker/bin:${PATH} \
+    MODEL_RELEASE=${MODEL_RELEASE} \
+    MODEL_CACHE_DIR=/tmp/models \
+    OUTPUT02_PYTHON=/opt/output02/bin/python \
+    OUTPUT03_PYTHON=/opt/output03/bin/python \
+    HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    WATCH_ARGS=""
+
+# libgomp1: OpenMP runtime for the lightgbm / xgboost wheels (not in the slim image).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libgomp1 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --create-home --uid 10001 worker
+COPY --from=venvs /opt /opt
+
+COPY experiments/output_01 /app/experiments/output_01
+COPY experiments/output_02 /app/experiments/output_02
+COPY experiments/output_03 /app/experiments/output_03
+COPY backend/app /app/backend/app
+COPY backend/scripts /app/backend/scripts
+# A Windows checkout has CRLF text files; the pinned sources were hashed with LF (the git copy).
+# Bytecode is compiled here because PYTHONDONTWRITEBYTECODE stops the job writing it: without
+# it every job start compiles the app again (queue-count ~9 s instead of ~3 s on one CPU).
+RUN find /app/backend /app/experiments -type f \
+      \( -name '*.py' -o -name '*.json' -o -name '*.txt' -o -name '*.sh' -o -name '*.yaml' \
+         -o -name '*.yml' -o -name '*.toml' -o -name '*.md' -o -name '*.cfg' \) \
+      -exec sed -i 's/\r$//' {} + \
+ && chmod +x /app/backend/scripts/worker_job.sh \
+ && cd /app/backend && python -m scripts.check_source_pins \
+ && python -c "import scripts.content_intelligence, scripts.fetch_models" \
+ && python -m compileall -q /app/backend/app /app/backend/scripts /app/experiments
+WORKDIR /app/backend
+
+# ---- 3. model-check: the local release + the Output02/03 "ready" handshake (not shipped) -------
+# Starts each Output02/03 subprocess the way the worker does (its stderr is hidden at run time,
+# so a broken environment would otherwise only show up as "failed" requests). Only the small
+# JSON result is copied into the final image, which makes BuildKit run this stage; the model
+# files stay here.
+FROM runtime AS model-check
+ARG MODEL_RELEASE
+COPY .local/models/${MODEL_RELEASE} /model-check/${MODEL_RELEASE}
+RUN cd "/model-check/${MODEL_RELEASE}" \
+ && sha256sum --strict --check --quiet SHA256SUMS \
+ && sed -E 's/^[0-9a-f]{64} [ *]//' SHA256SUMS | sort > /tmp/listed \
+ && find . -type f ! -name SHA256SUMS -printf '%P\n' | sort > /tmp/present \
+ && diff -u /tmp/listed /tmp/present \
+ && cd /app/backend \
+ && for o in 02 03; do \
+      echo "" | env -i PATH=/usr/local/bin:/usr/bin:/bin PYTHONPATH=/app/backend:/app \
+        HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OMP_NUM_THREADS=1 \
+        "/opt/output${o}/bin/python" app/ml/inference/output02_03_worker.py "${o}" \
+        "/model-check/${MODEL_RELEASE}/output${o}/bundle" | grep -q '"ready": true' \
+      || { echo "Output${o} worker did not start in its environment"; exit 1; }; \
+    done \
+ && printf '{"stage":"model_check","release":"%s","files":%s,"output02":"ready","output03":"ready"}\n' \
+      "${MODEL_RELEASE}" "$(wc -l < /tmp/listed)" > /model-check.json \
+ && cat /model-check.json
+
+# ---- 4. final: runtime + the check's result (no model file) -----------------------------------
+FROM runtime
+COPY --from=model-check /model-check.json /app/build-checks/model-check.json
+USER worker
+WORKDIR /app/backend
+CMD ["bash", "scripts/worker_job.sh"]

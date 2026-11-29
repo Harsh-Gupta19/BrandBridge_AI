@@ -170,6 +170,11 @@
   @apply text-muted-foreground pl-[4.25rem] text-sm;
 }
 
+// Why an unflagged creator fits, with the link to E02.
+.why {
+  @apply flex flex-wrap items-baseline gap-x-3 gap-y-1 pl-[4.25rem] text-sm;
+}
+
 // A flagged creator's reasons (amber).
 .flagBox {
   @apply bg-warning/10 border-warning/40 ml-[4.25rem] flex flex-wrap items-start gap-2 rounded-lg border p-3 text-sm;

@@ -1,11 +1,11 @@
-// CampaignDetailPage: the campaign (placeholder for now) and, for creators, "Ask about this product".
+// CampaignDetailPage: the campaign (placeholder for now) and, for creators, "Ask about their rules".
 .root {
   @apply flex flex-col gap-6 text-foreground;
 }
 
-// The creator's ask panel under the campaign, capped to a readable width.
+// The creator's "Ask about their rules" button under the campaign (opens B15).
 .askPanel {
-  @apply max-w-3xl;
+  @apply w-fit;
 }
 
 // Link to the campaign's recommended creators (Matching v3.1 flag).

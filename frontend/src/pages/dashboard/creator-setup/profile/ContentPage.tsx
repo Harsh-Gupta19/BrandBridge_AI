@@ -1,9 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Hourglass, Info, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
 import { z as zod } from "zod";
 
+import { paths } from "@/app/paths";
 import { FormError } from "@/components/FormError";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -44,8 +46,10 @@ import {
   useCategoryOptions,
 } from "@/features/taxonomy/categories";
 import { formatDateTime, toWholePercent } from "@/features/creators/setup/format";
+import { contentSuggestion } from "@/features/creators/setup/suggestions";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
-import { trans } from "@/i18n";
+import { useApi } from "@/hooks/useApi";
+import { Trans, trans } from "@/i18n";
 import {
   type ContentAnalysis,
   ContentAnalysisStatus,
@@ -54,6 +58,9 @@ import {
   CreatorSetupStep,
   SuggestionDecision,
 } from "@/services/Creators/types";
+import { creatorService } from "@/services/Creators/creatorService";
+import { taxonomyService } from "@/services/Taxonomy/taxonomyService";
+import { taxonomyNames } from "@/types/taxonomy";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -80,12 +87,7 @@ function createContentSchema() {
           MAX_CATEGORIES,
           trans("creatorSetup.content.validation.tooManyCategories", { max: MAX_CATEGORIES }),
         ),
-      content_topics: zod
-        .array(zod.string())
-        .max(
-          MAX_TOPICS,
-          trans("creatorSetup.content.validation.tooManyTopics", { max: MAX_TOPICS }),
-        ),
+      content_topics: zod.array(zod.string()),
       content_formats: zod.array(zod.nativeEnum(ContentFormat)),
       custom_formats: zod.array(zod.string()),
       suggestion_decision: zod.nativeEnum(SuggestionDecision).nullable(),
@@ -158,6 +160,44 @@ export function ContentPage() {
 
   const categoryOptions = useCategoryOptions();
 
+  // The Output01 summary (models on) feeds the "Use these" suggestion; the card below reads it too.
+  const models = useApi((signal, creatorId: string) => creatorService.getAnalysis(signal, creatorId));
+  const loadModels = models.execute;
+  const profileId = profile?.id;
+  useEffect(() => {
+    if (modelsEnabled && profileId) void loadModels(profileId);
+  }, [modelsEnabled, profileId, loadModels]);
+  const taxonomy = useApi((signal) => taxonomyService.get(signal), { immediate: modelsEnabled });
+  const subjectTagNames = useMemo(
+    () => taxonomyNames(taxonomy.data).subject_tag ?? {},
+    [taxonomy.data],
+  );
+
+  // The server fills "What you create about" / "Topics you actually cover" from the posts (a model
+  // run, or a category added on the graph). Bring its values in: replaced while the creator hasn't
+  // touched the field here, else only added to what they have.
+  const syncProfileFields = useCallback(async () => {
+    const fresh = await reload();
+    if (!fresh) return;
+    const sync = (
+      field: "categories" | "content_topics",
+      server: string[],
+      key: (value: string) => string,
+      cap: number,
+    ) => {
+      if (!form.getFieldState(field).isDirty) {
+        setValue(field, server);
+        return;
+      }
+      const current = getValues(field);
+      const seen = new Set(current.map(key));
+      const added = server.filter((value) => !seen.has(key(value)));
+      if (added.length) setValue(field, [...current, ...added].slice(0, cap), { shouldDirty: true });
+    };
+    sync("categories", toTaxonomyIds(fresh.categories).ids, categoryOf, MAX_CATEGORIES);
+    sync("content_topics", fresh.content_topics, (value) => value.toLowerCase(), MAX_TOPICS);
+  }, [reload, form, getValues, setValue]);
+
   if (!profile || !analysis) return null;
 
   const categories = watch("categories");
@@ -170,21 +210,31 @@ export function ContentPage() {
   const seenByFormat = new Map(
     analysis.detected_formats.map((entry) => [entry.format, entry.seen]),
   );
+  // Output01 when its summary is ready, else the older post analysis (v9 B04).
+  const suggestion = contentSuggestion(modelsEnabled ? models.data : null, analysis, subjectTagNames);
+  // Only offer what isn't already there (the server fills most of it after a model run).
+  const topicsNow = watch("content_topics");
+  const newCategories = (suggestion?.categories ?? []).filter((c) => !pickedIn(categoryOf(c)));
+  const newTopics = (suggestion?.topics ?? []).filter(
+    (topic) => !topicsNow.some((entry) => entry.toLowerCase() === topic.toLowerCase()),
+  );
   const showSuggestion =
-    status === ContentAnalysisStatus.Ready &&
-    decision === null &&
-    analysis.suggested_topics.length > 0;
+    decision === null && suggestion !== null && newCategories.length + newTopics.length > 0;
 
   const applySuggestions = () => {
+    if (!suggestion) return;
     const topics = getValues("content_topics");
     const merged = [...topics];
-    for (const topic of analysis.suggested_topics) {
-      if (merged.length < MAX_TOPICS && !merged.some((entry) => entry.toLowerCase() === topic))
+    for (const topic of suggestion.topics) {
+      if (
+        merged.length < MAX_TOPICS &&
+        !merged.some((entry) => entry.toLowerCase() === topic.toLowerCase())
+      )
         merged.push(topic);
     }
     const picked = getValues("categories");
     const withCategories = [...picked];
-    for (const category of toTaxonomyIds(analysis.suggested_categories).ids) {
+    for (const category of suggestion.categories) {
       const taken = withCategories.some((value) => categoryOf(value) === categoryOf(category));
       if (withCategories.length < MAX_CATEGORIES && !taken) withCategories.push(category);
     }
@@ -214,30 +264,54 @@ export function ContentPage() {
     <div className={styles.root}>
       <SetupColumns
         aside={
-          running && !modelsEnabled ? (
-            <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
-              <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
-              <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
-            </RailCard>
-          ) : (
-            <RailCard
-              icon={ShieldCheck}
-              title={trans("creatorSetup.content.rail.suggestTitle")}
-              subtitle={trans("creatorSetup.content.rail.suggestSubtitle")}
-            >
-              <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
-              <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
-                {trans("creatorSetup.content.rail.basedOn", { count: analysis.posts_total })}
-              </RailFact>
-              <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
-                {trans("creatorSetup.content.rail.choice")}
-              </RailFact>
-            </RailCard>
-          )
+          <>
+            {running && !modelsEnabled ? (
+              <RailCard icon={Hourglass} title={trans("creatorSetup.content.rail.whenTitle")}>
+                <p>{trans("creatorSetup.content.rail.whenBanner")}</p>
+                <p>{trans("creatorSetup.content.rail.whenChoose")}</p>
+              </RailCard>
+            ) : (
+              <RailCard
+                icon={ShieldCheck}
+                title={trans("creatorSetup.content.rail.suggestTitle")}
+                subtitle={trans("creatorSetup.content.rail.suggestSubtitle")}
+              >
+                <p>{trans("creatorSetup.content.rail.suggestBody")}</p>
+                <RailFact label={trans("creatorSetup.content.rail.basedOnLabel")}>
+                  {trans("creatorSetup.content.rail.basedOn", {
+                    count: (modelsEnabled && models.data?.summary?.posts.total) || analysis.posts_total,
+                  })}
+                </RailFact>
+                <RailFact label={trans("creatorSetup.content.rail.choiceLabel")}>
+                  {trans("creatorSetup.content.rail.choice")}
+                </RailFact>
+              </RailCard>
+            )}
+            {modelsEnabled ? (
+              <RailCard icon={Info} title={trans("contentInsights.somethingWrongTitle")}>
+                <p>
+                  <Trans
+                    k="contentInsights.somethingWrong"
+                    values={{
+                      link: (text) => (
+                        <Link className={common.link} to={paths.dashboard.profileContent}>
+                          {text}
+                        </Link>
+                      ),
+                    }}
+                  />
+                </p>
+              </RailCard>
+            ) : null}
+          </>
         }
       >
         {modelsEnabled ? (
-          <CreatorModelSummary creatorId={profile.id} legacyAnalysis={analysis} />
+          <CreatorModelSummary
+            creatorId={profile.id}
+            accounts={profile.social_accounts}
+            onProfileFieldsChanged={() => void syncProfileFields()}
+          />
         ) : status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
           <Card className={common.cardRoomy} aria-busy={running || undefined}>
             <CardHeader>
@@ -352,11 +426,16 @@ export function ContentPage() {
           <Alert className={styles.suggestion}>
             <Sparkles className={styles.suggestionIcon} aria-hidden />
             <AlertDescription className={styles.suggestionText}>
-              {trans("creatorSetup.content.suggestion", {
-                topics: analysis.topics
-                  .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
-                  .join(", "),
-              })}
+              {suggestion?.source === "models"
+                ? trans("creatorSetup.content.suggestionModels", {
+                    categories: suggestion.categories.map(categoryLabel).join(", "),
+                    topics: suggestion.topics.join(", "),
+                  })
+                : trans("creatorSetup.content.suggestion", {
+                    topics: analysis.topics
+                      .map((topic) => `${topic.label.toLowerCase()} (${toWholePercent(topic.share)}%)`)
+                      .join(", "),
+                  })}
             </AlertDescription>
             <AlertAction className={styles.suggestionActions}>
               <Button size="sm" onClick={applySuggestions}>
@@ -403,12 +482,11 @@ export function ContentPage() {
                           max: MAX_CATEGORIES,
                         })}
                       </Badge>
-                      {analysis.suggested_categories.length &&
-                      status === ContentAnalysisStatus.Ready ? (
+                      {suggestion?.categories.length ? (
                         <Badge variant="outline" className={styles.suggestedBadge}>
                           <Sparkles aria-hidden />
                           {trans("creatorSetup.content.suggested", {
-                            categories: analysis.suggested_categories.map(categoryLabel).join(", "),
+                            categories: suggestion.categories.map(categoryLabel).join(", "),
                           })}
                         </Badge>
                       ) : null}
@@ -493,45 +571,6 @@ export function ContentPage() {
                 )}
               />
 
-              {status === ContentAnalysisStatus.Ready && analysis.low_content_categories.length ? (
-                <>
-                  <Separator />
-                  <div className={common.stackSmall}>
-                    <p className={styles.littleTitle}>
-                      {trans("creatorSetup.content.littleTitle")}
-                    </p>
-                    <div className={styles.littleList}>
-                      {analysis.low_content_categories.map((entry) => (
-                        <Badge
-                          key={entry.category}
-                          variant="outline"
-                          className={styles.littleCategory}
-                        >
-                          {categoryLabel(entry.category)}
-                          <span className={common.numeric}>{toWholePercent(entry.share)}%</span>
-                        </Badge>
-                      ))}
-                    </div>
-                    <p className={common.hint}>
-                      {trans("creatorSetup.content.littleHint")}
-                    </p>
-                  </div>
-                </>
-              ) : running ? (
-                <>
-                  <Separator />
-                  <div className={common.stackSmall}>
-                    <p className={styles.littleTitle}>
-                      {trans("creatorSetup.content.littleTitle")}
-                    </p>
-                    <div className={styles.littleList}>
-                      {[0, 1, 2, 3].map((chip) => (
-                        <Skeleton key={chip} className={styles.skeletonChip} />
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : null}
 
               <Separator />
               <Controller
@@ -550,7 +589,7 @@ export function ContentPage() {
                       describedBy="topics-hint"
                     />
                     <FieldDescription id="topics-hint">
-                      {trans("creatorSetup.content.topicsHint", { max: MAX_TOPICS })}
+                      {trans("creatorSetup.content.topicsHint")}
                     </FieldDescription>
                     <FormError id="topics-error" message={fieldState.error?.message} />
                   </Field>

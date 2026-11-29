@@ -60,7 +60,10 @@ export interface RecommendationRow {
   campaign_id: string;
   creator_id: string;
   creator_name: string | null;
+  /** The pair's rank in the full run (kept for reference). */
   rank: number | null;
+  /** 1, 2, 3… among the listed creators of this filter (E01). */
+  position?: number | null;
   status: MatchStatus;
   brand_side_score: number;
   creator_side_score: number;
@@ -101,6 +104,8 @@ export interface RecommendationPage {
   platform: MatchPlatform | null;
   total: number;
   totals: { eligible: number; review: number; excluded: number };
+  /** Rows stored for the list; review is 0 when only the top eligible creators are stored. */
+  listed?: { eligible: number; review: number };
   limit: number;
   offset: number;
   items: RecommendationRow[];

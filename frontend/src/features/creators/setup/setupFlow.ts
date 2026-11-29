@@ -218,6 +218,25 @@ export function nextOpenSection(profile: CreatorProfile | null): CreatorSetupSec
   );
 }
 
+/**
+ * The step to send with a save from My profile (B13), e.g. the Discoverable switch. The API needs
+ * a `setup_step`: it marks that step done and moves `setup_step` on to the step after it, never
+ * back (creator_setup.advance; after the last step it stays on Review). A step that is already
+ * done, and whose next step is not past the current one, changes neither. `null` when no such
+ * step exists (the switch is then shown read-only).
+ */
+export function discoverableSaveStep(profile: CreatorProfile): CreatorSetupStep | null {
+  const order = (step: CreatorSetupStep) => SETUP_STEPS.findIndex((config) => config.step === step);
+  const current = order(profile.setup_step);
+  return (
+    SETUP_STEPS.map((config) => config.step).find(
+      (step) =>
+        profile.completed_steps.includes(step) &&
+        order(nextStep(step, profile) ?? CreatorSetupStep.Review) <= current,
+    ) ?? null
+  );
+}
+
 export const PUBLISH_THRESHOLD = 0.6;
 
 export function completenessScore(profile: CreatorProfile | null) {

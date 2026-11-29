@@ -4,8 +4,7 @@ import { paths } from "@/app/paths";
 
 import { PagePlaceholder } from "@/components/PagePlaceholder";
 import { useAuthStore } from "@/features/auth/authStore";
-import { AskPanel } from "@/features/knowledge/AskPanel";
-import { isRagEnabled } from "@/features/knowledge/flags";
+import { AskAboutRulesButton } from "@/features/knowledgeCampaigns/AskAboutRulesButton";
 import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { trans } from "@/i18n";
 
@@ -29,10 +28,8 @@ export function CampaignDetailPage() {
           {trans("matching.terms.seeRecommendations")}
         </Link>
       )}
-      {/* Creators ask about this campaign's product (behind VITE_RAG_ENABLED). */}
-      {isRagEnabled() && asCreator && id && (
-        <AskPanel audience="creator" campaignId={id} className={styles.askPanel} />
-      )}
+      {/* Creators ask about this campaign's rules on B15 only (D4); behind VITE_RAG_ENABLED. */}
+      {asCreator && id && <AskAboutRulesButton campaignId={id} className={styles.askPanel} />}
     </div>
   );
 }

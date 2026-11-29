@@ -71,9 +71,12 @@ STATES = [
 DELIVERABLE_RULES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\breels?\b", re.I), "INSTAGRAM_REEL"),
     (re.compile(r"\bstor(?:y|ies)\b", re.I), "INSTAGRAM_STORY"),
-    (re.compile(r"\b(?:instagram|static|carousel) posts?\b", re.I), "INSTAGRAM_POST"),
+    (re.compile(r"\bcarousels?(?: posts?)?\b", re.I), "INSTAGRAM_CAROUSEL"),
+    (re.compile(r"\b(?:instagram|static) posts?\b", re.I), "INSTAGRAM_POST"),
     (re.compile(r"\bshorts?\b", re.I), "YOUTUBE_SHORT"),
-    (re.compile(r"\b(?:youtube|long[- ]form|dedicated) videos?\b", re.I), "YOUTUBE_VIDEO"),
+    (re.compile(r"\b(?:youtube|long[- ]form|long|dedicated) videos?\b", re.I), "YOUTUBE_VIDEO"),
+    # "go live" is about dates, not a deliverable: only a stream counts.
+    (re.compile(r"\b(?:live[- ]?streams?|youtube live)\b", re.I), "YOUTUBE_LIVE"),
     (re.compile(r"\bbluesky\b", re.I), "BLUESKY_POST"),
 ]
 

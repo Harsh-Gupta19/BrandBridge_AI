@@ -15,7 +15,7 @@ const session: AuthResponse = {
   user: { id: "1", email: "priya@example.com", roles: ["CREATOR"], is_active: true },
 };
 
-function renderAt(path: string) {
+function renderAt(path: string | { pathname: string; state: unknown }) {
   return render(
     <MemoryRouter
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
@@ -25,6 +25,7 @@ function renderAt(path: string) {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/dashboard/home" element={<p>Dashboard home</p>} />
+        <Route path="/dashboard/campaigns/:id" element={<p>Last user's campaign</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -63,6 +64,24 @@ describe("LoginPage", () => {
     });
     expect(useAuthStore.getState().accessToken).toBe("t");
     expect(localStorage.length).toBe(0);
+  });
+});
+
+describe("LoginPage after someone else signed out", () => {
+  it("goes home, not to the page the previous user was on", async () => {
+    vi.spyOn(authService, "login").mockResolvedValue({
+      data: session,
+      status: 200,
+    } as AxiosResponse<AuthResponse>);
+    // A brand signed out on a campaign page; the guard used to remember it as "from".
+    renderAt({ pathname: "/login", state: { from: { pathname: "/dashboard/campaigns/c1" } } });
+
+    await userEvent.type(screen.getByLabelText(/^Email/), "priya@example.com");
+    await userEvent.type(screen.getByLabelText(/^Password/), "secret123");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Dashboard home")).toBeInTheDocument();
+    expect(screen.queryByText("Last user's campaign")).not.toBeInTheDocument();
   });
 });
 

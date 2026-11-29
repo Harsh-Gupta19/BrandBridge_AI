@@ -28,6 +28,8 @@ from app.models.model_version import ModelVersion
 
 # Workers hold this advisory lock in shared mode while they write; prune takes it exclusively.
 WORKER_LOCK_KEY = 7_015_001
+# A watching worker (worker --watch) holds this one exclusively while it answers run requests.
+WATCH_LOCK_KEY = 7_015_002
 
 CONTENT_TASKS = {
     "OUTPUT01": "output01_caption",
@@ -91,6 +93,36 @@ class ContentIntelligenceRepository:
         )):
             out.setdefault(row.content_item_id, {})[(row.field, row.input_hash)] = row.value
         return out
+
+    def current_label_sources(self, creator_id: UUID) -> dict[UUID, dict[tuple[str, str], str]]:
+        """item -> {(field, input_hash): source} for current human labels (B17 "fixed")."""
+        out: dict[UUID, dict[tuple[str, str], str]] = {}
+        for item_id, field, input_hash, source in self.db.execute(
+            select(ContentItemHumanLabel.content_item_id, ContentItemHumanLabel.field,
+                   ContentItemHumanLabel.input_hash, ContentItemHumanLabel.source)
+            .where(ContentItemHumanLabel.creator_id == creator_id,
+                   ContentItemHumanLabel.is_current.is_(True))
+        ):
+            out.setdefault(item_id, {})[(field, input_hash)] = source
+        return out
+
+    def rule_decided_items(
+        self, creator_id: UUID, model_ids: Sequence[UUID], output_type: str
+    ) -> set[UUID]:
+        """Posts whose current row of ``output_type`` was decided by a rule (B17 "rule" badge)."""
+        if not model_ids:
+            return set()
+        return set(self.db.scalars(
+            select(ContentItemPrediction.content_item_id).where(
+                ContentItemPrediction.creator_id == creator_id,
+                ContentItemPrediction.is_current.is_(True),
+                ContentItemPrediction.output_type == output_type,
+                ContentItemPrediction.model_version_id.in_(list(model_ids)),
+                ContentItemPrediction.decided_by.in_(("RULE", "MODEL_RULE")),
+            )))
+
+    def item(self, item_id: UUID) -> CreatorContentItem | None:
+        return self.db.get(CreatorContentItem, item_id)
 
     def items_without_prediction(
         self, model_version_id: UUID, output_type: str, *, creator_id: UUID | None = None,
@@ -242,6 +274,16 @@ class ContentIntelligenceRepository:
         """Transaction-scoped; False while any worker holds the shared lock."""
         return bool(self.db.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"),
                                    {"k": WORKER_LOCK_KEY}))
+
+    def try_watch_lock(self) -> bool:
+        """Session-scoped and exclusive: one watching worker answers the queue at a time (two
+        scheduled job runs that overlap must not take the same requests). False if another
+        watcher holds it. Survives the commits made while closing requests."""
+        return bool(self.db.scalar(text("SELECT pg_try_advisory_lock(:k)"),
+                                   {"k": WATCH_LOCK_KEY}))
+
+    def release_watch_lock(self) -> None:
+        self.db.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": WATCH_LOCK_KEY})
 
     # ---- retention --------------------------------------------------------------------------
 

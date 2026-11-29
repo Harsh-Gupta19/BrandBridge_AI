@@ -5,16 +5,15 @@ import { NavLink, Outlet, useSearchParams } from "react-router-dom";
 import { dashboardNavItems, paths } from "@/app/paths";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NavigationLoader } from "@/components/NavigationLoader";
+import { RoleSwitcher } from "@/components/RoleSwitcher/RoleSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuthStore } from "@/features/auth/authStore";
 import { signOut } from "@/features/auth/session";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
-import type { UserRole } from "@/services/Auth/types";
 
 import styles from "./DashboardLayout.module.scss";
 
@@ -24,9 +23,7 @@ const SEARCH_ID = "header-search";
  * tabs on the second. */
 export function DashboardLayout() {
   const user = useAuthStore((state) => state.user);
-  const activeRole = useAuthStore((state) => state.activeRole);
-  const setActiveRole = useAuthStore((state) => state.setActiveRole);
-  const role = activeRole ?? user?.roles[0] ?? null;
+  const role = useAuthStore((state) => state.activeRole);
   const { navigateTo } = useAppNavigate();
   const [params] = useSearchParams();
 
@@ -48,11 +45,6 @@ export function DashboardLayout() {
     navigateTo(q ? `${paths.dashboard.search}?q=${encodeURIComponent(q)}` : paths.dashboard.search);
   };
 
-  const switchRole = (next: string) => {
-    setActiveRole(next as UserRole);
-    navigateTo(paths.dashboard.home);
-  };
-
   return (
     <div className={styles.root}>
       <NavigationLoader />
@@ -61,28 +53,7 @@ export function DashboardLayout() {
           <NavLink to={paths.dashboard.home} className={styles.logoLink}>
             <BrandLogo />
           </NavLink>
-          {role && (user?.roles.length ?? 0) > 1 ? (
-            <Select value={role} onValueChange={switchRole}>
-              <SelectTrigger className={styles.role} aria-label={trans("nav.roleLabel")}>
-                <span className={styles.roleDot} aria-hidden />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {user?.roles.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {trans(`nav.roles.${value}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            role && (
-              <span className={styles.roleStatic}>
-                <span className={styles.roleDot} aria-hidden />
-                {trans(`nav.roles.${role}`)}
-              </span>
-            )
-          )}
+          <RoleSwitcher />
           <form role="search" className={styles.search} onSubmit={submit}>
             <Search aria-hidden className={styles.searchIcon} />
             <Input

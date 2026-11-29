@@ -6,7 +6,7 @@ Layer rule (Build Manual §3.1): must not import SQLAlchemy models.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -127,6 +127,36 @@ class UserResponse(BaseModel):
     def roles_from_memberships(cls, value: Any) -> list[Any]:
         """Accept plain role values or ORM membership rows (anything with ``.role``)."""
         return sorted(getattr(item, "role", item) for item in value)
+
+
+class RoleProfileSummary(BaseModel):
+    """One held role's profile, as the role switcher shows it (v9 A03)."""
+
+    role: UserRole
+    # None while that role's profile hasn't been created yet.
+    profile_id: UUID | None
+    display_name: str | None
+    initials: str
+    status: str | None
+    completeness: float = Field(ge=0, le=1)
+    publish_threshold: float = Field(ge=0, le=1)
+    setup_step: str | None
+
+
+class MeResponse(UserResponse):
+    """GET /auth/me and PUT /auth/me/active-role: the user, the active role and one summary
+    per held CREATOR / BRAND role. Register, login and refresh keep returning UserResponse."""
+
+    active_role: UserRole | None
+    profiles: list[RoleProfileSummary]
+
+
+class ActiveRoleUpdate(BaseModel):
+    """Body of PUT /auth/me/active-role. Only CREATOR or BRAND; anything else is a 422."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal[UserRole.CREATOR, UserRole.BRAND]
 
 
 class AccessTokenResponse(BaseModel):

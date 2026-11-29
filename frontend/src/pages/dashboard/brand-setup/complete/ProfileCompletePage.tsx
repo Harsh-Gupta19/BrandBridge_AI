@@ -130,8 +130,8 @@ export function ProfileCompletePage() {
         disabled={!complete}
         saving={false}
         extra={
-          <Button type="button" variant="ghost" onClick={() => navigateTo(paths.dashboard.brandPortal)}>
-            {trans("brandSetup.complete.toPortal")}
+          <Button type="button" variant="ghost" onClick={() => navigateTo(paths.dashboard.profile)}>
+            {trans("brandSetup.complete.toProfile")}
             <ArrowRight data-icon="inline-end" />
           </Button>
         }

@@ -1,0 +1,78 @@
+// B15 · Ask about one campaign's rules.
+.root {
+  @apply text-foreground mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 md:px-8;
+}
+
+// "Knowledge › Brand › Campaign".
+.crumbs {
+  @apply text-muted-foreground flex flex-wrap items-center gap-2 text-sm;
+}
+
+// Title on the left, the campaign picker on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+// Title and the line under it.
+.titleBlock {
+  @apply grid max-w-3xl gap-1;
+}
+
+// The campaign picker (only the campaigns the creator can ask about).
+.picker {
+  @apply w-72;
+}
+
+// The ask box on the left, the explanations on the right.
+.columns {
+  @apply grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px];
+}
+
+// The left column.
+.main {
+  @apply grid content-start gap-5;
+}
+
+// The right column.
+.side {
+  @apply grid content-start gap-4;
+}
+
+// Text of a side card.
+.sideText {
+  @apply text-muted-foreground text-sm;
+}
+
+// A friendly state instead of the ask box.
+.state {
+  @apply max-w-2xl;
+}
+
+// ---- What's searchable here ----
+
+// The shared documents, one row each.
+.documents {
+  @apply grid gap-3;
+}
+
+// Icon, name and details, status.
+.document {
+  @apply flex items-start gap-2.5;
+}
+
+.documentText {
+  @apply grid min-w-0 flex-1 gap-0.5;
+}
+
+.documentName {
+  @apply truncate text-sm font-medium;
+}
+
+// "Product sheet · 2 pages · 2 sections", "For Suit sets".
+.documentMeta {
+  @apply text-muted-foreground text-xs;
+}
+
+.documentStatus {
+  @apply shrink-0;
+}
