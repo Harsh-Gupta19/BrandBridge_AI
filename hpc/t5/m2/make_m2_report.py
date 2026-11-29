@@ -64,7 +64,7 @@ def fit_amdahl(ps, ts):
 def fit_usl(ps, ss):
     """S(p) = p / (1 + a (p-1) + b p (p-1)), a, b >= 0: grid search, least squares."""
     best = (float("inf"), 0.0, 0.0)
-    for i in range(0, 301):
+    for i in range(0, 1001):
         a = i / 1000
         for j in range(0, 501):
             b = j / 1000
