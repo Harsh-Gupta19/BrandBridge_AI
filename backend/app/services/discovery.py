@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.content_types import current_content_types, rate_card_key
 from app.core.matching.config import MatchingConfig
+from app.core.profiling import span
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
 from app.models.match_evidence import MatchEvidence
@@ -840,15 +841,22 @@ class DiscoveryService:
             self._db.rollback()
             raise
         if tops is not None:
-            for result in scored.ranked:
-                item = ("new", result, self._review_of(scored.run, result.creator_id))
-                if getattr(scored, "lazy", False):
-                    # a pair outside the creator's current top can never reach the final top
-                    # (keys only get better); the full result is made for the others only
-                    if not tops.would_enter(result.creator_id, item):
-                        continue
-                    item = ("new", scored.full(result), item[2])
-                tops.add(result.creator_id, item)
+            # timed (PIPELINE_TIMERS only): the offer to the creator tops, including the full
+            # results that T5_EVIDENCE_LAZY builds here for the entries that enter a top
+            with span("match.offer_tops") as sp:
+                full = 0
+                for result in scored.ranked:
+                    item = ("new", result, self._review_of(scored.run, result.creator_id))
+                    if getattr(scored, "lazy", False):
+                        # a pair outside the creator's current top can never reach the final
+                        # top (keys only get better); the full result is made for the others
+                        if not tops.would_enter(result.creator_id, item):
+                            continue
+                        item = ("new", scored.full(result), item[2])
+                        full += 1
+                    tops.add(result.creator_id, item)
+                if sp is not None:
+                    sp.set(offered=len(scored.ranked), full_results=full)
         status = scored.run.status_counts()
         return {
             "candidates": len(scored.run.pairs), "eligible": status["ELIGIBLE"],

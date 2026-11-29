@@ -112,7 +112,8 @@ def main() -> int:
                              None),
         "stages": {name: sum(r["wall_s"] for r in rows if r["span"] == name)
                    for name in ("match.load_facts", "match.rules", "match.features",
-                                "match.score", "match.write", "match.write_creator_tops")},
+                                "match.score", "match.write", "match.offer_tops",
+                                "match.write_creator_tops")},
         "peak_rss_mb": max((r["rss_mb"] for r in rows if r.get("rss_mb") is not None),
                            default=None),
         "coverage_ok": smoke.get("coverage_ok"),

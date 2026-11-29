@@ -193,9 +193,10 @@ Per sub-step:
 - **M1c-0:** rules per campaign went 5.33 / 2.65 / 5.60 → 1.60 / 1.53 / 0.92 s.
 - **M1c-1:** score fell 5.5×. The full results then move: the stored picks are built in
   `match.write` (+0.61 s), and the creator-top entries in `match.generate`'s own time (+1.54 s;
-  that loop has no child span). Net, score + write + own time went 4.55 → 3.56 s (1.28×). Since
-  M1c-1, the span coverage check (children ≥ 95% of the parent) fails on `match.generate` for
-  this reason. No time is lost; it just has no stage name of its own.
+  that loop had no child span). Net, score + write + own time went 4.55 → 3.56 s (1.28×). In
+  these smokes the span coverage check (children ≥ 95% of the parent) failed on
+  `match.generate` for this reason. The loop now has its own span, `match.offer_tops`, and
+  coverage passes again (section 13).
 - **M1c-1b:** features per campaign 2.04 s, then **1 ms** (same platform set), then 0.77 s (a
   new platform set builds its pool). SQL per campaign [16, 9, 9] → [16, 7, 7].
 - **M1c-2:** 3 array calls, 0 per-pair calls. Rules 3.30 → 2.78 s. The totals are within noise.
@@ -357,9 +358,9 @@ the single-campaign load_facts.
   and R12 together are 1.3% of per-pair rules time. R11 reads post texts, which are not tabular.
 - **R6 is not an array rule.** The keyword table makes it a dictionary lookup per excluded
   category, which is cheaper than any array formulation.
-- **`match.generate` coverage:** since M1c-1, the creator-top full results run in
-  `match.generate`'s own time, so its children cover less than 95%. A span around that loop
-  would restore it. That is an instrumentation change, left for the next step.
+- **`match.generate` coverage:** from M1c-1 on, the creator-top full results ran in
+  `match.generate`'s own time, so its children covered less than 95%. Fixed afterwards with the
+  `match.offer_tops` span (section 13).
 - `scalene==2.4.0` was added to `requirements-t5-app.txt`. Installing it also pulled in
   `nvidia-ml-py` (unused, CPU-only).
 
@@ -374,7 +375,8 @@ the single-campaign load_facts.
 - `confirm_rules_{per_pair,table_arrays}`;
 - `scalene_{v0,v4}_elapsed`.
 
-All are flagged `not_idle_gated`, git `1f07107+dirty(M1c uncommitted)`.
+All are flagged `not_idle_gated`, git `1f07107+dirty(M1c uncommitted)`. Section 13 adds 3 rows,
+`smoke_m1c_span_{offer_tops,generate_self,generate_all}`.
 
 ## 12. Tonight's idle run (`after_m1c`)
 
@@ -385,7 +387,47 @@ cd /c/BrandBridgeAI2/BrandBridge_AI && T5ENV=/c/bb_t5_runtimes/t5env.sh bash hpc
 Expected: 3 dry runs of ~80–95 s each, one apply run of ~1.5 min, 3 flow runs, and the four
 checks, plus idle-gate waits: **about 15–25 minutes**.
 
-## 13. Files
+## 13. Follow-up: the `match.offer_tops` span
+
+This is an instrumentation-only change. In `DiscoveryService.generate_both`, the loop that
+offers each scored pair to the creator tops is wrapped in
+`with span("match.offer_tops")`, through the no-op-safe shim `app/core/profiling.py`, the same
+mechanism `pair_scoring.py` uses. With T5_EVIDENCE_LAZY, that loop builds the full results for
+the entries that enter a top. The span records `offered` (scored pairs) and `full_results`.
+Without PIPELINE_TIMERS (and in the backend image) it is a shared `nullcontext`. The only
+other added work is one integer count per full result.
+
+```mermaid
+flowchart LR
+  G["match.generate (per campaign)"] --> LF["match.load_facts"]
+  G --> R["match.rules"]
+  G --> F["match.features"]
+  G --> S["match.score"]
+  G --> W["match.write<br/>(stored picks: full results)"]
+  G --> O["match.offer_tops (new)<br/>creator-top offer + lazy full results"]
+```
+
+| Check (all M1c flags on, PIPELINE_TIMERS=1, so the span is live) | Result |
+|---|---|
+| bits vs flags off, 46 campaigns | 63,572 pairs, **0 differing**, same sha `334067fa…` (`data/bits_m1c_span.json`) |
+| same_scores (59 wrapped functions + in-code spans) | **PASS** (`data/m1c_span_check_same_scores.json`) |
+| span coverage, 3-campaign smoke | **coverage_ok = true** (`data/smoke_m1c_span_after_smoke.json`) |
+| related unit tests (Rule A) | 61 passed |
+
+| Smoke, 3 campaigns, all M1c flags | M1c-2 "after" (s) | With the span (s) |
+|---|---:|---:|
+| `match.generate` own time, summed | 2.28 | **0.03** |
+| `match.offer_tops`, summed | — | 1.21 (609 / 667 / 89 pairs offered; every one built fully, since the tops start empty) |
+| uncovered share of `match.generate` (limit 5%) | 9–27% | **0.2 / 0.5 / 1.1%** |
+| total wall | 20.46 | 11.33 |
+
+The totals are not comparable: this smoke ran on a freshly restarted machine (Docker Desktop
+had stopped and was started again; only the `bb-t5-throwaway` container was started). Tree:
+`data/smoke_m1c_span_after_tree.txt`; spans:
+`profiles/spans/generate-smoke-20261129T053130Z-b117.jsonl`. Tonight's after_m1c run will show
+`match.offer_tops` as its own stage.
+
+## 14. Files
 
 | File | What |
 |---|---|
