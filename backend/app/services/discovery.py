@@ -27,7 +27,7 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -72,6 +72,7 @@ from app.schemas.discovery import (
     ReviewReason,
     ShortlistCheckOut,
     Staleness,
+    SuggestionsOut,
 )
 from app.schemas.matching import PairResult
 from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunitySideScore
@@ -91,8 +92,8 @@ _LIVE: dict[tuple, tuple[float, Any]] = {}
 LIVE_ENTRIES = 512
 
 
-def _live_cached(key: tuple, compute):
-    ttl = settings.matching_live_cache_seconds
+def _live_cached(key: tuple, compute, ttl: int | None = None):
+    ttl = settings.matching_live_cache_seconds if ttl is None else ttl
     now = time.monotonic()
     hit = _LIVE.get(key)
     if ttl > 0 and hit is not None and now - hit[0] < ttl:
@@ -650,6 +651,23 @@ class DiscoveryService:
                 "kept": len(ranks), "dropped": len(dropped), "not_live_dropped": len(not_live),
                 "evidence": sum(len(r.evidence) for r in rows)}
 
+    def purge_ended(self, *, days: int, today: date | None = None,
+                    dry_run: bool = False) -> dict[str, int]:
+        """Remove stored rows of campaigns that ended more than ``days`` days ago
+        (MATCHING_KEEP_ENDED_DAYS; 0 = keep forever, nothing happens)."""
+        if days <= 0:
+            return {"scores": 0, "summaries": 0}
+        today = today or datetime.now(UTC).date()
+        try:
+            counts = self._matches.purge_ended_campaigns(today - timedelta(days=days),
+                                                         dry_run=dry_run)
+            if not dry_run:
+                self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        return counts
+
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
 
@@ -719,7 +737,9 @@ class DiscoveryService:
                    deadline: float | None = None) -> tuple[LivePair, list[Any]] | None:
         """One pair scored on request with the same code as a run (never stored), or None when
         the rules exclude it. Raises ScoringTimeout past ``deadline``."""
-        key = ("pair", campaign_id, creator_id, direction, self._shas())
+        summary = self._summary(campaign_id)
+        key = ("pair", campaign_id, creator_id, direction, self._shas(),
+               summary.run_id if summary is not None else None)
 
         def compute():
             try:
@@ -743,7 +763,7 @@ class DiscoveryService:
                 components=components_for_storage(result, direction),
                 computed_at=datetime.now(UTC))
             return pair, [items[i] for i in order], self._review_of(scored.run, creator_id)
-        found = _live_cached(key, compute)
+        found = _live_cached(key, compute, ttl=settings.matching_pair_cache_seconds)
         return None if found is None else (found[0], found[1])
 
     @staticmethod
@@ -1027,7 +1047,7 @@ class DiscoveryService:
                                                        offset=offset)
             counts = self._matches.exclusion_counts_by_outcome(campaign_id)
         names = self._names([r.creator_id for r in rows])
-        suggestions = self.recovery_suggestions(campaign_id) if suggest else []
+        suggestions = self.cached_recovery_suggestions(campaign_id) if suggest else []
         return ExclusionPage(
             campaign_id=campaign_id,
             counts=counts,
@@ -1036,6 +1056,24 @@ class DiscoveryService:
                                 rule=r.rule_code, outcome=r.outcome, detail=r.detail)
                    for r in rows],
             suggestion=suggestions[0] if suggestions else None, suggestions=suggestions)
+
+    def suggestions(self, campaign_id: UUID, actor: User) -> SuggestionsOut:
+        """E03's "what would one change recover" panel, split from the page so the counts and
+        the list don't wait for the shadow scoring (A3)."""
+        self._own_campaign(campaign_id, actor)
+        return SuggestionsOut(campaign_id=campaign_id,
+                              suggestions=self.cached_recovery_suggestions(campaign_id))
+
+    def cached_recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
+        """recovery_suggestions, computed once per stored run (MATCHING_SUGGESTIONS_CACHE_SECONDS);
+        a new run (or a new config) has a new key, so an old answer is never reused for it. A
+        campaign without a stored summary is not cached."""
+        summary = self._summary(campaign_id)
+        if summary is None:
+            return self.recovery_suggestions(campaign_id)
+        key = ("suggest", campaign_id, summary.run_id, summary.computed_at, self._shas())
+        return _live_cached(key, lambda: self.recovery_suggestions(campaign_id),
+                            ttl=settings.matching_suggestions_cache_seconds)
 
     def recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
         """For each hard rule a brand can relax: the creators excluded only by that rule, their
