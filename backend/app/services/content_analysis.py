@@ -70,8 +70,6 @@ CATEGORY_KEYWORDS: dict[str, frozenset[str]] = {
 
 # A category is suggested when at least this share of posts is about it.
 SUGGEST_SHARE = 0.15
-# ...and shown as "barely posted about" below this share.
-LOW_SHARE = 0.05
 
 _WORD = re.compile(r"[a-z0-9]+")
 _HASHTAG = re.compile(r"#(\w+)", re.UNICODE)
@@ -229,9 +227,4 @@ def analyse_content(samples: list[ContentSample], *, analysed_at: datetime) -> d
         ],
         "suggested_categories": [category for category, _ in ranked[:3]],
         "suggested_topics": [topic["label"] for topic in topics[:3]],
-        "low_content_categories": [
-            {"category": category, "share": _share(tally.categories[category], total)}
-            for category in CATEGORY_KEYWORDS
-            if _share(tally.categories[category], total) < LOW_SHARE
-        ][:4],
     }

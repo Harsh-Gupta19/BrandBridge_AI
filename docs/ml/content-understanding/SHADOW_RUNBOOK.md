@@ -42,6 +42,8 @@ CONTENT_SHADOW_BUNDLES_DIR=/srv/brandbridge/content_bundles/bundles_v1_1
 CONTENT_SHADOW_ENCODER_DIR=/path/to/the/pinned/e5/folder
 CONTENT_SHADOW_ENABLED=false        # stays false until step 5
 CONTENT_SHADOW_BATCH_SIZE=64        # optional
+CONTENT_SHADOW_EXCLUDED_EMAILS=     # optional: comma-separated users the job leaves alone
+CONTENT_SHADOW_EXCLUDED_SPLITS=test # optional: ml_split groups the job leaves alone
 ```
 
 **Check the hashes** before anything else (each must print only `OK` lines):
@@ -132,6 +134,10 @@ CONTENT_SHADOW_ENABLED=true python -m scripts.content_shadow catch-up
 - **Edited captions:** every run also rescores posts whose caption changed since their candidate
   row (a new current row; the old one stays as history), like the current worker. This pass reads
   every scored post's caption, so for a quick first backfill you may add `--skip-revisions`.
+- **Excluded users:** posts of the users in `CONTENT_SHADOW_EXCLUDED_EMAILS` (their creator and
+  brand profiles) are never scored, revised or counted; `status` shows `excluded_profiles`.
+  Use it for accounts kept on the current models for manual checks. Profiles whose `ml_split` is
+  in `CONTENT_SHADOW_EXCLUDED_SPLITS` (e.g. `test`) are left alone the same way.
 - Use `--limit 500` for a first short run if you want to see the numbers before the full run.
 
 ## 5. Turn on the schedule (new posts)

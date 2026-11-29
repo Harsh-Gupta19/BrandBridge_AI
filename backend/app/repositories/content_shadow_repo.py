@@ -9,11 +9,14 @@ from uuid import UUID
 from sqlalchemy import and_, exists, func, or_, select, text
 from sqlalchemy.orm import Session
 
+from app.models.brand_profile import BrandProfile
 from app.models.content_intelligence import ContentItemPrediction
 from app.models.creator_content_item import CreatorContentItem
+from app.models.creator_profile import CreatorProfile
 from app.models.enums import Platform
 from app.models.model_version import ModelVersion
 from app.models.social_account import SocialAccount
+from app.models.user import User
 from app.repositories.content_intelligence_repo import WORKER_LOCK_KEY
 
 # One catch-up at a time (exclusive); writers also hold the shared worker lock so retention
@@ -23,8 +26,37 @@ PLATFORMS = (Platform.INSTAGRAM, Platform.YOUTUBE)
 
 
 class ContentShadowRepository:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, *, excluded_profile_ids: Sequence[UUID] = (),
+                 excluded_splits: Sequence[str] = (),
+                 only_profile_ids: Sequence[UUID] | None = None) -> None:
         self.db = db
+        self.excluded_profile_ids = list(excluded_profile_ids)
+        self.excluded_splits = [x.strip() for x in excluded_splits if x.strip()]
+        # None = every profile; a list = only these profiles (a targeted run, e.g. test users)
+        self.only_profile_ids = None if only_profile_ids is None else list(only_profile_ids)
+
+    def profile_ids_for_emails(self, emails: Sequence[str]) -> list[UUID]:
+        """The creator and brand profile ids of the users with these emails (case-insensitive)."""
+        wanted = [e.strip().lower() for e in emails if e.strip()]
+        if not wanted:
+            return []
+        users = select(User.id).where(func.lower(User.email).in_(wanted))
+        ids = list(self.db.scalars(select(CreatorProfile.id).where(CreatorProfile.user_id.in_(users))))
+        ids += self.db.scalars(select(BrandProfile.id).where(BrandProfile.user_id.in_(users)))
+        return ids
+
+    def _not_excluded(self, stmt):
+        if self.only_profile_ids is not None:
+            stmt = stmt.where(SocialAccount.profile_id.in_(self.only_profile_ids))
+        if self.excluded_profile_ids:
+            stmt = stmt.where(SocialAccount.profile_id.notin_(self.excluded_profile_ids))
+        if self.excluded_splits:
+            stmt = stmt.where(
+                SocialAccount.profile_id.notin_(select(CreatorProfile.id).where(
+                    CreatorProfile.ml_split.in_(self.excluded_splits))),
+                SocialAccount.profile_id.notin_(select(BrandProfile.id).where(
+                    BrandProfile.ml_split.in_(self.excluded_splits))))
+        return stmt
 
     # ---- model versions ----
 
@@ -38,6 +70,12 @@ class ContentShadowRepository:
             ModelVersion.model_version.in_(list(model_versions)),
             ModelVersion.status == "candidate")))
 
+    def shadow_candidates(self) -> list[ModelVersion]:
+        """The registered v1.1 bundle candidates (one per content task when registered)."""
+        return list(self.db.scalars(select(ModelVersion).where(
+            ModelVersion.model_version.like("%-bundle-v1.1@%"),
+            ModelVersion.status == "candidate")))
+
     def add_version(self, **fields) -> ModelVersion:
         row = ModelVersion(**fields)
         self.db.add(row)
@@ -47,9 +85,10 @@ class ContentShadowRepository:
     # ---- the catch-up queue ----
 
     def _eligible(self):
-        return (select(CreatorContentItem, SocialAccount.platform)
-                .join(SocialAccount, SocialAccount.id == CreatorContentItem.social_account_id)
-                .where(SocialAccount.platform.in_(PLATFORMS)))
+        return self._not_excluded(
+            select(CreatorContentItem, SocialAccount.platform)
+            .join(SocialAccount, SocialAccount.id == CreatorContentItem.social_account_id)
+            .where(SocialAccount.platform.in_(PLATFORMS)))
 
     def queue(self, output01_version_id: UUID, *, after: UUID | None, limit: int,
               retry_failed: bool = False) -> list[tuple[CreatorContentItem, str]]:
@@ -82,6 +121,7 @@ class ContentShadowRepository:
                     ContentItemPrediction.is_current.is_(True),
                     ContentItemPrediction.status != "FAILED"))
                 .where(SocialAccount.platform.in_(PLATFORMS)))
+        stmt = self._not_excluded(stmt)
         if after is not None:
             stmt = stmt.where(CreatorContentItem.id > after)
         rows = self.db.execute(stmt.order_by(CreatorContentItem.id).limit(limit)).all()
