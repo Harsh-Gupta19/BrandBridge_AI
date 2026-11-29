@@ -6,6 +6,8 @@
     python -m scripts.matching_experiment judge-record --stage dev1 --batch 3 --file <ratings.json>
     python -m scripts.matching_experiment judge-compare --stage dev1
     python -m scripts.matching_experiment rebuild-export [--config <rebuild.yaml>]
+    python -m scripts.matching_experiment rebuild-new --posts-dir <posts_export run> [--limit N] [--check]
+    python -m scripts.matching_experiment rebuild-parity --posts-dir <posts_export run> --reference-dir <run>
 
 Read-only: the session is opened with default_transaction_read_only = on. Uses DATABASE_URL (the
 local database; never printed). Outputs with aggregates only.
@@ -517,6 +519,33 @@ def rebuild_export(args) -> dict:
     return {"run": folder.name, "counts": manifest["counts"], "files": manifest["files"]}
 
 
+def rebuild_new(args) -> dict:
+    """Phase 2: NEW (bundles v1.1) over the posts export; resumable; --limit for a measurement run."""
+    import logging
+
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.new_bundles import run_folder
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    config = load_config(args.config)
+    base = REPO_ROOT / config.evidence_dir
+    folder = run_folder(args.posts_dir, base / "runs", base / "new_work", config, limit=args.limit,
+                        check=args.check)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
+def rebuild_parity(args) -> dict:
+    """Phase 2, M22: OLD Output01 on this machine over the seeded sample vs a reference (Colab) run."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.old_output01 import parity_run
+
+    config = load_config(args.config)
+    folder = parity_run(args.posts_dir, args.reference_dir, REPO_ROOT / config.evidence_dir / "runs", config)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -548,6 +577,15 @@ def main(argv=None) -> None:
     bl.add_argument("--splits-file", type=Path, default=DEFAULT_SPLITS_FILE)
     ex = sub.add_parser("rebuild-export")
     ex.add_argument("--config", type=Path, default=None, help="YAML over the RebuildConfig defaults")
+    nw = sub.add_parser("rebuild-new")
+    nw.add_argument("--posts-dir", type=Path, required=True, help="a posts_export run folder")
+    nw.add_argument("--limit", type=int, default=None, help="only the first N posts of the queue")
+    nw.add_argument("--check", action="store_true", help="run the v1.1 reproduction check first")
+    nw.add_argument("--config", type=Path, default=None)
+    pa_ = sub.add_parser("rebuild-parity")
+    pa_.add_argument("--posts-dir", type=Path, required=True, help="a posts_export run folder")
+    pa_.add_argument("--reference-dir", type=Path, required=True, help="the OLD Output01 reference run folder")
+    pa_.add_argument("--config", type=Path, default=None)
     for x in (b, r, c, bt, sl, tc, bl, ins, fr):
         x.add_argument("--out", type=Path, default=DEFAULT_OUT)
     a = p.parse_args(argv)
@@ -555,7 +593,8 @@ def main(argv=None) -> None:
           "judge-compare": judge_compare, "judge-build-test": judge_build_test,
           "judge-seal": judge_seal, "judge-test-compare": judge_test_compare,
           "judge-build-label": judge_build_label, "judge-insert": judge_insert,
-          "dataset-freeze": dataset_freeze, "rebuild-export": rebuild_export}[a.command]
+          "dataset-freeze": dataset_freeze, "rebuild-export": rebuild_export,
+          "rebuild-new": rebuild_new, "rebuild-parity": rebuild_parity}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 

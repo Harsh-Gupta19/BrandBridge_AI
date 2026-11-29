@@ -238,3 +238,21 @@ def test_staging_refuses_a_changed_bundle_or_encoder(tmp_path):
     (encoder / "model.safetensors").write_bytes(b"changed")
     with pytest.raises(Exception, match="hash check failed"):
         oo.stage_inputs(drive, encoder.parent, "posts_run", tmp_path / "work2")
+
+
+def test_parity_run_compares_a_rerun_with_the_reference(tmp_path):
+    rows = build_rows([{"post_id": f"00000000-0000-0000-0000-0000000000{i:02d}", "creator_id": f"x{i % 3}",
+                        "platform": "INSTAGRAM", "caption": f"Synthetic caption {i}", "hashtags": None}
+                       for i in range(12)], b"s" * 40)
+    posts_dir = tmp_path / "posts"
+    write_export(rows, posts_dir, RebuildConfig().posts_export, {})
+    from app.ml.training.matching_experiment.config import from_mapping
+
+    config = from_mapping({"parity": {"sample_size": 5}})
+    reference = oo.run_folder(posts_dir, tmp_path / "b", tmp_path / "e", tmp_path / "ref", config,
+                              runtime_loader=lambda *a: _Runtime())
+    folder = oo.parity_run(posts_dir, reference, tmp_path / "runs", config,
+                           runtime_loader=lambda *a: _Runtime(), root=tmp_path)
+    report = json.loads((folder / "parity.json").read_text())
+    assert report["vectors_compared"] == 5 and report["labels_compared"] == 5
+    assert report["min_cosine"] == pytest.approx(1.0) and report["passed"] and report["flips"] == []

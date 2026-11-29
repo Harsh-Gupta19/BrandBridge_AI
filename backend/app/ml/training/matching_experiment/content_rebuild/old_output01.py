@@ -27,19 +27,15 @@ from app.ml.training.matching_experiment.config import (
     ParityConfig,
     RebuildConfig,
 )
+from app.ml.training.matching_experiment.content_rebuild.prediction_store import (
+    prediction_row,
+    write_predictions,
+)
 from app.ml.training.matching_experiment.posts_export import PostRow
-from app.ml.training.matching_experiment.runs import sha256_file, start_run
+from app.ml.training.matching_experiment.runs import REPO_ROOT, sha256_file, start_run
 from app.ml.training.matching_experiment.timing import require_free_disk, stage
 
 OUTPUT_TYPE = "OUTPUT01"
-PREDICTION_COLUMNS = ("post_id", "input_hash", "output_type", "status", "label", "label_score",
-                      "sublabel", "decided_by", "rule_name", "error_code", "result_json")
-PREDICTION_SCHEMA = pa.schema([("post_id", pa.string()), ("input_hash", pa.string()),
-                               ("output_type", pa.string()), ("status", pa.string()),
-                               ("label", pa.string()), ("label_score", pa.float64()),
-                               ("sublabel", pa.string()), ("decided_by", pa.string()),
-                               ("rule_name", pa.string()), ("error_code", pa.string()),
-                               ("result_json", pa.string())])
 VECTOR_INDEX_SCHEMA = pa.schema([("row", pa.int64()), ("post_id", pa.string()),
                                  ("input_hash", pa.string()), ("model_text_hash", pa.string())])
 MANIFEST_FILE = "manifest.json"
@@ -96,16 +92,6 @@ def check_rows(batch: Sequence[PostRow], rows: Sequence[Any]) -> None:
             raise RuntimeMismatchError("Output01 runtime identity mismatch")
 
 
-def prediction_row(post: PostRow, mapped: Mapping[str, Any]) -> dict[str, Any]:
-    """A stored-prediction row (the `content_item_predictions` fields) for one post."""
-    return {"post_id": post.post_id, "input_hash": post.input_hash, "output_type": OUTPUT_TYPE,
-            "status": mapped["status"], "label": mapped.get("label"),
-            "label_score": mapped.get("label_score"), "sublabel": mapped.get("sublabel"),
-            "decided_by": mapped.get("decided_by"), "rule_name": mapped.get("rule_name"),
-            "error_code": mapped.get("error_code"),
-            "result_json": json.dumps(mapped.get("result"), sort_keys=True, ensure_ascii=False)}
-
-
 def model_text_hash(post: PostRow, prepare: Callable[[Any, Any], Mapping[str, Any]]) -> str:
     """The key the worker uses to find a post's captured vector."""
     return prepare(post.caption, {"hashtags": stored_hashtags(post)})["model_text_hash"]
@@ -125,7 +111,7 @@ def run_output01(posts: Sequence[PostRow], runtime: Any, config: Output01RunConf
         check_rows(batch, rows)
         for post, row in zip(batch, rows, strict=True):
             mapped = map_row(row)
-            result.predictions.append(prediction_row(post, mapped))
+            result.predictions.append(prediction_row(post.post_id, post.input_hash, OUTPUT_TYPE, mapped))
             result.counts[mapped["status"].lower()] += 1
             if row.status == "completed":
                 _keep_vector(post, runtime, prepare, config, result)
@@ -168,8 +154,7 @@ def write_outputs(result: Output01Result, out_dir: Path, config: Output01RunConf
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     predictions = out_dir / config.predictions_file
-    pq.write_table(pa.Table.from_pylist(result.predictions, schema=PREDICTION_SCHEMA), predictions,
-                   compression="zstd")
+    write_predictions(result.predictions, predictions)
     vectors = out_dir / config.vectors_file
     matrix = (np.stack(result.vectors) if result.vectors
               else np.zeros((0, config.vector_dim))).astype(config.vector_dtype)
@@ -254,6 +239,59 @@ def run_folder(posts_dir: Path, bundle_dir: Path, encoder_dir: Path, runs_root: 
         run.metrics = {"counts": manifest["counts"], "vector_shape": manifest["vector_shape"],
                        "model_version": manifest["model_version"]}
         run.outputs = [run.folder / name for name in manifest["files"]]
+    return run.folder
+
+
+def reference_vectors(run_dir: Path, config: Output01RunConfig, post_ids: set[str]) -> dict[str, np.ndarray]:
+    """{post_id: vector} of a finished run, for the given posts only (the matrix is memory-mapped)."""
+    index = pq.read_table(Path(run_dir) / config.vector_index_file, schema=VECTOR_INDEX_SCHEMA).to_pylist()
+    matrix = np.load(Path(run_dir) / config.vectors_file, mmap_mode="r")
+    return {r["post_id"]: np.array(matrix[r["row"]]) for r in index if r["post_id"] in post_ids}
+
+
+def output01_labels(rows: Sequence[Mapping[str, Any]], post_ids: set[str]) -> dict[str, str | None]:
+    """{post_id: Output01 label} (None for a failed post) for the given posts."""
+    return {r["post_id"]: r["label"] for r in rows if r["output_type"] == OUTPUT_TYPE and r["post_id"] in post_ids}
+
+
+def parity_run(posts_dir: Path, reference_dir: Path, runs_root: Path, config: RebuildConfig, *,
+               runtime_loader: Callable[..., Any] = load_runtime, root: Path = REPO_ROOT) -> Path:
+    """M22: rerun OLD Output01 on this machine over the seeded sample and compare with a reference run."""
+    import dataclasses
+
+    from app.core.output01_inputs import prepare_input
+    from app.ml.training.content_understanding.colab import read_sums, verify
+    from app.ml.training.matching_experiment.content_rebuild.prediction_store import read_rows
+    from app.ml.training.matching_experiment.posts_export import read_export
+    from app.services.content_worker import map_output01
+
+    cfg = dataclasses.replace(config.output01, device=config.parity.device)
+    posts_file = verify_export(posts_dir, config.posts_export.file_name)
+    reference_dir = Path(reference_dir)
+    verify(reference_dir, read_sums(reference_dir / SUMS_FILE))
+    inputs = [posts_file, *(reference_dir / n for n in (cfg.predictions_file, cfg.vectors_file, cfg.vector_index_file))]
+    with start_run(runs_root, "parity_old_output01", config, inputs=inputs) as run:
+        with stage("sample", run.timings) as t:
+            posts = read_export(posts_file)
+            wanted = set(parity_sample([p.post_id for p in posts], config.parity))
+            sample = [p for p in posts if p.post_id in wanted]
+            del posts
+            t.items = len(sample)
+        with stage("load_runtime", run.timings):
+            runtime = runtime_loader(root / config.parity.bundle_dir, root / config.parity.encoder_dir, cfg)
+        with stage("predict_and_encode", run.timings) as t:
+            result = run_output01(sample, runtime, cfg, map_row=map_output01, prepare=prepare_input)
+            t.items = len(sample)
+        with stage("compare", run.timings) as t:
+            candidate = dict(zip((r["post_id"] for r in result.vector_index), result.vectors, strict=True))
+            report = parity(reference_vectors(reference_dir, cfg, wanted), candidate,
+                            output01_labels(read_rows([reference_dir / cfg.predictions_file]), wanted),
+                            output01_labels(result.predictions, wanted), config.parity)
+            t.items = report["vectors_compared"]
+        (run.folder / "parity.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        run.metrics = {k: v for k, v in report.items() if k != "flips"} | {
+            "flips": len(report["flips"]), "sample_counts": dict(sorted(result.counts.items()))}
+        run.outputs = [run.folder / "parity.json"]
     return run.folder
 
 

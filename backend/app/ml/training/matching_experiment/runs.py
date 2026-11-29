@@ -108,6 +108,16 @@ def _finish(run: Run, root: Path, status: str, error: str | None, now: Callable[
         index.write(json.dumps(row, sort_keys=True) + "\n")
 
 
+def _new_folder(root: Path, name: str) -> Path:
+    """Create `root/name`, or `root/name_2`, `_3`, ... when a run started in the same second."""
+    folder, n = root / name, 1
+    while folder.exists():
+        n += 1
+        folder = root / f"{name}_{n}"
+    folder.mkdir()
+    return folder
+
+
 @contextmanager
 def start_run(root: Path, kind: str, config: Any, inputs: Iterable[Path] = (),
               now: Callable[[], datetime] = _utc_now,
@@ -117,8 +127,7 @@ def start_run(root: Path, kind: str, config: Any, inputs: Iterable[Path] = (),
     root.mkdir(parents=True, exist_ok=True)
     started = now()
     digest = config_hash(config)
-    folder = root / f"{kind}_{started.strftime('%Y%m%dT%H%M%SZ')}_{digest[:8]}"
-    folder.mkdir()
+    folder = _new_folder(root, f"{kind}_{started.strftime('%Y%m%dT%H%M%SZ')}_{digest[:8]}")
     _write_json(folder / "config.json", {"sha256": digest, "config": to_dict(config)})
     _write_json(folder / "environment.json", env())
     _write_json(folder / "inputs.json", file_hashes(inputs))

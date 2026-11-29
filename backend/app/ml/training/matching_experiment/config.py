@@ -54,6 +54,55 @@ class Output01RunConfig:
 
 
 @dataclass(frozen=True)
+class NewBundlesConfig:
+    """How NEW (content bundles v1.1) is run, as the shadow catch-up runs it."""
+
+    bundles_dir: str = "data/content_understanding/bundles_v1_1"
+    encoder_dir: str = ".local/output_01/runtime/AC/encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98"
+    reference_pack: str = "data/content_understanding/bundles_v1_1/reference/reference_v1_1_validation.parquet"
+    batch_size: int = 64
+    part_size: int = 2048
+    platforms: tuple[str, ...] = ("instagram", "youtube")
+    torch_threads: int | None = None
+    predictions_file: str = "predictions_new.parquet"
+    max_peak_rss_mb: float = 2560.0
+
+
+@dataclass(frozen=True)
+class OldAuxConfig:
+    """How OLD Output02 (commercial intent) and Output03 (language) are run, as the worker runs them."""
+
+    batch_size: int = 64
+    output02_bundle_dir: str = ".local/output_02/runs/output02_20261120T052014625384Z_f8b957a0/lr_full/bundle"
+    output02_python: str = ".local/output_02/runtime_v1/bin/python"
+    output03_bundle_dir: str = ".local/output_03/runs/language_20261119T192059324396Z_a9baca6a/bundle"
+    output03_python: str = "/opt/anaconda3/envs/brandbridge/bin/python"
+    predictions_file: str = "predictions_old_aux.parquet"
+
+
+@dataclass(frozen=True)
+class OracleConfig:
+    """ORACLE: gold labels from the content-understanding dataset_v1 train / validation file only."""
+
+    dataset_dir: str = "data/content_understanding/dataset_v1"
+    splits: tuple[str, ...] = ("train", "validation")
+    gold_score: float = 1.0
+    gold_band: str = "high"
+    predictions_file: str = "predictions_oracle.parquet"
+
+
+@dataclass(frozen=True)
+class CreatorContentConfig:
+    """Summaries, clusters and centroids per generation (production functions, files only)."""
+
+    computed_at: str = "2026-11-29T00:00:00+00:00"
+    summaries_file: str = "summaries.jsonl"
+    clusters_file: str = "clusters.jsonl"
+    centroids_file: str = "centroids.npy"
+    id_namespace: str = "matching-experiment-content-v1"
+
+
+@dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
 
@@ -61,6 +110,9 @@ class ParityConfig:
     seed: str = "matching-parity-v1"
     min_cosine: float = 0.9999
     min_label_agreement: float = 0.999
+    device: str = "cpu"
+    bundle_dir: str = ".local/output_01/runtime/AC/bundle"
+    encoder_dir: str = ".local/output_01/runtime/AC/encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98"
 
 
 @dataclass(frozen=True)
@@ -71,6 +123,10 @@ class RebuildConfig:
     disk: DiskConfig = field(default_factory=DiskConfig)
     posts_export: PostsExportConfig = field(default_factory=PostsExportConfig)
     output01: Output01RunConfig = field(default_factory=Output01RunConfig)
+    new_bundles: NewBundlesConfig = field(default_factory=NewBundlesConfig)
+    old_aux: OldAuxConfig = field(default_factory=OldAuxConfig)
+    oracle: OracleConfig = field(default_factory=OracleConfig)
+    creator_content: CreatorContentConfig = field(default_factory=CreatorContentConfig)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 

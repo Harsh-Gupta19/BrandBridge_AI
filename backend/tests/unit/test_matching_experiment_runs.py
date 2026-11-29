@@ -78,3 +78,11 @@ def test_git_state_falls_back_to_the_archive_marker(tmp_path):
 
 def test_missing_packages_are_reported_as_none():
     assert package_versions(["definitely-not-installed-pkg"]) == {"definitely-not-installed-pkg": None}
+
+
+def test_two_runs_in_the_same_second_get_distinct_folders(tmp_path):
+    with _run(tmp_path) as first:
+        pass
+    with _run(tmp_path) as second:
+        pass
+    assert second.folder.name == first.folder.name + "_2"
