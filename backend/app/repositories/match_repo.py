@@ -571,6 +571,15 @@ class MatchRepository:
             stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
         return list(self._db.execute(stmt).scalars())
 
+    def creator_rows_outside(self, campaign_ids: set[UUID]) -> list[tuple[UUID, UUID]]:
+        """(row id, creator id) of every CREATOR_TO_BRAND row on a campaign NOT in
+        ``campaign_ids`` (A1: rows on campaigns that are no longer live)."""
+        stmt = select(MatchScore.id, MatchScore.creator_id).where(
+            MatchScore.direction == CREATOR_TO_BRAND)
+        if campaign_ids:
+            stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
+        return [(r[0], r[1]) for r in self._db.execute(stmt).all()]
+
     def replace_creator_tops(self, *, campaign_ids: Sequence[UUID], drop_ids: Sequence[UUID],
                              scores: Sequence[MatchScore], ranks: Mapping[UUID, int]) -> int:
         """In one savepoint: delete every CREATOR_TO_BRAND row on ``campaign_ids`` and the rows
