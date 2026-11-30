@@ -23,7 +23,9 @@ creator's top campaigns, and removes creator tops on campaigns that are no longe
 
 The database URL is the Supabase SESSION pooler (port 5432). It is asked for here, masked, and
 stored as the job secret "database-url"; it is never in this file, never printed, never in a
-log. Registry pull uses the job's own managed identity (AcrPull), no registry password.
+log. Registry pull uses the job's own managed identity (a pull role on the registry), no registry password. The role depends on the
+registry's permission mode: brandbridgeai uses ABAC repository permissions, where AcrPull grants
+nothing and "Container Registry Repository Reader" is the pull role; a classic registry uses AcrPull.
 #>
 param(
     [string]$ImageTag = "",
@@ -108,12 +110,14 @@ if (-not $SkipCreate) {
                      "--env-vars") + $envVars + @("-o", "none"))
         $plain = $null
 
-        Write-Stage "Letting the job's identity pull from $Registry (AcrPull)"
+        $mode = (Invoke-Az @("acr", "show", "-n", $Registry, "--query", "roleAssignmentMode", "-o", "tsv")).Trim()
+        $PullRole = if ($mode -eq "AbacRepositoryPermissions" -or $DryRun) { "Container Registry Repository Reader" } else { "AcrPull" }
+        Write-Stage "Letting the job's identity pull from $Registry ($PullRole)"
         $principal = (Invoke-Az @("containerapp", "job", "show", "-n", $JobName, "-g", $ResourceGroup,
                                   "--query", "identity.principalId", "-o", "tsv")).Trim()
         $acrId = (Invoke-Az @("acr", "show", "-n", $Registry, "--query", "id", "-o", "tsv")).Trim()
         Invoke-Az @("role", "assignment", "create", "--assignee-object-id", $principal,
-                    "--assignee-principal-type", "ServicePrincipal", "--role", "AcrPull",
+                    "--assignee-principal-type", "ServicePrincipal", "--role", $PullRole,
                     "--scope", $acrId, "-o", "none")
         if (-not $DryRun) { Write-Host "  waiting 90 s for the role to apply"; Start-Sleep -Seconds 90 }
 
