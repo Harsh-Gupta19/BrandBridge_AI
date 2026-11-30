@@ -1,0 +1,16 @@
+// SampleGuideline: the label and citation marker for AI sample guidelines.
+
+// The label under an answer that cites a sample guideline ("Based on a sample guideline…").
+.note {
+  @apply flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-5 text-foreground;
+}
+
+// The info icon at the start of the label.
+.noteIcon {
+  @apply mt-0.5 size-3.5 shrink-0 text-warning;
+}
+
+// "AI sample" inside a source chip.
+.badge {
+  @apply h-4 px-1.5 text-[10px] leading-4 text-warning;
+}

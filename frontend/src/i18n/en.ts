@@ -555,6 +555,8 @@ export const en = {
       byRuleHint: "$reasons reasons across $count creators — one creator can fail more than one rule.",
       colCreators: "Creators",
       colChange: "What would change it",
+      suggestionsLoading: "Working out what would change it…",
+      suggestionsUnavailable: "Suggestions unavailable",
       colFlagged: "Flagged",
       noChange: "Nothing to suggest from the stored set.",
       show: "Show",
@@ -1695,6 +1697,11 @@ export const en = {
       pages: "p.$from–$to",
       showExcerpt: "Show the excerpt from $source",
       hideExcerpt: "Hide the excerpt from $source",
+      // AI sample guidelines (behind VITE_RAG_SAMPLE_GUIDELINES_ENABLED); the label text itself
+      // comes from the API (`disclaimer`), since it names the brand.
+      sampleBadge: "AI sample",
+      sampleBadgeHint: "A sample guideline written by BrandBridge AI, not issued by the brand",
+      sampleNoteTitle: "Sample guideline",
     },
   },
 

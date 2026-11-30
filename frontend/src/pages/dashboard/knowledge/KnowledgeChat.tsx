@@ -16,6 +16,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
+import { SampleBadge, SampleGuidelineNote } from "@/features/knowledge/SampleGuideline";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { knowledgeService } from "@/services/Knowledge/knowledgeService";
@@ -71,6 +72,7 @@ function Source({ citation, id }: { citation: KnowledgeCitation; id: string }) {
       >
         <Quote className={common.iconSmall} aria-hidden />
         <span>{label}</span>
+        <SampleBadge item={citation} />
       </button>
       {open && (
         <blockquote id={id} className={styles.excerpt}>
@@ -96,9 +98,12 @@ function AnswerBody({ answer, turnId }: { answer: KnowledgeAnswer; turnId: numbe
   return (
     <>
       {answer.status === "ANSWERED" && (
-        <p className={styles.text} lang={answer.language === "hi" ? "hi" : "en"}>
-          {answer.answer}
-        </p>
+        <>
+          <p className={styles.text} lang={answer.language === "hi" ? "hi" : "en"}>
+            {answer.answer}
+          </p>
+          <SampleGuidelineNote answer={answer} />
+        </>
       )}
       {answer.status === "NOT_COVERED" && (
         <p className={styles.text}>{trans("creatorKnowledge.chat.notCovered")}</p>

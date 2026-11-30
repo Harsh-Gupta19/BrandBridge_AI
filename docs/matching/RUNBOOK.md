@@ -115,3 +115,13 @@ revision both changed.
 11. **After everything is verified:** delete the three local dumps in `.local/supabase/`
     (`supabase_20261124.dump`, `supabase_pre0018_20261125.dump`, `supabase_20261125_post0018.dump`);
     they hold real user data.
+
+## 6. Production data changes that affect live matching numbers
+
+Compare live matching numbers (live campaigns, eligible pairs, B11 / E01 counts, AVAILABILITY
+exclusions) only between runs on the same side of these changes. Offline evaluation snapshots
+(`docs/matching/final_test_plan.md`, the frozen label files and their results) are not affected.
+
+| Date | Change | Script / undo |
+|---|---|---|
+| 29 Nov 2026 (19:45 IST) | **Task D:** seeded PUBLISHED campaigns' dates moved into 20 Nov – 31 Dec 2026 (215 of 216; the one with a proposal kept), their brief / raw brief dates shifted to match. Creator availability unchanged. Live campaigns 37 → 216. Live matching numbers are not comparable with runs before that date. | `python -m scripts.ops.redistribute_campaign_dates` (dry run; plan fingerprint `01e315db8513c0a6` on 29 Nov 2026); undo with `--undo <csv>` (file in `.local/backups/campaign_dates/` of whoever applied it) |

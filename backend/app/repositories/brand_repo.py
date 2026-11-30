@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai.rag.samples import PROVENANCE as SAMPLE_PROVENANCE
 from app.models.brand_product import BrandProduct
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
@@ -82,9 +83,18 @@ class BrandRepository:
     # ---- documents (owner_type = BRAND) -----------------------------------------
 
     def list_documents(self, brand_id: UUID) -> list[Document]:
+        """The brand's own documents. AI sample guidelines (app/ai/rag/samples.py) are left
+        out: the brand didn't upload them, so they never show in its list or count towards
+        its setup."""
+        is_sample = (
+            select(DocumentChunk.id)
+            .where(DocumentChunk.document_id == Document.id,
+                   DocumentChunk.chunk_metadata["provenance"].as_string() == SAMPLE_PROVENANCE)
+            .exists()
+        )
         stmt = (
             select(Document)
-            .where(Document.owner_type == BRAND_OWNER, Document.owner_id == brand_id)
+            .where(Document.owner_type == BRAND_OWNER, Document.owner_id == brand_id, ~is_sample)
             .order_by(Document.created_at)
         )
         return list(self._db.execute(stmt).scalars())

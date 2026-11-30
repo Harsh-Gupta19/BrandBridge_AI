@@ -95,3 +95,14 @@ export function bundleText(lines: DeliverableLine[] | undefined): string {
 
 /** A stable small number from an id, to pick an avatar tone. */
 export const toneOf = (id: string): number => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+
+/** E01's rank badge: the position in the list (1, 2, 3...); the full-run rank only when it
+ * differs, for the tooltip. */
+export function rankBadge(row: { position?: number | null; rank?: number | null }): {
+  shown: number | null;
+  fullRank: number | null;
+} {
+  const shown = row.position ?? row.rank ?? null;
+  const rank = row.rank ?? null;
+  return { shown, fullRank: rank != null && rank !== shown ? rank : null };
+}
