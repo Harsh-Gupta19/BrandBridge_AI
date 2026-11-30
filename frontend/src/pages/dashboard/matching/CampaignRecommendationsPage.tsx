@@ -229,9 +229,12 @@ export function CampaignRecommendationsPage() {
   if (!page.data) return <PageLoader />;
   const data = page.data;
   const campaign = data.campaign;
-  const ranked = data.totals.eligible + data.totals.review;
-  const reach = ranked + data.totals.excluded;
   const notGenerated = data.staleness.reasons.includes("not_generated");
+  const reach = data.totals.eligible + data.totals.review + data.totals.excluded;
+  // A run that found nobody eligible stores nothing to list: say so, with the way to the reasons,
+  // instead of a title that counts people who aren't on the page.
+  const noneEligible = !notGenerated && data.totals.eligible === 0 && data.items.length === 0;
+  const ranked = noneEligible ? 0 : data.totals.eligible + data.totals.review;
   // Only the top eligible creators are stored: no flagged rows to hide, so no filter for them.
   const flaggedListed = !data.listed || data.listed.review > 0;
   const bundle = bundleText(campaign?.deliverables);
@@ -387,7 +390,23 @@ export function CampaignRecommendationsPage() {
             <span>{trans("matching.discover.columns.fit")}</span>
             <span className={styles.right}>{trans("matching.discover.columns.match")}</span>
           </div>
-          {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
+          {visible.length === 0 && noneEligible && (
+            <p className={styles.empty}>
+              <Trans
+                k="matching.discover.noneEligible"
+                values={{
+                  review: data.totals.review,
+                  excluded: data.totals.excluded,
+                  link: (text) => (
+                    <Link className={styles.accentLink} to={paths.dashboard.campaignExclusions(id)}>
+                      {text}
+                    </Link>
+                  ),
+                }}
+              />
+            </p>
+          )}
+          {visible.length === 0 && !noneEligible && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
           {visible.map((row) => (
             <DiscoverRow
               key={row.creator_id}

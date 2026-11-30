@@ -939,15 +939,20 @@ class DiscoveryService:
         return out
 
     def _staleness(self, rows: Sequence[MatchScore],
-                   changes: Mapping[str, datetime | None]) -> Staleness:
-        if not rows:
+                   changes: Mapping[str, datetime | None],
+                   summary: MatchCampaignSummary | None = None) -> Staleness:
+        """Stale or not. ``summary`` is the campaign's run summary: a run that stored no rows
+        (no creator was eligible) is generated, not "not_generated"; its time and versions then
+        come from the summary and its run."""
+        if not rows and summary is None:
             return Staleness(stale=True, reasons=["not_generated"])
-        computed = min(_aware(r.computed_at) for r in rows)
+        computed = (min(_aware(r.computed_at) for r in rows) if rows
+                    else _aware(summary.computed_at))
         reasons = [name for name, when in changes.items()
                    if when is not None and _aware(when) > computed]
-        versions = ((rows[0].components or {}).get("versions")
-                    or self._matches.runs_for([getattr(rows[0], "run_id", None)]).get(
-                        getattr(rows[0], "run_id", None)) or {})
+        run_id = getattr(rows[0], "run_id", None) if rows else summary.run_id
+        versions = ((rows[0].components or {}).get("versions") if rows else None) or (
+            self._matches.runs_for([run_id]).get(run_id) or {})
         if (versions.get("rule_config_sha256") != self._config.files["eligibility"].sha256
                 or versions.get("scoring_config_sha256")
                 != self._config.files["scoring"].sha256):
@@ -958,7 +963,9 @@ class DiscoveryService:
                                rows: Sequence[MatchScore] | None = None) -> Staleness:
         if rows is None:
             rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        return self._staleness(rows, self._matches.latest_changes(campaign_ids=[campaign_id]))
+        summary = None if rows else self._summary(campaign_id)
+        return self._staleness(rows, self._matches.latest_changes(campaign_ids=[campaign_id]),
+                               summary)
 
     def recommendations(self, campaign_id: UUID, actor: User, *, status: str = "all",
                         limit: int = 20, offset: int = 0, price_band: str | None = None,
@@ -1010,7 +1017,8 @@ class DiscoveryService:
             for i, r in enumerate(page.rows)
         ]
         all_rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        run_id = _run_id_of(all_rows[0]) if all_rows else None
+        run_id = (_run_id_of(all_rows[0]) if all_rows
+                  else str(summary.run_id) if summary is not None else None)
         return RecommendationPage(
             campaign_id=campaign_id, status=status, price_band=price_band, platform=platform,
             total=(filtered_total if filtered_total is not None

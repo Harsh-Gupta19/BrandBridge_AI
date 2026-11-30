@@ -239,6 +239,26 @@ describe("E01 recommended creators", () => {
     expect(within(first).getByText("1")).not.toHaveAttribute("title");
   });
 
+  it("a run with nobody eligible says so and points to the reasons, not 'not generated'", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(
+      response(
+        page({
+          total: 0,
+          items: [],
+          totals: { eligible: 0, review: 152, excluded: 1230 },
+          listed: { eligible: 0, review: 0 },
+          staleness: { stale: false, reasons: [], computed_at: "2026-11-30T13:43:03Z" },
+        }),
+      ),
+    );
+    open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
+    expect(await screen.findByRole("heading", { name: "0 creators, ranked" })).toBeInTheDocument();
+    expect(screen.getByText(/No creator is eligible for this campaign yet\. 152 need your review and 1230 were left out/)).toBeInTheDocument();
+    expect(screen.queryByText("No recommendations yet for this campaign.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No creators match these filters.")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "see who and why" }).length).toBeGreaterThan(0);
+  });
+
   it("hides the Hide flagged filter when no flagged (review) creators are stored", async () => {
     vi.spyOn(matchingService, "recommendations").mockResolvedValue(
       response(page({ listed: { eligible: 2, review: 0 }, items: [row()] })),

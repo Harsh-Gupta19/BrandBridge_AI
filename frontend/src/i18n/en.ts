@@ -194,6 +194,8 @@ export const en = {
       previous: "Previous",
       next: "Next",
       noResults: "No creators match these filters.",
+      noneEligible:
+        "No creator is eligible for this campaign yet. $review need your review and $excluded were left out. The budget per creator is often the reason — <link>see who and why</link>.",
       numbersTitle: "This list, in numbers",
       inReach: "In reach",
       inReachValue: "$count creators we could find",
