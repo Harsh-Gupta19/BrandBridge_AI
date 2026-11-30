@@ -214,6 +214,13 @@ TARGETS: list[Target] = [
            attrs=lambda a, k: {"texts": len(_arg(a, k, 1, "texts") or ())}, in_flow="C3b/F"),
     Target(R + "document_repo", "DocumentRepository.replace_chunks", "span", "ingest.write",
            rows=_len(2, "chunks"), in_flow="C3b/F"),
+    Target(M + "knowledge", "KnowledgeService.ingest_many", "span", "ingest.group",
+           attrs=lambda a, k: {"documents": len(_arg(a, k, 1, "document_ids") or ())},
+           in_flow="F", note="P13: T5_INGEST_BATCH / T5_INGEST_BULKWRITE"),
+    Target(M + "knowledge", "KnowledgeService._embed_group", "span", "ingest.embed",
+           in_flow="F", note="P13: T5_INGEST_BATCH"),
+    Target(R + "document_repo", "DocumentRepository.replace_chunks_copy", "span",
+           "ingest.write", in_flow="F", note="P13: T5_INGEST_WRITE_MODE=copy"),
     Target("scripts.load_product_docs", "main", "span", "product_docs.load", in_flow="F"),
 ]
 

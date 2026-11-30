@@ -139,6 +139,17 @@ class Settings(BaseSettings):
     # T5_INGEST_LINEAR_CHUNK: the RAG chunker tokenises each sentence once and checks the exact
     # count only near the limit (app/ai/rag/chunk.py); the chunks are identical.
     t5_ingest_linear_chunk: bool = False
+    # T5_INGEST_BATCH: a batch ingest (scripts/load_product_docs.py) embeds a group's new chunks
+    # together: length-sorted, T5_INGEST_BATCH_SIZE per encoder call, vectors put back in order.
+    # Vectors equal the per-document ones within cosine 0.9999 (not bit-identical).
+    t5_ingest_batch: bool = False
+    t5_ingest_batch_size: int = 16  # P13 sweep: 16 beat 32 and 64
+    t5_ingest_group: int = 50  # documents per group (and per commit with T5_INGEST_BULKWRITE)
+    # T5_INGEST_BULKWRITE: one commit per group instead of one per document; mode "copy" (COPY
+    # into a temporary staging table, one INSERT; faster in the P13 smoke) or "commit" (the same
+    # per-document writes, one commit per group). The stored rows are identical either way.
+    t5_ingest_bulkwrite: bool = False
+    t5_ingest_write_mode: str = "copy"
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

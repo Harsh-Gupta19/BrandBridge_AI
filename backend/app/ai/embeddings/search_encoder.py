@@ -124,7 +124,7 @@ class E5SearchEncoder:
             tokenizer = self._load_tokenizer()
             return len(tokenizer.encode(text, add_special_tokens=False, verbose=False))
 
-    def passages(self, texts: list[str]) -> np.ndarray:
+    def passages(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
         """RAG chunks -> (n, 384) float32, normalised. Each text gets "passage: " and must
         fit one window (<= PASSAGE_MAX_TOKENS with the prefix): no averaging here."""
         if not texts:
@@ -137,7 +137,7 @@ class E5SearchEncoder:
                 raise ValueError(f"{len(too_long)} passage(s) over {PASSAGE_MAX_TOKENS} tokens")
             model = self._load_model()
             vectors = model.encode(
-                inputs, batch_size=32, normalize_embeddings=True, convert_to_numpy=True,
+                inputs, batch_size=batch_size, normalize_embeddings=True, convert_to_numpy=True,
                 show_progress_bar=False,
             ).astype(np.float32)
         if vectors.shape != (len(texts), 384) or not np.isfinite(vectors).all():

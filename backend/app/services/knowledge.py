@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.rag.chunk import Chunk, chunk
 from app.ai.rag.extract import ExtractedDoc, NoTextLayer, extract_pdf, extract_text
+from app.core.config import settings
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
 from app.repositories.document_repo import DocumentRepository
@@ -53,11 +54,24 @@ class PassageEncoder(Protocol):
 
     def count_tokens(self, text: str) -> int: ...
 
-    def passages(self, texts: list[str]) -> np.ndarray: ...
+    def passages(self, texts: list[str], batch_size: int = 32) -> np.ndarray: ...
 
 
 class DocumentNotFound(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class _Prepared:
+    """One document between chunking and writing (ingest / ingest_many)."""
+
+    document: Document
+    extracted: ExtractedDoc
+    chunks: list[Chunk]
+    exact: bool
+    revision: str | None
+    reusable: set[str]
+    to_embed: list[Chunk]
 
 
 @dataclass(frozen=True)
@@ -106,6 +120,7 @@ class KnowledgeService:
         self._encoder = encoder
         self._max_tokens = max_tokens
         self._overlap = overlap
+        self.batch_stats: dict = {}  # T5_INGEST_BATCH: batches, slots, pieces, tokens
 
     # ---- registration ----------------------------------------------------------
 
@@ -180,10 +195,15 @@ class KnowledgeService:
                            type(exc).__name__)
             return None
 
-    def _ingest(self, document: Document) -> IngestResult:
+    def _prepare(self, document: Document) -> _Prepared:
+        """Extract and chunk the document; which chunks need a new vector."""
         extracted = self._extract(document)
         count, exact = self._count_tokens()
-        chunks: list[Chunk] = chunk(extracted, count, self._max_tokens, self._overlap)
+        if settings.t5_ingest_linear_chunk:
+            chunks: list[Chunk] = chunk(extracted, count, self._max_tokens, self._overlap,
+                                        linear=True)
+        else:
+            chunks = chunk(extracted, count, self._max_tokens, self._overlap)
         revision = getattr(self._encoder, "revision", None)
 
         stored = self._documents.existing_chunk_hashes(document.id)
@@ -192,23 +212,25 @@ class KnowledgeService:
             if old.embedding is not None and (revision is None or old.encoder_revision == revision)
         }
         to_embed = [c for c in chunks if c.text_sha256 not in reusable]
-        vectors = self._embed([c.text for c in to_embed])
-        fresh = ({c.text_sha256: v for c, v in zip(to_embed, vectors, strict=True)}
-                 if vectors is not None else {})
+        return _Prepared(document, extracted, chunks, exact, revision, reusable, to_embed)
 
+    def _rows(self, p: _Prepared, vectors: np.ndarray | None,
+              ) -> tuple[list[DocumentChunk], dict[str, np.ndarray], int]:
+        fresh = ({c.text_sha256: v for c, v in zip(p.to_embed, vectors, strict=True)}
+                 if vectors is not None else {})
         rows: list[DocumentChunk] = []
         pending = 0
-        for c in chunks:
+        for c in p.chunks:
             vector = fresh.get(c.text_sha256)
-            reuse = c.text_sha256 in reusable
+            reuse = c.text_sha256 in p.reusable
             metadata: dict[str, str] = {}
             if vector is None and not reuse:
                 metadata["embedding"] = "pending"
                 pending += 1
-            if not exact:
+            if not p.exact:
                 metadata["token_count"] = "estimated"
             rows.append(DocumentChunk(
-                document_id=document.id,
+                document_id=p.document.id,
                 chunk_index=c.index,
                 chunk_text=c.text,
                 page_number=c.page_from,
@@ -218,19 +240,123 @@ class KnowledgeService:
                 token_count=c.token_count,
                 text_sha256=c.text_sha256,
                 embedding=vector.tolist() if vector is not None else None,
-                encoder_revision=revision if vector is not None else None,
+                encoder_revision=p.revision if vector is not None else None,
                 embedding_role="passage",
                 chunk_metadata=metadata,
             ))
-        counts = self._documents.replace_chunks(document.id, rows)
+        return rows, fresh, pending
 
-        document.page_count = document.page_count or len(extracted.pages)
-        document.language = detect_language(" ".join(p.text for p in extracted.pages))
+    def _finish(self, p: _Prepared, rows: list[DocumentChunk], fresh: dict, pending: int,
+                reused: int) -> IngestResult:
+        document = p.document
+        document.page_count = document.page_count or len(p.extracted.pages)
+        document.language = detect_language(" ".join(pg.text for pg in p.extracted.pages))
         self._documents.set_status(document.id, READY)
         return IngestResult(
             document.id, READY, chunks=len(rows), embedded=len(fresh),
-            reused=counts["reused"], pending=pending,
+            reused=reused, pending=pending,
         )
+
+    def _write(self, p: _Prepared, vectors: np.ndarray | None) -> IngestResult:
+        rows, fresh, pending = self._rows(p, vectors)
+        counts = self._documents.replace_chunks(p.document.id, rows)
+        return self._finish(p, rows, fresh, pending, counts["reused"])
+
+    def _ingest(self, document: Document) -> IngestResult:
+        p = self._prepare(document)
+        return self._write(p, self._embed([c.text for c in p.to_embed]))
+
+    # ---- batch ingestion (T5_INGEST_BATCH / T5_INGEST_BULKWRITE) -------------------
+
+    def ingest_many(self, document_ids: list[UUID]) -> list[IngestResult]:
+        """A group of documents for a batch load (scripts/load_product_docs.py). Each is
+        extracted and chunked as in ``ingest`` (a failure marks only that document FAILED);
+        the group's new chunks are embedded together, length-sorted, T5_INGEST_BATCH_SIZE
+        per encoder call (T5_INGEST_BATCH; otherwise one call per document as in ``ingest``);
+        then each document is written as in ``ingest``, with one commit per document, or one
+        per group (T5_INGEST_BULKWRITE; mode "copy" writes the group's chunks with COPY). If a
+        group write fails, the group is rolled back and its documents go through ``ingest``
+        one by one."""
+        results: dict[UUID, IngestResult] = {}
+        prepared: list[_Prepared] = []
+        for document_id in document_ids:
+            document = self._documents.get(document_id)
+            if document is None:
+                raise DocumentNotFound(str(document_id))
+            try:
+                prepared.append(self._prepare(document))
+            except NoTextLayer:
+                self._db.rollback()
+                results[document_id] = self._fail(document_id, NO_TEXT_LAYER)
+            except Exception as exc:  # as ingest(): FAILED with a short message only
+                self._db.rollback()
+                logger.warning("rag.ingest document=%s failed: %s", document_id,
+                               type(exc).__name__)
+                results[document_id] = self._fail(
+                    document_id, f"ingestion failed ({type(exc).__name__})")
+        if settings.t5_ingest_batch:
+            vectors = self._embed_group([p.to_embed for p in prepared])
+        else:
+            vectors = [self._embed([c.text for c in p.to_embed]) for p in prepared]
+        bulk = settings.t5_ingest_bulkwrite
+        try:
+            if bulk and settings.t5_ingest_write_mode == "copy":
+                built = [(p, *self._rows(p, v)) for p, v in zip(prepared, vectors, strict=True)]
+                counts = self._documents.replace_chunks_copy(
+                    {p.document.id: rows for p, rows, _, _ in built})
+                for p, rows, fresh, pending in built:
+                    results[p.document.id] = self._finish(p, rows, fresh, pending,
+                                                          counts[p.document.id]["reused"])
+                self._db.commit()
+            else:
+                for p, v in zip(prepared, vectors, strict=True):
+                    results[p.document.id] = self._write(p, v)
+                    if not bulk:
+                        self._db.commit()
+                if bulk:
+                    self._db.commit()
+        except Exception as exc:
+            self._db.rollback()
+            logger.warning("rag.ingest group write failed (%s); documents one by one",
+                           type(exc).__name__)
+            for p in prepared:
+                results[p.document.id] = self.ingest(p.document.id)
+        return [results[i] for i in document_ids if i in results]
+
+    def _embed_group(self, groups: list[list[Chunk]]) -> list[np.ndarray | None]:
+        """Every document's new chunks embedded together: sorted by token count (longest
+        first), T5_INGEST_BATCH_SIZE per encoder call, put back in each document's order.
+        None for every document if the encoder is unavailable (vectors pending)."""
+        flat = [(g, k, c) for g, chunks in enumerate(groups) for k, c in enumerate(chunks)]
+        if self._encoder is None:
+            return [None if chunks else np.empty((0, 384), dtype=np.float32)
+                    for chunks in groups]
+        order = sorted(range(len(flat)), key=lambda i: (-(flat[i][2].token_count or 0), i))
+        size = max(1, settings.t5_ingest_batch_size)
+        out = np.empty((len(flat), 384), dtype=np.float32)
+        try:
+            for start in range(0, len(order), size):
+                batch = order[start:start + size]
+                out[batch] = self._encoder.passages([flat[i][2].text for i in batch],
+                                                    batch_size=len(batch))
+                lengths = [(flat[i][2].token_count or 0) + 2 for i in batch]
+                st = self.batch_stats
+                st["batches"] = st.get("batches", 0) + 1
+                st["slots"] = st.get("slots", 0) + size
+                st["pieces"] = st.get("pieces", 0) + len(batch)
+                st["real_tokens"] = st.get("real_tokens", 0) + sum(lengths)
+                st["padded_tokens"] = st.get("padded_tokens", 0) + max(lengths) * len(batch)
+        except Exception as exc:  # encoder unavailable: store chunks, embed later
+            logger.warning("rag.ingest encoder unavailable (%s); vectors pending",
+                           type(exc).__name__)
+            return [None if chunks else np.empty((0, 384), dtype=np.float32)
+                    for chunks in groups]
+        result: list[np.ndarray | None] = []
+        start = 0
+        for chunks in groups:
+            result.append(out[start:start + len(chunks)])
+            start += len(chunks)
+        return result
 
     # ---- vectors filled later ----------------------------------------------------
 

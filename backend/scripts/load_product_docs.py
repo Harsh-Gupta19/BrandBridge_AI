@@ -34,6 +34,9 @@ from scripts._db import DATABASES, use_database, use_supabase
 PROGRESS_EVERY = 25
 
 
+BATCH_STATS: dict = {}  # the last run's batch counters (T5_INGEST_BATCH), for the T5 harness
+
+
 def _args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Load product sheet PDFs into the RAG tables.")
     parser.add_argument("--db", required=True, choices=[*sorted(DATABASES), "supabase"],
@@ -157,8 +160,16 @@ def main() -> int:
     outcomes: Counter[str] = Counter()
     failures: Counter[str] = Counter()
     chunks = embedded = reused = pending = 0
-    for done, document_id in enumerate(to_ingest, start=1):
-        result = service.ingest(document_id)
+    # T5_INGEST_BATCH / T5_INGEST_BULKWRITE: groups of T5_INGEST_GROUP documents through
+    # ingest_many (one embedding pass per group; one commit per group with bulk writes).
+    grouped = settings.t5_ingest_batch or settings.t5_ingest_bulkwrite
+    size = max(1, settings.t5_ingest_group) if grouped else 1
+    global BATCH_STATS
+    BATCH_STATS = service.batch_stats
+    results = (r for start in range(0, len(to_ingest), size)
+               for r in (service.ingest_many(to_ingest[start:start + size]) if grouped
+                         else [service.ingest(to_ingest[start])]))
+    for done, result in enumerate(results, start=1):
         outcomes[result.status] += 1
         if result.error:
             failures[result.error] += 1
