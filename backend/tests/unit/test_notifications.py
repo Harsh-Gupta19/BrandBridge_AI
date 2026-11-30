@@ -42,7 +42,8 @@ TABLES = {
     "users", "user_roles", "creator_profiles", "brand_profiles", "campaigns", "proposals",
     "proposal_versions", "messages", "collaborations", "agreements", "wall_posts",
     "wall_comments", "wall_reactions", "wall_follows", "campaign_requirements",
-    "rate_card_items", "match_scores", "match_evidence", "collaboration_outcomes",
+    "rate_card_items", "rate_card_bundles", "match_scores", "match_evidence",
+    "collaboration_outcomes",
     "social_accounts", "social_metric_snapshots", "creator_content_items",
     "model_versions", "ai_execution_logs", "pair_labels", "documents", "document_chunks",
 }  # fmt: skip
