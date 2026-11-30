@@ -134,6 +134,11 @@ class RecoverySuggestion(BaseModel):
     creators_excluded_only_by_rule: int
 
 
+class SuggestionsOut(BaseModel):
+    campaign_id: UUID
+    suggestions: list[RecoverySuggestion] = []
+
+
 class ExclusionPage(BaseModel):
     campaign_id: UUID
     counts: dict[str, dict[str, int]]  # rule -> FAIL / REVIEW

@@ -8,6 +8,7 @@ import type {
   CreatorSearchQuery,
   BrandPublic,
   ExclusionPage,
+  SuggestionsOut,
   GenerateResult,
   MatchDetail,
   MatchPlatform,
@@ -54,8 +55,17 @@ export const matchingService = {
   ) =>
     api.get<ExclusionPage>(`/campaigns/${campaignId}/exclusions`, {
       signal,
-      params: { rule: query.rule || undefined, outcome: query.outcome, offset: query.offset ?? 0 },
+      params: {
+        rule: query.rule || undefined,
+        outcome: query.outcome,
+        offset: query.offset ?? 0,
+        // counts and list now; the recovery suggestions load separately (A3)
+        suggest: false,
+      },
     }),
+  /** E03: what one relaxed rule would recover (computed once per run, loaded after the page). */
+  exclusionSuggestions: (signal: AbortSignal, campaignId: string) =>
+    api.get<SuggestionsOut>(`/campaigns/${campaignId}/exclusions/suggestions`, { signal }),
   /** E02 (brand) / B12 (creator): the API shapes it for the caller. */
   match: (signal: AbortSignal, campaignId: string, creatorId: string) =>
     api.get<MatchDetail>(`/matches/${campaignId}/${creatorId}`, { signal }),

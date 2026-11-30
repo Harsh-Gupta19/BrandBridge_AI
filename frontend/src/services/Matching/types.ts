@@ -144,6 +144,11 @@ export interface RecoverySuggestion {
   creators_excluded_only_by_rule: number;
 }
 
+export interface SuggestionsOut {
+  campaign_id: string;
+  suggestions: RecoverySuggestion[];
+}
+
 export interface ExclusionPage {
   campaign_id: string;
   counts: Record<string, { FAIL?: number; REVIEW?: number }>;

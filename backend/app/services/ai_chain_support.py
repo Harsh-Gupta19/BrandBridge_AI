@@ -144,6 +144,14 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
                 "provider_fallback": run.fell_back_from if run is not None else None,
                 "llm_route": route.name if route else None,
                 "llm_route_reason": route.reason if route else None,
+                # Task C: who was tried and who answered (names and outcomes only)
+                "llm_order": settings.ai_provider_order if run is not None and run.trail
+                else None,
+                "llm_slot": run.slot if run is not None else None,
+                "llm_provider": stats.provider if called else None,
+                "llm_model": stats.model if called else None,
+                "provider_attempts": [{"slot": s, "outcome": o} for s, o in run.trail]
+                if run is not None else [],
             },
         ))
         return row.id

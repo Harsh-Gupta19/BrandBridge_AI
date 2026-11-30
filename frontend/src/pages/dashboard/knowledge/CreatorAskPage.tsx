@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isRagEnabled } from "@/features/knowledge/flags";
+import { isSample, SampleBadge } from "@/features/knowledge/SampleGuideline";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
@@ -40,12 +41,14 @@ function DocumentRow({ document }: { document: CampaignDocument }) {
             pages: document.page_count,
             sections: document.sections,
           });
+  // A sample guideline's file name is an internal id: show its title ("… (AI-written)").
+  const name = isSample(document) ? document.title : document.filename;
   return (
     <li className={styles.document}>
       <FileText aria-hidden className={mergeClassProp(common.icon, common.iconMuted)} />
       <div className={styles.documentText}>
-        <p className={styles.documentName} title={document.filename}>
-          {document.filename}
+        <p className={styles.documentName} title={name}>
+          {name} <SampleBadge item={document} />
         </p>
         <p className={styles.documentMeta}>
           {[trans(`creatorKnowledge.page.documentTypes.${typeOf(document.document_type)}`), size]

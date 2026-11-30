@@ -13,6 +13,9 @@ dropped, so no question text, chunk text or answer text can be stored:
                  fallback provider answered (the row's model is the fallback's)
     llm_route    one of LLM_ROUTES: the chains' data route (main / fallback / none)
     llm_route_reason  one of LLM_ROUTE_REASONS: why that route
+    llm_order    one of LLM_ORDERS (AI_PROVIDER_ORDER); llm_slot  one of LLM_SLOTS: who answered
+    llm_provider · llm_model  names only (NAME_RE)
+    provider_attempts  [{"slot": LLM_SLOTS, "outcome": ATTEMPT_OUTCOMES}], at most MAX_ATTEMPTS
 
 The LangGraph campaign-match flow (workflow_type MATCH_GRAPH) adds ids only:
 
@@ -31,7 +34,7 @@ import re
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.ai_execution_log import AIExecutionLog
@@ -48,6 +51,13 @@ PROVIDER_FAILURES = frozenset({"unconfigured", "timeout", "rate_limited", "auth"
 LLM_ROUTES = frozenset({"main", "fallback", "none"})
 LLM_ROUTE_REASONS = frozenset({"all_synthetic", "real_data_zdr", "real_data_no_zdr",
                                "real_data_no_fallback", "no_subjects"})
+# Task C (groq_first): the provider order, the slot that answered and each attempt's outcome.
+LLM_ORDERS = frozenset({"groq_first", "gemini_first"})
+LLM_SLOTS = frozenset({"groq_primary", "groq_secondary", "gemini"})
+ATTEMPT_OUTCOMES = PROVIDER_FAILURES | {"ok", "blocked", "cooldown", "token_budget",
+                                        "time_budget"}
+MAX_ATTEMPTS = 4
+NAME_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,80}$")  # a provider or model name, nothing else
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 # Build Manual F12 node names, in order.
@@ -109,6 +119,19 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
         out["llm_route"] = details["llm_route"]
     if details.get("llm_route_reason") in LLM_ROUTE_REASONS:
         out["llm_route_reason"] = details["llm_route_reason"]
+    if details.get("llm_order") in LLM_ORDERS:
+        out["llm_order"] = details["llm_order"]
+    if details.get("llm_slot") in LLM_SLOTS:
+        out["llm_slot"] = details["llm_slot"]
+    for key in ("llm_provider", "llm_model"):
+        if isinstance(details.get(key), str) and NAME_RE.match(details[key]):
+            out[key] = details[key]
+    attempts = details.get("provider_attempts")
+    if isinstance(attempts, list):
+        out["provider_attempts"] = [
+            {"slot": a["slot"], "outcome": a["outcome"]} for a in attempts[:MAX_ATTEMPTS]
+            if isinstance(a, dict) and a.get("slot") in LLM_SLOTS
+            and a.get("outcome") in ATTEMPT_OUTCOMES]
     if (run_id := _uuid(details.get("run_id"))) is not None:
         out["run_id"] = run_id
     if details.get("node") in GRAPH_NODES:
@@ -143,3 +166,19 @@ class AILogRepository:
                    AIExecutionLog.details["run_id"].as_string() == str(run_id))
             .order_by(AIExecutionLog.created_at, AIExecutionLog.id)
         ))
+
+    def usage_by_day(self, since) -> list[tuple]:
+        """(day, workflow_type, model, calls, model_calls, input_tokens, output_tokens,
+        template_answers) per day / workflow / model since ``since`` (Task C usage report).
+        ``model_calls``: rows where a model was called (a model is recorded)."""
+        day = func.date(AIExecutionLog.created_at)  # a date on Postgres, 'YYYY-MM-DD' on SQLite
+        return [tuple(r) for r in self._db.execute(
+            select(day, AIExecutionLog.workflow_type, AIExecutionLog.model,
+                   func.count(),
+                   func.count(AIExecutionLog.model),
+                   func.coalesce(func.sum(AIExecutionLog.input_tokens), 0),
+                   func.coalesce(func.sum(AIExecutionLog.output_tokens), 0),
+                   func.count().filter(AIExecutionLog.status == "FALLBACK"))
+            .where(AIExecutionLog.created_at >= since)
+            .group_by(day, AIExecutionLog.workflow_type, AIExecutionLog.model)
+            .order_by(day, AIExecutionLog.workflow_type, AIExecutionLog.model)).all()]

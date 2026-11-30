@@ -13,12 +13,12 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from alembic import command
 from app.ml.brand_split import sha256_file
 from app.models import BrandProfile, Campaign, User
 from app.models.pair_label import PairLabel
 from scripts import brand_splits as cli
 from tests.integration import test_content_intelligence_cli_pg as base
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 engine = base.engine
 db = base.db
@@ -156,11 +156,11 @@ def test_freeze_split_is_restored_frozen_and_guards_the_downgrade(db, tmp_path):
     assert exported["test_only_creators"] == 1 and out.read_text().strip() == str(held_out.id)
 
     with pytest.raises(DBAPIError, match="export it"), db.begin_nested():
-        command.downgrade(_cfg(db), "0017_rag_documents")
+        downgrade_in_transaction(_cfg(db), "0017_rag_documents")
     assert cli.main(["reset", "--apply"], deps)["cleared"] == 6
     db.expunge_all()
-    command.downgrade(_cfg(db), "0017_rag_documents")
-    command.upgrade(_cfg(db), "head")
+    downgrade_in_transaction(_cfg(db), "0017_rag_documents")
+    upgrade_in_transaction(_cfg(db))
 
 
 def test_a_campaign_moved_to_another_brand_blocks_the_import(db, tmp_path):

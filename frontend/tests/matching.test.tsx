@@ -401,7 +401,10 @@ describe("E03 left out and flagged", () => {
 
   it("shows FAIL and REVIEW counts by rule and the recovery suggestion", async () => {
     vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
-    const call = vi.spyOn(matchingService, "exclusions").mockResolvedValue(response(exclusions));
+    const call = vi.spyOn(matchingService, "exclusions").mockResolvedValue(response({ ...exclusions, suggestion: null }));
+    vi.spyOn(matchingService, "exclusionSuggestions").mockResolvedValue(
+      response({ campaign_id: "c1", suggestions: [exclusions.suggestion!] }),
+    );
     open("/x/c1", "/x/:id", <CampaignExclusionsPage />);
     expect(await screen.findByText(/Allow budget stretch to ₹50,000/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "3 creators were left out" })).toBeInTheDocument();
@@ -415,6 +418,16 @@ describe("E03 left out and flagged", () => {
       expect(call).toHaveBeenLastCalledWith(expect.anything(), "c1", { rule: "BUDGET", outcome: "FAIL" }),
     );
     expect(screen.getByRole("link", { name: "Edit the requirements" })).toBeInTheDocument();
+  });
+
+  it("shows the counts at once and says so when the suggestions are unavailable", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
+    vi.spyOn(matchingService, "exclusions").mockResolvedValue(response({ ...exclusions, suggestion: null }));
+    vi.spyOn(matchingService, "exclusionSuggestions").mockRejectedValue(new Error("boom"));
+    open("/x/c1", "/x/:id", <CampaignExclusionsPage />);
+    expect(await screen.findByRole("heading", { name: "3 creators were left out" })).toBeInTheDocument();
+    expect((await screen.findAllByText("Suggestions unavailable")).length).toBeGreaterThan(0);
+    expect(screen.getByText("Kabir")).toBeInTheDocument();
   });
 
   it("shows the empty state", async () => {

@@ -178,6 +178,13 @@ def _upload(db, owner) -> None:
                     uploaded_by=owner.user_id, title="Guidelines"))
 
 
+def _ai_sample(db, owner) -> None:
+    """The AI sample guideline the loader writes: a GUIDELINE document, not an upload."""
+    db.add(Document(id=uuid4(), owner_type="BRAND", owner_id=owner.id, brand_profile_id=owner.id,
+                    document_type="GUIDELINE", filename=f"ai-sample-guideline-{owner.id}.md",
+                    storage_uri="x/s.md", uploaded_by=owner.user_id, title="Sample guideline"))
+
+
 def kinds(db, **subjects) -> list[DataKind]:
     db.flush()
     return DataRouter(db).kinds(Subjects.of(**subjects))
@@ -274,19 +281,26 @@ def test_user_typed_text_always_counts_as_real(db):
 @pytest.fixture()
 def providers(monkeypatch):
     gemini, groq = FakeLLM(), FakeLLM()
-    monkeypatch.setattr(base, "chain_model", lambda: gemini)
-    monkeypatch.setattr(base, "chain_fallback_model", lambda: groq)
+    monkeypatch.setattr(base, "chain_model", lambda **_kw: gemini)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda **_kw: groq)
     return gemini, groq
 
 
-def test_fallback_route_calls_only_groq_and_never_retries_on_gemini(providers):
+@pytest.fixture()
+def gemini_first(monkeypatch):
+    """AI_PROVIDER_ORDER=gemini_first: the order before Task C (the rollback setting)."""
+    monkeypatch.setattr(settings, "ai_provider_order", "gemini_first")
+
+
+def test_fallback_route_calls_only_groq_and_never_retries_on_gemini(providers, gemini_first):
     gemini, groq = providers
     groq.outputs = [RuntimeError("groq down")]
     run = run_routed(ExplanationOutput, [], FALLBACK)
     assert not run.ok and len(groq.calls) == 1 and gemini.calls == []
 
 
-def test_main_route_keeps_the_gemini_then_groq_retry_for_synthetic_data(providers):
+def test_main_route_keeps_the_gemini_then_groq_retry_for_synthetic_data(providers,
+                                                                         gemini_first):
     gemini, groq = providers
     gemini.outputs, groq.outputs = [RuntimeError("gemini down")], [good_explanation()]
     run = run_routed(ExplanationOutput, [], MAIN)
@@ -382,3 +396,11 @@ def test_the_graph_services_route_by_default(db):
     workflow = CampaignMatchWorkflow(db, discovery=FakeDiscovery(detail()))
     assert isinstance(workflow.explanations._router, DataRouter)
     assert isinstance(workflow.drafts._router, DataRouter)
+
+
+def test_an_ai_sample_guideline_is_not_an_upload(db):
+    sampled, both = _brand(db, seed=True), _brand(db, seed=True)
+    _ai_sample(db, sampled)
+    _ai_sample(db, both)
+    _upload(db, both)                       # a real upload next to the sample still makes it real
+    assert kinds(db, brands=[sampled.id, both.id]) == [S, R]

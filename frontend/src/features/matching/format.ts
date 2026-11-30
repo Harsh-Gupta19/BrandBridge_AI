@@ -102,3 +102,14 @@ export const ordinal = (n: number | null | undefined): string => {
   const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
   return `${n}${tail}`;
 };
+
+/** E01's rank badge: the position in the list (1, 2, 3...); the full-run rank only when it
+ * differs, for the tooltip. */
+export function rankBadge(row: { position?: number | null; rank?: number | null }): {
+  shown: number | null;
+  fullRank: number | null;
+} {
+  const shown = row.position ?? row.rank ?? null;
+  const rank = row.rank ?? null;
+  return { shown, fullRank: rank != null && rank !== shown ? rank : null };
+}

@@ -15,7 +15,6 @@ from alembic.config import Config
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from alembic import command
 from app.core import content_policy as policy
 from app.models import CreatorContentItem, CreatorProfile, ModelVersion, User
 from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
@@ -24,6 +23,7 @@ from app.services.content_retention import ContentRetentionService
 from app.services.content_signals import ContentSignalsService
 from app.services.content_storage import ContentStorageService, PredictionIn, TaxonomyError
 from app.services.creator import CreatorService
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOOD, FIT = "food_and_cooking", "health_and_fitness"
@@ -90,7 +90,7 @@ def db(engine):
         connection.execute(sa.text(f'CREATE SCHEMA "{schema}"'))
         connection.execute(sa.text(f'SET LOCAL search_path TO "{schema}", public'))
         connection.dialect.default_schema_name = schema
-        command.upgrade(_cfg(connection), "head")
+        upgrade_in_transaction(_cfg(connection))
         with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
             try:
                 yield session
@@ -400,7 +400,7 @@ def test_downgrade_refused_while_content_exists(db):
     seed(db)
     connection = db.connection()
     with pytest.raises(DBAPIError, match="Content data exists"), db.begin_nested():
-        command.downgrade(_cfg(connection), "0014_search_representations")
+        downgrade_in_transaction(_cfg(connection), "0014_search_representations")
 
 
 def test_prune_refuses_while_a_worker_holds_the_lock(engine):

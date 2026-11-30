@@ -11,7 +11,6 @@ from alembic.config import Config
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from alembic import command
 from app.models import BrandProfile, User
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import UserRole
@@ -19,6 +18,7 @@ from app.models.user_role import UserRoleRow
 from app.repositories.user_repository import UserRepository
 from app.services.profile_summary import ProfileSummaryService, RoleNotHeldError
 from tests.integration import test_content_intelligence_cli_pg as base
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 engine = base.engine
 db = base.db
@@ -93,9 +93,9 @@ def test_downgrade_drops_only_the_column_then_round_trips(db):
     cfg = Config()
     cfg.set_main_option("script_location", str(BACKEND / "alembic"))
     cfg.attributes["connection"] = db.connection()
-    command.downgrade(cfg, "0018_matching_inputs")
+    downgrade_in_transaction(cfg, "0018_matching_inputs")
     assert not _column_exists(db)
     assert db.scalar(sa.text("SELECT count(*) FROM users WHERE id = :id"), {"id": user.id}) == 1
-    command.upgrade(cfg, "head")
+    upgrade_in_transaction(cfg)
     assert _column_exists(db)
     assert db.scalar(sa.text("SELECT active_role FROM users WHERE id = :id"), {"id": user.id}) is None

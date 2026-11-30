@@ -12,11 +12,11 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from alembic import command
 from app.models.pair_label import PairLabel
 from scripts import pair_label_splits as cli
 from tests.integration import test_brand_splits_pg as bs
 from tests.integration import test_content_intelligence_cli_pg as base
+from tests.support.migrate import downgrade_in_transaction
 
 engine = base.engine
 db = base.db
@@ -88,7 +88,7 @@ def test_existing_labels_are_marked_test_once_and_guard_the_downgrade(db):
         db.execute(text("UPDATE pair_labels SET ml_split = 'holdout'"))
     with pytest.raises(DBAPIError, match="0018 columns"), db.begin_nested():
         db.execute(text("UPDATE brand_profiles SET ml_split = NULL, ml_split_assigned_at = NULL"))
-        command.downgrade(_cfg(db), "0017_rag_documents")
+        downgrade_in_transaction(_cfg(db), "0017_rag_documents")
 
     assert cli.main(["reset", "--apply"], deps)["cleared"] == 4
     assert count(db, "pair_labels", "ml_split IS NOT NULL") == 0
