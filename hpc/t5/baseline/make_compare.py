@@ -97,9 +97,19 @@ def main() -> int:
     p.add_argument("--after", required=True)
     p.add_argument("--search", action="store_true",
                    help="the search rebuild only: <base>_d_search vs <after>_p2_rebuild_r*")
+    p.add_argument("--ingest", action="store_true",
+                   help="the ingest step g: <base>_g_ingest vs <after>_g_ingest[_r2]")
+    p.add_argument("--flows", action="store_true",
+                   help="the flow steps e: <base>_e_<flow>_r* vs <after>_e_<flow>_r*")
     a = p.parse_args()
     if a.search:
         return search_compare(a.base, a.after)
+    if a.ingest or a.flows:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import compare_pipelines as cp
+
+        return cp.ingest_compare(a.base, a.after) if a.ingest else cp.flows_compare(a.base,
+                                                                                   a.after)
     (bs, bp), (as_, ap) = load(a.base), load(a.after)
     out: dict = {"base": a.base, "after": a.after, "hardware": HW,
                  "after_env": ap["parameters"].get("run_env", {}),
