@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from app.ai.prompts.campaign_parser_v1 import BriefDraftOutput, FieldReading
 from app.ai.prompts.explain_match_v1 import ExplanationOutput
+from app.ai.routing import Route
 from app.models import BrandProfile, Campaign, CreatorProfile, MatchScore, User
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.enums import EligibilityStatus
@@ -24,6 +25,14 @@ from tests.unit.test_ai_chains import FakeDiscovery, FakeLLM
 engine = base.engine
 db = base.db
 count = base.count
+
+
+class MainRoute:
+    """These tests are about the cache, the log and the rules map, not data routing (their ids
+    are app-made, so the real router would need Groq ZDR configured): send them to the main model."""
+
+    def route(self, _subjects):
+        return Route("main", "all_synthetic")
 
 
 def _user(db):
@@ -73,10 +82,10 @@ def test_explanation_is_cached_and_logged_only(db):
     cache = TTLCache(3600)
     llm = FakeLLM(ExplanationOutput(summary="A 72 % match for this campaign."))
     first = MatchExplanationService(db, discovery=FakeDiscovery(detail), model=llm,
-                                    cache=cache).explain(campaign.id, creator.id, actor,
+                                    cache=cache, router=MainRoute()).explain(campaign.id, creator.id, actor,
                                                          correlation_id="pg-1")
     again = MatchExplanationService(db, discovery=FakeDiscovery(detail), model=FakeLLM(),
-                                    cache=cache).explain(campaign.id, creator.id, actor)
+                                    cache=cache, router=MainRoute()).explain(campaign.id, creator.id, actor)
     assert (first.source, again.cache_hit, again.summary) == ("ai", True, first.summary)
     assert count(db, "ai_execution_logs", "correlation_id = 'pg-1' AND status = 'OK'") == 1
     assert count(db, "ai_execution_logs", "workflow_type = 'EXPLAIN'") == 2
@@ -90,7 +99,7 @@ def test_brief_parser_keeps_the_rules_map(db):
     llm = FakeLLM(BriefDraftOutput(
         budget_max=150000, readings=[FieldReading(field="budget_max", confidence=0.9)]))
     brand = db.get(BrandProfile, campaign.brand_profile_id)
-    out = BriefParseService(db, model=llm).parse(SimpleNamespace(id=brand.user_id), campaign.id)
+    out = BriefParseService(db, model=llm, router=MainRoute()).parse(SimpleNamespace(id=brand.user_id), campaign.id)
     assert [s.field for s in out.suggestions] == ["budget_max"]
     stored = db.get(CampaignRequirement, campaign.id).extraction_confidence
     assert stored["parser_version"] == "brief-rules-0.3"

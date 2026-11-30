@@ -15,7 +15,6 @@ import sqlalchemy as sa
 from alembic.config import Config
 from sqlalchemy.orm import Session
 
-from alembic import command
 from app.core import content_policy as policy
 from app.models import CreatorContentItem, CreatorProfile, User
 from app.models.enums import Platform
@@ -24,6 +23,7 @@ from app.services import content_models as cm
 from app.services.content_worker import COMMERCIAL, LANGUAGE, OUTPUT01
 from scripts import content_intelligence as cli
 from tests.support.content_worker_stubs import VERSIONS, StubRuntimes
+from tests.support.migrate import upgrade_in_transaction
 from tests.unit.test_content_intelligence_cli import StubEncoder, fake_registration
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -53,7 +53,7 @@ def db(engine):
         cfg = Config()
         cfg.set_main_option("script_location", str(BACKEND / "alembic"))
         cfg.attributes["connection"] = connection
-        command.upgrade(cfg, "head")
+        upgrade_in_transaction(cfg)
         with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
             try:
                 yield session

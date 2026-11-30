@@ -11,7 +11,6 @@ import sqlalchemy as sa
 from alembic.config import Config
 from sqlalchemy.exc import DBAPIError
 
-from alembic import command
 from app.models import BrandProfile, Campaign, User
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.creator_content_cluster import CreatorContentCluster
@@ -19,6 +18,7 @@ from app.models.eligibility_exclusion import EligibilityExclusion
 from app.models.match_evidence import MatchEvidence
 from app.models.match_score import MatchScore
 from tests.integration import test_content_intelligence_cli_pg as base
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 engine = base.engine
 db = base.db
@@ -202,22 +202,22 @@ def test_downgrade_is_refused_while_0018_data_exists_then_round_trips(db):
     db.commit()
 
     with pytest.raises(DBAPIError, match="taxonomy vertical ids"), db.begin_nested():
-        command.downgrade(_cfg(db), "0017_rag_documents")
+        downgrade_in_transaction(_cfg(db), "0017_rag_documents")
     brand.vertical = "food"
     db.commit()
     with pytest.raises(DBAPIError, match="0018 terms"), db.begin_nested():
-        command.downgrade(_cfg(db), "0017_rag_documents")
+        downgrade_in_transaction(_cfg(db), "0017_rag_documents")
     db.execute(sa.text("UPDATE campaign_requirements SET collaboration_model = NULL"))
     brand.ml_split, brand.ml_split_assigned_at = "train", datetime.now(UTC)
     db.commit()
     with pytest.raises(DBAPIError, match="export it"), db.begin_nested():
-        command.downgrade(_cfg(db), "0017_rag_documents")
+        downgrade_in_transaction(_cfg(db), "0017_rag_documents")
     db.execute(sa.text("UPDATE brand_profiles SET ml_split = NULL, ml_split_assigned_at = NULL"))
     brand_id = brand.id
     db.commit()
     db.expunge_all()  # the ORM model has the 0018 columns; use plain SQL below 0017
 
-    command.downgrade(_cfg(db), "0017_rag_documents")
+    downgrade_in_transaction(_cfg(db), "0017_rag_documents")
     for table, column in (
         ("brand_profiles", "ml_split"),
         ("campaign_requirements", "deliverables"),
@@ -243,7 +243,7 @@ def test_downgrade_is_refused_while_0018_data_exists_then_round_trips(db):
         "ck_brand_vertical",
         b=brand_id,
     )
-    command.upgrade(_cfg(db), "head")
+    upgrade_in_transaction(_cfg(db))
     assert (
         count(db, "campaign_requirements", "deliverables = '[]'::jsonb AND NOT strict_budget") == 1
     )
