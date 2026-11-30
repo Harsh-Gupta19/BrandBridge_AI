@@ -198,6 +198,11 @@ baseline runs.
 
 [P14_worker.md §2]
 
+**Not built: M3 (writes).** M3 was optional and dropped for time. After M1c the write stage is
+9.3 s of 71.2 s (≈ 13 %, up from 1.5 % at baseline). It is listed as future work. This is Amdahl
+again: shrinking the large stages raised the share of the small ones. [SCOPE_ESTIMATES.md #11;
+compare_after_m1c.md §3]
+
 ## 5. Trade-offs
 
 ### 5.1 Flags, defaults and memory
@@ -259,8 +264,8 @@ refreshed automatically. Today they are refreshed only by operator scripts.
 
 | Finding | Evidence |
 |---|---|
-| The exclusions page reloads facts and re-scores about 3–4 times per call | flow A: `campaign.exclusions` 5.30 s of 5.59 s [flows_smoke.md §6] |
-| The LLM client's start-up costs about 7.2 s on the first call per process | flow A, A6 [flows_smoke.md §6] |
+| The exclusions page reloads facts and re-scores about 3–4 times per call (**E8**: not built in Topic 5, belongs to Topic 8, Harshit) | flow A: `campaign.exclusions` 5.30 s of 5.59 s [flows_smoke.md §6; SCOPE_ESTIMATES.md #9] |
+| The LLM client's start-up costs about 7.2 s on the first call per process (**A8**: not built in Topic 5, belongs to Topic 2) | flow A, A6 [flows_smoke.md §6; SCOPE_ESTIMATES.md #10] |
 | `embed_pending()` is never called: guideline chunks uploaded through the API keep no vector; it also embeds unsorted slices of 64 | flow C; P13_ingest.md §0 |
 | Worker pins and `Dockerfile.worker` lack `sentence-transformers` (and `pillow`), which the encoder imports | flows_smoke.md §6 (probable; to verify on the real image) |
 | Shared search vectors are E5 `614241f6`, not the pinned `fd1525a9`: the first rebuild re-encodes every document | flows_smoke.md §6 (the copy; Supabase not contacted) |
