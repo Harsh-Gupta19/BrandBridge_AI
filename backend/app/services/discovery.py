@@ -1327,8 +1327,12 @@ class DiscoveryService:
                 reasons=[short_reason(components, reasons, "creator")],
             )
 
-        requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
-        brands = {c.brand_profile_id: self._brands.get(c.brand_profile_id) for c in live}
+        if settings.perf_opportunities_batch:  # Topic 8 E5: two queries instead of 2 x campaigns
+            requirements = self._campaigns.requirements_for([c.id for c in live])
+            brands = self._brands.get_many([c.brand_profile_id for c in live])
+        else:
+            requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
+            brands = {c.brand_profile_id: self._brands.get(c.brand_profile_id) for c in live}
 
         def card(campaign_id: UUID) -> dict[str, Any]:
             """What the B11 card shows besides the scores: brand, window, brief, terms."""

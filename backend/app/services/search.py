@@ -12,8 +12,10 @@ import numpy as np
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings.search_encoder import SearchEncoder
+from app.core import perf
 from app.repositories.search_repo import SearchRepository, SearchRepresentationRepository
 from app.schemas.search import SearchDocument, SearchHit, SearchKind, SearchRequest, SearchResponse
+from app.services.search_cache import CorpusEntry, SearchCorpusCache, keyword_tokens
 
 
 def _normalise(text: str) -> str:
@@ -140,7 +142,8 @@ class SearchIndexService:
 
 class SearchService:
     def __init__(self, db: Session, encoder: SearchEncoder, *, semantic_floor: float = 0.75,
-                 keyword_fallback: bool = False):
+                 keyword_fallback: bool = False,
+                 corpus_cache: SearchCorpusCache | None = None):
         self.repository = SearchRepository(db)
         self.encoder = encoder
         self.index = SearchIndexService(db, encoder)
@@ -148,27 +151,90 @@ class SearchService:
         # Matching v3.1 (MATCHING_V2_ENABLED): an entity without a current vector is matched by
         # keyword only instead of making the whole search unavailable.
         self.keyword_fallback = keyword_fallback
+        self.corpus_cache = corpus_cache  # E1, None = read the corpus on every search
 
     def search(
         self, request: SearchRequest, *, actor_kind: SearchKind | None = None
     ) -> SearchResponse:
         query = " ".join(request.q.split())
         kinds = {SearchKind.BRAND, SearchKind.CAMPAIGN} if actor_kind == SearchKind.CREATOR else None
+        if self.corpus_cache is not None:
+            return self._search_cached(request, query, kinds, actor_kind)
+        with perf.stage("corpus"):
+            docs = self._audience_docs(kinds, actor_kind)
+            missing: set[int] = set()
+            if self.keyword_fallback:
+                matrix, missing, version = self.index.read_partial(docs)
+            else:
+                matrix, version = self.index.read(docs)
+        with perf.stage("encode"):
+            vector = self.encoder.query(query)
+        with perf.stage("rank"):
+            similarity = matrix @ vector if docs else np.array([])
+            lexical = [lexical_score(query, doc.title, doc.text) for doc in docs]
+            return self._respond(request, query, actor_kind, docs, similarity, lexical,
+                                 missing, version)
+
+    def _audience_docs(
+        self, kinds: set[SearchKind] | None, actor_kind: SearchKind | None
+    ) -> list[SearchDocument]:
         docs = self.repository.documents(kinds=kinds)
         if actor_kind == SearchKind.CREATOR:
             # Apply audience scope before vector loading, ranking, counts and pagination.
             # A kind=creator filter must never override this restriction.
             docs = [doc for doc in docs if doc.kind != SearchKind.CREATOR]
-        missing: set[int] = set()
-        if self.keyword_fallback:
-            matrix, missing, version = self.index.read_partial(docs)
-        else:
-            matrix, version = self.index.read(docs)
-        vector = self.encoder.query(query)
-        similarity = matrix @ vector if docs else np.array([])
+        return docs
+
+    def _search_cached(
+        self, request: SearchRequest, query: str, kinds: set[SearchKind] | None,
+        actor_kind: SearchKind | None,
+    ) -> SearchResponse:
+        """E1 (PERF_SEARCH_CORPUS_CACHE): the same ranking over a corpus kept in memory
+        (app/services/search_cache.py). Keyword scores use each document's precomputed tokens,
+        which gives exactly ``lexical_score``."""
+        def build() -> CorpusEntry:
+            docs = self._audience_docs(kinds, actor_kind)
+            missing: set[int] = set()
+            if self.keyword_fallback:
+                matrix, missing, version = self.index.read_partial(docs)
+            else:
+                matrix, version = self.index.read(docs)
+            matrix = np.ascontiguousarray(matrix, dtype=np.float32)
+            matrix.setflags(write=False)
+            return CorpusEntry(
+                docs=docs, matrix=matrix, missing=frozenset(missing), version=version,
+                words=[keyword_tokens(_normalise, doc) for doc in docs],
+                titles=[_normalise(doc.title) for doc in docs], built_at=0.0, generation=0,
+            )
+
+        key = (frozenset(kinds) if kinds else None, actor_kind, self.keyword_fallback,
+               self.encoder.name, self.encoder.revision)
+        with perf.stage("corpus"):
+            entry, hit = self.corpus_cache.get(key, build)
+        with perf.stage("corpus_hit" if hit else "corpus_miss"):
+            pass
+        with perf.stage("encode"):
+            vector = self.encoder.query(query)
+        with perf.stage("rank"):
+            docs = entry.docs
+            similarity = entry.matrix @ vector if docs else np.array([])
+            tokens = set(re.findall(r"\w+", _normalise(query)))
+            normal_query = _normalise(query)
+            lexical = ([len(tokens & words) / len(tokens) + 2 * float(normal_query in title)
+                        for words, title in zip(entry.words, entry.titles, strict=True)]
+                       if tokens else [0.0] * len(docs))
+            return self._respond(request, query, actor_kind, docs, similarity, lexical,
+                                 set(entry.missing), entry.version)
+
+    def _respond(
+        self, request: SearchRequest, query: str, actor_kind: SearchKind | None,
+        docs: list[SearchDocument], similarity: np.ndarray, lexical: list[float],
+        missing: set[int], version: str,
+    ) -> SearchResponse:
+        if missing:
+            similarity = similarity.copy()
         for i in missing:
             similarity[i] = -1.0  # never semantic: keyword relevance only
-        lexical = [lexical_score(query, doc.title, doc.text) for doc in docs]
         # Both lists are ranked independently per entity type: creator volume cannot
         # crowd all brands/campaigns out of the candidate set. RRF scores are not probabilities.
         scores: dict[int, float] = {}

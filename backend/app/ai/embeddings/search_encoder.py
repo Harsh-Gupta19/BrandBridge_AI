@@ -8,6 +8,7 @@ is refused, so a vector can never be stored or compared under another revision.
 import json
 import os
 import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Protocol
 
@@ -82,6 +83,10 @@ class E5SearchEncoder:
         self.model = None
         self._tokenizer = None
         self.threads = threads  # None: the EMBED_THREADS setting (auto by default)
+        # Topic 8 E2: an LRU of query vectors; 0 (the default) keeps none.
+        self.query_cache_size = 0
+        self._queries: OrderedDict[str, np.ndarray] = OrderedDict()
+        self.query_hits = self.query_misses = 0
 
     def _load_model(self):
         """Load weights only when encoding; stored-vector recommendations need metadata only."""
@@ -170,4 +175,45 @@ class E5SearchEncoder:
 
     def query(self, text: str) -> np.ndarray:
         with self._lock:
-            return self._encode(text, "query")
+            if not self.query_cache_size:
+                return self._encode(text, "query")
+            cached = self._queries.get(text)
+            if cached is not None:
+                self._queries.move_to_end(text)
+                self.query_hits += 1
+                return cached
+            vector = self._encode(text, "query")
+            vector.setflags(write=False)  # shared between callers: never modified in place
+            self._queries[text] = vector
+            if len(self._queries) > self.query_cache_size:
+                self._queries.popitem(last=False)
+            self.query_misses += 1
+            return vector
+
+
+_shared: dict[str, E5SearchEncoder] = {}
+_shared_lock = threading.Lock()
+
+
+def shared_encoder(model_path: Path, query_cache_size: int = 0) -> E5SearchEncoder:
+    """Topic 8 E2 (PERF_SHARED_ENCODER): one encoder, so one copy of the weights, per process
+    and model folder, shared by search, search refresh and RAG. The weights still load lazily,
+    on the first encode."""
+    key = str(Path(model_path).resolve())
+    with _shared_lock:
+        encoder = _shared.get(key)
+        if encoder is None:
+            encoder = E5SearchEncoder(Path(model_path))
+            encoder.query_cache_size = query_cache_size
+            _shared[key] = encoder
+        return encoder
+
+
+def process_encoder(model_path: Path) -> E5SearchEncoder:
+    """The encoder a caller should use: the shared one with PERF_SHARED_ENCODER on, else a new
+    instance (each caller then keeps its own, as before)."""
+    from app.core.config import settings
+
+    if settings.perf_shared_encoder:
+        return shared_encoder(model_path, settings.perf_query_cache_size)
+    return E5SearchEncoder(model_path)

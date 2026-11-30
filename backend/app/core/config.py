@@ -174,6 +174,19 @@ class Settings(BaseSettings):
     # APP_ENV is production.
     perf_instrumentation: bool = False
     perf_db_delay_ms: float = Field(default=0.0, ge=0, le=1000)
+    # Topic 8 E1 (app/services/search_cache.py): keep each search corpus (documents, vector
+    # matrix, keyword tokens) in process memory instead of reading it from the database on every
+    # search. A save in this process (search_refresh) invalidates it at once; changes made by
+    # another process show up within PERF_SEARCH_CORPUS_TTL_S seconds.
+    perf_search_corpus_cache: bool = False
+    perf_search_corpus_ttl_s: float = Field(default=60.0, ge=1, le=3600)
+    # Topic 8 E2: one encoder instance per process for search, search refresh and RAG (instead
+    # of one each), with an LRU of query vectors (PERF_QUERY_CACHE_SIZE entries).
+    perf_shared_encoder: bool = False
+    perf_query_cache_size: int = Field(default=512, ge=0, le=100_000)
+    # Topic 8 E5: the creator's Opportunities page loads every live campaign's requirements and
+    # brand in one query each, instead of one query per campaign (an N+1 of ~2 x 34 statements).
+    perf_opportunities_batch: bool = False
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).

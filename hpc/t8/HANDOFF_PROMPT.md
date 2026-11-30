@@ -32,7 +32,7 @@ thing at a time, and showing before/after evidence.
    `cd backend && DATABASE_URL=postgresql+psycopg://nobody:x@127.0.0.1:1/none .venv/bin/python -m pytest -q`
    and `ruff check` before finishing a change.
 3. Every performance change goes in new code behind a setting that defaults **off**
-   (e.g. `PERF_OPP_BATCH`), so before and after run from the same commit.
+   (e.g. `PERF_OPPORTUNITIES_BATCH`), so before and after run from the same commit.
 4. One change at a time. Each kept change needs: a correctness gate (same results), a timing
    comparison, and `python3 hpc/t8/params.py diff <E0 run> <after run>` showing only the intended
    parameter changed.
@@ -40,6 +40,28 @@ thing at a time, and showing before/after evidence.
    `hpc/t8/runs/`. Follow the repo's backend layering rules.
 6. Explain in plain language; give the "why" behind each number. Don't claim things you have not
    verified (e.g. what Azure runs) — say what a statement is based on.
+
+## Course alignment (check every step against this)
+
+Source: the merged course PDF `~/Documents/IIT Bombay/Semester 3/HPC/HPC Capstone Project – Submission
+& Evaluation Guidelines-merged.pdf` (guidelines + Week 1/3/4/5 + profiling, MPI, inference,
+Kubernetes slides). Every experiment must use the course methods and say which one:
+- The loop: model the expected bound -> measure -> classify (compute / memory / I/O / sync) ->
+  change ONE thing -> re-measure; keep it only if it beats the run-to-run spread.
+- Timing: warm-up excluded, many samples, repeats (>= 3), median/mean with spread, no best-of-N,
+  absolute numbers next to every speed-up, hardware + software stack stated ("how to fool the
+  masses" rules).
+- Profiling: sampling (stack sampler), instrumentation (yappi), counters (pg_stat_statements);
+  profile the smallest and largest configurations, not only 8 users.
+- Scaling: USL (sigma, kappa, N*) for load vs users; for E4 (threads 8/16/40, workers 1/2) state
+  strong scaling explicitly and add Amdahl / Karp-Flatt serial fraction and efficiency plots.
+- Serving metrics: p50/p95/p99, throughput, **goodput** (req/s within target), cache hit rates;
+  cost per million requests on B1 at the target (goodput, not peak) for the final report.
+- Roofline / arithmetic intensity: use for the encoder and the search matrix-vector product
+  (E2/E3); E3 ONNX int8 = post-training quantisation with a correctness gate (recall@5).
+- Batching raises intensity: E5 (N+1 -> batched queries) and encoder micro-batching are the
+  course's batching lever; replicas + load balancing = E4 workers.
+- MPI only where it fits (batch precompute), Kubernetes not used (no microservices rule).
 
 ## Environment facts (this Mac)
 
@@ -98,79 +120,118 @@ new Opportunities path, search keyword fallback, scoring on campaign confirm). E
 runs with both. "Off = what Azure runs today" is only **inferred** from the plan, the code default
 and the runbook — not verified on Azure (ask Harshit to check App Service configuration).
 
-## Current state (30 Nov 2026, morning — update before reuse)
+## Current state (30 Nov 2026, 20:35 IST — update before reuse)
 
-- Step 0 (test bed restore, tests, smoke runs) done. Nothing committed yet: working tree on
-  `hpc/topic8` has `backend/app/core/{config.py,main.py}` modified and `perf.py`,
-  `tests/unit/test_perf_instrumentation.py`, `hpc/` untracked (`.env_mki_bkp` must never be added).
-- **Step 1 batch finished** at 02:20 on 30 Nov: all 25 runs valid (mixed r1-r3 off/on, 5
-  profiling runs, 10 ramps, 2 soaks, 2 smoke). Analysis: `scripts/step1_analysis.py` →
-  `reports/E0_baseline/step1_summary.json` + figures F2b, F8-F12; the Word report includes them. Check `hpc/t8/step1_progress.log` (look for `STEP 1 BATCH FINISHED`,
-  `INVALID`, `GIVING UP`, `waiting for AC`). If it was interrupted, re-run the same command: it
-  skips runs that already have a valid result. Validate any run with
-  `python3 hpc/t8/scripts/check_run.py hpc/t8/runs/<id>`.
-- Valid runs so far (all in `results.csv`):
-  - mixed r1: `20261129T133238Z_E0_v2_false_mixed_r1`, `20261129T135525Z_E0_v2_true_mixed_r1`
-  - mixed r2/r3: `…163823Z/…172340Z_E0_v2_false_mixed_r2/r3`, `…170056Z/…174619Z_E0_v2_true_mixed_r2/r3`
-  - profiling (8 users, 240 s): `…153500Z_E0_prof_cpu_v2_true`, `…162036Z_E0_prof_cpu_v2_false`,
-    `…162505Z_E0_prof_wall_v2_true` (yappi, `profiles/`), `…162934Z_E0_sql_v2_true`,
-    `…163359Z_E0_sql_v2_false` (`pg_stat_statements.csv`, `auto_explain.log`)
-  - ramps (90 s steps): search, opportunities, refresh, auth × off/on; exclusions, generate on
-    (refresh off = all 404, n/a); soak 20 min off/on; stack-sampling run (flame graph). List all with `ls hpc/t8/runs`.
-    exclusions, generate on); soak 20 min off/on.
-- 10 runs are quarantined in `hpc/t8/runs/_invalid/` (reasons in `REASONS.csv`): this morning's
-  runs without meta.json, and runs hit by a Mac sleep (on battery, caffeinate does not prevent
-  it; a sleep stops Locust's clock, so the run stretches and its latencies are invalid).
-- Flame graphs done without sudo: `…20261130T041745Z_E0_stacks_v2_true_soak_r1` (figure F4 in the report).
-- Reports: `hpc/t8/reports/E0_baseline/Topic8_E0_Report.docx` (r1 only so far, editable; a rebuild
-  overwrites it), parameters PDF in `hpc/t8/reports/`.
+### Git
+- Branch `hpc/topic8`, pushed to `origin` (mdsanghi/BrandBridge_AI_MKI). Last commit **dd1cef9**
+  "Topic 8: performance test bed and E0 baseline (Step 0 + Step 1)".
+- **Uncommitted** since dd1cef9: E1/E2 and E5 code, tests, scripts and reports (list below).
+  Commit only when I ask; never add `.env`, `.env_mki_bkp`, `hpc/t8/runs/` or Word lock files
+  (`~$*.docx`).
 
-Findings so far (r1 + profiling):
-- Throughput: flag off peaks 7.5 req/s at 32 users (USL optimum ~27), flag on 6.0 req/s (~25);
-  past the optimum throughput falls (κ dominates, σ ≈ 0). p95 at 1→8→64 users: off
-  1.7→2.5→32.7 s, on 2.5→4.6→38.8 s; 5xx at 64 users 2.8 % / 4.0 %, all from SQLAlchemy
-  `QueuePool limit` timeouts (40 threads vs 5+10 connections) → E4.
-- At 64 users the API uses ~50-60 % of one core while ~39 of 40 threads are busy: requests wait
-  (pool, SQL round trips, LLM), they do not compute → contention-bound on this machine.
-- yappi CPU (flag on, 8 users): `SearchService.search` 49 % of app CPU, of which
-  `SearchRepository.documents` 30 % (corpus reloaded per call → E1); `PairScoringService.score_campaign`
-  38 % (mostly `campaign_inputs`); `/exclusions` 19 % from 4 calls (re-scoring per rule → E8).
-- pg_stat_statements + auto_explain (flag on and off): the costliest statement is the search
-  corpus query in `SearchRepository.documents` (backend/app/repositories/search_repo.py:140-166):
-  every discoverable creator's posts with a row_number() window, 10 captions each — a
-  sequential scan returning ~46k rows (~30 % of creator_content_items) per search request, mean
-  390 ms, up to 1.7 s. A seq scan is the right plan for that much data, so an index does not fix
-  it; the fix is not rebuilding the corpus per request (**E1**). CPU profile and SQL statistics
-  agree on this root cause. (The missing index on `creator_content_items.social_account_id` is a
-  separate issue behind the post count of `/creators/me`, seen on Supabase; optional E11.)
-- Opportunities with the flag on: ~88-100 SQL statements per request (N+1 → E5).
-- Flame graph (stack sampler): Opportunities 26 % and search 19 % of in-progress time;
-  `get_current_user` 8 % (user + roles loaded from the DB on every request → candidate cache);
-  top of stacks: 61 % emulated round trip, 20 % psycopg, 9 % LLM mock. About 69-77 % of request
-  time is database work across three methods.
-- Deals, wall, profile miss their 300 ms target even at 1 user: 6-18 statements × 30 ms (I/O by
-  statement count, then contention). Only auth (crosses at 8 users) and knowledge (at 32) are
-  pure contention cases.
-- With the flag off, the load does not call discover/exclusions/generate/ai, and
-  `POST /creators/me/opportunities/refresh` returns 404 (route belongs to matching v3.1), so the
-  "refresh, flag off" ramp measures nothing — report it as not applicable.
-- Confounds to state: encoder on MPS (Azure is CPU-only), no 1-CPU cap and Locust on the same
-  machine, Postgres x86_64 under Rosetta, 30 ms delay is a sleep model, Mac sleep (handled by the
-  validity gate), single repeat in r1 (r2/r3 add error bars).
+### Experiments: status
+
+| Exp | What | Setting(s) (default off) | Status |
+|---|---|---|---|
+| E0 | Baseline, MATCHING_V2 off and on | none | **Done**: 25 valid runs, report chapters 2-5 |
+| E1 | Search corpus kept in memory | `PERF_SEARCH_CORPUS_CACHE`, `PERF_SEARCH_CORPUS_TTL_S`=60 | **Done**, kept on |
+| E2 | One shared encoder + query LRU | `PERF_SHARED_ENCODER`, `PERF_QUERY_CACHE_SIZE`=512 | **Done**, kept on |
+| E5 | Opportunities N+1 → one query each | `PERF_OPPORTUNITIES_BATCH` | **Done**, kept on (report chapter 7) |
+| E4 | Workers / threads / pool, scaling | config only | Next |
+| E3 | ONNX int8 encoder + roofline | new flag | Optional |
+
+### E0 baseline (done; details in the report chapters 2-5)
+- Mixed load peaks: flag off 7.4 req/s at 32 users, flag on 5.7 req/s; past ~25 users throughput
+  falls (USL kappa dominates). 5xx at 64 users from DB pool timeouts (40 threads vs 5+10
+  connections) → E4.
+- Profiles (yappi, stack sampler, pg_stat_statements + auto_explain) agree: search rebuilt a ~46k-row
+  corpus per request (→ E1); Opportunities ~88-100 SQL per request (N+1 → E5); exclusions re-score
+  per rule (→ E8); `get_current_user` 8 % of in-progress time (candidate cache).
+- Analysis: `scripts/step1_analysis.py` (E0 runs only) → `reports/E0_baseline/`.
+
+### E1 + E2 (done 30 Nov; report chapter 6)
+- Code: `backend/app/services/search_cache.py` (corpus cache, version counter + TTL,
+  single-flight lock), `search.py` `_search_cached`, `ai/embeddings/search_encoder.py`
+  `shared_encoder()` / `process_encoder()` + query LRU (used by search, search_refresh, knowledge),
+  `search_refresh` invalidates the cache after saving vectors. Tests:
+  `backend/tests/unit/test_search_perf_cache.py` (16).
+- Gate `scripts/gate_e1e2.py` → `reports/E1E2/gate.json`: 800 searches, 0 mismatches.
+- Batch `scripts/run_e1e2.sh A B C D E` (log `e1e2_progress.log`): 14 runs, all valid.
+- Analysis `scripts/compare_e1e2.py` → `reports/E1E2/e1e2_summary.json`, figures G1-G6.
+  Report `scripts/build_e1e2_report.py` → **`reports/E1E2/Topic8_Report_E0_E1E2.docx`**
+  (= E0 report + chapter 6; Limitations → 7, Next steps → 8).
+- Results (flag on unless stated): search p95 at 16 users 9.54 s → 170 ms (56x; plan gate 5x
+  met), peak 2.4 → 29.8 req/s, SQL/search 10 → 2. Mixed peak off 7.4 → 32.7, on 5.7 → 8.6 req/s.
+  Amdahl: search was 49 % of CPU → bound 1.95x, measured 1.52x. Goodput off 1.59 → 23.5, on
+  0.94 → 2.33 req/s. Peak RSS 1834 → 1488 MB (E2 alone, gate ≥ 300 MB met) → 1074 MB (E1 + E2).
+  After E1 + E2 `score_campaign` is 83 % of profiled CPU. **E1 + E2 is the new baseline.**
+- Honest notes already in the report: 1-user p95 noise (2 TTL rebuilds in ~40 requests), USL N*
+  718 for flag off is an extrapolation, E0 mixed r1 ran before the Postgres profiling extensions
+  were preloaded (parameter diff uses r3), deals at 8 users rose (route mix, not E1/E2).
+
+### E5 (done 30 Nov; report chapter 7)
+- Evidence: `scripts/probe_opportunities.py` (read-only, local snapshot) groups every SQL
+  statement of `DiscoveryService.opportunities_for_user`: 91.9 per warm request, of which 34
+  `campaign_requirements` + 34 `brand_profiles` look-ups (one per live campaign) = N+1.
+- Model-first estimate: 91.9 x 30 ms ≈ 2.76 s of round trips → 25.9 statements ≈ 0.78 s (3.55x).
+- Change: `PERF_OPPORTUNITIES_BATCH` (config.py); `discovery.py` uses
+  `CampaignRepository.requirements_for` + new `BrandRepository.get_many` when on. MATCHING_V2 on
+  only (flag off = OpportunityService, untouched).
+- Gate: 200/200 identical responses (416 cards), statements 91.9 → 25.9 (estimate 25.9).
+  Tests `backend/tests/unit/test_opportunities_batch.py` (3); full suite 1833 passed; ruff clean.
+- Batch `scripts/run_e5.sh A B C` (log `e5_progress.log`): 6 runs, all valid (Opportunities ramp
+  E1E2 baseline + E5, mixed r1-r3 E5, yappi CPU). Analysis `scripts/compare_e5.py` →
+  `reports/E5/e5_summary.json` + figures H1-H4. Report `scripts/build_e5_report.py` (reads the
+  E1E2 report_content.json, so run build_e1e2_report.py first) →
+  **`reports/E5/Topic8_Report_E0_E1E2_E5.docx`** (chapter 7; Limitations → 8, Next steps → 9).
+- Results (vs E1 + E2): Opportunities ramp p95 at 8 users 3.34 s → 741 ms (4.5x), peak 4.9 → 11.8
+  req/s, users within the 1 s target 0 → 32, SQL/request 82.7 → 16.4 (API removed 66.3 statements,
+  same as the probe's 66.0). One request at 2 users 3.07 s → 673 ms (round trips 5.1x, Python
+  458 → 127 ms). Mixed (3 repeats): peak 8.6 → 10.4 req/s (+20 %, ranges at 32 users 8.5-8.9 vs
+  9.7-10.9 do not overlap), p95 at 32 users 6.93 → 4.96 s, at 64 users 3.3 → 6.6 req/s and 5xx
+  1.8 → 0.7 %, USL N* 28 → 35, goodput 2.33 → 3.10 req/s. Versus E0: 5.7 → 10.4 req/s.
+- Amdahl: Opportunities was 34 % of request time (8 users) → bound 1.51x; with its own speed-up
+  4.55x Amdahl predicts 1.36x; measured 1.20x because the CPU became the limit.
+- **Bottleneck moved to CPU:** at 32 users the API process uses 81 → 84 % of one core (GIL);
+  generate got slower at 32 users (10.8 → 12.7 s, outside the spread) — more concurrent CPU work
+  competing. yappi: score_campaign 74 % of CPU (exclusions + recovery_suggestions) → E4 / E8.
+- Honest notes in the report: 1-user p95 rose (small sample, ~65 requests), the probe and the API
+  count different "other" statements (not investigated; the removed count matches).
+
+### Uncommitted files since dd1cef9
+- Backend: `app/core/config.py`, `app/services/{search,search_cache,search_refresh,knowledge,discovery}.py`,
+  `app/ai/embeddings/search_encoder.py`, `app/api/v1/endpoints/search.py`,
+  `app/repositories/brand_repo.py`, `tests/unit/test_search_perf_cache.py`,
+  `tests/unit/test_opportunities_batch.py`.
+- Test bed: `hpc/t8/scripts/{gate_e1e2,compare_e1e2,build_e1e2_report,probe_opportunities}.py`,
+  `compare_e5.py`, `build_e5_report.py`, `run_e1e2.sh`, `run_e5.sh`, `step1_analysis.py` (E0 filter), `.gitignore`, `results.csv`,
+  `parameters_ledger.csv`, `reports/E1E2/`, `reports/E5/`, this file.
+
+### Scripts added after Step 1 (from the repo root unless stated)
+| Script | Purpose |
+|---|---|
+| `hpc/t8/scripts/gate_e1e2.py` | E1/E2 correctness gate (run in `backend/` with `DATABASE_URL=postgresql+psycopg:///bb_t8?host=/tmp`) |
+| `hpc/t8/scripts/run_e1e2.sh`, `run_e5.sh` | resumable batches (same AC wait / validity / retry as run_step1.sh); `caffeinate -dimsu bash hpc/t8/scripts/run_e5.sh A B C` |
+| `hpc/t8/.venv/bin/python hpc/t8/scripts/compare_e1e2.py` | E1/E2 figures + summary (needs the test-bed venv for matplotlib) |
+| `hpc/t8/scripts/build_e1e2_report.py` then `node docx/render_docx.js reports/E1E2/report_content.json reports/E1E2/Topic8_Report_E0_E1E2.docx` (from `hpc/t8`, Node 22) | merged Word report |
+| `hpc/t8/.venv/bin/python hpc/t8/scripts/compare_e5.py`, then (from `hpc/t8`) `scripts/build_e5_report.py` and `node docx/render_docx.js reports/E5/report_content.json reports/E5/Topic8_Report_E0_E1E2_E5.docx` | E5 figures, summary and the latest full report |
+| `hpc/t8/scripts/probe_opportunities.py` | SQL per Opportunities request + response dump (E5 evidence and gate; `MATCHING_V2_ENABLED=true`, `PERF_OPPORTUNITIES_BATCH=false|true`) |
+
+No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` and open it in Word.
 
 ## Next steps
 
-1. (Done 30 Nov) Validate all runs, write the
-   **bottleneck note** (plan Step 7) from the yappi CPU/wall profiles, pg_stat_statements top 20
-   and the auto_explain plans (confirm the seq scan on creator_content_items), classifying each
-   route as CPU / I/O / memory / contention; extend the Word report with repeats (mean ± spread
-   over r1-r3), ramps (per-route capacity), soak (memory growth over 20 min) and the profiling
-   evidence. Tag the baseline commit `t8-baseline` only if I ask.
-2. Phase 3, one change at a time, each behind a flag, gated and compared with E0:
-   E1/E2 search corpus cache + one encoder (most evidence) → E5 Opportunities batching (≤ 4 queries, same lists) → E4 process model (threadpool 40/16/8,
-   pool 5/10/20, 1 vs 2 workers, USL fit) → E8 exclusions from stored outcomes → E3 ONNX int8 encoder (recall@5
-   within 0.005). Stretch: E9 lean responses, E10 generate in the background, E6 polling, E7 bundle.
-3. Phase 4: final runs (all changes off vs all kept on, 3 repeats), regenerate figures, final
-   report and a 7-minute deck (F4 flame graphs, F5 encoder, F1 p95 before/after).
+1. **E4** process model on top of E1 + E2 + E5 (the process is now CPU-bound at 32 users, so a
+   second worker is the expected lever): 1 vs 2 uvicorn workers (`run.py --workers`), threadpool
+   8/16/40, DB pool 5/10/20; mixed + ramps. Report strong scaling (speed-up, efficiency), Amdahl and
+   Karp-Flatt serial fraction, USL sigma/kappa; memory per worker against B1's 1.75 GB (each worker
+   loads its own encoder and corpus cache). Answer "which settings for Azure B1".
+2. Analysis only (no new runs): cost per million requests on B1 from goodput; profile at 1 and
+   64 users (one short run each) to show the bottleneck moving from waiting to compute.
+3. Optional: E8 exclusions from stored outcomes (score_campaign / recovery_suggestions hotspot),
+   E3 ONNX int8 encoder with recall@5 gate + roofline, cache `get_current_user`.
+4. Phase 4: final runs (all changes off vs all on, 3 repeats), final report, 7-minute deck
+   (flame graphs, p95 before/after, goodput, Amdahl). Results freeze **2 Dec**, presentation **6 Dec**.
 
-Start by telling me the state of the Step 1 batch and what you propose to do next.
+Start by telling me the state of the work (latest batch log in `hpc/t8/`, latest report
+`reports/E5/Topic8_Report_E0_E1E2_E5.docx`) and what you propose to do next.

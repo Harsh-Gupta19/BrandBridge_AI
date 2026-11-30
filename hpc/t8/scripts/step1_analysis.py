@@ -52,7 +52,9 @@ def runs() -> dict[str, dict]:
     for d in sorted((HERE / "runs").glob("2026*")):
         ok, _ = check(d)
         if ok:
-            out[d.name] = json.loads((d / "meta.json").read_text())
+            meta = json.loads((d / "meta.json").read_text())
+            if meta.get("experiment") == "E0":  # baseline only; E1/E2: scripts/compare_e1e2.py
+                out[d.name] = meta
     return out
 
 

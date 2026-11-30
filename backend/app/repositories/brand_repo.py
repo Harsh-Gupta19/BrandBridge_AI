@@ -33,6 +33,14 @@ class BrandRepository:
     def get(self, brand_id: UUID) -> BrandProfile | None:
         return self._db.get(BrandProfile, brand_id)
 
+    def get_many(self, brand_ids: list[UUID]) -> dict[UUID, BrandProfile]:
+        """The brands with these ids in one query (absent ids are left out)."""
+        ids = list(dict.fromkeys(brand_ids))
+        if not ids:
+            return {}
+        return {b.id: b for b in self._db.scalars(
+            select(BrandProfile).where(BrandProfile.id.in_(ids)))}
+
     def get_by_user(self, user_id: UUID) -> BrandProfile | None:
         stmt = select(BrandProfile).where(BrandProfile.user_id == user_id)
         return self._db.execute(stmt).scalar_one_or_none()
