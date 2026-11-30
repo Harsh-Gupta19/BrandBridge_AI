@@ -605,6 +605,10 @@ def test_close_then_archive_a_live_campaign(client):
     assert archived.status_code == 200 and archived.json()["status"] == "ARCHIVED"
     [row] = client.get("/api/v1/campaigns", params={"brand": "me"}, headers=headers).json()
     assert row["status"] == "ARCHIVED"
+    # An archived campaign can't be closed, and the message says why in plain words.
+    again = client.post(f"/api/v1/campaigns/{live['id']}/close", headers=headers)
+    assert again.status_code == 409
+    assert again.json()["detail"] == "This campaign is already archived."
 
 
 def test_a_draft_can_be_archived_but_not_closed(client):

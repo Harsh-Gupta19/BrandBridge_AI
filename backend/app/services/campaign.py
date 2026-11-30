@@ -296,6 +296,8 @@ class CampaignService:
         campaign = self._owned(user, campaign_id)
         if campaign.status == CampaignStatus.CLOSED:
             return self._present(campaign)
+        if campaign.status == CampaignStatus.ARCHIVED:
+            raise CampaignRejectedError("This campaign is already archived.")
         if campaign.status not in {CampaignStatus.PUBLISHED, CampaignStatus.PAUSED}:
             raise CampaignRejectedError(
                 "Only a live campaign can be closed. Archive a draft you no longer need instead."
