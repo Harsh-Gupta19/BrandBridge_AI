@@ -13,10 +13,44 @@ Safety:
 **Every timing here is a smoke** (not idle-gated). The idle `after_worker` run (section 8) is the
 measurement.
 
+### Headline: flow B, new creator fully matchable
+
+Derived from the spans already measured; no new runs.
+
+| Row | Setting | wait 0 s | wait 150 s | wait 300 s (worst case) |
+|---|---|---:|---:|---:|
+| **(a) like-for-like before** | idle baseline (74.8 s) minus the 10.8 s of harness-only start-up (section 0); B6 and B7 counted as operator runs started right after the tick | **64.0** | 214.0 | 364.0 |
+| **(b) deployable today** | the 5-minute Container Apps Job, with **one** fresh process per tick doing the tick plus the creator's search vector and clusters | **≈ 38** | ≈ 188 | ≈ 338 |
+| **(c1) needs a deployment change** | a long-lived worker polling every 10 s (the CLI's default `--interval`) | ≈ 12 | – | **≈ 22** |
+| **(c2) needs a deployment change** | W3, an event trigger on creator save (section 7) | ≈ 12–15 | – | ≈ 12–15 |
+
+How row (b) is built, ≈ 38 s at wait 0:
+- 3.9 s of in-request steps (idle baseline: 74.8 s minus the three ML steps);
+- 13.2 s of fresh-process start-up (spawn + exit 2.0 s, production imports 11.2 s, idle);
+- ≈ 16.6 s to load the Output01 model, the Output02/03 interpreters and the two encoders. This is
+  the same-session smoke figure of 20.1 s (cold B4 + B6 + B7 work 24.4 s, minus the warm work
+  4.4 s; the warm worker's first request confirms it: 24.4 − 4.4 = 20.0 s), scaled by the idle
+  to smoke ratio of the cold work (20.2 / 24.4);
+- **4.4 s of work** (warm tick plus search vector plus clusters, smoke).
+
+Row (b) mixes idle and smoke figures, so it is an estimate. Rows (c) use the warm smoke's 11.7 s.
+
+**W1 adds behaviour that production lacks.** It refreshes a new creator's search vector and
+clusters automatically; today both are operator-only (section 0). The flag `T5_WORKER_WARM` is
+off by default. Whether to turn it on, in row (b) or (c) form, is for the team to decide.
+
+**Memory.** The worker's Container Apps Job is allocated **1 CPU and 2 GiB**
+(`docs/content_intelligence/RUNBOOK.md` line 147 and the `az containerapp job create` at line
+193: `--cpu 1 --memory 2Gi`). The runbook's own measured peaks per run are 1.53–1.72 GiB. The
+warm worker peaked at **1,475 MB (1.44 GiB)**, with its Output02/03 child interpreters, on this
+laptop: within the 2 GiB allocation.
+- **Row (b) changes nothing:** memory is still released after each run.
+- **Rows (c) keep it resident:** an always-on replica, billed continuously instead of per run.
+
 | Sub-step | Flag | Gate | Outcome |
 |---|---|---|---|
-| Checks | `same_predictions.py` | old vs old **PASS**; one tampered label **FAIL** | committed, with a harness fixture fix (section 2) |
-| **W1** warm worker | **`T5_WORKER_WARM=1`** | same_predictions **PASS** (warm vs the 5-event baseline reference: discrete exact, search vectors 5 / 5 bit-identical); the four matching checks **PASS (exact)** | **kept**: flow B fully matchable **98.3 → 11.7 s** (5 events, smoke); flow C **50.6 → 3.7 s** |
+| Checks | `same_predictions.py` | old vs old **PASS**; one tampered label **FAIL**; one float moved by 1e-4 **FAIL** | committed, with a harness fixture fix (section 2) |
+| **W1** warm worker | **`T5_WORKER_WARM=1`** (default off) | same_predictions **PASS** (warm vs the 5-event baseline reference: discrete exact, search vectors 5 / 5 bit-identical, floats max 5.7e-7 within the 1.11e-6 gate); the four matching checks **PASS (exact)** | **kept**: smoke flow B 98.3 → 11.7 s, flow C 50.6 → 3.7 s; see the headline for what is deployable |
 | **W2** lazy imports | none | not built: nothing left to defer (section 5) | the paths that need no model already import no torch, sentence-transformers or sklearn |
 | **W3** event trigger | design note only | – | section 7 |
 
@@ -76,9 +110,21 @@ Output01/02/03 models are **`candidate`, not active**, in the template (`model_v
 `match_ranker` active). This comes from the production dump. The cluster signals read only the
 ACTIVE models (`content_signals.py` line 48), so every post signal is PENDING and
 `plan_clusters` returns nothing (`app/ml/content/signals.py` line 218ff). This is a production
-finding, not changed here. So B7's real work is the quick no-plan path (2.5–3 s), and no cluster
-rows exist to compare. same_predictions still has the cluster comparison for when the models
+finding, not changed here.
+
+**The cluster timing is not representative.** B7's real work here is the quick no-plan path
+(2.5–3 s, `too_few_posts`); with active models it would build and encode cluster centroids. No
+cluster rows exist to compare either; same_predictions still compares them for when the models
 are active.
+
+Verified read-only on 2026-11-30 (`SELECT task, status, is_active FROM model_versions`): both
+templates, `bb_t5_throwaway` and `bb_t5_throwaway_e5`, hold `output01_caption`,
+`output02_commercial_intent` and `output03_language` as `candidate` / not active, and only
+`match_ranker` active.
+
+The template's own 346 posts do carry COMPLETED / GATED predictions. Those were stored when the
+models were last active. A new creator's posts would get predictions that matching cannot use
+while the models stay candidate. Added to the team findings list (`flows_smoke.md` section 6).
 
 ## 1. Before and after: the process timeline
 
@@ -112,8 +158,9 @@ by display name and post index. `run_flow.py` dumps every flow B run before its 
 | POST / Output01, 02, 03 | status, label, sublabel, error, decided_by, rule, taxonomy and model version, input hash, the result's structure | **exact** |
 | SUMMARY | the creator's content analysis, topics and formats: structure, labels, counts | **exact** (topic lists in a canonical order; the topics tied at the cutoff masked, below) |
 | CLUSTER | label, member posts, category ids, model and encoder revision | **exact** (none exist: see section 0) |
-| floats | prediction scores, floats in results, summary shares, cluster shares and centroids | **reported, not gated** |
-| SEARCH | the creator's search vector | reported (same_vectors; bit-identical in every run after the fixture fix) |
+| floats | prediction scores, floats in results, summary shares, cluster shares | **gated: max abs diff ≤ max(1e-6, 2 × the baseline's own old-vs-old max)** = 1.11e-6 (decision 2026-11-30) |
+| SEARCH | the creator's search vector | **bit-identical** (same_vectors; bit-identical in every run since the fixture fix) |
+| CLUSTER centroids | cosine | reported (none exist here) |
 
 **Why floats cannot be gated exactly** (found while testing, two identical baseline runs):
 - **The worker reads a new creator's posts ordered by their random row ids**
@@ -133,9 +180,10 @@ changed.
 
 | Test | Result |
 |---|---|
-| old vs old (two 3-event baseline runs) | **PASS**: 186 rows, discrete fields identical, search vectors 3 / 3 bit-identical; floats max abs diff 5.6e-7 (14 rows) |
+| old vs old (two 3-event baseline runs) | **PASS**: 186 rows, discrete fields identical, search vectors 3 / 3 bit-identical; floats max abs diff 5.6e-7 (14 rows), within 1.11e-6. This run defines the noise: 2 × 5.56e-7 = 1.11e-6 |
 | one prediction label changed (`--tamper`) | **FAIL** (`label`, 1 row) |
-| **warm vs baseline, 5 events** (`p14_smoke_b_warm5` vs `p14_ref_b`) | **PASS**: 310 rows, discrete identical, search vectors 5 / 5 bit-identical; floats max abs diff 5.7e-7 (29 rows), the same level as old vs old |
+| one prediction float moved by 1e-4 (`--tamper-float 1e-4`) | **FAIL** (floats max abs diff 1.0e-4 > 1.11e-6) |
+| **warm vs baseline, 5 events** (`p14_smoke_b_warm5` vs `p14_ref_b`) | **PASS**: 310 rows, discrete identical, search vectors 5 / 5 bit-identical; floats max abs diff 5.7e-7 (29 rows), within 1.11e-6 and the same level as old vs old |
 | warm vs baseline, 3 events (earlier dumps) | one SUMMARY row differs: Basil's topics tied at the cutoff. These dumps predate the skeleton column, so they cannot be re-evaluated under the tie rule. The 5-event pair above is the gate. |
 
 **The four matching checks (exact)** with `T5_WORKER_WARM=1` in the environment:
@@ -252,10 +300,11 @@ Trade-offs:
 - **Back-pressure.** A burst of sign-ups must not queue unbounded work. Cap each pass
   (`--max-creators`), process oldest first, and report the queue depth (`queue-count`). The tick
   remains the safety net for anything missed.
-- **Azure B1 memory.** B1 has 1.75 GB RAM. The warm worker's resident set (about 1.47 GB with
-  the Output02/03 children) leaves little room next to the API on one B1 instance. It needs its
-  own instance or a larger plan, or the child interpreters started on demand. That is a cost
-  decision.
+- **Memory.** The worker runs as a Container Apps Job with 1 CPU and 2 GiB
+  (`RUNBOOK.md` lines 147 and 193), not on the API's plan. The warm worker's 1,475 MB fits that
+  allocation, but a long-lived worker holds it continuously (an always-on replica, billed all the
+  time), where the Job releases it after each run. Starting the Output02/03 interpreters on
+  demand would lower the resident set. That is a cost decision.
 - **Failure isolation.** A crash in the long-lived process must not lose events. Requests stay
   in the database until closed, as today.
 
@@ -265,7 +314,7 @@ Step e now takes the `--env` flags (run_flow reads `T5_WORKER_WARM`):
 - every flow B run dumps its worker outputs before the clone is dropped;
 - the new step **`e_same_predictions`** compares each run (`<tag>_e_creator_r1..3`) with the
   5-event baseline-path reference (`checks/ref/predictions/p14_ref_b.parquet`, local). Discrete
-  fields are exact; floats and search vectors are reported.
+  fields are exact, search vectors bit-identical, floats gated at max(1e-6, 2 × old-vs-old noise).
 
 The `checks` group runs the four matching checks (exact). Dry-tested: `--dry-run --steps
 e_creator,e_brand,e_same_predictions,checks` runs 11 steps.

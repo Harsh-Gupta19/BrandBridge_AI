@@ -234,6 +234,7 @@ the API calls.
 | ML operator steps pay ~20–27 s of process start-up for 3–9 s of work | flows B and C, ML-step tables | Topic 5 (freshness) | – |
 | Freshness is bounded by operator steps that nothing schedules | B6, B7, C3b, C4 have no schedule in the app | Topic 5 (freshness) | – |
 | **Supabase search vectors are E5 `614241f6`, not the pinned `fd1525a9`:** all 1,923 current representations (326 brand, 216 campaign, 1,381 creator) in the throwaway, a copy of the Supabase data, carry encoder revision `614241f6…`; the version check therefore treats every document as changed, and the first rebuild re-encodes all ~1,925 documents (1,761 s of work, ~30 min on this laptop) | flow C event 1: 1,925 written; template counts in problem 12 | team note (**shared DB likely affected**; read from the copy only, Supabase not contacted) | team |
+| **Output01/02/03 are `candidate`, not active, in the production dump** (P14, 2026-11-30): `model_versions` in both throwaway templates holds `output01_caption`, `output02_commercial_intent` and `output03_language` as `candidate` / not active (only `match_ranker` active), so content signals for new posts may be PENDING in production and clusters never form (`too_few_posts`) | `P14_worker.md` section 0; verified read-only on the templates (`SELECT task, status, is_active FROM model_versions`) | team note (**to verify on the shared database by the team; no changes made, Supabase not contacted**) | team |
 
 ## 7. Results rows
 
