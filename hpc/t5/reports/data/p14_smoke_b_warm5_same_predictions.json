@@ -32,7 +32,7 @@
       }
     },
     "ok": true,
-    "exact_required": false
+    "exact_required": true
   },
   "cluster_vectors": {
     "documents_ref": 0,
@@ -57,7 +57,10 @@
     "float_values_compared": 1858,
     "max_abs_diff": 5.674171372760384e-07,
     "float_count_mismatch": 0,
-    "gated": false
+    "gated": true,
+    "tolerance": 1.112663557067961e-06,
+    "baseline_noise": 5.563317785339805e-07,
+    "ok": true
   },
   "summary_paths": {},
   "ref": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\p14_ref_b.parquet",
@@ -68,5 +71,5 @@
     "SEARCH": 5,
     "SUMMARY": 5
   },
-  "git_sha": "552bc2477cec876099857770e100fdcccbdf0e0a+backend-dirty"
+  "git_sha": "9f199ea77f7f45c749e9d7eb98aa6e33978e9a19"
 }

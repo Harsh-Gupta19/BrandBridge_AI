@@ -21,15 +21,16 @@ its external id):
 compare checks every DISCRETE field exactly: statuses, labels, sublabels, errors, rules, model
 and taxonomy versions, input hashes, the summary and results with every float replaced (their
 structure, labels and order; the summary's topic lists in a canonical order, its input_digest of
-post ids left out), cluster labels and member posts. REPORTED, not gated: FLOAT values (prediction
-scores, the floats inside results and the summary, cluster shares and centroids) and the creator's
-search representation (its text holds the tie-ordered topics): the
-baseline path itself is not bit-reproducible for a newly created creator, because the content
-worker reads a creator's posts ordered by their random row ids (content_worker_repo.py
-items_with_platform), so batch composition, and with it the last float bits, change from run to
-run (P14_worker.md section 2). The report gives the largest float difference and the vector
-cosines, to compare with the baseline's own old-vs-old run. --tamper changes one prediction label
-(the deliberate-fail demo). Texts never leave the database: JSON is stored as sha256.
+post ids left out), cluster labels and member posts. The creator's SEARCH VECTOR must be
+bit-identical. FLOAT values (prediction scores, the floats inside results and the summary,
+cluster shares) are GATED at max(1e-6, 2 x the baseline's own old-vs-old max abs diff), read from
+--noise-report (decision 2026-11-30, hpc/t5/WORKING_RULES.md): the baseline path itself is not
+bit-reproducible for a newly created creator, because the content worker reads a creator's posts
+ordered by their random row ids (content_worker_repo.py items_with_platform), so batch
+composition, and with it the last float bits, change from run to run (P14_worker.md section 2).
+Cluster centroids are reported (cosine). --tamper changes one prediction label; --tamper-float
+DELTA moves one prediction float (the deliberate-fail demos). Texts never leave the database:
+JSON is stored as sha256.
 """
 
 from __future__ import annotations
@@ -287,8 +288,22 @@ def summary_paths(old, new) -> dict:
     return out
 
 
+FLOAT_FLOOR = 1e-6
+NOISE_REPORT = Path(__file__).resolve().parents[1] / "reports" / "data" / \
+    "p14_same_predictions_old_vs_old.json"
+
+
+def float_tolerance(noise_report: Path | None) -> tuple[float, float | None]:
+    """The float gate (decision 2026-11-30): max(1e-6, 2 x the baseline's own old-vs-old max
+    abs diff), read from that comparison's report; 1e-6 when the report is missing."""
+    noise = None
+    if noise_report is not None and noise_report.exists():
+        noise = json.loads(noise_report.read_text(encoding="utf-8"))["floats"]["max_abs_diff"]
+    return max(FLOAT_FLOOR, 2 * noise if noise is not None else 0.0), noise
+
+
 def floats(old, new) -> dict:
-    """Largest |difference| between the float values of matching rows (reported, not gated)."""
+    """Largest |difference| between the float values of matching rows."""
     a = {(r.creator, r.item, r.kind): r.floats for r in old.itertuples()
          if isinstance(getattr(r, "floats", None), str)}
     worst, rows_diff, values, shape = 0.0, 0, 0, 0
@@ -306,7 +321,7 @@ def floats(old, new) -> dict:
             rows_diff += 1
             worst = max(worst, max(d))
     return {"rows_with_float_differences": rows_diff, "float_values_compared": values,
-            "max_abs_diff": worst, "float_count_mismatch": shape, "gated": False}
+            "max_abs_diff": worst, "float_count_mismatch": shape}
 
 
 def main(argv=None) -> int:
@@ -319,7 +334,12 @@ def main(argv=None) -> int:
     p.add_argument("--out", type=Path)
     p.add_argument("--ref", type=Path)
     p.add_argument("--new", type=Path)
-    p.add_argument("--tamper", action="store_true")
+    p.add_argument("--tamper", action="store_true", help="change one prediction label")
+    p.add_argument("--tamper-float", type=float, default=None,
+                   help="add this to one prediction's first float (e.g. 1e-4)")
+    p.add_argument("--noise-report", type=Path, default=NOISE_REPORT,
+                   help="the baseline's old-vs-old report: the float gate is max(1e-6, 2x its "
+                        "max abs diff)")
     p.add_argument("--report", type=Path)
     a = p.parse_args(argv)
     if a.command == "dump":
@@ -336,12 +356,25 @@ def main(argv=None) -> int:
         i = new.index[new["kind"].str.startswith("POST/")][0]
         new.loc[i, "label"] = f"{new.loc[i, 'label']}#tampered"
         tampered = {"row": int(i), "column": "label"}
+    if a.tamper_float is not None:
+        i = next(k for k in new.index[new["kind"].str.startswith("POST/")]
+                 if any(v is not None for v in json.loads(new.at[k, "floats"])))
+        vals = json.loads(new.at[i, "floats"])
+        j = next(n for n, v in enumerate(vals) if v is not None)
+        vals[j] += a.tamper_float
+        new.at[i, "floats"] = json.dumps(vals)
+        tampered = {"row": int(i), "column": "floats", "delta": a.tamper_float}
     result = compare_frames(old, new, SPEC)
-    result["search_vectors"] = vectors(old, new, "SEARCH", exact=False)
+    result["search_vectors"] = vectors(old, new, "SEARCH", exact=True)
     result["cluster_vectors"] = vectors(old, new, "CLUSTER", exact=False)
     result["floats"] = floats(old, new)
+    tol, noise = float_tolerance(a.noise_report)
+    result["floats"].update(gated=True, tolerance=tol, baseline_noise=noise,
+                            ok=result["floats"]["max_abs_diff"] <= tol + 1e-15)
     result["summary_paths"] = summary_paths(old, new)
-    result["ok"] = bool(result["ok"] and not result["floats"]["float_count_mismatch"])
+    result["ok"] = bool(result["ok"] and result["search_vectors"]["ok"]
+                        and result["floats"]["ok"]
+                        and not result["floats"]["float_count_mismatch"])
     result.update(check="same_predictions", ref=str(a.ref), new=str(a.new), tampered=tampered,
                   rows_by_kind={k: int(v) for k, v in
                                 new["kind"].str.split("/").str[0].value_counts().items()},

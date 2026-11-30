@@ -15,3 +15,5 @@
 - **Tolerance mode (decision 2026-11-30):** `same_scores` and `same_stored` may run with `T5_CHECK_TOL=1e-5`
   (no rank change allowed) ONLY on clones whose search index was rebuilt with `T5_SEARCH_BATCH=1`. Exact
   mode stays the gate for generate-all / apply / flows on the e5 template and for the final run.
+- **same_predictions (decision 2026-11-30):** discrete fields exact, the creator search vector bit-identical, floats
+  gated at max(1e-6, 2x the baseline's own old-vs-old max abs diff), because the worker's post order is random.
