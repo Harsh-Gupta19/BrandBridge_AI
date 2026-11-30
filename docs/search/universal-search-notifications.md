@@ -59,7 +59,8 @@ matching routes. `/notifications` is always on.
    **A creator searched by name is never hidden** (`creator_named`): when the words are a
    creator's name, or the start of it ("aditi" → "Aditi Designer"), a creator who passes is listed
    first, and one a must-have leaves out comes back in `named_left_out` with the rules. The
-   palette shows exact names ("Left out" badge, ↵ opens E04); A05b shows all of them in "Found by
+   palette shows an exact name first and up to two names that start with the words after the
+   ranked creators ("Left out" badge, ↵ opens E04); A05b shows all of them in "Found by
    name, left out of this campaign". A topic word inside a name ("fitness" in "Indian Monster
    Fitness") is not a name search, so a topic search is ranked exactly as before.
 3. **In which order.** The two-way match (reciprocal score). A stored pair is read as stored; a

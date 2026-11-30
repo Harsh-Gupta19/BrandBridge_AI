@@ -119,6 +119,11 @@ const ruleCounts = (byRule: Record<string, number>) =>
     .map(([rule, n]) => `${ruleName(rule).toLowerCase()} ${n}`)
     .join(", ");
 
+/** Left-out creators whose name starts with the words, shown after the ranked ones. */
+const NAMED_ROWS = 2;
+const namedPartial = (page: { named_left_out?: NamedLeftOutRow[] } | undefined) =>
+  (page?.named_left_out ?? []).filter((r) => r.name_match === "partial").slice(0, NAMED_ROWS);
+
 /** "Left out of this campaign: budget, followers" for a creator found by name. */
 const leftOutLine =(r: NamedLeftOutRow) =>
   r.reasons.length
@@ -395,9 +400,9 @@ export function SearchPalette() {
 
     // Brand: creators ranked for the campaign, then its own campaigns and proposals.
     if (rankedId) {
-      // A creator typed by their exact name who is left out is still listed first, with the
-      // rules; ↵ opens their profile. Names that only start with the words wait for "See all"
-      // (A05b), so a topic word ("fitness") keeps the palette as Discover ranks it.
+      // A creator typed by name who is left out is still listed, with the rules; ↵ opens their
+      // profile. An exact name comes first; names that start with the words ("harshit" →
+      // "Harshit Gupta") follow the ranked creators, at most NAMED_ROWS, the rest on "See all".
       const named = brandData?.named_left_out ?? [];
       const leftOutEntry = (r: NamedLeftOutRow): Entry => ({
         id: `left-out-${r.creator_id}`,
@@ -452,6 +457,7 @@ export function SearchPalette() {
             go(shift ? paths.dashboard.campaignCreator(rankedId, r.creator_id) : paths.dashboard.match(rankedId, r.creator_id)),
         });
       }
+      out.push(...namedPartial(brandData).map(leftOutEntry));
     } else {
       for (const hit of (plainData?.items ?? []).slice(0, CREATOR_ROWS)) {
         out.push({
@@ -489,6 +495,7 @@ export function SearchPalette() {
     ? (creatorData ? creatorData.total + creatorData.brands.length : 0)
     : brandData
       ? brandData.total + (brandData.named_left_out ?? []).filter((r) => r.name_match === "exact").length
+        + namedPartial(brandData).length
       : (plainData?.total ?? 0);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

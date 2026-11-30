@@ -182,10 +182,10 @@ describe("A04 / A04b universal search palette", () => {
         creator_id: "k9", creator_name: "Aakash Ranison", name_match: "exact",
         reasons: [{ rule: "FOLLOWERS", detail: "12K below 50K" }, { rule: "BUDGET", detail: null }],
         search: reason({ matched_by: "name", exact_name: true }),
-      }, {
-        creator_id: "k8", creator_name: "Aakash Ranison Travels", name_match: "partial",
+      }, ...["Travels", "Vlogs", "Shorts"].map((suffix, i) => ({
+        creator_id: `p${i}`, creator_name: `Aakash Ranison ${suffix}`, name_match: "partial" as const,
         reasons: [{ rule: "FOLLOWERS", detail: null }], search: reason({ matched_by: "words" }),
-      }],
+      }))],
     })));
     at("/", <SearchPalette />);
     await userEvent.type(screen.getByRole("combobox", { name: "Search" }), "aakash ranison");
@@ -195,8 +195,11 @@ describe("A04 / A04b universal search palette", () => {
     expect(first).toHaveTextContent("Left out");
     expect(first).toHaveTextContent("Left out of this campaign: followers, budget");
     expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
-    // a name that only starts with the words waits for "See all" (A05b)
-    expect(within(screen.getByRole("listbox")).queryByText(/Travels/)).not.toBeInTheDocument();
+    // names that start with the words ("harshit" → "Harshit Gupta") follow, at most two
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(options[1]).toHaveTextContent("Aakash Ranison Travels");
+    expect(options[2]).toHaveTextContent("Aakash Ranison Vlogs");
+    expect(within(screen.getByRole("listbox")).queryByText(/Shorts/)).not.toBeInTheDocument();
   });
 
   it("before typing, a creator sees her best campaigns and the proposals waiting on her, then actions", async () => {
