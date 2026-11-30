@@ -209,7 +209,8 @@ def compare_frames(ref, new, spec: Spec, max_examples: int = 5) -> dict[str, Any
     out["missing"] = int((merged["_merge"] == "left_only").sum())
     out["extra"] = int((merged["_merge"] == "right_only").sum())
     both = merged[merged["_merge"] == "both"]
-    cols = [c for c in ref.columns if c not in keys]
+    ignore = set(spec.meta.get("ignore", ()))  # compared by the check's own ``post``
+    cols = [c for c in ref.columns if c not in keys and c not in ignore]
     mismatches, max_diff, examples = {}, {}, []
     for col in cols:
         a, b = both[f"{col}_ref"], both[f"{col}_new"]
@@ -250,7 +251,8 @@ def tamper(df, spec: Spec):
     if cols:
         col = cols[0]
         i = out.index[out[col].notna()][0]
-        out.loc[i, col] = float(out.loc[i, col]) + max(10 * spec.tol, 0.0) + 1e-5
+        delta = spec.meta.get("tamper_delta") or (max(10 * spec.tol, 0.0) + 1e-5)
+        out.loc[i, col] = float(out.loc[i, col]) + delta
     else:
         col = next(c for c in out.columns if c not in spec.keys)
         i = out.index[0]
@@ -278,11 +280,12 @@ def instrument_if_timers() -> dict[str, Any] | None:
             "run_id": spans.run_id()}
 
 
-def run_cli(spec: Spec, build, argv: Sequence[str] | None = None) -> int:
+def run_cli(spec: Spec, build, argv: Sequence[str] | None = None, post=None) -> int:
     """dump  -> write ref/<name>.parquet (or --out)
     compare -> build a new frame and compare with --ref (exit 1 on a difference)
     --tamper changes one value of the new frame before comparing (the deliberate-fail demo).
-    ``build(args) -> (frame, meta)`` does the run."""
+    ``build(args) -> (frame, meta)`` does the run; ``post(old, new, result)`` (optional) may add
+    to the compare result and clear ``ok``."""
     import argparse
 
     p = argparse.ArgumentParser(prog=spec.name, description=build.__doc__)
@@ -315,6 +318,8 @@ def run_cli(spec: Spec, build, argv: Sequence[str] | None = None) -> int:
     if args.out:
         write_dump(df, spec, args.out, meta)
     result = compare_frames(old, df, spec)
+    if post is not None:
+        post(old, df, result)
     result.update(ref=str(ref.relative_to(REPO)), ref_git_sha=old_meta.get("git_sha"),
                   new_git_sha=meta["git_sha"], ref_manifest=old_meta.get("manifest_sha256"),
                   new_manifest=meta["manifest_sha256"], tampered=tampered,

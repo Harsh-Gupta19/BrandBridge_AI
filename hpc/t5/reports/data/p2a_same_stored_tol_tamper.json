@@ -1,0 +1,85 @@
+{
+  "check": "same_stored",
+  "rows_ref": 1680,
+  "rows_new": 1680,
+  "tol": 1e-05,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {
+    "sb": 1
+  },
+  "max_abs_diff": {
+    "sb": 0.0010000000000000009,
+    "sr": 0.0,
+    "semantic": 0.0,
+    "v_profile_raw": 0.0,
+    "v_profile_value": 0.0,
+    "v_cluster_sim": 0.0,
+    "v_cf_raw": 0.0,
+    "v_cf_value": 0.0,
+    "v_cf_contribution": 0.0,
+    "v_ev_semantic": 0.0,
+    "v_ev_cluster": 0.0
+  },
+  "examples": [
+    {
+      "campaign_id": "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+      "creator_key": "7b20e62ee869f826",
+      "direction": "BRAND_TO_CREATOR",
+      "column": "sb",
+      "ref": 0.98379,
+      "new": 0.98479
+    }
+  ],
+  "ok": false,
+  "tolerance": {
+    "tol": 1e-05,
+    "fields": [
+      "sb",
+      "sr",
+      "semantic",
+      "v_profile_raw",
+      "v_profile_value",
+      "v_cluster_sim",
+      "v_cf_raw",
+      "v_cf_value",
+      "v_cf_contribution",
+      "v_ev_semantic",
+      "v_ev_cluster",
+      "top_scores"
+    ],
+    "rows_compared": 1680,
+    "rows_differing": 1,
+    "rows_beyond_tol": 1,
+    "max_abs_diff": 0.0010000000000000009,
+    "max_abs_diff_by_field": {
+      "sb": 0.0010000000000000009,
+      "sr": 0.0,
+      "semantic": 0.0,
+      "v_profile_raw": 0.0,
+      "v_profile_value": 0.0,
+      "v_cluster_sim": 0.0,
+      "v_cf_raw": 0.0,
+      "v_cf_value": 0.0,
+      "v_cf_contribution": 0.0,
+      "v_ev_semantic": 0.0,
+      "v_ev_cluster": 0.0
+    },
+    "top_scores_summaries": 3,
+    "top_scores_beyond_tol": 0,
+    "top_scores_max_abs_diff": 0.0,
+    "rank_changes": 0
+  },
+  "ref": "hpc\\t5\\checks\\ref\\e5\\same_stored_tol.parquet",
+  "ref_git_sha": "bb36c22959a28357b84fc64294bf0dea721dc159+backend-dirty",
+  "new_git_sha": "bb36c22959a28357b84fc64294bf0dea721dc159+backend-dirty",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": {
+    "column": "sb",
+    "row": 0
+  },
+  "build_s": 49.409,
+  "pipeline_timers": null
+}

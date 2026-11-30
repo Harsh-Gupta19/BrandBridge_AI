@@ -15,6 +15,7 @@ values); everything else exact. Read-only connection; the generate-all run is a 
 
 from __future__ import annotations
 
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -75,5 +76,16 @@ def build(args):
                 "pairs": int(len(df) / 2), "run": safe_report(report)}
 
 
+def tolerance_spec(tol: float) -> Spec:
+    """T5_CHECK_TOL (P2a, rebuilt search indexes only; default off = as above): Sb and Sr are
+    computed from the search vectors (pair_engine.py: content_fit in the brand-side sum, line 462;
+    reciprocal, line 464), so they compare within ``tol``; Sc (no vector input), status and rank
+    stay exact, so any rank change fails. --tamper moves one score by 1e-3 in this mode."""
+    return Spec(name=SPEC.name, keys=SPEC.keys, floats=("sb", "sr"), tol=tol,
+                gates="P2a: rebuilt search index (batched vectors) only",
+                meta={"tamper_delta": 1e-3})
+
+
 if __name__ == "__main__":
-    sys.exit(run_cli(SPEC, build))
+    TOL = os.environ.get("T5_CHECK_TOL", "").strip()
+    sys.exit(run_cli(tolerance_spec(float(TOL)) if TOL else SPEC, build))
