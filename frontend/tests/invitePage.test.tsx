@@ -245,6 +245,30 @@ describe("E05 Invite the shortlist (screens v8)", () => {
     expect(screen.getByRole("button", { name: "Send 1 invitation" })).toBeEnabled();
   });
 
+  it("keeps a saved draft's amount but offers the card price in one click (Harish x Charge)", async () => {
+    // Saved before the card-price rule at his cheapest line (Reel 67,000); his card for
+    // Reel + Video is 1,89,000. Nobody can tell whether the brand typed 67,000, so it stays.
+    vi.spyOn(proposalService, "invitePage").mockResolvedValue(
+      response(pageData({
+        cap: 275000,
+        creators: [
+          creator({ display_name: "Harish Bali", card_total: 189000, draft_proposal_id: "p1", draft_amount: 67000, draft_message: "Saved words" }),
+          creator({ creator_id: "k2", display_name: "Priya Nair", card_total: 18000, draft_proposal_id: "p2", draft_amount: 18000, draft_message: "At card" }),
+        ],
+      })),
+    );
+    const user = userEvent.setup();
+    open();
+    const harish = await screen.findByRole("spinbutton", { name: "Your offer to Harish Bali" });
+    expect(harish).toHaveValue(67000);
+    expect(screen.getByText("Your saved draft offers ₹67,000. Card price is ₹1,89,000.")).toBeInTheDocument();
+    // A draft already at the card says nothing.
+    expect(screen.queryByText(/Your saved draft offers ₹18,000/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use card price" }));
+    expect(harish).toHaveValue(189000);
+    expect(screen.queryByText(/Your saved draft offers/)).not.toBeInTheDocument();
+  });
+
   it("without chosen creators, points back to the list", () => {
     open("/c/c1/invite");
     expect(screen.getByText("Nobody to invite yet")).toBeInTheDocument();

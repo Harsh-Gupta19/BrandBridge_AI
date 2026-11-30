@@ -36,7 +36,7 @@
 }
 
 .row {
-  @apply border-b py-3 text-sm;
+  @apply py-3 text-sm;
 }
 
 .creator {
@@ -54,6 +54,16 @@
 // The offer field with its rupee sign.
 .amount {
   @apply w-full;
+}
+
+// One creator: the row and, under it, the note about a saved draft that is off their card.
+.rowGroup {
+  @apply border-b;
+}
+
+// "Your saved draft offers ₹67,000. Card price is ₹1,89,000." + Use card price.
+.draftNote {
+  @apply flex flex-wrap items-center gap-2 pb-3 text-sm text-muted-foreground;
 }
 
 // At card / below card / over the cap / already open, at the end of the row.

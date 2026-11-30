@@ -54,6 +54,7 @@ import { type InviteCreator, MESSAGE_LIMIT } from "@/services/Proposals/types";
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
+import { draftOffCard } from "./inviteDraft";
 import styles from "./InvitePage.module.scss";
 
 /** Where the message in the editor came from (the badge above it). */
@@ -351,82 +352,109 @@ export function InvitePage() {
                 const card = row.item.card_total;
                 const diff = card ? Math.round(((amount - card) / card) * 100) : null;
                 const locked = row.item.open_proposal || isSent(row);
+                const staleDraft = !locked && card != null && draftOffCard(row.item, row.amount);
                 return (
-                  <div key={row.item.creator_id} className={styles.row}>
-                    <span className={styles.creator}>
-                      <InitialsAvatar
-                        name={row.item.display_name}
-                        tone={toneOf(row.item.creator_id)}
-                      />
-                      <span className={common.textColumn}>
-                        <Link
-                          to={paths.dashboard.campaignCreator(id, row.item.creator_id)}
-                          className={styles.name}
-                        >
-                          {row.item.display_name}
-                        </Link>
-                        {row.item.rank != null && (
-                          <span className={common.hint}>
-                            {trans("invite.rankMatch", {
-                              rank: row.item.rank,
-                              match: percent(row.item.reciprocal_score),
-                            })}
-                          </span>
+                  <div key={row.item.creator_id} className={styles.rowGroup}>
+                    <div className={styles.row}>
+                      <span className={styles.creator}>
+                        <InitialsAvatar
+                          name={row.item.display_name}
+                          tone={toneOf(row.item.creator_id)}
+                        />
+                        <span className={common.textColumn}>
+                          <Link
+                            to={paths.dashboard.campaignCreator(id, row.item.creator_id)}
+                            className={styles.name}
+                          >
+                            {row.item.display_name}
+                          </Link>
+                          {row.item.rank != null && (
+                            <span className={common.hint}>
+                              {trans("invite.rankMatch", {
+                                rank: row.item.rank,
+                                match: percent(row.item.reciprocal_score),
+                              })}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <span>{bundleText(d.deliverables) || "–"}</span>
+                      <span className={mergeClassProp(common.numeric, styles.number)}>
+                        {card != null ? inr(card) : trans("invite.noCard")}
+                      </span>
+                      <InputGroup className={styles.amount}>
+                        <InputGroupAddon>
+                          <InputGroupText>₹</InputGroupText>
+                        </InputGroupAddon>
+                        <InputGroupInput
+                          type="number"
+                          min={0}
+                          step={500}
+                          value={row.amount}
+                          onChange={(e) =>
+                            update(row.item.creator_id, { amount: e.target.value, result: undefined })
+                          }
+                          disabled={locked}
+                          aria-label={trans("invite.offerFor", { name: row.item.display_name })}
+                          aria-invalid={!locked && cap != null && amount > cap}
+                        />
+                      </InputGroup>
+                      <span className={styles.status}>
+                        {row.item.open_proposal ? (
+                          <Badge variant="secondary" className={styles.statusLong}>
+                            {trans("invite.alreadyOpen")}
+                          </Badge>
+                        ) : isSent(row) ? (
+                          <Badge className={common.badgeSuccess}>
+                            <Check aria-hidden />
+                            {trans("invite.sentBadge")}
+                          </Badge>
+                        ) : cap != null && amount > cap ? (
+                          <Badge className={common.badgeDestructive}>
+                            {trans("invite.aboveCap")}
+                          </Badge>
+                        ) : diff == null || !amount ? null : diff === 0 ? (
+                          <Badge className={common.badgeSuccess}>
+                            <Check aria-hidden />
+                            {trans("invite.atCard")}
+                          </Badge>
+                        ) : diff < 0 ? (
+                          <Badge className={common.badgeWarning}>
+                            <ArrowDown aria-hidden />
+                            {trans("invite.belowCard", { pct: diff })}
+                          </Badge>
+                        ) : (
+                          <Badge variant="secondary">
+                            <ArrowUp aria-hidden />
+                            {trans("invite.aboveCard", { pct: diff })}
+                          </Badge>
                         )}
                       </span>
-                    </span>
-                    <span>{bundleText(d.deliverables) || "–"}</span>
-                    <span className={mergeClassProp(common.numeric, styles.number)}>
-                      {card != null ? inr(card) : trans("invite.noCard")}
-                    </span>
-                    <InputGroup className={styles.amount}>
-                      <InputGroupAddon>
-                        <InputGroupText>₹</InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        type="number"
-                        min={0}
-                        step={500}
-                        value={row.amount}
-                        onChange={(e) =>
-                          update(row.item.creator_id, { amount: e.target.value, result: undefined })
-                        }
-                        disabled={locked}
-                        aria-label={trans("invite.offerFor", { name: row.item.display_name })}
-                        aria-invalid={!locked && cap != null && amount > cap}
-                      />
-                    </InputGroup>
-                    <span className={styles.status}>
-                      {row.item.open_proposal ? (
-                        <Badge variant="secondary" className={styles.statusLong}>
-                          {trans("invite.alreadyOpen")}
-                        </Badge>
-                      ) : isSent(row) ? (
-                        <Badge className={common.badgeSuccess}>
-                          <Check aria-hidden />
-                          {trans("invite.sentBadge")}
-                        </Badge>
-                      ) : cap != null && amount > cap ? (
-                        <Badge className={common.badgeDestructive}>
-                          {trans("invite.aboveCap")}
-                        </Badge>
-                      ) : diff == null || !amount ? null : diff === 0 ? (
-                        <Badge className={common.badgeSuccess}>
-                          <Check aria-hidden />
-                          {trans("invite.atCard")}
-                        </Badge>
-                      ) : diff < 0 ? (
-                        <Badge className={common.badgeWarning}>
-                          <ArrowDown aria-hidden />
-                          {trans("invite.belowCard", { pct: diff })}
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">
-                          <ArrowUp aria-hidden />
-                          {trans("invite.aboveCard", { pct: diff })}
-                        </Badge>
-                      )}
-                    </span>
+                    </div>
+                    {staleDraft ? (
+                      <p className={styles.draftNote} role="status">
+                        <Info className={common.iconSmall} aria-hidden />
+                        <span>
+                          {trans("invite.draftDiffers", {
+                            draft: inr(row.item.draft_amount ?? 0),
+                            card: inr(card),
+                          })}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            update(row.item.creator_id, {
+                              amount: String(Math.round(card)),
+                              result: undefined,
+                            })
+                          }
+                        >
+                          {trans("invite.useCard")}
+                        </Button>
+                      </p>
+                    ) : null}
                   </div>
                 );
               })}
