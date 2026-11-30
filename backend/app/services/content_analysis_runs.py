@@ -108,11 +108,14 @@ class ContentAnalysisQueue:
 
     def _process(self, worker, *, limit: int, now) -> Counter:
         outcomes: Counter = Counter()
+        self.completed: list[UUID] = []  # creators analysed in this tick (T5_WORKER_WARM)
         for creator_id, requested_at in self.open_requests(limit):
             outcome, error = self._run(worker, creator_id)
             self.close(creator_id, requested_at, outcome, error=error,
                        now=now() if callable(now) else now)
             outcomes[outcome] += 1
+            if outcome == "completed":
+                self.completed.append(creator_id)
         return outcomes
 
     def _run(self, worker, creator_id: UUID) -> tuple[str, str | None]:

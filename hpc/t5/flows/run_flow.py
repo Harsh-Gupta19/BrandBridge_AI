@@ -22,6 +22,7 @@ import contextlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import time
 import traceback
@@ -38,6 +39,7 @@ PIN = json.loads((T5 / "flows" / "workload_pin.json").read_text(encoding="utf-8"
 AS_OF = date.fromisoformat(PIN["as_of_date"])
 IDLE_MODEL_S = (0, 150, 300)  # modelled wait for the */5 worker cron
 EXPLAIN_TOP = 3
+WARM_WORKER = os.environ.get("T5_WORKER_WARM") == "1"  # P14 W1
 PASSWORD = "T5harness2026x"
 
 
@@ -227,11 +229,24 @@ def flow_creator(ctx: dict, steps: Steps, i: int, warm: bool = False) -> None:
         out = H.run_ml("worker_tick")  # worker venv, fresh process (as the */5 job)
         rec["outcome"] = json.dumps(out.get("outcomes"))
         rec["tick_log"] = out.get("tick_log")
-    with steps.step(i, "B6", "search vector for this creator (operator; scoped rebuild)",
-                    "operator") as rec:
-        rec["outcome"] = json.dumps(H.run_ml("search_creator", str(creator_id)), default=str)
-    with steps.step(i, "B7", "build-clusters for this creator (operator)", "operator") as rec:
-        rec["outcome"] = json.dumps(H.run_ml("clusters", str(creator_id)), default=str)[:200]
+        if out.get("warm"):  # T5_WORKER_WARM: search vector + clusters in the same tick
+            rec["warm"] = json.dumps(out["warm"], default=str)[:400]
+    if WARM_WORKER:  # P14 W1: done inside the B4 tick, in the same long-lived process
+        with steps.step(i, "B6", "search vector for this creator (in the warm B4 tick)",
+                        "operator") as rec6:
+            rec6["outcome"] = "in B4 (T5_WORKER_WARM)"
+        with steps.step(i, "B7", "build-clusters for this creator (in the warm B4 tick)",
+                        "operator") as rec7:
+            rec7["outcome"] = "in B4 (T5_WORKER_WARM)"
+    else:
+        with steps.step(i, "B6", "search vector for this creator (operator; scoped rebuild)",
+                        "operator") as rec:
+            rec["outcome"] = json.dumps(H.run_ml("search_creator", str(creator_id)),
+                                        default=str)
+        with steps.step(i, "B7", "build-clusters for this creator (operator)",
+                        "operator") as rec:
+            rec["outcome"] = json.dumps(H.run_ml("clusters", str(creator_id)),
+                                        default=str)[:200]
     with steps.step(i, "B5b", "POST opportunities/refresh (fully matchable)",
                     "in_request") as rec:
         out = _ok(client.post("/api/v1/creators/me/opportunities/refresh"), rec)
@@ -333,6 +348,14 @@ def main() -> int:
         with contextlib.suppress(Exception):
             from app.database.session import engine
             engine.dispose()
+        if a.flow == "creator" and a.label and os.environ.get("T5_PREDICTIONS_DUMP") == "1":
+            # P14: the worker's outputs for this run's new creators, before the clone goes
+            out_p = T5 / "checks" / "ref" / "predictions" / f"{a.label}.parquet"
+            r = subprocess.run([sys.executable, str(T5 / "checks" / "same_predictions.py"),
+                                "dump", "--out", str(out_p)], cwd=H.BACKEND,
+                               env=dict(os.environ, DATABASE_URL=url), capture_output=True,
+                               text=True, encoding="utf-8")
+            print(f"predictions dump: exit {r.returncode} {r.stdout.strip()[-200:]}", flush=True)
         if not a.keep_clone:
             H.drop_clone(clone)
             print(f"clone {clone} dropped", flush=True)
@@ -365,9 +388,8 @@ def run(a: Any, url: str, clone: str, run_dir: Path, tag: str, jobs: list[str],
     youtube = H.YouTubeStub()
     youtube.install()
 
-    from fastapi.testclient import TestClient
-
     from app.database.session import SessionLocal
+    from fastapi.testclient import TestClient
 
     steps = Steps(a.flow)
     ctx: dict[str, Any] = {"client": TestClient(app), "db": SessionLocal, "tag": tag,
@@ -378,10 +400,14 @@ def run(a: Any, url: str, clone: str, run_dir: Path, tag: str, jobs: list[str],
         ctx["brands"] = fx.pinned_brands(db, PIN["campaign_ids"], 5)
         ctx["sources"] = fx.synthetic_sources(db, 5)
     status, started = 0, time.perf_counter()
+    warm_worker: dict = {}
     with frozen_date(AS_OF):
         try:
             with spans.span(f"flow.{a.flow}", flow=a.flow, n=a.n, repeats=a.repeats,
                             mode="warm" if a.warm else "cold"):
+                if WARM_WORKER and a.flow in ("creator", "brand"):
+                    with spans.span("flow.warm_worker_start"):  # once per run, before events
+                        warm_worker["start"] = H.WARM.start()
                 if a.warm:
                     FLOWS[a.flow](ctx, Steps(a.flow + "-warmup"), 0, warm=True)
                 for r in range(a.repeats):
@@ -390,6 +416,9 @@ def run(a: Any, url: str, clone: str, run_dir: Path, tag: str, jobs: list[str],
         except Exception:
             status = 1
             traceback.print_exc(limit=6)
+        finally:
+            if WARM_WORKER:
+                warm_worker.update(H.WARM.stop())
     spans.flush()
     llm_stats = llm.stats()
     llm.stop()
@@ -406,6 +435,9 @@ def run(a: Any, url: str, clone: str, run_dir: Path, tag: str, jobs: list[str],
         "youtube_stub_calls": youtube.calls,
         "youtube_channels": sorted(youtube.recorded),
         "steps": steps.rows,
+        "worker_warm": warm_worker or None,
+        "flags": {k: v for k, v in os.environ.items() if k.startswith("T5_")
+                  and k not in ("T5_RUN_DIR", "T5_AS_OF", "T5_SPAWN_TS", "T5_MANIFEST_SHA")},
     }
     out = T5 / "reports" / "data" / f"flows_{a.flow}_{run_id}.json"
     out.write_text(json.dumps(summary, indent=1, default=str), encoding="utf-8")

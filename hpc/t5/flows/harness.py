@@ -261,12 +261,11 @@ CURRENT = Session_()
 
 
 def install_login_override(app: Any) -> None:
-    from fastapi import Depends, HTTPException
-    from sqlalchemy.orm import Session
-
     from app.api.deps import get_current_user
     from app.database.session import get_db
     from app.models.user import User
+    from fastapi import Depends, HTTPException
+    from sqlalchemy.orm import Session
 
     def fixture_user(db: Session = Depends(get_db)) -> User:  # noqa: B008
         user = db.get(User, CURRENT.user_id) if CURRENT.user_id else None
@@ -294,9 +293,8 @@ class YouTubeStub:
         self.calls[name] = self.calls.get(name, 0) + 1
 
     def install(self) -> None:
-        from google.oauth2.credentials import Credentials
-
         from app.integrations.social_oauth import youtube as yt
+        from google.oauth2.credentials import Credentials
 
         stub = self
 
@@ -399,6 +397,8 @@ def run_ml(step: str, arg: str | None = None, timeout_s: int = 1800) -> dict[str
 
     if not WORKER_PY.is_file():
         raise HarnessError(f"worker venv missing: {WORKER_PY}")
+    if os.environ.get("T5_WORKER_WARM") == "1":  # P14 W1: the long-lived worker process
+        return WARM.call(step, arg, timeout_s)
     try:  # the parent runs under frozen_date; the child's start stamp is real time
         from freezegun.api import real_time as wall_now
     except ImportError:
@@ -415,6 +415,97 @@ def run_ml(step: str, arg: str | None = None, timeout_s: int = 1800) -> dict[str
     if r.returncode != 0 or not lines:
         raise HarnessError(f"ML step {step} exit {r.returncode}: {r.stderr.strip()[-600:]}")
     return json.loads(lines[-1])["result"]
+
+
+class WarmWorker:
+    """T5_WORKER_WARM: one ml_step.py --serve process in the worker venv for a whole flow run
+    (models and child runtimes stay loaded). start() waits for its ready line; call() sends one
+    step and reads its result; stop() ends it. Peak RSS covers the process and its children
+    (the Output02/03 interpreters), sampled with psutil after every request."""
+
+    def __init__(self) -> None:
+        self.proc: subprocess.Popen | None = None
+        self.info: dict[str, Any] = {}
+        self.peak_rss_mb = 0.0
+        self.requests: list[dict[str, Any]] = []
+
+    def _sample(self) -> None:
+        try:
+            import psutil
+
+            root = psutil.Process(self.proc.pid)
+            total = root.memory_info().rss + sum(
+                c.memory_info().rss for c in root.children(recursive=True))
+            self.peak_rss_mb = max(self.peak_rss_mb, total / 2**20)
+        except Exception:
+            pass
+
+    def start(self) -> dict[str, Any]:
+        if self.proc is not None:
+            return self.info
+        try:
+            from freezegun.api import real_time as wall_now
+        except ImportError:
+            wall_now = time.time
+        from hpc.profiling import spans
+
+        spans.flush()
+        cur = spans.current()
+        env = dict(os.environ, PIPELINE_PARENT_SPAN=getattr(cur, "name", "") or "",
+                   PIPELINE_PARENT_SPAN_ID=getattr(cur, "span_id", "") or "",
+                   T5_SPAWN_TS=repr(wall_now()), PYTHONIOENCODING="utf-8")
+        t0 = time.perf_counter()
+        err = open(Path(os.environ.get("T5_RUN_DIR", str(REPO))) / "warm_worker.err", "w",
+                   encoding="utf-8")
+        self.proc = subprocess.Popen(
+            [str(WORKER_PY), "-X", "utf8", str(Path(__file__).with_name("ml_step.py")),
+             "--serve"], cwd=BACKEND, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=err, text=True, encoding="utf-8", bufsize=1)
+        line = self._read('{"ready"')
+        self.info = {**json.loads(line), "start_s": round(time.perf_counter() - t0, 3),
+                     "pid": self.proc.pid}
+        self._sample()
+        return self.info
+
+    def _read(self, prefix: str) -> str:
+        assert self.proc is not None and self.proc.stdout is not None
+        for line in self.proc.stdout:
+            if line.startswith(prefix):
+                return line
+        raise HarnessError(f"warm worker ended (exit {self.proc.poll()}); see warm_worker.err")
+
+    def call(self, step: str, arg: str | None, timeout_s: int = 1800) -> Any:
+        self.start()
+        assert self.proc is not None and self.proc.stdin is not None
+        t0 = time.perf_counter()
+        self.proc.stdin.write(json.dumps({"step": step, "arg": arg}) + "\n")
+        self.proc.stdin.flush()
+        out = json.loads(self._read('{"ok"'))
+        self._sample()
+        self.requests.append({"step": step, "seconds": out.get("seconds"),
+                              "round_trip_s": round(time.perf_counter() - t0, 3)})
+        return out["result"]
+
+    def stop(self) -> dict[str, Any]:
+        if self.proc is None:
+            return {}
+        stopped: dict[str, Any] = {}
+        try:
+            self._sample()
+            self.proc.stdin.write(json.dumps({"step": "shutdown"}) + "\n")
+            self.proc.stdin.flush()
+            stopped = json.loads(self._read('{"stopped"'))
+            self.proc.wait(timeout=60)
+        except Exception:
+            self.proc.kill()
+        out = {**self.info, "requests": self.requests,
+               "peak_rss_tree_mb": round(self.peak_rss_mb, 1),
+               "peak_rss_process_mb": stopped.get("peak_rss_mb")}
+        self.proc, self.info, self.requests, self.peak_rss_mb = None, {}, [], 0.0
+        return out
+
+
+WARM = WarmWorker()
 
 
 # ---------------------------------------------------------------- spans of a run

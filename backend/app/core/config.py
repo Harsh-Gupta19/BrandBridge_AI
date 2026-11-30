@@ -150,6 +150,11 @@ class Settings(BaseSettings):
     # per-document writes, one commit per group). The stored rows are identical either way.
     t5_ingest_bulkwrite: bool = False
     t5_ingest_write_mode: str = "copy"
+    # T5_WORKER_WARM: after a watch tick, the same (long-lived) worker process refreshes each
+    # analysed creator's search vector and content clusters (what the operator steps
+    # search_index / build-clusters do), with the encoders loaded once per process. Run the
+    # watch without --once (e.g. --interval 300) to keep models and child runtimes warm.
+    t5_worker_warm: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.
