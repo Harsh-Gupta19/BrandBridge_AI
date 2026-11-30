@@ -34,6 +34,7 @@ REPO = T5.parents[1]
 sys.path[:0] = [str(T5 / "flows"), str(T5 / "db")]
 
 CPU_LIMIT_PCT = 10.0
+WARN_PCT = 5.0  # pre-flight mean above this: WARNING in the log (not a stop)
 PROFILE_NOTE = "VS Code closed, Docker Desktop running"
 
 
@@ -186,11 +187,16 @@ def main() -> int:
         "cpu_max_pct": cpu["max_pct"],
         "description": (f"idle profile: {a.profile_note}, background CPU ~{cpu['mean_pct']:.0f}%, "
                         f"gate <={a.cpu_max:g}%")}
-    if not checks["cpu_mean_within_gate"]:
-        out["top_processes"] = top_processes()
+    # Always recorded (not only on a failed gate), so an after-run's background is on file.
+    out["top_processes"] = top_processes()
+    if cpu["mean_pct"] > WARN_PCT:  # a warning only: the gate stays --cpu-max
+        out["profile"]["warning"] = (f"background CPU mean {cpu['mean_pct']:.2f} % > "
+                                     f"{WARN_PCT:g} %: timings may be slowed by contention")
     a.out.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k != "cpu_load"}, indent=1))
     print("cpu mean", cpu["mean_pct"], "% max", cpu["max_pct"], "% gate <=", a.cpu_max, "%")
+    if out["profile"].get("warning"):
+        print("WARNING", out["profile"]["warning"])
     for r in out.get("top_processes", []):
         print(f"  top cpu: {r['name']} {r['cpu_pct']} %")
     return 0 if out["ok"] else 1

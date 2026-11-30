@@ -11,7 +11,8 @@
 # warns, without failing, about another worktree with uncommitted changes or a python process
 # working inside it (hpc/t5/WORKING_RULES.md); CPU mean <= --cpu-max % over
 # 30 s (default 10; the idle profile on this laptop uses 20, and every after-run must use the
-# same gate as the baseline); on a CPU failure the top 5 processes (name and %) are logged; on
+# same gate as the baseline); the top 5 processes (name and %) are always logged, a WARNING (not
+# a stop) when the mean is above 5 %, and the mean is recorded in <tag>_run_env.json; on
 # failure wait 2 min and retry, at most 5 retries; records HEAD) ->
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
 # e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> p2 ->
@@ -314,6 +315,9 @@ preflight() {
           > "$DATA/${TAG}_preflight.out" 2>&1; then
         log "pre-flight ok: $(grep -o 'cpu mean.*' "$DATA/${TAG}_preflight.out")"
         log "$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/${TAG}_preflight.json'))['profile']['description'])")"
+        grep '^  top cpu:' "$DATA/${TAG}_preflight.out" | while read -r line; do log "  $line"; done
+        grep '^WARNING' "$DATA/${TAG}_preflight.out" | while read -r line; do log "$line (gate stays ${CPU_LIMIT}%)"; done
+        record_preflight
         return 0
       fi
       why=$("$BPY" -c "import json; d=json.load(open(r'$DATA_W/${TAG}_preflight.json')); print(', '.join(k for k, v in d['checks'].items() if not v), '| cpu mean', d['cpu_load']['mean_pct'], '% max', d['cpu_load']['max_pct'], '% gate <=', d['profile']['cpu_gate_pct'], '%')" 2>/dev/null || echo "see ${TAG}_preflight.out")
@@ -323,6 +327,13 @@ preflight() {
     if (( attempt <= RETRIES )); then log "waiting ${RETRY_WAIT} s before retrying"; sleep "$RETRY_WAIT"; fi
   done
   stop preflight "failed $(( RETRIES + 1 )) times; last: $why"
+}
+record_preflight() {  # the pre-flight's background CPU into <tag>_run_env.json (run summary)
+  "$BPY" -c "import json, sys
+env, pf = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+env['preflight'] = {'cpu_mean_pct': pf['cpu_load']['mean_pct'], 'cpu_max_pct': pf['cpu_load']['max_pct'],
+                    'warning': pf['profile'].get('warning'), 'top_processes': pf.get('top_processes', [])}
+json.dump(env, open(sys.argv[1], 'w'), indent=1)" "$DATA_W/${TAG}_run_env.json" "$DATA_W/${TAG}_preflight.json"     || log "  could not record the pre-flight in ${TAG}_run_env.json"
 }
 preflight_done() {  # HEAD must not have moved during the pre-flight attempts either
   check_head preflight
@@ -363,6 +374,7 @@ step p2_same_vectors s_p2_vectors
 step p2_same_top10 s_p2_top10
 for c in same_scores same_exclusions same_opportunities same_stored; do step "p2_check_$c" s_p2_check; done
 for c in same_scores same_exclusions same_opportunities same_stored; do step "check_$c" s_check; done
-log "$WORD COMPLETE"
+pf_mean=$([[ $DRY == 1 ]] && echo dry || "$BPY" -c "import json; print(json.load(open(r'$DATA_W/${TAG}_run_env.json')).get('preflight', {}).get('cpu_mean_pct', '?'))" 2>/dev/null)
+log "$WORD COMPLETE (pre-flight background CPU mean ${pf_mean} %)"
 [[ $DRY == 1 ]] && echo "dry-run files: $DATA"
 exit 0
