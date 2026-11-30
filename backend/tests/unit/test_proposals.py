@@ -34,10 +34,12 @@ from app.models.ai_execution_log import AIExecutionLog
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.campaign_requirement import CampaignRequirement
+from app.models.creator_preference import CreatorPreference
 from app.models.creator_profile import CreatorProfile
 from app.models.enums import CampaignStatus, ContentType, EligibilityStatus, Platform, UserRole
 from app.models.match_evidence import MatchEvidence
 from app.models.match_score import MatchScore
+from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
 from app.models.user import User
 from app.models.user_role import UserRoleRow
@@ -49,6 +51,7 @@ TABLES = {
     "users", "user_roles", "creator_profiles", "brand_profiles", "campaigns",
     "campaign_requirements", "proposals", "proposal_versions", "messages", "collaborations",
     "agreements", "match_scores", "match_evidence", "documents", "document_chunks", "rate_card_items", "rate_card_bundles",
+    "creator_preferences",
     "collaboration_outcomes", "ai_execution_logs", "model_versions",
     "social_accounts", "social_metric_snapshots", "creator_content_items",
 }  # fmt: skip
@@ -335,6 +338,53 @@ def test_detail_context_prices_the_offer_at_the_creators_card(client, world, ses
     client.post(f"/api/v1/proposals/{pid}/counter", json={"amount": 18000}, headers=creator)
     row = client.get("/api/v1/proposals", headers=brand).json()["items"][0]
     assert row["opening_amount"] == 15000.0 and row["amount"] == 18000.0 and row["match"] == 0.78
+
+
+def test_the_card_table_adds_up_with_a_bundle_and_a_minimum_on_both_sides(
+    client, world, session_factory
+):
+    """Row 6 (Harish x Taj): a cheaper covering bundle is a line of its own under the itemised
+    deliverables, so lines + bundle = the card total, the same on the brand's and the creator's
+    page; her minimum per collaboration is a line too when it lifts the total."""
+    brand = login(client, "aarav@aurumfoods.in")
+    creator = login(client, "priya@example.com")
+    campaign = world["launch"]
+    with session_factory() as db:
+        req = db.query(CampaignRequirement).filter_by(campaign_id=campaign).one()
+        req.max_rate_inr = Decimal("300000")
+        req.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 1},
+                            {"content_type": "INSTAGRAM_STORY", "count": 1},
+                            {"content_type": "YOUTUBE_VIDEO", "count": 1}]
+        db.add_all([
+            RateCardItem(creator_id=world["priya"], platform=Platform.INSTAGRAM, content_type=ContentType.REEL, rate_amount=Decimal("67000")),
+            RateCardItem(creator_id=world["priya"], platform=Platform.INSTAGRAM, content_type=ContentType.STORY, rate_amount=Decimal("25000")),
+            RateCardItem(creator_id=world["priya"], platform=Platform.YOUTUBE, content_type=ContentType.VIDEO, rate_amount=Decimal("122000")),
+            RateCardBundle(creator_id=world["priya"], name="YouTube + Instagram combo", price_inr=Decimal("202000"),
+                           items=[{"rate_key": "YOUTUBE_VIDEO", "quantity": 1}, {"rate_key": "INSTAGRAM_REEL", "quantity": 1},
+                                  {"rate_key": "INSTAGRAM_STORY", "quantity": 2}]),
+        ])  # fmt: skip
+        db.commit()
+    body = {"creator_id": str(world["priya"]), "amount": 214000}
+    pid = client.post(f"/api/v1/campaigns/{campaign}/invitations", json=body, headers=brand).json()["proposal_id"]  # fmt: skip
+
+    sides = [client.get(f"/api/v1/proposals/{pid}", headers=h).json()["context"] for h in (brand, creator)]  # fmt: skip
+    assert sides[0]["card_lines"] == sides[1]["card_lines"]
+    assert sides[0]["card_adjustments"] == sides[1]["card_adjustments"] == [
+        {"kind": "BUNDLE", "label": "YouTube + Instagram combo", "amount": -12000.0, "covers_lines": False}
+    ]  # fmt: skip
+    for ctx in sides:
+        lines = sum(line["line_total"] for line in ctx["card_lines"])
+        assert lines == 214000.0 and ctx["card_total"] == 202000.0
+        assert lines + sum(a["amount"] for a in ctx["card_adjustments"]) == ctx["card_total"]
+
+    # Her minimum above the card: a "minimum" line lifts the table to it.
+    with session_factory() as db:
+        db.add(CreatorPreference(creator_id=world["priya"], min_rate_inr=Decimal("250000")))
+        db.commit()
+    ctx = client.get(f"/api/v1/proposals/{pid}", headers=creator).json()["context"]
+    assert ctx["card_total"] == 250000.0
+    assert [a["kind"] for a in ctx["card_adjustments"]] == ["BUNDLE", "MINIMUM"]
+    assert 214000.0 + sum(a["amount"] for a in ctx["card_adjustments"]) == 250000.0
 
 
 def test_c01_draft_is_private_resumed_and_stays_ai_assisted(client, world, session_factory):

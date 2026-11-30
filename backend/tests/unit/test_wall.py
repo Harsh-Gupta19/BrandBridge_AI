@@ -39,7 +39,8 @@ BACKEND = Path(__file__).resolve().parents[2]
 TABLES = {
     "users", "user_roles", "creator_profiles", "brand_profiles", "campaigns", "proposals",
     "proposal_versions", "messages", "collaborations", "wall_posts", "wall_comments",
-    "wall_reactions", "wall_follows", "campaign_requirements", "rate_card_items", "rate_card_bundles", "match_scores",
+    "wall_reactions", "wall_follows", "campaign_requirements", "rate_card_items", "rate_card_bundles",
+    "creator_preferences", "match_scores",
     "match_evidence", "collaboration_outcomes", "social_accounts",
     "social_metric_snapshots", "creator_content_items",
     # A brand's invitation from the Wall is E05's (PR 1), which reads the active ranker.

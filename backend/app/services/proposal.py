@@ -45,6 +45,7 @@ from app.repositories.match_repo import BRAND_TO_CREATOR, MatchRepository
 from app.repositories.proposal_repo import OPEN_STATUSES, ProposalRepository
 from app.schemas.proposal import (
     CampaignRefOut,
+    CardAdjustmentOut,
     CardLineOut,
     CounterIn,
     MatchEvidenceOut,
@@ -59,20 +60,17 @@ from app.schemas.proposal import (
     ProposalSummaryOut,
     VersionOut,
 )
-from app.services.card_price import card_price
+from app.services.card_price import CardPrice, card_price
 from app.services.invitation import ai_drafted
 
 BRAND = InitiatedBy.BRAND.value
 CREATOR = InitiatedBy.CREATOR.value
 
 
-def card_total(rates, content_types: list[str]) -> float | None:
-    """One of each deliverable at the creator's own active rate for that platform and format
-    (app/services/card_price.py); None when a deliverable has no rate (the brand then sees "no
-    card rate" rather than a wrong total)."""
-    if not content_types:
-        return None
-    return card_price([(kind, 1) for kind in content_types], rates).total
+def card_adjustments(price: CardPrice) -> list[CardAdjustmentOut]:
+    """The bundle / minimum lines of a card price, as the API shows them."""
+    return [CardAdjustmentOut(kind=a.kind, label=a.label, amount=a.amount,
+                              covers_lines=a.covers_lines) for a in price.adjustments]
 
 
 def deliverable_name(item: dict) -> str:
@@ -430,15 +428,18 @@ class ProposalService:
         requirements = self._campaigns.get_requirements(proposal.campaign_id)
         rates = self._creators.list_active_rates(proposal.creator_profile_id)
         items = list(proposal.deliverables or [])
-        # "Your card for this bundle" (C02): this proposal's own lines at the creator's rate card
-        # (or a cheaper bundle of theirs covering all of them), so it always adds up to the table.
-        # Never the stored match's ask: that may predate the proposal or price other deliverables.
+        # "Your card for this bundle" (C02): this proposal's own lines at the creator's rate card,
+        # then a cheaper covering bundle of theirs and their minimum as lines of their own
+        # (card_adjustments), so the table adds up to the total on both sides. Never the stored
+        # match's ask: that may predate the proposal or price other deliverables.
+        prefs = self._creators.get_preferences(proposal.creator_profile_id)
         price = card_price(
             [(deliverable_name(item), quantity_of(item)) for item in items],
             rates,
             self._matches.active_bundles_for([proposal.creator_profile_id]).get(
                 proposal.creator_profile_id, []
             ),
+            minimum=prefs.min_rate_inr if prefs else None,
         )
         lines = [
             CardLineOut(
@@ -453,6 +454,7 @@ class ProposalService:
         total = price.total if items else None
         return ProposalContextOut(
             card_lines=lines,
+            card_adjustments=card_adjustments(price) if items else [],
             card_total=total,
             cap=_float(requirements.max_rate_inr) if requirements else None,
             budget_max=_float(campaign.budget_max) if campaign else None,

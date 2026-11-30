@@ -95,10 +95,12 @@ class InvitationService:
         match's ask. None when a deliverable has no rate."""
         if not price_lines:
             return None
+        prefs = self._creators.get_preferences(creator_id)
         return card_price(
             [(str(line.content_type), int(line.count or 1)) for line in price_lines],
             self._creators.list_active_rates(creator_id),
             self._matches.active_bundles_for([creator_id]).get(creator_id, []),
+            minimum=prefs.min_rate_inr if prefs else None,
         ).total
 
     def _own_campaign(self, user: User, campaign_id: UUID):

@@ -194,6 +194,17 @@ class ProposalSummaryOut(BaseModel):
     updated_at: datetime | None
 
 
+class CardAdjustmentOut(BaseModel):
+    """A line between the deliverables at the creator's card and the card total, so the table adds
+    up: her covering bundle's saving (negative) or the top-up to her minimum (positive)."""
+
+    kind: Literal["BUNDLE", "MINIMUM"]
+    label: str | None = None  # the bundle's name
+    amount: float
+    # The bundle also prices lines that have no rate of their own (shown "in the bundle").
+    covers_lines: bool = False
+
+
 class CardLineOut(BaseModel):
     """One deliverable of the offer priced at the creator's own card."""
 
@@ -226,6 +237,8 @@ class ProposalContextOut(BaseModel):
     brief in short, the two profiles and the match. Read-only; filled from stored rows."""
 
     card_lines: list[CardLineOut]
+    # card_lines' totals + card_adjustments = card_total (when the total is known).
+    card_adjustments: list[CardAdjustmentOut] = []
     card_total: float | None
     cap: float | None  # the brief's per-creator cap (max_rate_inr)
     budget_max: float | None
@@ -380,6 +393,7 @@ class ApplyContextOut(BaseModel):
     exclusivity_scope: str | None
     constraints: list[str]
     lines: list[ApplyLineOut]
+    card_adjustments: list[CardAdjustmentOut] = []
     card_total: float | None
     floor: float | None
     slots_total: int | None

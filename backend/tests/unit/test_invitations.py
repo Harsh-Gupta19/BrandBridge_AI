@@ -50,7 +50,8 @@ def compile_jsonb(_type, _compiler, **_kwargs):
 
 TABLES = {"users", "brand_profiles", "creator_profiles", "campaigns", "campaign_requirements",
           "proposals", "proposal_versions", "match_scores", "match_evidence",
-          "ai_execution_logs", "rate_card_items", "rate_card_bundles"}
+          "ai_execution_logs", "rate_card_items", "rate_card_bundles",
+          "creator_preferences"}
 
 
 def rate(creator_id, platform, content_type, amount, **extra) -> RateCardItem:

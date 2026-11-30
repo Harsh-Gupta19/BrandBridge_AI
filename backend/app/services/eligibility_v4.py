@@ -34,6 +34,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.content_types import (
+    bundle_item_key,
     current_content_type,
     current_content_types,
     current_objective,
@@ -1216,13 +1217,12 @@ def account_fact(row: Any) -> Account:
 
 
 def _bundle_items(items: Sequence[Mapping[str, Any]] | None) -> tuple:
-    """rate_card_bundles.items ([{rate_key: 'INSTAGRAM_REEL', quantity: 2}]) as rate keys. A custom
-    line ('CUSTOM:...') is kept under its own key, so it never covers a deliverable."""
+    """rate_card_bundles.items ([{rate_key: 'INSTAGRAM_REEL', quantity: 2}]) as rate keys. The key
+    may be the deliverable or B06's rate format ('YOUTUBE_LONG_FORM' covers YOUTUBE / VIDEO); a
+    custom line ('CUSTOM:...') is kept under its own key, so it never covers a deliverable."""
     out: dict[tuple[str, str], int] = {}
     for item in items or ():
-        key = str(item.get("rate_key") or "")
-        head, _, tail = key.upper().partition("_")
-        pair = (head, tail) if head in PLATFORMS and tail else ("CUSTOM", key)
+        pair = bundle_item_key(str(item.get("rate_key") or ""))
         out[pair] = out.get(pair, 0) + int(item.get("quantity") or item.get("count") or 1)
     return tuple(out.items())
 
