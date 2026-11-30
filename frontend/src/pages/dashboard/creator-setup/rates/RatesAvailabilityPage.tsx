@@ -50,6 +50,7 @@ import {
   collaborationLabel,
   platformName,
   REPLY_OPTIONS,
+  unconnectedRatePlatforms,
 } from "@/features/creators/setup/catalog";
 import { useCreatorSetup, useSaveStep } from "@/features/creators/setup/useCreatorSetup";
 import { trans } from "@/i18n";
@@ -113,6 +114,9 @@ export function RatesAvailabilityPage() {
   const connected = PLATFORM_ORDER.map((platform) =>
     profile.social_accounts.find((account) => account.platform === platform),
   );
+  // Saved rates on a platform she has not connected still price her deliverables (decision of
+  // 1 Dec 2026): they are listed, greyed out and editable, never hidden.
+  const unconnectedWithRates = unconnectedRatePlatforms(profile);
   const ratesErrors = formState.errors.rates as
     ({ message?: string; root?: { message?: string } } & unknown[]) | undefined;
   const ratesError = ratesErrors?.root?.message ?? ratesErrors?.message;
@@ -417,6 +421,46 @@ export function RatesAvailabilityPage() {
               <div className={mergeClassProp(common.stackMedium, common.reveal)}>
                 {PLATFORM_ORDER.map((platform, position) => {
                   const account = connected[position];
+                  const indexes = values.rates
+                    .map((rate, index) => (rate.platform === platform ? index : -1))
+                    .filter((index) => index >= 0);
+                  const connect = (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => goToStep(CreatorSetupStep.ConnectAccounts)}
+                    >
+                      <Plug data-icon="inline-start" />
+                      {trans("creatorSetup.rates.connectPlatform", {
+                        platform: platformName(platform),
+                      })}
+                    </Button>
+                  );
+                  if (!account && unconnectedWithRates.has(platform) && indexes.length) {
+                    return (
+                      <RateTable
+                        key={platform}
+                        control={control}
+                        indexes={indexes}
+                        icon={<PlatformIcon platform={platform} variant="tile" />}
+                        title={platformName(platform)}
+                        description={trans("creatorSetup.rates.unconnectedRates", {
+                          platform: platformName(platform),
+                        })}
+                        note={trans("creatorSetup.rates.unconnectedRatesHint", {
+                          platform: platformName(platform),
+                        })}
+                        badge={
+                          <Badge variant="secondary">
+                            {trans("creatorSetup.rates.notConnected")}
+                          </Badge>
+                        }
+                        muted
+                        action={connect}
+                        floor={values.min_rate_inr}
+                      />
+                    );
+                  }
                   if (!account) {
                     return (
                       <Card key={platform} size="sm">
@@ -435,23 +479,11 @@ export function RatesAvailabilityPage() {
                               })}
                             </p>
                           </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => goToStep(CreatorSetupStep.ConnectAccounts)}
-                          >
-                            <Plug data-icon="inline-start" />
-                            {trans("creatorSetup.rates.connectPlatform", {
-                              platform: platformName(platform),
-                            })}
-                          </Button>
+                          {connect}
                         </CardContent>
                       </Card>
                     );
                   }
-                  const indexes = values.rates
-                    .map((rate, index) => (rate.platform === platform ? index : -1))
-                    .filter((index) => index >= 0);
                   const offered = indexes.filter((index) => values.rates[index].offered).length;
                   return (
                     <RateTable

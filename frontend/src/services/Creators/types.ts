@@ -87,7 +87,9 @@ export enum RateFormat {
   YouTubeShorts = "YOUTUBE_SHORTS",
   YouTubeLive = "YOUTUBE_LIVE",
   InstagramReel = "INSTAGRAM_REEL",
+  /** The Instagram static post. The stored name is kept; Stories have their own row below. */
   InstagramPostAndStory = "INSTAGRAM_POST_AND_STORY",
+  InstagramStory = "INSTAGRAM_STORY",
   InstagramCarousel = "INSTAGRAM_CAROUSEL",
   InstagramLive = "INSTAGRAM_LIVE",
   BlueskyPost = "BLUESKY_POST",

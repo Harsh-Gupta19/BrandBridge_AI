@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyRange, countDays, toIsoDate } from "@/features/creators/setup/availability";
-import { buildRateRows } from "@/features/creators/setup/catalog";
+import { buildRateRows, unconnectedRatePlatforms } from "@/features/creators/setup/catalog";
 import {
   isStepUnlocked,
   nextStep,
@@ -12,6 +12,7 @@ import {
 import {
   AvailabilityStatus,
   ContentFormat,
+  ContentType,
   CreatorSetupStep,
   DataProvenance,
   Platform,
@@ -75,7 +76,7 @@ describe("creator setup flow", () => {
 });
 
 describe("rate rows", () => {
-  it("prices only connected platforms, merges static post and story, and adds own formats", () => {
+  it("prices connected platforms, a Story apart from the static post, and own formats", () => {
     const rows = buildRateRows(
       profileFixture({
         social_accounts: [account(Platform.Instagram), account(Platform.YouTube)],
@@ -86,10 +87,43 @@ describe("rate rows", () => {
     const formats = rows.map((row) => row.format);
 
     expect(formats).not.toContain(RateFormat.BlueskyPost);
-    expect(rows.find((row) => row.format === RateFormat.InstagramPostAndStory)?.offered).toBe(true);
+    expect(rows.find((row) => row.format === RateFormat.InstagramStory)?.offered).toBe(true);
+    expect(rows.find((row) => row.format === RateFormat.InstagramPostAndStory)?.offered).toBe(false);
     expect(rows.find((row) => row.format === RateFormat.YouTubeShorts)?.offered).toBe(true);
     expect(rows.find((row) => row.format === RateFormat.YouTubeLongForm)?.offered).toBe(false);
     expect(rows.find((row) => row.format === RateFormat.Custom)?.label).toBe("Recipe e-book");
+  });
+
+  it("keeps every saved rate, also on a platform that is not connected (Aditi's YouTube)", () => {
+    const saved = (format: RateFormat, platform: Platform, content_type: ContentType, amount: number) => ({
+      format,
+      platform,
+      content_type,
+      label: null,
+      offered: true,
+      rate_amount: amount,
+      is_negotiable: true,
+      usage_days: null,
+    });
+    const profile = profileFixture({
+      social_accounts: [account(Platform.Instagram)],
+      rate_card: [
+        saved(RateFormat.InstagramPostAndStory, Platform.Instagram, ContentType.Post, 17000),
+        saved(RateFormat.InstagramStory, Platform.Instagram, ContentType.Story, 8100),
+        saved(RateFormat.YouTubeLongForm, Platform.YouTube, ContentType.Video, 19000),
+        saved(RateFormat.YouTubeShorts, Platform.YouTube, ContentType.Short, 11000),
+      ],
+    });
+    const rows = buildRateRows(profile);
+    const amount = (format: RateFormat) => rows.find((row) => row.format === format)?.rate_amount;
+
+    expect(amount(RateFormat.YouTubeLongForm)).toBe(19000);
+    expect(amount(RateFormat.YouTubeShorts)).toBe(11000);
+    expect(amount(RateFormat.InstagramStory)).toBe(8100);
+    expect(amount(RateFormat.InstagramPostAndStory)).toBe(17000);
+    // Only the saved YouTube rows: no unpriced YouTube formats are added for an unconnected platform.
+    expect(rows.filter((row) => row.platform === Platform.YouTube)).toHaveLength(2);
+    expect([...unconnectedRatePlatforms(profile)]).toEqual([Platform.YouTube]);
   });
 });
 
