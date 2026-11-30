@@ -6,6 +6,8 @@ ingestion and onboarding flows faster on one laptop, without changing any result
   row of `hpc/t5/results.csv`.
 - **All values are from idle runs** unless marked *smoke* (a run on a busy machine, used only
   to choose between options).
+- **The pre-build estimates** of the Topic 5 scope document are listed with their measured
+  outcomes in `SCOPE_ESTIMATES.md`; each estimate quoted here gives its item number there.
 
 ## 1. Hardware and measurement method
 
@@ -103,9 +105,10 @@ fail, for every check) [P3_checks.md]:
 | M1 (M1a + M1b) | 166.59 | 2.21× | 2.21× | 2.12× (Amdahl) |
 | M1c | 71.18 | 2.34× | **5.18×** | 3.92–4.53× |
 | M2, p = 3 | 50.98 | 1.40× | **7.23×** | 8.28× (if S(2) ≥ 1.6) |
+| **combined** | | | **7.23×** | **~6×** (scope projection, SCOPE_ESTIMATES.md) |
 
 [compare_after_m1c.md §7; results.csv `t5_cumulative_*`; the `discovery.generate_all` span, p50 of
-3 idle runs]
+3 idle runs; the scope estimates per item are in SCOPE_ESTIMATES.md, items 1–4]
 
 ### 3.2 Per-campaign latency and the 10 s confirm deadline
 
@@ -119,7 +122,8 @@ deadline**.
 | p99 (s) | 10.22 | **4.93** |
 | over 10 s | **6 / 138** | **0 / 138** |
 
-The p99 is each run's first campaign, which builds the run caches. [compare_after_m1c.md §4]
+The p99 is each run's first campaign, which builds the run caches. The scope's target was 0 %
+misses (SCOPE_ESTIMATES.md #5): met. [compare_after_m1c.md §4]
 
 ### 3.3 Amdahl, Karp-Flatt and USL (M2, idle, 3 runs per p)
 
@@ -171,9 +175,9 @@ torch threads were rejected: +11 % speed for +60 % CPU. [M2_parallel.md §3.4, �
 
 | Target or estimate | Measured | Why |
 |---|---|---|
-| M2: S(2) ≥ 1.6 | **1.31×** | 27 % serial (Amdahl ceiling 1.57), and the parallel part reaches only 1.48× on 2 shared cores [M2_parallel.md §3.1] |
-| search: the plan's 5–10× from batching | **1.21×** | CPU encoding is arithmetic-bound. A batch of 16 cuts call overhead and padding, but the real tokens cost the same; the encode stage gained 1.16×. The 300-document sweep's 1.61× was overstated by a loaded reference. A 5–10× gain needs a GPU or a smaller model [P2_search.md §4, §9; compare_after_p2a.md §1] |
-| ingestion: ≥ 3× | **1.62×** | embedding is 81 % of the run and only its padding (36 %) could be removed; estimated 1.4–1.6× before building [P13_ingest.md §1, §6] |
+| M2: S(2) ≥ 1.6 (scope: S(2) 1.6–1.8, S(4) 1.9–2.2; SCOPE_ESTIMATES.md #4) | **1.31×** | 27 % serial (Amdahl ceiling 1.57), and the parallel part reaches only 1.48× on 2 shared cores [M2_parallel.md §3.1] |
+| search: 5–10× on encode from batching (SCOPE_ESTIMATES.md #6) | **1.21×** (encode 1.16×) | CPU encoding is arithmetic-bound. A batch of 16 cuts call overhead and padding, but the real tokens cost the same; the encode stage gained 1.16×. The 300-document sweep's 1.61× was overstated by a loaded reference. A 5–10× gain needs a GPU or a smaller model [P2_search.md §4, §9; compare_after_p2a.md §1] |
+| ingestion: ≥ 3× (SCOPE_ESTIMATES.md #7) | **1.62×** | embedding is 81 % of the run and only its padding (36 %) could be removed; estimated 1.4–1.6× before building [P13_ingest.md §1, §6] |
 | P2a bit-identical vectors | not possible | batch shape and thread count change the float summation order (MKL blocking); the baseline itself is thread-dependent, and a 1-vCPU host gives other bits anyway [P2_search.md §5] |
 
 **The tolerance rule.** Only a search index rebuilt with `T5_SEARCH_BATCH=1` may be gated with
@@ -232,6 +236,9 @@ ML process imports the whole API app.
 | needs a deployment change: long-lived warm worker polling every 10 s | **≈ 7.4 s (8.7×)** | ≈ 17.4 s |
 
 [compare_after_worker.md §1]
+
+The scope expected 74 s → ~30 s, and ~30 s worst case with a trigger (SCOPE_ESTIMATES.md #8).
+That is reachable only with a deployment change.
 
 W1 also adds behaviour production lacks today: the creator's search vector and clusters are
 refreshed automatically. Today they are refreshed only by operator scripts.
