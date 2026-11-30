@@ -15,6 +15,8 @@ export interface CampaignDocument {
   page_count: number | null;
   sections: number;
   status: "ready" | "reading" | "failed";
+  /** AI_SAMPLE_GUIDELINE: a sample guideline written by BrandBridge AI, not issued by the brand. */
+  source_kind?: "DOCUMENT" | "AI_SAMPLE_GUIDELINE";
 }
 
 export interface KnowledgeCampaign {

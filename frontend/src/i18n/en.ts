@@ -1695,6 +1695,11 @@ export const en = {
       pages: "p.$from–$to",
       showExcerpt: "Show the excerpt from $source",
       hideExcerpt: "Hide the excerpt from $source",
+      // AI sample guidelines (behind VITE_RAG_SAMPLE_GUIDELINES_ENABLED); the label text itself
+      // comes from the API (`disclaimer`), since it names the brand.
+      sampleBadge: "AI sample",
+      sampleBadgeHint: "A sample guideline written by BrandBridge AI, not issued by the brand",
+      sampleNoteTitle: "Sample guideline",
     },
   },
 
