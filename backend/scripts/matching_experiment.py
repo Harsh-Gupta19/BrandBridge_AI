@@ -12,6 +12,7 @@
     python -m scripts.matching_experiment rebuild-old-aux --posts-dir <posts_export run> --output01-dir <run> [--limit N]
     python -m scripts.matching_experiment rebuild-db-inputs --output01-dir <run> --predictions <file> ...
     python -m scripts.matching_experiment rebuild-search-vectors [--limit N]
+    python -m scripts.matching_experiment rebuild-search-vectors-full
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
                                                                   --new … --oracle … --output01-dir …
 
@@ -625,6 +626,31 @@ def rebuild_search_vectors(args) -> dict:
             "timings": json.loads((folder / "timings.json").read_text())}
 
 
+def rebuild_search_vectors_full(args) -> dict:
+    """Phase 2 (M34): production-index and full-coverage search vectors, parity, per-pair coverage flags."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.search_vectors import run_full_folder
+    from scripts import _matching_experiment_db as edge
+
+    def production():
+        with _local_session() as db:
+            return edge.search_documents(db)
+
+    def full(entity_ids):
+        with _local_session() as db:
+            return edge.search_documents_full(db, entity_ids)
+
+    def pairs():
+        with _local_session() as db:
+            return edge.labelled_pairs(db)
+
+    config = load_config(args.config)
+    folder = run_full_folder(production, full, pairs, REPO_ROOT / config.evidence_dir / "runs", config, _salt(),
+                             lambda: _pinned_encoder(config))
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
 def rebuild_creator_content(args) -> dict:
     """Phase 2: summaries, clusters and profile accuracy for OLD, NEW, ORACLE (files only, no database)."""
     from app.ml.training.matching_experiment.config import load_config
@@ -699,6 +725,8 @@ def main(argv=None) -> None:
     sv = sub.add_parser("rebuild-search-vectors")
     sv.add_argument("--limit", type=int, default=None)
     sv.add_argument("--config", type=Path, default=None)
+    svf = sub.add_parser("rebuild-search-vectors-full")
+    svf.add_argument("--config", type=Path, default=None)
     cc_ = sub.add_parser("rebuild-creator-content")
     for name in ("posts-dir", "output01-dir", "db-inputs", "old-output01", "old-aux", "new", "oracle"):
         cc_.add_argument(f"--{name}", type=Path, required=True)
@@ -714,6 +742,7 @@ def main(argv=None) -> None:
           "rebuild-new": rebuild_new, "rebuild-parity": rebuild_parity,
           "rebuild-oracle": rebuild_oracle, "rebuild-old-aux": rebuild_old_aux,
           "rebuild-db-inputs": rebuild_db_inputs, "rebuild-search-vectors": rebuild_search_vectors,
+          "rebuild-search-vectors-full": rebuild_search_vectors_full,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

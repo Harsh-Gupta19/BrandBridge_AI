@@ -103,6 +103,14 @@ class CreatorContentConfig:
 
 
 @dataclass(frozen=True)
+class SearchVectorsConfig:
+    """Full-coverage search vectors (M34): near-empty documents stay missing; parity with the production index."""
+
+    min_text_chars: int = 20
+    parity_min_cosine: float = 0.9999
+
+
+@dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
 
@@ -127,6 +135,7 @@ class RebuildConfig:
     old_aux: OldAuxConfig = field(default_factory=OldAuxConfig)
     oracle: OracleConfig = field(default_factory=OracleConfig)
     creator_content: CreatorContentConfig = field(default_factory=CreatorContentConfig)
+    search_vectors: SearchVectorsConfig = field(default_factory=SearchVectorsConfig)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 

@@ -61,3 +61,44 @@ def test_vectors_round_trip_without_text(tmp_path):
     vector, version = back[("creator", pseudonymise(uuid.UUID(int=2), SALT))]
     assert np.array_equal(vector, matrix[1]) and version == rows[1]["representation_version"]
     assert b"Synthetic" not in (tmp_path / sv.INDEX_FILE).read_bytes()
+
+
+def test_near_empty_documents_stay_missing():
+    docs = [SearchDocument(kind=SearchKind.CAMPAIGN, id=uuid.UUID(int=1), title="t", text="   short  "),
+            SearchDocument(kind=SearchKind.CAMPAIGN, id=uuid.UUID(int=2), title="t", text="x" * 25)]
+    usable, near_empty = sv.split_near_empty(docs, 20)
+    assert [d.id.int for d in usable] == [2] and [d.id.int for d in near_empty] == [1]
+
+
+def test_parity_requires_every_production_document_with_the_same_text_and_vector():
+    v = np.ones(384, np.float32) / np.sqrt(384)
+    production = {("campaign", "a"): (v, "h1"), ("creator", "b"): (v, "h2")}
+    assert sv.parity(production, dict(production, extra=(v, "h3")), 0.9999)["passed"]
+    assert not sv.parity(production, {("campaign", "a"): (v, "h1")}, 0.9999)["passed"]
+    assert sv.parity(production, dict(production, **{}), 0.9999)["min_cosine"] == pytest.approx(1.0)
+    changed = {("campaign", "a"): (v, "other"), ("creator", "b"): (v, "h2")}
+    assert sv.parity(production, changed, 0.9999)["text_hash_differs"] == 1
+    w = v.copy()
+    w[:192] *= -1
+    assert sv.parity(production, {("campaign", "a"): (w, "h1"), ("creator", "b"): (v, "h2")}, 0.9999)["below_min_cosine"] == 1
+
+
+def test_pair_coverage_flags_and_table():
+    from types import SimpleNamespace
+
+    pairs = [SimpleNamespace(label_source="s", ml_split="validation", campaign_id=uuid.UUID(int=1), creator_id=uuid.UUID(int=2)),
+             SimpleNamespace(label_source="s", ml_split="validation", campaign_id=uuid.UUID(int=3), creator_id=uuid.UUID(int=2))]
+    creator = ("creator", pseudonymise(uuid.UUID(int=2), SALT))
+    production = {("campaign", str(uuid.UUID(int=1))), creator}
+    full = production | {("campaign", str(uuid.UUID(int=3)))}
+    rows = sv.pair_coverage(pairs, production, full, SALT)
+    assert [(r["in_production_index"], r["in_full_index"]) for r in rows] == [(True, True), (False, True)]
+    (table,) = sv.coverage_table(rows, production, full)
+    assert table["pairs_both_full"] == 2 and table["pairs_both_production"] == 1
+    assert table["campaigns_full"] == 2 and table["campaigns_production"] == 1
+
+
+def test_length_distribution():
+    out = sv.length_distribution([10, 20, 30, 40, 50])
+    assert out["n"] == 5 and out["min"] == 10 and out["p50"] == 30 and out["max"] == 50
+    assert sv.length_distribution([]) == {"n": 0}
