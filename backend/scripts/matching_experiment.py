@@ -14,6 +14,7 @@
     python -m scripts.matching_experiment rebuild-search-vectors [--limit N]
     python -m scripts.matching_experiment rebuild-search-vectors-full
     python -m scripts.matching_experiment harness-baselines --cache <features_cache run>
+    python -m scripts.matching_experiment harness-phase4 --caches <run> [<run> ...] --creator-content <run> --search-vectors <run>
     python -m scripts.matching_experiment harness-build-cache --creator-content <run> --search-vectors <run> [--limit-campaigns N]
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
                                                                   --new … --oracle … --output01-dir …
@@ -669,7 +670,7 @@ def harness_build_cache(args) -> dict:
     from app.ml.training.content_understanding.pseudonym import pseudonymise
     from app.ml.training.matching_experiment import features_cache as fc
     from app.ml.training.matching_experiment import labels as lb
-    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.config import from_mapping, load_config, to_dict
     from app.ml.training.matching_experiment.content_rebuild.generations import creator_views
     from app.ml.training.matching_experiment.content_rebuild.oracle import load_gold
     from app.ml.training.matching_experiment.gate import VectorIndex
@@ -677,6 +678,8 @@ def harness_build_cache(args) -> dict:
     from scripts import _matching_experiment_db as edge
 
     config = load_config(args.config)
+    if args.category_variants:
+        config = from_mapping({**to_dict(config), "harness": {**to_dict(config.harness), "category_variants": True}})
     h = config.harness
     matching = load_matching_config(h.scoring_name)
     labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
@@ -709,11 +712,14 @@ def harness_build_cache(args) -> dict:
         return fc.PairKey(pid[creator], order[creator], ";".join(sorted(labelled.get((campaign, creator), ()))),
                           views.get(pid[creator], fc.NONE_VIEW), in_prod)
 
-    plans = fc.campaign_plans({s: sorted(c) for s, c in splits.items()}, labelled, pools, h.pool_splits, key_for)
+    wanted_splits = set(args.splits or splits)
+    plans = fc.campaign_plans({s: sorted(c) for s, c in splits.items() if s in wanted_splits}, labelled, pools,
+                              h.pool_splits, key_for)
     pid_to_id = {p: UUID(c) for c, p in pid.items()}
-    generations = {"off": None,
-                   **{g: fc.content_by_creator(args.creator_content / g, config.creator_content, pid_to_id)
-                      for g in ("old", "new", "oracle")}}
+    names = args.generations or ["off", "old", "new", "oracle"]
+    generations = {g: None if g == "off" else fc.content_by_creator(args.creator_content / g, config.creator_content,
+                                                                     pid_to_id)
+                   for g in names}
     vectors = VectorIndex(full, ENCODER_REVISION)
     creator_key = {UUID(c): p for c, p in pid.items()}
     with _local_session() as db:
@@ -721,6 +727,68 @@ def harness_build_cache(args) -> dict:
                               REPO_ROOT / config.evidence_dir / "runs", config, limit=args.limit_campaigns,
                               inputs=[REPO_ROOT / h.labels_file, splits_file])
         db.rollback()
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def harness_phase4(args) -> dict:
+    """Phase 4: cosine distributions, MQ1 and MQ2 on validation (later cache folders override earlier ones)."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import phase4 as p4
+    from app.ml.training.matching_experiment.config import load_config
+
+    config = load_config(args.config)
+    h = config.harness
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    folder = p4.run_folder(args.caches, args.creator_content, args.search_vectors, labels,
+                           lambda c: pseudonymise(c, salt), load_matching_config(h.scoring_name),
+                           REPO_ROOT / config.evidence_dir / "runs", config)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def harness_mq3(args) -> dict:
+    """Phase 4 MQ3: category_fit from the profile vs the content summary vs the larger of the two."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import phase4 as p4
+    from app.ml.training.matching_experiment.config import load_config
+
+    config = load_config(args.config)
+    h = config.harness
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    folder = p4.run_folder_mq3(args.cache, args.generation, labels, lambda c: pseudonymise(c, salt),
+                               load_matching_config(h.scoring_name), REPO_ROOT / config.evidence_dir / "runs", config)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def harness_on_off(args) -> dict:
+    """M43: content on (one generation) vs content off, both with refit brand weights, under the rule."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import phase4 as p4
+    from app.ml.training.matching_experiment.config import load_config
+
+    config = load_config(args.config)
+    h = config.harness
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    folder = p4.run_folder_on_off(args.caches, args.generation, labels, lambda c: pseudonymise(c, salt),
+                                  load_matching_config(h.scoring_name), REPO_ROOT / config.evidence_dir / "runs",
+                                  config)
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
@@ -821,6 +889,19 @@ def main(argv=None) -> None:
     sv = sub.add_parser("rebuild-search-vectors")
     sv.add_argument("--limit", type=int, default=None)
     sv.add_argument("--config", type=Path, default=None)
+    hp4 = sub.add_parser("harness-phase4")
+    hp4.add_argument("--caches", type=Path, nargs="+", required=True, help="features_cache run folders")
+    hp4.add_argument("--creator-content", type=Path, required=True)
+    hp4.add_argument("--search-vectors", type=Path, required=True)
+    hp4.add_argument("--config", type=Path, default=None)
+    hm3 = sub.add_parser("harness-mq3")
+    hm3.add_argument("--cache", type=Path, required=True, help="a features_cache run with category_<generation>")
+    hm3.add_argument("--generation", required=True)
+    hm3.add_argument("--config", type=Path, default=None)
+    hoo = sub.add_parser("harness-on-off")
+    hoo.add_argument("--caches", type=Path, nargs="+", required=True, help="features_cache run folders")
+    hoo.add_argument("--generation", required=True)
+    hoo.add_argument("--config", type=Path, default=None)
     hbl = sub.add_parser("harness-baselines")
     hbl.add_argument("--cache", type=Path, required=True, help="the features_cache run folder")
     hbl.add_argument("--config", type=Path, default=None)
@@ -829,6 +910,9 @@ def main(argv=None) -> None:
     hb.add_argument("--search-vectors", type=Path, required=True, help="the search_vectors_full run folder")
     hb.add_argument("--limit-campaigns", type=int, default=None)
     hb.add_argument("--splits-file", type=Path, default=None, help="the freeze splits_v1.json (held-out creators)")
+    hb.add_argument("--generations", nargs="+", default=None, help="default: off old new oracle")
+    hb.add_argument("--splits", nargs="+", default=None, help="campaign splits to build (default: all)")
+    hb.add_argument("--category-variants", action="store_true", help="MQ3: write the summary-based category_fit")
     hb.add_argument("--config", type=Path, default=None)
     svf = sub.add_parser("rebuild-search-vectors-full")
     svf.add_argument("--config", type=Path, default=None)
@@ -849,6 +933,8 @@ def main(argv=None) -> None:
           "rebuild-db-inputs": rebuild_db_inputs, "rebuild-search-vectors": rebuild_search_vectors,
           "rebuild-search-vectors-full": rebuild_search_vectors_full,
           "harness-build-cache": harness_build_cache, "harness-baselines": harness_baselines,
+          "harness-phase4": harness_phase4, "harness-mq3": harness_mq3,
+          "harness-on-off": harness_on_off,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

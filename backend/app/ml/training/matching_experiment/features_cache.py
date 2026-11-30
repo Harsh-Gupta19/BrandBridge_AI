@@ -177,6 +177,36 @@ def read_cache(path: Path) -> list[dict[str, Any]]:
     return pq.read_table(Path(path), schema=SCHEMA).to_pylist()
 
 
+CATEGORY_SCHEMA = pa.schema([("split", pa.string()), ("campaign_id", pa.string()), ("creator_pid", pa.string()),
+                             ("category_fit_summary__value", pa.float64()), ("category_fit_summary__missing", pa.bool_())])
+
+
+def summary_category_fit(pair_input: Any, summary: Mapping[str, Any] | None, prior: float) -> tuple[float, bool]:
+    """(value, missing) of the engine's category_fit with the creator's categories taken from her content
+    summary's `content_areas` (MQ3); a missing value takes the prior, as the engine does."""
+    from dataclasses import replace
+
+    from app.services.pair_engine import PairEngine
+
+    areas = list((summary or {}).get("content_areas") or [])
+    signal = PairEngine._category_fit(pair_input.pair, replace(pair_input.scoring, creator_categories=areas))
+    return (prior, True) if signal.value is None else (min(1.0, max(0.0, float(signal.value))), False)
+
+
+def category_rows(plan: CampaignPlan, prepared: Any, content: Mapping[UUID, Any], prior: float,
+                  results: Mapping[UUID, Any]) -> list[dict[str, Any]]:
+    """MQ3 side rows: the summary-based category_fit of the scored creators of one campaign."""
+    out = []
+    for cid in plan.creators:
+        if cid not in results or not results[cid].scored:
+            continue
+        entry = content.get(cid)
+        value, missing = summary_category_fit(prepared.inputs[cid], entry.summary if entry else None, prior)
+        out.append({"split": plan.split, "campaign_id": str(plan.campaign_id), "creator_pid": plan.keys[cid].creator_pid,
+                    "category_fit_summary__value": value, "category_fit_summary__missing": missing})
+    return out
+
+
 def limit_plans(plans: Sequence[CampaignPlan], n: int | None) -> list[CampaignPlan]:
     """The first n plans taken round-robin over the splits (a measurement sample), or all."""
     if n is None:
@@ -225,6 +255,8 @@ def build_run(plans: Sequence[CampaignPlan], load: Callable[[UUID, Sequence[UUID
     seconds: dict[str, float] = defaultdict(float)
     pairs: dict[str, int] = defaultdict(int)
     skipped: list[str] = []
+    category: dict[str, list[dict[str, Any]]] = {}
+    prior = matching_config.scoring.missing_value_policy.default_prior
     with start_run(runs_root, "features_cache", config, inputs=inputs) as run:
         require_free_disk(runs_root, config.disk.min_free_gb)
         writers = CacheWriters(run.folder)
@@ -237,21 +269,26 @@ def build_run(plans: Sequence[CampaignPlan], load: Callable[[UUID, Sequence[UUID
                     skipped.append(f"{plan.split}:{plan.campaign_id}")
                     continue
                 for name, content in generations.items():
-                    if name == "oracle" and plan.split not in harness.oracle_splits:
+                    if name in harness.gold_generations and plan.split not in harness.gold_splits:
                         continue
                     start = time.perf_counter()
                     prepared = gate.prepare(loaded, content=content, vectors=vectors, creator_key=creator_key,
                                             config=matching_config, r4_mode=harness.r4_language_shares,
                                             language_map=harness.language_map)
                     ids = [c for c in plan.creators if c in prepared.inputs]
-                    rows = campaign_rows(plan, name, prepared, gate.score(prepared, matching_config, ids),
-                                         digest)
+                    results = gate.score(prepared, matching_config, ids)
+                    rows = campaign_rows(plan, name, prepared, results, digest)
                     writers.write(name, rows)
+                    if harness.category_variants and content is not None:
+                        category.setdefault(name, []).extend(category_rows(plan, prepared, content, prior, results))
                     seconds[f"score:{name}:{plan.split}"] += time.perf_counter() - start
                     pairs[f"score:{name}:{plan.split}"] += len(rows)
                 t.items += len(plan.creators)
         writers.close()
-        files = sorted(run.folder.glob("features_*.parquet"))
+        for name, rows in category.items():
+            pq.write_table(pa.Table.from_pylist(rows, schema=CATEGORY_SCHEMA), run.folder / f"category_{name}.parquet",
+                           compression="zstd")
+        files = sorted([*run.folder.glob("features_*.parquet"), *run.folder.glob("category_*.parquet")])
         (run.folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
         run.metrics = {
             "campaigns": len(chosen), "skipped": skipped, "limit": limit, "config_sha256": digest,
@@ -259,7 +296,7 @@ def build_run(plans: Sequence[CampaignPlan], load: Callable[[UUID, Sequence[UUID
             "files": {f.name: {"bytes": f.stat().st_size, "sha256": sha256_file(f)} for f in files},
             "stage_seconds": {k: round(v, 2) for k, v in sorted(seconds.items())},
             "pairs_per_second": {k: round(pairs[k] / seconds[k], 1) for k in sorted(pairs) if seconds[k] > 0},
-            "counts": {f.name: cache_counts(f) for f in files}}
+            "counts": {f.name: cache_counts(f) for f in files if f.name.startswith("features_")}}
         (run.folder / "report.json").write_text(json.dumps(run.metrics, indent=2, sort_keys=True) + "\n")
         run.outputs = files
     return run.folder

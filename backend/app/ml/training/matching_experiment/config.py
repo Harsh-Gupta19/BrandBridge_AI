@@ -135,7 +135,11 @@ class HarnessConfig:
     weighted_mean_brand_share: float = 0.6
     measure_campaigns: int = 3
     pool_splits: tuple[str, ...] = ("validation", "test")
-    oracle_splits: tuple[str, ...] = ("validation",)
+    # Generations built on gold-labelled posts only (M27): never on test (no gold there; M39).
+    gold_generations: tuple[str, ...] = ("oracle", "new_on_gold", "old_on_gold")
+    gold_splits: tuple[str, ...] = ("train", "validation")
+    # MQ3: also write each content generation's summary-based category_fit (content_areas) to a side file.
+    category_variants: bool = False
     # M36: how eligibility R4 reads language shares with content on. "off" (MQ1-MQ7): as with content off
     # (the share check is not used); "production": shares as stored (the key mismatch, MQ8);
     # "mapped": shares re-keyed to ISO codes by `language_map` (MQ8, only with an approved map).

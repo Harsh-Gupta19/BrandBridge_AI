@@ -360,3 +360,14 @@ def test_m20_loader_reads_only_human_test_rows(tmp_path):
     assert [(r["label_source"], r["brand_rating"]) for r in rows] == [("pairs-v1-human", 2.0)]
     with pytest.raises(lb.LabelFileError):
         lb.load_test_rows_m20(path, "0" * 64)
+
+
+def test_summary_category_fit_uses_content_areas_and_the_prior_when_missing():
+    loaded = _loaded()
+    prior = CONFIG.scoring.missing_value_policy.default_prior
+    pair_input = loaded.inputs[C1]
+    assert fc.summary_category_fit(pair_input, {"content_areas": ["food_and_cooking"]}, prior) == (1.0, False)
+    assert fc.summary_category_fit(pair_input, {"content_areas": []}, prior) == (prior, True)
+    assert fc.summary_category_fit(pair_input, None, prior) == (prior, True)
+    travel, missing = fc.summary_category_fit(pair_input, {"content_areas": ["travel"]}, prior)
+    assert not missing and travel < 1.0
