@@ -513,6 +513,25 @@ describe("B11 opportunities sections", () => {
     expect(screen.queryByText("For the brand")).not.toBeInTheDocument();
   });
 
+  it("a price over their cap says so; within the cap the headroom shows (Kabita's Detox tea)", async () => {
+    vi.spyOn(matchingService, "opportunities").mockResolvedValue(
+      response({
+        ...feed,
+        recommended: [
+          { ...row({ price: { band: "OVER_LIMIT", ask: 1344000, overrun_inr: 1290000, overrun_pct: 2388.9 } }),
+            title: "Introducing Detox tea", budget_per_creator: 54000 },
+          { ...row({ campaign_id: "c3", price: { band: "WITHIN_BUDGET", ask: 41000, overrun_inr: 0, overrun_pct: 0 } }),
+            title: "Within cap", budget_per_creator: 54000 },
+        ],
+        worth_a_look: [],
+      }),
+    );
+    open("/o", "/o", <OpportunitiesPage />);
+    expect(await screen.findByText("Your price ₹13,44,000 · over their cap")).toBeInTheDocument();
+    expect(screen.queryByText("₹13,000 headroom")).toBeInTheDocument(); // the within-cap card only
+    expect(screen.getAllByText(/headroom/)).toHaveLength(1);
+  });
+
   it("not generated: Refresh works it out", async () => {
     const get = vi.spyOn(matchingService, "opportunities").mockResolvedValue(
       response({ ...feed, recommended: [], worth_a_look: [], not_shown: {}, total: 0,

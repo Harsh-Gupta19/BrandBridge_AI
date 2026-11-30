@@ -485,6 +485,7 @@ export const en = {
       yourBundle: "Your $bundle = ₹$amount",
       theirCap: "Their cap ₹$amount",
       headroom: "₹$amount headroom",
+      overCap: "Your price ₹$amount · over their cap",
       welcome: "$language welcome",
       save: "Save",
       open: "Open",
