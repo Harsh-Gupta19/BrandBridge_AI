@@ -3276,6 +3276,7 @@ export const en = {
       draftBody: "Nothing reaches any creator until you check the brief, confirm it and publish.",
       draftReady: "You confirmed the brief. Shape the shortlist and publish when you're ready.",
       duplicateToChange: "Duplicate to change",
+      duplicateAsNew: "Duplicate as a new campaign",
       confirmedOn: "Brief confirmed on $when",
       shortlistTitle: "Shortlist settings",
       fairnessOn: "newer creators get a fair chance",
@@ -3285,6 +3286,10 @@ export const en = {
       proposals: "Proposals for this campaign",
       collaborations: "Collaborations for this campaign",
       notFoundTitle: "We couldn't open this campaign",
+      // Shown where a value is missing (no brief text, nothing spent yet).
+      none: "—",
+      deliverableCount: "$count × $type",
+      shortlistLine: "$preset · $fairness",
     },
   },
 

@@ -11,8 +11,14 @@
   @apply flex flex-wrap items-end justify-between gap-3;
 }
 
+// With common.pageTitle (size and weight, as on D06 and the proposal page): the title and its
+// state badge on one line; the badge keeps normal letter spacing.
 .titleLine {
-  @apply flex flex-wrap items-center gap-3 font-heading text-2xl font-semibold;
+  @apply flex flex-wrap items-center gap-3;
+
+  > span {
+    @apply tracking-normal;
+  }
 }
 
 // ---- Numbers: matched · invited · signed · budget used -------------------------------

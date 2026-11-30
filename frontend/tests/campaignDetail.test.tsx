@@ -129,6 +129,8 @@ describe("Campaign page (brand)", () => {
     expect(screen.getByText("1 × Instagram Reel, 2 × Instagram Story")).toBeInTheDocument();
     expect(screen.getByText("Use #ad on every post")).toBeInTheDocument();
     expect(screen.getByText("30 days · snack brands")).toBeInTheDocument();
+    // The per-creator cap, in rupees.
+    expect(screen.getByText("Max per creator").nextElementSibling).toHaveTextContent("₹18,000");
     expect(screen.getByText(/No health claims\./)).toBeInTheDocument();
     // Live: locked, no "Edit brief", one way to change it.
     expect(screen.getByText("Terms are locked")).toBeInTheDocument();
@@ -180,6 +182,70 @@ describe("Campaign page (brand)", () => {
     expect(screen.getByRole("link", { name: /Edit brief/ })).toHaveAttribute("href", "/dashboard/campaigns/c1/describe");
     expect(screen.queryByText("Matched")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Duplicate to change/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Campaign page: cap, spend, ended campaigns, errors", () => {
+  it("says there is no cap instead of leaving the row out", async () => {
+    const base = campaign();
+    vi.spyOn(campaignService, "get").mockResolvedValue(
+      response(campaign({ currency: "USD", requirements: { ...base.requirements, max_rate_inr: null } })),
+    );
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([summary()]));
+    at("/dashboard/campaigns/c1");
+    const label = await screen.findByText("Max per creator");
+    expect(label.nextElementSibling).toHaveTextContent("No cap");
+  });
+
+  it("formats the cap in rupees whatever the campaign's currency", async () => {
+    vi.spyOn(campaignService, "get").mockResolvedValue(response(campaign({ currency: "USD" })));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([summary()]));
+    at("/dashboard/campaigns/c1");
+    expect((await screen.findByText("Max per creator")).nextElementSibling).toHaveTextContent("₹18,000");
+  });
+
+  it("shows a dash when nothing is spent yet, like D06", async () => {
+    vi.spyOn(campaignService, "get").mockResolvedValue(response(campaign()));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([summary({ committed_spend_inr: 0 })]));
+    at("/dashboard/campaigns/c1");
+    const usedOf = await screen.findByText(/used of/);
+    expect(usedOf.previousElementSibling).toHaveTextContent(/^—$/);
+  });
+
+  it("offers a closed campaign as a new campaign and its results", async () => {
+    vi.spyOn(campaignService, "get").mockResolvedValue(response(campaign({ status: CampaignStatus.Closed })));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(
+      response([summary({ status: CampaignStatus.Closed })]),
+    );
+    at("/dashboard/campaigns/c1");
+    expect(await screen.findByRole("button", { name: /Duplicate as a new campaign/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Duplicate to change/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Results" })[0]).toHaveAttribute("href", "/dashboard/campaigns/c1/results");
+  });
+
+  it("archives an ended campaign only after confirming, in the archive's own words", async () => {
+    vi.spyOn(campaignService, "get").mockResolvedValue(response(campaign({ status: CampaignStatus.Closed })));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([summary({ status: CampaignStatus.Closed })]));
+    const archive = vi
+      .spyOn(campaignService, "archive")
+      .mockResolvedValue(response(campaign({ status: CampaignStatus.Archived })));
+    at("/dashboard/campaigns/c1");
+    await userEvent.click(await screen.findByRole("button", { name: "Actions for Millet Munchies — Diwali" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Archive “Millet Munchies — Diwali”?")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Close campaign" })).not.toBeInTheDocument();
+    expect(archive).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
+    expect(archive).toHaveBeenCalledWith(expect.anything(), "c1");
+  });
+
+  it("shows the shared error screen when the campaign can't be loaded", async () => {
+    vi.spyOn(campaignService, "get").mockRejectedValue(new Error("Campaign not found."));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([]));
+    at("/dashboard/campaigns/c1");
+    expect(await screen.findByText("We couldn't open this campaign")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try again/ })).toBeInTheDocument();
   });
 });
 

@@ -3,6 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
+import { ErrorScreen } from "@/components/ErrorScreen";
 import { PagePlaceholder } from "@/components/PagePlaceholder";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -45,6 +46,7 @@ import styles from "./CampaignDetailPage.module.scss";
 
 const money = (value: number | null | undefined, currency = "INR") =>
   value == null ? null : formatCurrency(value, currency);
+const none = () => trans("campaign.detail.none");
 
 /** One "label · value" row of a card; left out when there is no value. */
 function Fact({ label, value }: { label: string; value: ReactNode }) {
@@ -75,7 +77,7 @@ function Numbers({ summary, campaign }: { summary: CampaignSummary | undefined; 
         </div>
       ))}
       <div className={mergeClassProp(styles.number, styles.numberWide)}>
-        <span className={styles.numberValue}>{money(used, campaign.currency)}</span>
+        <span className={styles.numberValue}>{used ? money(used, campaign.currency) : none()}</span>
         <span className={styles.numberLabel}>
           {budget != null
             ? trans("campaign.detail.usedOf", { total: money(budget, campaign.currency) ?? "" })
@@ -113,12 +115,11 @@ function BrandCampaign({ id }: { id: string }) {
     return (
       <div className={styles.root}>
         <Breadcrumb items={[{ label: trans("campaign.list.title"), to: paths.dashboard.campaigns }]} />
-        <Card>
-          <CardHeader>
-            <CardTitle>{trans("campaign.detail.notFoundTitle")}</CardTitle>
-            <CardDescription>{one.error.message}</CardDescription>
-          </CardHeader>
-        </Card>
+        <ErrorScreen
+          error={one.error}
+          title={trans("campaign.detail.notFoundTitle")}
+          onRetry={() => void load(id)}
+        />
       </div>
     );
   }
@@ -138,7 +139,7 @@ function BrandCampaign({ id }: { id: string }) {
   const can = campaignAbilities(campaign.status);
   const matching = isMatchingV2Enabled();
   const next = campaignAction({ id: campaign.id, status: campaign.status, step: campaign.step });
-  const window = campaignWindow(campaign);
+  const dates = campaignWindow(campaign);
   const preset = campaign.discovery_policy?.mode;
   const list_ = (values: string[]) => (values.length ? values.join(", ") : null);
   const age =
@@ -159,7 +160,7 @@ function BrandCampaign({ id }: { id: string }) {
           <Breadcrumb
             items={[{ label: trans("campaign.list.title"), to: paths.dashboard.campaigns }, { label: campaign.title }]}
           />
-          <h1 className={styles.titleLine}>
+          <h1 className={mergeClassProp(common.pageTitle, styles.titleLine)}>
             {campaign.title}
             <Badge variant="outline" className={statusClass(campaign.status)}>
               {statusLabel(campaign.status)}
@@ -168,7 +169,7 @@ function BrandCampaign({ id }: { id: string }) {
           <p className={common.pageDescription}>
             {[
               summary?.product_name ?? trans("campaign.detail.wholeBrand"),
-              window,
+              dates,
               campaign.objective ? trans(`campaign.objectives.${campaign.objective}`) : null,
             ]
               .filter(Boolean)
@@ -230,7 +231,7 @@ function BrandCampaign({ id }: { id: string }) {
 
       <div className={styles.columns}>
         <div className={styles.main}>
-          <Card>
+          <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle>{trans("campaign.check.mustTitle")}</CardTitle>
               <CardDescription>{trans("campaign.check.mustBody")}</CardDescription>
@@ -239,7 +240,11 @@ function BrandCampaign({ id }: { id: string }) {
               <dl className={styles.facts}>
                 <Fact
                   label={trans("campaign.check.fields.deliverables")}
-                  value={list_((r.deliverables ?? []).map((l) => `${l.count} × ${deliverableLabel(l.content_type)}`))}
+                  value={list_(
+                    (r.deliverables ?? []).map((l) =>
+                      trans("campaign.detail.deliverableCount", { count: l.count, type: deliverableLabel(l.content_type) }),
+                    ),
+                  )}
                 />
                 <Fact label={trans("campaign.check.fields.platforms")} value={list_(r.platforms.map(platformName))} />
                 <Fact label={trans("campaign.check.fields.geographies")} value={list_(r.geographies)} />
@@ -249,7 +254,11 @@ function BrandCampaign({ id }: { id: string }) {
                   label={trans("campaign.check.fields.min_followers")}
                   value={r.min_followers != null ? r.min_followers.toLocaleString("en-IN") : null}
                 />
-                <Fact label={trans("campaign.check.fields.max_rate")} value={money(r.max_rate_inr, campaign.currency)} />
+                {/* The cap is always in rupees; no cap is said, not left out (D08 and E01 say it too). */}
+                <Fact
+                  label={trans("campaign.check.fields.max_rate")}
+                  value={money(r.max_rate_inr) ?? trans("campaign.check.noCap")}
+                />
                 <Fact
                   label={trans("campaign.check.fields.categories")}
                   value={list_(r.preferred_categories.map(categoryName))}
@@ -258,7 +267,7 @@ function BrandCampaign({ id }: { id: string }) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle>{trans("campaign.check.prefsTitle")}</CardTitle>
               <CardDescription>{trans("campaign.check.prefsBody")}</CardDescription>
@@ -266,7 +275,7 @@ function BrandCampaign({ id }: { id: string }) {
             <CardContent>
               <dl className={styles.facts}>
                 <Fact label={trans("campaign.check.fields.budget")} value={budget} />
-                <Fact label={trans("campaign.check.fields.dates")} value={window || null} />
+                <Fact label={trans("campaign.check.fields.dates")} value={dates || null} />
                 <Fact
                   label={trans("campaign.detail.deal")}
                   value={r.collaboration_model ? modelName(r.collaboration_model) : null}
@@ -321,19 +330,19 @@ function BrandCampaign({ id }: { id: string }) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle>{trans("campaign.check.briefTitle")}</CardTitle>
               <CardDescription>{trans("campaign.check.wordForWord")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className={styles.brief}>{campaign.raw_brief || "—"}</p>
+              <p className={styles.brief}>{campaign.raw_brief || none()}</p>
             </CardContent>
           </Card>
         </div>
 
         <aside className={styles.side}>
-          <Card>
+          <Card className={common.cardRoomy}>
             <CardHeader>
               <CardTitle className={styles.sideTitle}>
                 {live || ended ? <Lock className={common.iconSmall} aria-hidden /> : null}
@@ -355,7 +364,7 @@ function BrandCampaign({ id }: { id: string }) {
               {live || ended ? (
                 <Button type="button" variant="outline" onClick={actions.duplicate} disabled={actions.busy}>
                   <Copy data-icon="inline-start" />
-                  {trans("campaign.detail.duplicateToChange")}
+                  {trans(live ? "campaign.detail.duplicateToChange" : "campaign.detail.duplicateAsNew")}
                 </Button>
               ) : (
                 <Link to={next.path} className={buttonVariants({ variant: "outline" })}>
@@ -377,17 +386,18 @@ function BrandCampaign({ id }: { id: string }) {
           </Card>
 
           {campaign.confirmed_at ? (
-            <Card>
+            <Card className={common.cardRoomy}>
               <CardHeader>
                 <CardTitle className={styles.sideTitle}>{trans("campaign.detail.shortlistTitle")}</CardTitle>
                 <CardDescription>
-                  {preset ? trans(`campaign.presets.${preset}.title`) : trans("campaign.check.notSet")}
-                  {" · "}
-                  {trans(
-                    campaign.discovery_policy?.enable_fairness_rerank
-                      ? "campaign.detail.fairnessOn"
-                      : "campaign.detail.fairnessOff",
-                  )}
+                  {trans("campaign.detail.shortlistLine", {
+                    preset: preset ? trans(`campaign.presets.${preset}.title`) : trans("campaign.check.notSet"),
+                    fairness: trans(
+                      campaign.discovery_policy?.enable_fairness_rerank
+                        ? "campaign.detail.fairnessOn"
+                        : "campaign.detail.fairnessOff",
+                    ),
+                  })}
                 </CardDescription>
               </CardHeader>
               {ended ? null : (
@@ -401,7 +411,7 @@ function BrandCampaign({ id }: { id: string }) {
           ) : null}
 
           {draft ? null : (
-            <Card>
+            <Card className={common.cardRoomy}>
               <CardHeader>
                 <CardTitle className={styles.sideTitle}>{trans("campaign.detail.jumpTitle")}</CardTitle>
               </CardHeader>
