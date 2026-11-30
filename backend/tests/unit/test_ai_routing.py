@@ -178,6 +178,13 @@ def _upload(db, owner) -> None:
                     uploaded_by=owner.user_id, title="Guidelines"))
 
 
+def _ai_sample(db, owner) -> None:
+    """The AI sample guideline the loader writes: a GUIDELINE document, not an upload."""
+    db.add(Document(id=uuid4(), owner_type="BRAND", owner_id=owner.id, brand_profile_id=owner.id,
+                    document_type="GUIDELINE", filename=f"ai-sample-guideline-{owner.id}.md",
+                    storage_uri="x/s.md", uploaded_by=owner.user_id, title="Sample guideline"))
+
+
 def kinds(db, **subjects) -> list[DataKind]:
     db.flush()
     return DataRouter(db).kinds(Subjects.of(**subjects))
@@ -389,3 +396,11 @@ def test_the_graph_services_route_by_default(db):
     workflow = CampaignMatchWorkflow(db, discovery=FakeDiscovery(detail()))
     assert isinstance(workflow.explanations._router, DataRouter)
     assert isinstance(workflow.drafts._router, DataRouter)
+
+
+def test_an_ai_sample_guideline_is_not_an_upload(db):
+    sampled, both = _brand(db, seed=True), _brand(db, seed=True)
+    _ai_sample(db, sampled)
+    _ai_sample(db, both)
+    _upload(db, both)                       # a real upload next to the sample still makes it real
+    assert kinds(db, brands=[sampled.id, both.id]) == [S, R]

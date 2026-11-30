@@ -2,7 +2,7 @@
 
 Seeded is decided as in app/repositories/ai_routing_repo.py: the campaign id, its brand id and
 the brand owner's user id are version-5 UUIDs (the seed import) and the brand has no document
-the seed did not load. Checked in Python (UUID.version), so it runs on any database.
+the seed or the AI sample loader did not write. Checked in Python (UUID.version), so it runs on any database.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from app.models.collaboration import Collaboration
 from app.models.document import Document
 from app.models.enums import CampaignStatus
 from app.models.proposal import Proposal
-from app.repositories.ai_routing_repo import SEED_DOCUMENT_TYPES, seeded_id
+from app.repositories.ai_routing_repo import not_uploaded, seeded_id
 from app.services.campaign_date_redistribution import CampaignDates
 
 
@@ -57,7 +57,7 @@ class CampaignDatesRepository:
         rows = self._db.execute(
             select(Document.brand_profile_id, Document.owner_id).where(
                 or_(Document.brand_profile_id.in_(brand_ids), Document.owner_id.in_(brand_ids)),
-                Document.document_type.not_in(SEED_DOCUMENT_TYPES))).all()
+                not_uploaded())).all()
         return {i for row in rows for i in row if i in brand_ids}
 
     def published_windows(self) -> list[tuple[UUID, date, date]]:

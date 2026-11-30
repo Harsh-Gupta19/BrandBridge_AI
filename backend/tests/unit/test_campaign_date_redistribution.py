@@ -381,3 +381,13 @@ def test_script_refusals_write_nothing(db, world, tmp_path, argv, kw, message):
 def test_apply_without_expect_is_a_usage_error():
     with pytest.raises(SystemExit):
         script.main(["--apply"])
+
+
+def test_an_ai_sample_guideline_does_not_hide_a_seeded_campaign(db):
+    brand = _brand(db)
+    sampled = _campaign(db, brand)
+    db.add(Document(id=uuid4(), owner_type="BRAND", owner_id=brand.id, brand_profile_id=brand.id,
+                    document_type="GUIDELINE", filename=f"ai-sample-guideline-{brand.id}.md",
+                    storage_uri="x/s.md", uploaded_by=brand.user_id, title="Sample guideline"))
+    db.commit()
+    assert sampled.id in {r.id for r in CampaignDatesRepository(db).seeded_published()}
