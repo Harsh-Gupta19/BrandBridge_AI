@@ -1,0 +1,11 @@
+2026-11-30 23:16:55,100 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
+2026-11-30 23:16:55,100 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+2026-11-30 23:16:55,100 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
+2026-11-28 17:30:07,059 INFO [app.services.knowledge] rag.embed_pending embedded=17
+2026-11-30 23:17:02,361 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
+2026-11-30 23:17:02,362 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+2026-11-30 23:17:02,362 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
+2026-11-28 17:30:00,130 INFO [app.services.knowledge] rag.embed_pending embedded=1
+2026-11-28 17:30:00,126 INFO [app.services.knowledge] rag.embed_pending embedded=1
+2026-11-28 17:30:00,141 INFO [app.services.knowledge] rag.embed_pending embedded=1
+2026-11-28 17:30:00,120 INFO [app.services.knowledge] rag.embed_pending embedded=1

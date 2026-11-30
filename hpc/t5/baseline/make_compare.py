@@ -332,7 +332,7 @@ def fig_campaigns(base: list[float], after_v: list[float], base_tag: str, after:
         ax.text(i, max(vals) * 1.05, f"p50 {pct(vals, 50):.2f} s · p99 {pct(vals, 99):.2f} s · "
                 f">10 s: {miss}/{len(vals)}", ha="center", fontsize=7, color=INK)
     ax.axhline(DEADLINE_S, color="#d63031", linewidth=1, linestyle="--")
-    ax.text(-0.45, DEADLINE_S - 0.15, "10 s confirm deadline", va="top", fontsize=7,
+    ax.text(1.45, DEADLINE_S + 0.15, "10 s confirm deadline", va="bottom", ha="right", fontsize=7,
             color="#d63031")
     ax.set_xticks([0, 1], [base_tag, after], fontsize=8)
     ax.set_ylabel("match.generate per campaign (s)", color=INK)

@@ -257,12 +257,21 @@ def figures(s: dict, out: str) -> None:
     plt.close(fig)
 
     par = [r for r in rows if r["p"] > 1]
+    # S(p) and Karp-Flatt from the run walls (make_m2_report.py, M2_parallel.md section 3.1), so the
+    # figure shows the same numbers as the report; the span walls differ by <= 0.005 in e.
+    run_walls = {}
+    summary = DATA / f"{out}_summary.json"
+    if summary.exists():
+        for r in json.loads(summary.read_text(encoding="utf-8"))[0]["rows"]:
+            run_walls[r["p"]] = (r["speedup"], r["karp_flatt"])
+    speed = {r["p"]: run_walls.get(r["p"], (r["speedup"], r.get("karp_flatt")))[0] for r in rows}
+    kf = {r["p"]: run_walls.get(r["p"], (r["speedup"], r.get("karp_flatt")))[1] for r in par}
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.6), dpi=150)
     ps = [r["p"] for r in rows]
     a1.plot(ps, ps, color=MUTED, linestyle="--", linewidth=1, label="ideal S = p")
     a1.axhline(1.6, color="#c0392b", linestyle=":", linewidth=0.8, label="target S(2) ≥ 1.6")
-    a1.plot(ps, [r["speedup"] for r in rows], marker="o", markersize=5, linewidth=2,
-            color="#7b61ff", label="measured S(p)")
+    a1.plot(ps, [speed[p] for p in ps], marker="o", markersize=5, linewidth=2,
+            color="#7b61ff", label="measured S(p), run walls")
     f2 = par[0]["span_serial_fraction"]
     grid = [1 + i / 10 for i in range(31)]
     a1.plot(grid, [1 / (f2 + (1 - f2) / p) for p in grid], color="#2a9d8f", linewidth=1.2,
@@ -275,12 +284,12 @@ def figures(s: dict, out: str) -> None:
     a1.set_ylabel("speed-up S(p) vs p = 1", fontsize=8, color=INK)
     a1.set_title("Speed-up against Amdahl (idle)", fontsize=9, loc="left", color=INK)
     a1.legend(frameon=False, fontsize=6.5, loc="upper left")
-    a2.plot([r["p"] for r in par], [r["karp_flatt"] for r in par], marker="o", markersize=5,
-            linewidth=2, color="#f47230", label="Karp-Flatt e (from S)")
+    a2.plot([r["p"] for r in par], [kf[r["p"]] for r in par], marker="o", markersize=5,
+            linewidth=2, color="#f47230", label="Karp-Flatt e (from S, run walls)")
     a2.plot([r["p"] for r in par], [r["span_serial_fraction"] for r in par], marker="s",
             markersize=5, linewidth=2, color="#2a9d8f", label="serial seconds / T(1), from spans")
     for r in par:
-        a2.text(r["p"], r["karp_flatt"] + 0.02, f"{r['karp_flatt']:.3f}", ha="center",
+        a2.text(r["p"], kf[r["p"]] + 0.02, f"{kf[r['p']]:.3f}", ha="center",
                 fontsize=7, color=INK)
     a2.set_ylim(0, 0.8)
     a2.set_xlabel("worker processes p", fontsize=8, color=INK)
