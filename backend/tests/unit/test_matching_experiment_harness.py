@@ -270,3 +270,93 @@ def test_a_changed_label_file_is_refused(tmp_path):
     path.write_text("ml_split,label_source,use,campaign_id,creator_id,brand_rating,creator_rating\n")
     with pytest.raises(lb.LabelFileError):
         lb.load_frozen_labels(path, "0" * 64, "usable")
+
+
+# ---- baselines -----------------------------------------------------------------------------------
+
+def test_tie_aware_ndcg_without_ties_equals_the_harness_ndcg():
+    gains = [3, 0, 2, 1]
+    scores = [0.9, 0.8, 0.7, 0.1]
+    assert mx.tie_aware_ndcg(scores, gains, 5) == pytest.approx(hm.ndcg_at_k(gains, 5))
+
+
+def test_tie_aware_ndcg_averages_over_tied_orders():
+    gains = [3, 0]
+    expected = (hm.ndcg_at_k([3, 0], 5) + hm.ndcg_at_k([0, 3], 5)) / 2
+    assert mx.tie_aware_ndcg([1, 1], gains, 5) == pytest.approx(expected)
+    assert mx.tie_aware_ndcg([1, 1], [0, 0], 5) is None
+
+
+def test_double_rated_pairs_use_the_first_two_raters_and_ignore_repeats():
+    from app.ml.training.matching_experiment import baselines as bl
+
+    def row(creator, rater, b, c):
+        return {"label_source": "pairs-v1-human", "campaign_id": "c", "creator_id": creator, "rater": rater,
+                "brand_rating": b, "creator_rating": c}
+
+    rows = [row("k1", "H2", 3, 3), row("k1", "H1", 1, 2), row("k1", "H1", 0, 0), row("k2", "H1", 2, 2),
+            row("k3", "H3", 1, 1), row("k3", "H1", 2, 0), row("k3", "H2", 3, 3)]
+    pairs, counts = bl.double_rated(rows)
+    assert counts == {"pairs": 2, "campaigns": 1, "pairs_with_more_than_two_raters": 1, "repeated_ratings_ignored": 1}
+    creator, first, second = pairs["c"][0]
+    assert creator == "k1" and (first.brand, second.brand) == (1, 3)  # H1 before H2; H1's repeat ignored
+    report = bl.noise_ceiling(pairs, 5, 50)
+    assert set(report) >= {"ndcg_brand", "ndcg_creator", "ndcg_mutual"}
+
+
+def test_single_rater_scale_scores_a_ranking_against_each_rater():
+    from app.ml.training.matching_experiment import baselines as bl
+
+    pairs = {"c": [("k1", mx.Rating(3, 3), mx.Rating(0, 0)), ("k2", mx.Rating(0, 0), mx.Rating(3, 3))]}
+    rows = [{"campaign_id": "c", "creator_pid": "p_k1", "scored": True, "gate_pass": True, "sr": 0.9, "tie_order": 0},
+            {"campaign_id": "c", "creator_pid": "p_k2", "scored": True, "gate_pass": True, "sr": 0.1, "tie_order": 1}]
+    out = bl.single_rater(rows, pairs, lambda c: "p_" + c, 5, 20)
+    expected = (hm.ndcg_at_k([3, 0], 5) + hm.ndcg_at_k([0, 3], 5)) / 2
+    assert out["ndcg_brand"]["mean"] == pytest.approx(round(expected, 4), abs=1e-4)
+    rand = bl.single_rater(None, pairs, lambda c: "p_" + c, 5, 20)
+    assert rand["ndcg_mutual"]["mean"] == pytest.approx(round(hm.random_ndcg_at_k([3, 0], 5), 4), abs=1e-4)
+
+
+def test_test_ratings_follow_the_harness_aggregation():
+    from app.ml.training.matching_experiment import baselines as bl
+
+    def row(source, rater, b, c, creator="k1"):
+        return {"id": f"{source}{rater}{creator}", "ml_split": "test", "label_source": source, "rater": rater,
+                "campaign_id": "c", "creator_id": creator, "brand_rating": b, "creator_rating": c, "rationale": ""}
+
+    rows = [row("pairs-v1-human", "H1", 1, 1), row("pairs-v1-human", "H2", 3, 3),
+            row("pairs-v1-human", "H1", 0, 2, "k2"), row("pairs-v1-human", "H2", 2, 2, "k2"),
+            row("pairs-v2-human-adj", "A", 3, 0, "k2")]
+    ratings = bl.test_ratings(rows, lambda c: "p_" + c)
+    assert ratings[("c", "p_k1", bl.TEST_SOURCE)] == mx.Rating(2.0, 2.0)  # averaged
+    assert ratings[("c", "p_k2", bl.TEST_SOURCE)] == mx.Rating(3.0, 0.0)  # adjudication overrides
+    cache = [{"split": "test", "campaign_id": "c", "creator_pid": "p_k1", "label_sources": "pairs-v1-human"},
+             {"split": "test", "campaign_id": "c", "creator_pid": "p_x", "label_sources": ""}]
+    assert [r["label_sources"] for r in bl.as_test_source(cache, ratings)] == [bl.TEST_SOURCE]
+
+
+def test_variant_rows_rescore_with_the_configuration():
+    from app.ml.training.matching_experiment import baselines as bl
+
+    rows = _rows()
+    v1 = load_matching_config("scoring-v1")
+    again = bl.variant_rows(rows, CONFIG)
+    assert sc.max_difference(rows, again) < 1e-12
+    other = bl.variant_rows(rows, v1)
+    expected = sc.side_score(rows[0], v1.scoring.brand_weights("AWARENESS"), fc.BRAND_FEATURES)
+    assert other[0]["sb"] == pytest.approx(expected)
+
+
+def test_m20_loader_reads_only_human_test_rows(tmp_path):
+    path = tmp_path / "labels.csv"
+    path.write_text("label_id,label_source,ml_split,campaign_id,creator_id,rater,rubric_version,brand_rating,"
+                    "creator_rating,mutually_relevant,unsure,v5_eligibility_status,use\n"
+                    "1,pairs-v1-human,test,c,k,H1,r,2,3,true,false,,usable\n"
+                    "2,pairs-v2-rubric,test,c,k,R,r,1,1,false,false,,usable\n"
+                    "3,pairs-v4-ai-val,validation,c,k,AI,r,1,1,false,false,,usable\n")
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    rows = lb.load_test_rows_m20(path, sha256_file(path))
+    assert [(r["label_source"], r["brand_rating"]) for r in rows] == [("pairs-v1-human", 2.0)]
+    with pytest.raises(lb.LabelFileError):
+        lb.load_test_rows_m20(path, "0" * 64)

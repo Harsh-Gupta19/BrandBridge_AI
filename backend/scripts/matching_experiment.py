@@ -13,6 +13,7 @@
     python -m scripts.matching_experiment rebuild-db-inputs --output01-dir <run> --predictions <file> ...
     python -m scripts.matching_experiment rebuild-search-vectors [--limit N]
     python -m scripts.matching_experiment rebuild-search-vectors-full
+    python -m scripts.matching_experiment harness-baselines --cache <features_cache run>
     python -m scripts.matching_experiment harness-build-cache --creator-content <run> --search-vectors <run> [--limit-campaigns N]
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
                                                                   --new … --oracle … --output01-dir …
@@ -723,6 +724,29 @@ def harness_build_cache(args) -> dict:
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
+def harness_baselines(args) -> dict:
+    """Phase 3 step 2: random / E5 / E5b-brand on validation, the M20 test reproduction, the noise ceiling."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import baselines as bl
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment.config import load_config
+
+    config = load_config(args.config)
+    h = config.harness
+    labels_file = REPO_ROOT / h.labels_file
+    labels = lb.load_frozen_labels(labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    configs = {"E5": load_matching_config("scoring-v1"), "E5b-brand": load_matching_config(h.scoring_name)}
+    folder = bl.run_folder(args.cache, labels, lb.load_test_rows_m20(labels_file, h.labels_sha256),
+                           lambda c: pseudonymise(c, salt), configs, REPO_ROOT / config.evidence_dir / "runs",
+                           config, inputs=[labels_file])
+    return {"run": folder.name}
+
+
 def rebuild_creator_content(args) -> dict:
     """Phase 2: summaries, clusters and profile accuracy for OLD, NEW, ORACLE (files only, no database)."""
     from app.ml.training.matching_experiment.config import load_config
@@ -797,6 +821,9 @@ def main(argv=None) -> None:
     sv = sub.add_parser("rebuild-search-vectors")
     sv.add_argument("--limit", type=int, default=None)
     sv.add_argument("--config", type=Path, default=None)
+    hbl = sub.add_parser("harness-baselines")
+    hbl.add_argument("--cache", type=Path, required=True, help="the features_cache run folder")
+    hbl.add_argument("--config", type=Path, default=None)
     hb = sub.add_parser("harness-build-cache")
     hb.add_argument("--creator-content", type=Path, required=True, help="the creator_content run folder")
     hb.add_argument("--search-vectors", type=Path, required=True, help="the search_vectors_full run folder")
@@ -821,7 +848,7 @@ def main(argv=None) -> None:
           "rebuild-oracle": rebuild_oracle, "rebuild-old-aux": rebuild_old_aux,
           "rebuild-db-inputs": rebuild_db_inputs, "rebuild-search-vectors": rebuild_search_vectors,
           "rebuild-search-vectors-full": rebuild_search_vectors_full,
-          "harness-build-cache": harness_build_cache,
+          "harness-build-cache": harness_build_cache, "harness-baselines": harness_baselines,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

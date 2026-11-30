@@ -95,3 +95,20 @@ def check_counts(labels: FrozenLabels, expected: dict[str, int]) -> list[str]:
 def rated_for(labels: FrozenLabels, split: str, sources: Sequence[str] | None = None) -> list[RatedPair]:
     """The usable rated pairs of one split (optionally of some sources)."""
     return [r for r in labels.rated if r.split == split and (sources is None or r.label_source in sources)]
+
+
+HUMAN_TEST_SOURCES = ("pairs-v1-human", "pairs-v2-human-adj")
+
+
+def load_test_rows_m20(path: Path, expected_sha256: str, sources: Sequence[str] = HUMAN_TEST_SOURCES) -> list[dict]:
+    """Human test label rows, for the two uses M20 allows before Phase 8 only: reproducing the reported
+    baseline (E5 / E5b-brand) and label-only statistics (noise ceiling, rater leniency). Never for
+    scoring a candidate variant. Rows carry the fields `matching_evaluation.labels_for` reads."""
+    if sha256_file(path) != expected_sha256:
+        raise LabelFileError("the label file differs from the frozen dataset v1 (M18)")
+    with Path(path).open(newline="", encoding="utf-8") as handle:
+        return [{"id": r["label_id"], "ml_split": r["ml_split"], "label_source": r["label_source"],
+                 "campaign_id": r["campaign_id"], "creator_id": r["creator_id"], "rater": r["rater"],
+                 "brand_rating": float(r["brand_rating"]), "creator_rating": float(r["creator_rating"]),
+                 "rationale": ""}
+                for r in csv.DictReader(handle) if r["ml_split"] == TEST and r["label_source"] in sources]

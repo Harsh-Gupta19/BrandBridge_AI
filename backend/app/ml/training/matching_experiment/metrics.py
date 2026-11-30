@@ -123,3 +123,32 @@ def paired(a: Mapping[str, Mapping[str, Any]], b: Mapping[str, Mapping[str, Any]
     """Mean of b - a for one target over the campaigns where both are defined, paired bootstrap CI."""
     return m.paired_difference({c: v[target] for c, v in a.items()}, {c: v[target] for c, v in b.items()},
                                resamples=resamples).as_dict()
+
+
+def tie_aware_ndcg(scores: Sequence[float], gains: Sequence[float], k: int) -> float | None:
+    """Expected NDCG@k of gains ranked by scores (high first) when tied scores are ordered at random:
+    each item in a tied group gets the mean discount of the group's positions (McSherry & Najork, 2008).
+    None when the gains have no positive value."""
+    ideal = m.dcg(sorted(gains, reverse=True), k)
+    if ideal <= 0:
+        return None
+    order = sorted(range(len(scores)), key=lambda i: -scores[i])
+    total, position = 0.0, 0
+    while position < len(order):
+        group = [i for i in order[position:] if scores[i] == scores[order[position]]]
+        positions = range(position, position + len(group))
+        discount = math.fsum(1 / math.log2(p + 2) for p in positions if p < k) / len(group)
+        total += discount * math.fsum(2.0 ** gains[i] - 1.0 for i in group)
+        position += len(group)
+    return total / ideal
+
+
+def random_per_campaign(rows: Sequence[Mapping[str, Any]], ratings: Mapping[tuple[str, str, str], Rating],
+                        sources: Sequence[str], view: str, k: int) -> dict[str, dict[str, Any]]:
+    """Expected NDCG@k of a random order of each campaign's labelled pairs (the harness's random baseline)."""
+    out = {}
+    for campaign, items in sorted(labelled_rows(rows, sources, ratings, view).items()):
+        b, c = [r.brand for _, r in items], [r.creator for _, r in items]
+        out[campaign] = {"ndcg_brand": m.random_ndcg_at_k(b, k), "ndcg_creator": m.random_ndcg_at_k(c, k),
+                         "ndcg_mutual": m.random_ndcg_at_k([min(x, y) for x, y in zip(b, c, strict=True)], k)}
+    return out
