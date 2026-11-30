@@ -40,6 +40,8 @@ class CampaignDocumentOut(BaseModel):
     # Distinct sections read from it (0 while it is still being read).
     sections: int = 0
     status: DocumentReading
+    # AI_SAMPLE_GUIDELINE: a sample guideline written by BrandBridge AI, not issued by the brand.
+    source_kind: Literal["DOCUMENT", "AI_SAMPLE_GUIDELINE"] = "DOCUMENT"
 
 
 class KnowledgeCampaignOut(BaseModel):

@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     # day for the whole instance (resets at midnight Pacific, like Gemini's quota; past it ->
     # extractive).
     rag_enabled: bool = False
+    # R8: AI sample guidelines (app/ai/rag/samples.py). Off: retrieval leaves out every chunk
+    # marked provenance AI_SAMPLE, so loading them changes nothing for any user. On: they can be
+    # cited, and an answer that cites one carries the "sample guideline" disclaimer.
+    rag_sample_guidelines_enabled: bool = False
     rag_llm_concurrency: int = 4
     rag_user_per_minute: int = 10
     rag_user_per_day: int = 100
@@ -137,8 +141,15 @@ class Settings(BaseSettings):
     # scored live when a screen asks (E02 / E04), never listed on E01.
     matching_store_per_campaign: int = 200
     matching_store_per_creator: int = 3
+    # generate-all removes the stored rows of campaigns that ended more than this many days ago
+    # (0 = keep them for ever, the default).
+    matching_keep_ended_days: int = 0
     # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
     matching_live_cache_seconds: int = 120
+    # E03 recovery suggestions are computed once per stored run and kept this long (A3; 0 = off).
+    # A pair scored on request (E02 / E04) is kept this long per stored run (A3; 0 = off).
+    matching_pair_cache_seconds: int = 3600
+    matching_suggestions_cache_seconds: int = 21600
 
     # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
     # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
@@ -151,6 +162,22 @@ class Settings(BaseSettings):
     # LLM_FALLBACK_* provider (Groq), and only when its Zero Data Retention is confirmed on the
     # provider's console. False: real-data calls use the template and nothing is sent.
     groq_zdr_confirmed: bool = False
+    # Task C (30 Nov 2026), app/ai/chains/base.py. Provider order for the chains:
+    #   groq_first (default): real data   -> LLM_FALLBACK_* (Groq) -> LLM_FALLBACK2_* (Groq) ->
+    #                                         template; never Gemini.
+    #                         synthetic   -> LLM_FALLBACK_* -> LLM_FALLBACK2_* -> LLM_* (Gemini)
+    #                                         -> template.
+    #   gemini_first: the order before (synthetic: LLM_* then LLM_FALLBACK_* once; real data:
+    #                 LLM_FALLBACK_* only). Rollback without a redeploy.
+    # groq_first moves to the next provider at once on a rate limit, 5xx or timeout (no SDK
+    # retries): AI_CHAIN_TIMEOUT_SECONDS is per attempt, AI_CHAIN_TOTAL_BUDGET_SECONDS caps the
+    # whole call. A 429 puts that model in a cooldown (its Retry-After, else
+    # AI_PROVIDER_COOLDOWN_SECONDS); each Groq model is kept under AI_GROQ_TOKENS_PER_MINUTE
+    # (estimated, in this process; 0 = no cap).
+    ai_provider_order: Literal["groq_first", "gemini_first"] = "groq_first"
+    ai_chain_total_budget_seconds: float = Field(default=12, gt=0)
+    ai_provider_cooldown_seconds: float = Field(default=30, ge=0)
+    ai_groq_tokens_per_minute: int = Field(default=7000, ge=0)
     # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
     # process (Build Manual F9 cache; no table: the narrative is generated on demand).
     ai_explanation_cache_seconds: int = 86400
@@ -234,6 +261,12 @@ class Settings(BaseSettings):
     llm_fallback_base_url: str | None = None
     llm_fallback_model: str | None = None
     llm_fallback_api_key: SecretStr | None = None
+    # Task C: a second fallback (e.g. Groq openai/gpt-oss-120b, same key and base URL), tried
+    # after LLM_FALLBACK_* when AI_PROVIDER_ORDER=groq_first. Empty: skipped.
+    llm_fallback2_provider: str | None = None
+    llm_fallback2_base_url: str | None = None
+    llm_fallback2_model: str | None = None
+    llm_fallback2_api_key: SecretStr | None = None
     llm_temperature: float = 0
     llm_timeout_seconds: float = 8
     llm_max_tokens: int = 400

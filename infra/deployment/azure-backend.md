@@ -183,3 +183,48 @@ the exact frontend connect-dialog URL registered for the published site, not loc
 Deploy the latest backend if it still lacks per-connection redirect handling. This
 fix does not change refresh cookie policy: ordinary reload/login persistence across
 unrelated frontend and API domains still needs separate cookie/CSRF configuration.
+
+## Nightly matching job (`bb-matching-nightly`)
+
+Matches go stale as campaigns end and new ones publish. A Container Apps scheduled Job in
+`bb-env` refreshes them every night at **21:30 UTC (03:00 IST)** by running, from the **API
+image** (the Dockerfile copies `scripts/discovery.py`; no model files are needed):
+
+```
+python -m scripts.discovery generate-all --apply --yes-scheduled
+```
+
+- `--yes-scheduled` skips the typed confirmation **only** when `MATCHING_SCHEDULED_RUN=true` is
+  in the environment (only this job has it); otherwise the command refuses and exits 1.
+- It prints one JSON line at the end: `run_id`, `campaigns`, `rows_written`, `rows_removed`,
+  `ended_purged`, `failed`, `seconds`. A campaign that fails is rolled back and listed in
+  `failed`; the others still run, and the job then exits 1 so the execution shows **Failed**.
+- Creator tops on campaigns that are no longer live are removed in the same run (A1).
+  `MATCHING_KEEP_ENDED_DAYS` (default 0 = keep for ever) can later remove the per-campaign rows
+  of campaigns that ended more than N days ago.
+- Database: the Supabase **session pooler** (port 5432), stored as the job secret
+  `database-url`, entered masked by the script.
+
+Create, update, run now, pause:
+
+```powershell
+.\infra\deployment\nightly_matching_job.ps1 -ImageTag <api tag> -RunNow
+.\infra\deployment\nightly_matching_job.ps1 -ImageTag <new tag> -Update
+.\infra\deployment\nightly_matching_job.ps1 -Disable      # or -Enable
+```
+
+Sizing: 1 vCPU / 2Gi, replica timeout 7200 s. A local dry run over 216 live campaigns took
+12.4 min on one core with a 620 MB peak; the real run on 29 Nov took about 31 min, so expect
+30-50 minutes a night. The run is CPU-bound, so more replicas would not help.
+
+Check runs and logs:
+
+```bash
+az containerapp job execution list -n bb-matching-nightly -g rg-brandbridgeai-dev -o table
+az containerapp job logs show -n bb-matching-nightly -g rg-brandbridgeai-dev --container bb-matching-nightly --follow false
+```
+
+The last log line is the JSON summary. Status `Succeeded` plus `failed: []` is a good night.
+Disable with `-Disable` (the schedule is set to a date that never occurs) or remove the job with
+`az containerapp job delete -n bb-matching-nightly -g rg-brandbridgeai-dev`. Until it runs,
+`python -m scripts.discovery generate-all --apply` by hand does the same thing.

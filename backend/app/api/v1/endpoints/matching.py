@@ -33,6 +33,7 @@ from app.schemas.discovery import (
     RefreshResult,
     ShortlistCheckIn,
     ShortlistCheckOut,
+    SuggestionsOut,
 )
 from app.services.discovery import (
     DiscoveryNotFound,
@@ -97,9 +98,17 @@ def exclusions(
     outcome: Annotated[Literal["FAIL", "REVIEW"] | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0, le=100000)] = 0,
+    suggest: Annotated[bool, Query()] = True,
 ) -> ExclusionPage:
+    # suggest=false: counts and list only; the page then loads /exclusions/suggestions (A3).
     return _call(service.exclusions, campaign_id, user, rule=rule, outcome=outcome, limit=limit,
-                 offset=offset)
+                 offset=offset, suggest=suggest)
+
+
+@router.get("/campaigns/{campaign_id}/exclusions/suggestions", response_model=SuggestionsOut,
+            summary="What one relaxed rule would recover, computed once per run (E03)")
+def exclusion_suggestions(campaign_id: UUID, user: Brand, service: Discovery) -> SuggestionsOut:
+    return _call(service.suggestions, campaign_id, user)
 
 
 @router.get("/matches/{campaign_id}/{creator_id}", response_model=MatchDetail,

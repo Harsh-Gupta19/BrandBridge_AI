@@ -62,6 +62,8 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
                     "social_accounts",
                     "brand_products",
                     "documents",
+                    # the brand's document list leaves out AI sample guidelines by their chunks
+                    "document_chunks",
                 )
             ),
         ],
