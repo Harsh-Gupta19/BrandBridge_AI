@@ -571,6 +571,15 @@ class MatchRepository:
             stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
         return list(self._db.execute(stmt).scalars())
 
+    def creator_rows_outside(self, campaign_ids: set[UUID]) -> list[tuple[UUID, UUID]]:
+        """(row id, creator id) of every CREATOR_TO_BRAND row on a campaign NOT in
+        ``campaign_ids`` (A1: rows on campaigns that are no longer live)."""
+        stmt = select(MatchScore.id, MatchScore.creator_id).where(
+            MatchScore.direction == CREATOR_TO_BRAND)
+        if campaign_ids:
+            stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
+        return [(r[0], r[1]) for r in self._db.execute(stmt).all()]
+
     def replace_creator_tops(self, *, campaign_ids: Sequence[UUID], drop_ids: Sequence[UUID],
                              scores: Sequence[MatchScore], ranks: Mapping[UUID, int]) -> int:
         """In one savepoint: delete every CREATOR_TO_BRAND row on ``campaign_ids`` and the rows
@@ -597,6 +606,28 @@ class MatchRepository:
                 self.set_final_ranks(ranks)
         self._db.expire_all()
         return len(rows)
+
+    def purge_ended_campaigns(self, cutoff: date, *, dry_run: bool = False) -> dict[str, int]:
+        """Delete the stored rows (scores, their evidence, the summary) of campaigns that ended
+        before ``cutoff`` (MATCHING_KEEP_ENDED_DAYS). Proposals keep existing: they only lose
+        the link to the score. Never commits."""
+        ended = select(Campaign.id).where(Campaign.ends_on.is_not(None), Campaign.ends_on < cutoff)
+        scores = select(MatchScore.id).where(MatchScore.campaign_id.in_(ended))
+        counts = {"scores": self._db.scalar(select(func.count()).select_from(MatchScore).where(
+                      MatchScore.campaign_id.in_(ended))) or 0,
+                  "summaries": self._db.scalar(select(func.count()).select_from(
+                      MatchCampaignSummary).where(MatchCampaignSummary.campaign_id.in_(ended))) or 0}
+        if dry_run or not (counts["scores"] or counts["summaries"]):
+            return counts
+        with self._db.begin_nested():
+            self._db.execute(delete(MatchEvidence).where(MatchEvidence.match_score_id.in_(scores)))
+            self._db.execute(update(Proposal).where(Proposal.match_score_id.in_(scores))
+                             .values(match_score_id=None))
+            self._db.execute(delete(MatchScore).where(MatchScore.campaign_id.in_(ended)))
+            self._db.execute(delete(MatchCampaignSummary).where(
+                MatchCampaignSummary.campaign_id.in_(ended)))
+        self._db.expire_all()
+        return counts
 
     def exclusions_for(self, *, campaign_id: UUID | None = None,
                        creator_id: UUID | None = None,
