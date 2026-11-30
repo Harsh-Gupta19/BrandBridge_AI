@@ -555,6 +555,8 @@ export const en = {
       byRuleHint: "$reasons reasons across $count creators — one creator can fail more than one rule.",
       colCreators: "Creators",
       colChange: "What would change it",
+      suggestionsLoading: "Working out what would change it…",
+      suggestionsUnavailable: "Suggestions unavailable",
       colFlagged: "Flagged",
       noChange: "Nothing to suggest from the stored set.",
       show: "Show",

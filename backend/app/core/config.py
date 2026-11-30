@@ -141,8 +141,15 @@ class Settings(BaseSettings):
     # scored live when a screen asks (E02 / E04), never listed on E01.
     matching_store_per_campaign: int = 200
     matching_store_per_creator: int = 3
+    # generate-all removes the stored rows of campaigns that ended more than this many days ago
+    # (0 = keep them for ever, the default).
+    matching_keep_ended_days: int = 0
     # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
     matching_live_cache_seconds: int = 120
+    # E03 recovery suggestions are computed once per stored run and kept this long (A3; 0 = off).
+    # A pair scored on request (E02 / E04) is kept this long per stored run (A3; 0 = off).
+    matching_pair_cache_seconds: int = 3600
+    matching_suggestions_cache_seconds: int = 21600
 
     # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
     # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
