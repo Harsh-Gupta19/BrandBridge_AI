@@ -386,3 +386,90 @@ export interface CreatorBrandView {
   review_reasons: ReviewReason[];
   excluded_by: string[];
 }
+
+// ---- Search ranked by the two-way match (v10 A04-A05c; backend/app/schemas/ranked_search.py) ----
+
+export type SearchSort = "match" | "relevance";
+
+/** Why an entry matched the words. */
+export interface SearchReason {
+  matched_by: "meaning" | "words" | "both" | "brand" | "name";
+  semantic_similarity: number | null;
+  lexical_score: number | null;
+  exact_name: boolean;
+  snippet: string | null;
+  /** 1, 2, 3... in the words' order ("Most relevant"). */
+  relevance: number;
+}
+
+/** A05b / A04b: an E01 row plus why the creator matched the words. */
+export interface CreatorSearchRow extends RecommendationRow {
+  search: SearchReason;
+}
+
+export interface CreatorSearchPage {
+  campaign: CampaignSummary | null;
+  query: string;
+  sort: SearchSort;
+  matched: number;
+  passed: number;
+  left_out: number;
+  left_out_by_rule: Record<string, number>;
+  total: number;
+  limit: number;
+  offset: number;
+  items: CreatorSearchRow[];
+}
+
+export interface CreatorSearchQuery {
+  q: string;
+  sort?: SearchSort;
+  platform?: MatchPlatform | null;
+  verified_only?: boolean;
+  hide_flagged?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface BrandSearchHit {
+  id: string;
+  brand_name: string;
+  industry: string | null;
+  city: string | null;
+  open_campaigns: number;
+  name_match: "exact" | "partial" | null;
+  search: SearchReason;
+  collaborations_in_progress: number;
+  collaboration_id: string | null;
+  collaboration_campaign: string | null;
+}
+
+/** A05 / A05c: a B11 card plus why it matched and whether she already works on it. */
+export interface CampaignSearchCard extends OpportunitySection {
+  search: SearchReason;
+  in_collaboration: boolean;
+  collaboration_id: string | null;
+}
+
+export interface CampaignSearchPage {
+  query: string;
+  sort: SearchSort;
+  platform: string | null;
+  brands: BrandSearchHit[];
+  matched: number;
+  total: number;
+  limit: number;
+  offset: number;
+  campaigns: CampaignSearchCard[];
+  /** Matched campaigns her own limits left out: counts only, never names. */
+  not_open: number;
+  not_open_by_rule: Record<string, number>;
+}
+
+export interface CampaignSearchQuery {
+  q: string;
+  sort?: SearchSort;
+  platform?: MatchPlatform | null;
+  limit?: number;
+  offset?: number;
+}

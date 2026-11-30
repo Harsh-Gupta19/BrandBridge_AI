@@ -1,0 +1,78 @@
+// A05 / A05c · Search results for a creator. The layout, cards and side cards share
+// OpportunitiesSections.module.scss (B11); this holds only what search adds.
+
+// "Best for me ⌄" sits at the right end of the controls.
+.sortSelect {
+  @apply ml-auto;
+}
+
+// "BRANDS FOR 'MILLET SNACKS'", "SIMILAR BRANDS", "AURUM FOODS' OPEN CAMPAIGNS · …".
+.stripLabel {
+  @apply text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase;
+}
+
+// Three brand chips in a row.
+.strip {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+
+.brandChip {
+  @apply bg-card hover:bg-muted/60 flex min-w-0 items-center gap-3 rounded-lg border p-3 transition-colors;
+}
+
+// A brand in the Brands tab: full width, with the name-match badge.
+.brandChipWide {
+  @apply w-full;
+}
+
+.brandText {
+  @apply flex min-w-0 flex-1 flex-col;
+}
+
+.brandName {
+  @apply truncate text-sm font-medium;
+}
+
+// ---- A05c brand card ----
+
+.brandCard {
+  @apply flex flex-col gap-3;
+}
+
+.brandTop {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+.brandHeadline {
+  @apply flex flex-wrap items-center gap-2 text-lg font-semibold;
+}
+
+// "Exact name": dark, as in the mock.
+.exactBadge {
+  @apply bg-foreground text-background;
+}
+
+.brandActions {
+  @apply ml-auto flex items-center gap-2;
+}
+
+.rulesLink {
+  @apply w-fit;
+}
+
+.matchedList {
+  @apply text-muted-foreground flex flex-col gap-1.5 text-sm;
+
+  strong {
+    @apply text-foreground;
+  }
+}
+
+.youAnd {
+  @apply text-muted-foreground text-sm;
+}
+
+// The muted note cards ("Typed a campaign's name?", "Not discoverable?").
+.note {
+  @apply bg-muted/50 shadow-none;
+}

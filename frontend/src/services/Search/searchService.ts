@@ -39,6 +39,14 @@ export interface OpportunityResult {
   creator_gate_excluded: { campaign_id: string; title: string; reasons: string[] }[];
 }
 
+/** A04 / A04b "Documents": a passage of a document the active role may read. */
+export interface DocumentHit {
+  document_id: string;
+  title: string;
+  page: number | null;
+  snippet: string;
+}
+
 // The active role (X-Active-Role) is added to every request by the apiClient interceptor.
 export const searchService = {
   search: (signal: AbortSignal, q: string, kind?: SearchKind, offset = 0) =>
@@ -51,4 +59,7 @@ export const searchService = {
       signal,
       params: { offset, limit: 10 },
     }),
+  /** Documents whose text matches the words (keyword search, scoped to the active role). */
+  documents: (signal: AbortSignal, q: string) =>
+    api.get<{ query: string; items: DocumentHit[] }>("/search/documents", { signal, params: { q, limit: 3 } }),
 };

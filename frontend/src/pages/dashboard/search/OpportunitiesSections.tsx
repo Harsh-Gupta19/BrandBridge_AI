@@ -1,5 +1,5 @@
-import { ArrowRight, Bookmark, Filter, ListOrdered, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, Bookmark, Filter, ListOrdered, RefreshCw, Search, Sparkles, TriangleAlert } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -189,7 +189,13 @@ export function OpportunitiesSections() {
   );
 }
 
-function OpportunityCard({ row }: { row: OpportunitySection }) {
+/** One B11 card. Search results (A05 / A05c) reuse it: ``searchLine`` says why the campaign
+ * matched the words (in place of the plain reason) and ``badge`` sits by the title. */
+export function OpportunityCard({ row, searchLine, badge }: {
+  row: OpportunitySection;
+  searchLine?: ReactNode;
+  badge?: ReactNode;
+}) {
   const bundle = bundleText(row.deliverables);
   const ask = row.price.ask;
   const cap = row.budget_per_creator ?? null;
@@ -203,6 +209,7 @@ function OpportunityCard({ row }: { row: OpportunitySection }) {
               <Link to={paths.dashboard.match(row.campaign_id, row.creator_id)} className={styles.titleLink}>
                 {row.title}
               </Link>
+              {badge}
             </h3>
             <p className={common.hint}>
               {[row.brand_name, dateWindow(row.starts_on, row.ends_on)].filter(Boolean).join(" · ")}
@@ -246,9 +253,9 @@ function OpportunityCard({ row }: { row: OpportunitySection }) {
         )}
         <InfoNotes notes={row.info} />
         <div className={styles.reason}>
-          <Sparkles aria-hidden className={common.iconSmall} />
+          {searchLine ? <Search aria-hidden className={common.iconSmall} /> : <Sparkles aria-hidden className={common.iconSmall} />}
           {/* A flagged card lists its flags above; the one-line reason would only repeat the first. */}
-          <p className={styles.reasonText}>{row.review_reasons.length === 0 ? row.reason : ""}</p>
+          <p className={styles.reasonText}>{searchLine ?? (row.review_reasons.length === 0 ? row.reason : "")}</p>
           <Button variant="ghost" size="sm" disabled title={trans("matching.opps.laterHint")}>
             <Bookmark aria-hidden />
             {trans("matching.opps.save")}

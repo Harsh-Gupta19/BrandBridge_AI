@@ -390,6 +390,27 @@ def test_the_shortlist_total_can_fail_while_every_creator_passes(db):
     assert (strict.band, strict.limit, strict.strict) == ("OVER_LIMIT", 5000.0, True)
 
 
+def test_a_run_with_no_eligible_creator_is_generated_not_not_generated(db):
+    """A run that stores no rows (nobody eligible) leaves its summary: the page says when it ran
+    and what it found, not "not_generated"; a later change still makes it stale."""
+    campaign, _, fits, *_ = world(db)
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    summary = service._summary(campaign.id)
+    service._matches.replace_scores(campaign_id=campaign.id, direction="BRAND_TO_CREATOR",
+                                    scores=[])        # what a run with 0 eligible leaves
+    db.flush()
+    page = service.recommendations(campaign.id, user)
+    assert page.items == []
+    assert page.staleness.reasons == [] and not page.staleness.stale
+    assert page.staleness.computed_at is not None and page.run_id == str(summary.run_id)
+    db.get(CreatorPreference, fits[0].id).updated_at = datetime.now(UTC) + timedelta(seconds=1)
+    db.flush()
+    later = service.recommendations(campaign.id, user).staleness
+    assert later.stale and "not_generated" not in later.reasons
+
+
 # ---- Opportunities -------------------------------------------------------------------------
 
 

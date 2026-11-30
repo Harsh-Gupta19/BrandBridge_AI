@@ -1,5 +1,7 @@
 # Global search: local Docker + multilingual E5
 
+Universal search (A04–A05c) and notifications (A06): see [universal-search-notifications.md](universal-search-notifications.md).
+
 For schema changes, runnable SQL, access control, backfill and rollback instructions for
 Supabase, see the [database handover](SUPABASE_HANDOVER.md).
 

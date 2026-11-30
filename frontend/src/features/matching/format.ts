@@ -96,6 +96,13 @@ export function bundleText(lines: DeliverableLine[] | undefined): string {
 /** A stable small number from an id, to pick an avatar tone. */
 export const toneOf = (id: string): number => [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
 
+/** "1st", "2nd", "40th"; "–" when there is no rank. */
+export const ordinal = (n: number | null | undefined): string => {
+  if (n == null) return "–";
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
+  return `${n}${tail}`;
+};
+
 /** E01's rank badge: the position in the list (1, 2, 3...); the full-run rank only when it
  * differs, for the tooltip. */
 export function rankBadge(row: { position?: number | null; rank?: number | null }): {
