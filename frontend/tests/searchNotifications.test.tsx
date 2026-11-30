@@ -171,6 +171,34 @@ describe("A04 / A04b universal search palette", () => {
     expect(screen.getByText("New campaign")).toBeInTheDocument();
   });
 
+  it("a brand searching a creator's name sees them even when a must-have leaves them out", async () => {
+    signIn("BRAND");
+    vi.spyOn(proposalService, "list").mockResolvedValue(response({ items: [], counts: {} }));
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([liveCampaign]));
+    vi.spyOn(matchingService, "searchCreators").mockResolvedValue(response(creatorPage({
+      query: "aakash ranison", matched: 3, passed: 0, left_out: 3, left_out_by_rule: { FOLLOWERS: 2, BUDGET: 1 },
+      total: 0, items: [],
+      named_left_out: [{
+        creator_id: "k9", creator_name: "Aakash Ranison", name_match: "exact",
+        reasons: [{ rule: "FOLLOWERS", detail: "12K below 50K" }, { rule: "BUDGET", detail: null }],
+        search: reason({ matched_by: "name", exact_name: true }),
+      }, {
+        creator_id: "k8", creator_name: "Aakash Ranison Travels", name_match: "partial",
+        reasons: [{ rule: "FOLLOWERS", detail: null }], search: reason({ matched_by: "words" }),
+      }],
+    })));
+    at("/", <SearchPalette />);
+    await userEvent.type(screen.getByRole("combobox", { name: "Search" }), "aakash ranison");
+    await waitFor(() =>
+      expect(within(screen.getByRole("listbox")).getAllByRole("option")[0]).toHaveTextContent("Aakash Ranison"));
+    const first = within(screen.getByRole("listbox")).getAllByRole("option")[0];
+    expect(first).toHaveTextContent("Left out");
+    expect(first).toHaveTextContent("Left out of this campaign: followers, budget");
+    expect(screen.queryByText(/Nothing matches/)).not.toBeInTheDocument();
+    // a name that only starts with the words waits for "See all" (A05b)
+    expect(within(screen.getByRole("listbox")).queryByText(/Travels/)).not.toBeInTheDocument();
+  });
+
   it("before typing, a creator sees her best campaigns and the proposals waiting on her, then actions", async () => {
     signIn("CREATOR");
     vi.spyOn(proposalService, "list").mockResolvedValue(response({
@@ -275,6 +303,23 @@ describe("A05 / A05c / A05b results", () => {
     // The header button and the shortlist card both invite the shortlist (E05).
     for (const link of screen.getAllByRole("link", { name: /Invite selected \(1\)/ }))
       expect(link).toHaveAttribute("href", expect.stringContaining("/dashboard/campaigns/c1/invite?creators=k1"));
+  });
+
+  it("A05b: a creator found by name but left out is listed with the rule and a link to the profile", async () => {
+    signIn("BRAND");
+    vi.spyOn(campaignService, "listMine").mockResolvedValue(response([liveCampaign]));
+    vi.spyOn(matchingService, "searchCreators").mockResolvedValue(response(creatorPage({
+      named_left_out: [{
+        creator_id: "k9", creator_name: "Aakash Ranison", name_match: "exact",
+        reasons: [{ rule: "FOLLOWERS", detail: "12K below 50K" }],
+        search: reason({ matched_by: "name", exact_name: true }),
+      }],
+    })));
+    at("/dashboard/search?q=millet", <BrandSearchResults />);
+    expect(await screen.findByText("Found by name, left out of this campaign")).toBeInTheDocument();
+    expect(screen.getByText("Aakash Ranison")).toBeInTheDocument();
+    expect(screen.getByText(": 12K below 50K", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open profile" })).toHaveAttribute("href", "/dashboard/campaigns/c1/creators/k9");
   });
 });
 

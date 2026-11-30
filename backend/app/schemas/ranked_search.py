@@ -40,6 +40,24 @@ class CreatorSearchRow(RecommendationRow):
     search: SearchReason
 
 
+class LeftOutReason(BaseModel):
+    """One must-have the creator does not meet, worded like E03 ("FOLLOWERS", "12K < 50K")."""
+
+    rule: str
+    detail: str | None = None
+
+
+class NamedLeftOutRow(BaseModel):
+    """A creator the brand searched for by name who does not meet the campaign's must-haves.
+    Listed by name with the reasons, so a name search never comes back silently empty."""
+
+    creator_id: UUID
+    creator_name: str | None = None
+    name_match: Literal["exact", "partial"]
+    reasons: list[LeftOutReason] = []
+    search: SearchReason
+
+
 class CreatorSearchPage(BaseModel):
     campaign: CampaignSummary | None = None
     query: str
@@ -52,6 +70,8 @@ class CreatorSearchPage(BaseModel):
     limit: int
     offset: int
     items: list[CreatorSearchRow] = []
+    # Left out (counted in left_out) but named by the words: exact names first.
+    named_left_out: list[NamedLeftOutRow] = []
     keyword_only: int | None = Field(default=None, exclude_if=lambda v: v is None)
 
 

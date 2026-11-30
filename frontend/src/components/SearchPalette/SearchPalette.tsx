@@ -40,6 +40,7 @@ import { trans, type TranslationKey } from "@/i18n";
 import { campaignService } from "@/services/Campaigns/campaignService";
 import type { CampaignSummary } from "@/services/Campaigns/types";
 import { matchingService } from "@/services/Matching/matchingService";
+import type { NamedLeftOutRow } from "@/services/Matching/types";
 import { proposalService } from "@/services/Proposals/proposalService";
 import type { ProposalSummary } from "@/services/Proposals/types";
 import { searchService } from "@/services/Search/searchService";
@@ -117,6 +118,12 @@ const ruleCounts = (byRule: Record<string, number>) =>
     .sort((a, b) => b[1] - a[1])
     .map(([rule, n]) => `${ruleName(rule).toLowerCase()} ${n}`)
     .join(", ");
+
+/** "Left out of this campaign: budget, followers" for a creator found by name. */
+const leftOutLine =(r: NamedLeftOutRow) =>
+  r.reasons.length
+    ? trans("universalSearch.leftOutBy", { rules: r.reasons.map((x) => ruleName(x.rule).toLowerCase()).join(", ") })
+    : trans("universalSearch.leftOutNoRule");
 
 /** A04 (creator) / A04b (brand) · Universal search: the header search box and its palette.
  * A creator's search works like Opportunities (campaigns and brands, best for her first); a
@@ -388,6 +395,24 @@ export function SearchPalette() {
 
     // Brand: creators ranked for the campaign, then its own campaigns and proposals.
     if (rankedId) {
+      // A creator typed by their exact name who is left out is still listed first, with the
+      // rules; ↵ opens their profile. Names that only start with the words wait for "See all"
+      // (A05b), so a topic word ("fitness") keeps the palette as Discover ranks it.
+      const named = brandData?.named_left_out ?? [];
+      const leftOutEntry = (r: NamedLeftOutRow): Entry => ({
+        id: `left-out-${r.creator_id}`,
+        group: trans("universalSearch.groups.creators"),
+        lead: <InitialsAvatar name={r.creator_name ?? "—"} tone={toneOf(r.creator_id)} />,
+        title: (
+          <span className={styles.nameLine}>
+            <Highlight text={r.creator_name ?? "—"} words={words} />
+            <Badge variant="outline" className={common.badgeWarning}>{trans("universalSearch.leftOutBadge")}</Badge>
+          </span>
+        ),
+        hint: leftOutLine(r),
+        run: () => go(paths.dashboard.campaignCreator(rankedId, r.creator_id)),
+      });
+      out.push(...named.filter((r) => r.name_match === "exact").map(leftOutEntry));
       for (const r of brandData?.items ?? []) {
         out.push({
           id: `creator-${r.creator_id}`,
@@ -462,7 +487,9 @@ export function SearchPalette() {
   const hits = entries.filter((e) => e.group === firstGroup).length;
   const total = isCreator
     ? (creatorData ? creatorData.total + creatorData.brands.length : 0)
-    : (brandData?.total ?? plainData?.total ?? 0);
+    : brandData
+      ? brandData.total + (brandData.named_left_out ?? []).filter((r) => r.name_match === "exact").length
+      : (plainData?.total ?? 0);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
