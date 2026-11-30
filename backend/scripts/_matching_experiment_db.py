@@ -130,3 +130,33 @@ def labelled_pairs(db: Session) -> list[Any]:
                            "ORDER BY label_source, campaign_id, creator_id")).all()
     db.rollback()
     return rows
+
+
+def harness_universe(db: Session) -> dict[str, Any]:
+    """Campaigns with requirements and their split (the brand's split), and every creator's split."""
+    read_only(db)
+    campaigns = db.execute(text(
+        "SELECT c.id::text AS campaign_id, b.ml_split FROM campaigns c "
+        "JOIN brand_profiles b ON b.id = c.brand_profile_id "
+        "JOIN campaign_requirements r ON r.campaign_id = c.id ORDER BY c.id")).all()
+    creators = db.execute(text("SELECT id::text AS creator_id, ml_split FROM creator_profiles ORDER BY id")).all()
+    db.rollback()
+    return {"campaigns": [(r.campaign_id, r.ml_split) for r in campaigns],
+            "creators": [(r.creator_id, r.ml_split) for r in creators]}
+
+
+def campaign_loader(db: Session, config: Any) -> Any:
+    """load(campaign_id, creator_ids) -> CampaignInputs as the harness loads them (facts as stored), or None."""
+    from app.services import eligibility_v4 as rules
+    from app.services.pair_scoring import PairScoringService
+
+    read_only(db)
+    service = PairScoringService(db, config)
+
+    def load(campaign_id: uuid.UUID, creator_ids: Sequence[uuid.UUID]) -> Any:
+        try:
+            return service.campaign_inputs(campaign_id, creator_ids=list(creator_ids), require_confirmed=False)
+        except (KeyError, rules.EligibilityV4Error):
+            return None
+
+    return load

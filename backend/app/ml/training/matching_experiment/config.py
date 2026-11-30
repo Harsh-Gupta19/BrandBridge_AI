@@ -110,6 +110,39 @@ class SearchVectorsConfig:
     parity_min_cosine: float = 0.9999
 
 
+REGIONAL_LANGUAGE_GROUP = "other_indian_languages_and_dialects"
+# M36 (approved 2026-12-01): campaign ISO code -> Output03 language groups, for MQ8 option 2 only.
+# "unclear" counts toward nothing; any code not listed contributes no share.
+APPROVED_LANGUAGE_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("en", ("english", "hinglish")),
+    ("hi", ("hindi", "hinglish")),
+    *((code, (REGIONAL_LANGUAGE_GROUP,)) for code in ("mr", "kn", "ta", "bn", "te", "gu", "ml", "pa", "as", "or")),
+)
+
+
+@dataclass(frozen=True)
+class HarnessConfig:
+    """Phase 3 harness: frozen scoring config, frozen labels, pools, metrics and bootstrap settings."""
+
+    scoring_name: str = "scoring-v2"
+    labels_file: str = ".local/evidence/matching_experiment/dataset_v1/dataset_v1_frozen/pair_labels_v1.csv"
+    labels_sha256: str = "9ccbc0779538628312d07f5af082aa6ff0089c609f5db0b1eba2f51849f3c317"
+    usable_flag: str = "usable"
+    splits_file: str = ".local/freeze_v2_data/splits/splits_v1.json"
+    k: int = 5
+    resamples_validation: int = 1000
+    resamples_test: int = 2000
+    weighted_mean_brand_share: float = 0.6
+    measure_campaigns: int = 3
+    pool_splits: tuple[str, ...] = ("validation", "test")
+    oracle_splits: tuple[str, ...] = ("validation",)
+    # M36: how eligibility R4 reads language shares with content on. "off" (MQ1-MQ7): as with content off
+    # (the share check is not used); "production": shares as stored (the key mismatch, MQ8);
+    # "mapped": shares re-keyed to ISO codes by `language_map` (MQ8, only with an approved map).
+    r4_language_shares: str = "off"
+    language_map: tuple[tuple[str, tuple[str, ...]], ...] = APPROVED_LANGUAGE_MAP
+
+
 @dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
@@ -136,6 +169,7 @@ class RebuildConfig:
     oracle: OracleConfig = field(default_factory=OracleConfig)
     creator_content: CreatorContentConfig = field(default_factory=CreatorContentConfig)
     search_vectors: SearchVectorsConfig = field(default_factory=SearchVectorsConfig)
+    harness: HarnessConfig = field(default_factory=HarnessConfig)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 

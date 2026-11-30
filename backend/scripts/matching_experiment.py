@@ -13,6 +13,7 @@
     python -m scripts.matching_experiment rebuild-db-inputs --output01-dir <run> --predictions <file> ...
     python -m scripts.matching_experiment rebuild-search-vectors [--limit N]
     python -m scripts.matching_experiment rebuild-search-vectors-full
+    python -m scripts.matching_experiment harness-build-cache --creator-content <run> --search-vectors <run> [--limit-campaigns N]
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
                                                                   --new … --oracle … --output01-dir …
 
@@ -589,6 +590,13 @@ def _pinned_encoder(config):
     return PinnedContentEncoder(REPO_ROOT / config.new_bundles.encoder_dir)
 
 
+EXPECTED_LABEL_COUNTS = {  # M18: v5 EXCLUDED pairs dropped; usable counts as the manifest
+    "train:pairs-v4-ai-train:usable": 1454, "train:pairs-v5-ai-train:usable": 322,
+    "train:pairs-v5-ai-train:excluded": 128, "validation:pairs-v4-ai-val:usable": 312,
+    "validation:pairs-v5-ai-val:usable": 389, "validation:pairs-v5-ai-val:excluded": 157,
+}
+
+
 def rebuild_db_inputs(args) -> dict:
     """Phase 2: post facts (engagement inputs) and fallback vectors from the local database (read-only)."""
     from app.ml.training.matching_experiment.config import load_config
@@ -649,6 +657,70 @@ def rebuild_search_vectors_full(args) -> dict:
                              lambda: _pinned_encoder(config))
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
             "timings": json.loads((folder / "timings.json").read_text())}
+
+
+def harness_build_cache(args) -> dict:
+    """Phase 3: feature caches for content off, OLD, NEW (and ORACLE on validation), one database pass."""
+    from uuid import UUID
+
+    from app.core.content_policy import ENCODER_REVISION
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import features_cache as fc
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.content_rebuild.generations import creator_views
+    from app.ml.training.matching_experiment.content_rebuild.oracle import load_gold
+    from app.ml.training.matching_experiment.gate import VectorIndex
+    from app.ml.training.matching_experiment.search_vectors import read_vectors
+    from scripts import _matching_experiment_db as edge
+
+    config = load_config(args.config)
+    h = config.harness
+    matching = load_matching_config(h.scoring_name)
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    splits_file = args.splits_file or REPO_ROOT / h.splits_file
+    held = {str(c) for c in held_out_creators(splits_file)}
+    with _local_session() as db:
+        universe = edge.harness_universe(db)
+    labelled: dict[tuple[str, str], set[str]] = {}
+    for r in labels.rated:
+        labelled.setdefault((r.campaign_id, r.creator_id), set()).add(r.label_source)
+    for key in labels.test_keys:
+        labelled.setdefault((key.campaign_id, key.creator_id), set()).add(key.label_source)
+    split_of = dict(universe["campaigns"])
+    splits: dict[str, set[str]] = {}
+    for campaign, _ in labelled:
+        splits.setdefault(split_of[campaign], set()).add(campaign)
+    pools = {s: sorted(c for c, sp in universe["creators"] if sp == s and c not in held) for s in h.pool_splits}
+    pid = {c: pseudonymise(c, salt) for c, _ in universe["creators"]}
+    views = creator_views(load_gold(config.oracle))
+    production = set(read_vectors(args.search_vectors / "production"))
+    full = read_vectors(args.search_vectors / "full")
+    order = fc.tie_orders(c for c, _ in universe["creators"])
+
+    def key_for(split: str, campaign: str, creator: str) -> fc.PairKey:
+        in_prod = ("campaign", campaign) in production and ("creator", pid[creator]) in production
+        return fc.PairKey(pid[creator], order[creator], ";".join(sorted(labelled.get((campaign, creator), ()))),
+                          views.get(pid[creator], fc.NONE_VIEW), in_prod)
+
+    plans = fc.campaign_plans({s: sorted(c) for s, c in splits.items()}, labelled, pools, h.pool_splits, key_for)
+    pid_to_id = {p: UUID(c) for c, p in pid.items()}
+    generations = {"off": None,
+                   **{g: fc.content_by_creator(args.creator_content / g, config.creator_content, pid_to_id)
+                      for g in ("old", "new", "oracle")}}
+    vectors = VectorIndex(full, ENCODER_REVISION)
+    creator_key = {UUID(c): p for c, p in pid.items()}
+    with _local_session() as db:
+        folder = fc.build_run(plans, edge.campaign_loader(db, matching), generations, vectors, creator_key, matching,
+                              REPO_ROOT / config.evidence_dir / "runs", config, limit=args.limit_campaigns,
+                              inputs=[REPO_ROOT / h.labels_file, splits_file])
+        db.rollback()
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
 def rebuild_creator_content(args) -> dict:
@@ -725,6 +797,12 @@ def main(argv=None) -> None:
     sv = sub.add_parser("rebuild-search-vectors")
     sv.add_argument("--limit", type=int, default=None)
     sv.add_argument("--config", type=Path, default=None)
+    hb = sub.add_parser("harness-build-cache")
+    hb.add_argument("--creator-content", type=Path, required=True, help="the creator_content run folder")
+    hb.add_argument("--search-vectors", type=Path, required=True, help="the search_vectors_full run folder")
+    hb.add_argument("--limit-campaigns", type=int, default=None)
+    hb.add_argument("--splits-file", type=Path, default=None, help="the freeze splits_v1.json (held-out creators)")
+    hb.add_argument("--config", type=Path, default=None)
     svf = sub.add_parser("rebuild-search-vectors-full")
     svf.add_argument("--config", type=Path, default=None)
     cc_ = sub.add_parser("rebuild-creator-content")
@@ -743,6 +821,7 @@ def main(argv=None) -> None:
           "rebuild-oracle": rebuild_oracle, "rebuild-old-aux": rebuild_old_aux,
           "rebuild-db-inputs": rebuild_db_inputs, "rebuild-search-vectors": rebuild_search_vectors,
           "rebuild-search-vectors-full": rebuild_search_vectors_full,
+          "harness-build-cache": harness_build_cache,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
