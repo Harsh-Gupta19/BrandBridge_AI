@@ -16,7 +16,7 @@ docker build -t <registry-name>.azurecr.io/brandbridge-api:latest ./backend
 docker push <registry-name>.azurecr.io/brandbridge-api:latest
 ```
 
-In App Service, select that image from ACR under **Deployment Center** (or **Container settings**). Prefer managed identity and `AcrPull` permission for the App Service over storing registry passwords.
+In App Service, select that image from ACR under **Deployment Center** (or **Container settings**). Prefer managed identity and a pull role for the App Service (`AcrPull`, or `Container Registry Repository Reader` when the registry uses ABAC repository permissions, as `brandbridgeai` does) over storing registry passwords.
 
 The Dockerfile starts Uvicorn on port `8000`. Set the App Service container port / `WEBSITES_PORT` to `8000` if required by the selected App Service container configuration. The container does not run Alembic migrations automatically.
 
