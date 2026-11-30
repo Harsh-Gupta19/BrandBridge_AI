@@ -20,7 +20,7 @@ Windows 10.
 | 8 | Worker freshness (P14), flow B new creator | 74 s → ~30 s; worst case 374 → ~30 s with an event trigger | like-for-like **63.6 s → ≈ 37.4 s** deployable today, **≈ 7.4 s** with a long-lived warm worker; worst case 363.6 → ≈ 337.4 → **≈ 17.4 s** (10 s polling); event trigger ≈ 7.4 s (design only) | met only with a deployment change | compare_after_worker.md §1 |
 | 9 | **E8**: exclusions page re-scores | ~4 s per first view | **not built in Topic 5**: belongs to Topic 8 (E8, Harshit). Measured evidence: `campaign.exclusions` 5.30 s of the 5.59 s first view; facts reloaded and re-scored about 3–4 times per call | – | flows_smoke.md §6 |
 | 10 | **A8**: LLM client start-up | ~5 s per event | **not built in Topic 5**: belongs to Topic 2 (A8). Measured evidence: ≈ 7.2 s on the first LLM call per process, later calls ≈ 2.05–2.3 s (1.85 s fake LLM + ≈ 0.2 s) | – | flows_smoke.md §6 |
-| 11 | **M3**: writes (COPY, summary) | ≤ 12 s | **not built** (optional, dropped for time). After M1c the write stage (`match.write`) is 9.3 s of 71.2 s (**≈ 13 %**, up from 1.5 % at baseline: 5.4 s of 368.5 s). Listed as future work. Amdahl: shrinking the large stages raised the share of the small ones | future work | compare_after_m1c.md §3; baseline_summary.json, after_m1c_summary.json |
+| 11 | **M3**: writes (COPY, summary) | ≤ 12 s | **not built** (optional, dropped for time). In the `--apply` runs the write stage (`match.write`) is **12.9 s of 380.7 s (3.4 %) at baseline → 14.4 s of 82.1 s (17.6 %) after M1c**; dry runs: 5.4 s of 368.5 s (1.5 %) → 9.3 s of 71.2 s (13 %). Listed as future work. Amdahl: shrinking the large stages raised the share of the small ones. The scope PDF's "3.3 %" is the baseline apply-run figure, consistent with the measured 3.4 % | future work | baseline_summary.json, after_m1c_summary.json (apply and dry-run stage tables); compare_after_m1c.md §1, §3 |
 | 12 | **M4** | dropped in the scope | – | – | – |
 | | **Combined projection** (generate-all) | **~6×** | **7.23×** (368.5 → 51.0 s, M1 + M1c + M2 at p = 3) | exceeded | compare_after_m1c.md §7 |
 
@@ -34,6 +34,7 @@ Windows 10.
 - **Worker freshness:** the ~30 s target is reachable only with a deployment change, a long-lived
   worker or an event trigger.
 
-**Item 11, M3.** The shares come from the generate-all dry run's stage table (`match.write` p50
-over 3 idle runs). In the `--apply` runs the write stage is 12.9 s of 380.7 s (3.4 %) at baseline
-and 14.4 s of 82.1 s (17.6 %) after M1c. The trend is the same.
+**Item 11, M3.** The main figure is the `--apply` run, which writes the 8,331 rows: `match.write`
+12.9 s of 380.7 s at baseline and 14.4 s of 82.1 s after M1c. The secondary line is the dry-run
+stage table (`match.write` p50 over 3 idle runs; nothing is committed). The scope PDF's 3.3 % is
+the baseline apply-run share, consistent with the 3.4 % measured here.

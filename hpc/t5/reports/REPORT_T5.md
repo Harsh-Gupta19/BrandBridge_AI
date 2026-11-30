@@ -198,10 +198,13 @@ baseline runs.
 
 [P14_worker.md §2]
 
-**Not built: M3 (writes).** M3 was optional and dropped for time. After M1c the write stage is
-9.3 s of 71.2 s (≈ 13 %, up from 1.5 % at baseline). It is listed as future work. This is Amdahl
-again: shrinking the large stages raised the share of the small ones. [SCOPE_ESTIMATES.md #11;
-compare_after_m1c.md §3]
+**Not built: M3 (writes).** M3 was optional and dropped for time. In the `--apply` runs, the write
+stage is **12.9 s of 380.7 s (3.4 %) at baseline and 14.4 s of 82.1 s (17.6 %) after M1c**. In the
+dry runs it is 5.4 s of 368.5 s (1.5 %) → 9.3 s of 71.2 s (13 %). It is listed as future work.
+
+This is Amdahl again: shrinking the large stages raised the share of the small ones. The scope
+PDF's 3.3 % is the baseline apply-run figure, consistent with the measured 3.4 %.
+[SCOPE_ESTIMATES.md #11; baseline_summary.json and after_m1c_summary.json, apply stage tables]
 
 ## 5. Trade-offs
 
