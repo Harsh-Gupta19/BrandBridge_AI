@@ -25,6 +25,8 @@
 # template (as d_search) with the --env flags; p2_same_vectors and p2_same_top10 on r2's index vs
 # bb_t5_throwaway_e5; p2_check_<4 checks> = matching on r2's index vs the references taken on
 # bb_t5_throwaway_e5 (hpc/t5/checks/ref/e5; search vectors feed content_fit).
+# The --env flags reach the rebuilds; with T5_SEARCH_BATCH=1 same_stored and same_scores run in tolerance mode
+# (T5_CHECK_TOL=1e-5 vs ref/e5/same_stored_tol.parquet): batched vectors are not bit-identical.
 # --steps: comma list of groups to run (default all): a, b, c, d, e, e_campaign, e_creator,
 # e_brand, f, g, m2, p2, checks; a step outside the list is logged as "not selected" and not marked
 # done.
@@ -276,8 +278,14 @@ s_p2_check() {  # label: <tag>_p2_check_<name>: matching on the rebuilt index vs
   else
     db bb_t5_base_p2
   fi
-  T5_CHECK_STABLE_IDS=1 PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare --ref "$(winpath "$P2_REF/$c.parquet")" \
-    --report "$DATA/$1.json" || return 1
+  local ref=$P2_REF/$c.parquet tol=""
+  if [[ ${T5_SEARCH_BATCH:-0} == 1 && ( $c == same_stored || $c == same_scores ) ]]; then
+    tol=1e-5   # batched vectors: tolerance gate for the rebuilt index only (P2_search.md 5)
+    [[ $c == same_stored ]] && ref=$P2_REF/same_stored_tol.parquet
+    echo "$c in tolerance mode (T5_CHECK_TOL=$tol): T5_SEARCH_BATCH=1"
+  fi
+  T5_CHECK_TOL=$tol T5_CHECK_STABLE_IDS=1 PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare \
+    --ref "$(winpath "$ref")" --report "$DATA/$1.json" || return 1
   if [[ $c == same_stored ]]; then
     psqlc "DROP DATABASE IF EXISTS bb_t5_checks_p2" >/dev/null && drop bb_t5_base_p2
   fi

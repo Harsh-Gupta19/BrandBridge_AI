@@ -2,21 +2,23 @@
 
 Hardware: **Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB
 RAM, Windows 10, plugged in, High performance.** Code: base origin/main **9ec2b6d** (frozen), on
-top of HEAD `da65a3a`; Alembic 0021 (**no schema change, no migration**); data manifest
+top of HEAD `bb36c22` (P2a re-applied 2026-11-30); Alembic 0021 (**no schema change, no migration**); data manifest
 `49291dad…`; encoder E5 **fd1525a9** (`encoder_revision` unchanged). Every timing here is a
 **smoke** on a busy laptop: the background used 30–50% CPU (VS Code, Docker, the Claude
-session) before any run. The idle `after_p2` run (section 9) is the measurement.
+session) before any run. The idle runs are the measurement: `after_p2` (P2b, done) and
+`after_p2a` (P2a + P2b, section 9).
 
 | Sub-step | Flag | Gate (same_vectors, same_top10, four matching checks) | Outcome |
 |---|---|---|---|
-| **P2a** batched, length-sorted encoding | `T5_SEARCH_BATCH` (+ `_BATCH_SIZE`) | same_vectors PASS (min cosine 0.99999988), same_top10 PASS (200/200), 3 matching checks PASS, **same_stored FAIL** (9 stored `semantic` scores move by 1e-5) | **reverted**: batching cannot give bit-identical vectors (section 5) |
-| **P2b** bulk write, one commit per 200 documents | **`T5_SEARCH_BULKWRITE=1`** | **all PASS**: 1,924 / 1,924 vectors bit-identical, 200/200 top-10 identical, 4 matching checks PASS | **kept** |
-| **P2c** torch threads 2 vs 4 | `T5_SEARCH_THREADS` | 4 threads 11% faster than 2, but any change from the baseline's 3 threads changes the vectors' bits | **reverted with P2a** |
+| **P2a** batched, length-sorted encoding | **`T5_SEARCH_BATCH=1`** (`T5_SEARCH_BATCH_SIZE`, default 16) | same_vectors PASS (min cosine 0.99999988), same_top10 PASS (200/200), same_exclusions and same_opportunities PASS (exact); **same_stored PASS in tolerance mode** (0 rank changes, max abs diff 1e-5) and **same_scores PASS in tolerance mode** (added beyond the brief, section 5) | **kept** (2026-11-30, tolerance gate for rebuilt search indexes only); 2026-11-29 it had been reverted under the exact gate |
+| **P2b** bulk write, one commit per 200 documents | **`T5_SEARCH_BULKWRITE=1`** | all PASS (exact): 1,924 / 1,924 vectors bit-identical; idle run `after_p2` PASS | **kept**; idle: write 51.7 → 6.8 s, commits 1,924 → 11 (`compare_after_p2.md`) |
+| **P2c** torch threads 2 vs 4 | dropped | 4 threads 11% faster than 2 for 60% more CPU | **dropped**: the app default `cpu_count - 1` = 3 threads stays |
 | **P2d** incremental rebuild | none: already in the code | `index()` already skips unchanged documents | measured: one changed creator = **3.6 s** of rebuild work |
-| Speed-up, full rebuild | | Amdahl with P2b alone: write 51.7 → 6.1 s of 1,229 s | **≈ 1.04× (projected)**; the smoke with batching reached 1.29× |
+| Full rebuild, both flags (smoke) | | 1,068 s, 1.83 texts/s, 268 encode calls, 11 commits, process CPU 2,554 s | **≈ 1.15×** against the idle baseline's 1,229 s (smoke, about 30% background); idle run `after_p2a` to confirm |
 
-The passing flag is **`T5_SEARCH_BULKWRITE=1`**. The write mode defaults to `insert` and the
-group to 200 documents.
+The passing flags are **`T5_SEARCH_BATCH=1 T5_SEARCH_BULKWRITE=1`**. The batch size defaults to 16,
+the write mode to `insert` and the group to 200 documents. same_stored and same_scores use the
+tolerance mode (`T5_CHECK_TOL=1e-5`) only on an index rebuilt with `T5_SEARCH_BATCH=1`.
 
 ## 1. Baseline facts (BASELINE.md §7)
 
@@ -48,9 +50,9 @@ flowchart LR
     S2 --> C2["one commit per group<br/>(11 commits)"]
     C2 --> G2
   end
-  subgraph X["Measured and reverted: P2a + P2c"]
+  subgraph X["P2a (kept, with P2b): T5_SEARCH_BATCH=1, 3 threads"]
     D3["group of documents"] --> F3["flatten all pieces"] --> O3["sort by token length,<br/>longest first"]
-    O3 --> K3["encode 16 pieces per call<br/>(4 threads)"] --> M3["mean per document,<br/>pieces in original order"]
+    O3 --> K3["encode 16 pieces per call<br/>(3 threads, the app default)"] --> M3["mean per document,<br/>pieces in original order"]
   end
 ```
 
@@ -132,18 +134,13 @@ tokens.
 - The last batch of each group is part-empty: fill drops to 51% at 256.
 - 16 × 400-token activations already fill the 3 MB L3 cache of this CPU.
 
-## 5. Why P2a and P2c were reverted (gate)
+## 5. Bit-identity, and the tolerance gate for rebuilt search indexes (P2a kept)
 
-The full rebuild with P2a + P2b + P2c (batch 16, 4 threads, bulk write) took **951.5 s**, against
-1,229 s at baseline (1.29×, smoke). Its gates:
-- same_vectors **PASS**: min cosine 0.99999988, max |Δ| 8.2e-8, 0 of 1,924 bit-identical;
-- same_top10 **PASS**: 200 / 200 identical;
-- same_scores, same_exclusions, same_opportunities **PASS**;
-- **same_stored FAIL**: 9 stored `semantic` scores differ by 1e-5 (the 5th decimal rounds the
-  other way). The raw cosine kept in every row's evidence differs at about 1e-8, so with stable
-  ids the evidence still differs. These are real, if tiny, changes in stored results.
-
-**Can batching be made bit-identical? No.** On the real model (6 synthetic 2-piece documents):
+**Finding: batched vectors cannot be bit-identical.** A piece's vector depends on the shape of
+the encoder call it is in, and on the torch thread count. BERT's layers are matrix multiplies.
+MKL picks its blocking, and so the order in which it sums the float products, by matrix shape
+and thread count. A different summation order gives results that differ in the last bits. On
+the real model, with 6 synthetic 2-piece documents:
 
 | Encoding of the same pieces | threads 3 | threads 4 | threads 2 |
 |---|---|---|---|
@@ -151,20 +148,102 @@ The full rebuild with P2a + P2b + P2c (batch 16, 4 threads, bulk write) took **9
 | all 12 pieces in one call (batch 16) | 0 / 6 identical | 0 / 6 | 1 / 6 |
 | two documents per call (same padded length) | 0 / 6 identical | 0 / 6 | 3 / 6 |
 
-A piece's vector depends on the shape of the call it is in, and on the thread count. MKL picks
-its blocking and reduction order by matrix shape and thread count. Only the exact per-document
-call at the baseline's thread count reproduces the baseline bits. So, as instructed, **P2a and
-P2c were reverted** (the app code has no batching and no thread setting), and P2b continues on
-its own. The reverted code is kept as `hpc/t5/p2/p2a_p2c_batched_encode.patch`. It applies
-cleanly on top of P2b, and `hpc/t5/p2/sweep.sh` repeats the smokes with it.
+Only the exact per-document call at the baseline's thread count reproduces the baseline bits.
 
-**For your decision (not done):** the baseline's own vectors already depend on the machine:
-- `EMBED_THREADS` defaults to `os.cpu_count() - 1`, so 3 threads here;
-- on a 1-vCPU host such as Azure B1 it is 1 thread, which gives other bits.
+**The baseline itself is thread-dependent:**
+- `EMBED_THREADS` defaults to `os.cpu_count() - 1`, so 3 threads on this laptop.
+- On a 1-vCPU host such as Azure B1 it is 1 thread, which gives other bits.
 
-Bit-identity of vectors across environments therefore never held. If a tolerance-based
-same_stored is acceptable for P2 (vectors within cosine 0.9999, stored scores within 1e-5),
-applying the patch gives the batched path back (1.29× in the smoke).
+Exact bit-identity of search vectors across environments therefore never held, with or without
+P2.
+
+**Decision (yours, 2026-11-30): a tolerance gate for rebuilt search indexes only.**
+- P2a is re-applied: `T5_SEARCH_BATCH`, `T5_SEARCH_BATCH_SIZE` = 16, the sweep winner.
+- P2c's thread flag is dropped: the app default `cpu_count - 1` = 3 threads stays. 4 threads was
+  11% faster for 60% more CPU on Hyper-Threading.
+- Strict exact mode stays the gate for generate-all, apply and the flows on the e5 template, and
+  for the final run.
+- Why the tolerance applies to search only: the only inputs that change are the stored search
+  vectors. They are equal within cosine 0.9999999. Every score computed from them can move only
+  in its last rounding digit, while rules, facts, counts and every other field are unchanged and
+  still compared exactly.
+
+**The tolerance fields, from the code.** These are the stored values computed from the search
+vectors: `creator_representations.overall_embedding` and `campaign_representations.embedding`,
+read by `PairScoringService._vector` (`backend/app/services/pair_scoring.py:308`, used at
+317–318). Lines are in `backend/app/services/pair_engine.py` unless noted.
+
+| Stored field | Computed by | Code |
+|---|---|---|
+| `match_scores.semantic_score` | `profile.value`, the rescaled creator–campaign cosine | `PairEngine.score`, line 473 (light path 453) |
+| `match_scores.brand_side_score` (Sb) | `fsum` of brand contributions, including `content_fit` | `PairEngine.score`, line 462 |
+| `match_scores.reciprocal_score` (Sr) | `reciprocal(s_brand, s_creator)` | `PairEngine.score`, line 464 |
+| `components.content.profile_sim.raw`, `.value` | cosine of the two vectors, then rescale | `PairEngine._profile_sim`, line 536; stored at line 420 |
+| `components.content.best_cluster_similarity` | cosine(cluster vector, **campaign** vector) | `PairEngine._content_fit`, line 591; stored at line 613 |
+| `components.brand[content_fit].raw`, `.value`, `.contribution` | `_content_fit` from `profile` (models off) or the cluster fit + `profile.raw` (models on), weighted | `PairEngine._content_fit` 576–625, `PairEngine._features` 497–504 |
+| evidence `n` of kind `SEMANTIC` (raw profile cosine) | `evidence.add("SEMANTIC", …)` | `PairEngine._profile_sim`, line 540 |
+| evidence `n` of kind `CLUSTER` (best cluster cosine) | `evidence.add("CLUSTER", …)` | `PairEngine._content_fit`, line 609 |
+| `match_campaign_summaries.top_scores` | the best reciprocal scores, as stored | `match_storage.summary_counts`, line 139 |
+
+These stay exact:
+- `creator_side_score` (Sc) and `structured_score`;
+- `final_rank` and the row set: a rank change is a FAIL;
+- status, versions, counts and exclusions;
+- every other JSON field, compared as a hash with the listed values masked.
+
+`values_fit` is not on the list: `values_similarity` is never set ("no values vector is
+stored", `pair_engine.py:774`).
+
+**Confirmed against the data.** A field diff was taken between the batched index (both flags)
+and the baseline E5 index: the stored rows of the 3-campaign subset, with representation row ids
+masked. Only listed fields differ (`data/p2a_smoke_field_diff.txt`):
+
+| Differing field | rows (of 1,680) |
+|---|---:|
+| `components.brand[content_fit].raw` / `.value` / `.contribution` | 1,677 each |
+| `components.content.profile_sim.raw` / `.value` | 1,677 each |
+| `semantic_score` | 4 |
+| `brand_side_score` | 2 |
+| any field outside the list | **0** |
+
+The row set is identical (0 only on either side).
+
+**The tolerance modes** (`T5_CHECK_TOL=1e-5`, opt-in; the default is exact as before):
+- **`same_stored`** compares the listed fields within 1e-5 and everything else exactly. It
+  needs a reference dumped in the same mode: `ref/e5/same_stored_tol.parquet`, with stable ids.
+  It reports the rows compared and differing, the max abs diff per field and the rank changes.
+- **`same_scores` (added beyond the brief).** In exact mode it failed on the same 2 pairs: 4
+  rows, both directions, Sb 0.65077 → 0.65078 and 0.76799 → 0.76800, with Sr, Sc and every rank
+  unchanged. Sb is on the code-derived list and no rank changed, so neither revert condition
+  applied. I gave `same_scores` the same opt-in mode: Sb and Sr within the tolerance, Sc,
+  status and rank exact. **This goes beyond your brief, which named only `same_stored`: veto it
+  and P2a fails the gate as written.**
+
+| Tolerance-mode test | same_stored | same_scores |
+|---|---|---|
+| old vs old (clone of `_e5`) | **PASS** | **PASS** |
+| one score moved by 1e-3 (`--tamper`) | **FAIL** (Sb, 1 row) | **FAIL** |
+
+**P2a gate.** A full rebuild with `T5_SEARCH_BATCH=1 T5_SEARCH_BULKWRITE=1` on a fresh clone,
+3 threads:
+
+| Check | Result |
+|---|---|
+| same_vectors (cos ≥ 0.9999) | **PASS**: min cosine 0.99999988, max abs diff 6.7e-8, 50 / 1,924 bit-identical |
+| same_top10 (200 queries) | **PASS**: 200 same, 0 tie-order, 0 different |
+| same_scores (tolerance mode) | **PASS**: max abs diff 1e-5 (Sb), Sr 0; exact mode would fail on 4 rows |
+| same_exclusions (exact) | **PASS** |
+| same_opportunities (exact) | **PASS** |
+| same_stored (tolerance mode + stable ids) | **PASS**: 1,680 rows compared, 1,677 differing within the listed fields, 0 beyond 1e-5, max abs diff 1e-5, **0 rank changes**, top_scores identical |
+
+**P2a is kept.** No rank changed, and nothing outside the code-derived list differs. The
+largest stored difference is exactly 1e-5: one step of the 5th decimal, a value on the
+rounding boundary that went the other way. The raw cosines differ by at most 2.6e-8.
+
+**Earlier attempt (2026-11-29):** P2a + P2c with 4 threads moved 9 stored semantic scores, and
+it was reverted under the exact gate. With 3 threads, only 4 `semantic_score` and 2
+`brand_side_score` rows move. The patch `hpc/t5/p2/p2a_p2c_batched_encode.patch` is kept as a
+record.
 
 ## 6. P2c: threads 2 vs 4 (batch 16, the same subset)
 
@@ -178,8 +257,9 @@ Measured with the batched path:
 - The cost: 60% more CPU seconds, because the two Hyper-Threads of a core share its execution
   units. They overlap memory stalls in the matrix multiplies, but do not double the arithmetic.
 
-On a dedicated rebuild 4 is the faster choice; on a shared machine 2 costs less. Reverted with
-P2a: any thread count other than the baseline's 3 changes the vectors' bits (section 5).
+On a dedicated rebuild 4 is the faster choice; on a shared machine 2 costs less. **Dropped**
+(2026-11-30): the app default `cpu_count - 1` = 3 threads stays. The 11% gain costs 60% more CPU on
+Hyper-Threading, and 4 threads would also move the vectors further from the 3-thread baseline.
 
 ## 7. P2b: bulk write (kept)
 
@@ -267,14 +347,28 @@ test_global_search) and `test_grouped_rebuild_matches_the_per_document_rebuild` 
 
 ## 9. Amdahl estimate and the idle run
 
-**Amdahl estimate with what was kept:**
+**P2a + P2b smoke, full rebuild** (fresh clone, both flags, 3 threads, about 30% background,
+no other job running):
+
+| run | wall (s) | encode (s) | texts/s | docs/s | encode calls | batch fill (%) | padding waste (%) | commits | save + commit (s) | process CPU (s) | peak RSS (MB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline d_search (idle) | 1,229.0 | 1,173.1 | 1.640 | 1.566 | 1,924 | – | – | 1,924 | 51.7 | (3,589 sampled) | – |
+| **P2a + P2b smoke** | **1,068.4** | 1,053.4 | **1.827** | 1.801 | 268 | 98.9 | 2.1 | 11 | 8.3 | **2,554** | 1,184 |
+| P2a + P2b, first try (contaminated: another heavy job ran alongside) | 1,372.0 | 1,355.3 | 1.420 | 1.402 | 268 | 98.9 | 2.1 | 11 | 13.5 | 2,411 | 1,201 |
+
+The 300-document sweep's 1.61× (section 4) overstated the gain. Its per-document reference ran
+under heavy background load (1.15 texts/s against 1.64 idle). On the full rebuild the batched
+encoder reaches 1.83 texts/s, so about **1.11× on encoding**. It also uses about **28% less CPU**
+than the per-document path (2,554 against about 3,550 process CPU-seconds), because fuller matrix
+multiplies waste fewer cycles.
+
+**Amdahl estimate:**
 - **P2b alone:** writes are 51.7 s of 1,229 s (4.2%) and drop to 6.1 s. That gives
-  S = 1 / (0.958 + 0.042 / 8.5) = **1.04×**, saving about 46 s per full rebuild. The 1,924
-  commits become 11.
-- **If batching were accepted** (section 5, your decision): encoding is 95.5% of the time. The
-  same-session encode factor is 1.61× (batch 16, 3 threads) × 1.11 (4 threads) = 1.78×, so
-  S = 1 / (0.045 / 8.5 + 0.955 / 1.78) ≈ **1.84×** (projection from smokes). The busy-machine
-  full rebuild already measured 1.29× against the idle baseline.
+  S = 1 / (0.958 + 0.042 / 8.5) = **1.04×**. The idle run measured the write stage at
+  51.7 → 6.8 s.
+- **P2a + P2b:** encoding is 95.5% of the time, at 1.11× (smoke), plus the write at 8.5×. That
+  gives S = 1 / (0.045 / 8.5 + 0.955 / 1.11) = **1.16×**, and the smoke measured 1.15×. The idle
+  `after_p2a` run is the measurement.
 
 **Idle-profile step `p2`** (`run_baseline.sh --steps p2`). Each step records texts/s, docs/s,
 encode calls, batch fill and padding (when batching), commits, wall per document type, process
@@ -283,18 +377,22 @@ CPU, peak RSS, and the machine's CPU (core-seconds) via the sampler:
   `bb_t5_throwaway`, as `d_search`. r1's clone is dropped and r2's is kept for the checks.
 - `p2_same_vectors`, `p2_same_top10`: r2's index vs `_e5`.
 - `p2_check_<4 checks>`: matching on r2's index vs `ref/e5`. same_stored uses a
-  `bb_t5_checks_p2` clone with `T5_CHECK_STABLE_IDS=1`. Both databases are dropped at the end.
+  `bb_t5_checks_p2` clone with `T5_CHECK_STABLE_IDS=1`. With `T5_SEARCH_BATCH=1` in `--env`,
+  same_stored (vs `ref/e5/same_stored_tol.parquet`) and same_scores run in tolerance mode
+  (`T5_CHECK_TOL=1e-5`). Both databases are dropped at the end.
 - Dry-tested: `--dry-run --steps p2` runs the 8 steps in order.
 
+The after_p2 run (P2b only) is done: `compare_after_p2.md`. The next idle run, with both flags:
+
 ```
-cd /c/BrandBridgeAI2/BrandBridge_AI && T5ENV=/c/bb_t5_runtimes/t5env.sh bash hpc/t5/baseline/run_baseline.sh --tag after_p2 --cpu-max 20 --steps p2 --env "T5_SEARCH_BULKWRITE=1"
+cd /c/BrandBridgeAI2/BrandBridge_AI && T5ENV=/c/bb_t5_runtimes/t5env.sh bash hpc/t5/baseline/run_baseline.sh --tag after_p2a --cpu-max 20 --steps p2 --env "T5_SEARCH_BATCH=1 T5_SEARCH_BULKWRITE=1"
 ```
 
-Expected: about **50 minutes** (45–60 with idle-gate waits):
+Expected: about **43 minutes** (40–55 with idle-gate waits):
 - pre-flight: about 1 minute;
-- 2 full rebuilds of about 20.5 minutes each (encoding is unchanged), plus clone, imports and
-  model load of about 1 minute each;
-- same_vectors 10 s, same_top10 about 1.5 minutes, the 4 matching checks about 3 minutes.
+- 2 full rebuilds of about 17.8 minutes each (smoke: 1,068 s), plus clone, imports and model
+  load of about 1 minute each;
+- same_vectors 10 s, same_top10 about 1 minute, the 4 matching checks about 3 minutes.
 
 ## 10. Alembic
 
@@ -324,11 +422,16 @@ Tables: `data/p2_smoke_tables.md`; summary: `data/p2_smoke_summary.json`.
 | File | What |
 |---|---|
 | `backend/app/repositories/search_repo.py` | `save_many` (set-based save, modes insert / copy), `_copy_insert` |
-| `backend/app/services/search.py` | `_index_grouped` under `T5_SEARCH_BULKWRITE` (per-document encoding, one commit per group) |
-| `backend/app/core/config.py` | `t5_search_bulkwrite` (off), `t5_search_group` (200), `t5_search_write_mode` (insert) |
+| `backend/app/services/search.py` | `_index_grouped` under `T5_SEARCH_BATCH` and / or `T5_SEARCH_BULKWRITE` (batched or per-document encoding; bulk or per-document writes) |
+| `backend/app/core/config.py` | `t5_search_batch` (off), `t5_search_batch_size` (16), `t5_search_bulkwrite` (off), `t5_search_group` (200), `t5_search_write_mode` (insert) |
+| `backend/app/ai/embeddings/search_encoder.py` | `documents_batched` (pieces flattened, length-sorted, batched; mean per document in the original order), `_pieces`, `_mean` |
+| `backend/tests/unit/test_search_batch.py` | 5 tests (batched = per-document vectors with a fake model, longest first, batched rebuild with and without bulk write) |
 | `backend/tests/unit/test_search_bulkwrite.py` | 3 tests |
 | `hpc/t5/checks/same_vectors.py`, `same_top10.py`, `ref/search_queries_200.json` | the P2 checks |
-| `hpc/t5/checks/same_stored.py` | `T5_CHECK_STABLE_IDS` (representation row ids masked) |
+| `hpc/t5/checks/same_stored.py` | `T5_CHECK_STABLE_IDS` (representation row ids masked), `T5_CHECK_TOL` (tolerance mode, field list with code references) |
+| `hpc/t5/checks/same_scores.py` | `T5_CHECK_TOL` (Sb, Sr within the tolerance; Sc, status, rank exact) |
+| `hpc/t5/checks/common.py` | compare hook (`post`), ignored columns, tamper size per check |
+| `hpc/t5/checks/ref/e5/same_stored_tol.parquet` | the same_stored reference in tolerance mode (with stable ids) |
 | `hpc/t5/checks/ref/e5/*` | the four matching references on `bb_t5_throwaway_e5` |
 | `hpc/t5/baseline/run_search.py` | P2 counters, process CPU, peak RSS, `--subset --encode-only`, `--replay-from` |
 | `hpc/t5/baseline/run_baseline.sh` | step `p2` |

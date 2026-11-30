@@ -4,9 +4,9 @@
 #   bash hpc/t5/p2/sweep.sh threads <size>   2 vs 4 torch threads at the chosen size (P2c)
 # Reads documents from bb_t5_throwaway (nothing is written) and compares every vector with
 # bb_t5_throwaway_e5. Output: hpc/t5/reports/data/p2_smoke_*.json.
-# The batched path (T5_SEARCH_BATCH, T5_SEARCH_THREADS) was reverted after its gate (same_stored:
-# vectors are not bit-identical, see reports/P2_search.md); to repeat these smokes, first
-# `git apply hpc/t5/p2/p2a_p2c_batched_encode.patch` (and revert it afterwards).
+# T5_SEARCH_BATCH is in the code again (2026-11-30, tolerance gate). The thread flag
+# T5_SEARCH_THREADS was dropped: `threads` needs `git apply hpc/t5/p2/p2a_p2c_batched_encode.patch`
+# for the encoder's thread setting (revert it afterwards).
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 WPY=/c/bb_t5_runtimes/worker_py312/Scripts/python.exe

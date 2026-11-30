@@ -120,10 +120,18 @@ class Settings(BaseSettings):
     # T5_ORDER_HINT: optional JSON file {campaign_id: seconds} to schedule the slowest campaigns
     # first (longest processing time first); without it, campaigns go in their usual order.
     t5_order_hint: str = ""
+    # T5_SEARCH_BATCH: a search-index rebuild encodes each group's documents together: their
+    # 400-token pieces are flattened, sorted by token length and encoded T5_SEARCH_BATCH_SIZE at a
+    # time; each document's vector is the mean of its own pieces in their original order. The
+    # vectors are equal to the per-document ones within cosine 0.9999 but not bit-identical (the
+    # batch shape changes the float summation order), so the P2 gate for a rebuilt index uses
+    # tolerances (hpc/t5/reports/P2_search.md section 5). Batch 16 won the sweep.
+    t5_search_batch: bool = False
+    t5_search_batch_size: int = 16
     # T5_SEARCH_BULKWRITE: a search-index rebuild writes the changed documents' vectors a group
     # at a time (T5_SEARCH_GROUP documents of one kind) with set-based statements and one commit
-    # per group, instead of one save and one commit per document. Encoding is unchanged (one
-    # encoder call per document), so every stored vector is bit-identical. Mode "insert"
+    # per group, instead of one save and one commit per document. Without T5_SEARCH_BATCH the
+    # encoding is unchanged (one encoder call per document, bit-identical vectors). Mode "insert"
     # (multi-row INSERT) or "copy" (COPY into a temporary staging table, then INSERT ... SELECT).
     t5_search_bulkwrite: bool = False
     t5_search_group: int = 200
