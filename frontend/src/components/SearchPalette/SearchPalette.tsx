@@ -660,7 +660,8 @@ export function SearchPalette() {
               <button type="button" className={styles.seeAll} onMouseDown={(event) => event.preventDefault()} onClick={seeAll}>
                 {isCreator || !brandData
                   ? trans("universalSearch.seeAll", { q: term })
-                  : trans("universalSearch.seeAllCreators", { count: brandData.total })}
+                  // "See all" lists the ranked creators and every one found by name.
+                  : trans("universalSearch.seeAllCreators", { count: brandData.total + (brandData.named_left_out?.length ?? 0) })}
                 <ArrowRight className={common.iconSmall} aria-hidden />
               </button>
             ) : (
