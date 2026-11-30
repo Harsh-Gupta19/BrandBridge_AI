@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from app.repositories.chunk_search_repo import LINKED_CAMPAIGNS
+from app.repositories.chunk_search_repo import LINKED_CAMPAIGNS, SAMPLE_DOCUMENT, sample_params
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class SharedDocumentRow:
     page_count: int | None
     ingest_status: str
     sections: int
+    is_sample: bool = False
 
 
 @dataclass(frozen=True)
@@ -72,27 +73,31 @@ _DETAILS = text("""
 """).bindparams(bindparam("ids", expanding=True))
 
 # Documents a linked creator can search for a campaign: shared with creators, for the
-# campaign's product or attached to the campaign (the CreatorScope rule of chunk_search_repo).
-_DOCUMENTS = text("""
+# campaign's product or attached to the campaign (the CreatorScope rule of chunk_search_repo),
+# and, when :samples (RAG_SAMPLE_GUIDELINES_ENABLED), the campaign's brand's AI sample guideline
+# (the one sample a question about this campaign may cite).
+_CAMPAIGN_DOCUMENT = f"""
+        ON d.visibility = 'SHARED_WITH_CREATORS'
+       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id) OR d.campaign_id = c.id
+            OR (:samples AND d.brand_profile_id = c.brand_profile_id AND {SAMPLE_DOCUMENT}))"""
+
+_DOCUMENTS = text(f"""
     SELECT c.id, d.ingest_status, count(DISTINCT d.id)
       FROM campaigns c
-      JOIN documents d
-        ON d.visibility = 'SHARED_WITH_CREATORS'
-       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id) OR d.campaign_id = c.id)
+      JOIN documents d {_CAMPAIGN_DOCUMENT}
      WHERE c.id IN :ids
      GROUP BY c.id, d.ingest_status
 """).bindparams(bindparam("ids", expanding=True))
 
 # The same documents, one row each, for the B15 side card: newest first within each status.
-_DOCUMENT_LIST = text("""
+_DOCUMENT_LIST = text(f"""
     SELECT d.id, coalesce(d.title, d.filename), d.filename, d.document_type, p.name,
            d.page_count, d.ingest_status,
            (SELECT count(DISTINCT coalesce(k.section_title, '')) FROM document_chunks k
-             WHERE k.document_id = d.id)
+             WHERE k.document_id = d.id),
+           (:samples AND {SAMPLE_DOCUMENT}) AS is_sample
       FROM campaigns c
-      JOIN documents d
-        ON d.visibility = 'SHARED_WITH_CREATORS'
-       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id) OR d.campaign_id = c.id)
+      JOIN documents d {_CAMPAIGN_DOCUMENT}
       LEFT JOIN brand_products p ON p.id = d.product_id
      WHERE c.id = :campaign_id
      ORDER BY CASE d.ingest_status WHEN 'READY' THEN 0 WHEN 'FAILED' THEN 2 ELSE 1 END,
@@ -132,20 +137,25 @@ class KnowledgeCampaignsRepository:
             for r in rows
         ]
 
-    def shared_document_counts(self, ids: Sequence[UUID]) -> dict[UUID, dict[str, int]]:
-        """campaign -> {ingest_status: count} of the documents shared with linked creators."""
+    def shared_document_counts(self, ids: Sequence[UUID], *,
+                               samples: bool = False) -> dict[UUID, dict[str, int]]:
+        """campaign -> {ingest_status: count} of the documents shared with linked creators
+        (with ``samples``, the campaign's brand's AI sample guideline too)."""
         out: dict[UUID, dict[str, int]] = {}
         if not ids:
             return out
-        for campaign_id, ingest_status, count in self._db.execute(_DOCUMENTS, {"ids": list(ids)}):
+        params = {"ids": list(ids), "samples": samples, **sample_params()}
+        for campaign_id, ingest_status, count in self._db.execute(_DOCUMENTS, params):
             out.setdefault(campaign_id, {})[ingest_status] = int(count)
         return out
 
-    def shared_documents(self, campaign_id: UUID) -> list[SharedDocumentRow]:
+    def shared_documents(self, campaign_id: UUID, *,
+                         samples: bool = False) -> list[SharedDocumentRow]:
         """The documents counted by ``shared_document_counts`` for one campaign, one row each."""
+        params = {"campaign_id": campaign_id, "samples": samples, **sample_params()}
         return [
             SharedDocumentRow(id=r[0], title=r[1], filename=r[2], document_type=r[3],
                               product_name=r[4], page_count=r[5], ingest_status=r[6],
-                              sections=int(r[7] or 0))
-            for r in self._db.execute(_DOCUMENT_LIST, {"campaign_id": campaign_id})
+                              sections=int(r[7] or 0), is_sample=bool(r[8]))
+            for r in self._db.execute(_DOCUMENT_LIST, params)
         ]
