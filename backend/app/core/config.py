@@ -136,6 +136,9 @@ class Settings(BaseSettings):
     t5_search_bulkwrite: bool = False
     t5_search_group: int = 200
     t5_search_write_mode: str = "insert"
+    # T5_INGEST_LINEAR_CHUNK: the RAG chunker tokenises each sentence once and checks the exact
+    # count only near the limit (app/ai/rag/chunk.py); the chunks are identical.
+    t5_ingest_linear_chunk: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.
