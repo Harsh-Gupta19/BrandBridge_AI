@@ -167,6 +167,14 @@ class Settings(BaseSettings):
     # How many top matches the flow explains before the approval stop.
     ai_workflow_top_n: int = 5
 
+    # HPC Topic 8 test bed (app/core/perf.py, hpc/t8/): Server-Timing header and one JSON log
+    # line per request (SQL count and ms, stages, threads busy, loop lag). Off in every real
+    # environment. PERF_DB_DELAY_MS sleeps before each SQL statement so a local database
+    # behaves like a remote one; it applies only with instrumentation on, and never when
+    # APP_ENV is production.
+    perf_instrumentation: bool = False
+    perf_db_delay_ms: float = Field(default=0.0, ge=0, le=1000)
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.

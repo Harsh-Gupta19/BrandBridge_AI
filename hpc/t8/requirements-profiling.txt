@@ -1,0 +1,2 @@
+# Installed into backend/.venv only for Topic 8 profiling runs (run.py --profile); never in the image.
+yappi==1.6.10

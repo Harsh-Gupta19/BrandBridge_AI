@@ -1,0 +1,51 @@
+# HPC Topic 8 test bed (no Docker). Read by run.py; every value lands in each results row.
+hardware: mac-local            # mac-local | codespaces-8c (final numbers) | gha-2c
+template_db: bb_t8             # local snapshot of Supabase at 0021 (scripts/snapshot_db.py)
+run_db: bb_t8_run              # cloned from the template before every run, dropped after
+pg_host: /tmp                  # local Postgres socket dir
+
+api:
+  port: 8810
+  workers: 1                   # B1 runs one uvicorn worker (backend/Dockerfile CMD)
+  # Every external service points at a local mock or is blanked: nothing leaves the machine.
+  env:
+    APP_ENV: perf
+    PERF_INSTRUMENTATION: "true"
+    PERF_DB_DELAY_MS: "30"     # stand-in for the 30 ms netem delay in the plan
+    JWT_SECRET: t8-load-test-secret-not-used-anywhere-else
+    JWT_ACCESS_TTL_MINUTES: "240"
+    LLM_BASE_URL: http://127.0.0.1:8901/v1
+    LLM_API_KEY: mock
+    LLM_MODEL: mock-llm
+    LLM_FALLBACK_PROVIDER: openai_compatible
+    LLM_FALLBACK_BASE_URL: http://127.0.0.1:8901/v1
+    LLM_FALLBACK_API_KEY: mock
+    LLM_FALLBACK_MODEL: mock-llm
+    GROQ_ZDR_CONFIRMED: "true"  # lets real-data chain calls reach the (mock) fallback
+    # The pinned encoder (content_policy.ENCODER_REVISION); relative paths are from the repo root.
+    SEARCH_MODEL_PATH: .local/huggingface/models--intfloat--multilingual-e5-small/snapshots/fd1525a9fd15316a2d503bf26ab031a61d056e98
+    YOUTUBE_API_KEY: ""
+    INSTAGRAM_ACCESS_TOKEN: ""
+    INSTAGRAM_APP_SECRET: ""
+  flags:                       # every run is done with each of these off and on
+    MATCHING_V2_ENABLED: ["false", "true"]
+  fixed_flags:
+    AI_CHAINS_ENABLED: "true"
+    RAG_ENABLED: "true"
+    CONTENT_ANALYSIS_ENABLED: "true"
+
+mock_llm:
+  port: 8901
+  delay_s: 1.85
+
+load:
+  seed: 20261129
+  think_time_s: [1, 3]
+  # Mixed load (plan Step 6): 1 min warm-up, then 3 min at each user count.
+  steps: [1, 2, 4, 8, 16, 32, 64]
+  warmup_s: 60
+  step_s: 180
+  soak: {users: 8, seconds: 1200}
+  repeats: 3
+  headline_repeats: 5
+  fixtures: hpc/t8/fixtures.json   # scripts/make_fixtures.py

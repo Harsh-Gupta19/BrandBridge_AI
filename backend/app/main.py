@@ -45,6 +45,16 @@ app.add_middleware(
 # Added after CORS, so it is the outer middleware and every response carries the id.
 register_error_handling(app)
 
+if settings.perf_instrumentation:
+    # HPC Topic 8 test bed only (app/core/perf.py). Added last, so it is the outermost
+    # middleware and times everything, including the error handlers.
+    from app.core.perf import PerfMiddleware, install_sql_hooks
+    from app.database.session import engine
+
+    delay_ms = settings.perf_db_delay_ms if settings.app_env != "production" else 0.0
+    install_sql_hooks(engine, delay_ms=delay_ms)
+    app.add_middleware(PerfMiddleware)
+
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
 def health() -> HealthResponse:
