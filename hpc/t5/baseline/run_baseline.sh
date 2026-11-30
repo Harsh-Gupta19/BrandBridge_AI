@@ -17,6 +17,8 @@
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
 # e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> p2 ->
 # check_<4 checks>.
+# e_same_predictions (P14): each flow B run's worker outputs (dumped before its clone is dropped)
+# vs the baseline-path reference checks/ref/predictions/p14_ref_b.parquet (exact, vectors too).
 # g (ingest, P13): g_ingest and g_ingest_r2 = 200 synthetic product-sheet PDFs on a fresh clone each
 # with the --env flags (T5_INGEST_*); g_same_chunks = r2's stored documents, chunks and vectors vs
 # the baseline-path reference (checks/ref/ingest; vectors bit-identical unless T5_INGEST_BATCH=1).
@@ -207,8 +209,16 @@ s_e() {  # label: <tag>_e_<flow>_r<n>
   local flow=${1#"${TAG}"_e_}; flow=${flow%_r*}
   local tpl=bb_t5_throwaway_e5; [[ $flow == campaign ]] && tpl=bb_t5_throwaway
   db bb_t5_throwaway; pgss reset
-  "$BPY" "$REPO/hpc/t5/flows/run_flow.py" --flow "$flow" --n 5 --repeats 1 --cold --template "$tpl" --label "$1" \
-    && pgss dump --label "$1"
+  T5_PREDICTIONS_DUMP=1 "$BPY" "$REPO/hpc/t5/flows/run_flow.py" --flow "$flow" --n 5 --repeats 1 --cold     --template "$tpl" --label "$1" && pgss dump --label "$1"
+}
+PRED_DIR=$REPO/hpc/t5/checks/ref/predictions   # flow B worker outputs per run (local parquet)
+s_e_predictions() {  # label <tag>_e_same_predictions: each flow B run vs the baseline-path ref
+  local r rc=0
+  for r in 1 2 3; do
+    [[ -f $PRED_DIR/${TAG}_e_creator_r$r.parquet ]] || continue
+    "$BPY" "$REPO/hpc/t5/checks/same_predictions.py" compare --ref "$(winpath "$PRED_DIR/p14_ref_b.parquet")"       --new "$(winpath "$PRED_DIR/${TAG}_e_creator_r$r.parquet")" --report "$DATA/${1}_r$r.json" || rc=1
+  done
+  return $rc
 }
 s_f() {
   DATABASE_URL="postgresql+psycopg://t5:dead@127.0.0.1:1/bb_t5_dead" \
@@ -383,6 +393,7 @@ step c_cprofile s_c_cprofile
 step d_search s_d_search
 step d_e5_manifest s_d_manifest
 for r in 1 2 3; do for f in campaign creator brand; do step "e_${f}_r$r" s_e; done; done
+step e_same_predictions s_e_predictions
 step f_importtime s_f
 step g_ingest s_g
 step g_ingest_r2 s_g

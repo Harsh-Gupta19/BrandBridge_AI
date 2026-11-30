@@ -1,0 +1,44 @@
+flow creator: clone bb_t5_flow_creator_1130115444; other jobs: none
+clone created in 6.4 s
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\langgraph\checkpoint\base\__init__.py:17: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 24 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+2026-11-28 17:30:00,765 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:30:00,953 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/connections "HTTP/1.1 201 Created"
+2026-11-28 17:30:00,993 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/oauth/complete "HTTP/1.1 200 OK"
+2026-11-28 17:30:01,196 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/integrations/connections/4a85e45e-63d3-4af6-8c05-80c43a234700 "HTTP/1.1 200 OK"
+2026-11-28 17:30:01,542 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators "HTTP/1.1 200 OK"
+2026-11-28 17:30:01,680 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/c0cd153f-789d-462f-ab88-85d55fa15d72 "HTTP/1.1 200 OK"
+2026-11-28 17:30:01,820 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/c0cd153f-789d-462f-ab88-85d55fa15d72 "HTTP/1.1 200 OK"
+2026-11-28 17:30:01,986 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/c0cd153f-789d-462f-ab88-85d55fa15d72 "HTTP/1.1 200 OK"
+2026-11-28 17:30:02,078 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/c0cd153f-789d-462f-ab88-85d55fa15d72/content-analysis/run "HTTP/1.1 202 Accepted"
+2026-11-28 17:30:04,195 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+2026-11-28 17:31:23,450 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 24 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+2026-11-28 17:31:23,780 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:31:23,824 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/connections "HTTP/1.1 201 Created"
+2026-11-28 17:31:23,859 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/oauth/complete "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,047 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/integrations/connections/9d9bf0cb-0b2c-4d1a-afc3-2cb93f251c1f "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,372 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,548 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/b3577b90-95c1-4689-aacd-c89d367827e7 "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,673 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/b3577b90-95c1-4689-aacd-c89d367827e7 "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,824 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/b3577b90-95c1-4689-aacd-c89d367827e7 "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,870 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/b3577b90-95c1-4689-aacd-c89d367827e7/content-analysis/run "HTTP/1.1 202 Accepted"
+2026-11-28 17:31:26,527 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+2026-11-28 17:32:49,038 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+2026-11-28 17:32:49,378 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:32:49,422 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/connections "HTTP/1.1 201 Created"
+2026-11-28 17:32:49,456 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/integrations/youtube/oauth/complete "HTTP/1.1 200 OK"
+2026-11-28 17:32:49,595 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/integrations/connections/a9520eb6-9c49-403b-a324-adfad7eed149 "HTTP/1.1 200 OK"
+2026-11-28 17:32:49,874 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators "HTTP/1.1 200 OK"
+2026-11-28 17:32:50,009 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/3c8e8123-d979-4de3-8e5d-12a76ca964e2 "HTTP/1.1 200 OK"
+2026-11-28 17:32:50,149 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/3c8e8123-d979-4de3-8e5d-12a76ca964e2 "HTTP/1.1 200 OK"
+2026-11-28 17:32:50,301 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/creators/3c8e8123-d979-4de3-8e5d-12a76ca964e2 "HTTP/1.1 200 OK"
+2026-11-28 17:32:50,344 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/3c8e8123-d979-4de3-8e5d-12a76ca964e2/content-analysis/run "HTTP/1.1 202 Accepted"
+2026-11-28 17:32:51,878 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+2026-11-28 17:34:33,187 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/creators/me/opportunities/refresh "HTTP/1.1 200 OK"
+run flow-creator-20261130T115457Z-f8bb: ok, 33 steps, 273.439 s -> hpc\t5\reports\data\flows_creator_flow-creator-20261130T115457Z-f8bb.json
+predictions dump: exit 0 {"dump": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\p14_smoke_b_base1.parquet", "rows": 186, "by_kind": {"POST": 180, "SEARCH": 3, "SUMMARY": 3}}
+clone bb_t5_flow_creator_1130115444 dropped

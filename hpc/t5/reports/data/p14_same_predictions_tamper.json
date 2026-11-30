@@ -1,0 +1,86 @@
+{
+  "check": "same_predictions",
+  "rows_ref": 186,
+  "rows_new": 186,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {
+    "label": 1
+  },
+  "max_abs_diff": {},
+  "examples": [
+    {
+      "creator": "T5 Creator Amber",
+      "item": "v000",
+      "kind": "POST/COMMERCIAL_INTENT",
+      "column": "label",
+      "ref": null,
+      "new": "None#tampered"
+    }
+  ],
+  "ok": false,
+  "search_vectors": {
+    "documents_ref": 3,
+    "documents_new": 3,
+    "missing": 0,
+    "extra": 0,
+    "compared": 3,
+    "threshold": 0.9999,
+    "min_cosine": 1.0,
+    "mean_cosine": 1.00000003973643,
+    "below_threshold": 0,
+    "max_abs_diff": 0.0,
+    "bit_identical": 3,
+    "revision_mismatch": 0,
+    "version_mismatch": 0,
+    "per_kind": {
+      "SEARCH": {
+        "documents": 3,
+        "min_cosine": 1.0,
+        "bit_identical": 3
+      }
+    },
+    "ok": true,
+    "exact_required": false
+  },
+  "cluster_vectors": {
+    "documents_ref": 0,
+    "documents_new": 0,
+    "missing": 0,
+    "extra": 0,
+    "compared": 0,
+    "threshold": 0.9999,
+    "min_cosine": null,
+    "mean_cosine": null,
+    "below_threshold": 0,
+    "max_abs_diff": 0.0,
+    "bit_identical": 0,
+    "revision_mismatch": 0,
+    "version_mismatch": 0,
+    "per_kind": {},
+    "ok": true,
+    "exact_required": false
+  },
+  "floats": {
+    "rows_with_float_differences": 14,
+    "float_values_compared": 1211,
+    "max_abs_diff": 5.563317785339805e-07,
+    "float_count_mismatch": 0,
+    "gated": false
+  },
+  "summary_paths": {},
+  "ref": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\p14_smoke_b_base1.parquet",
+  "new": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\p14_smoke_b_base2.parquet",
+  "tampered": {
+    "row": 0,
+    "column": "label"
+  },
+  "rows_by_kind": {
+    "POST": 180,
+    "SEARCH": 3,
+    "SUMMARY": 3
+  },
+  "git_sha": "552bc2477cec876099857770e100fdcccbdf0e0a+backend-dirty"
+}
