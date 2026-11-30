@@ -144,6 +144,13 @@ class HarnessConfig:
     fixed_creator_features: tuple[str, ...] = ("values_fit", "brand_pref")
     # MQ5 gate re-check (recommendation only).
     gate_thresholds: tuple[float, ...] = (0.40, 0.45, 0.50, 0.55, 0.60)
+    # MQ6: brand share of the weighted mean, chosen on the tuning set (v4-val) as the trainer chooses L2.
+    weighted_mean_shares: tuple[float, ...] = (0.3, 0.4, 0.5, 0.6, 0.7)
+    # MQ7: LambdaMART grid (XGBoost rank:ndcg; 8 settings), deterministic.
+    ranker_max_depth: tuple[int, ...] = (3, 5)
+    ranker_n_estimators: tuple[int, ...] = (100, 300)
+    ranker_learning_rate: tuple[float, ...] = (0.05, 0.1)
+    ranker_seed: int = 13
     # M36: how eligibility R4 reads language shares with content on. "off" (MQ1-MQ7): as with content off
     # (the share check is not used); "production": shares as stored (the key mismatch, MQ8);
     # "mapped": shares re-keyed to ISO codes by `language_map` (MQ8, only with an approved map).

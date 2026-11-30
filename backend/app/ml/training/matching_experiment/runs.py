@@ -23,7 +23,7 @@ from app.ml.training.matching_experiment.timing import StageTiming
 
 INDEX_FILE = "index.jsonl"
 PACKAGES = ("numpy", "pandas", "pyarrow", "pyyaml", "sqlalchemy", "torch", "transformers",
-            "tokenizers", "safetensors", "scikit-learn", "scipy")
+            "tokenizers", "safetensors", "scikit-learn", "scipy", "xgboost")
 REPO_ROOT = Path(__file__).resolve().parents[5]
 
 

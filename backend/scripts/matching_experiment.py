@@ -812,6 +812,26 @@ def harness_phase5(args) -> dict:
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
+def harness_phase6(args) -> dict:
+    """Phase 6: MQ6 combination and MQ7 LambdaMART vs logistic regression (v4 vs v4 + v5)."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import phase6 as p6
+    from app.ml.training.matching_experiment.config import load_config
+
+    config = load_config(args.config)
+    h = config.harness
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    folder = p6.run_folder(args.cache, labels, lambda c: pseudonymise(c, salt), load_matching_config(h.scoring_name),
+                           REPO_ROOT / config.evidence_dir / "runs", config)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
 def harness_baselines(args) -> dict:
     """Phase 3 step 2: random / E5 / E5b-brand on validation, the M20 test reproduction, the noise ceiling."""
     from app.core.matching.config import load_matching_config
@@ -925,6 +945,9 @@ def main(argv=None) -> None:
     hp5 = sub.add_parser("harness-phase5")
     hp5.add_argument("--cache", type=Path, required=True, help="the features_cache run with features_off")
     hp5.add_argument("--config", type=Path, default=None)
+    hp6 = sub.add_parser("harness-phase6")
+    hp6.add_argument("--cache", type=Path, required=True, help="the features_cache run with features_off")
+    hp6.add_argument("--config", type=Path, default=None)
     hbl = sub.add_parser("harness-baselines")
     hbl.add_argument("--cache", type=Path, required=True, help="the features_cache run folder")
     hbl.add_argument("--config", type=Path, default=None)
@@ -958,6 +981,7 @@ def main(argv=None) -> None:
           "harness-build-cache": harness_build_cache, "harness-baselines": harness_baselines,
           "harness-phase4": harness_phase4, "harness-mq3": harness_mq3,
           "harness-on-off": harness_on_off, "harness-phase5": harness_phase5,
+          "harness-phase6": harness_phase6,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
