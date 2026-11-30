@@ -1,0 +1,511 @@
+{
+ "runs": [
+  {
+   "label": "p13_ref",
+   "title": "baseline path (reference run)",
+   "run_id": "p13-ref-20261130T023753Z-e957",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 318.242,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.628,
+   "chunks_per_s": 2.91,
+   "stages": {
+    "document": 313.808,
+    "extract": 19.12,
+    "chunk": 16.335,
+    "embed": 242.963,
+    "write": 8.669,
+    "other": 26.721,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 539.312,
+   "peak_rss_mb": 1127.1,
+   "batching": null,
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_base2",
+   "title": "baseline path (old vs old)",
+   "run_id": "p13-smoke-base2-20261130T024356Z-a3a9",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 321.853,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.621,
+   "chunks_per_s": 2.877,
+   "stages": {
+    "document": 316.909,
+    "extract": 19.857,
+    "chunk": 16.661,
+    "embed": 253.408,
+    "write": 7.594,
+    "other": 19.39,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 570.844,
+   "peak_rss_mb": 1125.6,
+   "batching": null,
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_base3",
+   "title": "baseline path (right before the combined run)",
+   "run_id": "p13-smoke-base3-20261130T031629Z-8794",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 229.348,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.872,
+   "chunks_per_s": 4.038,
+   "stages": {
+    "document": 225.986,
+    "extract": 15.489,
+    "chunk": 12.718,
+    "embed": 180.999,
+    "write": 5.624,
+    "other": 11.156,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 600.453,
+   "peak_rss_mb": 1127.7,
+   "batching": null,
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b1",
+   "title": "B1 linear chunker",
+   "run_id": "p13-smoke-b1-20261130T025354Z-a018",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 228.205,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.876,
+   "chunks_per_s": 4.058,
+   "stages": {
+    "document": 224.957,
+    "extract": 16.133,
+    "chunk": 5.451,
+    "embed": 181.167,
+    "write": 5.809,
+    "other": 16.396,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 575.328,
+   "peak_rss_mb": 1126.1,
+   "batching": null,
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": "1",
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b2_b16",
+   "title": "B2 batch 16",
+   "run_id": "p13-smoke-b2-b16-20261130T025814Z-1d62",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 147.081,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 1.36,
+   "chunks_per_s": 6.296,
+   "stages": {
+    "document": 144.393,
+    "extract": 10.267,
+    "chunk": 9.084,
+    "embed": 113.192,
+    "write": 4.135,
+    "other": 7.714,
+    "encode_calls": 60,
+    "encode_texts": 926,
+    "texts_per_call": 15.433
+   },
+   "process_cpu_s": 342.609,
+   "peak_rss_mb": 1195.5,
+   "batching": {
+    "batches": 60,
+    "slots": 960,
+    "pieces": 926,
+    "real_tokens": 173413,
+    "padded_tokens": 180962,
+    "batch_fill_pct": 96.46,
+    "padding_waste_pct": 4.17
+   },
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": "1",
+    "T5_INGEST_BATCH_SIZE": "16",
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b2_b32",
+   "title": "B2 batch 32",
+   "run_id": "p13-smoke-b2-b32-20261130T030112Z-d885",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 153.529,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 1.303,
+   "chunks_per_s": 6.031,
+   "stages": {
+    "document": 151.007,
+    "extract": 10.297,
+    "chunk": 9.105,
+    "embed": 119.552,
+    "write": 4.232,
+    "other": 7.822,
+    "encode_calls": 32,
+    "encode_texts": 926,
+    "texts_per_call": 28.938
+   },
+   "process_cpu_s": 361.344,
+   "peak_rss_mb": 1285.9,
+   "batching": {
+    "batches": 32,
+    "slots": 1024,
+    "pieces": 926,
+    "real_tokens": 173413,
+    "padded_tokens": 186498,
+    "batch_fill_pct": 90.43,
+    "padding_waste_pct": 7.02
+   },
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": "1",
+    "T5_INGEST_BATCH_SIZE": "32",
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b2_b64",
+   "title": "B2 batch 64",
+   "run_id": "p13-smoke-b2-b64-20261130T030413Z-f09e",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 167.04,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 1.197,
+   "chunks_per_s": 5.544,
+   "stages": {
+    "document": 164.369,
+    "extract": 10.055,
+    "chunk": 9.079,
+    "embed": 132.794,
+    "write": 4.382,
+    "other": 8.06,
+    "encode_calls": 16,
+    "encode_texts": 926,
+    "texts_per_call": 57.875
+   },
+   "process_cpu_s": 397.109,
+   "peak_rss_mb": 1492.1,
+   "batching": {
+    "batches": 16,
+    "slots": 1024,
+    "pieces": 926,
+    "real_tokens": 173413,
+    "padded_tokens": 203784,
+    "batch_fill_pct": 90.43,
+    "padding_waste_pct": 14.9
+   },
+   "commits": 201,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": "1",
+    "T5_INGEST_BATCH_SIZE": "64",
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": null,
+    "T5_INGEST_WRITE_MODE": null,
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b4_commit",
+   "title": "B4 bulk write: commit",
+   "run_id": "p13-smoke-b4-commit-20261130T030732Z-81d7",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 212.298,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.942,
+   "chunks_per_s": 4.362,
+   "stages": {
+    "document": 209.589,
+    "extract": 10.002,
+    "chunk": 9.011,
+    "embed": 180.151,
+    "write": 4.702,
+    "other": 5.723,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 526.047,
+   "peak_rss_mb": 1119.0,
+   "batching": null,
+   "commits": 5,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": "1",
+    "T5_INGEST_WRITE_MODE": "commit",
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_b4_copy",
+   "title": "B4 bulk write: copy",
+   "run_id": "p13-smoke-b4-copy-20261130T031135Z-7c98",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 210.732,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 0.949,
+   "chunks_per_s": 4.394,
+   "stages": {
+    "document": 208.137,
+    "extract": 10.0,
+    "chunk": 9.174,
+    "embed": 181.304,
+    "write": 2.507,
+    "other": 5.152,
+    "encode_calls": 200,
+    "encode_texts": 926,
+    "texts_per_call": 4.63
+   },
+   "process_cpu_s": 521.922,
+   "peak_rss_mb": 1130.5,
+   "batching": null,
+   "commits": 5,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": null,
+    "T5_INGEST_BATCH": null,
+    "T5_INGEST_BATCH_SIZE": null,
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": "1",
+    "T5_INGEST_WRITE_MODE": "copy",
+    "EMBED_THREADS": null
+   }
+  },
+  {
+   "label": "p13_smoke_all",
+   "title": "all passing flags",
+   "run_id": "p13-smoke-all-20261130T032049Z-6cde",
+   "database": "bb_t5_base_p13",
+   "exit": 0,
+   "manifest_entries": 200,
+   "pdfs_found": 200,
+   "pdf_mb": 9.3,
+   "deleted_first": 200,
+   "wall_s": 136.762,
+   "status_counts": {
+    "READY": 200
+   },
+   "chunks": 926,
+   "chunks_embedded": 926,
+   "docs_per_s": 1.462,
+   "chunks_per_s": 6.771,
+   "stages": {
+    "document": 134.303,
+    "extract": 10.288,
+    "chunk": 3.709,
+    "embed": 113.232,
+    "write": 2.521,
+    "other": 4.553,
+    "encode_calls": 60,
+    "encode_texts": 926,
+    "texts_per_call": 15.433
+   },
+   "process_cpu_s": 338.422,
+   "peak_rss_mb": 1194.2,
+   "batching": {
+    "batches": 60,
+    "slots": 960,
+    "pieces": 926,
+    "real_tokens": 173413,
+    "padded_tokens": 180962,
+    "batch_fill_pct": 96.46,
+    "padding_waste_pct": 4.17
+   },
+   "commits": 5,
+   "flags": {
+    "T5_INGEST_LINEAR_CHUNK": "1",
+    "T5_INGEST_BATCH": "1",
+    "T5_INGEST_BATCH_SIZE": "16",
+    "T5_INGEST_GROUP": null,
+    "T5_INGEST_BULKWRITE": "1",
+    "T5_INGEST_WRITE_MODE": "copy",
+    "EMBED_THREADS": null
+   }
+  }
+ ],
+ "bench": {
+  "label": "p13_chunk_bench",
+  "documents": 200,
+  "margin": 8,
+  "bound": {
+   "windows": 258819,
+   "max_abs_diff": 0,
+   "over_margin": 0,
+   "hist": {
+    "0": 258819
+   }
+  },
+  "scaling": [
+   {
+    "scale": 1,
+    "exact_s": 9.157,
+    "exact_tokenizer_calls": 23343,
+    "linear_s": 3.416,
+    "linear_tokenizer_calls": 23379,
+    "chunks": 926,
+    "identical": true,
+    "speedup": 2.68
+   },
+   {
+    "scale": 2,
+    "exact_s": 18.434,
+    "exact_tokenizer_calls": 46343,
+    "linear_s": 5.466,
+    "linear_tokenizer_calls": 28516,
+    "chunks": 1677,
+    "identical": true,
+    "speedup": 3.37
+   },
+   {
+    "scale": 4,
+    "exact_s": 37.086,
+    "exact_tokenizer_calls": 92343,
+    "linear_s": 10.053,
+    "linear_tokenizer_calls": 38340,
+    "chunks": 3179,
+    "identical": true,
+    "speedup": 3.69
+   }
+  ]
+ }
+}

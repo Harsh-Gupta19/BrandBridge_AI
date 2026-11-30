@@ -17,6 +17,9 @@
 # a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile -> d_search, d_e5_manifest ->
 # e_<flow>_r<1..3> (campaign, creator, brand) -> f_importtime -> g_ingest -> m2 -> p2 ->
 # check_<4 checks>.
+# g (ingest, P13): g_ingest and g_ingest_r2 = 200 synthetic product-sheet PDFs on a fresh clone each
+# with the --env flags (T5_INGEST_*); g_same_chunks = r2's stored documents, chunks and vectors vs
+# the baseline-path reference (checks/ref/ingest; vectors bit-identical unless T5_INGEST_BATCH=1).
 # m2 (T5_WORKERS, parallel campaigns): m2_p<p>_r<r> = generate-all dry run with p = 1..4 workers,
 # 3 repeats each (repeat-major, so drift spreads over every p), slowest campaigns first
 # (hpc/t5/m2/lpt_after_m1c.json), with per-process CPU and RSS (--proc-sample); m2_apply =
@@ -212,11 +215,19 @@ s_f() {
     "$WPY" -X importtime "$B/import_probe.py" 2> "$DATA/$1.txt" || return 1
   "$TPY" "$B/import_probe.py" --parse "$DATA/$1.txt" > "$DATA/$1.json"
 }
-s_g() {
+s_g() {  # labels <tag>_g_ingest (r1) and <tag>_g_ingest_r2: 200 PDFs on a fresh clone each
   clone bb_t5_base_ingest || return 1
   db bb_t5_base_ingest; pgss reset
   "$WPY" -X utf8 "$B/run_ingest.py" --label "$1" --limit 200 || return 1
   pgss dump --label "$1"
+  [[ $1 == *_r2 ]] || drop bb_t5_base_ingest   # r2's clone is kept for g_same_chunks
+}
+INGEST_REF=$REPO/hpc/t5/checks/ref/ingest/same_chunks.parquet  # baseline-path ingest (local)
+s_g_chunks() {  # label <tag>_g_same_chunks: r2's documents, chunks and chunk vectors vs INGEST_REF
+  db bb_t5_base_ingest
+  local exact=1; [[ ${T5_INGEST_BATCH:-0} == 1 ]] && exact=0   # batched vectors: cosine only
+  echo "same_chunks, vectors bit-identical required: $exact"
+  T5_CHECK_VEC_EXACT=$exact "$BPY" "$REPO/hpc/t5/checks/same_chunks.py" compare     --ref "$(winpath "$INGEST_REF")" --report "$DATA/$1.json" || return 1
   drop bb_t5_base_ingest
 }
 M2_HINT=$REPO/hpc/t5/m2/lpt_after_m1c.json
@@ -374,6 +385,8 @@ step d_e5_manifest s_d_manifest
 for r in 1 2 3; do for f in campaign creator brand; do step "e_${f}_r$r" s_e; done; done
 step f_importtime s_f
 step g_ingest s_g
+step g_ingest_r2 s_g
+step g_same_chunks s_g_chunks
 for r in 1 2 3; do for p in 1 2 3 4; do step "m2_p${p}_r$r" s_m2; done; done
 step m2_apply s_m2_apply
 for c in same_scores same_exclusions same_opportunities same_stored; do step "m2_check_$c" s_m2_check; done

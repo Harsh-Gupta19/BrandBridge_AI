@@ -1,0 +1,423 @@
+2026-11-28 17:30:02,379 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3670 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:03,787 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:03,854 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3799 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:03,911 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:30:03,983 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3753 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:30:04,026 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:30:04,085 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3720 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:30:04,137 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:30:04,177 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3312 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:04,238 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:30:04,289 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3259 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:04,341 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-28 17:30:04,404 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:04,444 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:04,502 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:04,541 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:04,585 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3119 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:04,639 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=281
+2026-11-28 17:30:04,750 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2804 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:04,830 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:30:04,880 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2960 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:04,919 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:04,990 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3075 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,036 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:05,087 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2866 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,119 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:05,160 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2508 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:05,208 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-28 17:30:05,264 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2972 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,336 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:05,369 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2529 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:05,410 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:30:05,472 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3099 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,527 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:30:05,573 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,604 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:05,660 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2613 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,692 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:05,754 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2837 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:05,788 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:05,829 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2564 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,861 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:05,912 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2623 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:05,955 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:06,007 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3115 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,064 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:30:06,114 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,155 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-28 17:30:06,206 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:06,230 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=299
+2026-11-28 17:30:06,291 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2905 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,341 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=270
+2026-11-28 17:30:06,393 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,431 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:30:06,490 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,524 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:06,584 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3583 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,631 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-28 17:30:06,692 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3623 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,741 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:30:06,831 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3713 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:06,922 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:30:06,967 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2632 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,003 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:07,048 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2647 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:07,108 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:07,160 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2982 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,191 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:07,233 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2808 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,280 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:30:07,326 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3127 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,389 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-28 17:30:07,433 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2863 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,480 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:30:07,539 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2729 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:07,587 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:07,652 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3080 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,690 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-28 17:30:07,758 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3148 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,808 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:07,850 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2919 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,882 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:07,927 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3046 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:07,974 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:30:08,038 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,073 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:08,128 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3135 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,180 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:30:08,234 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3025 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,266 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:08,311 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,359 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-28 17:30:08,410 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2992 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,451 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:08,511 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3028 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,560 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:30:08,611 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2621 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,635 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:30:08,701 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2509 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:08,736 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:37:41,109 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
+2026-11-30 08:37:41,110 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+2026-11-30 08:37:41,110 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
+database=clone bb_t5_base_p13 manifest entries=200
+new documents=200 already stored=0 to ingest=200 skipped=0
+  25/200 documents, 114 chunks, elapsed 0m52s, ETA 6m06s
+  50/200 documents, 227 chunks, elapsed 0m52s, ETA 2m37s
+2026-11-28 17:30:54,739 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3134 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:54,813 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-28 17:30:54,866 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2966 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:54,910 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:54,972 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2941 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,003 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:30:55,059 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3386 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:30:55,091 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=6 max_tokens=269
+2026-11-28 17:30:55,160 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3235 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:55,194 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=275
+2026-11-28 17:30:55,255 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3382 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:55,334 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-28 17:30:55,432 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:55,483 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:30:55,536 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2988 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,576 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:55,629 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,667 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-28 17:30:55,728 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,777 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:55,828 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3120 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,884 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:55,935 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2526 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:55,977 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:30:56,029 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2590 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:56,076 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:30:56,127 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,161 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:56,215 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3113 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,262 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:30:56,329 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3651 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,378 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:30:56,434 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3653 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,471 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-28 17:30:56,528 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3646 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,577 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=290
+2026-11-28 17:30:56,631 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3834 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,672 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:56,746 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3707 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:56,794 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:30:56,828 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2562 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:56,875 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-28 17:30:56,946 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2667 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:56,985 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:57,034 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2791 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:57,073 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:30:57,123 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2772 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:57,160 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:57,211 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,258 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=295
+2026-11-28 17:30:57,313 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,354 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=290
+2026-11-28 17:30:57,410 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3243 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,501 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=293
+2026-11-28 17:30:57,577 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2710 repeated_lines_removed=10 id_lines_removed=2 headings=1
+2026-11-28 17:30:57,616 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:57,675 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3418 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,722 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=294
+2026-11-28 17:30:57,787 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3370 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,834 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:30:57,891 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3336 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:57,940 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=274
+2026-11-28 17:30:57,995 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,024 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=293
+2026-11-28 17:30:58,082 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2792 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:58,118 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:58,160 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:58,196 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:58,247 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2781 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:58,276 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:58,335 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2680 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:58,357 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:58,423 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,460 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:58,521 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,563 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:58,599 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,648 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:58,695 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2467 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,727 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:58,774 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2735 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:30:58,821 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:58,854 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:58,893 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:58,941 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2693 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:58,975 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:59,037 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2641 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:30:59,070 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:59,122 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2678 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:59,160 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:30:59,221 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3165 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:59,278 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:30:59,330 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:59,391 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:30:59,426 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2922 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:59,473 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:30:59,525 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2867 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:59,562 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:59,662 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2945 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:59,729 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+  75/200 documents, 344 chunks, elapsed 1m43s, ETA 2m51s
+  100/200 documents, 455 chunks, elapsed 1m43s, ETA 1m43s
+2026-11-28 17:31:45,462 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:45,507 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:31:45,565 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2494 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:45,612 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:31:45,661 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2588 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:45,719 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:31:45,782 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3689 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:31:45,829 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:31:45,884 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:45,926 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:31:46,187 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3662 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,240 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:31:46,351 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,411 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:31:46,467 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3735 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,516 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:31:46,573 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2815 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:46,623 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:31:46,660 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2864 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,704 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:31:46,790 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3139 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,885 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:46,943 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3052 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,998 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:31:47,048 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2527 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,086 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:31:47,139 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3005 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,195 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:47,242 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,294 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:31:47,350 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2591 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,375 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:31:47,427 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3267 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:47,473 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=273
+2026-11-28 17:31:47,534 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3278 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:47,591 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=271
+2026-11-28 17:31:47,643 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3440 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:47,692 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:31:47,743 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2848 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,792 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:31:47,855 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2975 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:47,910 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-28 17:31:47,976 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2916 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,007 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:31:48,064 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3016 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,119 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:31:48,162 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,210 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:48,263 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,304 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:31:48,375 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,459 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=273
+2026-11-28 17:31:48,531 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3049 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,591 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:48,639 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3073 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,692 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:48,746 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2987 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,781 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-28 17:31:48,841 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2638 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,877 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:31:48,928 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,982 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-28 17:31:49,030 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:49,062 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:31:49,121 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3399 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,182 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=282
+2026-11-28 17:31:49,226 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3305 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,280 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=280
+2026-11-28 17:31:49,338 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3441 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,390 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-28 17:31:49,452 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2880 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:49,522 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:31:49,613 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3231 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,660 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-28 17:31:49,722 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3158 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,767 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:31:49,816 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3168 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:49,862 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:31:49,919 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2718 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:49,967 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:31:50,042 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3885 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,089 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:50,168 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3887 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,227 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:31:50,280 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3722 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,326 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:50,391 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3825 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,443 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:31:50,489 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2722 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:50,555 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:31:50,663 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3124 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,708 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-28 17:31:50,767 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2662 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:50,802 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:31:50,864 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2881 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:50,895 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:31:50,953 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3129 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:51,010 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-28 17:31:51,064 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3628 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:51,109 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+  125/200 documents, 573 chunks, elapsed 2m39s, ETA 1m35s
+  150/200 documents, 695 chunks, elapsed 2m39s, ETA 0m53s
+2026-11-28 17:32:41,480 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3690 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:41,532 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:41,594 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3784 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:41,642 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:32:41,692 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3629 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:41,732 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:32:41,794 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3757 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:32:41,843 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:32:41,910 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3821 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:41,958 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:32:42,046 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3814 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,093 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=295
+2026-11-28 17:32:42,150 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3714 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,195 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:42,257 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3373 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:42,304 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=293
+2026-11-28 17:32:42,350 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3318 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:42,411 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=289
+2026-11-28 17:32:42,486 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2719 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:42,581 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:32:42,629 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,676 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:32:42,726 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3097 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,786 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:32:42,840 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3131 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,880 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-28 17:32:42,942 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3059 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,983 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:32:43,039 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3014 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,086 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=278
+2026-11-28 17:32:43,142 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2991 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,176 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:43,240 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3076 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,290 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-28 17:32:43,335 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2974 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:43,391 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:32:43,446 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3058 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,491 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:32:43,531 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2917 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:43,577 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=288
+2026-11-28 17:32:43,636 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3000 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,676 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:43,744 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2963 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,790 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:32:43,841 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,897 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-28 17:32:43,947 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2948 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,004 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=280
+2026-11-28 17:32:44,052 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,099 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:44,161 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2568 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,192 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:44,237 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2637 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,279 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:44,335 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2566 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,378 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:32:44,426 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2879 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,466 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=280
+2026-11-28 17:32:44,520 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2663 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:44,569 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:32:44,674 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2968 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,745 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:44,787 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2658 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:44,841 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:32:44,898 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:44,947 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:44,996 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:45,037 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:32:45,092 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2810 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,147 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:45,196 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2996 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,261 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=274
+2026-11-28 17:32:45,316 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3041 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,370 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:45,426 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3033 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,484 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:45,517 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2547 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,566 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:45,628 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2538 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,660 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:45,717 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3764 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,780 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:45,828 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3721 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,883 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:32:45,934 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3684 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,983 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:46,043 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3765 repeated_lines_removed=14 id_lines_removed=2 headings=2
+2026-11-28 17:32:46,092 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:46,133 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2486 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:46,176 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:32:46,229 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2595 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:46,278 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:32:46,319 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:46,371 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=284
+2026-11-28 17:32:46,413 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2675 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:46,460 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=292
+2026-11-28 17:32:46,495 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2683 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:46,535 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:46,593 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2607 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:46,654 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+  175/200 documents, 819 chunks, elapsed 3m29s, ETA 0m29s
+  200/200 documents, 926 chunks, elapsed 3m29s, ETA 0m00s
+
+==== summary
+created documents=200 ingested=200 READY=200 FAILED=0
+skipped entries=0
+chunks written=926 embedded=926 reused=0 pending=0
+NULL embeddings in document_chunks=16
+time=3m29s chunks/second (embedded)=4.4
+documents by status (whole table)={'READY': 1088}
+pg_total_relation_size(document_chunks)=36 MB
+{"label": "p13_smoke_b4_commit", "run_id": "p13-smoke-b4-commit-20261130T030732Z-81d7", "database": "bb_t5_base_p13", "exit": 0, "manifest_entries": 200, "pdfs_found": 200, "pdf_mb": 9.3, "deleted_first": 200, "wall_s": 212.298, "status_counts": {"READY": 200}, "chunks": 926, "chunks_embedded": 926, "docs_per_s": 0.942, "chunks_per_s": 4.362, "stages": {"document": 209.589, "extract": 10.002, "chunk": 9.011, "embed": 180.151, "write": 4.702, "other": 5.723, "encode_calls": 200, "encode_texts": 926, "texts_per_call": 4.63}, "process_cpu_s": 526.047, "peak_rss_mb": 1119.0, "batching": null, "commits": 5, "flags": {"T5_INGEST_LINEAR_CHUNK": null, "T5_INGEST_BATCH": null, "T5_INGEST_BATCH_SIZE": null, "T5_INGEST_GROUP": null, "T5_INGEST_BULKWRITE": "1", "T5_INGEST_WRITE_MODE": "commit", "EMBED_THREADS": null}}

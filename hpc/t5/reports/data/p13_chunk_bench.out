@@ -1,0 +1,1404 @@
+2026-11-30 08:20:06,414 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3670 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:06,469 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3799 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:06,519 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3753 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-30 08:20:06,602 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3720 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-30 08:20:06,648 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3312 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:06,705 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3259 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:06,748 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:06,794 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:06,836 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3119 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:06,893 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2804 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:06,940 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2960 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:06,981 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3075 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,031 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2866 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,073 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2508 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:07,126 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2972 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,173 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2529 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:07,227 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3099 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,260 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,311 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2613 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,356 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2837 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:07,398 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2564 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,440 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2623 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:07,481 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3115 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,535 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,585 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:07,639 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2905 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,680 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,727 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,773 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3583 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,828 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3623 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,881 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3713 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:07,926 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2632 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,010 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2647 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:08,085 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2982 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,135 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2808 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,176 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3127 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,222 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2863 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,278 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2729 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:08,319 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3080 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,461 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3148 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,510 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2919 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,559 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3046 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,611 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,652 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3135 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,695 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3025 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,752 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,801 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2992 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,862 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3028 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,901 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2621 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,940 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2509 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:08,982 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3134 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,028 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2966 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,081 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2941 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,135 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3386 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-30 08:20:09,184 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3235 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:09,236 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3382 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:09,281 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:09,322 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2988 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,372 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,419 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,469 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3120 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,518 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2526 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:09,561 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2590 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:09,598 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,647 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3113 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,694 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3651 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,743 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3653 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,794 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3646 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,852 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3834 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,906 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3707 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:09,955 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2562 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:09,997 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2667 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,048 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2791 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,114 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2772 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,205 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,260 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,309 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3243 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,356 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2710 repeated_lines_removed=10 id_lines_removed=2 headings=1
+2026-11-30 08:20:10,402 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3418 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,460 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3370 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,509 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3336 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:10,559 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:10,601 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2792 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,648 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,689 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2781 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,743 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2680 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:10,778 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:10,835 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:10,876 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:10,921 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2467 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:10,960 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2735 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-30 08:20:11,003 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,048 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2693 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-30 08:20:11,081 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2641 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-30 08:20:11,126 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2678 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:11,171 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3165 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,301 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:11,338 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2922 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,391 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2867 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,432 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2945 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,478 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,522 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2494 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:11,559 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2588 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:11,627 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3689 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-30 08:20:11,672 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,726 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3662 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,772 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,822 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3735 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,872 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2815 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:11,914 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2864 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,940 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3139 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:11,999 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3052 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,043 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2527 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,093 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3005 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,141 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,182 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2591 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,250 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3267 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:12,370 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3278 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:12,414 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3440 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:12,460 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2848 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,501 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2975 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,548 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2916 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,593 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3016 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,633 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,793 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,846 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,897 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3049 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,944 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3073 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:12,985 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2987 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,022 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2638 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,080 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,117 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,176 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3399 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,230 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3305 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,287 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3441 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,408 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2880 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:13,523 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3231 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,573 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3158 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,622 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3168 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:13,672 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2718 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:13,747 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3885 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,816 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3887 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,863 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3722 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,928 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3825 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:13,980 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2722 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:14,023 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3124 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,072 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2662 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:14,122 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2881 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,180 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3129 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,240 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3628 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,293 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3690 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,359 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3784 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,442 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3629 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,528 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3757 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-30 08:20:14,598 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3821 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,650 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3814 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,690 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3714 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,751 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3373 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:14,801 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3318 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:14,836 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2719 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:14,892 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,943 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3097 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:14,988 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3131 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,113 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3059 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,155 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3014 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,200 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2991 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,246 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3076 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,292 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2974 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:15,334 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3058 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,380 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2917 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-30 08:20:15,427 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3000 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,480 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2963 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,522 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,572 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2948 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,624 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,668 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2568 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,710 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2637 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,751 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2566 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,793 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2879 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,844 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2663 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:15,884 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2968 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:15,928 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2658 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:15,984 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,028 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:16,084 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2810 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,123 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2996 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,176 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3041 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,217 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3033 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,257 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2547 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,314 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2538 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,371 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3764 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,418 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3721 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,470 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3684 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,566 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3765 repeated_lines_removed=14 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,652 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2486 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:16,697 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2595 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:20:16,746 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,794 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2675 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,837 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2683 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-30 08:20:16,880 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2607 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-30 08:22:01,213 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:01,260 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:01,301 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:01,349 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:01,401 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:01,446 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-30 08:22:01,477 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:01,520 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:01,565 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=281
+2026-11-30 08:22:01,622 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:01,662 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:01,693 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:01,737 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:01,785 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-30 08:22:01,814 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:01,863 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:01,915 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:01,957 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:01,997 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:02,031 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:02,063 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:02,123 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:02,183 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:02,248 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-30 08:22:02,285 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=299
+2026-11-30 08:22:02,340 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=270
+2026-11-30 08:22:02,405 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:02,440 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:02,480 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-30 08:22:02,568 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:02,602 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:02,649 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:02,696 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:02,765 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:02,790 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:02,850 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-30 08:22:02,887 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:02,941 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:02,987 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-30 08:22:03,034 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:03,081 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:03,169 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:03,217 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:03,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:03,341 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:03,391 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-30 08:22:03,450 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:03,509 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:03,554 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:03,592 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:03,667 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-30 08:22:03,713 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:03,785 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:03,816 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=6 max_tokens=269
+2026-11-30 08:22:03,868 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=275
+2026-11-30 08:22:03,907 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-30 08:22:03,960 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:04,006 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:04,036 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-30 08:22:04,084 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:04,127 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:04,172 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:04,236 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:04,269 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:04,321 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:04,356 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:04,407 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-30 08:22:04,453 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=290
+2026-11-30 08:22:04,500 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:04,557 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:04,592 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-30 08:22:04,623 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:04,654 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:04,701 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:04,728 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=295
+2026-11-30 08:22:04,790 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=290
+2026-11-30 08:22:04,886 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=293
+2026-11-30 08:22:04,929 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:04,987 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=294
+2026-11-30 08:22:05,019 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:05,080 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=274
+2026-11-30 08:22:05,117 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=293
+2026-11-30 08:22:05,174 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:05,236 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:05,287 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:05,321 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:05,365 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:05,396 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:05,440 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:05,472 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:05,503 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:05,531 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:05,575 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:05,613 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:05,656 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:05,719 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:05,770 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:05,815 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:05,856 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:05,888 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:05,931 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:05,971 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:06,027 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:06,057 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:06,103 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:06,160 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:06,192 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:06,241 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:06,301 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:06,333 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:06,376 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:06,407 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:06,441 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:06,489 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:06,534 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:06,560 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:06,609 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=273
+2026-11-30 08:22:06,663 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=271
+2026-11-30 08:22:06,715 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:06,750 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:06,785 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-30 08:22:06,832 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:06,872 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:06,919 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:06,994 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:07,042 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=273
+2026-11-30 08:22:07,092 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:07,155 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:07,196 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-30 08:22:07,225 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:07,269 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-30 08:22:07,321 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:07,381 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=282
+2026-11-30 08:22:07,432 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=280
+2026-11-30 08:22:07,475 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-30 08:22:07,519 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:07,562 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-30 08:22:07,609 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:07,644 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:07,691 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:07,755 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:07,801 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:07,844 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:07,876 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:07,924 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:07,972 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-30 08:22:08,020 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:08,044 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:08,092 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-30 08:22:08,150 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:08,196 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:08,244 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:08,283 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:08,323 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:08,380 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:08,412 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=295
+2026-11-30 08:22:08,461 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:08,508 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=293
+2026-11-30 08:22:08,556 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=289
+2026-11-30 08:22:08,603 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:08,645 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:08,693 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:08,740 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-30 08:22:08,780 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:08,816 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=278
+2026-11-30 08:22:08,862 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:08,909 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-30 08:22:08,956 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:09,004 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:09,046 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=288
+2026-11-30 08:22:09,118 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:09,166 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:09,203 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-30 08:22:09,247 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=280
+2026-11-30 08:22:09,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:09,331 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:09,367 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:09,399 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:09,457 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=280
+2026-11-30 08:22:09,523 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:09,559 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:09,594 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:09,640 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:09,688 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:09,719 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:09,769 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=274
+2026-11-30 08:22:09,816 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:09,863 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:09,887 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:09,908 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:09,968 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:10,005 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:10,048 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:10,096 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:10,127 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:10,185 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:10,216 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=284
+2026-11-30 08:22:10,249 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=292
+2026-11-30 08:22:10,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:10,325 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:10,351 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:10,369 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:10,392 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:10,412 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:10,428 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:10,444 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-30 08:22:10,449 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:10,466 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:10,481 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=281
+2026-11-30 08:22:10,497 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:10,519 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:10,535 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:10,569 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:10,595 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-30 08:22:10,595 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:10,610 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:10,640 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:10,650 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:10,660 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:10,676 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:10,691 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:10,707 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:10,723 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:10,744 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-30 08:22:10,761 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=299
+2026-11-30 08:22:10,770 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=270
+2026-11-30 08:22:10,786 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:10,802 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:10,817 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-30 08:22:10,849 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:10,867 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:10,872 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:10,888 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:10,912 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:10,925 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:10,941 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-30 08:22:10,955 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:10,974 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:10,989 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-30 08:22:11,005 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,019 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:11,035 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:11,035 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:11,051 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:11,067 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:11,083 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-30 08:22:11,114 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,130 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:11,145 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:11,160 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,189 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-30 08:22:11,223 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,245 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-30 08:22:11,267 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=6 max_tokens=269
+2026-11-30 08:22:11,270 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=275
+2026-11-30 08:22:11,286 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-30 08:22:11,303 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:11,326 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:11,342 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-30 08:22:11,352 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,371 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,388 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:11,403 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:11,420 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,441 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:11,460 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:11,468 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-30 08:22:11,484 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=290
+2026-11-30 08:22:11,499 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,519 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:11,551 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-30 08:22:11,572 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,594 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:11,614 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,641 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=295
+2026-11-30 08:22:11,661 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=290
+2026-11-30 08:22:11,677 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=293
+2026-11-30 08:22:11,693 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:11,708 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=294
+2026-11-30 08:22:11,724 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:11,751 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=274
+2026-11-30 08:22:11,751 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=293
+2026-11-30 08:22:11,772 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:11,789 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,804 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:11,804 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:11,836 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,852 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:11,852 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,868 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:11,884 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,899 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:11,908 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:11,924 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:11,946 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:11,962 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:11,982 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:11,990 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:12,006 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:12,019 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:12,029 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:12,052 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:12,069 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:12,085 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:12,101 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:12,116 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:12,132 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:12,161 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:12,174 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:12,190 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:12,205 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:12,221 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:12,236 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:12,253 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,269 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:12,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:12,301 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=273
+2026-11-30 08:22:12,316 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=271
+2026-11-30 08:22:12,326 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-30 08:22:12,352 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:12,368 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-30 08:22:12,373 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-30 08:22:12,390 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:12,405 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:12,421 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:12,437 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=273
+2026-11-30 08:22:12,453 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:12,485 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,496 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-30 08:22:12,516 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:12,532 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-30 08:22:12,532 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-30 08:22:12,553 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=282
+2026-11-30 08:22:12,574 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=280
+2026-11-30 08:22:12,595 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-30 08:22:12,610 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:12,626 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-30 08:22:12,642 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:12,654 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-30 08:22:12,662 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:12,694 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,709 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:12,725 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,740 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:12,753 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:12,774 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-30 08:22:12,796 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:12,812 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:12,827 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-30 08:22:12,843 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,854 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:12,886 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,901 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,917 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-30 08:22:12,933 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:12,957 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=295
+2026-11-30 08:22:12,975 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:12,991 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=293
+2026-11-30 08:22:13,008 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=289
+2026-11-30 08:22:13,024 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:13,041 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:13,066 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-30 08:22:13,074 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-30 08:22:13,090 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:13,105 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=278
+2026-11-30 08:22:13,121 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:13,137 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-30 08:22:13,162 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:13,176 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-30 08:22:13,191 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=288
+2026-11-30 08:22:13,207 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:13,222 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-30 08:22:13,238 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-30 08:22:13,257 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=280
+2026-11-30 08:22:13,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:13,301 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:13,332 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:13,353 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-30 08:22:13,379 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=280
+2026-11-30 08:22:13,391 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-30 08:22:13,407 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:13,425 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-30 08:22:13,431 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:13,457 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:13,474 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-30 08:22:13,489 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=274
+2026-11-30 08:22:13,505 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:13,519 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:22:13,535 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-30 08:22:13,535 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:13,563 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:13,584 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-30 08:22:13,605 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:13,621 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-30 08:22:13,637 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-30 08:22:13,658 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-30 08:22:13,679 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=284
+2026-11-30 08:22:13,698 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=292
+2026-11-30 08:22:13,725 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-30 08:22:13,749 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-30 08:22:13,848 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:13,940 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:14,030 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:14,120 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:14,209 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=299
+2026-11-30 08:22:14,317 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=291
+2026-11-30 08:22:14,394 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:14,476 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:14,578 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=281
+2026-11-30 08:22:14,681 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:14,757 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:14,842 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:14,920 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:15,019 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=295
+2026-11-30 08:22:15,093 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:15,179 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:15,285 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:15,343 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:15,426 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:15,535 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:15,607 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:15,704 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:15,828 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:15,957 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=275
+2026-11-30 08:22:16,031 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=9 max_tokens=299
+2026-11-30 08:22:16,116 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=270
+2026-11-30 08:22:16,225 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:16,287 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:16,374 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=288
+2026-11-30 08:22:16,471 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:16,574 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:16,638 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:16,737 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:16,813 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:16,888 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=294
+2026-11-30 08:22:16,990 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=291
+2026-11-30 08:22:17,072 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=294
+2026-11-30 08:22:17,180 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:17,266 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=272
+2026-11-30 08:22:17,357 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:17,439 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:17,519 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:17,649 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:17,753 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:17,839 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:17,941 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=272
+2026-11-30 08:22:18,059 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:18,162 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:18,225 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:18,292 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:18,393 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=291
+2026-11-30 08:22:18,476 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:18,551 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=294
+2026-11-30 08:22:18,634 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=11 max_tokens=269
+2026-11-30 08:22:18,724 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=275
+2026-11-30 08:22:18,827 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=291
+2026-11-30 08:22:18,918 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:18,995 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:19,078 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=276
+2026-11-30 08:22:19,170 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:19,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:19,353 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:19,448 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:19,519 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:19,608 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:19,731 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:19,828 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=293
+2026-11-30 08:22:19,924 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=290
+2026-11-30 08:22:20,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=300
+2026-11-30 08:22:20,151 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:20,244 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=295
+2026-11-30 08:22:20,312 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:20,397 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:20,474 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:20,551 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=300
+2026-11-30 08:22:20,645 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=290
+2026-11-30 08:22:20,730 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=296
+2026-11-30 08:22:20,830 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:20,930 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=294
+2026-11-30 08:22:21,035 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:21,115 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=274
+2026-11-30 08:22:21,192 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=293
+2026-11-30 08:22:21,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:21,338 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:21,415 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:21,496 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:21,608 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:21,700 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:21,801 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:21,916 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:22,040 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:22,116 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:22,277 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:22,370 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:22,517 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:22,633 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:22,733 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:22,818 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:22,886 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:22,964 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=297
+2026-11-30 08:22:23,051 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:23,146 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:23,286 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:23,370 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:23,473 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:23,582 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:23,680 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:23,769 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:23,867 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:23,942 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:24,068 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:24,161 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:24,221 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:24,351 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:24,453 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:24,520 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:24,610 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=273
+2026-11-30 08:22:24,702 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=271
+2026-11-30 08:22:24,799 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:24,869 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:24,964 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=275
+2026-11-30 08:22:25,037 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:25,122 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:25,223 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:25,306 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:25,389 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=273
+2026-11-30 08:22:25,486 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:25,582 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:25,671 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=276
+2026-11-30 08:22:25,744 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:25,825 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=277
+2026-11-30 08:22:25,891 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:25,987 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=282
+2026-11-30 08:22:26,115 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=280
+2026-11-30 08:22:26,215 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=295
+2026-11-30 08:22:26,317 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:26,415 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=295
+2026-11-30 08:22:26,534 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=297
+2026-11-30 08:22:26,616 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=297
+2026-11-30 08:22:26,714 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:26,828 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=298
+2026-11-30 08:22:26,925 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=297
+2026-11-30 08:22:27,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:27,110 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:27,204 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:27,310 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=288
+2026-11-30 08:22:27,389 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:27,465 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:27,551 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=294
+2026-11-30 08:22:27,650 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:27,727 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:27,834 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:27,928 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:28,018 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:28,114 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:28,241 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=295
+2026-11-30 08:22:28,343 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:28,444 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=293
+2026-11-30 08:22:28,535 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=289
+2026-11-30 08:22:28,667 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:28,763 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:28,852 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:28,947 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=294
+2026-11-30 08:22:29,036 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:29,132 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=278
+2026-11-30 08:22:29,220 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:29,317 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=293
+2026-11-30 08:22:29,409 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:29,502 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:29,582 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=297
+2026-11-30 08:22:29,672 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:29,764 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:29,841 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=277
+2026-11-30 08:22:29,928 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=280
+2026-11-30 08:22:30,022 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:30,102 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:30,177 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:30,239 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:30,302 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=280
+2026-11-30 08:22:30,423 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:30,515 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:30,612 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:30,721 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:30,823 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:30,904 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:30,998 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=274
+2026-11-30 08:22:31,093 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:31,178 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:31,240 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:31,304 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:31,393 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:31,487 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:31,577 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:31,672 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:31,769 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:31,857 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:31,929 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:32,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=292
+2026-11-30 08:22:32,089 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:32,180 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:32,242 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:32,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:32,285 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:32,327 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:32,346 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=299
+2026-11-30 08:22:32,378 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=291
+2026-11-30 08:22:32,394 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:32,442 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:32,511 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=281
+2026-11-30 08:22:32,542 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:32,557 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:32,598 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:32,618 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:32,648 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=295
+2026-11-30 08:22:32,668 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:32,687 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:32,728 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:32,744 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:32,769 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:32,785 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:32,813 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:32,862 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:32,908 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:32,929 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=275
+2026-11-30 08:22:32,944 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=9 max_tokens=299
+2026-11-30 08:22:32,976 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=270
+2026-11-30 08:22:32,998 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:33,027 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:33,043 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=288
+2026-11-30 08:22:33,075 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:33,112 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:33,129 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:33,160 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:33,197 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:33,219 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=294
+2026-11-30 08:22:33,244 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=291
+2026-11-30 08:22:33,260 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=294
+2026-11-30 08:22:33,301 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:33,329 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=272
+2026-11-30 08:22:33,347 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:33,363 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:33,395 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:33,419 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:33,449 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:33,465 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:33,496 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=272
+2026-11-30 08:22:33,519 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:33,567 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:33,582 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:33,598 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:33,629 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=291
+2026-11-30 08:22:33,645 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:33,677 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=294
+2026-11-30 08:22:33,703 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=11 max_tokens=269
+2026-11-30 08:22:33,731 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=275
+2026-11-30 08:22:33,755 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=291
+2026-11-30 08:22:33,785 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:33,801 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:33,829 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=276
+2026-11-30 08:22:33,861 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:33,892 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:33,915 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:33,931 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:33,957 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:33,982 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:34,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:34,037 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=293
+2026-11-30 08:22:34,068 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=290
+2026-11-30 08:22:34,100 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=300
+2026-11-30 08:22:34,116 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:34,147 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=295
+2026-11-30 08:22:34,163 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,181 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:34,217 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,244 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=300
+2026-11-30 08:22:34,270 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=290
+2026-11-30 08:22:34,286 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=296
+2026-11-30 08:22:34,316 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:34,348 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=294
+2026-11-30 08:22:34,380 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:34,411 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=274
+2026-11-30 08:22:34,431 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=293
+2026-11-30 08:22:34,446 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:34,462 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,493 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:34,509 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:34,535 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:34,566 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:34,606 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,631 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:34,660 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,676 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:34,701 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:34,717 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:34,743 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:34,785 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:34,806 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:34,830 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:34,847 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:34,879 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=297
+2026-11-30 08:22:34,895 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:34,934 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:34,983 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:35,035 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:35,051 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:35,091 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:35,117 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:35,149 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:35,181 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:35,198 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=295
+2026-11-30 08:22:35,223 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:35,248 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:35,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:35,305 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:35,322 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=298
+2026-11-30 08:22:35,350 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=300
+2026-11-30 08:22:35,381 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=273
+2026-11-30 08:22:35,397 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=271
+2026-11-30 08:22:35,432 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=299
+2026-11-30 08:22:35,448 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:35,479 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=275
+2026-11-30 08:22:35,495 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:35,522 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:35,554 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:35,569 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:35,612 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=273
+2026-11-30 08:22:35,633 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:35,664 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:35,695 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=276
+2026-11-30 08:22:35,710 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:35,738 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=277
+2026-11-30 08:22:35,754 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:35,785 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=282
+2026-11-30 08:22:35,824 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=280
+2026-11-30 08:22:35,855 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=295
+2026-11-30 08:22:35,879 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:35,910 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=295
+2026-11-30 08:22:35,923 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=297
+2026-11-30 08:22:35,955 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=10 max_tokens=297
+2026-11-30 08:22:35,982 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:36,025 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=298
+2026-11-30 08:22:36,053 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=10 max_tokens=297
+2026-11-30 08:22:36,084 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:36,106 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:36,139 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:36,168 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=288
+2026-11-30 08:22:36,183 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:36,214 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:36,234 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=294
+2026-11-30 08:22:36,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:36,301 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:36,332 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:36,360 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:36,386 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=300
+2026-11-30 08:22:36,410 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:36,434 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=295
+2026-11-30 08:22:36,466 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:36,496 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=293
+2026-11-30 08:22:36,524 INFO [app.ai.rag.chunk] rag.chunk sections=7 chunks=11 max_tokens=289
+2026-11-30 08:22:36,540 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:36,571 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:36,608 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=296
+2026-11-30 08:22:36,634 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=294
+2026-11-30 08:22:36,651 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:36,698 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=278
+2026-11-30 08:22:36,742 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:36,783 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=293
+2026-11-30 08:22:36,800 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:36,834 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=297
+2026-11-30 08:22:36,863 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=297
+2026-11-30 08:22:36,889 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:36,905 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=279
+2026-11-30 08:22:36,943 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=277
+2026-11-30 08:22:36,962 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=280
+2026-11-30 08:22:37,000 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:37,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:37,040 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:37,066 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=296
+2026-11-30 08:22:37,101 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=280
+2026-11-30 08:22:37,147 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=296
+2026-11-30 08:22:37,165 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:37,189 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=297
+2026-11-30 08:22:37,221 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=299
+2026-11-30 08:22:37,235 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:37,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=299
+2026-11-30 08:22:37,285 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=274
+2026-11-30 08:22:37,317 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:37,341 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=300
+2026-11-30 08:22:37,350 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=297
+2026-11-30 08:22:37,384 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:37,417 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:37,443 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=298
+2026-11-30 08:22:37,475 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:37,506 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=9 max_tokens=299
+2026-11-30 08:22:37,526 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=298
+2026-11-30 08:22:37,557 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=300
+2026-11-30 08:22:37,573 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=8 max_tokens=300
+2026-11-30 08:22:37,604 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=292
+2026-11-30 08:22:37,627 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=7 max_tokens=298
+2026-11-30 08:22:37,652 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=7 max_tokens=299
+2026-11-30 08:22:37,837 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:38,038 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:22:38,229 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:22:38,404 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:22:38,591 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=299
+2026-11-30 08:22:38,827 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=291
+2026-11-30 08:22:39,013 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:39,231 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:39,421 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=281
+2026-11-30 08:22:39,620 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:22:39,786 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:22:39,963 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:22:40,123 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:22:40,286 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=295
+2026-11-30 08:22:40,465 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:22:40,634 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:22:40,834 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:22:40,981 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:22:41,150 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:41,301 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:41,450 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:22:41,647 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:41,837 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:22:42,006 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=275
+2026-11-30 08:22:42,135 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=17 max_tokens=299
+2026-11-30 08:22:42,317 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=270
+2026-11-30 08:22:42,504 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:22:42,639 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:22:42,832 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=288
+2026-11-30 08:22:43,058 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:22:43,285 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:22:43,477 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:43,660 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:43,841 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:22:43,989 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=294
+2026-11-30 08:22:44,204 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=291
+2026-11-30 08:22:44,388 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=294
+2026-11-30 08:22:44,574 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:44,758 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=272
+2026-11-30 08:22:44,943 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:45,095 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:22:45,317 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:45,480 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:22:45,725 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:45,908 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:22:46,081 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=272
+2026-11-30 08:22:46,285 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:46,482 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:46,615 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:22:46,762 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:46,971 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=291
+2026-11-30 08:22:47,130 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:47,354 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=294
+2026-11-30 08:22:47,520 INFO [app.ai.rag.chunk] rag.chunk sections=17 chunks=21 max_tokens=269
+2026-11-30 08:22:47,749 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=275
+2026-11-30 08:22:47,948 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=291
+2026-11-30 08:22:48,132 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:22:48,301 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:22:48,469 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=276
+2026-11-30 08:22:48,650 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:48,851 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:49,019 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:22:49,209 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:22:49,350 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:49,587 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:49,785 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:22:49,993 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=293
+2026-11-30 08:22:50,184 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=290
+2026-11-30 08:22:50,393 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=300
+2026-11-30 08:22:50,585 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:50,754 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=295
+2026-11-30 08:22:50,896 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:51,071 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:22:51,228 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:51,401 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=300
+2026-11-30 08:22:51,644 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=290
+2026-11-30 08:22:51,832 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=296
+2026-11-30 08:22:52,110 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:52,311 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=294
+2026-11-30 08:22:52,519 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:22:52,695 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=274
+2026-11-30 08:22:52,831 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=293
+2026-11-30 08:22:53,007 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:53,128 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:53,295 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:22:53,433 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:22:53,634 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:53,845 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:22:54,015 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:54,197 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:22:54,346 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:54,482 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:22:54,634 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:54,770 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:22:54,964 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:22:55,181 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:55,367 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:22:55,519 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:22:55,685 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:22:55,902 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=297
+2026-11-30 08:22:56,060 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:22:56,286 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:22:56,468 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:22:56,636 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:22:56,831 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:22:57,011 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:22:57,200 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:22:57,385 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:22:57,586 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:22:57,720 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:22:57,954 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:22:58,145 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:22:58,289 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:22:58,506 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:22:58,672 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:22:58,850 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:22:59,023 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=273
+2026-11-30 08:22:59,218 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=271
+2026-11-30 08:22:59,407 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:22:59,573 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:22:59,747 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=275
+2026-11-30 08:22:59,908 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:00,120 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:00,326 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:00,535 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:00,727 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=273
+2026-11-30 08:23:00,910 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:01,110 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:01,295 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=276
+2026-11-30 08:23:01,440 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:01,598 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=277
+2026-11-30 08:23:01,759 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:01,938 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=282
+2026-11-30 08:23:02,128 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=280
+2026-11-30 08:23:02,554 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=295
+2026-11-30 08:23:02,769 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:02,961 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=295
+2026-11-30 08:23:03,130 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=297
+2026-11-30 08:23:03,315 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=297
+2026-11-30 08:23:03,519 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:03,731 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=298
+2026-11-30 08:23:03,940 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=297
+2026-11-30 08:23:04,117 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:04,332 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:04,535 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:04,783 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=288
+2026-11-30 08:23:04,960 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:05,102 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:05,303 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=294
+2026-11-30 08:23:05,481 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:05,657 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:05,860 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:06,044 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:06,211 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:23:06,429 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:06,652 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=295
+2026-11-30 08:23:06,881 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:07,072 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=293
+2026-11-30 08:23:07,269 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=289
+2026-11-30 08:23:07,446 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:07,636 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:07,819 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:08,020 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=294
+2026-11-30 08:23:08,205 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:08,378 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=278
+2026-11-30 08:23:08,567 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:08,805 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=293
+2026-11-30 08:23:09,031 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:09,223 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:23:09,378 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=297
+2026-11-30 08:23:09,567 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:09,739 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:09,908 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=277
+2026-11-30 08:23:10,065 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=280
+2026-11-30 08:23:10,267 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:10,420 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:10,567 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:10,709 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:10,866 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=280
+2026-11-30 08:23:11,087 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:23:11,269 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:11,453 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:23:11,629 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:11,797 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:11,971 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:12,214 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=274
+2026-11-30 08:23:12,438 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:12,638 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:12,752 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:12,929 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:13,137 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:13,337 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:13,522 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:13,722 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:13,893 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:23:14,082 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:14,242 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:14,413 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=292
+2026-11-30 08:23:14,563 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:14,739 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:14,783 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:14,842 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:14,906 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:23:14,988 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:23:15,027 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=299
+2026-11-30 08:23:15,067 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=291
+2026-11-30 08:23:15,114 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:15,156 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:15,203 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=281
+2026-11-30 08:23:15,259 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:23:15,335 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:15,379 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:15,417 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:15,460 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=295
+2026-11-30 08:23:15,507 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:23:15,543 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:23:15,600 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:15,630 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:15,662 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:15,693 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:15,725 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:23:15,769 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:15,828 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:23:15,876 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=275
+2026-11-30 08:23:15,907 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=17 max_tokens=299
+2026-11-30 08:23:15,957 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=270
+2026-11-30 08:23:16,005 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:23:16,036 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:16,085 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=288
+2026-11-30 08:23:16,129 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:16,187 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:16,217 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:16,269 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:16,301 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:16,330 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=294
+2026-11-30 08:23:16,383 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=291
+2026-11-30 08:23:16,415 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=294
+2026-11-30 08:23:16,477 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:16,519 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=272
+2026-11-30 08:23:16,562 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:16,593 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:16,647 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:16,686 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:23:16,747 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:16,785 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:23:16,830 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=272
+2026-11-30 08:23:16,893 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:16,947 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:16,978 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:17,037 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:17,107 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=291
+2026-11-30 08:23:17,131 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:17,188 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=294
+2026-11-30 08:23:17,217 INFO [app.ai.rag.chunk] rag.chunk sections=17 chunks=21 max_tokens=269
+2026-11-30 08:23:17,269 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=275
+2026-11-30 08:23:17,317 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=291
+2026-11-30 08:23:17,379 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:23:17,430 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:17,484 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=276
+2026-11-30 08:23:17,519 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:17,580 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:17,631 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:23:17,667 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:23:17,710 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:17,769 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:17,801 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:23:17,867 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=293
+2026-11-30 08:23:17,914 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=290
+2026-11-30 08:23:17,964 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=300
+2026-11-30 08:23:18,019 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:18,052 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=295
+2026-11-30 08:23:18,115 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,150 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:18,181 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,230 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=300
+2026-11-30 08:23:18,269 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=290
+2026-11-30 08:23:18,317 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=296
+2026-11-30 08:23:18,366 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:18,429 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=294
+2026-11-30 08:23:18,468 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:23:18,530 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=274
+2026-11-30 08:23:18,559 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=293
+2026-11-30 08:23:18,598 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:18,634 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,658 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:23:18,689 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:18,764 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:18,802 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:23:18,837 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,869 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:18,897 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,935 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:18,967 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:19,012 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:23:19,055 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:23:19,102 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:19,185 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:23:19,236 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:19,271 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:19,316 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=297
+2026-11-30 08:23:19,352 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:19,401 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:19,439 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:23:19,537 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:23:19,596 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:19,642 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:19,704 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:19,753 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:19,813 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:23:19,839 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=295
+2026-11-30 08:23:19,887 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:19,937 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:19,958 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:20,019 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:20,069 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=298
+2026-11-30 08:23:20,116 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=300
+2026-11-30 08:23:20,171 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=273
+2026-11-30 08:23:20,239 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=271
+2026-11-30 08:23:20,318 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=299
+2026-11-30 08:23:20,379 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:20,431 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=275
+2026-11-30 08:23:20,472 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:20,538 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:20,586 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:20,640 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:20,687 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=273
+2026-11-30 08:23:20,738 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:20,833 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:20,883 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=276
+2026-11-30 08:23:20,939 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:21,002 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=277
+2026-11-30 08:23:21,041 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:21,120 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=282
+2026-11-30 08:23:21,171 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=280
+2026-11-30 08:23:21,257 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=295
+2026-11-30 08:23:21,339 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:21,417 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=295
+2026-11-30 08:23:21,474 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=297
+2026-11-30 08:23:21,556 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=20 max_tokens=297
+2026-11-30 08:23:21,619 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:21,711 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=298
+2026-11-30 08:23:21,785 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=20 max_tokens=297
+2026-11-30 08:23:21,859 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:21,925 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:21,981 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:22,043 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=288
+2026-11-30 08:23:22,101 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:22,157 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:22,220 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=294
+2026-11-30 08:23:22,285 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:22,332 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:22,392 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:22,459 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:22,520 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=300
+2026-11-30 08:23:22,574 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:22,633 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=295
+2026-11-30 08:23:22,692 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:22,742 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=293
+2026-11-30 08:23:22,801 INFO [app.ai.rag.chunk] rag.chunk sections=13 chunks=21 max_tokens=289
+2026-11-30 08:23:22,845 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:22,913 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:22,959 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=296
+2026-11-30 08:23:23,024 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=294
+2026-11-30 08:23:23,077 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:23,124 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=278
+2026-11-30 08:23:23,175 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:23,237 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=293
+2026-11-30 08:23:23,285 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:23,332 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=297
+2026-11-30 08:23:23,392 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=297
+2026-11-30 08:23:23,470 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:23,524 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=279
+2026-11-30 08:23:23,581 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=277
+2026-11-30 08:23:23,628 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=280
+2026-11-30 08:23:23,678 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:23,709 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:23,781 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:23,827 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=296
+2026-11-30 08:23:23,847 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=280
+2026-11-30 08:23:23,894 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=296
+2026-11-30 08:23:23,948 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:23,999 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=297
+2026-11-30 08:23:24,047 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=299
+2026-11-30 08:23:24,087 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+2026-11-30 08:23:24,134 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=299
+2026-11-30 08:23:24,172 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=274
+2026-11-30 08:23:24,223 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:24,269 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=300
+2026-11-30 08:23:24,301 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=297
+2026-11-30 08:23:24,332 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:24,393 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:24,436 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=298
+2026-11-30 08:23:24,480 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:24,536 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=17 max_tokens=299
+2026-11-30 08:23:24,583 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=298
+2026-11-30 08:23:24,639 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=300
+2026-11-30 08:23:24,665 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=16 max_tokens=300
+2026-11-30 08:23:24,696 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=292
+2026-11-30 08:23:24,743 INFO [app.ai.rag.chunk] rag.chunk sections=9 chunks=13 max_tokens=298
+2026-11-30 08:23:24,785 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=13 max_tokens=299
+{"scale": 1, "exact_s": 9.157, "exact_tokenizer_calls": 23343, "linear_s": 3.416, "linear_tokenizer_calls": 23379, "chunks": 926, "identical": true, "speedup": 2.68}
+{"scale": 2, "exact_s": 18.434, "exact_tokenizer_calls": 46343, "linear_s": 5.466, "linear_tokenizer_calls": 28516, "chunks": 1677, "identical": true, "speedup": 3.37}
+{"scale": 4, "exact_s": 37.086, "exact_tokenizer_calls": 92343, "linear_s": 10.053, "linear_tokenizer_calls": 38340, "chunks": 3179, "identical": true, "speedup": 3.69}
+{"label": "p13_chunk_bench", "documents": 200, "margin": 8, "bound": {"windows": 258819, "max_abs_diff": 0, "over_margin": 0, "hist": {"0": 258819}}}

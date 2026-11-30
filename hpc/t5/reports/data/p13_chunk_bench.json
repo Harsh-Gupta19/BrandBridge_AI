@@ -1,0 +1,45 @@
+{
+ "label": "p13_chunk_bench",
+ "documents": 200,
+ "margin": 8,
+ "bound": {
+  "windows": 258819,
+  "max_abs_diff": 0,
+  "over_margin": 0,
+  "hist": {
+   "0": 258819
+  }
+ },
+ "scaling": [
+  {
+   "scale": 1,
+   "exact_s": 9.157,
+   "exact_tokenizer_calls": 23343,
+   "linear_s": 3.416,
+   "linear_tokenizer_calls": 23379,
+   "chunks": 926,
+   "identical": true,
+   "speedup": 2.68
+  },
+  {
+   "scale": 2,
+   "exact_s": 18.434,
+   "exact_tokenizer_calls": 46343,
+   "linear_s": 5.466,
+   "linear_tokenizer_calls": 28516,
+   "chunks": 1677,
+   "identical": true,
+   "speedup": 3.37
+  },
+  {
+   "scale": 4,
+   "exact_s": 37.086,
+   "exact_tokenizer_calls": 92343,
+   "linear_s": 10.053,
+   "linear_tokenizer_calls": 38340,
+   "chunks": 3179,
+   "identical": true,
+   "speedup": 3.69
+  }
+ ]
+}
