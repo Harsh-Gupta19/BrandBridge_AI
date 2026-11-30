@@ -80,7 +80,7 @@ from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunityS
 from app.services import eligibility_v4 as rules
 from app.services import match_storage as storage
 from app.services.budget_policy import shortlist_total
-from app.services.live_price import LivePrices, with_live_price
+from app.services.live_price import LivePrices, with_live_budget_reason, with_live_price
 from app.services.matching_config import active_matching_config
 from app.services.pair_engine import EVIDENCE_NAMESPACE
 from app.services.pair_scoring import PairScoringService, ScoringTimeout
@@ -450,8 +450,9 @@ class DiscoveryService:
             raise DiscoveryNotFound("This creator is not in the campaign's list.")
         row = rows[0] if rows else live
         components = (row.components or {}) if row else {}
-        price = LivePrices(self._db).prices([(campaign_id, creator_id)]).get(
-            (campaign_id, creator_id)) or components.get("price") or {}
+        fresh = LivePrices(self._db).prices([(campaign_id, creator_id)]).get(
+            (campaign_id, creator_id))
+        price = fresh or components.get("price") or {}
         accounts = self._matches.accounts_for([creator_id], now=datetime.now(UTC)).get(
             creator_id, [])
         prefs = self._creators.preferences_for([creator_id]).get(creator_id)
@@ -508,8 +509,8 @@ class DiscoveryService:
             rank=row.final_rank if row else None,
             status=STATUS[_status(row.eligibility_status)] if row else None,
             reciprocal_score=float(row.reciprocal_score) if row else None,
-            review_reasons=self._review_rows(campaign_id, [creator_id], rows=rows).get(
-                creator_id, []),
+            review_reasons=with_live_budget_reason(self._review_rows(
+                campaign_id, [creator_id], rows=rows).get(creator_id, []), fresh),
             excluded_by=sorted({f.rule_code for f in fails}))
 
     def _campaign_summary(self, campaign) -> CampaignSummary:
@@ -1019,7 +1020,8 @@ class DiscoveryService:
                 sb=float(r.brand_side_score), sc=float(r.creator_side_score),
                 sr=float(r.reciprocal_score),
                 components=with_live_price(r.components, prices.get((campaign_id, r.creator_id))),
-                review=review.get(r.creator_id, []),
+                review=with_live_budget_reason(review.get(r.creator_id, []),
+                                               prices.get((campaign_id, r.creator_id))),
                 verified=verified_from(evidence.get(r.id, [])),
                 creator=snapshots.get(r.creator_id), position=offset + i + 1)
             for i, r in enumerate(page.rows)
@@ -1184,11 +1186,11 @@ class DiscoveryService:
         if row is None:
             raise DiscoveryNotFound("No stored match for this pair yet.")
         live = LivePrices(self._db)
-        components = with_live_price(self._components(row), live.prices(
-            [(campaign_id, creator_id)]).get((campaign_id, creator_id)))
-        review = self._review_rows(campaign_id, [creator_id],
-                                   rows=[row] if row.id is not None else None
-                                   ).get(creator_id, [])
+        fresh = live.prices([(campaign_id, creator_id)]).get((campaign_id, creator_id))
+        components = with_live_price(self._components(row), fresh)
+        review = with_live_budget_reason(self._review_rows(
+            campaign_id, [creator_id], rows=[row] if row.id is not None else None
+        ).get(creator_id, []), fresh)
         items = [EvidenceOut(id=e.id, kind=e.kind, label=e.label, value_text=e.value_text,
                              value_numeric=_float(e.value_numeric),
                              source=SOURCE.get(_status(e.provenance or "")),
@@ -1367,6 +1369,11 @@ class DiscoveryService:
             else:
                 fails[row.campaign_id].append(f"{row.rule_code}: {row.detail}")
         evidence = self._matches.evidence_for([r.id for r in rows], rows=rows)
+        # Her price and its BUDGET flag from today's rate card, not the stored run (live_price).
+        prices = LivePrices(self._db).prices((r.campaign_id, r.creator_id) for r in rows)
+        for row in rows:
+            review[row.campaign_id] = with_live_budget_reason(
+                review.get(row.campaign_id, []), prices.get((row.campaign_id, row.creator_id)))
         recommended = [r for r in rows
                        if ((r.components or {}).get("gate") or {}).get("state") != "BELOW"]
         worth = [r for r in rows if r not in recommended]
@@ -1416,9 +1423,6 @@ class DiscoveryService:
                     "brief_excerpt": (campaign.brief or campaign.raw_brief or "")[:280],
                     "deliverables": list(req.deliverables or []) if req else [],
                     "languages": list(req.languages or []) if req else []}
-
-        shown = recommended[offset:offset + limit] + worth
-        prices = LivePrices(self._db).prices((r.campaign_id, r.creator_id) for r in shown)
 
         def section(row: MatchScore) -> dict[str, Any]:
             return recommendation_row(

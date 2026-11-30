@@ -204,3 +204,61 @@ def test_b12_terms_carry_the_server_card_total_with_her_bundle(db):
     db.commit()
     again = service.match_detail(campaign.id, kid, her)
     assert again.terms.card_total == 15000.0 and again.components["price"]["ask"] == 15000.0
+
+
+# ---- the BUDGET flag follows the re-read price --------------------------------------------
+
+
+STALE_FLAG = ("Above budget, inside the suggested stretch: ask ₹41,000; budget ₹24,000; "
+              "limit ₹47,000 (budget_stretch_v2); ₹17,000 (70.8%) over")
+
+
+def test_a_stored_budget_flag_is_rebuilt_from_the_live_price():
+    """Kabita x Ace Metro: the stored flag said ask 41,000 inside the stretch; her card is
+    2,15,000, over the limit. Other reasons stay; no live price keeps the stored ones."""
+    from app.schemas.discovery import ReviewReason
+    from app.services.live_price import with_live_budget_reason
+
+    stored = [ReviewReason(rule="AVAILABILITY", detail="Away 3 days"),
+              ReviewReason(rule="BUDGET", detail=STALE_FLAG)]
+    live = {"band": "OVER_LIMIT", "ask": 215000.0, "budget": 24000.0, "limit": 47000.0,
+            "overrun_inr": 191000.0, "overrun_pct": 795.8, "strict": False}
+    out = with_live_budget_reason(stored, live)
+    assert [r.rule for r in out] == ["AVAILABILITY", "BUDGET"]
+    assert out[1].detail == ("Over the limit: ask ₹215,000; budget ₹24,000; limit ₹47,000 "
+                             "(budget_stretch_v2); ₹191,000 (795.8%) over")
+    within = {**live, "band": "WITHIN_BUDGET", "ask": 20000.0, "overrun_inr": 0.0,
+              "overrun_pct": 0.0}
+    assert [r.rule for r in with_live_budget_reason(stored, within)] == ["AVAILABILITY"]
+    no_cap = {"band": "NO_BUDGET", "ask": 215000.0, "budget": None}
+    assert [r.rule for r in with_live_budget_reason(stored, no_cap)] == ["AVAILABILITY"]
+    assert with_live_budget_reason(stored, None) == stored
+
+
+def test_e01_and_e02_show_the_budget_flag_of_todays_price(db):
+    campaign, _, fits, *_ = disc.world(db)  # cap 18,000; her Reel 7,000
+    service = DiscoveryService(db)
+    user = disc.owner(db, campaign)
+    service.generate_for_campaign(campaign.id, user)
+    kid = fits[0].id
+    row = db.scalar(select(MatchScore).where(MatchScore.campaign_id == campaign.id,
+                                             MatchScore.creator_id == kid,
+                                             MatchScore.direction == BRAND_TO_CREATOR))
+    row.components = {**row.components, "review": [{"rule": "BUDGET", "detail": STALE_FLAG}]}
+    db.commit()
+
+    # Today's card is within the cap: the stale flag goes.
+    listed = next(r for r in service.recommendations(campaign.id, user).items
+                  if r.creator_id == kid)
+    assert listed.review_reasons == []
+    assert service.match_detail(campaign.id, kid, user).review_reasons == []
+
+    _reprice(db, kid, 25000)  # above the cap: the flag says 25,000, not 41,000
+    listed = next(r for r in service.recommendations(campaign.id, user).items
+                  if r.creator_id == kid)
+    [flag] = listed.review_reasons
+    assert flag.rule == "BUDGET" and "ask ₹25,000; budget ₹18,000" in flag.detail
+    assert "41,000" not in listed.reason
+    [again] = service.match_detail(campaign.id, kid, user).review_reasons
+    assert again.detail == flag.detail
+    assert service.creator_brand_view(campaign.id, kid, user).review_reasons == [flag]

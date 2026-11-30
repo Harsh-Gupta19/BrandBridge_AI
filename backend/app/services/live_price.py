@@ -16,7 +16,7 @@ the cheapest rate on the campaign's platforms, which this module does not repeat
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -28,8 +28,15 @@ from app.core.content_types import current_content_type
 from app.repositories.campaign_repo import CampaignRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
-from app.services.budget_policy import BudgetInputError, classify_price
+from app.schemas.discovery import ReviewReason
+from app.services.budget_policy import BudgetInputError, PriceBand, classify_price
 from app.services.card_price import CardPrice, card_price
+from app.services.eligibility_v4 import budget_texts
+
+BUDGET_RULE = "BUDGET"
+# Bands R5 has something to say about; within the budget (or with no cap) there is no flag.
+FLAGGED_BANDS = (PriceBand.ABOVE_BUDGET.value, PriceBand.OVER_LIMIT.value,
+                 PriceBand.PRICE_UNKNOWN.value)
 
 
 def deliverable_lines(requirements: Any) -> list[tuple[str, int]]:
@@ -126,6 +133,24 @@ class LivePrices:
             out[(campaign_id, creator_id)] = price_component(
                 self.card(campaign_id, creator_id), requirements)
         return out
+
+
+def with_live_budget_reason(reasons: Sequence[Any], fresh: Mapping[str, Any] | None
+                             ) -> list[Any]:
+    """A pair's REVIEW reasons with the BUDGET one (R5) following the re-read price: the stored
+    flag ("ask ₹41,000 ... above budget") is dropped and, when today's band still needs a word
+    (above the budget, over the limit, price unknown), R5's own text is rebuilt from it. Without
+    a re-read price the reasons are kept as they are."""
+    if fresh is None:
+        return list(reasons)
+    kept = [r for r in reasons if getattr(r, "rule", None) != BUDGET_RULE]
+    band = fresh.get("band")
+    if band not in FLAGGED_BANDS or fresh.get("budget") is None:
+        return kept
+    reason, snapshot = budget_texts(band, fresh.get("ask"), fresh.get("budget"),
+                                    fresh.get("limit"), fresh.get("overrun_inr"),
+                                    fresh.get("overrun_pct"), bool(fresh.get("strict")))
+    return [*kept, ReviewReason(rule=BUDGET_RULE, detail=f"{reason}: {snapshot}")]
 
 
 def with_live_price(components: Mapping[str, Any] | None, fresh: Mapping[str, Any] | None
