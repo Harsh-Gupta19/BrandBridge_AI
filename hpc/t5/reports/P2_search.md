@@ -158,6 +158,9 @@ Exact bit-identity of search vectors across environments therefore never held, w
 P2.
 
 **Decision (yours, 2026-11-30): a tolerance gate for rebuilt search indexes only.**
+- **Accepted (2026-11-30, also in `hpc/t5/WORKING_RULES.md`):** the opt-in tolerance mode for
+  `same_scores` as well as `same_stored`, ONLY for clones whose search index was rebuilt with
+  `T5_SEARCH_BATCH=1`, with no rank change allowed.
 - P2a is re-applied: `T5_SEARCH_BATCH`, `T5_SEARCH_BATCH_SIZE` = 16, the sweep winner.
 - P2c's thread flag is dropped: the app default `cpu_count - 1` = 3 threads stays. 4 threads was
   11% faster for 60% more CPU on Hyper-Threading.
@@ -216,8 +219,7 @@ The row set is identical (0 only on either side).
   rows, both directions, Sb 0.65077 → 0.65078 and 0.76799 → 0.76800, with Sr, Sc and every rank
   unchanged. Sb is on the code-derived list and no rank changed, so neither revert condition
   applied. I gave `same_scores` the same opt-in mode: Sb and Sr within the tolerance, Sc,
-  status and rank exact. **This goes beyond your brief, which named only `same_stored`: veto it
-  and P2a fails the gate as written.**
+  status and rank exact. This went beyond the first brief; **you accepted it on 2026-11-30**.
 
 | Tolerance-mode test | same_stored | same_scores |
 |---|---|---|

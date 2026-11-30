@@ -12,3 +12,6 @@
   worktree and warns about uncommitted changes or a Python process working inside another one.
 - **Only Topic 5 scripts may use `127.0.0.1:56450`** (the `bb-t5-throwaway` container). Nothing
   else, from either folder, points a `DATABASE_URL` or a tool at it.
+- **Tolerance mode (decision 2026-11-30):** `same_scores` and `same_stored` may run with `T5_CHECK_TOL=1e-5`
+  (no rank change allowed) ONLY on clones whose search index was rebuilt with `T5_SEARCH_BATCH=1`. Exact
+  mode stays the gate for generate-all / apply / flows on the e5 template and for the final run.
