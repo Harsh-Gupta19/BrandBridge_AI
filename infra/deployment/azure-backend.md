@@ -204,6 +204,13 @@ python -m scripts.discovery generate-all --apply --yes-scheduled
   of campaigns that ended more than N days ago.
 - Database: the Supabase **session pooler** (port 5432), stored as the job secret
   `database-url`, entered masked by the script.
+- How the script talks to Azure (30 Nov 2026): the start command, its arguments and the secret are
+  sent in the body of a REST PATCH (`az rest`), not as `az` flags. `az containerapp job update
+  --command/--args` is rejected, and on Windows `az` is `az.cmd`, so a secret on the command line
+  passes through `cmd.exe`, where `& % ^ | !` break it. The body is a temporary owner-only file,
+  overwritten and deleted when the script ends; `az` only sees its path. `-Update` sends the whole
+  container section (image, command, resources, variables) and leaves the secret as it is, so it
+  replaces any variable added to the job by hand.
 
 Create, update, run now, pause:
 
