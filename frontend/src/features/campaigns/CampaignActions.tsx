@@ -20,7 +20,7 @@ import { type Campaign, CampaignStatus, CampaignStep } from "@/services/Campaign
 import { pathForCampaignStep } from "./campaignFlow";
 import { DRAFT_STATUSES, LIVE_STATUSES } from "./campaignDisplay";
 
-type Confirm = "close" | "archive" | null;
+type Confirm = "close" | "archive";
 
 /** What a brand may do with a campaign in its current state (D06 row menu, campaign page). */
 export function campaignAbilities(status: CampaignStatus) {
@@ -38,7 +38,10 @@ export function campaignAbilities(status: CampaignStatus) {
  */
 export function useCampaignActions(campaign: { id: string; title: string } | null, onChanged?: (c: Campaign) => void) {
   const { navigateTo } = useAppNavigate();
-  const [confirm, setConfirm] = useState<Confirm>(null);
+  // The dialog's text follows the last action asked for, kept while it fades out after a
+  // confirm, so the title and button don't switch to the other action mid-animation.
+  const [confirm, setConfirm] = useState<Confirm>("close");
+  const [asking, setAsking] = useState(false);
 
   const duplicate = useApi(campaignService.duplicate, {
     onSuccess: (copy) => {
@@ -53,7 +56,7 @@ export function useCampaignActions(campaign: { id: string; title: string } | nul
   });
   const close = useApi(campaignService.close, {
     onSuccess: (updated) => {
-      setConfirm(null);
+      setAsking(false);
       toast.success(trans("campaign.actions.closed", { title: updated.title }));
       onChanged?.(updated);
     },
@@ -61,7 +64,7 @@ export function useCampaignActions(campaign: { id: string; title: string } | nul
   });
   const archive = useApi(campaignService.archive, {
     onSuccess: (updated) => {
-      setConfirm(null);
+      setAsking(false);
       toast.success(trans("campaign.actions.archived", { title: updated.title }));
       onChanged?.(updated);
     },
@@ -71,7 +74,7 @@ export function useCampaignActions(campaign: { id: string; title: string } | nul
   const busy = duplicate.isLoading || close.isLoading || archive.isLoading;
 
   const dialog = campaign ? (
-    <AlertDialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
+    <AlertDialog open={asking} onOpenChange={setAsking}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
@@ -101,8 +104,14 @@ export function useCampaignActions(campaign: { id: string; title: string } | nul
   return {
     busy,
     duplicate: () => campaign && void duplicate.execute(campaign.id),
-    askClose: () => setConfirm("close"),
-    askArchive: () => setConfirm("archive"),
+    askClose: () => {
+      setConfirm("close");
+      setAsking(true);
+    },
+    askArchive: () => {
+      setConfirm("archive");
+      setAsking(true);
+    },
     dialog,
   };
 }
