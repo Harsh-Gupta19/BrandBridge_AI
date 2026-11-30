@@ -174,10 +174,18 @@ def recorded_channel(db: Session, source: UUID, channel_id: str, title: str) -> 
         WHERE sa.profile_id = :id AND sa.platform = 'YOUTUBE' AND s.followers IS NOT NULL
         ORDER BY s.captured_at DESC LIMIT 1"""), {"id": source}).scalar() or 5000
     videos = []
+    seen: set = set()
     for i, p in enumerate(posts):
         m = p.metrics_json or {}
         seconds = int(m.get("duration_seconds") or (45 if p.media_type == "SHORT" else 600))
-        published = p.published_at.isoformat().replace("+00:00", "Z") if p.published_at else None
+        stamp = p.published_at
+        # P14: distinct publish times. Tied times would be ordered by the new rows' random ids
+        # (search text caption sample, worker batches), so two runs of the same flow would differ.
+        while stamp is not None and stamp in seen:
+            stamp = stamp - timedelta(seconds=1)
+        if stamp is not None:
+            seen.add(stamp)
+        published = stamp.isoformat().replace("+00:00", "Z") if stamp else None
         videos.append({
             "kind": "youtube#video", "id": f"{channel_id[-10:]}v{i:03d}",
             "snippet": {"channelId": channel_id, "title": None, "description": p.caption,
