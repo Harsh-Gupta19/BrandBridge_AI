@@ -36,16 +36,20 @@ class Refit:
 
 
 def trainer_rows(rows: Sequence[Mapping[str, Any]], ratings: Mapping[tuple[str, str, str], mx.Rating],
-                 source: str) -> list[dict[str, Any]]:
-    """The trainer's row format for the scored rows labelled by `source`."""
+                 sources: str | Sequence[str]) -> list[dict[str, Any]]:
+    """The trainer's row format for the scored rows labelled by the source(s), one row per label."""
+    wanted = (sources,) if isinstance(sources, str) else tuple(sources)
     out = []
     for r in rows:
-        rating = ratings.get((r["campaign_id"], r["creator_pid"], source))
-        if rating is None or not r["scored"] or source not in (r["label_sources"] or "").split(";"):
+        if not r["scored"]:
             continue
-        out.append({"objective": r["objective"], "brand_rating": rating.brand, "creator_rating": rating.creator,
-                    "brand": {f: (r[f"{f}__value"], r[f"{f}__missing"]) for f in BRAND_FEATURES},
-                    "creator": {f: (r[f"{f}__value"], r[f"{f}__missing"]) for f in CREATOR_FEATURES}})
+        for source in (r["label_sources"] or "").split(";"):
+            rating = ratings.get((r["campaign_id"], r["creator_pid"], source))
+            if source not in wanted or rating is None:
+                continue
+            out.append({"objective": r["objective"], "brand_rating": rating.brand, "creator_rating": rating.creator,
+                        "brand": {f: (r[f"{f}__value"], r[f"{f}__missing"]) for f in BRAND_FEATURES},
+                        "creator": {f: (r[f"{f}__value"], r[f"{f}__missing"]) for f in CREATOR_FEATURES}})
     return out
 
 
@@ -67,7 +71,7 @@ def tuning_score(rows: Sequence[Mapping[str, Any]], ratings: Mapping[tuple[str, 
 
 def refit_brand(train_rows: Sequence[Mapping[str, Any]], train_ratings: Mapping[tuple[str, str, str], mx.Rating],
                 tune_rows: Sequence[Mapping[str, Any]], tune_ratings: Mapping[tuple[str, str, str], mx.Rating],
-                base: sc.Weights, *, train_source: str, tune_sources: Sequence[str], k: int,
+                base: sc.Weights, *, train_source: str | Sequence[str], tune_sources: Sequence[str], k: int,
                 gate_threshold: float, resamples: int) -> Refit:
     """Fit the brand side for every L2 of the trainer's grid; keep the best on the tuning set."""
     from app.core.matching.config import BRAND_COMPONENTS
@@ -79,6 +83,39 @@ def refit_brand(train_rows: Sequence[Mapping[str, Any]], train_ratings: Mapping[
     for l2 in L2_GRID:
         side = learn_brand(rows, BRAND_COMPONENTS, l2)
         weights = with_brand(base, side.weights)
+        score = tuning_score(tune_rows, tune_ratings, weights, tune_sources, k=k, gate_threshold=gate_threshold,
+                             resamples=resamples)
+        trials.append((l2, weights, side, score))
+    l2, weights, side, _ = max(trials, key=lambda t: ((t[3] if t[3] is not None else -1.0), t[0]))
+    grid = [{"l2": t[0], PRIMARY: t[3], "mode": t[2].mode, "kept_hand": t[2].kept_hand,
+             "converged": all(f.converged for f in t[2].fits)} for t in trials]
+    return Refit(l2, weights, side.mode, grid, len(rows), sum(r.y for r in rows))
+
+
+def with_creator(base: sc.Weights, learned: Mapping[str, float], fixed: Sequence[str]) -> sc.Weights:
+    """Base weights with the learned creator weights: the fixed features keep their base weight and the
+    learned (normalised) weights share the rest."""
+    free_mass = 1.0 - sum(base.creator[f] for f in fixed)
+    creator = {f: (base.creator[f] if f in fixed else round(free_mass * learned.get(f, 0.0), 6)) for f in base.creator}
+    return sc.Weights({o: dict(w) for o, w in base.brand.items()}, creator)
+
+
+def refit_creator(train_rows: Sequence[Mapping[str, Any]], train_ratings: Mapping[tuple[str, str, str], mx.Rating],
+                  tune_rows: Sequence[Mapping[str, Any]], tune_ratings: Mapping[tuple[str, str, str], mx.Rating],
+                  base: sc.Weights, *, fixed: Sequence[str], train_sources: Sequence[str],
+                  tune_sources: Sequence[str], k: int, gate_threshold: float, resamples: int) -> Refit:
+    """Fit the creator side (all but `fixed`, which keep their base weights) with the trainer's
+    `learn_creator` for every L2 of `L2_GRID`, y = creator rating >= 2; keep the best on the tuning set
+    (mutual NDCG@k, ties -> the stronger L2). An all-zero fit keeps the base creator weights."""
+    from app.ml.training.weights import learn_creator
+    from app.services.matching_training import L2_GRID, rows_for
+
+    free = [f for f in CREATOR_FEATURES if f not in fixed]
+    rows = rows_for(trainer_rows(train_rows, train_ratings, train_sources), "creator")
+    trials = []
+    for l2 in L2_GRID:
+        side = learn_creator(rows, free, l2)
+        weights = with_creator(base, side.weights[""], fixed) if "" in side.weights else base
         score = tuning_score(tune_rows, tune_ratings, weights, tune_sources, k=k, gate_threshold=gate_threshold,
                              resamples=resamples)
         trials.append((l2, weights, side, score))

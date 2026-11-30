@@ -152,3 +152,18 @@ def random_per_campaign(rows: Sequence[Mapping[str, Any]], ratings: Mapping[tupl
         out[campaign] = {"ndcg_brand": m.random_ndcg_at_k(b, k), "ndcg_creator": m.random_ndcg_at_k(c, k),
                          "ndcg_mutual": m.random_ndcg_at_k([min(x, y) for x, y in zip(b, c, strict=True)], k)}
     return out
+
+
+def stratified(per_source: Mapping[str, Mapping[str, Mapping[str, Any]]], sources: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """Source-stratified per-campaign metrics (M48, a secondary view): for each campaign, each target's value within each source
+    (its own ranked list), averaged with equal weight over the sources where it is defined."""
+    campaigns = sorted({c for s in sources for c in per_source.get(s, {})})
+    out: dict[str, dict[str, Any]] = {}
+    for c in campaigns:
+        row: dict[str, Any] = {"bands": []}
+        for target in TARGETS:
+            values = [per_source[s][c][target] for s in sources
+                      if c in per_source.get(s, {}) and per_source[s][c][target] is not None]
+            row[target] = math.fsum(values) / len(values) if values else None
+        out[c] = row
+    return out

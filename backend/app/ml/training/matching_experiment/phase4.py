@@ -78,7 +78,8 @@ def compare(per_a: Mapping[str, Any], per_b: Mapping[str, Any], sum_a: Mapping[s
     diffs = {view: sl.differences(per_a[view], per_b[view], resamples) for view in mx.VIEWS}
     out: dict[str, Any] = {"differences": diffs}
     if rule:
-        out["decision"] = sl.decide(diffs["all"], sum_a["all"], sum_b["all"])
+        out["decision"] = sl.decide(diffs["all"], sum_a["all"], sum_b["all"], main=sl.PRIMARY_SET)
+        out["decision_stratified"] = sl.decide(diffs["all"], sum_a["all"], sum_b["all"], main=sl.STRATIFIED)
     return out
 
 

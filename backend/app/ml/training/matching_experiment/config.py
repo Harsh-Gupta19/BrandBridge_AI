@@ -140,6 +140,10 @@ class HarnessConfig:
     gold_splits: tuple[str, ...] = ("train", "validation")
     # MQ3: also write each content generation's summary-based category_fit (content_areas) to a side file.
     category_variants: bool = False
+    # MQ5: creator-side features held at their current weight (they carry no information).
+    fixed_creator_features: tuple[str, ...] = ("values_fit", "brand_pref")
+    # MQ5 gate re-check (recommendation only).
+    gate_thresholds: tuple[float, ...] = (0.40, 0.45, 0.50, 0.55, 0.60)
     # M36: how eligibility R4 reads language shares with content on. "off" (MQ1-MQ7): as with content off
     # (the share check is not used); "production": shares as stored (the key mismatch, MQ8);
     # "mapped": shares re-keyed to ISO codes by `language_map` (MQ8, only with an approved map).

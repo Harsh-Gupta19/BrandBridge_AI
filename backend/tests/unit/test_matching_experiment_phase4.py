@@ -118,3 +118,11 @@ def test_content_on_vs_off_refits_both_and_applies_the_rule():
     diff = out["on_vs_off"]["differences"]["all"]["combined"]["ndcg_mutual"]
     assert diff["mean"] == 0.0 and not out["on_vs_off"]["decision"]["adopt"]
     assert set(out["refits"]) == {"off", "old"}
+
+
+def test_the_rule_can_use_the_stratified_set():
+    diff = {"stratified": {"ndcg_mutual": _est(0.01, -0.01, 0.03), "ndcg_brand": _est(0, -0.01, 0.01),
+                           "ndcg_creator": _est(0, -0.01, 0.01)}, **_diff((0.01, 0.05))}
+    assert sl.decide(diff, _sums(0.8, 0.8), _sums(0.82, 0.81))["adopt"]
+    out = sl.decide(diff, _sums(0.8, 0.8), _sums(0.82, 0.81), main="stratified")
+    assert not out["adopt"] and out["main"] == "stratified"
