@@ -222,6 +222,11 @@
   @apply font-semibold;
 }
 
+// A bundle saving or the minimum's top-up between the lines and the card total.
+.adjustmentRow {
+  @apply text-muted-foreground;
+}
+
 // "Their per-creator cap".
 .capRow {
   @apply text-muted-foreground;

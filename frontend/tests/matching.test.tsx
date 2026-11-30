@@ -373,6 +373,37 @@ describe("E02 / B12 match detail", () => {
     expect(screen.queryByText("Brand page not published yet")).not.toBeInTheDocument();
   });
 
+  it("creator view (B12) shows the server's card total with her bundle, not a sum of the lines", async () => {
+    // Harish x Taj: Reel 67,000 + Story 25,000 + Video 1,22,000 = 2,14,000; his bundle makes it
+    // 2,02,000, as on C01 / C02 / E05.
+    vi.spyOn(matchingService, "match").mockResolvedValue(
+      response(detail({
+        view: "creator",
+        brand_side_score: null,
+        components: { ...detail().components, brand: [], price: { band: "NO_BUDGET", ask: 202000 } },
+        terms: {
+          ...detail().terms!,
+          budget_per_creator: null,
+          price_lines: [
+            { content_type: "INSTAGRAM_REEL", count: 1, rate: 67000, total: 67000 },
+            { content_type: "INSTAGRAM_STORY", count: 1, rate: 25000, total: 25000 },
+            { content_type: "YOUTUBE_VIDEO", count: 1, rate: 122000, total: 122000 },
+          ],
+          card_total: 202000,
+          price_adjustments: [
+            { kind: "BUNDLE", label: "YouTube + Instagram combo", amount: -12000, covers_lines: false },
+          ],
+        },
+      })),
+    );
+    open("/m/c1/k1", "/m/:campaignId/:creatorId", <MatchPage />);
+    const total = await screen.findByRole("row", { name: /Your card total/ });
+    expect(within(total).getByText("₹2,02,000")).toBeInTheDocument();
+    const bundle = screen.getByRole("row", { name: /Bundle: YouTube \+ Instagram combo/ });
+    expect(within(bundle).getByText("−₹12,000")).toBeInTheDocument();
+    expect(screen.queryByText("₹2,14,000")).not.toBeInTheDocument();
+  });
+
   it("creator view names an unpublished brand without a link to B16", async () => {
     vi.spyOn(matchingService, "match").mockResolvedValue(
       response(detail({
@@ -532,6 +563,7 @@ describe("labels", () => {
     expect(priceLabel({ band: "WITHIN_BUDGET" })).toBe("Within budget");
     expect(priceLabel({ band: "ABOVE_BUDGET", overrun_inr: 5000, overrun_pct: 25 })).toBe("Above budget +₹5,000 (25%)");
     expect(priceLabel({ band: "PRICE_UNKNOWN" })).toBe("Price unknown");
+    expect(priceLabel({ band: "NO_BUDGET" })).toBe("No cap set");
     expect(priceLabel(null)).toBe("Price unknown");
   });
 });

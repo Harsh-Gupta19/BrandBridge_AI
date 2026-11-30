@@ -1,7 +1,7 @@
 import { deliverableLabel } from "@/features/campaigns/campaignFlow";
 import { type TranslationKey, trans } from "@/i18n";
 import type { Deliverable } from "@/services/Campaigns/types";
-import type { DeliverableLine, PriceBand } from "@/services/Matching/types";
+import type { CardAdjustment, DeliverableLine, PriceBand } from "@/services/Matching/types";
 
 // Labels for API values. Numbers are shown as the API sent them; nothing is recomputed here.
 
@@ -27,6 +27,22 @@ export const featureName = (name: string) => known("matching.features", name);
 export const intentName = (id: string) => known("matching.intents", id);
 export const sourceName = (source: string | null) => known("matching.sources", source ?? "computed");
 export const modelName = (model: string | null) => known("matching.terms.models", model);
+
+/** A card adjustment's name: "Bundle: Festive pack" / "Minimum per collaboration". */
+export function adjustmentLabel(adjustment: CardAdjustment): string {
+  return adjustment.kind === "BUNDLE"
+    ? trans("matching.card.bundle", { name: adjustment.label ?? "" })
+    : trans("matching.card.minimum");
+}
+
+/** "−₹12,000" for a saving, "+₹3,000" for a top-up. */
+export function signedRupees(value: number): string {
+  return `${value < 0 ? "−" : "+"}₹${rupees(Math.abs(value))}`;
+}
+
+/** Whether a line with no rate of its own is priced by a covering bundle ("in the bundle"). */
+export const coveredByBundle = (adjustments: CardAdjustment[] | undefined): boolean =>
+  (adjustments ?? []).some((adjustment) => adjustment.covers_lines);
 
 export interface PriceLike {
   band: PriceBand | null;
