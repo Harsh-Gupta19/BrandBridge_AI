@@ -1,0 +1,38 @@
+{
+ "tag": "after_ingest",
+ "steps": "g",
+ "env": [
+  "T5_INGEST_LINEAR_CHUNK=1",
+  "T5_INGEST_BATCH=1",
+  "T5_INGEST_BULKWRITE=1"
+ ],
+ "cpu_gate_pct": 20.0,
+ "profile": "idle",
+ "preflight": {
+  "cpu_mean_pct": 6.45,
+  "cpu_max_pct": 38.4,
+  "warning": "background CPU mean 6.45 % > 5 %: timings may be slowed by contention",
+  "top_processes": [
+   {
+    "name": "python.exe",
+    "cpu_pct": 1.2
+   },
+   {
+    "name": "csrss.exe",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "dwm.exe",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "mintty.exe",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "com.docker.backend.exe",
+    "cpu_pct": 0.1
+   }
+  ]
+ }
+}

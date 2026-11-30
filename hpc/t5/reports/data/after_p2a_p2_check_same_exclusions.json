@@ -1,0 +1,21 @@
+{
+  "check": "same_exclusions",
+  "rows_ref": 53976,
+  "rows_new": 53976,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {},
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\t5\\checks\\ref\\e5\\same_exclusions.parquet",
+  "ref_git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "new_git_sha": "fe6548d2fb7403bbd4601d75d879ad916e736c53",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": null,
+  "build_s": 28.532,
+  "pipeline_timers": null
+}

@@ -1,0 +1,166 @@
+{
+ "base": {
+  "label": "baseline_d_search",
+  "run_id": "baseline-d-search-20261128T165040Z-4f3e",
+  "rebuild_s": 1227.688958,
+  "encode_s": 1173.143,
+  "save_s": 39.112,
+  "commit_s": 12.603000000000002,
+  "write_s": 51.715,
+  "other_s": 2.8309579999999244,
+  "commits": 1924,
+  "documents": 1924,
+  "texts_per_s": 1.64,
+  "sql_ms": 27017.3351,
+  "torch_threads": 3,
+  "process_cpu_s": null,
+  "peak_rss_mb": null,
+  "import_s": 47.243,
+  "model_load_s": 2.068,
+  "per_kind": {
+   "brand": {
+    "documents": 326.0,
+    "encode_s": 52.579,
+    "write_s": 7.612,
+    "texts_per_s": 6.2
+   },
+   "campaign": {
+    "documents": 216.0,
+    "encode_s": 126.023,
+    "write_s": 5.477,
+    "texts_per_s": 1.714
+   },
+   "creator": {
+    "documents": 1382.0,
+    "encode_s": 994.541,
+    "write_s": 38.626,
+    "texts_per_s": 1.39
+   }
+  },
+  "step_s": 1290.0,
+  "step_cpu_mean_pct": 75.2,
+  "core_s": 3880.32
+ },
+ "after": [
+  {
+   "label": "after_p2a_p2_rebuild_r1",
+   "run_id": "after-p2a-p2-rebuild-r1-20261130T175030Z-1e70",
+   "rebuild_s": 1004.440304,
+   "encode_s": 996.019,
+   "save_s": 6.067,
+   "commit_s": 0.107,
+   "write_s": 6.174,
+   "other_s": 2.2473039999999633,
+   "commits": 11,
+   "documents": 1924,
+   "texts_per_s": 1.932,
+   "sql_ms": 5754.352,
+   "torch_threads": 3,
+   "process_cpu_s": 2953.609,
+   "peak_rss_mb": 1180.7,
+   "import_s": 15.129,
+   "model_load_s": 2.001,
+   "per_kind": {
+    "brand": {
+     "documents": 326.0,
+     "encode_s": 49.548,
+     "write_s": 0.964,
+     "texts_per_s": 6.579
+    },
+    "campaign": {
+     "documents": 216.0,
+     "encode_s": 98.931,
+     "write_s": 0.9480000000000001,
+     "texts_per_s": 2.183
+    },
+    "creator": {
+     "documents": 1382.0,
+     "encode_s": 847.54,
+     "write_s": 4.2620000000000005,
+     "texts_per_s": 1.631
+    }
+   },
+   "step_s": 1033.0,
+   "step_cpu_mean_pct": 76.1,
+   "core_s": 3144.4519999999993
+  },
+  {
+   "label": "after_p2a_p2_rebuild_r2",
+   "run_id": "after-p2a-p2-rebuild-r2-20261130T180746Z-afb4",
+   "rebuild_s": 1030.364049,
+   "encode_s": 1021.356,
+   "save_s": 6.557,
+   "commit_s": 0.082,
+   "write_s": 6.639,
+   "other_s": 2.369049000000028,
+   "commits": 11,
+   "documents": 1924,
+   "texts_per_s": 1.884,
+   "sql_ms": 6259.6145,
+   "torch_threads": 3,
+   "process_cpu_s": 3023.766,
+   "peak_rss_mb": 1180.7,
+   "import_s": 15.313,
+   "model_load_s": 2.098,
+   "per_kind": {
+    "brand": {
+     "documents": 326.0,
+     "encode_s": 53.101,
+     "write_s": 0.927,
+     "texts_per_s": 6.139
+    },
+    "campaign": {
+     "documents": 216.0,
+     "encode_s": 101.097,
+     "write_s": 0.604,
+     "texts_per_s": 2.137
+    },
+    "creator": {
+     "documents": 1382.0,
+     "encode_s": 867.158,
+     "write_s": 5.1080000000000005,
+     "texts_per_s": 1.594
+    }
+   },
+   "step_s": 1059.0,
+   "step_cpu_mean_pct": 76.4,
+   "core_s": 3236.304
+  }
+ ],
+ "after_mean": {
+  "rebuild_s": 1017.4021765,
+  "encode_s": 1008.6875,
+  "write_s": 6.4065,
+  "other_s": 2.3081764999999956,
+  "commits": 11.0,
+  "texts_per_s": 1.908,
+  "core_s": 3190.3779999999997,
+  "process_cpu_s": 2988.6875,
+  "peak_rss_mb": 1180.7,
+  "step_s": 1046.0
+ },
+ "cv": {
+  "rebuild_s": 0.01801731538093569,
+  "encode_s": 0.01776166009286677,
+  "write_s": 0.05132360153777328
+ },
+ "checks": {
+  "same_vectors": "PASS",
+  "same_top10": "PASS",
+  "check_same_scores": "PASS",
+  "check_same_exclusions": "PASS",
+  "check_same_opportunities": "PASS",
+  "check_same_stored": "PASS"
+ },
+ "preflight": {
+  "baseline": {
+   "mean_pct": 1.66,
+   "max_pct": 4.2
+  },
+  "after_p2a": {
+   "mean_pct": 1.71,
+   "max_pct": 4.2
+  }
+ },
+ "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads, Windows 10"
+}
