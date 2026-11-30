@@ -80,6 +80,7 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         "campaign_competitor_policies",
         "competitor_registry",
         "match_scores",
+        "model_versions",
         "proposals",
         "collaborations",
     }
