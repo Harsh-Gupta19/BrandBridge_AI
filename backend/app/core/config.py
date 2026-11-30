@@ -89,6 +89,10 @@ class Settings(BaseSettings):
     # day for the whole instance (resets at midnight Pacific, like Gemini's quota; past it ->
     # extractive).
     rag_enabled: bool = False
+    # R8: AI sample guidelines (app/ai/rag/samples.py). Off: retrieval leaves out every chunk
+    # marked provenance AI_SAMPLE, so loading them changes nothing for any user. On: they can be
+    # cited, and an answer that cites one carries the "sample guideline" disclaimer.
+    rag_sample_guidelines_enabled: bool = False
     rag_llm_concurrency: int = 4
     rag_user_per_minute: int = 10
     rag_user_per_day: int = 100

@@ -20,6 +20,8 @@ export interface KnowledgeCitation {
   page_from: number | null;
   page_to: number | null;
   snippet: string;
+  /** AI_SAMPLE_GUIDELINE: a sample guideline written by BrandBridge AI, not issued by the brand. */
+  source_kind?: "DOCUMENT" | "AI_SAMPLE_GUIDELINE";
 }
 
 export interface KnowledgeAnswer {
@@ -31,6 +33,8 @@ export interface KnowledgeAnswer {
   fallback: KnowledgeFallback;
   language: KnowledgeLanguage;
   citations: KnowledgeCitation[];
+  /** Set only when a cited source is an AI sample guideline (the label to show). */
+  disclaimer?: string | null;
   cache_hit: boolean;
   prompt_version: string;
   latency_ms: number;
