@@ -95,7 +95,11 @@ def main() -> int:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--base", default="baseline")
     p.add_argument("--after", required=True)
+    p.add_argument("--search", action="store_true",
+                   help="the search rebuild only: <base>_d_search vs <after>_p2_rebuild_r*")
     a = p.parse_args()
+    if a.search:
+        return search_compare(a.base, a.after)
     (bs, bp), (as_, ap) = load(a.base), load(a.after)
     out: dict = {"base": a.base, "after": a.after, "hardware": HW,
                  "after_env": ap["parameters"].get("run_env", {}),
@@ -334,6 +338,162 @@ def fig_campaigns(base: list[float], after_v: list[float], base_tag: str, after:
     fig.savefig(FIG / f"{fig_prefix(base_tag, after)}_per_campaign.png")
     plt.close(fig)
 
+
+
+def _steps(tag: str) -> dict:
+    """{step: (seconds, cpu_mean_pct)} from <tag>_steps.tsv (the step sampler)."""
+    out = {}
+    f = DATA / f"{tag}_steps.tsv"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines()[1:]:
+            c = line.split("\t")
+            out[c[0]] = (float(c[3]), float(c[5]))
+    return out
+
+
+def _search_side(d: dict, step: tuple[float, float] | None) -> dict:
+    """One rebuild: stages from the harness timers (encode; save + commit = write), the rest of
+    the search.rebuild span = other; SQL ms from the span file."""
+    span = sql_ms = None
+    f = REPO / "profiles" / "spans" / f"{d['run_id']}.jsonl"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            x = json.loads(line)
+            if x.get("type") == "span" and x.get("span") == "search.rebuild":
+                span, sql_ms = x["wall_s"], x.get("sql_ms")
+    k = d["per_kind"]
+    enc = sum(v["encode_s"] for v in k.values())
+    save = sum(v.get("save_s", 0.0) for v in k.values())
+    commit = sum(v.get("commit_s", 0.0) for v in k.values())
+    total = span if span is not None else d["wall_s"]
+    side = {"label": d["label"], "run_id": d["run_id"], "rebuild_s": total, "encode_s": enc,
+            "save_s": save, "commit_s": commit, "write_s": save + commit,
+            "other_s": total - enc - save - commit, "commits": d["commits"],
+            "documents": d["documents_encoded"], "texts_per_s": d["texts_per_s"],
+            "sql_ms": sql_ms, "torch_threads": d.get("torch_threads"),
+            "process_cpu_s": d.get("process_cpu_s"), "peak_rss_mb": d.get("peak_rss_mb"),
+            "import_s": d.get("import_s"), "model_load_s": d.get("model_load_s"),
+            "per_kind": {kind: {"documents": v["documents"], "encode_s": v["encode_s"],
+                                "write_s": v.get("save_s", 0.0) + v.get("commit_s", 0.0),
+                                "texts_per_s": v.get("texts_per_s")} for kind, v in k.items()}}
+    if step:
+        side.update(step_s=step[0], step_cpu_mean_pct=step[1],
+                    core_s=step[0] * step[1] / 100 * 4)
+    return side
+
+
+def search_compare(base: str, after: str) -> int:
+    """Baseline d_search vs an after-run's p2 rebuilds: stages, commits, CPU, memory, checks.
+    Writes data/compare_<base>_vs_<after>_search.{json,md} and figures/compare_<after>_search.png.
+    Core-seconds = step wall x mean system CPU % x 4 logical threads (the step sampler; it
+    includes any background load)."""
+    bsteps, asteps = _steps(base), _steps(after)
+    b = _search_side(json.loads((DATA / f"{base}_d_search.json").read_text(encoding="utf-8")),
+                     bsteps.get("d_search"))
+    afters = []
+    for f in sorted(DATA.glob(f"{after}_p2_rebuild_r*.json")):
+        if not f.stem.rsplit("_", 1)[-1].startswith("r"):
+            continue  # <label>_pgss.json
+        d = json.loads(f.read_text(encoding="utf-8"))
+        afters.append(_search_side(d, asteps.get(d["label"].removeprefix(f"{after}_"))))
+    if not afters:
+        print(f"no {after}_p2_rebuild_r*.json")
+        return 1
+
+    def mean(key):
+        xs = [x[key] for x in afters if x.get(key) is not None]
+        return sum(xs) / len(xs) if xs else None
+
+    def cv(key):
+        xs = [x[key] for x in afters if x.get(key) is not None]
+        return statistics.stdev(xs) / statistics.mean(xs) if len(xs) > 1 else None
+
+    checks = {}
+    for c in ("same_vectors", "same_top10", "check_same_scores", "check_same_exclusions",
+              "check_same_opportunities", "check_same_stored"):
+        f = DATA / f"{after}_p2_{c}.json"
+        checks[c] = ("PASS" if json.loads(f.read_text(encoding="utf-8")).get("ok") else "FAIL"
+                     ) if f.exists() else "not run"
+    pre = {}
+    for tag in (base, after):
+        f = DATA / f"{tag}_preflight.json"
+        if f.exists():
+            cl = json.loads(f.read_text(encoding="utf-8")).get("cpu_load", {})
+            pre[tag] = {"mean_pct": cl.get("mean_pct"), "max_pct": cl.get("max_pct")}
+    out = {"base": b, "after": afters,
+           "after_mean": {k: mean(k) for k in (
+               "rebuild_s", "encode_s", "write_s", "other_s", "commits", "texts_per_s",
+               "core_s", "process_cpu_s", "peak_rss_mb", "step_s")},
+           "cv": {k: cv(k) for k in ("rebuild_s", "encode_s", "write_s")}, "checks": checks,
+           "preflight": pre, "hardware": HW}
+    name = f"compare_{base}_vs_{after}_search"
+    (DATA / f"{name}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    cols = [("rebuild (search.rebuild span, s)", "rebuild_s", 2), ("encode (s)", "encode_s", 2),
+            ("write = save + commit (s)", "write_s", 2), ("other (s)", "other_s", 2),
+            ("commits", "commits", 0), ("texts/s", "texts_per_s", 3),
+            ("SQL ms (span)", "sql_ms", 0), ("step wall (s)", "step_s", 0),
+            ("step mean system CPU (%)", "step_cpu_mean_pct", 1),
+            ("core-seconds (step wall x CPU % x 4)", "core_s", 0),
+            ("process CPU (s)", "process_cpu_s", 0), ("peak RSS (MB)", "peak_rss_mb", 0)]
+    md = ["| Measure | Baseline | " + " | ".join(x["label"].removeprefix(f"{after}_")
+                                                  for x in afters) + " |",
+          "|---|---:|" + "---:|" * len(afters)]
+    for title, key, nd in cols:
+        md.append(f"| {title} | {fmt(b.get(key), nd)} | "
+                  + " | ".join(fmt(x.get(key), nd) for x in afters) + " |")
+    (DATA / f"{name}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    print("\n".join(md))
+    print(json.dumps({"cv": out["cv"], "checks": checks, "preflight": pre}))
+    fig_search(b, afters, after)
+    return 0
+
+
+def fig_search(b: dict, afters: list[dict], after: str) -> None:
+    runs = [("baseline d_search", b)] + [(x["label"].removeprefix(f"{after}_p2_"), x)
+                                         for x in afters]
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.4), dpi=150,
+                                 gridspec_kw={"width_ratios": [2.2, 1]})
+    parts = [("encode_s", "encode", "#7b61ff"), ("write_s", "write (save + commit)", "#f47230"),
+             ("other_s", "other", "#bdbdbd")]
+    for y, (_, r) in enumerate(runs):
+        left = 0.0
+        for key, label, color in parts:
+            a1.barh(y, r[key], left=left, color=color, height=0.55, edgecolor="white",
+                    linewidth=2, label=label if y == 0 else None)
+            left += r[key]
+        a1.text(left + 10, y, f"{r['rebuild_s']:.0f} s", va="center", fontsize=7.5, color=INK)
+    a1.set_yticks(range(len(runs)), [n for n, _ in runs], fontsize=8)
+    a1.invert_yaxis()
+    a1.set_xlim(0, max(r["rebuild_s"] for _, r in runs) * 1.15)
+    a1.set_xlabel("seconds (s)", fontsize=8, color=INK)
+    a1.set_title("Full rebuild, 1,924 documents (wall not comparable: background load)",
+                 fontsize=9, loc="left", color=INK)
+    a1.legend(frameon=False, fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.22),
+              ncol=3)
+    xs = list(range(len(runs)))
+    a2.bar(xs, [r["save_s"] for _, r in runs], color="#f47230", width=0.55, label="save",
+           edgecolor="white", linewidth=2)
+    a2.bar(xs, [r["commit_s"] for _, r in runs], bottom=[r["save_s"] for _, r in runs],
+           color="#e9c46a", width=0.55, label="commit", edgecolor="white", linewidth=2)
+    for x, (_, r) in zip(xs, runs, strict=True):
+        a2.text(x, r["write_s"] + 1, f"{r['write_s']:.1f} s\n{r['commits']:,} commits",
+                ha="center", fontsize=7, color=INK)
+    a2.set_xticks(xs, [n.replace("baseline d_search", "baseline") for n, _ in runs],
+                  fontsize=8)
+    a2.set_ylim(0, b["write_s"] * 1.35)
+    a2.set_ylabel("seconds (s)", fontsize=8, color=INK)
+    a2.set_title("Write stage (P2b)", fontsize=9, loc="left", color=INK)
+    a2.legend(frameon=False, fontsize=7, loc="upper right")
+    for ax in (a1, a2):
+        ax.grid(axis="x" if ax is a1 else "y", color="#e6e6e6", linewidth=0.6)
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(colors=INK, labelsize=7)
+    fig.text(0.01, 0.01, f"{HW} · idle profile, gate 20 %", fontsize=6.5, color=MUTED)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
+    fig.savefig(FIG / f"compare_{after}_search.png")
+    plt.close(fig)
 
 if __name__ == "__main__":
     raise SystemExit(main())
