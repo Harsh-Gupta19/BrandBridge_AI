@@ -33,15 +33,44 @@ def load():
     return s, i, f
 
 
-def items(s, i, f):
-    search_after = statistics.mean(x["rebuild_s"] for x in s["after"])
-    ingest_after = statistics.mean(x["work_s"] for x in i["after"])
-    return [("search rebuild, 1,924 docs (P2a + P2b)", s["base"]["rebuild_s"], search_after, ""),
-            ("ingestion, 200 PDFs (P13)", i["base"]["work_s"], ingest_after, ""),
-            ("flow B new creator, fully matchable (P14 W1)", f["creator"]["base"]["fully_p50_s"],
-             f["creator"]["after"]["fully_p50_s"], "warm worker"),
-            ("flow C new brand, fully matchable (P14 W1)", f["brand"]["base"]["fully_p50_s"],
-             f["brand"]["after"]["fully_p50_s"], "warm worker")]
+# Harness-only start-up per fresh ML process: the API-app import, about 24 % of the in-run import
+# (P14_worker.md section 0: 10.8 s over flow B's three ML processes, 3.6 s each).
+HARNESS_ONLY_PER_PROCESS_S = 3.6
+
+
+def items(s, i, f) -> list[dict]:
+    """The chart's groups. Flows in the like-for-like framing: the harness-only start-up is
+    removed from "before" (flow B: 3 ML processes, flow C: 2)."""
+    search_b, search_a = s["base"]["rebuild_s"], statistics.mean(x["rebuild_s"]
+                                                                  for x in s["after"])
+    ingest_b, ingest_a = i["base"]["work_s"], statistics.mean(x["work_s"] for x in i["after"])
+    h = f["headline"]
+    b_before, b_deploy = h["a_like_for_like_before_s"], h["b_deployable_today_s"]
+    b_warm = f["creator"]["after"]["fully_p50_s"]
+    c_before = f["brand"]["base"]["fully_p50_s"] - 2 * HARNESS_ONLY_PER_PROCESS_S
+    c_warm = f["brand"]["after"]["fully_p50_s"]
+    return [
+        {"name": "search rebuild", "bars": [
+            ("before: 1,924 docs", search_b, "before", ""),
+            ("after: P2a + P2b", search_a, "after", f"{search_b / search_a:.2f}×")]},
+        {"name": "ingestion", "bars": [
+            ("before: 200 PDFs", ingest_b, "before", ""),
+            ("after: P13", ingest_a, "after", f"{ingest_b / ingest_a:.2f}×")]},
+        {"name": "flow B, new creator", "bars": [
+            ("before, like-for-like (harness-only start-up removed)", b_before, "before", ""),
+            ("deployable today: fresh process per 5-min tick", b_deploy, "deployable",
+             f"{b_before / b_deploy:.1f}×"),
+            ("needs a deployment change: long-lived warm worker", b_warm, "deploy_change",
+             f"{b_before / b_warm:.1f}×")],
+         "note": (f"worst case (300 s tick wait): {b_before + 300:,.1f} → ≈ {b_deploy + 300:,.1f}"
+                  f" → ≈ {b_warm + 10:,.1f} s (warm worker polling every 10 s)")},
+        {"name": "flow C, new brand", "bars": [
+            ("before, like-for-like: operator runs fresh processes", c_before, "before", ""),
+            ("operator uses the warm worker (operator-only steps)", c_warm, "deploy_change",
+             f"{c_before / c_warm:.1f}×")],
+         "note": "C3b and C4 are operator-only in production: the gain applies only when the "
+                 "operator uses the warm worker"},
+    ]
 
 
 def add_rows(s, i, f, git: str) -> int:
@@ -105,10 +134,10 @@ def main() -> int:
     p.add_argument("--git", default="")
     a = p.parse_args()
     s, i, f = load()
-    its = items(s, i, f)
-    cp.pipelines(its)
-    for name, b, after, _ in its:
-        print(f"{name}: {b:.2f} -> {after:.2f} s ({b / after:.2f}x)")
+    groups = items(s, i, f)
+    cp.pipelines(groups)
+    for g in groups:
+        print(g["name"], [(label, round(v, 2), speed) for label, v, _, speed in g["bars"]])
     if a.rows:
         print(f"added {add_rows(s, i, f, a.git)} rows")
     return 0

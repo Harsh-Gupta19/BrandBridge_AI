@@ -20,12 +20,23 @@ secondary column.
 
 Derived from this run's spans; no new runs.
 
-| Row | Setting | wait 0 s | wait 150 s | wait 300 s (worst case) |
-|---|---|---:|---:|---:|
-| **(a) like-for-like before** | idle baseline p50 74.4 s minus the 10.8 s of harness-only start-up (P14_worker.md §0); B6 and B7 counted as operator runs right after the tick | **63.6** | 213.6 | 363.6 |
-| **(b) deployable today** | the 5-minute Container Apps Job, with **one** fresh process per tick doing the tick plus the creator's search vector and clusters | **≈ 37.4** | ≈ 187.4 | ≈ 337.4 |
-| **(c1) needs a deployment change** | a long-lived warm worker polling every 10 s | 7.4 | – | **≈ 17.4** |
-| **(c2) needs a deployment change** | W3, an event trigger on creator save | **≈ 7.4** + event latency | – | ≈ 7.4 |
+| Row | Setting | wait 0 s | vs (a) | wait 150 s | wait 300 s (worst case) | worst case vs (a) |
+|---|---|---:|---:|---:|---:|---:|
+| **(a) like-for-like before** | idle baseline p50 74.4 s minus the 10.8 s of harness-only start-up (P14_worker.md §0); B6 and B7 counted as operator runs right after the tick | **63.6** | – | 213.6 | **363.6** | – |
+| **(b) deployable today** | the 5-minute Container Apps Job, with **one** fresh process per tick doing the tick plus the creator's search vector and clusters | **≈ 37.4** | **1.7×** | ≈ 187.4 | **≈ 337.4** | 1.08× |
+| **(c1) needs a deployment change** | a long-lived warm worker polling every 10 s | **≈ 7.4** | **8.7×** | – | **≈ 17.4** | 20.9× |
+| **(c2) needs a deployment change** | W3, an event trigger on creator save | ≈ 7.4 + event latency | ≈ 8.7× | – | ≈ 7.4 | ≈ 49× |
+
+Use these rows, not the harness figure "74.4 → 7.4 s (10.1×)". The harness's 74.4 s includes
+10.8 s of start-up that production never pays.
+- **Wait 0:** 63.6 s → ≈ 37.4 s (deployable today) → ≈ 7.4 s (needs a deployment change).
+- **Worst case:** 363.6 s → ≈ 337.4 s → ≈ 17.4 s (polling every 10 s).
+- **Rounding:** 8.7× is 63.63 / 7.35; with the inputs rounded first (63.6 / 7.4) it reads 8.6×.
+
+![pipelines](../figures/t5_pipelines.png)
+
+The chart's footnote: smoke = busy machine; all values idle unless marked; flows: p50 of 3 runs ×
+5 events.
 
 How row (b) is built:
 - **in-request steps, 4.0 s:** baseline p50 minus the B4, B6 and B7 step p50s;
@@ -43,10 +54,17 @@ the team to decide.
 
 ## 2. Measured vs smoke vs estimated
 
-| Flow | Baseline p50 (s) | After p50 (s) | Measured | Smoke (P14, 5 or 3 events) | Estimate |
-|---|---:|---:|---:|---:|---|
-| **B, new creator** | 74.43 | **7.35** | **10.1×** | 98.3 → 11.7 s (8.4×) | P14 §4: the fresh-process start-up removed |
-| **C, new brand** | 44.16 | **3.17** | **13.9×** | 50.6 → 3.7 s (13.7×) | the same |
+| Flow | Before, like-for-like p50 (s) | After p50 (s) | Measured | Harness only, not for slides | Smoke (P14, harness) |
+|---|---:|---:|---:|---|---|
+| **B, new creator**, deployable today (fresh process per 5-minute tick) | 63.6 | ≈ 37.4 | **1.7×** | – | – |
+| **B, new creator**, needs a deployment change (long-lived warm worker) | 63.6 | 7.35 | **8.7×** | 74.4 → 7.35 s (10.1×) | 98.3 → 11.7 s (8.4×) |
+| **C, new brand**, when the operator uses the warm worker | 37.0 | 3.17 | **11.7×** | 44.2 → 3.17 s (13.9×) | 50.6 → 3.7 s (13.7×) |
+
+**Flow C, the same framing.** The before value removes the harness-only start-up of its two ML
+processes: 2 × 3.6 s = 7.2 s, giving 44.16 → 37.0 s. Flow C's ML steps (C3b embed_pending, C4
+search rebuild) are **operator-only in production**: nothing calls them. So the warm gain applies
+only when the operator runs them through the warm worker. No "deployable today" row applies: the
+same operator commands, each a fresh process, are the before.
 
 | Flow B, fully matchable (s) | p50 | p95 | p99 | mean | CV of run means |
 |---|---:|---:|---:|---:|---:|

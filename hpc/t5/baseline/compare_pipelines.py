@@ -364,9 +364,8 @@ def _fig_flows(out: dict, after: str) -> None:
                     va="center", fontsize=6.5, color=MUTED if inside else INK)
         ax.set_yticks(range(len(rows)), [n for n, _ in rows], fontsize=7.5)
         ax.invert_yaxis()
-        b, a = out[flow]["base"]["fully_p50_s"], out[flow]["after"]["fully_p50_s"]
         ax.set_title(f"Flow {'B (new creator)' if flow == 'creator' else 'C (new brand)'}: "
-                     f"fully matchable p50 {b:.1f} → {a:.1f} s", fontsize=8.5, loc="left",
+                     "ML steps, harness baseline vs warm worker", fontsize=8.5, loc="left",
                      color=INK)
         ax.set_xlabel("seconds per step, p50 over 15 events (s)", fontsize=7.5, color=INK)
         _style(ax)
@@ -380,33 +379,59 @@ def _fig_flows(out: dict, after: str) -> None:
 
 # ---------------------------------------------------------------- pipelines summary chart
 
-def pipelines(items: list[tuple[str, float, float, str]]) -> None:
-    """items: (name, before_s, after_s, note). Bars before vs after with the speed-up."""
+PIPE_COLORS = {"before": BASE_C, "after": AFTER_C, "deployable": "#9fc5f8",
+               "deploy_change": "#2a9d8f"}
+
+
+def pipelines(groups: list[dict]) -> None:
+    """groups: {"name", "bars": [(label, seconds, kind, speed-up text)], "note"}; kind is
+    before / after / deployable / deploy_change. One horizontal bar per entry, grouped."""
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
 
-    fig, ax = plt.subplots(figsize=(10, 3.6), dpi=150)
-    y = list(range(len(items)))
-    ax.barh([i - 0.2 for i in y], [b for _, b, _, _ in items], height=0.38, color=BASE_C,
-            label="baseline (idle)")
-    ax.barh([i + 0.2 for i in y], [a for _, _, a, _ in items], height=0.38, color=AFTER_C,
-            label="after (idle)")
-    for i, (_, b, a, note) in zip(y, items, strict=True):
-        ax.text(b * 1.12, i - 0.2, f"{b:,.1f} s", va="center", fontsize=7, color=INK)
-        ax.text(a * 1.12, i + 0.2, f"{a:,.1f} s  ({b / a:.2f}×{', ' + note if note else ''})",
-                va="center", fontsize=7, color=INK)
+    n_bars = sum(len(g["bars"]) for g in groups)
+    fig, ax = plt.subplots(figsize=(11, 0.42 * n_bars + 0.55 * len(groups) + 1.9), dpi=150)
+    y, ticks, labels, group_mid = 0.0, [], [], []
+    for g in groups:
+        start = y
+        for label, value, kind, speed in g["bars"]:
+            ax.barh(y, value, height=0.7, color=PIPE_COLORS[kind], edgecolor="white",
+                    linewidth=1.5)
+            ax.text(value * 1.1, y, f"{value:,.1f} s" + (f"  ({speed})" if speed else ""),
+                    va="center", fontsize=7, color=INK)
+            ticks.append(y)
+            labels.append(label)
+            y += 1
+        group_mid.append((start + y - 1) / 2)
+        if g.get("note"):
+            ax.text(2.2, y - 0.25, g["note"], fontsize=6.3, color=MUTED, va="top")
+            y += 0.45
+        y += 0.55
     ax.set_xscale("log")
-    ax.set_xlim(2, 6000)
-    ax.set_yticks(y, [n for n, _, _, _ in items], fontsize=8)
-    ax.invert_yaxis()
-    ax.set_xlabel("seconds, log scale (work from the spans; flows: fully matchable p50)",
-                  fontsize=8, color=INK)
+    ax.set_xlim(2, 9000)
+    ax.set_yticks(ticks, labels, fontsize=7.3)
+    for g, mid in zip(groups, group_mid, strict=True):
+        ax.text(9000, mid, g["name"], fontsize=8, color=INK, ha="right", va="center",
+                fontweight="bold")
+    ax.set_ylim(y - 0.4, -0.7)  # top to bottom, notes included
+    ax.set_xlabel("seconds, log scale (search, ingestion: work from the spans; flows: fully "
+                  "matchable p50)", fontsize=8, color=INK)
     ax.set_title("Topic 5 pipelines: before vs after (separate from the generate-all chart)",
                  fontsize=9, loc="left", color=INK)
-    ax.legend(frameon=False, fontsize=7, loc="lower right")
+    ax.legend(handles=[Patch(color=PIPE_COLORS["before"], label="before (idle)"),
+                       Patch(color=PIPE_COLORS["after"], label="after (idle)"),
+                       Patch(color=PIPE_COLORS["deployable"],
+                             label="deployable today (derived from spans)"),
+                       Patch(color=PIPE_COLORS["deploy_change"],
+                             label="needs a deployment change / operator uses the warm worker")],
+              frameon=False, fontsize=6.8, loc="upper center", bbox_to_anchor=(0.5, -0.075),
+              ncol=4)
     _style(ax)
+    fig.text(0.01, 0.035, "smoke = busy machine; all values idle unless marked; flows: p50 of "
+             "3 runs x 5 events", fontsize=7, color=INK)
     fig.text(0.01, 0.01, f"{HW} · idle profile, gate 20 %", fontsize=6.5, color=MUTED)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     fig.savefig(FIG / "t5_pipelines.png")
