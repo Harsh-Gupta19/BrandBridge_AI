@@ -26,6 +26,14 @@ stored as the job secret "database-url"; it is never in this file, never printed
 log. Registry pull uses the job's own managed identity (a pull role on the registry), no registry password. The role depends on the
 registry's permission mode: brandbridgeai uses ABAC repository permissions, where AcrPull grants
 nothing and "Container Registry Repository Reader" is the pull role; a classic registry uses AcrPull.
+
+Two things never go on an az command line (30 Nov 2026, found when the job was first created):
+  * the job's start command and arguments: `az containerapp job update --command/--args` is rejected
+    by az ("unrecognized arguments"), so they are sent in the body of a REST PATCH (az rest);
+  * the database URL: on Windows `az` is az.cmd, so every argument passes through cmd.exe, where
+    & % ^ | ! in a password break or change it. The URL goes only into the PATCH body, which is a
+    temporary file (owner-only access, overwritten and deleted when the script ends); az sees just
+    the file's path.
 #>
 param(
     [string]$ImageTag = "",
@@ -63,6 +71,80 @@ function Invoke-Az {
     return ($out -join "`n")
 }
 
+$ApiVersion = "2024-03-01"
+
+# A temporary file for a request body that may hold a secret: created empty, restricted to the
+# current user, then written; overwritten and deleted by Remove-SecretFile.
+function New-SecretFile {
+    $path = [System.IO.Path]::GetTempFileName()
+    if ($IsWindows -or $env:OS -eq "Windows_NT") {
+        & icacls $path /inheritance:r /grant:r "$($env:USERNAME):(R,W)" *> $null
+    } else {
+        & chmod 600 $path
+    }
+    return $path
+}
+
+function Remove-SecretFile {
+    param([string]$Path)
+    if ($Path -and (Test-Path -LiteralPath $Path)) {
+        try { [System.IO.File]::WriteAllText($Path, (" " * 4096)) } catch { }
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# PATCH the job through the ARM REST API. $Body is a hashtable; it is written to a temporary file
+# and az gets only "@<path>". The job's secret value is never printed (in -DryRun it is the literal
+# <masked>) and the file is gone when this returns. az rest's own error text (the
+# service's answer, never the request) is shown on failure, which az's exit code alone does not say.
+function Invoke-JobPatch {
+    param([hashtable]$Body, [string]$What)
+    $json = ConvertTo-Json -InputObject $Body -Depth 12
+    if ($DryRun) {
+        Write-Host "  [dry run] az rest --method patch  (job $JobName, $What); body:" -ForegroundColor DarkGray
+        Write-Host $json -ForegroundColor DarkGray   # the secret is the literal <masked> in a dry run
+        return
+    }
+    $subscription = (Invoke-Az @("account", "show", "--query", "id", "-o", "tsv")).Trim()
+    $url = "https://management.azure.com/subscriptions/$subscription/resourceGroups/$ResourceGroup" +
+           "/providers/Microsoft.App/jobs/${JobName}?api-version=$ApiVersion"
+    $file = New-SecretFile
+    try {
+        [System.IO.File]::WriteAllText($file, $json)
+        $out = & az rest --method patch --url $url --headers "Content-Type=application/json" `
+                         --body "@$file" -o none 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            throw "az rest patch ($What) failed (exit $LASTEXITCODE): $(($out | Out-String).Trim())"
+        }
+    } finally {
+        Remove-SecretFile $file
+    }
+}
+
+# The container section of the job template: the image, the start command and the settings.
+function New-JobContainer {
+    param([string]$ContainerName, [string]$Image)
+    return @{
+        name = $ContainerName
+        image = $Image
+        command = @("python")
+        args = @("-m", "scripts.discovery", "generate-all", "--apply", "--yes-scheduled")
+        resources = @{ cpu = [double]$Cpu; memory = $Memory }
+        env = @(
+            @{ name = "DATABASE_URL"; secretRef = "database-url" },
+            @{ name = "MATCHING_SCHEDULED_RUN"; value = "true" },
+            @{ name = "MATCHING_V2_ENABLED"; value = "true" },
+            @{ name = "PYTHONUNBUFFERED"; value = "1" })
+    }
+}
+
+function Get-ContainerName {
+    if ($DryRun) { return $JobName }
+    $name = (Invoke-Az @("containerapp", "job", "show", "-n", $JobName, "-g", $ResourceGroup,
+                         "--query", "properties.template.containers[0].name", "-o", "tsv")).Trim()
+    if ($name) { return $name } else { return $JobName }
+}
+
 if ($Disable -or $Enable) {
     # A scheduled job has no pause switch; set a cron that never fires (30 Feb) to disable.
     $expr = if ($Disable) { "0 0 30 2 *" } else { $Cron }
@@ -81,15 +163,15 @@ if (-not $SkipCreate) {
         throw "Tag $ImageTag is not in the registry. Deploy the API first (scripts\deploy_api.ps1)."
     }
 
-    $commandArgs = @("--command", "python", "--args", "-m,scripts.discovery,generate-all,--apply,--yes-scheduled")
-    $envVars = @("DATABASE_URL=secretref:database-url", "MATCHING_SCHEDULED_RUN=true",
-                 "MATCHING_V2_ENABLED=true", "PYTHONUNBUFFERED=1")
+    # Settings that hold no secret can safely go on the az command line; the command, the arguments
+    # and the secret-backed variable go through the PATCH (see the header).
+    $plainEnv = @("MATCHING_SCHEDULED_RUN=true", "MATCHING_V2_ENABLED=true", "PYTHONUNBUFFERED=1")
 
     if ($Update) {
         Write-Stage "Updating $JobName to $ImageTag"
-        Invoke-Az (@("containerapp", "job", "update", "-n", $JobName, "-g", $ResourceGroup,
-                     "--image", $Image, "--cpu", $Cpu, "--memory", $Memory,
-                     "--set-env-vars") + $envVars + $commandArgs + @("-o", "none"))
+        $container = New-JobContainer -ContainerName (Get-ContainerName) -Image $Image
+        Invoke-JobPatch -What "image $ImageTag, command, settings" -Body @{
+            properties = @{ template = @{ containers = @($container) } } }
     } else {
         Write-Stage "Database secret"
         if ($DryRun) {
@@ -100,15 +182,14 @@ if (-not $SkipCreate) {
             if (-not $plain.StartsWith("postgresql+psycopg://")) { throw "The URL must start with postgresql+psycopg://" }
         }
 
-        Write-Stage "Creating $JobName (placeholder image first; the registry role comes next)"
+        Write-Stage "Creating $JobName (placeholder image first; the registry role and the secret come next)"
         Invoke-Az (@("containerapp", "job", "create", "-n", $JobName, "-g", $ResourceGroup,
                      "--environment", $Environment, "--trigger-type", "Schedule",
                      "--cron-expression", $Cron, "--parallelism", "1", "--replica-completion-count", "1",
                      "--replica-timeout", "$TimeoutSeconds", "--replica-retry-limit", "1",
                      "--image", $Placeholder, "--cpu", $Cpu, "--memory", $Memory,
-                     "--mi-system-assigned", "--secrets", "database-url=$plain",
-                     "--env-vars") + $envVars + @("-o", "none"))
-        $plain = $null
+                     "--mi-system-assigned",
+                     "--env-vars") + $plainEnv + @("-o", "none"))
 
         $mode = (Invoke-Az @("acr", "show", "-n", $Registry, "--query", "roleAssignmentMode", "-o", "tsv")).Trim()
         $PullRole = if ($mode -eq "AbacRepositoryPermissions" -or $DryRun) { "Container Registry Repository Reader" } else { "AcrPull" }
@@ -121,11 +202,18 @@ if (-not $SkipCreate) {
                     "--scope", $acrId, "-o", "none")
         if (-not $DryRun) { Write-Host "  waiting 90 s for the role to apply"; Start-Sleep -Seconds 90 }
 
-        Write-Stage "Switching the job to $Image"
+        Write-Stage "Switching the job to $Image, with the database secret and the start command"
         Invoke-Az @("containerapp", "job", "registry", "set", "-n", $JobName, "-g", $ResourceGroup,
                     "--server", $LoginServer, "--identity", "system", "-o", "none")
-        Invoke-Az (@("containerapp", "job", "update", "-n", $JobName, "-g", $ResourceGroup,
-                     "--image", $Image) + $commandArgs + @("-o", "none"))
+        $container = New-JobContainer -ContainerName (Get-ContainerName) -Image $Image
+        try {
+            Invoke-JobPatch -What "image $ImageTag, secret, command, settings" -Body @{
+                properties = @{
+                    configuration = @{ secrets = @(@{ name = "database-url"; value = $plain }) }
+                    template = @{ containers = @($container) } } }
+        } finally {
+            $plain = $null
+        }
     }
     Write-Host "Schedule: '$Cron' UTC (03:00 IST), image $ImageTag" -ForegroundColor Green
 }
