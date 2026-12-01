@@ -24,3 +24,8 @@ experiments/output_02/brandbridge_output02/** text eol=lf
 experiments/output_03/brandbridge_output03/** text eol=lf
 # Test fixtures with expected hashes
 backend/tests/fixtures/** text eol=lf
+
+# Python and SQL: LF everywhere, so a Windows checkout runs and hashes the same bytes
+# (checked in CI by hpc/t7/check_drift.py).
+*.py text eol=lf
+*.sql text eol=lf

@@ -299,6 +299,9 @@ No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` an
 
 ## Next steps
 
+0. Done 1 Dec evening: `hpc/t8/README.md` (reproduce the test bed) and the concise technical
+   report `reports/Final/Topic8_Technical_Report.docx` (~2,240 words, 9 figures; builder
+   `scripts/build_concise_report.py`, numbers for the final comparison read from e8_summary).
 1. Phase 4 deliverables (HPC closes 2 Dec, 7 AM): final report from
    `reports/E8/Topic8_Report_Final.docx` and the 7-minute deck (presentation 6 Dec): before/after
    (L3), p95 by group (L4), goodput and cost per million, E5 batching, E4 scaling and the E4b
@@ -306,7 +309,10 @@ No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` an
 2. Future work (in the report, not done): suggestions stored at generate time (exclusions cold
    < 300 ms), vectorised pair scoring, per-process pool cache, ending the read transaction before
    response serialization (safe thread cap), E3 ONNX int8.
-3. Next topic: Topic 7, reproducible and automated AI training pipelines.
+3. Topic 7 (reproducible, containerised training) done 1 Dec: `hpc/t7/` (README, pipeline,
+   38 tracked runs, one weights SHA 194cd63d…, slim image 509 MB, byte-identical rebuilds,
+   CI drift guards + rebuild check) and `hpc/t7/reports/Topic7_Report.docx`. Inputs it needs
+   (`.local/t7/bb_t7.dump`, `.local/freeze_v2_data/splits/splits_v1.json`) are local only.
 
 Start by telling me the state of the work (latest batch log in `hpc/t8/`, latest report
 `reports/E8/Topic8_Report_Final.docx`) and what you propose to do next.
