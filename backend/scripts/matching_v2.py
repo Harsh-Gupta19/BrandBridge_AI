@@ -1204,6 +1204,88 @@ def p5b(args) -> dict:
     return {"run": run.folder.name}
 
 
+RECORD_FILE = "config/matching_v2_selection_record.json"
+TEST_SEED = "matching-v2-test"
+TEST_SHEET = f"{JUDGE_DIR}/sheets/sheet_judge_test_v1"
+P5_RUN = ".local/evidence/matching_v2/runs/p5_20261201T145023Z_a4930041"
+P5B_RUN = ".local/evidence/matching_v2/runs/p5b_20261201T152045Z_a4930041"
+
+
+def _files_sha(paths) -> dict:
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    return {str(Path(p).relative_to(REPO_ROOT)): sha256_file(p) for p in sorted(paths)}
+
+
+def p8a_record(args) -> dict:
+    """Gate 3 (adapted, N09 / N11): the selection record with every input hash, written before any test pair is
+    drawn. Aggregates and hashes only (no ids, briefs or labels)."""
+    import subprocess
+
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    p4 = REPO_ROOT / P4_CACHES
+    p2 = REPO_ROOT / P2_RUN
+    ann = REPO_ROOT / ".local/evidence/matching_v2/campaign_annotation/runs/annotation_v2_1_20261201T071417Z_d02155fc"
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True,
+                            check=True).stdout.strip()
+    weights = json.loads((REPO_ROOT / WEIGHTS_FILE).read_text())
+    record = {
+        "record": "matching_v2_selection_record", "version": 1, "date": "2026-12-01", "code_commit": commit,
+        "validated_against": "AI judges (Claude + second family), not humans (N09)",
+        "selected": {
+            "arm": "B0", "decided_by": "P5 under the v1 rule with sources v4 / v5 / pool (N14)",
+            "configuration": {"content": "off", "category_fit": "profile categories (v1 M42)",
+                              "brand_weights": "v1 selected weights (M51 = E5b-brand = scoring-v2)",
+                              "brand_weights_file": _files_sha([REPO_ROOT / SELECTED_WEIGHTS]),
+                              "creator_side": "hand (v1 M46)", "combination": "harmonic (v1 M49)",
+                              "creator_gate": 0.5, "eligibility": "content off, R4 as v1 (M36)"}},
+        "strongest_rejected": {
+            "arm": "V2a", "why_rejected": "mutual +0.023 [+0.002, +0.045] but lower on v4 (-0.0002) and pool (-0.015)",
+            "signals": weights["brand"]["six_signals"]["signals"], "dropped_signals": weights["dropped_signals"],
+            "campaign_vector": "raw brief (v1 full search vectors, M34)", "clusters": "V2a subcategory clusters (P2, N07)",
+            "eligibility": "R4 on the M36 mapping (N13)",
+            "weights_file": {WEIGHTS_FILE: sha256_file(REPO_ROOT / WEIGHTS_FILE)},
+            "brand_weights_key": "six_signals"},
+        "inputs": {
+            "spec_v1_1": _files_sha([REPO_ROOT / "docs/ml/matching-v2/MATCHING_V2_PLAN_SPEC.md"]),
+            "preregistration": _files_sha([REPO_ROOT / "docs/ml/matching-v2/PREREGISTRATION_v2.md"]),
+            "decisions_log": _files_sha([REPO_ROOT / "docs/ml/matching-v2/DECISIONS_matching_v2.md"]),
+            "guide_v2_1": _files_sha([REPO_ROOT / "docs/ml/matching-v2/CAMPAIGN_ANNOTATION_GUIDE_v2_1.md"]),
+            "annotations_v2_1": _files_sha(ann.glob("batch_*_annotations.jsonl")),
+            "gold_import": _files_sha([REPO_ROOT / GOLD_IMPORT]),
+            "p2": _files_sha([p2 / "creator_profiles.parquet", p2 / "clusters_v2a.jsonl", p2 / "centroids_v2a.npy",
+                              p2 / "clusters_v2b.jsonl", p2 / "centroids_v2b.npy", p2 / "best_post_index.parquet",
+                              p2 / "campaign_text_vectors.npy", p2 / "v1_category_clusters" / "centroids.npy"]),
+            "caches": _files_sha([p4 / "features_B0.parquet", p4 / "features_V2a.parquet", p4 / "report.json"]),
+            "base_cache": _files_sha([REPO_ROOT / ".local/evidence/matching_v2/runs/features_cache_20261201T140407Z_e7407259"
+                                      / n for n in ("features_off.parquet", "features_new.parquet")]),
+            "judge_prompt": _files_sha([REPO_ROOT / "docs/ml/matching-v2/JUDGE_PROMPT_v2.md",
+                                        REPO_ROOT / JUDGE_DIR / "JUDGE_EXAMPLES_v2.md"]),
+            "judge_labels": _files_sha((REPO_ROOT / P3B_LABELS / "labels").glob("batch_*.json")),
+            "check_seal": _files_sha([REPO_ROOT / JUDGE_DIR / "sealed" / "SEAL_check_v1.json"]),
+            "second_judge_check": _files_sha([REPO_ROOT / SECOND_DIR / "answers" / "567c61b6da3e_answer.json"]),
+            "p5": _files_sha([REPO_ROOT / P5_RUN / "p5.json", REPO_ROOT / P5B_RUN / "p5b.json"]),
+            "v1_labels": {".local/evidence/matching_experiment/dataset_v1/dataset_v1_frozen/pair_labels_v1.csv":
+                          "9ccbc0779538628312d07f5af082aa6ff0089c609f5db0b1eba2f51849f3c317"}},
+        "test_protocol": {
+            "campaigns": "N02: the 15 gold test campaigns + 10 drawn from the remaining v1-human-labelled test campaigns, "
+                         "stratified by brand vertical (as evenly as the verticals allow, smallest first), seeded",
+            "pairs": "10 per campaign from its v1 human-labelled pairs (keys only; no rating read), seeded; all when fewer",
+            "seed": TEST_SEED, "cards": "v2 content-aware cards, the P3 builder (N08)",
+            "rater": "second-family AI judge (N09) on Rule H sheet judge_test_v1 (rule-h-3), N11 instructions",
+            "scoring": {"compare": "V2a vs B0, paired", "targets": ["ndcg_mutual", "ndcg_brand", "ndcg_creator",
+                                                                   "mismatch"],
+                        "k": 5, "views": ["all", "in_sample", "clean"], "split": ["gold", "non_gold"],
+                        "resamples": 2000, "guard": "B0 and V2a on v1's existing human test labels (M20 rows), same "
+                                                    "25 campaigns, descriptive"},
+            "script": "scripts.matching_v2 p8-test: refuses unless this record's SHA-256 matches, refuses a second run, "
+                      "reads only the imported second-judge export"}}
+    path = REPO_ROOT / RECORD_FILE
+    path.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n")
+    return {"record": RECORD_FILE, "sha256": sha256_file(path), "code_commit": commit}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1247,8 +1329,9 @@ def main(argv=None) -> None:
     q5.add_argument("--weights-sha256", required=True)
     q5b = sub.add_parser("p5b")
     q5b.add_argument("--weights-sha256", required=True)
+    sub.add_parser("p8a-record")
     a = p.parse_args(argv)
-    fn = {"p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p8a-record": p8a_record, "p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
