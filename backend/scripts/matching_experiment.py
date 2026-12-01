@@ -19,6 +19,7 @@
     python -m scripts.matching_experiment harness-phase7-facts --search-vectors <run>
     python -m scripts.matching_experiment harness-phase8-record
     python -m scripts.matching_experiment harness-phase8-test --record-sha256 <approved SHA-256>   (once, M59)
+    python -m scripts.matching_experiment matching-snapshot
     python -m scripts.matching_experiment rebuild-creator-documents --search-vectors <run>
     python -m scripts.matching_experiment harness-phase7 --cache … --r4-production … --r4-mapped … --facts … --documents …
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
@@ -894,6 +895,33 @@ def harness_phase8_test(args) -> dict:
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
+def matching_snapshot(args) -> dict:
+    """Phase 9: write the Monastery matching snapshot (aggregates only; refused if the privacy check fails)."""
+    import subprocess
+
+    from app.ml.training.matching_experiment import snapshot as sn
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.phase8 import file_sha
+
+    config = load_config(args.config)
+    p8, p9 = config.phase8, config.phase9
+
+    def git(*cmd: str) -> str:
+        return subprocess.run(["git", *cmd], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    record_path = REPO_ROOT / p8.record_file
+    doc = sn.build(sn.read_reports(REPO_ROOT / config.evidence_dir / "runs", config),
+                   json.loads((REPO_ROOT / p9.manifest_file).read_text()), json.loads(record_path.read_text()),
+                   file_sha(record_path), (REPO_ROOT / p9.decisions_file).read_text(), config,
+                   {"branch": git("rev-parse", "--abbrev-ref", "HEAD"), "head": git("rev-parse", "--short", "HEAD")})
+    problems = sn.privacy_problems(doc)
+    if problems:
+        raise SystemExit("privacy check failed:\n" + "\n".join(problems[:30]))
+    out = REPO_ROOT / p9.snapshot_file
+    out.write_text(json.dumps(doc, indent=1, sort_keys=False, ensure_ascii=False) + "\n")
+    return {"snapshot": p9.snapshot_file, "bytes": out.stat().st_size, "sha256": file_sha(out)}
+
+
 def harness_phase4(args) -> dict:
     """Phase 4: cosine distributions, MQ1 and MQ2 on validation (later cache folders override earlier ones)."""
     from app.core.matching.config import load_matching_config
@@ -1146,6 +1174,8 @@ def main(argv=None) -> None:
     hp8t = sub.add_parser("harness-phase8-test")
     hp8t.add_argument("--record-sha256", required=True, help="the SHA-256 of the approved selection record")
     hp8t.add_argument("--config", type=Path, default=None)
+    msn = sub.add_parser("matching-snapshot")
+    msn.add_argument("--config", type=Path, default=None)
     svf = sub.add_parser("rebuild-search-vectors-full")
     svf.add_argument("--config", type=Path, default=None)
     cc_ = sub.add_parser("rebuild-creator-content")
@@ -1170,6 +1200,7 @@ def main(argv=None) -> None:
           "harness-phase6": harness_phase6, "harness-phase7-facts": harness_phase7_facts,
           "rebuild-creator-documents": rebuild_creator_documents, "harness-phase7": harness_phase7,
           "harness-phase8-record": harness_phase8_record, "harness-phase8-test": harness_phase8_test,
+          "matching-snapshot": matching_snapshot,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

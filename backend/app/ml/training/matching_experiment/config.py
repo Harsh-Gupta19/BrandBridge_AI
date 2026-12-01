@@ -198,6 +198,25 @@ class Phase8Config:
 
 
 @dataclass(frozen=True)
+class Phase9Config:
+    """The Monastery matching snapshot (M06): the runs it summarises (aggregates only)."""
+
+    snapshot_file: str = "docs/ml/matching-experiment/monastery_matching_snapshot_v1.json"
+    decisions_file: str = "docs/ml/matching-experiment/DECISIONS_matching.md"
+    manifest_file: str = "docs/ml/matching-experiment/dataset_manifest_v1.json"
+    phase4_run: str = "phase4_20261130T203854Z_5170f59b"  # MQ1, MQ2
+    mq3_run: str = "mq3_old_20261130T204015Z_5170f59b"
+    on_off_run: str = "on_off_20261130T204318Z_5170f59b"  # M43
+    creator_content_run: str = "creator_content_20261129T171131Z_3fae6280"  # profile accuracy
+    phase7_run: str = "phase7_20261201T001738Z_537dcf2c"
+    phase8_test_run: str = "phase8_test_20261201T035857Z_3b204e04"
+    record_commit: str = "6499909"  # the selection record committed before the test (M59)
+    results_commit: str = "9209743"  # M60, M61
+    preregistration_sha256: str = "9533f835d2172d25699d7f249869f863a8872ac79773b7e0df4857b6732b0563"  # M19
+    deviations: tuple[str, ...] = ("M20", "M35", "M48", "M59")
+
+
+@dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
 
@@ -226,6 +245,7 @@ class RebuildConfig:
     harness: HarnessConfig = field(default_factory=HarnessConfig)
     phase7: Phase7Config = field(default_factory=Phase7Config)
     phase8: Phase8Config = field(default_factory=Phase8Config)
+    phase9: Phase9Config = field(default_factory=Phase9Config)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 
