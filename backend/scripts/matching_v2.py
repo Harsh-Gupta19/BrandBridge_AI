@@ -1286,6 +1286,250 @@ def p8a_record(args) -> dict:
     return {"record": RECORD_FILE, "sha256": sha256_file(path), "code_commit": commit}
 
 
+RECORD_SHA256 = "8e6513d869fbecc95d55c8851bb91b71085696a306346c26cdd719ee626172e9"  # N17
+TEST_SOURCE_V2 = "v2-test"
+HOW_TO_TEST = [
+    "Use Chrome or Firefox.",
+    "Always open this page from the same file location: the saved marks belong to this file's place on disk.",
+    "Press Export at the end of every session and keep the downloaded file.",
+    "Each item is one campaign (left) and one creator (right). Give a brand-side and a creator-side rating, 0-3; "
+    "the rubric is in the panel below.",
+    "Tick unsure only when the cards truly lack the information needed.",
+    "Always give a best rating on both sides, even when unsure.",
+    "Rate one card at a time, using only what that card shows.",
+]
+
+
+def _require_record() -> dict:
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    if sha256_file(REPO_ROOT / RECORD_FILE) != RECORD_SHA256:
+        raise SystemExit("refused: the selection record differs from N17")
+    return json.loads((REPO_ROOT / RECORD_FILE).read_text())
+
+
+def p8a_test(args) -> dict:
+    """P8-A: the N02 test draw (keys only), v2 cards (the P3 builder; read-only, local DB) and the Rule H page
+    judge_test_v1 (rule-h-3, cards side by side, blind seeded order, N11 instructions). Refuses without the record."""
+    import csv
+
+    from sqlalchemy import text
+
+    import app.models  # noqa: F401  (registers every mapper)
+    from app.ml.training.campaign_annotation.config import GoldConfig
+    from app.ml.training.human_sheets.files import build_folder
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_v2 import cards as cd
+    from app.ml.training.matching_v2 import judge_sets as js
+    from app.ml.training.matching_v2.config import P2Config
+    from app.repositories.pair_card_repo import PairCardRepository
+
+    record = _require_record()
+    seed = record["test_protocol"]["seed"]
+    harness = load_config(None).harness
+    labels_file = REPO_ROOT / harness.labels_file
+    if sha256_file(labels_file) != harness.labels_sha256:
+        raise SystemExit("label file differs from the frozen dataset v1")
+    g = GoldConfig()
+    with labels_file.open(newline="", encoding="utf-8") as handle:  # keys only; no rating is read
+        labelled = sorted({(r["campaign_id"], r["creator_id"]) for r in csv.DictReader(handle)
+                           if r["label_source"] in g.test_label_sources})
+    gold_run = REPO_ROOT / ".local/evidence/matching_v2/campaign_annotation/runs/gold_sample_20261201T074808Z_2b772fd8"
+    gold = [c["campaign_id"] for c in json.loads((gold_run / "gold_sample.json").read_text())["campaigns"]
+            if c["split"] == "test"]
+    with _read_only_local() as db:
+        repo = PairCardRepository(db)
+        facts = repo.campaigns(sorted({c for c, _ in labelled}))
+        campaigns, pairs = js.test_draw(gold, labelled, {c: f.get("vertical") for c, f in facts.items()}, seed)
+        creators = repo.creators(sorted({k for _, k in pairs}))
+        posts: dict[str, list[dict]] = {}
+        for r in db.execute(text(
+                "SELECT ci.id, ci.creator_id, ci.caption, ci.published_at, ci.media_type, sa.platform "
+                "FROM creator_content_items ci LEFT JOIN social_accounts sa ON sa.id = ci.social_account_id "
+                "WHERE ci.creator_id = ANY(CAST(:ids AS uuid[]))"), {"ids": sorted({k for _, k in pairs})}).mappings():
+            posts.setdefault(str(r["creator_id"]), []).append(
+                {"post_id": str(r["id"]), "caption": r["caption"], "published_at": r["published_at"],
+                 "format": r["media_type"], "platform": r["platform"]})
+    missing = [p for p in pairs if p[0] not in facts or p[1] not in creators]
+    if missing:
+        raise SystemExit(f"{len(missing)} test pairs have no card facts")
+    gold_set = set(gold)
+    config = P2Config()
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "p8a_test_cards", config, inputs=[labels_file]) as run:
+        rows = [{"card_id": f"t{n:03d}", "campaign_id": c, "creator_id": k, "gold_campaign": c in gold_set}
+                for n, (c, k) in enumerate(pairs, 1)]
+        cards = {r["card_id"]: cd.card(facts[r["campaign_id"]], creators[r["creator_id"]],
+                                       posts.get(r["creator_id"], [])) for r in rows}
+        (run.folder / "pairs.json").write_text(json.dumps(rows, indent=1) + "\n")
+        (run.folder / "cards.json").write_text(json.dumps(cards, indent=1, ensure_ascii=False) + "\n")
+        files = [run.folder / "pairs.json", run.folder / "cards.json"]
+        (run.folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
+        verticals = {}
+        for c in campaigns:
+            verticals[facts[c].get("vertical") or "unknown"] = verticals.get(facts[c].get("vertical") or "unknown", 0) + 1
+        run.metrics = {"campaigns": len(campaigns), "gold_campaigns": sum(c in gold_set for c in campaigns),
+                       "pairs": len(rows), "pairs_gold": sum(r["gold_campaign"] for r in rows),
+                       "pairs_per_campaign_min": min(sum(r["campaign_id"] == c for r in rows) for c in campaigns),
+                       "verticals": dict(sorted(verticals.items()))}
+        run.outputs = files
+    items = [{"ref": r["card_id"], "blocks": [{"label": "Campaign", "text": cards[r["card_id"]]["campaign"]},
+                                               {"label": "Creator", "text": cards[r["card_id"]]["creator"]}]}
+             for r in rows]
+    spec = {"sheet_id": "judge_test_v1", "title": "Matching v2 · test set (P8)", "seed": "judge-test-sheet-v1",
+            "how_to": HOW_TO_TEST, "panels": [{"title": "Rubric", "lines": RUBRIC_PANEL}], "block_columns": 2,
+            "fields": [
+                {"name": "brand_rating", "label": "Brand side: would this brand want this creator?", "kind": "rating",
+                 "options": [0, 1, 2, 3], "option_labels": {"0": "No", "1": "Weak", "2": "Good", "3": "Excellent"}},
+                {"name": "creator_rating", "label": "Creator side: would this creator accept?", "kind": "rating",
+                 "options": [0, 1, 2, 3],
+                 "option_labels": {"0": "Refuse", "1": "Unlikely", "2": "Likely", "3": "Would jump at it"}},
+                {"name": "unsure", "label": "Unsure", "kind": "multi", "required": False, "max": 1,
+                 "options": [{"value": "unsure", "label": "The cards truly lack the information needed"}]},
+                {"name": "note", "label": "Note", "kind": "text", "required": False, "max_len": 300,
+                 "help": "Optional."}],
+            "items": items}
+    out = build_folder(REPO_ROOT / JUDGE_DIR / "sheets", spec)
+    (out / "cards_run.txt").write_text(run.folder.name + "\n")
+    manifest = json.loads((out / "manifest.json").read_text())
+    return {"cards_run": run.folder.name, **run.metrics,
+            "page": str((out / manifest["page_file"]).relative_to(REPO_ROOT)), "sheet_hash": manifest["sheet_hash"],
+            "page_sha256": manifest["page_sha256"], "page_version": manifest["page_version"]}
+
+
+def p8_import(args) -> dict:
+    """Import the second judge's test export (Rule H page export of judge_test_v1, or an answer list): every key once,
+    ratings 0-3; stored with its SHA-256 and the model name. The original file is only read."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.human_sheets import sheet as sh
+    from app.ml.training.human_sheets.files import load_sheet
+    from app.ml.training.matching_v2 import second_judge as sj
+
+    _require_record()
+    sheet, digest = load_sheet(REPO_ROOT / TEST_SHEET)
+    keys = {i["key"] for i in sheet["items"]}
+    raw = Path(args.file).read_bytes()
+    try:
+        text = raw.decode("utf-8")
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            doc = sj.parse_answer(text)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise SystemExit(f"refused: {exc}") from exc
+    kind = sj.detect(doc)
+    if kind == "page_export":
+        problems = sh.export_problems(doc, sheet, digest)
+        if problems:
+            raise SystemExit("refused: " + "; ".join(problems[:20]))
+        answer = sj.from_page_export(doc)
+    elif kind == "answer_list":
+        answer = doc
+    else:
+        raise SystemExit("refused: neither a Rule H page export nor an answer list")
+    problems = sj.answer_problems(answer, keys, set(), require_reason=kind == "answer_list") + \
+        sj.coverage_problems(answer, keys)
+    if problems:
+        raise SystemExit("refused: " + "; ".join(problems[:20]))
+    out = REPO_ROOT / JUDGE_DIR / "test_answers"
+    if out.exists() and any(out.glob("*_answer.json")):
+        raise SystemExit("refused: a test export is already imported")
+    out.mkdir(parents=True, exist_ok=True)
+    sha = hashlib.sha256(raw).hexdigest()
+    (out / f"{sha[:12]}_raw{Path(args.file).suffix or '.txt'}").write_bytes(raw)
+    (out / f"{sha[:12]}_answer.json").write_text(json.dumps(
+        {"model": args.model.strip(), "format": kind, "sheet_hash": digest, "raw_sha256": sha, "items": answer,
+         "imported_at": datetime.now(UTC).isoformat()}, indent=1, ensure_ascii=False) + "\n")
+    return {"model": args.model.strip(), "format": kind, "raw_sha256": sha, "items": len(answer),
+            "unsure": sum(bool(x["unsure"]) for x in answer)}
+
+
+def p8_test(args) -> dict:
+    """The one-time test (N17): refuses unless the record matches and no test run exists; reads only the imported
+    second-judge test export. V2a vs B0 paired (2,000 resamples), views, gold / non-gold, plus the v1 human-label guard."""
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.human_sheets.files import load_sheet
+    from app.ml.training.matching_experiment import baselines as bl
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import metrics as mx
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import start_run
+    from app.ml.training.matching_v2 import p5 as m
+    from app.ml.training.matching_v2.config import P2Config
+
+    record = _require_record()
+    runs = REPO_ROOT / P2Config().evidence_dir / "runs"
+    if any(runs.glob("p8_test_*")):
+        raise SystemExit("refused: the test has already been run once")
+    answers = sorted((REPO_ROOT / JUDGE_DIR / "test_answers").glob("*_answer.json"))
+    if len(answers) != 1:
+        raise SystemExit("refused: exactly one imported second-judge test export is required")
+    answer = json.loads(answers[0].read_text())
+    sheet_dir = REPO_ROOT / TEST_SHEET
+    _, digest = load_sheet(sheet_dir)
+    if answer["sheet_hash"] != digest:
+        raise SystemExit("refused: the export belongs to another sheet")
+    key_map = json.loads((sheet_dir / "key_map.json").read_text())
+    cards_run = runs / (sheet_dir / "cards_run.txt").read_text().strip()
+    pairs = {p["card_id"]: p for p in json.loads((cards_run / "pairs.json").read_text())}
+    salt = _salt_v2()
+    pid = lambda c: pseudonymise(c, salt)  # noqa: E731
+    ratings = {}
+    gold_campaigns = {p["campaign_id"] for p in pairs.values() if p["gold_campaign"]}
+    for item in answer["items"]:
+        p = pairs[key_map[item["key"]]]
+        ratings[(p["campaign_id"], pid(p["creator_id"]), TEST_SOURCE_V2)] = mx.Rating(float(item["brand"]),
+                                                                                       float(item["creator"]))
+    campaigns = {p["campaign_id"] for p in pairs.values()}
+    resamples = record["test_protocol"]["scoring"]["resamples"]
+
+    def arm(name: str, source: str, keys: set) -> list[dict]:
+        rows = [r for r in _test_rows(name) if r["campaign_id"] in campaigns]
+        return [dict(r, label_sources=source if (r["campaign_id"], r["creator_pid"]) in keys else "") for r in rows]
+
+    keys = {(c, k) for c, k, _ in ratings}
+    b0, v2a = arm("B0", TEST_SOURCE_V2, keys), arm("V2a", TEST_SOURCE_V2, keys)
+
+    def score(a_rows, b_rows, rat, source):
+        out = {}
+        for view in mx.VIEWS:
+            pa = mx.per_campaign(a_rows, rat, (source,), view, m.K)
+            pb = mx.per_campaign(b_rows, rat, (source,), view, m.K)
+            out[view] = {"campaigns": len(pa), "B0": mx.summarise(pa, m.K, resamples),
+                         "V2a": mx.summarise(pb, m.K, resamples),
+                         "V2a_minus_B0": {t: mx.paired(pa, pb, t, resamples)
+                                          for t in ("ndcg_mutual", "ndcg_brand", "ndcg_creator", "mismatch")}}
+        return out
+
+    report = {"record_sha256": RECORD_SHA256, "answer": answers[0].name, "model": answer["model"],
+              "pairs": len(ratings), "all_campaigns": score(b0, v2a, ratings, TEST_SOURCE_V2)}
+    for name, keep in (("gold", lambda c: c in gold_campaigns), ("non_gold", lambda c: c not in gold_campaigns)):
+        sub = {k: v for k, v in ratings.items() if keep(k[0])}
+        report[name] = score(b0, v2a, sub, TEST_SOURCE_V2)
+    h = load_config(None).harness
+    human = bl.test_ratings(lb.load_test_rows_m20(REPO_ROOT / h.labels_file, h.labels_sha256), pid)
+    human = {k: v for k, v in human.items() if k[0] in campaigns}
+    hk = {(c, k) for c, k, _ in human}
+    report["v1_human_guard"] = score(arm("B0", bl.TEST_SOURCE, hk), arm("V2a", bl.TEST_SOURCE, hk), human,
+                                     bl.TEST_SOURCE)
+    report["v1_human_guard"]["note"] = "descriptive; v1's existing human test labels for the same 25 campaigns"
+    config = P2Config()
+    with start_run(runs, "p8_test", config, inputs=[REPO_ROOT / RECORD_FILE, answers[0]]) as run:
+        (run.folder / "p8_test.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+        run.outputs = [run.folder / "p8_test.json"]
+    return {"run": run.folder.name, "pairs": len(ratings)}
+
+
+def _test_rows(name: str) -> list[dict]:
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+
+    t = pq.read_table(REPO_ROOT / P4_CACHES / f"features_{name}.parquet")
+    return t.filter(pc.equal(t["split"], "test")).to_pylist()
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1330,8 +1574,13 @@ def main(argv=None) -> None:
     q5b = sub.add_parser("p5b")
     q5b.add_argument("--weights-sha256", required=True)
     sub.add_parser("p8a-record")
+    sub.add_parser("p8a-test")
+    pi = sub.add_parser("p8-import")
+    pi.add_argument("--file", type=Path, required=True)
+    pi.add_argument("--model", required=True)
+    sub.add_parser("p8-test")
     a = p.parse_args(argv)
-    fn = {"p8a-record": p8a_record, "p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p8a-test": p8a_test, "p8-import": p8_import, "p8-test": p8_test, "p8a-record": p8a_record, "p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

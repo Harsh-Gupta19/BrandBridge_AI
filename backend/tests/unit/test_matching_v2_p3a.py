@@ -151,3 +151,17 @@ def test_label_queue_puts_repeats_in_later_batches():
     where = {c: n for n, b in enumerate(batches) for c in b}
     assert all(where[r] > where[o] for r, o in repeats.items())
     assert (batches, repeats) == js.label_queue(ids, "s", 0.05, 25)
+
+
+def test_test_draw_gold_plus_vertical_and_ten_pairs():
+    labelled = [(f"k{i}", f"r{j}") for i in range(12) for j in range(12 if i % 2 else 8)]
+    vertical = {f"k{i}": ("beauty" if i < 6 else "tech") for i in range(12)}
+    camps, pairs = js.test_draw(["k0", "k1"], labelled, vertical, "s", extra=4, per_campaign=10)
+    assert {"k0", "k1"} <= set(camps) and len(camps) == 6
+    rest = [c for c in camps if c not in ("k0", "k1")]
+    assert sorted(vertical[c] for c in rest) == ["beauty", "beauty", "tech", "tech"]
+    per = {c: sum(p[0] == c for p in pairs) for c in camps}
+    assert all(per[c] == (10 if int(c[1:]) % 2 else 8) for c in camps)
+    assert (camps, pairs) == js.test_draw(["k0", "k1"], labelled, vertical, "s", extra=4, per_campaign=10)
+    with pytest.raises(ValueError):
+        js.test_draw(["kz"], labelled, vertical, "s")

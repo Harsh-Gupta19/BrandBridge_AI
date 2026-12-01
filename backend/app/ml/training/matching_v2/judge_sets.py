@@ -165,3 +165,31 @@ def label_queue(card_ids: Sequence[str], seed: str, repeat_share: float, batch: 
     for b in batches:
         _rng(seed, "within", str(len(b)), b[0] if b else "").shuffle(b)
     return [b for b in batches if b], repeats
+
+
+# ---- P8 test draw (N02, fixed in the selection record N17) ------------------------------------------------------------
+def test_draw(gold: Sequence[str], labelled: Sequence[tuple[str, str]], vertical_of: Mapping[str, str], seed: str,
+              extra: int = 10, per_campaign: int = 10) -> tuple[list[str], list[tuple[str, str]]]:
+    """(campaigns, pairs): every gold test campaign + `extra` more from the other labelled test campaigns,
+    stratified by vertical (equal shares capped by availability); `per_campaign` pairs each from its labelled pairs
+    (all when fewer). Keys only; seeded."""
+    by_campaign: dict[str, list[str]] = defaultdict(list)
+    for c, k in sorted(set(labelled)):
+        by_campaign[c].append(k)
+    gold_set = [c for c in sorted(set(gold)) if c in by_campaign]
+    if len(gold_set) != len(set(gold)):
+        raise ValueError("a gold test campaign has no labelled pairs")
+    rest: dict[str, list[str]] = defaultdict(list)
+    for c in sorted(by_campaign):
+        if c not in gold_set:
+            rest[vertical_of.get(c) or "unknown"].append(c)
+    want = quotas({v: len(cs) for v, cs in rest.items()}, extra)
+    chosen = list(gold_set)
+    for v in sorted(want):
+        chosen += _rng(seed, "campaigns", v).sample(rest[v], want[v])
+    pairs = []
+    for c in sorted(chosen):
+        creators = by_campaign[c]
+        take = creators if len(creators) <= per_campaign else _rng(seed, "pairs", c).sample(creators, per_campaign)
+        pairs += [(c, k) for k in sorted(take)]
+    return sorted(chosen), pairs
