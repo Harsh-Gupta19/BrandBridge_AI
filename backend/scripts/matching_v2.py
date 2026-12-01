@@ -20,7 +20,10 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import defaultdict
 from pathlib import Path
+
+import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -713,6 +716,267 @@ def p3b_label_report(args) -> dict:
             "distribution": {s: dict(sorted(Counter(r[s] for r in rows).items())) for s in ("brand", "creator")}}
 
 
+V1_BASELINES_RUN = f"{V1_RUNS}/baselines_20261130T201835Z_ca8e1a9d"
+V1_OFF_CACHE = f"{V1_RUNS}/features_cache_20261130T200726Z_ca8e1a9d"
+
+
+def p4_parity(args) -> dict:
+    """P4 step 5 first: B0 (= E5b-brand, content off) on the v1 labels through v1's own harness code and cache, into
+    a v2 run folder; its metrics must equal v1's baselines run (M38) exactly. Nothing in v1's folders is written."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import baselines as bl
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_v2.config import P2Config
+    from scripts.matching_experiment import EXPECTED_LABEL_COUNTS, _salt
+
+    config = load_config(None)
+    h = config.harness
+    labels_file = REPO_ROOT / h.labels_file
+    labels = lb.load_frozen_labels(labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    configs = {"E5": load_matching_config("scoring-v1"), "E5b-brand": load_matching_config(h.scoring_name)}
+    root = REPO_ROOT / P2Config().evidence_dir / "runs"
+    cache = Path(args.cache) if args.cache else REPO_ROOT / V1_OFF_CACHE
+    folder = bl.run_folder(cache, labels, lb.load_test_rows_m20(labels_file, h.labels_sha256),
+                           lambda c: pseudonymise(c, salt), configs, root, config, inputs=[labels_file])
+    mine = json.loads((folder / "metrics.json").read_text())
+    v1 = json.loads((REPO_ROOT / V1_BASELINES_RUN / "metrics.json").read_text())
+    diffs = sorted(k for k in set(mine) | set(v1) if mine.get(k) != v1.get(k))
+    report = {"run": folder.name, "cache": cache.name, "v1_run": Path(V1_BASELINES_RUN).name, "exact": not diffs, "differing_keys": diffs,
+              "b0_validation_mutual": mine["validation"]["E5b-brand"].get("mutual", {}).get("ndcg_mutual")
+              if isinstance(mine["validation"]["E5b-brand"].get("mutual"), dict) else None,
+              "b0_test_mutual": mine["test"]["E5b-brand"].get("ndcg_mutual")}
+    (folder / "parity.json").write_text(json.dumps(report, indent=1) + "\n")
+    if diffs:
+        raise SystemExit("PARITY FAILED: " + json.dumps(report))
+    return report
+
+
+V1_CREATOR_CONTENT = f"{V1_RUNS}/creator_content_20261129T171131Z_3fae6280"
+V1_SEARCH_VECTORS = f"{V1_RUNS}/search_vectors_full_20261130T190707Z_b73a6649"
+V1_MAPPED_CACHE = f"{V1_RUNS}/features_cache_20261201T001258Z_fe25c825"
+
+
+def _same_rows(a: list, b: list, skip: tuple = ("config_sha256",)) -> dict:
+    """Row-by-row equality of two caches keyed by (split, campaign, creator), ignoring the config hash column."""
+    key = lambda r: (r["split"], r["campaign_id"], r["creator_pid"])  # noqa: E731
+    ia, ib = {key(r): r for r in a}, {key(r): r for r in b}
+    common = set(ia) & set(ib)
+    differing = sum(any(ia[k][c] != ib[k][c] for c in ia[k] if c not in skip and c in ib[k]) for k in common)
+    return {"rows_a": len(a), "rows_b": len(b), "common": len(common), "differing_rows": differing}
+
+
+def p4_base_cache(args) -> dict:
+    """P4 base caches through v1's own builder (no edits to v1): content off and NEW with R4 on the M36 mapping
+    (N11/spec: every content arm), all splits, into a v2 run folder (read-only, local DB). Checked against v1:
+    content off must equal v1's content-off cache; NEW validation must equal v1's mapped cache (MQ8)."""
+    from uuid import UUID
+
+    from app.ml.training.matching_experiment import features_cache as fc
+    from app.ml.training.matching_experiment.config import from_mapping, load_config, to_dict
+    from app.ml.training.matching_v2.config import P2Config
+    from scripts import _matching_experiment_db as edge
+    from scripts.matching_experiment import _harness_context
+
+    base = load_config(None)
+    pools = ("train", "validation", "test") if args.train_pools else tuple(base.harness.pool_splits)
+    config = from_mapping({**to_dict(base), "harness": {**to_dict(base.harness), "r4_language_shares": "mapped",
+                                                        "pool_splits": list(pools)}})
+    h = config.harness
+    from app.ml.training.campaign_annotation.config import GoldConfig
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    splits_file = Path(args.splits_file)
+    if sha256_file(splits_file) != GoldConfig().splits_sha256:
+        raise SystemExit("splits file differs from v1 splits_v1.json")
+    ctx = _harness_context(config, splits_file, REPO_ROOT / V1_SEARCH_VECTORS)
+    plans = ctx["plans"](set(ctx["splits"]))
+    pid_to_id = {p: UUID(c) for c, p in ctx["pid"].items()}
+    generations = {"off": None, "new": fc.content_by_creator(REPO_ROOT / V1_CREATOR_CONTENT / "new",
+                                                             config.creator_content, pid_to_id)}
+    with _read_only_local() as db:
+        folder = fc.build_run(plans, edge.campaign_loader(db, ctx["matching"]), generations, ctx["vectors"],
+                              ctx["creator_key"], ctx["matching"], REPO_ROOT / P2Config().evidence_dir / "runs", config,
+                              inputs=[REPO_ROOT / h.labels_file, splits_file])
+    off = fc.read_cache(folder / "features_off.parquet")
+    new = fc.read_cache(folder / "features_new.parquet")
+    v1_off = fc.read_cache(REPO_ROOT / V1_OFF_CACHE / "features_off.parquet")
+    v1_mapped = fc.read_cache(REPO_ROOT / V1_MAPPED_CACHE / "features_new.parquet")
+    check = {"off_vs_v1_off": _same_rows(off, v1_off),
+             "new_validation_vs_v1_mapped": _same_rows([r for r in new if r["split"] == "validation"], v1_mapped)}
+    (folder / "v1_parity.json").write_text(json.dumps(check, indent=1) + "\n")
+    # every v1 row must be present and identical (train pools only add rows, N13)
+    ok = all(c["differing_rows"] == 0 and c["rows_b"] == c["common"] for c in check.values())
+    if not ok:
+        raise SystemExit("BASE CACHE DIFFERS FROM v1: " + json.dumps(check))
+    return {"run": folder.name, "rows": {"off": len(off), "new": len(new)}, "v1_parity": check}
+
+
+P4_BASE_DEFAULT = ".local/evidence/matching_v2/runs/features_cache_20261201T135028Z_f612d1a0"
+P3B_LABELS = ".local/evidence/matching_v2/runs/p3b_labels_20261201T125324Z_a4930041"
+P3A_CARDS = ".local/evidence/matching_v2/runs/p3a_cards_20261201T121046Z_a4930041"
+WEIGHTS_FILE = "backend/app/ml/training/matching_v2/config/weights_v1_hand.json"
+
+
+def _v2_labels(salt: bytes) -> dict:
+    """(campaign_id, creator_pid) -> v2 judge label (N11), with the worked-example pairs flagged (N12)."""
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+
+    run = REPO_ROOT / P3B_LABELS
+    plan = json.loads((run / "batches.json").read_text())
+    rated = {x["card_id"]: x for f in sorted((run / "labels").glob("batch_*.json")) for x in json.loads(f.read_text())}
+    reused = {}
+    for sub in ("sealed", "dev"):
+        for f in sorted((REPO_ROOT / JUDGE_DIR / sub).glob(f"{plan['reused_from']}_*.json")):
+            reused |= {x["card_id"]: x for x in json.loads(f.read_text())}
+    examples = {(p["campaign_id"], p["creator_id"]) for p in json.loads((REPO_ROOT / P3A_CARDS / "pairs.json").read_text())
+                if p["set"] == "examples"}
+    out = {}
+    for p in json.loads((run / "pairs.json").read_text()):
+        r = reused[p["reused_card"]] if p["reused_card"] else rated[p["card_id"]]
+        out[(p["campaign_id"], pseudonymise(p["creator_id"], salt))] = {
+            "brand": r["brand_rating"], "creator": r["creator_rating"], "unsure": bool(r["unsure"]),
+            "source": p["source"], "exclude_from_training": (p["campaign_id"], p["creator_id"]) in examples}
+    if sum(v["exclude_from_training"] for v in out.values()) != 6:
+        raise SystemExit("expected the 6 worked-example pairs among the labels")
+    return out
+
+
+def _p4_context(config) -> dict:
+    """Every per-campaign and per-creator input of the signals, from files."""
+    import pyarrow.parquet as pq
+
+    from app.ml.content.engagement import post_er
+    from app.ml.training.matching_experiment.content_rebuild.post_facts import read_post_counts
+    from app.ml.training.matching_v2 import campaign_text as ct
+    from app.ml.training.matching_v2 import p2 as p2run
+    from app.ml.training.matching_v2 import posts as po
+
+    p2dir = REPO_ROOT / P2_RUN
+    ann = REPO_ROOT / config.annotation_run
+    fields = {r["campaign_id"]: ct.campaign_fields(r, config.min_campaign_confidence)
+              for f in sorted(ann.glob("batch_*_annotations.jsonl")) for r in p2run.read_jsonl(f)}
+    profiles: dict = {}
+    for r in pq.read_table(p2dir / "creator_profiles.parquet").to_pylist():
+        p = profiles.setdefault((r["creator_pid"], r["window"], r["dimension"]), {"shares": {}, "n": r["n"]})
+        p["shares"][r["value"]] = r["share"]
+    creator_of = {r["post_id"]: r["creator_pid"] for r in
+                  pq.read_table(REPO_ROOT / config.posts_file, columns=["post_id", "creator_pid"]).to_pylist()}
+    counts = read_post_counts(REPO_ROOT / ".local/evidence/matching_experiment/content_rebuild/runs/"
+                                          "db_inputs_20261130T191104Z_b73a6649/post_facts.parquet")
+    post_rates: dict = defaultdict(list)
+    table = pq.read_table(REPO_ROOT / config.predictions_file).to_pylist()
+    for pid_, rows in po.group_rows(table).items():
+        v = po.post_values(rows)
+        if v["status"] == "COMPLETED" and v["values"]["subcategory"]:
+            pc = counts.get(pid_)
+            post_rates[creator_of[pid_]].append((v["values"]["subcategory"][0][0], post_er(pc) if pc else None))
+    del table
+    vectors, where = p2run.load_vectors(REPO_ROOT, config)
+    post_rows: dict = defaultdict(list)
+    for r in pq.read_table(p2dir / "best_post_index.parquet").to_pylist():
+        post_rows[r["creator_pid"]].append(where[r["post_id"]][2])
+
+    def centres(jsonl: Path, npy: Path) -> dict:
+        mat = np.load(npy)
+        out: dict = defaultdict(list)
+        for r in p2run.read_jsonl(jsonl):
+            out[r["creator_pid"]].append(mat[int(r["row"])])
+        return {k: np.vstack(v) for k, v in out.items()}
+
+    idx = pq.read_table(REPO_ROOT / V1_SEARCH_VECTORS / "full" / "search_index.parquet").to_pylist()
+    svec = np.load(REPO_ROOT / V1_SEARCH_VECTORS / "full" / "search_vectors.npy")
+    texts = p2run.read_jsonl(p2dir / "campaign_texts.jsonl")
+    tvec = np.load(p2dir / "campaign_text_vectors.npy")
+    return {"fields": fields, "profiles": profiles, "post_rates": dict(post_rates), "vectors": vectors,
+            "post_rows": dict(post_rows),
+            "centres": {"v1": centres(p2dir / "v1_category_clusters" / "clusters.jsonl",
+                                      p2dir / "v1_category_clusters" / "centroids.npy"),
+                        "v2a": centres(p2dir / "clusters_v2a.jsonl", p2dir / "centroids_v2a.npy"),
+                        "v2b": centres(p2dir / "clusters_v2b.jsonl", p2dir / "centroids_v2b.npy")},
+            "campaign_vectors": {"brief": {r["key"]: svec[r["row"]] for r in idx if r["kind"] == "campaign"},
+                                 "text": {t["campaign_id"]: tvec[t["row"]] for t in texts}}}
+
+
+def p4_caches(args) -> dict:
+    """P4: signals and feature caches for B0, B1, V1, C, V2a, V2b with the v2 judge labels attached; weights config
+    written and hashed; coverage and positive / negative distributions reported. Files only."""
+    from app.ml.training.matching_experiment import features_cache as fc
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_experiment.timing import stage
+    from app.ml.training.matching_v2 import p4 as p4run
+    from app.ml.training.matching_v2.config import P2Config
+
+    config = P2Config()
+    salt = _salt_v2()
+    weights_path = REPO_ROOT / WEIGHTS_FILE
+    selected = json.loads((REPO_ROOT / SELECTED_WEIGHTS).read_text())
+    doc = p4run.weights_doc(selected)
+    weights_path.parent.mkdir(parents=True, exist_ok=True)
+    weights_path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    base = Path(args.base) if args.base else REPO_ROOT / P4_BASE_DEFAULT
+    inputs = [base / "features_off.parquet", base / "features_new.parquet", weights_path]
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "p4_caches", config, inputs=inputs) as run:
+        t = run.timings
+        with stage("load", t) as s:
+            off = fc.read_cache(base / "features_off.parquet")
+            mapped = {p4run.key(r): {f: r[f] for f in p4run.MAPPED_FIELDS}
+                      for r in fc.read_cache(base / "features_new.parquet")}
+            labels = _v2_labels(salt)
+            ctx = _p4_context(config)
+            s.items = len(off)
+        report: dict = {"weights_file": WEIGHTS_FILE, "weights_sha256": sha256_file(weights_path),
+                        "weights_canonical_sha256": p4run.canonical_sha(doc), "arms": {}}
+        files = []
+        for name in ("B0", "B1", *p4run.ARMS):
+            with stage(f"arm_{name}", t, disk_path=run.folder) as s:
+                if name == "B0":
+                    rows = [dict(r, arm="B0") for r in off]
+                elif name == "B1":
+                    rows = [dict(r, arm="B1") for r in fc.read_cache(base / "features_new.parquet")]
+                else:
+                    rows = p4run.build_arm(name, off, mapped, doc, ctx)
+                p4run.attach_labels(rows, labels)
+                path = run.folder / f"features_{name}.parquet"
+                p4run.write_rows(rows, path)
+                files.append(path)
+                sigs = p4run.ARMS.get(name, {}).get("signals", ())
+                del_rows = rows
+                report["arms"][name] = {"rows": len(rows), "bytes": path.stat().st_size, "counts": p4run.counts(rows),
+                                        "labelled": sum(r["v2_brand"] is not None for r in rows),
+                                        "coverage": p4run.coverage(rows, sigs) if sigs else None,
+                                        "distributions": p4run.distributions(rows, sigs) if sigs else None}
+                s.items = len(rows)
+                del rows, del_rows
+        labelled_keys = set(labels)
+        cached = {(r["campaign_id"], r["creator_pid"]) for r in off if r["split"] != "test"}
+        report["labels"] = {"v2_labels": len(labels), "in_cache": len(labelled_keys & cached),
+                            "not_in_cache": len(labelled_keys - cached),
+                            "excluded_from_training": sum(v["exclude_from_training"] for v in labels.values())}
+        report["inputs_missing"] = {
+            "cache_campaigns_without_annotation": len({r["campaign_id"] for r in off} - set(ctx["fields"])),
+            "cache_creators_without_profile": len({r["creator_pid"] for r in off} -
+                                                  {k[0] for k in ctx["profiles"]})}
+        (run.folder / "report.json").write_text(json.dumps(report, indent=1) + "\n")
+        (run.folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
+        run.metrics = {k: v for k, v in report.items() if k != "arms"}
+        run.outputs = files + [run.folder / "report.json"]
+    return {"run": run.folder.name}
+
+
+def _salt_v2() -> bytes:
+    from app.ml.training.content_understanding.pseudonym import load_or_create_salt, salt_path
+
+    if not salt_path().exists():
+        raise SystemExit("the pseudonym salt file is missing")
+    return load_or_create_salt()
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -745,8 +1009,15 @@ def main(argv=None) -> None:
     cr.add_argument("--cards-run", type=Path, required=True)
     lr = sub.add_parser("p3b-label-report")
     lr.add_argument("--run", type=Path, required=True)
+    pp = sub.add_parser("p4-parity")
+    pp.add_argument("--cache", type=Path, default=None, help="a cache folder with features_off.parquet (default: v1's)")
+    bc = sub.add_parser("p4-base-cache")
+    bc.add_argument("--splits-file", type=Path, required=True, help="v1 splits_v1.json (SHA-256 checked)")
+    bc.add_argument("--train-pools", action="store_true", help="N13: also build every eligible pair of train campaigns")
+    pc = sub.add_parser("p4-caches")
+    pc.add_argument("--base", type=Path, default=None, help="the p4-base-cache run folder")
     a = p.parse_args(argv)
-    fn = {"p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
