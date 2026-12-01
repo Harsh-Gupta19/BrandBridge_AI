@@ -7,7 +7,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-PAGE_VERSION = "rule-h-2"
+PAGE_VERSION = "rule-h-3"
 
 TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -37,6 +37,10 @@ TEMPLATE = """<!doctype html>
   .limit { color: var(--muted); font-size: 12px; font-weight: 400; }
   .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+  .layout.wide { grid-template-columns: 1fr; }
+  .blockcols { display: grid; gap: 16px; }
+  .blockcols > .block { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+  @media (max-width: 900px) { .blockcols { grid-template-columns: 1fr !important; } }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
   .itemhead { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; margin-bottom: 8px; }
   .block { margin-bottom: 12px; }
@@ -94,7 +98,7 @@ TEMPLATE = """<!doctype html>
     </ul>
   </details>
   <div id="panels"></div>
-  <div class="layout">
+  <div class="layout" id="layout">
     <section class="card" id="item"></section>
     <section class="card" id="form"></section>
   </div>
@@ -170,11 +174,18 @@ function renderItem() {
   head.append(el("span", {}, "Item " + (state.index + 1) + " of " + SHEET.items.length),
               el("span", { class: isDone(item.key) ? "done" : "todo" }, isDone(item.key) ? "done" : "to do"));
   box.append(head);
+  const cols = SHEET.block_columns || 1;
+  let holder = box;
+  if (cols > 1) {
+    holder = el("div", { class: "blockcols" });
+    holder.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+    box.append(holder);
+  }
   for (const b of item.blocks) {
     const d = el("div", { class: "block" });
     if (b.label) d.append(el("h3", {}, b.label));
     d.append(el("p", {}, b.text));
-    box.append(d);
+    holder.append(d);
   }
   renderForm();
 }
@@ -340,6 +351,7 @@ document.addEventListener("keydown", (ev) => {
 });
 $("title").textContent = SHEET.title;
 for (const line of SHEET.how_to) $("howto").append(el("li", {}, line));
+if ((SHEET.block_columns || 1) > 1) $("layout").classList.add("wide");  // blocks side by side, inputs below
 for (const panel of SHEET.panels || []) {
   const d = el("details", { class: "panel" });
   d.append(el("summary", {}, panel.title));

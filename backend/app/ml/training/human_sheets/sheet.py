@@ -94,6 +94,8 @@ def build(spec: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     sheet = {"sheet_id": str(spec["sheet_id"]), "title": str(spec["title"]), "how_to": list(spec.get("how_to", [])),
              "panels": [{"title": str(p["title"]), "lines": [str(x) for x in p["lines"]]} for p in spec.get("panels", [])],
              "fields": fields, "items": items}
+    if spec.get("block_columns"):  # blocks side by side (rule-h-3); absent in older sheets, so their hash is unchanged
+        sheet["block_columns"] = int(spec["block_columns"])
     return sheet, key_map
 
 
