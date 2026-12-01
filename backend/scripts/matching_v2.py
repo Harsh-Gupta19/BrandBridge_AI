@@ -7,7 +7,8 @@
     python -m scripts.matching_v2 p3a-sheet --cards-run <p3a_cards run>      (the check-set rating page, Rule H)
     python -m scripts.matching_v2 p3a-judge --cards-run <run> --set dev|check --file <judge output .json>
     python -m scripts.matching_v2 second-judge-export                   (N09: paste-in file for another AI)
-    python -m scripts.matching_v2 second-judge-import --file <answer> --model "<name / version>"
+    python -m scripts.matching_v2 second-judge-import --file <answer> --model "<name / version>" [--complete]
+    python -m scripts.matching_v2 p3b-gate2 --model "<second judge>"   (opens the N08 seal; Gate 2, RQ2 part 1)
 
 `post-dates` reads only `creator_content_items.id, published_at` from the local database (refused otherwise) in a
 READ ONLY transaction and writes them to a private run folder. `p2` reads files only. Outputs go to private run
@@ -315,11 +316,29 @@ def second_judge_import(args) -> dict:
 
     items, digest = _check_items()
     keys = {k for k, _ in items}
-    raw = Path(args.file).read_bytes()
+    from app.ml.training.human_sheets import sheet as sh
+    from app.ml.training.human_sheets.files import load_sheet
+
+    raw = Path(args.file).read_bytes()  # read only; the original file is never changed
     try:
-        answer = sj.parse_answer(raw.decode("utf-8"))
+        text = raw.decode("utf-8")
+        try:
+            doc = json.loads(text)
+        except ValueError:
+            doc = sj.parse_answer(text)
     except (UnicodeDecodeError, ValueError) as exc:
         raise SystemExit(f"refused: {exc}") from exc
+    kind = sj.detect(doc)
+    if kind == "page_export":
+        sheet, _ = load_sheet(REPO_ROOT / CHECK_SHEET)
+        problems = sh.export_problems(doc, sheet, digest)
+        if problems:
+            raise SystemExit("refused: " + "; ".join(problems[:20]))
+        answer = sj.from_page_export(doc)
+    elif kind == "answer_list":
+        answer = doc
+    else:
+        raise SystemExit("refused: neither a Rule H page export nor an answer list")
     out = REPO_ROOT / SECOND_DIR / "answers"
     out.mkdir(parents=True, exist_ok=True)
     model = args.model.strip()
@@ -328,19 +347,91 @@ def second_judge_import(args) -> dict:
     log = out / "IMPORTS.jsonl"
     previous = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
     done = {k for r in previous if r["model"] == model for k in r["keys"]}
-    problems = sj.answer_problems(answer, keys, done)
+    problems = sj.answer_problems(answer, keys, done, require_reason=kind == "answer_list")
+    if args.complete:
+        problems += sj.coverage_problems(answer, keys)
     if problems:
         raise SystemExit("refused: " + "; ".join(problems[:20]))
     sha = hashlib.sha256(raw).hexdigest()
     (out / f"{sha[:12]}_raw{Path(args.file).suffix or '.txt'}").write_bytes(raw)
     (out / f"{sha[:12]}_answer.json").write_text(json.dumps(
-        {"model": model, "sheet_hash": digest, "raw_sha256": sha, "items": answer}, indent=1, ensure_ascii=False) + "\n")
-    record = {"model": model, "raw_sha256": sha, "sheet_hash": digest, "items": len(answer),
+        {"model": model, "format": kind, "rater_field": doc.get("rater") if isinstance(doc, dict) else None,
+         "sheet_hash": digest, "raw_sha256": sha, "items": answer}, indent=1, ensure_ascii=False) + "\n")
+    record = {"model": model, "format": kind, "raw_sha256": sha, "sheet_hash": digest, "items": len(answer),
               "keys": sorted(x["key"] for x in answer), "imported_at": datetime.now(UTC).isoformat()}
     with log.open("a", encoding="utf-8") as h:
         h.write(json.dumps(record) + "\n")
     rated = done | set(record["keys"])
-    return {"model": model, "raw_sha256": sha, "items": len(answer), "rated_so_far": len(rated), "of": len(keys)}
+    return {"model": model, "format": kind, "rater_field": doc.get("rater") if isinstance(doc, dict) else None,
+            "raw_sha256": sha, "items": len(answer), "rated_so_far": len(rated), "of": len(keys),
+            "unsure": sum(bool(x["unsure"]) for x in answer), "with_reason": sum(bool(x["reason"].strip()) for x in answer)}
+
+
+SEAL_SHA256 = "500ae5615879d524c4903921a52317ade0a13e32fef7f1a9c80f0e9bee8f1959"  # N08
+
+
+def p3b_gate2(args) -> dict:
+    """Verify and open the N08 seal; Gate 2 (Claude judge vs the second judge, N09) and RQ2 part 1 (v2-card ratings
+    vs the v1 labels of the same pairs). Files only; writes a private run folder."""
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_v2 import gate2 as g2
+    from app.ml.training.matching_v2.config import P2Config
+
+    sealed = REPO_ROOT / JUDGE_DIR / "sealed"
+    seal_file = sealed / "SEAL_check_v1.json"
+    if sha256_file(seal_file) != SEAL_SHA256:
+        raise SystemExit("refused: the seal file differs from N08")
+    seal = json.loads(seal_file.read_text())
+    for name, digest in seal["files"].items():
+        if sha256_file(sealed / name) != digest:
+            raise SystemExit(f"refused: {name} differs from the seal")
+    claude_by_card = {x["card_id"]: x for name in seal["files"] for x in json.loads((sealed / name).read_text())}
+    sheet_dir = REPO_ROOT / CHECK_SHEET
+    key_map = json.loads((sheet_dir / "key_map.json").read_text())
+    keys = sorted(key_map)
+    claude = {k: {"brand": claude_by_card[key_map[k]]["brand_rating"],
+                  "creator": claude_by_card[key_map[k]]["creator_rating"],
+                  "unsure": bool(claude_by_card[key_map[k]].get("unsure"))} for k in keys}
+    answers = REPO_ROOT / SECOND_DIR / "answers"
+    imports = [json.loads(x) for x in (answers / "IMPORTS.jsonl").read_text().splitlines()]
+    mine = [r for r in imports if r["model"] == args.model]
+    if not mine:
+        raise SystemExit("refused: no import for this model")
+    second = {}
+    for r in mine:
+        doc = json.loads((answers / f"{r['raw_sha256'][:12]}_answer.json").read_text())
+        for x in doc["items"]:
+            second[x["key"]] = {"brand": x["brand"], "creator": x["creator"], "unsure": bool(x["unsure"])}
+    if set(second) != set(keys):
+        raise SystemExit(f"refused: the second judge rated {len(second)} of {len(keys)} keys")
+    cards_run = REPO_ROOT / ".local/evidence/matching_v2/runs" / (sheet_dir / "cards_run.txt").read_text().strip()
+    pairs = {p["card_id"]: p for p in json.loads((cards_run / "pairs.json").read_text())}
+    v1 = {k: {"brand": pairs[key_map[k]]["v1_brand"], "creator": pairs[key_map[k]]["v1_creator"]} for k in keys}
+    source = {k: pairs[key_map[k]]["label_source"] for k in keys}
+    gate = g2.compare(claude, second, keys)
+    sure = [k for k in keys if not second[k]["unsure"]]
+    both_sure = [k for k in sure if not claude[k]["unsure"]]
+    out = {"seal_sha256": SEAL_SHA256, "second_judge_model": args.model,
+           "second_judge_imports": [r["raw_sha256"] for r in mine], "pairs": len(keys),
+           "unsure": {"claude": sum(v["unsure"] for v in claude.values()),
+                      "second": sum(v["unsure"] for v in second.values())},
+           "gate_2": {"claude_vs_second": gate, "decision": g2.gate_2(gate),
+                      "sensitivity_second_not_unsure": g2.compare(claude, second, sure) if len(sure) > 2 else None,
+                      "sensitivity_neither_unsure": g2.compare(claude, second, both_sure)
+                      if len(both_sure) > 2 else None},
+           "rq2_part1": {"second_vs_v1": g2.compare(v1, second, keys), "claude_vs_v1": g2.compare(v1, claude, keys),
+                         "by_source": {s: {"second_vs_v1": g2.compare(v1, second, ks),
+                                           "claude_vs_v1": g2.compare(v1, claude, ks)}
+                                       for s in sorted(set(source.values()))
+                                       for ks in [[k for k in keys if source[k] == s]] if len(ks) > 2}},
+           "note": "AI-AI agreement measures consistency between judges, not correctness (N09)."}
+    config = P2Config()
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "p3b_gate2", config,
+                   inputs=[seal_file, *[sealed / n for n in seal["files"]], answers / "IMPORTS.jsonl"]) as run:
+        (run.folder / "gate2.json").write_text(json.dumps(out, indent=1) + "\n")
+        run.metrics = {"gate_2": out["gate_2"]["decision"]}
+        run.outputs = [run.folder / "gate2.json"]
+    return {"run": run.folder.name, **out}
 
 
 def main(argv=None) -> None:
@@ -360,8 +451,11 @@ def main(argv=None) -> None:
     si = sub.add_parser("second-judge-import")
     si.add_argument("--file", type=Path, required=True)
     si.add_argument("--model", required=True)
+    si.add_argument("--complete", action="store_true", help="require every sheet key")
+    g = sub.add_parser("p3b-gate2")
+    g.add_argument("--model", required=True)
     a = p.parse_args(argv)
-    fn = {"second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

@@ -58,7 +58,33 @@ def parse_answer(raw: str) -> Any:
     return json.loads(raw[start:end + 1])
 
 
-def answer_problems(items: Any, sheet_keys: set[str], done: set[str]) -> list[str]:
+def from_page_export(export: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """A Rule H page export of the check sheet as answer items (unsure from the unsure box, reason from the note)."""
+    out = []
+    for key in sorted(export.get("items") or {}):
+        marks = (export["items"][key] or {}).get("marks") or {}
+        out.append({"key": key, "brand": marks.get("brand_rating"), "creator": marks.get("creator_rating"),
+                    "unsure": "unsure" in (marks.get("unsure") or []), "reason": marks.get("note") or ""})
+    return out
+
+
+def detect(doc: Any) -> str:
+    """'page_export' for a Rule H page export, 'answer_list' for the paste-in answer format, else 'unknown'."""
+    if isinstance(doc, Mapping) and "sheet_id" in doc and isinstance(doc.get("items"), Mapping):
+        return "page_export"
+    if isinstance(doc, list):
+        return "answer_list"
+    return "unknown"
+
+
+def coverage_problems(items: Sequence[Mapping[str, Any]], sheet_keys: set[str]) -> list[str]:
+    """A complete answer: every sheet key exactly once."""
+    keys = [it.get("key") for it in items if isinstance(it, Mapping)]
+    missing = sorted(sheet_keys - set(keys))
+    return [f"{len(missing)} keys missing (first: {missing[:5]})"] if missing else []
+
+
+def answer_problems(items: Any, sheet_keys: set[str], done: set[str], require_reason: bool = True) -> list[str]:
     """Every reason the answer is refused (empty: accepted)."""
     if not isinstance(items, list) or not items:
         return ["the answer must be a non-empty JSON list"]
@@ -85,7 +111,7 @@ def answer_problems(items: Any, sheet_keys: set[str], done: set[str]) -> list[st
         if not isinstance(it.get("unsure"), bool):
             errors.append(f"{where}: unsure must be true or false")
         reason = it.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
+        if not isinstance(reason, str) or (require_reason and not reason.strip()):
             errors.append(f"{where}: reason missing")
         elif len(reason) > REASON_MAX:
             errors.append(f"{where}: reason longer than {REASON_MAX} characters")

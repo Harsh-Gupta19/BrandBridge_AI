@@ -37,3 +37,17 @@ def test_answer_problems():
     assert "already imported" in " ".join(sj.answer_problems([_ok()], keys, {"i001"}))
     assert sj.answer_problems([{**_ok(), "unsure": "no"}], keys, set())
     assert sj.answer_problems([{**_ok(), "brand": True}], keys, set())
+
+
+def test_page_export_is_detected_and_converted():
+    export = {"sheet_id": "judge_check_v1", "sheet_hash": "h", "items": {
+        "i002": {"marks": {"brand_rating": 1, "creator_rating": 0, "unsure": ["unsure"], "note": "n"}},
+        "i001": {"marks": {"brand_rating": 3, "creator_rating": 2}}}}
+    assert sj.detect(export) == "page_export" and sj.detect([]) == "answer_list" and sj.detect(3) == "unknown"
+    items = sj.from_page_export(export)
+    assert items[0] == {"key": "i001", "brand": 3, "creator": 2, "unsure": False, "reason": ""}
+    assert items[1]["unsure"] is True and items[1]["reason"] == "n"
+    keys = {"i001", "i002", "i003"}
+    assert sj.answer_problems(items, keys, set(), require_reason=False) == []
+    assert sj.answer_problems(items, keys, set())  # a pasted answer needs a reason
+    assert sj.coverage_problems(items, keys) == ["1 keys missing (first: ['i003'])"]
