@@ -9,6 +9,7 @@
         --exclude-file <private ids file>                                     (Matching v2 gold briefs)
     python -m scripts.campaign_annotation build-gold-sheet --gold-run <gold_sample run> --annotation-run <run>
     python -m scripts.campaign_annotation import-gold --path <exported .json>
+    python -m scripts.campaign_annotation rq1 --export-sha <SHA-256 of an imported export>   (RQ1 and Gate 1)
 
 Read-only: the local database only (refused otherwise), in a READ ONLY transaction. Writes only to
 the private run folders under .local/evidence/matching_v2/campaign_annotation/runs.
@@ -324,6 +325,46 @@ def import_gold(args) -> dict:
     return {**report, "dimensions_marked": dict(filled), "warnings": warns}
 
 
+def rq1(args) -> dict:
+    """RQ1 and Gate 1 from an already imported gold export (files only; no database): Claude's campaign fields (the
+    N01 annotation run) vs the gold marks, into a private run folder."""
+    from app.ml.training.campaign_annotation import rq1 as rq
+    from app.ml.training.campaign_annotation.config import AnnotationConfig
+    from app.ml.training.human_sheets.files import load_sheet
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+
+    config = AnnotationConfig()
+    g = config.gold
+    folder = REPO_ROOT / g.sheets_dir / f"sheet_{g.sheet_id}"
+    _, sheet_hash = load_sheet(folder)
+    prefix = args.export_sha[:12]
+    report_file = folder / "imports" / f"{prefix}_report.json"
+    if not report_file.exists():
+        raise SystemExit("refused: no import with this SHA-256")
+    imported = json.loads(report_file.read_text())
+    export_file = folder / "imports" / imported["export_file"]
+    if imported["export_sha256"] != args.export_sha or sha256_file(export_file) != args.export_sha:
+        raise SystemExit("refused: the stored export differs from this SHA-256")
+    if imported["sheet_hash"] != sheet_hash:
+        raise SystemExit("refused: the import belongs to another sheet version")
+    gold = {ref: entry["marks"] for ref, entry in
+            json.loads((folder / "imports" / f"{prefix}_marks_by_ref.json").read_text()).items()}
+    strata = json.loads((folder / "campaigns.json").read_text())
+    annotation_run = REPO_ROOT / config.evidence_dir / "runs" / g.annotation_run
+    claude = {r["campaign_id"]: r for path in sorted(annotation_run.glob("batch_*_annotations.jsonl"))
+              for r in _read_jsonl(path) if r["campaign_id"] in gold}
+    report = rq.rq1(claude, gold, strata)
+    gate = rq.gate_1(report)
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "rq1", config,
+                   inputs=[export_file, *sorted(annotation_run.glob("batch_*_annotations.jsonl"))]) as run:
+        (run.folder / "rq1.json").write_text(json.dumps(
+            {"export_sha256": args.export_sha, "sheet_hash": sheet_hash, "annotation_run": g.annotation_run,
+             "resamples": rq.RESAMPLES, "seed": rq.SEED, **report, "gate_1": gate}, indent=2) + "\n")
+        run.metrics = {"f1": gate["f1"], "gate_1": gate}
+        run.outputs = [run.folder / "rq1.json"]
+    return {"run": run.folder.name, "gate_1": gate}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -345,9 +386,12 @@ def main(argv=None) -> None:
     bgs.add_argument("--annotation-run", type=Path, required=True)
     ig = sub.add_parser("import-gold")
     ig.add_argument("--path", type=Path, required=True)
+    rq = sub.add_parser("rq1")
+    rq.add_argument("--export-sha", required=True)
     a = p.parse_args(argv)
     fn = {"pilot-export": pilot_export, "export": export, "validate": validate, "report": report,
-          "gold-draw": gold_draw, "build-gold-sheet": build_gold_sheet, "import-gold": import_gold}[a.command]
+          "gold-draw": gold_draw, "build-gold-sheet": build_gold_sheet, "import-gold": import_gold,
+          "rq1": rq1}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 

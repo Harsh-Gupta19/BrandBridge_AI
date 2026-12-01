@@ -45,6 +45,8 @@ class GoldConfig:
     sheet_id: str = "gold_briefs_v1"
     sheet_seed: str = "gold-briefs-sheet-v1"
     sheets_dir: str = ".local/evidence/matching_v2/gold/sheets"
+    # RQ1 (P1-B) compares the gold marks with the campaign fields fixed in N01.
+    annotation_run: str = "annotation_v2_1_20261201T071417Z_d02155fc"
 
 
 @dataclass(frozen=True)
