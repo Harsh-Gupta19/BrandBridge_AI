@@ -313,11 +313,18 @@ class ShadowCatchUp:
         return int(new1) + int(new2) + int(new3)
 
     def _failed(self, item, error: str) -> None:
-        self.storage.record_prediction(PredictionIn(
-            content_item_id=item.id, creator_id=item.creator_id,
-            model_version_id=self.versions["output01"].id, output_type="OUTPUT01",
-            status="FAILED", input_hash=None, decided_by="MODEL", error_code=error[:80],
-            result={"schema": schema_v2.SCHEMA_VERSION}))
+        """Mark the post FAILED. When even that fails (the database timed out again) the post is
+        left without a row, so the next pass picks it up again; the run goes on either way."""
+        try:
+            with self.db.begin_nested():
+                self.storage.record_prediction(PredictionIn(
+                    content_item_id=item.id, creator_id=item.creator_id,
+                    model_version_id=self.versions["output01"].id, output_type="OUTPUT01",
+                    status="FAILED", input_hash=None, decided_by="MODEL", error_code=error[:80],
+                    result={"schema": schema_v2.SCHEMA_VERSION}))
+        except Exception as again:  # noqa: BLE001
+            logger.warning("content shadow catch-up: could not mark a post failed (%s); "
+                           "it stays in the queue", type(again).__name__)
 
 
 # ---- v1.1 next to the active models (D206: test creators) -------------------------------------

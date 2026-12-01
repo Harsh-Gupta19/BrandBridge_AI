@@ -130,7 +130,14 @@ CONTENT_SHADOW_ENABLED=true python -m scripts.content_shadow catch-up
 - **One at a time:** a second catch-up refuses to start while one runs. It runs fine next to the
   normal content worker.
 - **Failures:** a post that fails gets a FAILED OUTPUT01 row (error type only) and the run goes
-  on. Retry them later with `catch-up --retry-failed`.
+  on. Retry them later with `catch-up --retry-failed`. If even the FAILED row cannot be written
+  (the database timed out again), the post is left without a row and the next run scores it.
+- **Slow database (statement timeout, dropped connection):** with `--watch`, the pass stops,
+  logs `the run stopped on a database error; retrying in 600 s` and tries again at the next
+  interval; posts already scored stay saved and the lock stays held. Without `--watch` the run
+  ends with the error; run it again once the database answers normally. If the timeouts keep
+  coming, stop the job and check the database's Disk IO budget before resuming (a long backfill
+  can use it up and slow the live site).
 - **Edited captions:** every run also rescores posts whose caption changed since their candidate
   row (a new current row; the old one stays as history), like the current worker. This pass reads
   every scored post's caption, so for a quick first backfill you may add `--skip-revisions`.

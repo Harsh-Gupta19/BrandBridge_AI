@@ -33,6 +33,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy.exc import OperationalError
+
 from app.models.creator_profile import CreatorProfile
 from scripts._matching_eval import Deps
 
@@ -195,8 +197,19 @@ def run(args, deps: Deps) -> dict[str, Any]:
                                     should_stop=lambda: stop.requested,
                                     only_emails=args.creator, **_excluded())
                 while True:
-                    runs.append(job.run(limit=args.limit, retry_failed=args.retry_failed,
-                                        revisions=not args.skip_revisions))
+                    try:
+                        runs.append(job.run(limit=args.limit, retry_failed=args.retry_failed,
+                                            revisions=not args.skip_revisions))
+                    except OperationalError as error:
+                        # the database is slow or dropped the connection (statement timeout):
+                        # with --watch, try again next interval; scored posts are already saved
+                        session.rollback()
+                        if not args.watch:
+                            raise
+                        logging.getLogger(__name__).exception(
+                            "content shadow catch-up: the run stopped on a database error; "
+                            "retrying in %d s", args.interval)
+                        runs.append({"error": type(error.orig or error).__name__})
                     if not args.watch or stop.requested:
                         break
                     for _ in range(args.interval):
@@ -209,6 +222,7 @@ def run(args, deps: Deps) -> dict[str, Any]:
             except ShadowError as error:
                 return {**report, "refused": str(error)}
             finally:
+                session.rollback()  # an aborted transaction would refuse the unlock
                 repo.release_lock()
     finally:
         for s, h in previous.items():
