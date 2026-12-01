@@ -122,3 +122,32 @@ def test_block_columns_reach_the_sheet_and_page_but_not_older_sheets():
     wide, _ = sh.build({**spec, "block_columns": 2})
     assert wide["block_columns"] == 2
     assert pg.PAGE_VERSION == "rule-h-3" and "blockcols" in pg.render(wide, sh.sheet_hash(wide))
+
+
+def test_without_posts_removes_only_the_posts_section():
+    c = cd.card(_campaign(), _creator(), _posts())
+    bare = cd.without_posts(c)
+    assert bare["campaign"] == c["campaign"]
+    assert c["creator"].startswith(bare["creator"]) and "caption" not in bare["creator"]
+    assert "most recent posts" not in bare["creator"] and bare["creator"].endswith("values: -")
+
+
+def test_pool_draw_takes_2_2_1_by_tercile_or_all():
+    pool = {"k1": [{"creator_pid": f"c{i}", "b0": i / 10} for i in range(9)],
+            "k2": [{"creator_pid": f"d{i}", "b0": 0.5} for i in range(3)]}
+    drawn = js.pool_draw(pool, "s")
+    k1 = sorted(r["b0"] for r in drawn if r["creator_pid"].startswith("c"))
+    assert len(k1) == 5 and sum(b >= 0.6 for b in k1) == 2 and sum(b <= 0.2 for b in k1) == 1
+    assert len([r for r in drawn if r["creator_pid"].startswith("d")]) == 3
+    assert drawn == js.pool_draw(pool, "s")
+
+
+def test_label_queue_puts_repeats_in_later_batches():
+    ids = [f"L{i:04d}" for i in range(1, 101)]
+    batches, repeats = js.label_queue(ids, "s", 0.05, 25)
+    assert len(repeats) == 5
+    flat = [c for b in batches for c in b]
+    assert sorted(c for c in flat if c.startswith("L")) == ids and len(flat) == 105
+    where = {c: n for n, b in enumerate(batches) for c in b}
+    assert all(where[r] > where[o] for r, o in repeats.items())
+    assert (batches, repeats) == js.label_queue(ids, "s", 0.05, 25)

@@ -20,3 +20,12 @@ def test_gate_2_needs_both_sides():
     decision = g2.gate_2(result)
     assert decision["sides"]["brand"]["pass"] is True
     assert decision["sides"]["creator"]["pass"] is False and decision["pass"] is False
+
+
+def test_profile_categories_and_dominant_category():
+    card = "Headline\ncategories beauty, tech · languages en · country IN\ntopics: x"
+    assert g2.profile_categories(card) == ["beauty", "tech"]
+    assert g2.profile_categories("categories - · languages en") == []
+    shares = {"food__recipes": 0.4, "food__street": 0.2, "travel__trips": 0.5}
+    assert g2.dominant_category(shares) == "food"
+    assert g2.dominant_category({}) is None

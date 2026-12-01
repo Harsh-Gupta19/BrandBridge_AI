@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import random
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
@@ -112,3 +113,55 @@ def dev_and_examples(rows: Sequence[Mapping[str, Any]], check: Sequence[Mapping[
 def strata_table(rows: Sequence[Mapping[str, Any]]) -> dict[str, int]:
     return {f"{s.removeprefix('pairs-').removesuffix('-ai-train')}/level{lv}": n
             for (s, lv), n in sorted(Counter(stratum(r) for r in rows).items())}
+
+
+# ---- P3-B step 2 (N11): validation pool pairs and the labelling queue -----------------------------------------------
+POOL_PLAN = (("top", 2), ("middle", 2), ("bottom", 1))
+
+
+def terciles(rows: Sequence[Mapping[str, Any]], score: str = "b0") -> dict[str, list[Mapping[str, Any]]]:
+    """A campaign's pool split into score terciles by rank (ties by creator), highest first."""
+    ranked = sorted(rows, key=lambda r: (-float(r[score]), str(r["creator_pid"])))
+    n = len(ranked)
+    a, b = math.ceil(n / 3), math.ceil(2 * n / 3)
+    return {"top": ranked[:a], "middle": ranked[a:b], "bottom": ranked[b:]}
+
+
+def pool_draw(pool: Mapping[str, Sequence[Mapping[str, Any]]], seed: str) -> list[Mapping[str, Any]]:
+    """5 pool pairs per campaign (2 top, 2 middle, 1 bottom B0 tercile), seeded; all of them when fewer than 5."""
+    out: list[Mapping[str, Any]] = []
+    for campaign in sorted(pool):
+        rows = list(pool[campaign])
+        if len(rows) <= 5:
+            out += sorted(rows, key=lambda r: str(r["creator_pid"]))
+            continue
+        parts = terciles(rows)
+        for name, n in POOL_PLAN:
+            group = sorted(parts[name], key=lambda r: str(r["creator_pid"]))
+            out += _rng(seed, campaign, name).sample(group, min(n, len(group)))
+    return out
+
+
+def label_queue(card_ids: Sequence[str], seed: str, repeat_share: float, batch: int) -> tuple[list[list[str]],
+                                                                                            dict[str, str]]:
+    """(batches, {repeat id: original id}): originals in a seeded order cut into batches; ~repeat_share of them
+    re-rated under a new id, each placed in a later batch than its original."""
+    order = sorted(card_ids)
+    _rng(seed, "order").shuffle(order)
+    batches = [order[i:i + batch] for i in range(0, len(order), batch)]
+    n_rep = math.ceil(len(order) * repeat_share)
+    chosen = sorted(_rng(seed, "repeats").sample(order, n_rep))
+    where = {cid: b for b, ids in enumerate(batches) for cid in ids}
+    repeats = {}
+    rng = _rng(seed, "place")
+    for n, orig in enumerate(chosen, 1):
+        rid = f"R{n:04d}"
+        repeats[rid] = orig
+        later = [b for b in range(len(batches)) if b > where[orig]]
+        if not later:  # an original in the last batch: its repeat goes into a new final batch
+            batches.append([])
+            later = [len(batches) - 1]
+        batches[rng.choice(later)].append(rid)
+    for b in batches:
+        _rng(seed, "within", str(len(b)), b[0] if b else "").shuffle(b)
+    return [b for b in batches if b], repeats

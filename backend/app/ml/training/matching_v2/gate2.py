@@ -65,3 +65,21 @@ def gate_2(result: Mapping[str, Any], thresholds: Mapping[str, float] = V1_HUMAN
                "pass": result[s]["quadratic_kappa"] is not None and result[s]["quadratic_kappa"] >= thresholds[s]}
            for s in SIDES}
     return {"sides": per, "pass": all(v["pass"] for v in per.values())}
+
+
+def profile_categories(creator_card: str) -> list[str]:
+    """The categories written on a creator card ("categories a, b · languages ...")."""
+    for line in creator_card.splitlines():
+        if line.startswith("categories "):
+            value = line[len("categories "):].split(" · ")[0].strip()
+            return [] if value == "-" else [v.strip() for v in value.split(",") if v.strip()]
+    return []
+
+
+def dominant_category(subcategory_shares: Mapping[str, float]) -> str | None:
+    """The category with the largest summed subcategory share (ties by id); None without shares."""
+    by: dict[str, float] = {}
+    for sub, share in subcategory_shares.items():
+        cat = sub.split("__")[0]
+        by[cat] = by.get(cat, 0.0) + float(share)
+    return min(by, key=lambda c: (-by[c], c)) if by else None

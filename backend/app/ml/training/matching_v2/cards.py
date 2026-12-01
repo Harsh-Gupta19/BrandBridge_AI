@@ -124,6 +124,18 @@ def creator_card(facts: Mapping[str, Any], posts: Sequence[Mapping[str, Any]]) -
     return "\n".join(lines)
 
 
+POSTS_HEADER = f"\n\n{RECENT_POSTS} most recent posts:"
+
+
+def without_posts(c: Mapping[str, str]) -> dict[str, str]:
+    """A v1-style card for the RQ2 control (N11): the same card with the creator's recent-posts section removed."""
+    creator = c["creator"]
+    at = creator.find(POSTS_HEADER)
+    if at < 0:
+        raise ValueError("the card has no recent-posts section")
+    return {"campaign": c["campaign"], "creator": creator[:at]}
+
+
 def card(campaign: Mapping[str, Any], creator: Mapping[str, Any], posts: Sequence[Mapping[str, Any]]) -> dict[str, str]:
     """The pair card as the judge and the rater see it: {campaign, creator} texts."""
     return {"campaign": campaign_card(campaign), "creator": creator_card(creator, posts)}
