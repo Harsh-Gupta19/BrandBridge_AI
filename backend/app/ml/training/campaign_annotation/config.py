@@ -31,6 +31,19 @@ class PilotConfig:
 
 
 @dataclass(frozen=True)
+class GoldConfig:
+    """The Matching v2 gold brief sample (plan spec section 9): seed, size per split and brief styles."""
+
+    seed: str = "20261201"
+    size_by_split: tuple[tuple[str, int], ...] = (("train", 20), ("validation", 15), ("test", 15))
+    styles: tuple[str, ...] = ("formal", "bullets_casual", "hinglish", "minimal")
+    splits_sha256: str = "6a159db8ec6a5e874665e6468297567c2faf42d1510023ff723c065999d444e8"  # splits_v1.json (v1)
+    # Test gold campaigns are drawn from the test campaigns with v1 human pair labels (keys only), so RQ5 can be
+    # scored on them; train and validation campaigns all have v1 labels.
+    test_label_sources: tuple[str, ...] = ("pairs-v1-human", "pairs-v2-human-adj")
+
+
+@dataclass(frozen=True)
 class AnnotationConfig:
     """The whole task's settings."""
 
@@ -50,3 +63,4 @@ class AnnotationConfig:
     batch_seed: str = "campaign-annotation-batches-v2"
     annotator: str = "Claude Opus 5.5 (claude-opus-5-5) via Claude Code"
     pilot: PilotConfig = field(default_factory=PilotConfig)
+    gold: GoldConfig = field(default_factory=GoldConfig)

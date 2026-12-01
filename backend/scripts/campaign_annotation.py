@@ -5,6 +5,8 @@
     python -m scripts.campaign_annotation export --pilot-run <pilot run folder>   (guide v2: all batches)
     python -m scripts.campaign_annotation validate --run <export run folder> --batch <n>
     python -m scripts.campaign_annotation report --run <export run folder>
+    python -m scripts.campaign_annotation gold-draw --annotation-run <run> --splits-file <splits_v1.json> \\
+        --exclude-file <private ids file>                                     (Matching v2 gold briefs)
 
 Read-only: the local database only (refused otherwise), in a READ ONLY transaction. Writes only to
 the private run folders under .local/evidence/matching_v2/campaign_annotation/runs.
@@ -202,6 +204,52 @@ def report(args) -> dict:
     return {"summary": summary, "manifest": manifest}
 
 
+def gold_draw(args) -> dict:
+    """Draw the Matching v2 gold brief sample (files only; no database) into a private run folder."""
+    import csv
+
+    from app.ml.training.campaign_annotation import gold as gd
+    from app.ml.training.campaign_annotation.config import AnnotationConfig
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+
+    config = AnnotationConfig()
+    g = config.gold
+    if sha256_file(args.splits_file) != g.splits_sha256:
+        raise SystemExit("splits file differs from v1 splits_v1.json")
+    splits = json.loads(Path(args.splits_file).read_text())
+    split_of = {c: s for s in ("train", "validation", "test") for c in splits[s]["campaign_ids"]}
+    harness = load_config(None).harness
+    labels_file = REPO_ROOT / harness.labels_file
+    if sha256_file(labels_file) != harness.labels_sha256:
+        raise SystemExit("label file differs from the frozen dataset v1")
+    with labels_file.open(newline="", encoding="utf-8") as handle:  # keys only; no rating is read
+        test_labelled = {r["campaign_id"] for r in csv.DictReader(handle) if r["label_source"] in g.test_label_sources}
+    exclude = set(json.loads(Path(args.exclude_file).read_text())["campaign_ids"])
+    folder = Path(args.annotation_run)
+    campaigns = []
+    for path in sorted(folder.glob("batch_*_input.jsonl")):
+        for item in _read_jsonl(path):
+            split = split_of.get(item["campaign_id"])
+            if split is None or (split == "test" and item["campaign_id"] not in test_labelled):
+                continue
+            campaigns.append({"campaign_id": item["campaign_id"], "split": split,
+                              "style": gd.gold_style(item["brief"], config.pilot)})
+    sample = gd.draw(campaigns, g, exclude)
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "gold_sample", config,
+                   inputs=[Path(args.splits_file), Path(args.exclude_file), labels_file]) as run:
+        (run.folder / "gold_sample.json").write_text(json.dumps({"seed": g.seed, "campaigns": sample}, indent=2) + "\n")
+        report = {"drawn": len(sample), "excluded": len(exclude),
+                  "candidates": dict(Counter((c["split"], c["style"]) for c in campaigns if c["campaign_id"] not in exclude)),
+                  "sample": dict(Counter((c["split"], c["style"]) for c in sample))}
+        report = {k: ({f"{a}/{b}": n for (a, b), n in sorted(v.items())} if isinstance(v, dict) else v)
+                  for k, v in report.items()}
+        (run.folder / "gold_strata.json").write_text(json.dumps(report, indent=2) + "\n")
+        run.metrics = report
+        run.outputs = [run.folder / "gold_sample.json", run.folder / "gold_strata.json"]
+    return {"run": run.folder.name, **report}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -214,8 +262,13 @@ def main(argv=None) -> None:
     r = sub.add_parser("report")
     r.add_argument("--run", type=Path, required=True)
     r.add_argument("--annotator-note", default="")
+    gdr = sub.add_parser("gold-draw")
+    gdr.add_argument("--annotation-run", type=Path, required=True)
+    gdr.add_argument("--splits-file", type=Path, required=True)
+    gdr.add_argument("--exclude-file", type=Path, required=True)
     a = p.parse_args(argv)
-    fn = {"pilot-export": pilot_export, "export": export, "validate": validate, "report": report}[a.command]
+    fn = {"pilot-export": pilot_export, "export": export, "validate": validate, "report": report,
+          "gold-draw": gold_draw}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 

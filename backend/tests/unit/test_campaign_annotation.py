@@ -235,3 +235,43 @@ def test_the_json_schema_accepts_a_valid_record_and_rejects_a_bad_count():
     bad["commercial_intent"] = bad["commercial_intent"] * 3
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.validate(bad, schema)
+
+
+# ---- Matching v2 gold brief sample ----
+
+def test_gold_style_reads_letters_hinglish_and_minimal_briefs():
+    from app.ml.training.campaign_annotation import gold as gd
+
+    config = PilotConfig()
+    long = " ".join(["word"] * 45)
+    assert gd.gold_style("Subject: Launch – creator brief\n\nDear BrandBridge team,\n" + long, config) == "formal"
+    assert gd.gold_style("Hey team! " + long, config) == "bullets_casual"
+    assert gd.gold_style("Serum – need 10 creators, IG, Jun.", config) == "minimal"
+    assert gd.gold_style("Humein creators chahiye jo review karein aur apna experience batao " + long, config) == "hinglish"
+
+
+def test_quotas_split_evenly_and_move_a_shortfall_to_the_largest_styles():
+    from app.ml.training.campaign_annotation import gold as gd
+
+    styles = ("formal", "bullets_casual", "hinglish", "minimal")
+    assert gd.quotas({s: 30 for s in styles}, 20, styles) == {s: 5 for s in styles}
+    out = gd.quotas({"formal": 20, "bullets_casual": 27, "hinglish": 16, "minimal": 2}, 15, styles)
+    assert out == {"formal": 4, "bullets_casual": 5, "hinglish": 4, "minimal": 2}
+    assert sum(gd.quotas({"formal": 3}, 15, styles).values()) == 3
+
+
+def test_gold_draw_respects_splits_exclusions_and_is_deterministic():
+    from app.ml.training.campaign_annotation import gold as gd
+    from app.ml.training.campaign_annotation.config import GoldConfig
+
+    styles = ("formal", "bullets_casual", "hinglish", "minimal")
+    campaigns = [{"campaign_id": f"{split}{i}", "split": split, "style": styles[i % 4]}
+                 for split in ("train", "validation", "test") for i in range(40)]
+    config = GoldConfig()
+    exclude = {"train0", "train1", "test2"}
+    first = gd.draw(campaigns, config, exclude)
+    assert first == gd.draw(list(reversed(campaigns)), config, exclude)
+    assert [sum(c["split"] == s for c in first) for s in ("train", "validation", "test")] == [20, 15, 15]
+    assert not {c["campaign_id"] for c in first} & exclude
+    train_styles = [c["style"] for c in first if c["split"] == "train"]
+    assert all(train_styles.count(s) == 5 for s in styles)
