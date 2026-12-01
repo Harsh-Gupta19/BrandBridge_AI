@@ -360,7 +360,9 @@ s_e5_check() {  # label: <tag>_e5_check_<name>: exact, on the e5 template (never
     db bb_t5_throwaway_e5
   fi
   echo "$c exact on the e5 template (T5_CHECK_TOL unset)"
-  T5_CHECK_TOL="" PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare \
+  # the e5 references were dumped with representation row ids masked (as p2_check compares them);
+  # every value is still compared exactly
+  T5_CHECK_TOL="" T5_CHECK_STABLE_IDS=1 PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare \
     --ref "$(winpath "$E5_REF/$c.parquet")" --report "$DATA/$1.json" || return 1
   [[ $c == same_stored ]] && psqlc "DROP DATABASE IF EXISTS bb_t5_checks_e5" >/dev/null
   return 0
