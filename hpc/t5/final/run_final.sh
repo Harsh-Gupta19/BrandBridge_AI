@@ -9,7 +9,8 @@
 # 1. Clone: C:\bb_t5_final\<sha12>, detached at SHA (default: this folder's HEAD), core.autocrlf
 #    off. An existing clone is reused only if it is at SHA with no tracked change (resume).
 # 2. Local assets the clone cannot get from git, linked or copied, never edited:
-#    backend/.venv and hpc/t5/.venv as junctions to this folder's venvs; the check references
+#    backend/.venv, hpc/t5/.venv and .local/models (the pinned model bundle, E5 fd1525a9, read by
+#    the harness) as junctions to this folder's; the check references
 #    (hpc/t5/checks/ref/**.parquet, git-ignored) copied. No .env is copied (Rule A).
 # 3. Run: run_baseline.sh from the clone with --final SHA, tag "final" (--quick: "final_quick"),
 #    --cpu-max 20 (the idle gate of the baseline and every after-run), the flags below, and
@@ -80,8 +81,9 @@ else
   git -C "$DIR" checkout --quiet --detach "$SHA" || { say "STOPPED: checkout failed"; exit 1; }
   say "cloned and checked out ${SHA:0:12}"
 fi
-for v in backend/.venv hpc/t5/.venv; do
+for v in backend/.venv hpc/t5/.venv .local/models; do
   [[ -e $DIR/$v ]] && continue
+  mkdir -p "$DIR/$(dirname "$v")"
   [[ -d $SRC/$v ]] || { say "STOPPED: no $v in $SRC"; exit 1; }
   powershell -NoProfile -Command "New-Item -ItemType Junction -Path '$(winp "$DIR/$v")' -Target '$(winp "$SRC/$v")' | Out-Null"     || { say "STOPPED: could not link $v"; exit 1; }
   say "linked $v"
