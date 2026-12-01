@@ -439,3 +439,120 @@ Tables: `data/p2_smoke_tables.md`; summary: `data/p2_smoke_summary.json`.
 | `hpc/t5/baseline/run_baseline.sh` | step `p2` |
 | `hpc/t5/p2/sweep.sh`, `write_smoke.sh`, `gate.sh`, `incremental.sh`, `make_p2_report.py` | smokes, tables, figures, rows |
 | `hpc/t5/p2/p2a_p2c_batched_encode.patch` | the reverted batched encoder and thread setting |
+
+## 13. Thread scaling on other hardware (to be filled when results arrive)
+
+Our laptop has only 2 physical cores, so it can't show how the encoder scales on a CPU with more
+cores. `hpc/t5/bench/encode_threads.py` is a portable benchmark a teammate can run on their own
+laptop (Windows, or macOS on Apple Silicon), following `hpc/t5/bench/RUN_ON_OTHER_LAPTOP.md`. It
+needs no database and no project data.
+
+### 13.1 Physical cores, logical threads and Hyper-Threading
+
+- **A physical core** has its own execution units: arithmetic and vector (SIMD) units, plus its
+  own L1 and L2 caches.
+- **Hyper-Threading (Intel; SMT on AMD)** makes each physical core appear as 2 logical threads.
+  The two threads share that core's execution units and caches.
+  - The pairing helps when one thread waits, for example on memory or a branch miss, and the
+    other can use the idle units.
+  - It does little for dense arithmetic like the encoder's matrix multiplies. One thread already
+    keeps the vector units busy, so a second thread on the same core mostly competes with it.
+- **Expected shape:** on our i5-6300U (2 cores / 4 threads), the encoder speeds up from 1 to 2
+  threads and then flattens. P2c (§6) measured 4 threads at 11 % faster than 2, for 60 % more
+  CPU. M2 found the same flattening for whole processes (`M2_parallel.md` §3.4).
+- **Apple Silicon** has no SMT, so logical = physical. Its performance and efficiency cores
+  differ in speed, so the gain per thread falls once the efficiency cores join.
+- **Thread settings the benchmark runs:** 1 up to the physical core count, the logical thread
+  count, and `cpu_count − 1` (the app's default `EMBED_THREADS`).
+
+### 13.2 Why the bits change with the thread count
+
+Each layer of the encoder is a matrix multiply, a long sum of products.
+- **Floating-point addition is not associative:** (a + b) + c can differ from a + (b + c) in the
+  last bit.
+- **The math library picks how to split the work.** MKL on Intel or AMD, and Accelerate or
+  OpenBLAS on a Mac, choose blocks and partial sums from the matrix shape and the number of
+  threads. A different thread count therefore means a different order of additions, and slightly
+  different floats.
+- **Size of the effect:** last-bit differences. In §5, vectors from another thread count or
+  batch shape stay within cosine 0.9999999 of the reference.
+- **The benchmark records it:** for every setting it gives the max abs diff and min cosine against
+  the `per_doc`, 1-thread vectors on the same machine.
+- **Consequence for the app:** the same thread count and batch shape are needed for bit-identical
+  vectors. This is why the tolerance gate exists for rebuilt indexes (§5,
+  `WORKING_RULES.md`).
+
+### 13.3 Benchmark design
+
+```mermaid
+flowchart LR
+  H["search_lengths.json<br/>(token-length histogram only:<br/>1,924 docs, 98 bins of 16 tokens)"] --> T["synthetic texts<br/>(common words, fixed seed;<br/>1,924, or 300 with --quick)"]
+  T --> P["400-token pieces<br/>(the app's split rule)"]
+  P --> M{"for each mode x threads<br/>(fresh subprocess,<br/>OMP/MKL = n, torch n threads)"}
+  M --> A["per_doc: 1 document per call"]
+  M --> B["batch16: 16 length-sorted pieces per call"]
+  A --> R["1 warm-up + 3 timed passes:<br/>wall, texts/s, CPU %, core-s,<br/>peak RSS, padding, diff vs t1"]
+  B --> R
+  R --> O["bench_out/: results.csv (C1 columns),<br/>summary.json, 2 PNGs"]
+```
+
+**Where the histogram comes from.** The baseline spans record only per-rebuild totals.
+`hpc/t5/bench/export_lengths.py` therefore computed the histogram once, read-only, from the
+frozen copy's search documents, using the pinned tokenizer.
+- **It matches the measured rebuild exactly:** 1,924 documents, 4,242 pieces and 1,343,770 real
+  tokens (`after_p2a_p2_rebuild_r1.json`).
+- **What it contains:** only the bin counts, with no text, ids or kinds.
+
+**Versions.** The script stops unless torch is 2.6.0 and sentence-transformers is 3.4.1. It
+records transformers and numpy too. Model: `intfloat/multilingual-e5-small` at
+`fd1525a9fd15316a2d503bf26ab031a61d056e98`.
+
+**Core-seconds** = wall × mean system CPU % × logical threads: the whole machine's busy time.
+
+### 13.4 Results
+
+| Laptop | cores (physical / logical) | run | best `batch16` texts/s (threads) | speed-up at physical cores | speed-up at logical | min cosine vs t1 | source |
+|---|---|---|---|---|---|---|---|
+| ours: Intel i5-6300U, Windows 10 | 2 / 4 | `--quick`, **smoke** (background CPU 26.3 %) | 1.80 (2) | per_doc 1.42×, batch16 1.27× | per_doc 1.40×, batch16 1.02× | 0.99999982 | `hpc/t5/bench/bench_out/2882f54af7_*`; results.csv `encode_threads` |
+| teammate 1 | | | | | | | |
+| teammate 2 | | | | | | | |
+
+**This laptop, `--quick` reference run (2026-12-01).** It is marked **smoke**: VS Code was open
+and background CPU was 26.3 % at the start, so the timings are not idle.
+- **Workload:** 300 synthetic texts, 659 pieces, 208,718 tokens.
+- **Runs:** 3 repeats per setting, each setting in its own process, 84 min in all.
+- **Versions:** torch 2.6.0, sentence-transformers 3.4.1, transformers 4.48.3. The encoding ran
+  in the worker runtime (`--child-python`), unmodified.
+
+| mode | threads | p50 wall (s) | texts/s | speed-up vs t1 | mean system CPU (%) | core-s (median of 3) | peak RSS (MB) | padding waste (%) | max abs diff vs per_doc t1 | min cosine |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| per_doc | 1 | 249.9 | 1.20 | 1.00× | 31.5 | 320 | 790 | 17.9 | 0 | 0.99999982 |
+| per_doc | 2 | 176.5 | 1.70 | **1.42×** | 56.2 | 392 | 792 | 17.9 | 6.3e-8 | 0.99999982 |
+| per_doc | 3 | 184.9 | 1.62 | 1.35× | 79.8 | 596 | 793 | 17.9 | 6.3e-8 | 0.99999988 |
+| per_doc | 4 | 178.5 | 1.68 | 1.40× | 100.0 | 714 | 820 | 17.9 | 6.0e-8 | 0.99999988 |
+| batch16 | 1 | 212.3 | 1.41 | 1.00× | 33.3 | 287 | 824 | 1.4 | 5.6e-8 | 0.99999982 |
+| batch16 | 2 | 166.7 | **1.80** | **1.27×** | 66.5 | 440 | 834 | 1.4 | 6.3e-8 | 0.99999988 |
+| batch16 | 3 | 218.2 | 1.37 | 0.97× | 95.5 | 839 | 833 | 1.4 | 6.3e-8 | 0.99999988 |
+| batch16 | 4 | 208.2 | 1.44 | 1.02× | 100.0 | 833 | 827 | 1.4 | 6.7e-8 | 0.99999988 |
+
+Core-seconds = wall × mean system CPU % × 4 logical threads, background included.
+
+![throughput](../figures/encode_threads_ref_texts_per_s.png)
+![speed-up](../figures/encode_threads_ref_speedup.png)
+
+**What it shows, on this laptop:**
+- **2 threads, one per physical core, is the best setting.** The gain over 1 thread is
+  1.42× for per_doc and 1.27× for batch16, short of 2× because the shared memory bandwidth and the
+  background load also take a share.
+- **3 or 4 threads (Hyper-Threading) give nothing more.** batch16 at 3–4 threads is no faster than
+  1 thread, while using about 2.9× the core-seconds of 1 thread. This agrees with P2c (§6) and
+  the M2 result for processes.
+- **Batching gains more at 1 thread than at 2.** batch16 is 1.18× per_doc at 1 thread
+  (1.41 vs 1.20 texts/s) and 1.06× at 2. Padding waste falls from 17.9 % to 1.4 %, close to
+  §4's 1.16×.
+- **Bits change with the thread count, by little.** Max abs diff is ≤ 6.7e-8 and min cosine is
+  ≥ 0.99999982 in every setting. Even the reference compared with itself shows a cosine of
+  0.99999982: float32 rounding in the dot product, with an abs diff of exactly 0.
+- **Repeats vary by up to +17 % around the median** (for example batch16 t2: 155.7–194.8 s around 166.7 s), because of the
+  background load. An idle rerun would tighten it. The teammates' laptops will show whether more
+  physical cores keep scaling.
