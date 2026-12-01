@@ -17,6 +17,7 @@ imports.
 
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -37,6 +38,7 @@ from app.repositories.campaign_repo import CampaignRepository, Funnel
 from app.schemas.brand import BrandProfileStatus
 from app.schemas.campaign import (
     MIN_BRIEF_WORDS,
+    TITLE_MAX,
     CampaignCheck,
     CampaignDescribe,
     CampaignOut,
@@ -92,6 +94,8 @@ _LIVE = {
     CampaignStatus.ARCHIVED,
 }
 _STEP_ORDER = [CampaignStep.DESCRIBE, CampaignStep.CHECK_BRIEF, CampaignStep.SHORTLIST]
+# A duplicate's requirements are read, never confirmed: these are not copied.
+_NOT_COPIED = {"campaign_id", "confirmed_by_user_id", "confirmed_at", "created_at", "updated_at"}
 
 
 class CampaignError(Exception):
@@ -208,6 +212,114 @@ class CampaignService:
 
             generate_after_confirm(self._db, campaign_id, user)
         return out
+
+    # ---- D06 row actions: duplicate, close, archive ----------------------------------
+
+    def duplicate(self, user: User, campaign_id: UUID) -> CampaignOut:
+        """A new draft copied from one of the brand's campaigns: the way to change a live one.
+
+        The brief, the deliverables and every requirement are copied but nothing is confirmed:
+        the copy opens on D08 for a person to check and confirm again (AGENTS.md rule 17).
+        Matches, proposals and collaborations are never copied."""
+        source = self._owned(user, campaign_id)
+        title = f"{source.title} (copy)"
+        if len(title) > TITLE_MAX:
+            title = f"{source.title[: TITLE_MAX - 7].rstrip()} (copy)"
+        copy = Campaign(
+            brand_profile_id=source.brand_profile_id,
+            product_id=source.product_id,
+            title=title,
+            raw_brief=source.raw_brief,
+            brief=source.brief,
+            objective=source.objective,
+            budget_min=source.budget_min,
+            budget_max=source.budget_max,
+            currency=source.currency,
+            starts_on=source.starts_on,
+            ends_on=source.ends_on,
+            target_country=source.target_country,
+            target_audience=deepcopy(source.target_audience or {}),
+            preferred_platforms=list(source.preferred_platforms or []),
+            creator_categories=list(source.creator_categories or []),
+            content_formats=list(source.content_formats or []),
+            status=CampaignStatus.DRAFT,
+            setup_step=CampaignStep.DESCRIBE.value,
+        )
+        try:
+            self._campaigns.add(copy)
+            requirements = self._campaigns.get_requirements(source.id)
+            if requirements is not None:
+                copied = CampaignRequirement(campaign_id=copy.id)
+                for column in CampaignRequirement.__table__.columns:
+                    if column.key not in _NOT_COPIED:
+                        setattr(copied, column.key, deepcopy(getattr(requirements, column.key)))
+                self._campaigns.add_part(copied)
+                # Read, not confirmed: D08 shows the copied values for the brand to confirm.
+                copy.status = CampaignStatus.PARSED
+                copy.setup_step = CampaignStep.CHECK_BRIEF.value
+                copy.parser_version = source.parser_version
+                copy.parsed_at = _now()
+            policies = self._campaigns.list_competitor_policies(source.id)
+            if policies:
+                self._campaigns.replace_competitor_policies(
+                    copy.id,
+                    [
+                        CampaignCompetitorPolicy(
+                            campaign_id=copy.id,
+                            competitor_id=policy.competitor_id,
+                            association_type=policy.association_type,
+                            lookback_days=policy.lookback_days,
+                            action=policy.action,
+                        )
+                        for policy, _ in policies
+                    ],
+                )
+            discovery = self._campaigns.get_discovery_policy(source.id)
+            if discovery is not None:
+                copied_policy = CampaignDiscoveryPolicy(campaign_id=copy.id)
+                for column in CampaignDiscoveryPolicy.__table__.columns:
+                    if column.key not in _NOT_COPIED:
+                        setattr(copied_policy, column.key, getattr(discovery, column.key))
+                self._campaigns.add_part(copied_policy)
+            copy.updated_at = _now()
+            self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        self._db.refresh(copy)
+        return self._present(copy)
+
+    def close(self, user: User, campaign_id: UUID) -> CampaignOut:
+        """A live campaign stops taking new creators: it leaves Discover, Opportunities and
+        search, and takes no new applications or invitations (those already require PUBLISHED).
+        Proposals and collaborations already under way carry on. Closing twice is a no-op."""
+        campaign = self._owned(user, campaign_id)
+        if campaign.status == CampaignStatus.CLOSED:
+            return self._present(campaign)
+        if campaign.status == CampaignStatus.ARCHIVED:
+            raise CampaignRejectedError("This campaign is already archived.")
+        if campaign.status not in {CampaignStatus.PUBLISHED, CampaignStatus.PAUSED}:
+            raise CampaignRejectedError(
+                "Only a live campaign can be closed. Archive a draft you no longer need instead."
+            )
+        return self._set_status(campaign, CampaignStatus.CLOSED)
+
+    def archive(self, user: User, campaign_id: UUID) -> CampaignOut:
+        """A closed campaign or a draft put away: off D06's All tab, still under Closed. A live
+        campaign must be closed first. Archiving twice is a no-op."""
+        campaign = self._owned(user, campaign_id)
+        if campaign.status == CampaignStatus.ARCHIVED:
+            return self._present(campaign)
+        if campaign.status in {CampaignStatus.PUBLISHED, CampaignStatus.PAUSED}:
+            raise CampaignRejectedError("Close this campaign before archiving it.")
+        return self._set_status(campaign, CampaignStatus.ARCHIVED)
+
+    def _set_status(self, campaign: Campaign, new_status: CampaignStatus) -> CampaignOut:
+        campaign.status = new_status
+        campaign.updated_at = _now()
+        self._db.commit()
+        self._db.refresh(campaign)
+        return self._present(campaign)
 
     def _owned(self, user: User, campaign_id: UUID) -> Campaign:
         campaign = self._campaigns.get(campaign_id)

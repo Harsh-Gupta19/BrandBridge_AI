@@ -145,6 +145,46 @@ def update_campaign(
     return out
 
 
+@router.post(
+    "/campaigns/{campaign_id}/duplicate",
+    response_model=CampaignOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Copy a campaign into a new draft to confirm on D08 (D06 row menu)",
+    responses=_FORBIDDEN | _NOT_FOUND,
+)
+def duplicate_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -> CampaignOut:
+    try:
+        return service.duplicate(user, campaign_id)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.post(
+    "/campaigns/{campaign_id}/close",
+    response_model=CampaignOut,
+    summary="Close a live campaign to new creators (D06 row menu)",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
+)
+def close_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -> CampaignOut:
+    try:
+        return service.close(user, campaign_id)
+    except Exception as error:
+        raise _translate(error) from error
+
+
+@router.post(
+    "/campaigns/{campaign_id}/archive",
+    response_model=CampaignOut,
+    summary="Archive a closed campaign or a draft (D06 row menu)",
+    responses=_FORBIDDEN | _NOT_FOUND | _CONFLICT,
+)
+def archive_campaign(campaign_id: UUID, user: Brand, service: CampaignServiceDep) -> CampaignOut:
+    try:
+        return service.archive(user, campaign_id)
+    except Exception as error:
+        raise _translate(error) from error
+
+
 @router.get(
     "/competitors",
     response_model=list[CompetitorEntryOut],

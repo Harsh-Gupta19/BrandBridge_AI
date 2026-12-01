@@ -1,14 +1,110 @@
-// CampaignDetailPage: the campaign (placeholder for now) and, for creators, "Ask about their rules".
+// D06a · The brand's campaign page (not drawn in the v10 mock; built from D06 / D08 and the
+// proposal / collaboration detail pages): header with state and actions, the D06 numbers, what
+// the campaign asks in the main column, where it stands and where to go in the side column.
+// For creators: the placeholder and "Ask about their rules" (B12 is their campaign view).
 .root {
-  @apply flex flex-col gap-6 text-foreground;
+  @apply grid gap-6 text-foreground;
+}
+
+// Breadcrumb, title with its state badge and subline; actions on the right.
+.header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+// With common.pageTitle (size and weight, as on D06 and the proposal page): the title and its
+// state badge on one line; the badge keeps normal letter spacing.
+.titleLine {
+  @apply flex flex-wrap items-center gap-3;
+
+  > span {
+    @apply tracking-normal;
+  }
+}
+
+// ---- Numbers: matched · invited · signed · budget used -------------------------------
+
+.numbers {
+  @apply grid grid-cols-2 gap-0 py-0 sm:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.6fr)];
+}
+
+.number {
+  @apply grid content-start gap-1 border-b px-5 py-4 sm:border-r sm:border-b-0;
+}
+
+.numberWide {
+  @apply col-span-2 border-0 sm:col-span-1;
+}
+
+.numberValue {
+  @apply font-heading text-2xl font-semibold tabular-nums;
+}
+
+.numberLabel {
+  @apply text-sm text-muted-foreground;
+}
+
+.bar {
+  @apply mt-1 block h-1.5 overflow-hidden rounded-full bg-muted;
+
+  > span {
+    @apply block h-full rounded-full bg-primary;
+  }
+}
+
+// ---- Main and side columns -------------------------------------------------------------
+
+.columns {
+  @apply grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem];
+}
+
+.main,
+.side {
+  @apply grid gap-5;
+}
+
+// "Label  value" rows, aligned in two columns from small screens up.
+.facts {
+  @apply grid gap-0;
+}
+
+.fact {
+  @apply grid gap-1 border-b py-3 text-sm last:border-b-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4;
+
+  dt {
+    @apply text-muted-foreground;
+  }
+
+  dd {
+    @apply font-medium;
+  }
+}
+
+.rules {
+  @apply grid list-disc gap-1 pl-4 font-normal;
+}
+
+// The brief exactly as written: keep its line breaks.
+.brief {
+  @apply text-sm leading-6 whitespace-pre-wrap;
+}
+
+.sideTitle {
+  @apply flex items-center gap-2 text-base;
+}
+
+.jumps {
+  @apply grid gap-2 text-sm;
+}
+
+.skeletonTitle {
+  @apply h-10 w-2/3;
+}
+
+.skeletonBlock {
+  @apply h-64 w-full;
 }
 
 // The creator's "Ask about their rules" button under the campaign (opens B15).
 .askPanel {
   @apply w-fit;
-}
-
-// Link to the campaign's recommended creators (Matching v3.1 flag).
-.recommendations {
-  @apply text-primary w-fit font-medium underline-offset-4 hover:underline;
 }
