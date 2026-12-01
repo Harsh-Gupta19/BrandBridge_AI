@@ -10,3 +10,8 @@ export const isSampleGuidelinesEnabled = (): boolean =>
  * VITE_RAG_CONVERSATIONS_ENABLED is "true" (the API's RAG_CONVERSATIONS_ENABLED). */
 export const isConversationsEnabled = (): boolean =>
   import.meta.env.VITE_RAG_CONVERSATIONS_ENABLED === "true";
+
+/** A citation or a B15 side-card document that is a sample guideline (and the flag is on). Lives
+ * here, not in SampleGuideline.tsx, so that file exports only components (fast refresh). */
+export const isSample = (item: { source_kind?: "DOCUMENT" | "AI_SAMPLE_GUIDELINE" }): boolean =>
+  isSampleGuidelinesEnabled() && item.source_kind === "AI_SAMPLE_GUIDELINE";
