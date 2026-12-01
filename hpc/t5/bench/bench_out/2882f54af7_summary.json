@@ -1,0 +1,296 @@
+{
+ "run_id": "encode-threads-2882f54af7-20261201T064345Z",
+ "host": "2882f54af7",
+ "hardware": {
+  "cpu_model": "Intel(R) Core(TM) i5-6300U CPU @ 2.40GHz",
+  "physical_cores": 2,
+  "logical_threads": 4,
+  "hyper_threading_or_smt": true,
+  "ram_gib": 15.9,
+  "os": "Windows 10 (AMD64)",
+  "plugged_in": true,
+  "battery": true,
+  "power_plan": "High performance",
+  "host": "2882f54af7"
+ },
+ "background_cpu": {
+  "mean_pct": 26.3,
+  "seconds": 10.0,
+  "top": [
+   {
+    "name": "Code.exe",
+    "pct": 5.0
+   },
+   {
+    "name": "claude.exe",
+    "pct": 4.0
+   },
+   {
+    "name": "Code.exe",
+    "pct": 4.0
+   },
+   {
+    "name": "Code.exe",
+    "pct": 3.4
+   }
+  ]
+ },
+ "versions": {
+  "torch": "2.6.0",
+  "sentence_transformers": "3.4.1",
+  "transformers": "4.48.3",
+  "numpy": "2.2.6",
+  "python": "3.12.10",
+  "model": "intfloat/multilingual-e5-small",
+  "revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98"
+ },
+ "texts": {
+  "documents": 300,
+  "pieces": 659,
+  "real_tokens": 208718
+ },
+ "quick": true,
+ "repeats": 3,
+ "core_seconds_rule": "wall x mean system CPU % x 4 logical threads",
+ "reference": "per_doc with 1 thread on this machine",
+ "results": [
+  {
+   "mode": "per_doc",
+   "threads": 1,
+   "walls_s": [
+    249.88107590000436,
+    240.88552929999423,
+    254.58470910000324
+   ],
+   "p50_s": 249.88107590000436,
+   "texts_per_s": 1.2005711073536913,
+   "cpu_mean_pct": 31.52318039856014,
+   "core_s": [
+    334.4595205692339,
+    286.1992393464879,
+    319.80773682064614
+   ],
+   "process_cpu_s": [
+    247.90625,
+    239.609375,
+    252.796875
+   ],
+   "peak_rss_mb": 789.6,
+   "padding_waste_pct": 17.914169301681692,
+   "max_abs_diff": 0.0,
+   "min_cosine": 0.9999998211860657,
+   "torch_threads": 1,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "per_doc",
+   "threads": 2,
+   "walls_s": [
+    196.29389159999846,
+    176.51638249999814,
+    172.0809059000021
+   ],
+   "p50_s": 176.51638249999814,
+   "texts_per_s": 1.6995589630328116,
+   "cpu_mean_pct": 56.23361667199098,
+   "core_s": [
+    461.84747354628956,
+    391.979466472915,
+    374.1996653436498
+   ],
+   "process_cpu_s": [
+    382.578125,
+    349.171875,
+    341.109375
+   ],
+   "peak_rss_mb": 792.4,
+   "padding_waste_pct": 17.914169301681692,
+   "max_abs_diff": 6.332993507385254e-08,
+   "min_cosine": 0.9999998211860657,
+   "torch_threads": 2,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "per_doc",
+   "threads": 3,
+   "walls_s": [
+    186.02371159999893,
+    182.05752529999882,
+    184.9237634999954
+   ],
+   "p50_s": 184.9237634999954,
+   "texts_per_s": 1.6222901498541449,
+   "cpu_mean_pct": 79.7913452880041,
+   "core_s": [
+    596.7502083127921,
+    572.6414676624805,
+    595.7593495729303
+   ],
+   "process_cpu_s": [
+    542.515625,
+    536.28125,
+    534.09375
+   ],
+   "peak_rss_mb": 793.3,
+   "padding_waste_pct": 17.914169301681692,
+   "max_abs_diff": 6.332993507385254e-08,
+   "min_cosine": 0.9999998807907104,
+   "torch_threads": 3,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "per_doc",
+   "threads": 4,
+   "walls_s": [
+    196.7716236999986,
+    178.465426200004,
+    170.49325320000207
+   ],
+   "p50_s": 178.465426200004,
+   "texts_per_s": 1.6809978626548858,
+   "cpu_mean_pct": 99.98804523728693,
+   "core_s": [
+    786.9984213820211,
+    713.7679763929737,
+    681.8942809562541
+   ],
+   "process_cpu_s": [
+    624.171875,
+    624.328125,
+    632.578125
+   ],
+   "peak_rss_mb": 820.2,
+   "padding_waste_pct": 17.914169301681692,
+   "max_abs_diff": 5.960464477539063e-08,
+   "min_cosine": 0.9999998807907104,
+   "torch_threads": 4,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "batch16",
+   "threads": 1,
+   "walls_s": [
+    211.98403350000444,
+    215.20692930000223,
+    212.30528950000007
+   ],
+   "p50_s": 212.30528950000007,
+   "texts_per_s": 1.413059470663824,
+   "cpu_mean_pct": 33.29187715016649,
+   "core_s": [
+    261.7023598138837,
+    303.5050664686796,
+    286.6531304601016
+   ],
+   "process_cpu_s": [
+    211.75,
+    211.234375,
+    208.765625
+   ],
+   "peak_rss_mb": 824.2,
+   "padding_waste_pct": 1.3685294923776348,
+   "max_abs_diff": 5.587935447692871e-08,
+   "min_cosine": 0.9999998211860657,
+   "torch_threads": 1,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "batch16",
+   "threads": 2,
+   "walls_s": [
+    166.7390882999971,
+    194.78588899999886,
+    155.72065339999972
+   ],
+   "p50_s": 166.7390882999971,
+   "texts_per_s": 1.799218186081477,
+   "cpu_mean_pct": 66.51637698955494,
+   "core_s": [
+    440.11291688404447,
+    574.3921875091322,
+    372.73231603034867
+   ],
+   "process_cpu_s": [
+    312.8125,
+    330.46875,
+    299.40625
+   ],
+   "peak_rss_mb": 834.4,
+   "padding_waste_pct": 1.3685294923776348,
+   "max_abs_diff": 6.332993507385254e-08,
+   "min_cosine": 0.9999998807907104,
+   "torch_threads": 2,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "batch16",
+   "threads": 3,
+   "walls_s": [
+    201.34679160000087,
+    218.23296119999577,
+    234.1517651999966
+   ],
+   "p50_s": 218.23296119999577,
+   "texts_per_s": 1.3746777679704867,
+   "cpu_mean_pct": 95.52470968605444,
+   "core_s": [
+    758.0824450401788,
+    839.2894364518811,
+    901.9678004140453
+   ],
+   "process_cpu_s": [
+    454.28125,
+    514.859375,
+    532.71875
+   ],
+   "peak_rss_mb": 833.4,
+   "padding_waste_pct": 1.3685294923776348,
+   "max_abs_diff": 6.332993507385254e-08,
+   "min_cosine": 0.9999998807907104,
+   "torch_threads": 3,
+   "documents": 300,
+   "pieces": 659
+  },
+  {
+   "mode": "batch16",
+   "threads": 4,
+   "walls_s": [
+    250.24433520000457,
+    205.3950934999957,
+    208.19513530000404
+   ],
+   "p50_s": 208.19513530000404,
+   "texts_per_s": 1.4409558588758926,
+   "cpu_mean_pct": 99.9793084463214,
+   "core_s": [
+    1000.7087240959049,
+    821.3915049484885,
+    832.6785196522338
+   ],
+   "process_cpu_s": [
+    572.375,
+    577.78125,
+    579.71875
+   ],
+   "peak_rss_mb": 827.0,
+   "padding_waste_pct": 1.3685294923776348,
+   "max_abs_diff": 6.705522537231445e-08,
+   "min_cosine": 0.9999998807907104,
+   "torch_threads": 4,
+   "documents": 300,
+   "pieces": 659
+  }
+ ],
+ "warnings": [
+  "background CPU 26.3 % > 5 %: timings may be slowed"
+ ],
+ "total_minutes": 84.2,
+ "bench_sha": "e99b37be75be",
+ "lengths_sha": "73aeeb7caf71f8e6"
+}
