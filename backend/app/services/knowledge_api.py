@@ -192,7 +192,10 @@ class KnowledgeApiService:
                 "product_id": body.product_id or thread.product_id})
             question = follow_up_question(body.question, thread.previous_questions)
         scope = self._scope(user, role)
-        product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+        open_campaign = self._open_campaign(scope, body.campaign_id)
+        product_id = self._visible_product(scope, body.campaign_id, body.product_id, open_campaign)
+        if open_campaign is not None:
+            scope = replace(scope, open_campaign_id=open_campaign)
         scope = self._pin_samples(scope, body.campaign_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
@@ -237,8 +240,19 @@ class KnowledgeApiService:
             raise KnowledgeNotFound("creator profile")
         return CreatorScope(creator.id, include_ai_samples=samples)
 
+    def _open_campaign(self, scope: BrandScope | CreatorScope,
+                       campaign_id: UUID | None) -> UUID | None:
+        """A creator may ask about the product of any published, discoverable campaign before
+        applying (its shared product sheet only: guidelines, campaign documents and AI sample
+        guidelines still need a link). Returns that campaign when it is one, else None."""
+        if not isinstance(scope, CreatorScope) or campaign_id is None:
+            return None
+        if campaign_id in self._access.linked_campaign_ids(scope.creator_id):
+            return None
+        return campaign_id if self._access.is_open_campaign(campaign_id) else None
+
     def _visible_product(self, scope: BrandScope | CreatorScope, campaign_id: UUID | None,
-                         product_id: UUID | None) -> UUID | None:
+                         product_id: UUID | None, open_campaign: UUID | None = None) -> UUID | None:
         """The product to narrow to, after checking the caller may name it."""
         narrowed = product_id
         if isinstance(scope, BrandScope):
@@ -252,13 +266,16 @@ class KnowledgeApiService:
                 raise KnowledgeNotFound("product")
             return narrowed
         linked = self._access.linked_campaign_ids(scope.creator_id)
+        found = None
         if campaign_id is not None:
-            if campaign_id not in linked:
+            if campaign_id not in linked and campaign_id != open_campaign:
                 raise KnowledgeNotFound("campaign")
             found = self._access.campaign_brand_and_product(campaign_id)
             narrowed = narrowed or (found[1] if found else None)
         if product_id is not None and product_id not in self._access.products_of_campaigns(linked):
-            raise KnowledgeNotFound("product")
+            # Not a linked product: only the open campaign's own product may be named.
+            if not (open_campaign is not None and found is not None and product_id == found[1]):
+                raise KnowledgeNotFound("product")
         return narrowed
 
     def _pin_samples(self, scope: BrandScope | CreatorScope,

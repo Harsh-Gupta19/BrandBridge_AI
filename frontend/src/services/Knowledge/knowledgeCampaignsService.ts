@@ -3,7 +3,9 @@ import { api } from "@/services/apiClient";
 // B15a (backend/app/schemas/knowledge_campaigns.py): the campaigns a creator can ask about.
 // Kept apart from knowledgeService.ts (the ask path, owned by the knowledge workstream).
 
-export type CampaignLink = "proposal" | "invitation" | "collaboration" | "match" | "review";
+/** "open": not linked to the creator, but a published campaign whose product sheet they may ask
+ * about before applying. */
+export type CampaignLink = "proposal" | "invitation" | "collaboration" | "match" | "review" | "open";
 
 /** One document a creator's questions about the campaign search (B15 "What's searchable here"). */
 export interface CampaignDocument {

@@ -104,6 +104,8 @@ def test_the_api_passes_the_route_groq_labels_and_the_askers_names(monkeypatch):
     from app.ai.rag.scope import BrandScope
     from app.models.enums import UserRole
 
+    monkeypatch.setattr(settings, "rag_conversations_enabled", False)  # not the local .env's
+
     seen = {}
 
     class Captured:

@@ -149,6 +149,8 @@ export function CreatorAskPage() {
 
   const item = campaign.data;
   const picker = (all.data?.items ?? []).filter((c) => c.askable);
+  // An open campaign (not applied to) isn't in the creator's own list: keep it selectable.
+  if (!picker.some((c) => c.campaign_id === item.campaign_id)) picker.push(item);
   const blocked = !item.askable
     ? { title: trans("creatorKnowledge.page.reviewTitle"), body: trans("creatorKnowledge.page.reviewBody") }
     : item.documents.ready === 0
