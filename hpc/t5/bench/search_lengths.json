@@ -1,0 +1,522 @@
+{
+ "what": "token-length histogram of the search documents (no text, no ids)",
+ "tokenizer": "intfloat/multilingual-e5-small @ fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "count_rule": "tokens of the document text, add_special_tokens=False (before the 400-token split)",
+ "bin_tokens": 16,
+ "piece_tokens": 400,
+ "documents": 1924,
+ "bins": [
+  {
+   "from": 0,
+   "to": 15,
+   "documents": 2
+  },
+  {
+   "from": 16,
+   "to": 31,
+   "documents": 6
+  },
+  {
+   "from": 48,
+   "to": 63,
+   "documents": 2
+  },
+  {
+   "from": 80,
+   "to": 95,
+   "documents": 5
+  },
+  {
+   "from": 96,
+   "to": 111,
+   "documents": 22
+  },
+  {
+   "from": 112,
+   "to": 127,
+   "documents": 31
+  },
+  {
+   "from": 128,
+   "to": 143,
+   "documents": 35
+  },
+  {
+   "from": 144,
+   "to": 159,
+   "documents": 32
+  },
+  {
+   "from": 160,
+   "to": 175,
+   "documents": 23
+  },
+  {
+   "from": 176,
+   "to": 191,
+   "documents": 15
+  },
+  {
+   "from": 192,
+   "to": 207,
+   "documents": 17
+  },
+  {
+   "from": 208,
+   "to": 223,
+   "documents": 14
+  },
+  {
+   "from": 224,
+   "to": 239,
+   "documents": 19
+  },
+  {
+   "from": 240,
+   "to": 255,
+   "documents": 21
+  },
+  {
+   "from": 256,
+   "to": 271,
+   "documents": 28
+  },
+  {
+   "from": 272,
+   "to": 287,
+   "documents": 30
+  },
+  {
+   "from": 288,
+   "to": 303,
+   "documents": 27
+  },
+  {
+   "from": 304,
+   "to": 319,
+   "documents": 27
+  },
+  {
+   "from": 320,
+   "to": 335,
+   "documents": 24
+  },
+  {
+   "from": 336,
+   "to": 351,
+   "documents": 15
+  },
+  {
+   "from": 352,
+   "to": 367,
+   "documents": 23
+  },
+  {
+   "from": 368,
+   "to": 383,
+   "documents": 19
+  },
+  {
+   "from": 384,
+   "to": 399,
+   "documents": 20
+  },
+  {
+   "from": 400,
+   "to": 415,
+   "documents": 7
+  },
+  {
+   "from": 416,
+   "to": 431,
+   "documents": 13
+  },
+  {
+   "from": 432,
+   "to": 447,
+   "documents": 22
+  },
+  {
+   "from": 448,
+   "to": 463,
+   "documents": 14
+  },
+  {
+   "from": 464,
+   "to": 479,
+   "documents": 20
+  },
+  {
+   "from": 480,
+   "to": 495,
+   "documents": 23
+  },
+  {
+   "from": 496,
+   "to": 511,
+   "documents": 21
+  },
+  {
+   "from": 512,
+   "to": 527,
+   "documents": 24
+  },
+  {
+   "from": 528,
+   "to": 543,
+   "documents": 17
+  },
+  {
+   "from": 544,
+   "to": 559,
+   "documents": 25
+  },
+  {
+   "from": 560,
+   "to": 575,
+   "documents": 42
+  },
+  {
+   "from": 576,
+   "to": 591,
+   "documents": 42
+  },
+  {
+   "from": 592,
+   "to": 607,
+   "documents": 55
+  },
+  {
+   "from": 608,
+   "to": 623,
+   "documents": 55
+  },
+  {
+   "from": 624,
+   "to": 639,
+   "documents": 62
+  },
+  {
+   "from": 640,
+   "to": 655,
+   "documents": 46
+  },
+  {
+   "from": 656,
+   "to": 671,
+   "documents": 51
+  },
+  {
+   "from": 672,
+   "to": 687,
+   "documents": 37
+  },
+  {
+   "from": 688,
+   "to": 703,
+   "documents": 29
+  },
+  {
+   "from": 704,
+   "to": 719,
+   "documents": 34
+  },
+  {
+   "from": 720,
+   "to": 735,
+   "documents": 34
+  },
+  {
+   "from": 736,
+   "to": 751,
+   "documents": 26
+  },
+  {
+   "from": 752,
+   "to": 767,
+   "documents": 20
+  },
+  {
+   "from": 768,
+   "to": 783,
+   "documents": 20
+  },
+  {
+   "from": 784,
+   "to": 799,
+   "documents": 28
+  },
+  {
+   "from": 800,
+   "to": 815,
+   "documents": 19
+  },
+  {
+   "from": 816,
+   "to": 831,
+   "documents": 23
+  },
+  {
+   "from": 832,
+   "to": 847,
+   "documents": 20
+  },
+  {
+   "from": 848,
+   "to": 863,
+   "documents": 18
+  },
+  {
+   "from": 864,
+   "to": 879,
+   "documents": 12
+  },
+  {
+   "from": 880,
+   "to": 895,
+   "documents": 22
+  },
+  {
+   "from": 896,
+   "to": 911,
+   "documents": 21
+  },
+  {
+   "from": 912,
+   "to": 927,
+   "documents": 32
+  },
+  {
+   "from": 928,
+   "to": 943,
+   "documents": 23
+  },
+  {
+   "from": 944,
+   "to": 959,
+   "documents": 32
+  },
+  {
+   "from": 960,
+   "to": 975,
+   "documents": 41
+  },
+  {
+   "from": 976,
+   "to": 991,
+   "documents": 18
+  },
+  {
+   "from": 992,
+   "to": 1007,
+   "documents": 29
+  },
+  {
+   "from": 1008,
+   "to": 1023,
+   "documents": 22
+  },
+  {
+   "from": 1024,
+   "to": 1039,
+   "documents": 31
+  },
+  {
+   "from": 1040,
+   "to": 1055,
+   "documents": 22
+  },
+  {
+   "from": 1056,
+   "to": 1071,
+   "documents": 24
+  },
+  {
+   "from": 1072,
+   "to": 1087,
+   "documents": 23
+  },
+  {
+   "from": 1088,
+   "to": 1103,
+   "documents": 18
+  },
+  {
+   "from": 1104,
+   "to": 1119,
+   "documents": 16
+  },
+  {
+   "from": 1120,
+   "to": 1135,
+   "documents": 8
+  },
+  {
+   "from": 1136,
+   "to": 1151,
+   "documents": 22
+  },
+  {
+   "from": 1152,
+   "to": 1167,
+   "documents": 16
+  },
+  {
+   "from": 1168,
+   "to": 1183,
+   "documents": 20
+  },
+  {
+   "from": 1184,
+   "to": 1199,
+   "documents": 19
+  },
+  {
+   "from": 1200,
+   "to": 1215,
+   "documents": 15
+  },
+  {
+   "from": 1216,
+   "to": 1231,
+   "documents": 10
+  },
+  {
+   "from": 1232,
+   "to": 1247,
+   "documents": 13
+  },
+  {
+   "from": 1248,
+   "to": 1263,
+   "documents": 18
+  },
+  {
+   "from": 1264,
+   "to": 1279,
+   "documents": 11
+  },
+  {
+   "from": 1280,
+   "to": 1295,
+   "documents": 12
+  },
+  {
+   "from": 1296,
+   "to": 1311,
+   "documents": 7
+  },
+  {
+   "from": 1312,
+   "to": 1327,
+   "documents": 9
+  },
+  {
+   "from": 1328,
+   "to": 1343,
+   "documents": 6
+  },
+  {
+   "from": 1344,
+   "to": 1359,
+   "documents": 5
+  },
+  {
+   "from": 1360,
+   "to": 1375,
+   "documents": 3
+  },
+  {
+   "from": 1376,
+   "to": 1391,
+   "documents": 5
+  },
+  {
+   "from": 1392,
+   "to": 1407,
+   "documents": 5
+  },
+  {
+   "from": 1408,
+   "to": 1423,
+   "documents": 6
+  },
+  {
+   "from": 1424,
+   "to": 1439,
+   "documents": 4
+  },
+  {
+   "from": 1440,
+   "to": 1455,
+   "documents": 4
+  },
+  {
+   "from": 1456,
+   "to": 1471,
+   "documents": 1
+  },
+  {
+   "from": 1472,
+   "to": 1487,
+   "documents": 1
+  },
+  {
+   "from": 1488,
+   "to": 1503,
+   "documents": 3
+  },
+  {
+   "from": 1504,
+   "to": 1519,
+   "documents": 2
+  },
+  {
+   "from": 1520,
+   "to": 1535,
+   "documents": 4
+  },
+  {
+   "from": 1568,
+   "to": 1583,
+   "documents": 2
+  },
+  {
+   "from": 1648,
+   "to": 1663,
+   "documents": 1
+  },
+  {
+   "from": 1680,
+   "to": 1695,
+   "documents": 1
+  },
+  {
+   "from": 1696,
+   "to": 1711,
+   "documents": 1
+  }
+ ],
+ "totals": {
+  "tokens": 1326846,
+  "pieces": 4242,
+  "real_tokens_with_prefix_and_specials": 1343770,
+  "mean_tokens": 689.6,
+  "max_bin_from": 1696
+ },
+ "check_vs_after_p2a": {
+  "documents": {
+   "measured": 1924,
+   "here": 1924
+  },
+  "pieces": {
+   "measured": 4242,
+   "here": 4242
+  },
+  "real_tokens": {
+   "measured": 1343770,
+   "here": 1343770
+  }
+ },
+ "source": "bb_t5_throwaway_e5 (frozen copy, date pinned 2026-11-28), read-only"
+}
