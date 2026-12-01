@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "campaign_annotation_v2",
+  "title": "Campaign brief annotation v2",
+  "description": "One campaign's wanted content in taxonomy v1.1-draft (defs d1), guide v2. Ids, kinds, verbatim quotes, outside_declared flags, required language groups, hinglish evidence, the deal-type confidence cap and unmapped terms are checked by app.ml.training.campaign_annotation.validate, not by this schema.",
+  "type": "object",
+  "required": ["campaign_id", "declared_categories", "subcategories", "subject_tags", "editorial_formats",
+               "intent", "commercial_intent", "language_groups", "conflicts", "unmapped_terms"],
+  "additionalProperties": false,
+  "properties": {
+    "campaign_id": {"type": "string", "minLength": 1},
+    "declared_categories": {"type": "array", "items": {"type": "string"}},
+    "subcategories": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 3}]},
+    "subject_tags": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 5}]},
+    "editorial_formats": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 3}]},
+    "intent": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 2}]},
+    "commercial_intent": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 2}]},
+    "language_groups": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 4}]},
+    "conflicts": {"type": "array", "items": {"type": "string", "minLength": 1, "maxLength": 200}},
+    "unmapped_terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "dimension", "mapped_to"],
+        "additionalProperties": false,
+        "properties": {
+          "term": {"type": "string", "minLength": 1, "maxLength": 60},
+          "dimension": {"enum": ["subcategories", "subject_tags", "editorial_formats", "intent", "commercial_intent", "language_groups"]},
+          "mapped_to": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "notes": {"type": "string", "maxLength": 300}
+  },
+  "$defs": {
+    "dimension": {
+      "oneOf": [
+        {"const": "not_stated"},
+        {"type": "array", "items": {"$ref": "#/$defs/value"}}
+      ]
+    },
+    "value": {
+      "type": "object",
+      "required": ["id", "confidence", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "evidence": {
+          "type": "string",
+          "anyOf": [
+            {"const": "inferred_from_deal_type"},
+            {"pattern": "^inferred: .+", "maxLength": 130},
+            {"not": {"pattern": "^inferred"}, "minLength": 1, "maxLength": 100}
+          ]
+        },
+        "flags": {"type": "array", "items": {"enum": ["outside_declared"]}, "uniqueItems": true}
+      }
+    }
+  }
+}

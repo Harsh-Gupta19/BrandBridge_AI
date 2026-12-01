@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "campaign_annotation_v1",
+  "title": "Campaign brief annotation v1",
+  "description": "One campaign's wanted content in taxonomy v1.1-draft (defs d1). Ids, kinds, verbatim quotes and outside_declared flags are checked by app.ml.training.campaign_annotation.validate, not by this schema.",
+  "type": "object",
+  "required": ["campaign_id", "declared_categories", "subcategories", "subject_tags", "editorial_formats",
+               "intent", "commercial_intent", "language_groups"],
+  "additionalProperties": false,
+  "properties": {
+    "campaign_id": {"type": "string", "minLength": 1},
+    "declared_categories": {"type": "array", "items": {"type": "string"}},
+    "subcategories": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 3}]},
+    "subject_tags": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 5}]},
+    "editorial_formats": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 3}]},
+    "intent": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 2}]},
+    "commercial_intent": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 1}]},
+    "language_groups": {"$ref": "#/$defs/dimension", "anyOf": [{"const": "not_stated"}, {"type": "array", "minItems": 1, "maxItems": 3}]},
+    "notes": {"type": "string", "maxLength": 300}
+  },
+  "$defs": {
+    "dimension": {
+      "oneOf": [
+        {"const": "not_stated"},
+        {"type": "array", "items": {"$ref": "#/$defs/value"}}
+      ]
+    },
+    "value": {
+      "type": "object",
+      "required": ["id", "confidence", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "evidence": {
+          "type": "string",
+          "anyOf": [
+            {"pattern": "^inferred: .+", "maxLength": 130},
+            {"not": {"pattern": "^inferred: "}, "minLength": 1, "maxLength": 100}
+          ]
+        },
+        "flags": {"type": "array", "items": {"enum": ["outside_declared"]}, "uniqueItems": true}
+      }
+    }
+  }
+}
