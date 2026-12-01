@@ -1,7 +1,8 @@
-# PR draft: Topic 5, HPC performance (do not open from here)
+# Topic 5: HPC performance, all changes behind flags that are off by default
 
-**Branch:** `Manjusha-Data-pipeline-workflow` → target to be chosen by the team (`main` or
-`releaseHPC`; see "Merging" below).
+**Branch:** `Manjusha-Data-pipeline-workflow` → **`releaseHPC`**. The test-merge with releaseHPC
+has 2 conflicting files (`.gitignore`, `backend/scripts/content_intelligence.py`); see "Merging"
+below for the suggested resolutions.
 
 ## Summary
 
@@ -138,3 +139,5 @@ helpers):
   exact checks.
 - **A future T5 migration** would be `0023` with `down_revision` `0022_content_account_index`, not
   0021.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
