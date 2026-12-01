@@ -1,0 +1,36 @@
+{
+ "tag": "after_worker",
+ "steps": "e_creator,e_brand,e_same_predictions,checks",
+ "env": [
+  "T5_WORKER_WARM=1"
+ ],
+ "cpu_gate_pct": 20.0,
+ "profile": "idle",
+ "preflight": {
+  "cpu_mean_pct": 3.05,
+  "cpu_max_pct": 8.6,
+  "warning": null,
+  "top_processes": [
+   {
+    "name": "MsMpEng.exe",
+    "cpu_pct": 3.9
+   },
+   {
+    "name": "svchost.exe",
+    "cpu_pct": 3.2
+   },
+   {
+    "name": "WmiPrvSE.exe",
+    "cpu_pct": 1.8
+   },
+   {
+    "name": "sppsvc.exe",
+    "cpu_pct": 1.8
+   },
+   {
+    "name": "python.exe",
+    "cpu_pct": 1.4
+   }
+  ]
+ }
+}

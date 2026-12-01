@@ -726,3 +726,42 @@ def test_r3_carousel_and_youtube_live_use_the_rate_card_rows_that_price_them():
     assert live_only.outcome == Outcome.REVIEW and "INSTAGRAM_CAROUSEL" in live_only.reason
     no_live = run(v4.rule_content_type, "R3_CONTENT_TYPE", creator(rates=rates[:1]), wanted)
     assert no_live.outcome == Outcome.PASS and "missing: YOUTUBE_LIVE" in no_live.threshold_snapshot
+
+
+def test_keyword_once_gives_the_same_r6_outcome_and_searches_each_campaign_once(monkeypatch):
+    """T5_KEYWORD_ONCE: R6 outcomes equal to the per-pair search; the campaign texts are searched
+    once per campaign object, not once per creator."""
+    from app.core.config import settings
+
+    r = lambda k, c: run(v4.rule_creator_block, "R6_CREATOR_BLOCK", k, c)  # noqa: E731
+    creators = [creator(excluded_categories=words) for words in (
+        ["Alcohol", "Gambling", "Crypto"], ["Crypto", "Alcohol"], ["Tobacco"], ["Astrology"],
+        ["Alcohol", "food"], [], ["gambling", "GAMBLING"], ["Betting apps", "Alcohol"])]
+    campaigns = [campaign(category="food_and_cooking", **fields) for fields in (
+        {"brief": "Launching our millet chips in Pune."},
+        {"brand_industry": "Alcoholic beverages"}, {"brand_vertical": "crypto"},
+        {"product_name": "Royal Oak Whisky 750 ml"}, {"product_category": "online_casino"},
+        {"brief": "Promote our new CRAFT BEER range this Diwali, plus a crypto giveaway."},
+        {"brief": "Shot in Beersheba with a drum kit and ginger tea"},
+        {"brief": "astrology app", "brand_industry": "Betting and gaming"})]
+    monkeypatch.setattr(settings, "t5_keyword_once", False)
+    plain = [[r(k, c) for k in creators] for c in campaigns]
+    monkeypatch.setattr(settings, "t5_keyword_once", True)
+    calls = {"n": 0}
+    real = v4._whole
+
+    def counted(phrase):
+        calls["n"] += 1
+        return real(phrase)
+
+    monkeypatch.setattr(v4, "_whole", counted)
+    once = [[r(k, c) for k in creators] for c in campaigns]
+    assert once == plain  # reason, snapshot, confidence and evidence
+    calls["n"] = 0
+    r(creator(excluded_categories=["Alcohol"]), campaign(brief="craft beer and a casino night"))
+    one = calls["n"]
+    calls["n"] = 0
+    many = campaign(brief="craft beer and a casino night")
+    for _ in range(40):
+        r(creator(excluded_categories=["Alcohol", "Gambling"]), many)
+    assert calls["n"] == one > 0  # one table per campaign object, not one search per creator

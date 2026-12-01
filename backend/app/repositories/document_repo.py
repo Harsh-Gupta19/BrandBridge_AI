@@ -114,6 +114,71 @@ class DocumentRepository:
         self._db.flush()
         return {"inserted": len(chunks), "reused": reused, "deleted": int(deleted or 0)}
 
+    COPY_COLUMNS = ("id", "document_id", "chunk_index", "chunk_text", "page_number", "embedding",
+                    "token_count", "metadata", "page_from", "page_to", "section_title",
+                    "text_sha256", "encoder_revision", "embedding_role")
+
+    def replace_chunks_copy(
+        self, chunks_by_document: dict[UUID, Sequence[DocumentChunk]]
+    ) -> dict[UUID, dict[str, int]]:
+        """``replace_chunks`` for many documents at once (T5_INGEST_BULKWRITE, mode "copy"):
+        the same vector reuse by text_sha256, one DELETE for every document's chunks, then the
+        new rows COPYed into a temporary staging table (dropped at commit) and one INSERT ...
+        SELECT. Same rows as ``replace_chunks``; no commit."""
+        import json
+        from uuid import uuid4
+
+        from psycopg.types.json import Jsonb
+        from sqlalchemy import text
+
+        ids = list(chunks_by_document)
+        if not ids:
+            return {}
+        stored: dict[tuple[UUID, str], tuple[Any, str | None]] = {}
+        for doc, sha, emb, rev in self._db.execute(
+                select(DocumentChunk.document_id, DocumentChunk.text_sha256,
+                       DocumentChunk.embedding, DocumentChunk.encoder_revision)
+                .where(DocumentChunk.document_id.in_(ids), DocumentChunk.text_sha256.is_not(None),
+                       DocumentChunk.embedding.is_not(None))):
+            stored[(doc, sha)] = (emb, rev)
+        deleted = dict(self._db.execute(
+            select(DocumentChunk.document_id, func.count())
+            .where(DocumentChunk.document_id.in_(ids)).group_by(DocumentChunk.document_id)).all())
+        self._db.execute(delete(DocumentChunk).where(DocumentChunk.document_id.in_(ids)))
+        self._db.flush()
+        counts: dict[UUID, dict[str, int]] = {}
+        records = []
+        for doc, chunks in chunks_by_document.items():
+            reused = 0
+            for chunk in chunks:
+                embedding, revision = chunk.embedding, chunk.encoder_revision
+                if embedding is None and (doc, chunk.text_sha256) in stored:
+                    embedding, revision = stored[(doc, chunk.text_sha256)]
+                    reused += 1
+                vec = (None if embedding is None
+                       else "[" + ",".join(repr(float(x)) for x in embedding) + "]")
+                records.append((uuid4(), doc, chunk.chunk_index, chunk.chunk_text,
+                                chunk.page_number, vec, chunk.token_count,
+                                Jsonb(json.loads(json.dumps(chunk.chunk_metadata or {}))),
+                                chunk.page_from, chunk.page_to, chunk.section_title,
+                                chunk.text_sha256, revision, chunk.embedding_role or "passage"))
+            counts[doc] = {"inserted": len(chunks), "reused": reused,
+                           "deleted": int(deleted.get(doc, 0))}
+        if records:
+            cols = ", ".join(self.COPY_COLUMNS)
+            self._db.execute(text(
+                "CREATE TEMP TABLE IF NOT EXISTS t5_stage_document_chunks "
+                "(LIKE document_chunks INCLUDING DEFAULTS) ON COMMIT DROP"))
+            raw = self._db.connection().connection.driver_connection
+            with raw.cursor() as cur, cur.copy(
+                    f"COPY t5_stage_document_chunks ({cols}) FROM STDIN") as copy:
+                for record in records:
+                    copy.write_row(record)
+            self._db.execute(text(f"INSERT INTO document_chunks ({cols}) SELECT {cols} "
+                                  "FROM t5_stage_document_chunks"))
+            self._db.execute(text("TRUNCATE t5_stage_document_chunks"))
+        return counts
+
     def chunk_count(self, document_id: UUID) -> int:
         stmt = select(func.count()).where(DocumentChunk.document_id == document_id)
         return int(self._db.execute(stmt).scalar_one())

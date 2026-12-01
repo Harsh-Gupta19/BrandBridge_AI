@@ -1,0 +1,38 @@
+{
+  "check": "same_scores",
+  "rows_ref": 8292,
+  "rows_new": 8292,
+  "tol": 5e-06,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {
+    "sb": 1
+  },
+  "max_abs_diff": {
+    "sb": 5.999999999994898e-05,
+    "sc": 0.0,
+    "sr": 0.0
+  },
+  "examples": [
+    {
+      "campaign_id": "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+      "creator_key": "e7d6fb9a6952aff2",
+      "direction": "BRAND_TO_CREATOR",
+      "column": "sb",
+      "ref": 0.92752,
+      "new": 0.92758
+    }
+  ],
+  "ok": false,
+  "ref": "hpc\\t5\\checks\\ref\\same_scores.parquet",
+  "ref_git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
+  "new_git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": {
+    "column": "sb",
+    "row": 0
+  },
+  "build_s": 34.217
+}

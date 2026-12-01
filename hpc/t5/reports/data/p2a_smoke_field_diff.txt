@@ -1,0 +1,8 @@
+rows A 1680 rows B 1680 only A 0 only B 0
+  1677  .components.brand[content_fit].contribution
+  1677  .components.brand[content_fit].raw
+  1677  .components.brand[content_fit].value
+  1677  .components.content.profile_sim.raw
+  1677  .components.content.profile_sim.value
+     4  .semantic_score
+     2  .brand_side_score

@@ -1,0 +1,69 @@
+2026-11-28T20:02:13Z === AFTER_M1 run (idle profile, CPU gate <=20%), tag after_m1, HEAD 47df7fc
+2026-11-28T20:02:14Z steps: a,b,e_campaign,checks; env flags: T5_BRIEF_ONCE=1 T5_FACTS_ONCE=1
+2026-11-28T20:02:17Z pre-flight: branch Manjusha-Data-pipeline-workflow at 47df7fc
+2026-11-28T20:02:19Z pre-flight attempt 1 of 6
+2026-11-28T20:03:01Z   top cpu: vmmem 24.6 %
+2026-11-28T20:03:01Z   top cpu: com.docker.backend.exe 22.0 %
+2026-11-28T20:03:01Z   top cpu: System 4.0 %
+2026-11-28T20:03:01Z   top cpu: wsl.exe 3.4 %
+2026-11-28T20:03:01Z   top cpu: python.exe 1.7 %
+2026-11-28T20:03:02Z pre-flight failed: cpu_mean_within_gate | cpu mean 67.91 % max 94.8 % gate <= 20.0 %
+2026-11-28T20:03:02Z waiting 120 s before retrying
+2026-11-28T20:12:16Z === AFTER_M1 run (idle profile, CPU gate <=20%), tag after_m1, HEAD 47df7fc
+2026-11-28T20:12:16Z steps: a,b,e_campaign,checks; env flags: T5_BRIEF_ONCE=1 T5_FACTS_ONCE=1
+2026-11-28T20:12:17Z pre-flight: branch Manjusha-Data-pipeline-workflow at 47df7fc
+2026-11-28T20:12:17Z pre-flight attempt 1 of 6
+2026-11-28T20:12:52Z pre-flight ok: cpu mean 7.27 % max 21.2 % gate <= 20.0 %
+2026-11-28T20:12:52Z idle profile: VS Code closed, Docker Desktop running, background CPU ~7%, gate <=20%
+2026-11-28T20:12:53Z start a_dry_r1
+pg_stat_statements reset
+{"statements": 72, "calls": 436, "total_ms": 4923.3, "rows": 178544}
+2026-11-28T20:15:53Z done  a_dry_r1: ok in 180 s; cpu mean 31.1 % max 61.3 % (178 samples)
+2026-11-28T20:15:55Z start a_dry_r2
+pg_stat_statements reset
+{"statements": 72, "calls": 436, "total_ms": 4867.2, "rows": 178544}
+2026-11-28T20:18:58Z done  a_dry_r2: ok in 183 s; cpu mean 33.3 % max 96.9 % (181 samples)
+2026-11-28T20:18:59Z start a_dry_r3
+pg_stat_statements reset
+{"statements": 72, "calls": 436, "total_ms": 4638.8, "rows": 178544}
+2026-11-28T20:21:50Z done  a_dry_r3: ok in 171 s; cpu mean 28.9 % max 59.9 % (169 samples)
+2026-11-28T20:21:51Z start b_apply
+2026-11-28T20:21:56Z   clone bb_t5_base_apply from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 84, "calls": 9231, "total_ms": 7693.6, "rows": 186920}
+2026-11-28T20:24:56Z   dropped bb_t5_base_apply
+2026-11-28T20:24:58Z done  b_apply: ok in 187 s; cpu mean 30.0 % max 61.7 % (185 samples)
+2026-11-28T20:24:58Z skip  c_pyspy (not selected)
+2026-11-28T20:24:58Z skip  c_pyinstrument (not selected)
+2026-11-28T20:24:59Z skip  c_cprofile (not selected)
+2026-11-28T20:24:59Z skip  d_search (not selected)
+2026-11-28T20:24:59Z skip  d_e5_manifest (not selected)
+2026-11-28T20:25:00Z start e_campaign_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T20:26:48Z done  e_campaign_r1: ok in 108 s; cpu mean 28.0 % max 76.9 % (106 samples)
+2026-11-28T20:26:48Z skip  e_creator_r1 (not selected)
+2026-11-28T20:26:48Z skip  e_brand_r1 (not selected)
+2026-11-28T20:26:50Z start e_campaign_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T20:28:34Z done  e_campaign_r2: ok in 104 s; cpu mean 26.8 % max 57.3 % (103 samples)
+2026-11-28T20:28:34Z skip  e_creator_r2 (not selected)
+2026-11-28T20:28:34Z skip  e_brand_r2 (not selected)
+2026-11-28T20:28:35Z start e_campaign_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-11-28T20:30:23Z done  e_campaign_r3: ok in 108 s; cpu mean 26.2 % max 60.8 % (106 samples)
+2026-11-28T20:30:23Z skip  e_creator_r3 (not selected)
+2026-11-28T20:30:23Z skip  e_brand_r3 (not selected)
+2026-11-28T20:30:23Z skip  f_importtime (not selected)
+2026-11-28T20:30:24Z skip  g_ingest (not selected)
+2026-11-28T20:30:25Z start check_same_scores
+2026-11-28T20:30:50Z done  check_same_scores: ok in 25 s; cpu mean 29.8 % max 54.8 % (24 samples)
+2026-11-28T20:30:52Z start check_same_exclusions
+2026-11-28T20:31:12Z done  check_same_exclusions: ok in 21 s; cpu mean 29.1 % max 58.1 % (19 samples)
+2026-11-28T20:31:13Z start check_same_opportunities
+2026-11-28T20:31:22Z done  check_same_opportunities: ok in 8 s; cpu mean 31.2 % max 41.9 % (7 samples)
+2026-11-28T20:31:23Z start check_same_stored
+2026-11-28T20:31:45Z done  check_same_stored: ok in 22 s; cpu mean 32.9 % max 67.4 % (21 samples)
+2026-11-28T20:31:46Z AFTER_M1 COMPLETE

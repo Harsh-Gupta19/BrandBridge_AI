@@ -1,0 +1,31 @@
+{
+ "label": "smoke_m1a_before",
+ "flags": [],
+ "run_id": "generate-smoke-20261128T191203Z-53a0",
+ "campaigns": 3,
+ "pairs": 4146,
+ "read_intents_calls": 4146,
+ "read_intents_per_campaign": 1382.0,
+ "creator_facts_calls": 3,
+ "sql_statements_per_campaign": [
+  16,
+  16,
+  16
+ ],
+ "generate_wall_s": [
+  12.867068,
+  8.376664,
+  12.975213
+ ],
+ "total_wall_s": 37.606498,
+ "stages": {
+  "match.load_facts": 11.752329,
+  "match.rules": 9.006873,
+  "match.features": 3.514943,
+  "match.score": 9.240242,
+  "match.write": 0.51258,
+  "match.write_creator_tops": 2.909331
+ },
+ "peak_rss_mb": 305.32,
+ "coverage_ok": true
+}

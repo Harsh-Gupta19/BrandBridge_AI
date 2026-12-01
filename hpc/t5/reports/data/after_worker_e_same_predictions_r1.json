@@ -1,0 +1,75 @@
+{
+  "check": "same_predictions",
+  "rows_ref": 310,
+  "rows_new": 310,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {},
+  "examples": [],
+  "ok": true,
+  "search_vectors": {
+    "documents_ref": 5,
+    "documents_new": 5,
+    "missing": 0,
+    "extra": 0,
+    "compared": 5,
+    "threshold": 0.9999,
+    "min_cosine": 1.0,
+    "mean_cosine": 1.0000000238418578,
+    "below_threshold": 0,
+    "max_abs_diff": 0.0,
+    "bit_identical": 5,
+    "revision_mismatch": 0,
+    "version_mismatch": 0,
+    "per_kind": {
+      "SEARCH": {
+        "documents": 5,
+        "min_cosine": 1.0,
+        "bit_identical": 5
+      }
+    },
+    "ok": true,
+    "exact_required": true
+  },
+  "cluster_vectors": {
+    "documents_ref": 0,
+    "documents_new": 0,
+    "missing": 0,
+    "extra": 0,
+    "compared": 0,
+    "threshold": 0.9999,
+    "min_cosine": null,
+    "mean_cosine": null,
+    "below_threshold": 0,
+    "max_abs_diff": 0.0,
+    "bit_identical": 0,
+    "revision_mismatch": 0,
+    "version_mismatch": 0,
+    "per_kind": {},
+    "ok": true,
+    "exact_required": false
+  },
+  "floats": {
+    "rows_with_float_differences": 30,
+    "float_values_compared": 1858,
+    "max_abs_diff": 4.87044786279256e-07,
+    "float_count_mismatch": 0,
+    "gated": true,
+    "tolerance": 1.112663557067961e-06,
+    "baseline_noise": 5.563317785339805e-07,
+    "ok": true
+  },
+  "summary_paths": {},
+  "ref": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\p14_ref_b.parquet",
+  "new": "C:\\BrandBridgeAI2\\BrandBridge_AI\\hpc\\t5\\checks\\ref\\predictions\\after_worker_e_creator_r1.parquet",
+  "tampered": null,
+  "rows_by_kind": {
+    "POST": 300,
+    "SEARCH": 5,
+    "SUMMARY": 5
+  },
+  "git_sha": "fe6548d2fb7403bbd4601d75d879ad916e736c53"
+}

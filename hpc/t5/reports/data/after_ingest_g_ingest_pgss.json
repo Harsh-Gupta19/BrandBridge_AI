@@ -1,0 +1,212 @@
+{
+ "label": "after_ingest_g_ingest",
+ "db_like": "bb_t5_%",
+ "totals": {
+  "statements": 36,
+  "calls": 1064,
+  "total_ms": 1765.3,
+  "rows": 3115
+ },
+ "top": [
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 346.7,
+   "mean_ms": 346.704,
+   "rows": 240,
+   "query": "INSERT INTO document_chunks (id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page_from, page_to, section_title, text_sha256, encoder_revision, embedding_role) SELECT id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 342.3,
+   "mean_ms": 342.252,
+   "rows": 227,
+   "query": "INSERT INTO document_chunks (id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page_from, page_to, section_title, text_sha256, encoder_revision, embedding_role) SELECT id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 336.1,
+   "mean_ms": 336.128,
+   "rows": 231,
+   "query": "INSERT INTO document_chunks (id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page_from, page_to, section_title, text_sha256, encoder_revision, embedding_role) SELECT id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 330.0,
+   "mean_ms": 329.996,
+   "rows": 228,
+   "query": "INSERT INTO document_chunks (id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page_from, page_to, section_title, text_sha256, encoder_revision, embedding_role) SELECT id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 259.0,
+   "mean_ms": 64.754,
+   "rows": 926,
+   "query": "COPY t5_stage_document_chunks (id, document_id, chunk_index, chunk_text, page_number, embedding, token_count, metadata, page_from, page_to, section_title, text_sha256, encoder_revision, embedding_role) FROM STDIN"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 200,
+   "total_ms": 44.2,
+   "mean_ms": 0.221,
+   "rows": 200,
+   "query": "INSERT INTO documents (id, owner_type, owner_id, document_type, filename, storage_uri, mime_type, checksum, page_count, ingest_status, uploaded_by, brand_profile_id, product_id, campaign_id, visibility, title, language, ingest_error) VALUES ($1::UUID, $2::VARCHAR, $3::UUID, $4::VARCHAR, $5::VARCHAR,"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 200,
+   "total_ms": 33.0,
+   "mean_ms": 0.165,
+   "rows": 200,
+   "query": "UPDATE documents SET language=$1::VARCHAR, updated_at=now() WHERE documents.id = $2::UUID"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 200,
+   "total_ms": 29.2,
+   "mean_ms": 0.146,
+   "rows": 200,
+   "query": "UPDATE documents SET ingest_status=$1::VARCHAR, ingest_error=$2::VARCHAR, updated_at=now() WHERE documents.id = $3::UUID"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 13.4,
+   "mean_ms": 13.371,
+   "rows": 200,
+   "query": "DELETE FROM documents WHERE document_type = $2 AND checksum = ANY($1)"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 8.4,
+   "mean_ms": 2.105,
+   "rows": 0,
+   "query": "CREATE TEMP TABLE IF NOT EXISTS t5_stage_document_chunks (LIKE document_chunks INCLUDING DEFAULTS) ON COMMIT DROP"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 200,
+   "total_ms": 6.8,
+   "mean_ms": 0.034,
+   "rows": 200,
+   "query": "SELECT documents.id, documents.owner_type, documents.owner_id, documents.document_type, documents.filename, documents.storage_uri, documents.mime_type, documents.checksum, documents.page_count, documents.ingest_status, documents.uploaded_by, documents.created_at, documents.brand_profile_id, document"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 200,
+   "total_ms": 4.9,
+   "mean_ms": 0.024,
+   "rows": 0,
+   "query": "SELECT document_chunks.id, document_chunks.document_id, document_chunks.chunk_index, document_chunks.chunk_text, document_chunks.page_number, document_chunks.embedding, document_chunks.token_count, document_chunks.metadata, document_chunks.page_from, document_chunks.page_to, document_chunks.section_"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 2.3,
+   "mean_ms": 2.295,
+   "rows": 1,
+   "query": "SELECT count(*) AS count_1 FROM document_chunks WHERE document_chunks.embedding IS NULL"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 2.0,
+   "mean_ms": 1.97,
+   "rows": 1,
+   "query": "SELECT count(*), count(c.embedding) FROM document_chunks c JOIN documents d ON d.id = c.document_id WHERE d.document_type = $2 AND d.checksum = ANY($1)"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 2.0,
+   "mean_ms": 0.492,
+   "rows": 0,
+   "query": "TRUNCATE t5_stage_document_chunks"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.9,
+   "mean_ms": 0.858,
+   "rows": 205,
+   "query": "SELECT brand_products.id, brand_products.brand_id FROM brand_products WHERE brand_products.brand_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UU"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 0.7,
+   "mean_ms": 0.168,
+   "rows": 0,
+   "query": "SELECT document_chunks.document_id, document_chunks.text_sha256, document_chunks.embedding, document_chunks.encoder_revision FROM document_chunks WHERE document_chunks.document_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12:"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.7,
+   "mean_ms": 0.651,
+   "rows": 50,
+   "query": "SELECT brand_profiles.id, brand_profiles.user_id FROM brand_profiles WHERE brand_profiles.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 0.6,
+   "mean_ms": 0.15,
+   "rows": 0,
+   "query": "DELETE FROM document_chunks WHERE document_chunks.document_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::UUID, $"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 4,
+   "total_ms": 0.6,
+   "mean_ms": 0.145,
+   "rows": 0,
+   "query": "SELECT document_chunks.document_id, count(*) AS count_1 FROM document_chunks WHERE document_chunks.document_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UU"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.6,
+   "mean_ms": 0.554,
+   "rows": 1,
+   "query": "SELECT d.ingest_status, count(*) FROM documents d WHERE d.document_type = $2 AND d.checksum = ANY($1) GROUP BY 1"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.5,
+   "mean_ms": 0.547,
+   "rows": 1,
+   "query": "SELECT documents.ingest_status, count(*) AS count_1 FROM documents GROUP BY documents.ingest_status"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.3,
+   "mean_ms": 0.312,
+   "rows": 1,
+   "query": "select pg_size_pretty(pg_total_relation_size($1))"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.2,
+   "mean_ms": 0.196,
+   "rows": 0,
+   "query": "SELECT documents.id, documents.ingest_status FROM documents WHERE documents.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::U"
+  },
+  {
+   "db": "bb_t5_base_ingest",
+   "calls": 1,
+   "total_ms": 0.1,
+   "mean_ms": 0.107,
+   "rows": 1,
+   "query": "SELECT documents.id, documents.owner_type, documents.owner_id, documents.document_type, documents.filename, documents.storage_uri, documents.mime_type, documents.checksum, documents.page_count, documents.ingest_status, documents.uploaded_by, documents.created_at, documents.brand_profile_id, document"
+  }
+ ]
+}

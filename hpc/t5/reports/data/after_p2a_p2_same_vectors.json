@@ -1,0 +1,39 @@
+{
+  "check": "same_vectors",
+  "target_db": "bb_t5_base_p2",
+  "ref_db": "bb_t5_throwaway_e5",
+  "documents_ref": 1924,
+  "documents_new": 1924,
+  "missing": 0,
+  "extra": 0,
+  "compared": 1924,
+  "threshold": 0.9999,
+  "min_cosine": 0.9999998807907104,
+  "mean_cosine": 1.0000000341704383,
+  "below_threshold": 0,
+  "max_abs_diff": 6.705522537231445e-08,
+  "bit_identical": 50,
+  "revision_mismatch": 0,
+  "version_mismatch": 0,
+  "per_kind": {
+    "brand": {
+      "documents": 326,
+      "min_cosine": 0.9999998807907104,
+      "bit_identical": 0
+    },
+    "campaign": {
+      "documents": 216,
+      "min_cosine": 0.9999999403953552,
+      "bit_identical": 0
+    },
+    "creator": {
+      "documents": 1382,
+      "min_cosine": 0.9999998807907104,
+      "bit_identical": 50
+    }
+  },
+  "examples": [],
+  "ok": true,
+  "tampered": null,
+  "git_sha": "fe6548d2fb7403bbd4601d75d879ad916e736c53"
+}

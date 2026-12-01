@@ -1,0 +1,1155 @@
+{
+ "preflight": {
+  "ts_utc": "2026-11-29T05:37:55Z",
+  "machine": {
+   "cpu": "Intel64 Family 6 Model 78 Stepping 3, GenuineIntel",
+   "os": "Windows-10-10.0.19045-SP0",
+   "python": "3.13.5"
+  },
+  "other_jobs": [],
+  "docker_running": [
+   "bb-t5-throwaway"
+  ],
+  "power": {
+   "source": "battery present: AC (plugged in)",
+   "battery_pct": 38,
+   "windows_power_scheme": "High performance"
+  },
+  "git": {
+   "head": "57e975f0e6bf30286ec8e703fbb204d61bcc19e6",
+   "branch": "Manjusha-Data-pipeline-workflow",
+   "clean": true,
+   "tracked_changes": [],
+   "stray_untracked": [],
+   "baseline_tooling": [],
+   "baseline_tooling_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "untracked_outputs": 74
+  },
+  "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "workload_pin_sha256": "3ab50a759ec13283469e5fce8b986be9cbf56b6fe770e1c16b780df1c770160b",
+  "workload": {
+   "as_of_date": "2026-11-28",
+   "campaigns": 46,
+   "creator_pool": 1382,
+   "pairs": 63572
+  },
+  "db": {
+   "alembic": "0021_image_url_text",
+   "columns": 618,
+   "schema_sha256": "e0d47096f5e1651b154666a7c9e48b3f6b63944eb0cdbd2fc60481e3f11b858c",
+   "extensions": [
+    "plpgsql",
+    "vector"
+   ],
+   "shared_preload_libraries": "pg_stat_statements",
+   "pg_stat_statements": true,
+   "pg_stat_statements_db": "postgres (cluster-wide stats; not created in the template, so its schema stays unchanged)"
+  },
+  "checks": {
+   "no_other_jobs": true,
+   "only_throwaway_container": true,
+   "cpu_mean_within_gate": true,
+   "git_clean": true
+  },
+  "ok": true,
+  "profile": {
+   "name": "idle",
+   "cpu_gate_pct": 20.0,
+   "cpu_mean_pct": 2.7,
+   "cpu_max_pct": 8.9,
+   "description": "idle profile: VS Code closed, Docker Desktop running, background CPU ~3%, gate <=20%"
+  }
+ },
+ "cpu_load": {
+  "seconds": 30,
+  "mean_pct": 2.7,
+  "max_pct": 8.9
+ },
+ "generate": {
+  "runs": [
+   {
+    "label": "a_dry_r1",
+    "run_id": "after-m1c-a-dry-r1-20261129T053803Z-210b",
+    "total_s": 69.853855,
+    "process_wall_s": 70.49,
+    "stage": {
+     "match.load_facts": {
+      "wall_s": 5.991415,
+      "sql_n": 237,
+      "sql_ms": 1651.401,
+      "rows": 0,
+      "n": 46
+     },
+     "match.rules": {
+      "wall_s": 17.520646,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.features": {
+      "wall_s": 18.950061,
+      "sql_n": 48,
+      "sql_ms": 364.8858,
+      "rows": 0,
+      "n": 46
+     },
+     "match.score": {
+      "wall_s": 6.211817,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write": {
+      "wall_s": 9.035828,
+      "sql_n": 44,
+      "sql_ms": 750.4376,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write_creator_tops": {
+      "wall_s": 4.20221,
+      "sql_n": 3,
+      "sql_ms": 706.0816,
+      "rows": 0,
+      "n": 1
+     },
+     "other (generate_all self + glue)": {
+      "wall_s": 7.9418779999999956,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 1
+     }
+    },
+    "per_campaign_s": [
+     4.860613,
+     1.89053,
+     0.750376,
+     1.927704,
+     1.140245,
+     1.963064,
+     1.453098,
+     2.01463,
+     1.144221,
+     1.511173,
+     1.441116,
+     1.5308,
+     2.001091,
+     1.127924,
+     1.074747,
+     1.946623,
+     0.934923,
+     1.149491,
+     1.982226,
+     1.487922,
+     0.956432,
+     0.922975,
+     1.883569,
+     0.909215,
+     1.067869,
+     2.114075,
+     1.60527,
+     0.844797,
+     1.179455,
+     0.868579,
+     0.909643,
+     1.673026,
+     0.72938,
+     1.265457,
+     0.897118,
+     1.284059,
+     1.431192,
+     1.416376,
+     0.958958,
+     0.751632,
+     2.010792,
+     1.109952,
+     1.043281,
+     1.419101,
+     1.182197,
+     1.463113
+    ],
+    "score_split": {
+     "rules_s": 0.47016999999999987,
+     "rules_n": 63572.0,
+     "features_s": 4.349564000000001,
+     "features_n": 22709.0,
+     "weighted_sum_s": 1.082834,
+     "weighted_sum_n": 22709.0,
+     "excluded_s": 0.21008299999999994,
+     "excluded_n": 40863.0
+    },
+    "deadline_hits": 0,
+    "campaigns": 46,
+    "run": {
+     "target": "127.0.0.1:56450/bb_t5_throwaway",
+     "applied": false,
+     "dry_run": true,
+     "live_campaigns": 46,
+     "campaigns": 46,
+     "not_live": [],
+     "skipped": [],
+     "totals": {
+      "candidates": 63572,
+      "eligible": 5617,
+      "review": 17092,
+      "excluded": 40863,
+      "scores": 8284,
+      "evidence": 97255,
+      "exclusions": 0,
+      "creator_scores": 3782
+     },
+     "seconds": 69.7,
+     "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 4.86,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 1.89,
+      "460e586a-df54-599a-b343-3d3834a434b8": 0.75,
+      "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 1.93,
+      "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 1.14,
+      "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 1.96,
+      "179f0c91-673f-5953-bbca-c541fa2c530e": 1.45,
+      "a8c5bd45-cc43-584c-962b-38b68fdcf577": 2.01,
+      "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.14,
+      "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 1.51,
+      "9751f07c-d152-5f93-bbe9-b880e6af0a8e": 1.44,
+      "f3a00600-b46e-574f-b08c-efcc85760575": 1.53,
+      "99c13c2c-de12-5330-8538-8b4967c0d49e": 2.0,
+      "6e59c369-3619-5e70-a13d-8cdecc9475d2": 1.13,
+      "1a287d98-b2b1-573f-a455-2ccccebc00a0": 1.07,
+      "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": 1.95,
+      "26390e5c-5921-5bd6-876b-b8a139a58d94": 0.94,
+      "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": 1.15,
+      "4deffe7e-1ab0-5425-b907-f16f4973de43": 1.98,
+      "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": 1.49,
+      "713b890a-9682-5789-b825-8c3d3bf9051c": 0.96,
+      "876d1834-61cf-5084-9e6b-0d1113604de8": 0.92,
+      "fab1add7-5aa3-5955-ad50-b6f148d06137": 1.88,
+      "5c163e45-533f-56b7-8593-4976c17524fc": 0.91,
+      "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": 1.07,
+      "202eb9a8-b70a-588d-a873-de69478dd709": 2.11,
+      "b9e2413f-5ad8-51de-97d9-38fcec97e082": 1.61,
+      "2ba37c46-a0cc-5459-8e2e-d496cc626c14": 0.84,
+      "15c3031e-b2af-5d51-92cd-7fda93b128ad": 1.18,
+      "cbd23baf-078f-5fb4-a316-776cff50e050": 0.87,
+      "fba22555-1761-5e74-8fb6-7dab7e771b7a": 0.91,
+      "833590cf-2c1b-5753-a664-7b177ec0399c": 1.67,
+      "618a9467-ea9d-5278-acec-c6a37e77e5b8": 0.73,
+      "b5a07379-d23f-502b-a90a-98e6e5db1da0": 1.27,
+      "6bffee43-8280-5cc4-a3a9-556a279c3acc": 0.9,
+      "6057d02d-929c-59cf-a77a-efb53776b950": 1.28,
+      "808ef61b-0672-5c91-b91f-8431fdc107c7": 1.43,
+      "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": 1.42,
+      "4613b3be-783c-5ff5-bbb6-a4a0798cf216": 0.96,
+      "b5257be0-0f39-5813-b7a1-a8af03f4d666": 0.75,
+      "09c6fabd-ce1e-5b25-b559-df17d9f43f33": 2.01,
+      "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": 1.11,
+      "233e39d1-1fe1-57eb-adb7-b5def80baf19": 1.04,
+      "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": 1.42,
+      "4d561510-c2ac-570d-ba5b-162e8bafe776": 1.18,
+      "a7d275bb-350d-5c95-a511-5ffb34d458ed": 1.46
+     }
+    }
+   },
+   {
+    "label": "a_dry_r2",
+    "run_id": "after-m1c-a-dry-r2-20261129T053921Z-d5b9",
+    "total_s": 71.183892,
+    "process_wall_s": 71.794,
+    "stage": {
+     "match.load_facts": {
+      "wall_s": 5.955493,
+      "sql_n": 237,
+      "sql_ms": 1606.1356,
+      "rows": 0,
+      "n": 46
+     },
+     "match.rules": {
+      "wall_s": 17.850132,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.features": {
+      "wall_s": 19.447684,
+      "sql_n": 48,
+      "sql_ms": 364.15500000000003,
+      "rows": 0,
+      "n": 46
+     },
+     "match.score": {
+      "wall_s": 6.411504,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write": {
+      "wall_s": 9.255931,
+      "sql_n": 44,
+      "sql_ms": 745.5846,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write_creator_tops": {
+      "wall_s": 4.25557,
+      "sql_n": 3,
+      "sql_ms": 718.9856,
+      "rows": 0,
+      "n": 1
+     },
+     "other (generate_all self + glue)": {
+      "wall_s": 8.007578000000002,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 1
+     }
+    },
+    "per_campaign_s": [
+     4.99597,
+     1.964389,
+     0.777703,
+     1.955383,
+     1.127283,
+     2.016152,
+     1.418234,
+     2.082924,
+     1.12773,
+     1.619196,
+     1.463514,
+     1.529709,
+     2.23236,
+     1.215799,
+     1.052134,
+     1.960487,
+     0.960049,
+     1.132502,
+     2.031454,
+     1.476559,
+     0.992619,
+     0.914731,
+     1.856177,
+     0.932843,
+     1.225411,
+     2.179292,
+     1.592115,
+     0.812689,
+     1.199657,
+     0.905646,
+     0.965402,
+     1.603494,
+     0.700402,
+     1.287618,
+     0.873856,
+     1.285752,
+     1.434308,
+     1.507806,
+     1.004985,
+     0.800733,
+     1.974317,
+     1.175678,
+     1.020371,
+     1.418629,
+     1.207801,
+     1.495744
+    ],
+    "score_split": {
+     "rules_s": 0.49066100000000007,
+     "rules_n": 63572.0,
+     "features_s": 4.481926,
+     "features_n": 22709.0,
+     "weighted_sum_s": 1.1039059999999998,
+     "weighted_sum_n": 22709.0,
+     "excluded_s": 0.22912599999999994,
+     "excluded_n": 40863.0
+    },
+    "deadline_hits": 0,
+    "campaigns": 46,
+    "run": {
+     "target": "127.0.0.1:56450/bb_t5_throwaway",
+     "applied": false,
+     "dry_run": true,
+     "live_campaigns": 46,
+     "campaigns": 46,
+     "not_live": [],
+     "skipped": [],
+     "totals": {
+      "candidates": 63572,
+      "eligible": 5617,
+      "review": 17092,
+      "excluded": 40863,
+      "scores": 8284,
+      "evidence": 97255,
+      "exclusions": 0,
+      "creator_scores": 3782
+     },
+     "seconds": 71.0,
+     "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 5.0,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 1.96,
+      "460e586a-df54-599a-b343-3d3834a434b8": 0.78,
+      "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 1.96,
+      "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 1.13,
+      "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 2.02,
+      "179f0c91-673f-5953-bbca-c541fa2c530e": 1.42,
+      "a8c5bd45-cc43-584c-962b-38b68fdcf577": 2.08,
+      "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.13,
+      "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 1.62,
+      "9751f07c-d152-5f93-bbe9-b880e6af0a8e": 1.46,
+      "f3a00600-b46e-574f-b08c-efcc85760575": 1.53,
+      "99c13c2c-de12-5330-8538-8b4967c0d49e": 2.23,
+      "6e59c369-3619-5e70-a13d-8cdecc9475d2": 1.22,
+      "1a287d98-b2b1-573f-a455-2ccccebc00a0": 1.05,
+      "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": 1.96,
+      "26390e5c-5921-5bd6-876b-b8a139a58d94": 0.96,
+      "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": 1.13,
+      "4deffe7e-1ab0-5425-b907-f16f4973de43": 2.03,
+      "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": 1.48,
+      "713b890a-9682-5789-b825-8c3d3bf9051c": 0.99,
+      "876d1834-61cf-5084-9e6b-0d1113604de8": 0.91,
+      "fab1add7-5aa3-5955-ad50-b6f148d06137": 1.86,
+      "5c163e45-533f-56b7-8593-4976c17524fc": 0.93,
+      "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": 1.23,
+      "202eb9a8-b70a-588d-a873-de69478dd709": 2.18,
+      "b9e2413f-5ad8-51de-97d9-38fcec97e082": 1.59,
+      "2ba37c46-a0cc-5459-8e2e-d496cc626c14": 0.81,
+      "15c3031e-b2af-5d51-92cd-7fda93b128ad": 1.2,
+      "cbd23baf-078f-5fb4-a316-776cff50e050": 0.91,
+      "fba22555-1761-5e74-8fb6-7dab7e771b7a": 0.97,
+      "833590cf-2c1b-5753-a664-7b177ec0399c": 1.6,
+      "618a9467-ea9d-5278-acec-c6a37e77e5b8": 0.7,
+      "b5a07379-d23f-502b-a90a-98e6e5db1da0": 1.29,
+      "6bffee43-8280-5cc4-a3a9-556a279c3acc": 0.87,
+      "6057d02d-929c-59cf-a77a-efb53776b950": 1.29,
+      "808ef61b-0672-5c91-b91f-8431fdc107c7": 1.43,
+      "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": 1.51,
+      "4613b3be-783c-5ff5-bbb6-a4a0798cf216": 1.01,
+      "b5257be0-0f39-5813-b7a1-a8af03f4d666": 0.8,
+      "09c6fabd-ce1e-5b25-b559-df17d9f43f33": 1.97,
+      "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": 1.18,
+      "233e39d1-1fe1-57eb-adb7-b5def80baf19": 1.02,
+      "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": 1.42,
+      "4d561510-c2ac-570d-ba5b-162e8bafe776": 1.21,
+      "a7d275bb-350d-5c95-a511-5ffb34d458ed": 1.5
+     }
+    }
+   },
+   {
+    "label": "a_dry_r3",
+    "run_id": "after-m1c-a-dry-r3-20261129T054041Z-8c4d",
+    "total_s": 73.420527,
+    "process_wall_s": 74.031,
+    "stage": {
+     "match.load_facts": {
+      "wall_s": 5.997413,
+      "sql_n": 237,
+      "sql_ms": 1621.3479,
+      "rows": 0,
+      "n": 46
+     },
+     "match.rules": {
+      "wall_s": 18.488313,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.features": {
+      "wall_s": 20.227766,
+      "sql_n": 48,
+      "sql_ms": 353.8576,
+      "rows": 0,
+      "n": 46
+     },
+     "match.score": {
+      "wall_s": 6.543125,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write": {
+      "wall_s": 9.313603,
+      "sql_n": 44,
+      "sql_ms": 774.8463,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write_creator_tops": {
+      "wall_s": 4.631828,
+      "sql_n": 3,
+      "sql_ms": 731.1142,
+      "rows": 0,
+      "n": 1
+     },
+     "other (generate_all self + glue)": {
+      "wall_s": 8.218479000000002,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 1
+     }
+    },
+    "per_campaign_s": [
+     4.971075,
+     2.055929,
+     0.813731,
+     1.99062,
+     1.266102,
+     2.024661,
+     1.547147,
+     2.157489,
+     1.138543,
+     1.670823,
+     1.461779,
+     1.600437,
+     2.021255,
+     1.175612,
+     1.136677,
+     2.046825,
+     0.941008,
+     1.161155,
+     2.016649,
+     1.553304,
+     0.970558,
+     0.990897,
+     1.860785,
+     0.887267,
+     1.236432,
+     2.399175,
+     1.910705,
+     0.870894,
+     1.2599,
+     0.937553,
+     0.997825,
+     1.633739,
+     0.756578,
+     1.313968,
+     0.920211,
+     1.316016,
+     1.456297,
+     1.480789,
+     1.0308,
+     0.695416,
+     2.02302,
+     1.143231,
+     1.118294,
+     1.468459,
+     1.190582,
+     1.706958
+    ],
+    "score_split": {
+     "rules_s": 0.49492999999999987,
+     "rules_n": 63572.0,
+     "features_s": 4.588269,
+     "features_n": 22709.0,
+     "weighted_sum_s": 1.1270839999999995,
+     "weighted_sum_n": 22709.0,
+     "excluded_s": 0.23085099999999997,
+     "excluded_n": 40863.0
+    },
+    "deadline_hits": 0,
+    "campaigns": 46,
+    "run": {
+     "target": "127.0.0.1:56450/bb_t5_throwaway",
+     "applied": false,
+     "dry_run": true,
+     "live_campaigns": 46,
+     "campaigns": 46,
+     "not_live": [],
+     "skipped": [],
+     "totals": {
+      "candidates": 63572,
+      "eligible": 5617,
+      "review": 17092,
+      "excluded": 40863,
+      "scores": 8284,
+      "evidence": 97255,
+      "exclusions": 0,
+      "creator_scores": 3782
+     },
+     "seconds": 73.2,
+     "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 4.97,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 2.06,
+      "460e586a-df54-599a-b343-3d3834a434b8": 0.81,
+      "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 1.99,
+      "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 1.27,
+      "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 2.02,
+      "179f0c91-673f-5953-bbca-c541fa2c530e": 1.55,
+      "a8c5bd45-cc43-584c-962b-38b68fdcf577": 2.16,
+      "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.14,
+      "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 1.67,
+      "9751f07c-d152-5f93-bbe9-b880e6af0a8e": 1.46,
+      "f3a00600-b46e-574f-b08c-efcc85760575": 1.6,
+      "99c13c2c-de12-5330-8538-8b4967c0d49e": 2.02,
+      "6e59c369-3619-5e70-a13d-8cdecc9475d2": 1.18,
+      "1a287d98-b2b1-573f-a455-2ccccebc00a0": 1.14,
+      "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": 2.05,
+      "26390e5c-5921-5bd6-876b-b8a139a58d94": 0.94,
+      "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": 1.16,
+      "4deffe7e-1ab0-5425-b907-f16f4973de43": 2.02,
+      "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": 1.55,
+      "713b890a-9682-5789-b825-8c3d3bf9051c": 0.97,
+      "876d1834-61cf-5084-9e6b-0d1113604de8": 0.99,
+      "fab1add7-5aa3-5955-ad50-b6f148d06137": 1.86,
+      "5c163e45-533f-56b7-8593-4976c17524fc": 0.89,
+      "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": 1.24,
+      "202eb9a8-b70a-588d-a873-de69478dd709": 2.4,
+      "b9e2413f-5ad8-51de-97d9-38fcec97e082": 1.91,
+      "2ba37c46-a0cc-5459-8e2e-d496cc626c14": 0.87,
+      "15c3031e-b2af-5d51-92cd-7fda93b128ad": 1.26,
+      "cbd23baf-078f-5fb4-a316-776cff50e050": 0.94,
+      "fba22555-1761-5e74-8fb6-7dab7e771b7a": 1.0,
+      "833590cf-2c1b-5753-a664-7b177ec0399c": 1.63,
+      "618a9467-ea9d-5278-acec-c6a37e77e5b8": 0.76,
+      "b5a07379-d23f-502b-a90a-98e6e5db1da0": 1.31,
+      "6bffee43-8280-5cc4-a3a9-556a279c3acc": 0.92,
+      "6057d02d-929c-59cf-a77a-efb53776b950": 1.32,
+      "808ef61b-0672-5c91-b91f-8431fdc107c7": 1.46,
+      "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": 1.48,
+      "4613b3be-783c-5ff5-bbb6-a4a0798cf216": 1.03,
+      "b5257be0-0f39-5813-b7a1-a8af03f4d666": 0.7,
+      "09c6fabd-ce1e-5b25-b559-df17d9f43f33": 2.02,
+      "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": 1.14,
+      "233e39d1-1fe1-57eb-adb7-b5def80baf19": 1.12,
+      "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": 1.47,
+      "4d561510-c2ac-570d-ba5b-162e8bafe776": 1.19,
+      "a7d275bb-350d-5c95-a511-5ffb34d458ed": 1.71
+     }
+    }
+   }
+  ]
+ },
+ "generate_stage_table": [
+  {
+   "stage": "match.load_facts",
+   "p50_s": 5.991415,
+   "p95_s": 5.9968132,
+   "share": 0.08416812893568675,
+   "sql_n": 237,
+   "sql_ms": 1621.3479,
+   "rows": 0
+  },
+  {
+   "stage": "match.rules",
+   "p50_s": 17.850132,
+   "p95_s": 18.424494900000003,
+   "share": 0.250760832239968,
+   "sql_n": 0,
+   "sql_ms": 0.0,
+   "rows": 0
+  },
+  {
+   "stage": "match.features",
+   "p50_s": 19.447684,
+   "p95_s": 20.1497578,
+   "share": 0.27320343765412547,
+   "sql_n": 48,
+   "sql_ms": 364.15500000000003,
+   "rows": 0
+  },
+  {
+   "stage": "match.score",
+   "p50_s": 6.411504,
+   "p95_s": 6.5299629,
+   "share": 0.09006959046296598,
+   "sql_n": 0,
+   "sql_ms": 0.0,
+   "rows": 0
+  },
+  {
+   "stage": "match.write",
+   "p50_s": 9.255931,
+   "p95_s": 9.307835800000001,
+   "share": 0.13002844800899618,
+   "sql_n": 44,
+   "sql_ms": 750.4376,
+   "rows": 0
+  },
+  {
+   "stage": "match.write_creator_tops",
+   "p50_s": 4.25557,
+   "p95_s": 4.5942022,
+   "share": 0.05978276658432781,
+   "sql_n": 3,
+   "sql_ms": 718.9856,
+   "rows": 0
+  },
+  {
+   "stage": "other (generate_all self + glue)",
+   "p50_s": 8.007578000000002,
+   "p95_s": 8.197388900000002,
+   "share": 0.11249143275279191,
+   "sql_n": 0,
+   "sql_ms": 0.0,
+   "rows": 0
+  },
+  {
+   "stage": "**total (discovery.generate_all)**",
+   "p50_s": 71.183892,
+   "p95_s": 73.1968635,
+   "share": 1.0,
+   "sql_n": 332,
+   "sql_ms": 3454.9261,
+   "rows": 0
+  }
+ ],
+ "score_split": {
+  "rules_s": 0.49066100000000007,
+  "rules_n": 63572.0,
+  "features_s": 4.481926,
+  "features_n": 22709.0,
+  "weighted_sum_s": 1.1039059999999998,
+  "weighted_sum_n": 22709.0,
+  "excluded_s": 0.22912599999999994,
+  "excluded_n": 40863.0
+ },
+ "steps": {
+  "a_dry_r1": {
+   "step": "a_dry_r1",
+   "start_utc": "2026-11-29T05:37:58Z",
+   "end_utc": "2026-11-29T05:39:16Z",
+   "seconds": "78",
+   "status": "ok",
+   "cpu_mean_pct": "27.9",
+   "cpu_max_pct": "54.5",
+   "cpu_samples": "76"
+  },
+  "a_dry_r2": {
+   "step": "a_dry_r2",
+   "start_utc": "2026-11-29T05:39:17Z",
+   "end_utc": "2026-11-29T05:40:36Z",
+   "seconds": "79",
+   "status": "ok",
+   "cpu_mean_pct": "28.2",
+   "cpu_max_pct": "53.7",
+   "cpu_samples": "77"
+  },
+  "a_dry_r3": {
+   "step": "a_dry_r3",
+   "start_utc": "2026-11-29T05:40:37Z",
+   "end_utc": "2026-11-29T05:41:58Z",
+   "seconds": "81",
+   "status": "ok",
+   "cpu_mean_pct": "29.3",
+   "cpu_max_pct": "58.7",
+   "cpu_samples": "79"
+  },
+  "b_apply": {
+   "step": "b_apply",
+   "start_utc": "2026-11-29T05:42:00Z",
+   "end_utc": "2026-11-29T05:43:38Z",
+   "seconds": "98",
+   "status": "ok",
+   "cpu_mean_pct": "31.0",
+   "cpu_max_pct": "74.8",
+   "cpu_samples": "97"
+  },
+  "e_campaign_r1": {
+   "step": "e_campaign_r1",
+   "start_utc": "2026-11-29T05:43:40Z",
+   "end_utc": "2026-11-29T05:45:21Z",
+   "seconds": "102",
+   "status": "ok",
+   "cpu_mean_pct": "27.6",
+   "cpu_max_pct": "59.0",
+   "cpu_samples": "100"
+  },
+  "e_campaign_r2": {
+   "step": "e_campaign_r2",
+   "start_utc": "2026-11-29T05:45:23Z",
+   "end_utc": "2026-11-29T05:47:06Z",
+   "seconds": "103",
+   "status": "ok",
+   "cpu_mean_pct": "30.3",
+   "cpu_max_pct": "96.2",
+   "cpu_samples": "102"
+  },
+  "e_campaign_r3": {
+   "step": "e_campaign_r3",
+   "start_utc": "2026-11-29T05:47:08Z",
+   "end_utc": "2026-11-29T05:48:47Z",
+   "seconds": "99",
+   "status": "ok",
+   "cpu_mean_pct": "28.6",
+   "cpu_max_pct": "65.5",
+   "cpu_samples": "98"
+  },
+  "check_same_scores": {
+   "step": "check_same_scores",
+   "start_utc": "2026-11-29T05:48:49Z",
+   "end_utc": "2026-11-29T05:49:08Z",
+   "seconds": "19",
+   "status": "ok",
+   "cpu_mean_pct": "33.5",
+   "cpu_max_pct": "58.5",
+   "cpu_samples": "17"
+  },
+  "check_same_exclusions": {
+   "step": "check_same_exclusions",
+   "start_utc": "2026-11-29T05:49:09Z",
+   "end_utc": "2026-11-29T05:49:25Z",
+   "seconds": "16",
+   "status": "ok",
+   "cpu_mean_pct": "32.0",
+   "cpu_max_pct": "52.9",
+   "cpu_samples": "14"
+  },
+  "check_same_opportunities": {
+   "step": "check_same_opportunities",
+   "start_utc": "2026-11-29T05:49:26Z",
+   "end_utc": "2026-11-29T05:49:36Z",
+   "seconds": "9",
+   "status": "ok",
+   "cpu_mean_pct": "32.5",
+   "cpu_max_pct": "52.1",
+   "cpu_samples": "8"
+  },
+  "check_same_stored": {
+   "step": "check_same_stored",
+   "start_utc": "2026-11-29T05:49:37Z",
+   "end_utc": "2026-11-29T05:49:55Z",
+   "seconds": "18",
+   "status": "ok",
+   "cpu_mean_pct": "35.7",
+   "cpu_max_pct": "64.9",
+   "cpu_samples": "17"
+  }
+ },
+ "profile": {
+  "name": "idle",
+  "cpu_gate_pct": 20.0,
+  "cpu_mean_pct": 2.7,
+  "cpu_max_pct": 8.9,
+  "description": "idle profile: VS Code closed, Docker Desktop running, background CPU ~3%, gate <=20%"
+ },
+ "apply": {
+  "runs": [
+   {
+    "label": "b_apply",
+    "run_id": "after-m1c-b-apply-20261129T054210Z-0dc0",
+    "total_s": 82.102719,
+    "process_wall_s": 82.732,
+    "stage": {
+     "match.load_facts": {
+      "wall_s": 6.030942,
+      "sql_n": 237,
+      "sql_ms": 2034.7718,
+      "rows": 0,
+      "n": 46
+     },
+     "match.rules": {
+      "wall_s": 19.157752,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.features": {
+      "wall_s": 20.325406,
+      "sql_n": 48,
+      "sql_ms": 352.6368,
+      "rows": 0,
+      "n": 46
+     },
+     "match.score": {
+      "wall_s": 6.476592,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 46
+     },
+     "match.write": {
+      "wall_s": 14.438585,
+      "sql_n": 503,
+      "sql_ms": 4748.9719000000005,
+      "rows": 4594,
+      "n": 46
+     },
+     "match.write_creator_tops": {
+      "wall_s": 7.04437,
+      "sql_n": 9,
+      "sql_ms": 2757.4347,
+      "rows": 3782,
+      "n": 1
+     },
+     "other (generate_all self + glue)": {
+      "wall_s": 8.629071999999994,
+      "sql_n": 0,
+      "sql_ms": 0.0,
+      "rows": 0,
+      "n": 1
+     }
+    },
+    "per_campaign_s": [
+     5.29458,
+     2.162532,
+     0.896845,
+     2.207792,
+     1.315873,
+     2.253032,
+     1.942681,
+     2.104092,
+     1.249415,
+     1.845192,
+     1.558384,
+     1.825367,
+     2.218428,
+     1.359522,
+     2.156455,
+     1.858504,
+     1.395655,
+     0.968171,
+     2.247645,
+     1.677219,
+     1.026871,
+     1.039969,
+     2.01784,
+     1.004419,
+     1.270884,
+     2.418658,
+     2.254134,
+     0.936929,
+     0.91547,
+     1.017597,
+     1.085484,
+     1.777389,
+     0.827354,
+     1.894747,
+     0.989123,
+     1.082754,
+     2.132132,
+     1.105873,
+     1.024432,
+     0.775956,
+     2.251653,
+     1.222174,
+     1.239814,
+     2.040072,
+     0.908209,
+     1.825329
+    ],
+    "score_split": {
+     "rules_s": 0.496558,
+     "rules_n": 63572.0,
+     "features_s": 4.897773,
+     "features_n": 22709.0,
+     "weighted_sum_s": 0.762562,
+     "weighted_sum_n": 22709.0,
+     "excluded_s": 0.22659800000000005,
+     "excluded_n": 40863.0
+    },
+    "deadline_hits": 0,
+    "campaigns": 46,
+    "run": {
+     "target": "127.0.0.1:56450/bb_t5_base_apply",
+     "applied": true,
+     "dry_run": false,
+     "live_campaigns": 46,
+     "campaigns": 46,
+     "not_live": [],
+     "skipped": [],
+     "totals": {
+      "candidates": 63572,
+      "eligible": 5617,
+      "review": 17092,
+      "excluded": 40863,
+      "scores": 8284,
+      "evidence": 97255,
+      "exclusions": 0,
+      "creator_scores": 3782
+     },
+     "seconds": 81.9,
+     "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 5.29,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 2.16,
+      "460e586a-df54-599a-b343-3d3834a434b8": 0.9,
+      "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 2.21,
+      "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 1.32,
+      "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 2.25,
+      "179f0c91-673f-5953-bbca-c541fa2c530e": 1.94,
+      "a8c5bd45-cc43-584c-962b-38b68fdcf577": 2.1,
+      "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.25,
+      "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 1.85,
+      "9751f07c-d152-5f93-bbe9-b880e6af0a8e": 1.56,
+      "f3a00600-b46e-574f-b08c-efcc85760575": 1.83,
+      "99c13c2c-de12-5330-8538-8b4967c0d49e": 2.22,
+      "6e59c369-3619-5e70-a13d-8cdecc9475d2": 1.36,
+      "1a287d98-b2b1-573f-a455-2ccccebc00a0": 2.16,
+      "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": 1.86,
+      "26390e5c-5921-5bd6-876b-b8a139a58d94": 1.4,
+      "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": 0.97,
+      "4deffe7e-1ab0-5425-b907-f16f4973de43": 2.25,
+      "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": 1.68,
+      "713b890a-9682-5789-b825-8c3d3bf9051c": 1.03,
+      "876d1834-61cf-5084-9e6b-0d1113604de8": 1.04,
+      "fab1add7-5aa3-5955-ad50-b6f148d06137": 2.02,
+      "5c163e45-533f-56b7-8593-4976c17524fc": 1.0,
+      "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": 1.27,
+      "202eb9a8-b70a-588d-a873-de69478dd709": 2.42,
+      "b9e2413f-5ad8-51de-97d9-38fcec97e082": 2.25,
+      "2ba37c46-a0cc-5459-8e2e-d496cc626c14": 0.94,
+      "15c3031e-b2af-5d51-92cd-7fda93b128ad": 0.92,
+      "cbd23baf-078f-5fb4-a316-776cff50e050": 1.02,
+      "fba22555-1761-5e74-8fb6-7dab7e771b7a": 1.09,
+      "833590cf-2c1b-5753-a664-7b177ec0399c": 1.78,
+      "618a9467-ea9d-5278-acec-c6a37e77e5b8": 0.83,
+      "b5a07379-d23f-502b-a90a-98e6e5db1da0": 1.89,
+      "6bffee43-8280-5cc4-a3a9-556a279c3acc": 0.99,
+      "6057d02d-929c-59cf-a77a-efb53776b950": 1.08,
+      "808ef61b-0672-5c91-b91f-8431fdc107c7": 2.13,
+      "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": 1.11,
+      "4613b3be-783c-5ff5-bbb6-a4a0798cf216": 1.02,
+      "b5257be0-0f39-5813-b7a1-a8af03f4d666": 0.78,
+      "09c6fabd-ce1e-5b25-b559-df17d9f43f33": 2.25,
+      "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": 1.22,
+      "233e39d1-1fe1-57eb-adb7-b5def80baf19": 1.24,
+      "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": 2.04,
+      "4d561510-c2ac-570d-ba5b-162e8bafe776": 0.91,
+      "a7d275bb-350d-5c95-a511-5ffb34d458ed": 1.83
+     }
+    }
+   }
+  ]
+ },
+ "apply_db": {
+  "label": "after_m1c_b_apply",
+  "db": "bb_t5_base_apply",
+  "wal_mb": 37.87,
+  "tables": {
+   "match_campaign_summaries": {
+    "rows_before": 0,
+    "rows_after": 46,
+    "rows_delta": 46,
+    "mb_before": 0.02,
+    "mb_after": 1.55,
+    "mb_delta": 1.53
+   },
+   "match_evidence": {
+    "rows_before": 0,
+    "rows_after": 0,
+    "rows_delta": 0,
+    "mb_before": 0.01,
+    "mb_after": 0.01,
+    "mb_delta": 0.0
+   },
+   "match_runs": {
+    "rows_before": 0,
+    "rows_after": 1,
+    "rows_delta": 1,
+    "mb_before": 0.02,
+    "mb_after": 0.03,
+    "mb_delta": 0.02
+   },
+   "match_scores": {
+    "rows_before": 0,
+    "rows_after": 8284,
+    "rows_delta": 8284,
+    "mb_before": 0.04,
+    "mb_after": 35.62,
+    "mb_delta": 35.59
+   }
+  },
+  "total_mb_after": 37.21,
+  "rows_written": 8331,
+  "mb_written": 37.14
+ },
+ "flows": {
+  "campaign": {
+   "runs": [
+    {
+     "run_id": "flow-campaign-20261129T054349Z-6d64",
+     "label": "after_m1c_e_campaign_r1",
+     "contended": false
+    },
+    {
+     "run_id": "flow-campaign-20261129T054533Z-1c58",
+     "label": "after_m1c_e_campaign_r2",
+     "contended": false
+    },
+    {
+     "run_id": "flow-campaign-20261129T054716Z-3c30",
+     "label": "after_m1c_e_campaign_r3",
+     "contended": false
+    }
+   ],
+   "events": 15,
+   "in_request_s_50": 16.112371,
+   "in_request_s_95": 21.6317978,
+   "background_s_50": 0.066803,
+   "background_s_95": 0.0691539,
+   "batch_s_50": 0.0,
+   "batch_s_95": 0.0,
+   "operator_s_50": 0.0,
+   "operator_s_95": 0.0,
+   "fully_matchable_s_50": 5.370475022766115,
+   "fully_matchable_s_95": 5.896695596286009,
+   "steps": [
+    {
+     "step": "A1",
+     "label": "POST /campaigns: create + rules brief parse",
+     "kind": "in_request",
+     "p50_s": 0.123763,
+     "p95_s": 0.23221,
+     "mean_s": 0.14443653333333334
+    },
+    {
+     "step": "A2",
+     "label": "PUT /campaigns/{id}: save describe step",
+     "kind": "in_request",
+     "p50_s": 0.096027,
+     "p95_s": 0.1013223,
+     "mean_s": 0.09609733333333333
+    },
+    {
+     "step": "A3",
+     "label": "PUT confirm: check + generate in request (10 s deadline)",
+     "kind": "in_request",
+     "p50_s": 5.157572,
+     "p95_s": 5.675406199999999,
+     "mean_s": 5.042311266666666
+    },
+    {
+     "step": "A5",
+     "label": "GET recommendations + exclusions (first view)",
+     "kind": "in_request",
+     "p50_s": 4.629292,
+     "p95_s": 5.096593699999999,
+     "mean_s": 4.126661333333334
+    },
+    {
+     "step": "A6.production",
+     "label": "POST explain (production mode)",
+     "kind": "in_request",
+     "p50_s": 0.44938,
+     "p95_s": 0.8972297999999986,
+     "mean_s": 0.5459902666666666
+    },
+    {
+     "step": "A6.llm",
+     "label": "POST explain (llm mode)",
+     "kind": "in_request",
+     "p50_s": 6.1103819999999995,
+     "p95_s": 11.1524916,
+     "mean_s": 7.200485666666666
+    }
+   ]
+  }
+ },
+ "checks": {
+  "same_scores": "PASS",
+  "same_exclusions": "PASS",
+  "same_opportunities": "PASS",
+  "same_stored": "PASS"
+ },
+ "figures": [
+  "hpc/t5/figures/after_m1c_generate_stages.png",
+  "hpc/t5/figures/after_m1c_generate_per_campaign.png",
+  "hpc/t5/figures/after_m1c_score_split.png",
+  "hpc/t5/figures/after_m1c_flows.png"
+ ]
+}

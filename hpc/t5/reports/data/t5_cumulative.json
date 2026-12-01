@@ -1,0 +1,72 @@
+{
+ "steps": [
+  {
+   "step": "baseline",
+   "tag": "baseline",
+   "measured_s": 368.457237,
+   "proj_lo_s": null,
+   "proj_hi_s": null,
+   "proj_basis": "\u2013",
+   "run_ids": [
+    "baseline-a-dry-r1-20261128T162032Z-f851",
+    "baseline-a-dry-r2-20261128T162652Z-940f",
+    "baseline-a-dry-r3-20261128T163307Z-4360"
+   ],
+   "cum_speedup": 1.0,
+   "step_speedup": null,
+   "proj_cum_lo": null,
+   "proj_cum_hi": null
+  },
+  {
+   "step": "M1 (M1a + M1b)",
+   "tag": "after_m1",
+   "measured_s": 166.589806,
+   "proj_lo_s": 173.8020515856379,
+   "proj_hi_s": 173.8020515856379,
+   "proj_basis": "Amdahl from baseline stages (M1_brief_facts.md \u00a75)",
+   "run_ids": [
+    "after-m1-a-dry-r1-20261128T201300Z-8c56",
+    "after-m1-a-dry-r2-20261128T201602Z-bf80",
+    "after-m1-a-dry-r3-20261128T201903Z-0a52"
+   ],
+   "cum_speedup": 2.21176340766013,
+   "step_speedup": 2.21176340766013,
+   "proj_cum_lo": 2.119982092492442,
+   "proj_cum_hi": 2.119982092492442
+  },
+  {
+   "step": "M1c (all M1c flags)",
+   "tag": "after_m1c",
+   "measured_s": 71.183892,
+   "proj_lo_s": 81.30380211686077,
+   "proj_hi_s": 93.97644720298877,
+   "proj_basis": "bench + smoke factors on after_m1 stages (M1c_vectorise.md)",
+   "run_ids": [
+    "after-m1c-a-dry-r1-20261129T053803Z-210b",
+    "after-m1c-a-dry-r2-20261129T053921Z-d5b9",
+    "after-m1c-a-dry-r3-20261129T054041Z-8c4d"
+   ],
+   "cum_speedup": 5.176132221036748,
+   "step_speedup": 2.340273920397609,
+   "proj_cum_lo": 3.92074022764591,
+   "proj_cum_hi": 4.53185739666152
+  },
+  {
+   "step": "M2, p = 3",
+   "tag": "after_m2",
+   "measured_s": 50.975238,
+   "proj_lo_s": 44.489932499999995,
+   "proj_hi_s": 44.489932499999995,
+   "proj_basis": "target S(2) \u2265 1.6 on the measured after_m1c wall",
+   "run_ids": [
+    "after-m2-m2-p3-r1-20261129T122219Z-4ca9",
+    "after-m2-m2-p3-r2-20261129T122650Z-2d83",
+    "after-m2-m2-p3-r3-20261129T123122Z-5493"
+   ],
+   "cum_speedup": 7.228161190733431,
+   "step_speedup": 1.3964406012189683,
+   "proj_cum_lo": 8.281811553658798,
+   "proj_cum_hi": 8.281811553658798
+  }
+ ]
+}

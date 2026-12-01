@@ -1,0 +1,29 @@
+created bb_t5_checks from bb_t5_throwaway in 1 s
+alembic 0021_image_url_text
+match_scores 0
+{
+  "check": "same_scores",
+  "rows_ref": 8292,
+  "rows_new": 8292,
+  "tol": 5e-06,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {
+    "sb": 0.0,
+    "sc": 0.0,
+    "sr": 0.0
+  },
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\t5\\checks\\ref\\same_scores.parquet",
+  "ref_git_sha": "7608f7ef4d45126df7d372ef9964ef761d13e054",
+  "new_git_sha": "57e975f0e6bf30286ec8e703fbb204d61bcc19e6",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": null,
+  "build_s": 12.775,
+  "pipeline_timers": null
+}
+same_scores: PASS

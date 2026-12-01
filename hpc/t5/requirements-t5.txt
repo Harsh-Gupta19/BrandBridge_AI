@@ -1,0 +1,13 @@
+# Topic 5 dev-only tools (figures, profiling). Kept apart from backend/.venv; never imported by app code.
+# Install: python -m venv hpc/t5/.venv && hpc/t5/.venv/Scripts/python -m pip install -r hpc/t5/requirements-t5.txt
+matplotlib==3.10.7
+psutil==7.2.2
+pyinstrument==5.1.4
+py-spy==0.4.4
+scalene==2.4.0
+snakeviz==2.2.2
+# memray has no Windows build (Linux/macOS only); installed on the Linux runs only.
+memray==1.21.0; sys_platform != "win32"
+# test runner for hpc/t5/tests in this venv (SQLAlchemy pinned to the version in backend/.venv)
+pytest==9.2.0
+SQLAlchemy==2.1.9

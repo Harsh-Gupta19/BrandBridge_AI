@@ -1,0 +1,53 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.5 (hpc/t5/.venv)
+rootdir: <repo>
+collecting ... collected 40 items
+
+hpc/t5/tests/test_guard.py::test_rule_a_database_url_is_dead PASSED      [  2%]
+hpc/t5/tests/test_guard.py::test_safe_urls_pass[postgresql+psycopg://u:s3cr3t-pw@127.0.0.1:55440/bb_t5_throwaway] PASSED [  5%]
+hpc/t5/tests/test_guard.py::test_safe_urls_pass[postgresql://u:s3cr3t-pw@localhost:5432/bb_t5_throwaway] PASSED [  7%]
+hpc/t5/tests/test_guard.py::test_safe_urls_pass[postgresql://u@localhost/bb_t5_throwaway] PASSED [ 10%]
+hpc/t5/tests/test_guard.py::test_safe_urls_pass[postgresql+psycopg://u:s3cr3t-pw@127.0.0.1:55441/brandbridge] PASSED [ 12%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql+psycopg://u:s3cr3t-pw@127.0.0.1:55440/brandbridge-LOCAL COPY] PASSED [ 15%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@localhost:55440/brandbridge-LOCAL COPY] PASSED [ 17%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@fake-region.pooler.supabase.com:5432/postgres-host] PASSED [ 20%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@bb.postgres.database.azure.com:5432/bb-host] PASSED [ 22%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@10.0.0.5:5432/bb_t5_throwaway-host] PASSED [ 25%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@[::1]:5432/bb_t5_throwaway-host] PASSED [ 27%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@127.0.0.1:5432/x?host=db.example.com-host] PASSED [ 30%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[postgresql://u:s3cr3t-pw@127.0.0.1:5432/-no database] PASSED [ 32%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[mysql://u:s3cr3t-pw@127.0.0.1/bb-not a PostgreSQL] PASSED [ 35%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[-empty] PASSED [ 37%]
+hpc/t5/tests/test_guard.py::test_unsafe_urls_exit_without_leaking_secret[None-empty] PASSED [ 40%]
+hpc/t5/tests/test_guard.py::test_cli_checks_environment PASSED           [ 42%]
+hpc/t5/tests/test_guard.py::test_local_copy_matches_backend_constant PASSED [ 45%]
+hpc/t5/tests/test_spans.py::test_rule_a_database_url_is_dead PASSED      [ 47%]
+hpc/t5/tests/test_spans.py::test_nesting_parent_depth_and_flow PASSED    [ 50%]
+hpc/t5/tests/test_spans.py::test_self_time_excludes_children PASSED      [ 52%]
+hpc/t5/tests/test_spans.py::test_helpers_roll_up_to_open_spans_rows_stay_local PASSED [ 55%]
+hpc/t5/tests/test_spans.py::test_sqlalchemy_listener_counts_every_open_span PASSED [ 57%]
+hpc/t5/tests/test_spans.py::test_spanned_decorator_and_async PASSED      [ 60%]
+hpc/t5/tests/test_spans.py::test_exception_is_recorded_and_reraised PASSED [ 62%]
+hpc/t5/tests/test_spans.py::test_child_process_file_name PASSED          [ 65%]
+hpc/t5/tests/test_spans.py::test_meta_records_clock_resolution PASSED    [ 67%]
+hpc/t5/tests/test_spans.py::test_disabled_cost_under_5_us PASSED         [ 70%]
+hpc/t5/tests/test_spans.py::test_disabled_helpers_are_noops PASSED       [ 72%]
+hpc/t5/tests/test_spans.py::test_format_duration[0.00235-2.35 ms] PASSED [ 75%]
+hpc/t5/tests/test_spans.py::test_format_duration[1e-06-0.00 ms] PASSED   [ 77%]
+hpc/t5/tests/test_spans.py::test_format_duration[0.0123456-12.35 ms] PASSED [ 80%]
+hpc/t5/tests/test_spans.py::test_format_duration[0.999-999.00 ms] PASSED [ 82%]
+hpc/t5/tests/test_spans.py::test_format_duration[1.0-1.00 s] PASSED      [ 85%]
+hpc/t5/tests/test_spans.py::test_format_duration[1.85-1.85 s] PASSED     [ 87%]
+hpc/t5/tests/test_spans.py::test_format_duration[75.4321-75.43 s] PASSED [ 90%]
+hpc/t5/tests/test_spans.py::test_format_duration[None--] PASSED          [ 92%]
+hpc/t5/tests/test_spans.py::test_rollup_and_percentiles PASSED           [ 95%]
+hpc/t5/tests/test_spans.py::test_results_csv_refuses_wrong_header PASSED [ 97%]
+hpc/t5/tests/test_spans.py::test_synthetic_demo_tree_csv_and_waterfall PASSED [100%]
+
+============================= slowest 5 durations =============================
+2.22s call     hpc/t5/tests/test_spans.py::test_synthetic_demo_tree_csv_and_waterfall
+1.44s setup    hpc/t5/tests/test_spans.py::test_nesting_parent_depth_and_flow
+0.21s call     hpc/t5/tests/test_spans.py::test_sqlalchemy_listener_counts_every_open_span
+0.19s call     hpc/t5/tests/test_spans.py::test_self_time_excludes_children
+0.15s call     hpc/t5/tests/test_spans.py::test_meta_records_clock_resolution
+============================= 40 passed in 5.04s ==============================

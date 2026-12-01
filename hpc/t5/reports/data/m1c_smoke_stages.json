@@ -1,0 +1,90 @@
+{
+ "m1c0": {
+  "before": {
+   "match.load_facts": 5.38647,
+   "match.rules": 13.58,
+   "match.features": 6.04,
+   "match.score": 4.59985,
+   "match.write": 0.84966,
+   "match.write_creator_tops": 3.87,
+   "generate_self": 0.16951,
+   "total": 35.18
+  },
+  "after": {
+   "match.load_facts": 6.7367,
+   "match.rules": 4.04892,
+   "match.features": 3.8884299999999996,
+   "match.score": 4.48851,
+   "match.write": 0.9958299999999999,
+   "match.write_creator_tops": 3.56,
+   "generate_self": 0.18899,
+   "total": 24.84
+  }
+ },
+ "m1c1": {
+  "before": {
+   "match.load_facts": 6.21813,
+   "match.rules": 2.9447300000000003,
+   "match.features": 3.59558,
+   "match.score": 3.82667,
+   "match.write": 0.58163,
+   "match.write_creator_tops": 4.94,
+   "generate_self": 0.1358,
+   "total": 23.14
+  },
+  "after": {
+   "match.load_facts": 5.0437199999999995,
+   "match.rules": 3.03421,
+   "match.features": 3.24212,
+   "match.score": 0.69386,
+   "match.write": 1.1886800000000002,
+   "match.write_creator_tops": 2.83,
+   "generate_self": 1.6791400000000003,
+   "total": 18.14
+  }
+ },
+ "m1c1b": {
+  "before": {
+   "match.load_facts": 5.21709,
+   "match.rules": 4.109999999999999,
+   "match.features": 5.0955699999999995,
+   "match.score": 1.23214,
+   "match.write": 1.8442100000000001,
+   "match.write_creator_tops": 3.54,
+   "generate_self": 3.40307,
+   "total": 24.97
+  },
+  "after": {
+   "match.load_facts": 7.561350000000001,
+   "match.rules": 4.03,
+   "match.features": 3.8692200000000003,
+   "match.score": 1.03299,
+   "match.write": 1.32329,
+   "match.write_creator_tops": 5.38,
+   "generate_self": 2.27121,
+   "total": 26.35
+  }
+ },
+ "m1c2": {
+  "before": {
+   "match.load_facts": 5.02383,
+   "match.rules": 3.3000000000000003,
+   "match.features": 3.45673,
+   "match.score": 0.71535,
+   "match.write": 1.21707,
+   "match.write_creator_tops": 3.02,
+   "generate_self": 2.31902,
+   "total": 19.68
+  },
+  "after": {
+   "match.load_facts": 5.40041,
+   "match.rules": 2.77548,
+   "match.features": 4.0622,
+   "match.score": 0.87716,
+   "match.write": 1.2486599999999999,
+   "match.write_creator_tops": 3.16,
+   "generate_self": 2.2786,
+   "total": 20.46
+  }
+ }
+}

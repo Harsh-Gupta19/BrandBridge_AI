@@ -1,0 +1,50 @@
+{
+ "label": "p13_smoke_b2_b64",
+ "run_id": "p13-smoke-b2-b64-20261130T030413Z-f09e",
+ "database": "bb_t5_base_p13",
+ "exit": 0,
+ "manifest_entries": 200,
+ "pdfs_found": 200,
+ "pdf_mb": 9.3,
+ "deleted_first": 200,
+ "wall_s": 167.04,
+ "status_counts": {
+  "READY": 200
+ },
+ "chunks": 926,
+ "chunks_embedded": 926,
+ "docs_per_s": 1.197,
+ "chunks_per_s": 5.544,
+ "stages": {
+  "document": 164.369,
+  "extract": 10.055,
+  "chunk": 9.079,
+  "embed": 132.794,
+  "write": 4.382,
+  "other": 8.06,
+  "encode_calls": 16,
+  "encode_texts": 926,
+  "texts_per_call": 57.875
+ },
+ "process_cpu_s": 397.109,
+ "peak_rss_mb": 1492.1,
+ "batching": {
+  "batches": 16,
+  "slots": 1024,
+  "pieces": 926,
+  "real_tokens": 173413,
+  "padded_tokens": 203784,
+  "batch_fill_pct": 90.43,
+  "padding_waste_pct": 14.9
+ },
+ "commits": 201,
+ "flags": {
+  "T5_INGEST_LINEAR_CHUNK": null,
+  "T5_INGEST_BATCH": "1",
+  "T5_INGEST_BATCH_SIZE": "64",
+  "T5_INGEST_GROUP": null,
+  "T5_INGEST_BULKWRITE": null,
+  "T5_INGEST_WRITE_MODE": null,
+  "EMBED_THREADS": null
+ }
+}

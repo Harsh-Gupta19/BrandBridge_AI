@@ -1,0 +1,51 @@
+{
+ "label": "baseline_d_search",
+ "run_id": "baseline-d-search-20261128T165040Z-4f3e",
+ "database": "bb_t5_base_search",
+ "result": {
+  "total": 1924,
+  "written": 1924,
+  "unchanged": 0
+ },
+ "wall_s": 1228.959,
+ "import_s": 47.243,
+ "model_load_s": 2.068,
+ "documents_encoded": 1924,
+ "encode_s": 1173.142,
+ "texts_per_s": 1.64,
+ "commits": 1924,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "brand": {
+   "encode_s": 52.579,
+   "documents": 326.0,
+   "chars": 284153.0,
+   "save_s": 5.921,
+   "commits": 326.0,
+   "commit_s": 1.691,
+   "s_per_document": 0.1846,
+   "texts_per_s": 6.2
+  },
+  "campaign": {
+   "encode_s": 126.023,
+   "documents": 216.0,
+   "chars": 514476.0,
+   "save_s": 4.064,
+   "commits": 216.0,
+   "commit_s": 1.413,
+   "s_per_document": 0.6088,
+   "texts_per_s": 1.714
+  },
+  "creator": {
+   "encode_s": 994.541,
+   "documents": 1382.0,
+   "chars": 3860733.0,
+   "save_s": 29.127,
+   "commits": 1382.0,
+   "commit_s": 9.499,
+   "s_per_document": 0.7476,
+   "texts_per_s": 1.39
+  }
+ },
+ "torch_threads": 3
+}

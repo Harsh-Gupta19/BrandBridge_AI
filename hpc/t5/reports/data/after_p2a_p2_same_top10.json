@@ -1,0 +1,18 @@
+{
+  "check": "same_top10",
+  "target_db": "bb_t5_base_p2",
+  "ref_db": "bb_t5_throwaway_e5",
+  "queries": 200,
+  "top": 10,
+  "documents_ref": 1924,
+  "documents_new": 1924,
+  "same": 200,
+  "tie-order": 0,
+  "different": 0,
+  "tie_tolerance": 1e-09,
+  "examples": [],
+  "tampered": null,
+  "seconds": 42.2,
+  "git_sha": "fe6548d2fb7403bbd4601d75d879ad916e736c53",
+  "ok": true
+}

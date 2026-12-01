@@ -1,0 +1,3 @@
+# Reference dumps are derived from the throwaway data: kept local unless decided otherwise.
+# The .json sidecars (rows, git/manifest SHA, parquet sha256) are committed.
+*.parquet

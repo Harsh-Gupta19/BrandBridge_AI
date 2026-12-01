@@ -1,0 +1,4 @@
+=========================== short test summary info ===========================
+FAILED tests/unit/test_output02_commercial.py::test_exact_pattern_features[PRICE-Only \u20b9499 today-A priceless memory]
+FAILED tests/unit/test_output03_language.py::test_features_train_only_and_roundtrip
+2 failed, 1570 passed, 127 skipped, 253 warnings in 166.58s (0:02:46)

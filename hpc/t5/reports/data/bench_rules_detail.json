@@ -1,0 +1,45 @@
+{
+ "campaigns": 10,
+ "pairs": 13820,
+ "repeats": 1,
+ "setup_s": 38.82006360000014,
+ "creator_table_build_s": 0.06840589999956137,
+ "creator_table_mb": 7.065,
+ "variants": {
+  "v0": {
+   "label": "per pair (no flag)",
+   "flags": {},
+   "repeats": [
+    {
+     "rules_s": 27.02823509999871,
+     "score_s": 27.183033599998453,
+     "total_s": 54.21126869999716,
+     "full_results": 0.0
+    }
+   ],
+   "rules_s_p50": 27.02823509999871,
+   "score_s_p50": 27.183033599998453,
+   "total_s_p50": 54.21126869999716,
+   "cv_total": null,
+   "speedup_total_vs_v0": 1.0,
+   "speedup_rules_vs_v0": 1.0,
+   "speedup_score_vs_v0": 1.0
+  }
+ },
+ "rules_detail": {
+  "R1_GEOGRAPHY": 0.6338916999993671,
+  "R2_PLATFORM": 0.32595490000130667,
+  "R3_CONTENT_TYPE": 0.3010537000009208,
+  "R4_LANGUAGE": 0.11939960000017891,
+  "R5_BUDGET": 0.6744514999991225,
+  "R6_CREATOR_BLOCK": 18.855194499999925,
+  "R7_AVAILABILITY": 0.7733598000013444,
+  "R8_FOLLOWERS": 0.5418989000008878,
+  "R9_COMPETITOR": 0.048901600001045153,
+  "R10_DEAL_MODEL": 0.13524359999973967,
+  "R11_CONTENT_RULES": 1.4847304999984772,
+  "R12_EXCLUSIVITY": 0.1420269999998709,
+  "R13_WORKLOAD": 0.23480080000081216
+ },
+ "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads, Windows 10"
+}

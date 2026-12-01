@@ -1,0 +1,128 @@
+{
+ "modules": 3993,
+ "total_s": 11.08,
+ "top_cumulative": [
+  {
+   "module": "sentence_transformers.cross_encoder.CrossEncoder",
+   "depth": 0,
+   "self_s": 5.6e-05,
+   "cumulative_s": 6.220786
+  },
+  {
+   "module": "sentence_transformers.cross_encoder",
+   "depth": 1,
+   "self_s": 0.001529,
+   "cumulative_s": 6.22073
+  },
+  {
+   "module": "sentence_transformers.cross_encoder.CrossEncoder",
+   "depth": 2,
+   "self_s": 0.033307,
+   "cumulative_s": 6.219202
+  },
+  {
+   "module": "transformers.models.auto.auto_factory",
+   "depth": 3,
+   "self_s": 0.009189,
+   "cumulative_s": 4.792389
+  },
+  {
+   "module": "transformers.pytorch_utils",
+   "depth": 4,
+   "self_s": 0.006211,
+   "cumulative_s": 2.554786
+  },
+  {
+   "module": "torch.distributed.tensor.parallel",
+   "depth": 5,
+   "self_s": 0.001653,
+   "cumulative_s": 2.252819
+  },
+  {
+   "module": "torch.distributed.tensor.parallel.api",
+   "depth": 6,
+   "self_s": 0.002013,
+   "cumulative_s": 2.249556
+  },
+  {
+   "module": "torch.distributed.tensor.parallel._utils",
+   "depth": 7,
+   "self_s": 0.001711,
+   "cumulative_s": 2.245571
+  },
+  {
+   "module": "torch._dynamo.external_utils",
+   "depth": 8,
+   "self_s": 5.8e-05,
+   "cumulative_s": 2.243861
+  },
+  {
+   "module": "torch._dynamo",
+   "depth": 9,
+   "self_s": 0.001963,
+   "cumulative_s": 2.243804
+  }
+ ],
+ "top_self": [
+  {
+   "module": "torch._prims",
+   "depth": 3,
+   "self_s": 0.524834,
+   "cumulative_s": 0.531983
+  },
+  {
+   "module": "torch._dynamo._trace_wrapped_higher_order_op",
+   "depth": 16,
+   "self_s": 0.146747,
+   "cumulative_s": 0.146747
+  },
+  {
+   "module": "torch._meta_registrations",
+   "depth": 0,
+   "self_s": 0.139251,
+   "cumulative_s": 0.865703
+  },
+  {
+   "module": "torch.distributed.tensor._collective_utils",
+   "depth": 10,
+   "self_s": 0.138771,
+   "cumulative_s": 0.138771
+  },
+  {
+   "module": "sklearn.utils._tags",
+   "depth": 13,
+   "self_s": 0.113414,
+   "cumulative_s": 0.113414
+  },
+  {
+   "module": "torch._dynamo.symbolic_convert",
+   "depth": 11,
+   "self_s": 0.105202,
+   "cumulative_s": 1.97586
+  },
+  {
+   "module": "torch._decomp.decompositions",
+   "depth": 2,
+   "self_s": 0.098206,
+   "cumulative_s": 0.635659
+  },
+  {
+   "module": "scipy.stats._continuous_distns",
+   "depth": 18,
+   "self_s": 0.089139,
+   "cumulative_s": 0.157519
+  },
+  {
+   "module": "torch._dynamo.polyfills.loader",
+   "depth": 10,
+   "self_s": 0.085055,
+   "cumulative_s": 0.229405
+  },
+  {
+   "module": "torch.distributed.tensor._ops._pointwise_ops",
+   "depth": 7,
+   "self_s": 0.077226,
+   "cumulative_s": 0.077226
+  }
+ ]
+}

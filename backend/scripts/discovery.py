@@ -131,7 +131,31 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
         wanted = [UUID(c) for c in args.campaign] if args.campaign else live
         not_live = [str(c) for c in wanted if c not in set(live)]
         service = DiscoveryService(session)
+        from app.core.config import get_settings
+
+        if get_settings().t5_facts_once:  # one run: campaign-independent creator facts once
+            service.use_run_facts_cache()
+        if get_settings().t5_inputs_once:  # one run: vectors, content signals, pools once
+            service.use_run_inputs_cache()
         tops = service.new_creator_tops()
+        workers = int(get_settings().t5_workers or 1)
+        if workers > 1 and not (get_settings().t5_facts_once and get_settings().t5_inputs_once):
+            report["parallel_refused"] = "T5_WORKERS needs T5_FACTS_ONCE and T5_INPUTS_ONCE"
+            workers = 1
+        if workers > 1:  # T5_WORKERS: scored in worker processes, written here (one writer)
+            from app.services.parallel_discovery import generate_parallel, load_order_hint
+
+            out = generate_parallel(
+                service, [c for c in wanted if str(c) not in not_live], run_id=run_id,
+                today=today, dry_run=not args.apply, tops=tops, workers=workers,
+                fetch=get_settings().t5_worker_fetch,
+                order_hint=load_order_hint(get_settings().t5_order_hint))
+            campaigns, skipped, tops = out["campaigns"], out["skipped"], out["tops"]
+            for c in campaigns:
+                for key in totals:
+                    totals[key] += c[key]
+            report["parallel"] = out["stats"]
+            wanted = []  # done
         for campaign_id in wanted:
             if str(campaign_id) in not_live:
                 continue

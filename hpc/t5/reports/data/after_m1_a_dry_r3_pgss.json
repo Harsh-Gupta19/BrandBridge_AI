@@ -1,0 +1,212 @@
+{
+ "label": "after_m1_a_dry_r3",
+ "db_like": "bb_t5_%",
+ "totals": {
+  "statements": 72,
+  "calls": 436,
+  "total_ms": 4638.8,
+  "rows": 178544
+ },
+ "top": [
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 329.6,
+   "mean_ms": 329.598,
+   "rows": 2473,
+   "query": "SELECT social_accounts.id, social_accounts.profile_id, social_accounts.profile_kind, social_accounts.platform, social_accounts.external_account_id, social_accounts.handle, social_accounts.profile_url, social_accounts.account_type, social_accounts.verified_by_oauth, social_accounts.token_ciphertext, "
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 200.8,
+   "mean_ms": 200.769,
+   "rows": 1086,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 2,
+   "total_ms": 185.1,
+   "mean_ms": 92.556,
+   "rows": 1218,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 185.1,
+   "mean_ms": 185.101,
+   "rows": 1088,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 169.9,
+   "mean_ms": 169.906,
+   "rows": 988,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 159.2,
+   "mean_ms": 159.221,
+   "rows": 40755,
+   "query": "SELECT creator_availability.id, creator_availability.creator_id, creator_availability.start_date, creator_availability.end_date, creator_availability.status, creator_availability.notes FROM creator_availability WHERE creator_availability.creator_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUI"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 153.6,
+   "mean_ms": 153.586,
+   "rows": 847,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 148.4,
+   "mean_ms": 148.362,
+   "rows": 843,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 136.8,
+   "mean_ms": 136.754,
+   "rows": 702,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 130.7,
+   "mean_ms": 130.686,
+   "rows": 667,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 129.2,
+   "mean_ms": 129.162,
+   "rows": 790,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 127.3,
+   "mean_ms": 127.277,
+   "rows": 957,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 123.4,
+   "mean_ms": 123.37,
+   "rows": 691,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 122.1,
+   "mean_ms": 122.094,
+   "rows": 704,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 119.3,
+   "mean_ms": 119.342,
+   "rows": 760,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 118.3,
+   "mean_ms": 118.288,
+   "rows": 698,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 107.3,
+   "mean_ms": 107.277,
+   "rows": 666,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 102.0,
+   "mean_ms": 102.012,
+   "rows": 45545,
+   "query": "SELECT o FROM unnest(CAST($1 AS int[]), CAST($2 AS text[]), CAST($3 AS text[]), CAST($4 AS uuid[]), CAST($5 AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 45,
+   "total_ms": 100.1,
+   "mean_ms": 2.224,
+   "rows": 56155,
+   "query": "SELECT o FROM unnest(CAST($1 AS int[]), CAST($2 AS text[]), CAST($3 AS text[]), CAST($4 AS uuid[]), CAST($5 AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 97.1,
+   "mean_ms": 97.118,
+   "rows": 539,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 95.6,
+   "mean_ms": 95.602,
+   "rows": 1382,
+   "query": "SELECT creator_profiles.id, creator_profiles.user_id, creator_profiles.display_name, creator_profiles.bio, creator_profiles.location, creator_profiles.categories, creator_profiles.audience_summary, creator_profiles.country_code, creator_profiles.city, creator_profiles.languages, creator_profiles.con"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 94.9,
+   "mean_ms": 94.918,
+   "rows": 565,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 93.6,
+   "mean_ms": 93.614,
+   "rows": 528,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 2,
+   "total_ms": 91.2,
+   "mean_ms": 45.576,
+   "rows": 556,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_throwaway",
+   "calls": 1,
+   "total_ms": 82.8,
+   "mean_ms": 82.829,
+   "rows": 647,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  }
+ ]
+}

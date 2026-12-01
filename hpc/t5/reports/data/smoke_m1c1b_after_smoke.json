@@ -1,0 +1,68 @@
+{
+  "run_id": "generate-smoke-20261128T215044Z-5675",
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "as_of_date": "2026-11-28",
+  "wrapped": 59,
+  "missing": [],
+  "spans": 20,
+  "run": {
+    "target": "127.0.0.1:56450/bb_t5_throwaway",
+    "applied": false,
+    "dry_run": true,
+    "live_campaigns": 46,
+    "campaigns": 3,
+    "not_live": [],
+    "skipped": [],
+    "totals": {
+      "candidates": 4146,
+      "eligible": 312,
+      "review": 1053,
+      "excluded": 2781,
+      "scores": 1677,
+      "evidence": 22228,
+      "exclusions": 0,
+      "creator_scores": 1365
+    },
+    "seconds": 26.2,
+    "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 12.85,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 4.71,
+      "460e586a-df54-599a-b343-3d3834a434b8": 2.51
+    }
+  },
+  "coverage": [
+    {
+      "span": "discovery.generate_all",
+      "span_id": "13384:1",
+      "wall_s": 26.348807,
+      "children_s": 25.457836,
+      "uncovered_share": 0.0338,
+      "ok": true
+    },
+    {
+      "span": "match.generate",
+      "span_id": "13384:2",
+      "wall_s": 12.853232,
+      "children_s": 11.946492,
+      "uncovered_share": 0.0705,
+      "ok": false
+    },
+    {
+      "span": "match.generate",
+      "span_id": "13384:8",
+      "wall_s": 4.708504,
+      "children_s": 3.509135,
+      "uncovered_share": 0.2547,
+      "ok": false
+    },
+    {
+      "span": "match.generate",
+      "span_id": "13384:14",
+      "wall_s": 2.513177,
+      "children_s": 2.34871,
+      "uncovered_share": 0.0654,
+      "ok": false
+    }
+  ],
+  "coverage_ok": false
+}

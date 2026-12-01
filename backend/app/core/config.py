@@ -174,6 +174,67 @@ class Settings(BaseSettings):
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
+    # Topic 5 (HPC) speed-ups, off by default; every result is identical either way (checked by
+    # the same_* correctness checks, hpc/t5/reports/M1_brief_facts.md).
+    # T5_BRIEF_ONCE: read the campaign brief's intents once per campaign, not once per pair.
+    t5_brief_once: bool = False
+    # T5_FACTS_ONCE: generate-all loads the creators' campaign-independent facts once per run
+    # (eligibility_v4.CreatorFactsCache); never used by a request.
+    t5_facts_once: bool = False
+    # T5_KEYWORD_ONCE: R6's blocked-keyword search once per campaign (per request in confirm).
+    t5_keyword_once: bool = False
+    # T5_EVIDENCE_LAZY: generate-all builds components/evidence only for pairs it may store.
+    t5_evidence_lazy: bool = False
+    # T5_INPUTS_ONCE: campaign-independent scoring inputs once per generate-all run.
+    t5_inputs_once: bool = False
+    # T5_RULES_VEC: creator table as arrays once per run; array decisions for seven rules.
+    t5_rules_vec: bool = False
+    # T5_WORKERS: generate-all scores campaigns in this many worker processes (needs
+    # T5_FACTS_ONCE and T5_INPUTS_ONCE); 1 = the serial path. The confirm request never does.
+    t5_workers: int = 1
+    # T5_WORKER_FETCH: how a worker gets each campaign's own rows: "prefetch" (the main process
+    # reads them and sends them with the task; workers have no database) or "engine" (each
+    # worker has its own read-only engine).
+    t5_worker_fetch: str = "prefetch"
+    # T5_ORDER_HINT: optional JSON file {campaign_id: seconds} to schedule the slowest campaigns
+    # first (longest processing time first); without it, campaigns go in their usual order.
+    t5_order_hint: str = ""
+    # T5_SEARCH_BATCH: a search-index rebuild encodes each group's documents together: their
+    # 400-token pieces are flattened, sorted by token length and encoded T5_SEARCH_BATCH_SIZE at a
+    # time; each document's vector is the mean of its own pieces in their original order. The
+    # vectors are equal to the per-document ones within cosine 0.9999 but not bit-identical (the
+    # batch shape changes the float summation order), so the P2 gate for a rebuilt index uses
+    # tolerances (hpc/t5/reports/P2_search.md section 5). Batch 16 won the sweep.
+    t5_search_batch: bool = False
+    t5_search_batch_size: int = 16
+    # T5_SEARCH_BULKWRITE: a search-index rebuild writes the changed documents' vectors a group
+    # at a time (T5_SEARCH_GROUP documents of one kind) with set-based statements and one commit
+    # per group, instead of one save and one commit per document. Without T5_SEARCH_BATCH the
+    # encoding is unchanged (one encoder call per document, bit-identical vectors). Mode "insert"
+    # (multi-row INSERT) or "copy" (COPY into a temporary staging table, then INSERT ... SELECT).
+    t5_search_bulkwrite: bool = False
+    t5_search_group: int = 200
+    t5_search_write_mode: str = "insert"
+    # T5_INGEST_LINEAR_CHUNK: the RAG chunker tokenises each sentence once and checks the exact
+    # count only near the limit (app/ai/rag/chunk.py); the chunks are identical.
+    t5_ingest_linear_chunk: bool = False
+    # T5_INGEST_BATCH: a batch ingest (scripts/load_product_docs.py) embeds a group's new chunks
+    # together: length-sorted, T5_INGEST_BATCH_SIZE per encoder call, vectors put back in order.
+    # Vectors equal the per-document ones within cosine 0.9999 (not bit-identical).
+    t5_ingest_batch: bool = False
+    t5_ingest_batch_size: int = 16  # P13 sweep: 16 beat 32 and 64
+    t5_ingest_group: int = 50  # documents per group (and per commit with T5_INGEST_BULKWRITE)
+    # T5_INGEST_BULKWRITE: one commit per group instead of one per document; mode "copy" (COPY
+    # into a temporary staging table, one INSERT; faster in the P13 smoke) or "commit" (the same
+    # per-document writes, one commit per group). The stored rows are identical either way.
+    t5_ingest_bulkwrite: bool = False
+    t5_ingest_write_mode: str = "copy"
+    # T5_WORKER_WARM: after a watch tick, the same (long-lived) worker process refreshes each
+    # analysed creator's search vector (what the operator step search_index does), with the
+    # encoder loaded once per process; the content clusters are rebuilt after every run anyway
+    # (the queue's after_run). Run the
+    # watch without --once (e.g. --interval 300) to keep models and child runtimes warm.
+    t5_worker_warm: bool = False
     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
     # scored live when a screen asks (E02 / E04), never listed on E01.

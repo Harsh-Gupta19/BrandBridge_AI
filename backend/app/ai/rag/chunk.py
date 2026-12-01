@@ -156,13 +156,29 @@ def _overlap_tail(units: list[_Unit], overlap: int, count: Callable[[str], int])
     return [_Unit(" ".join(words), last.page, False)] if words else []
 
 
+# T5_INGEST_LINEAR_CHUNK: a chunk's token count is estimated as the count of its first sentence
+# with the prefixes plus each further sentence counted on its own (each text tokenised once).
+# Only an estimate within LINEAR_MARGIN tokens of the limit is checked with the exact count, so
+# every decision is the same as the exact path while |estimate - exact| <= LINEAR_MARGIN.
+LINEAR_MARGIN = 8
+
+
 def chunk(
     doc: ExtractedDoc,
     count_tokens: Callable[[str], int],
     max_tokens: int = 300,
     overlap: int = 50,
+    *,
+    linear: bool = False,
 ) -> list[Chunk]:
     limit = min(max_tokens, HARD_LIMIT)
+    memo: dict[str, int] = {}
+
+    def count_once(text: str) -> int:
+        n = memo.get(text)
+        if n is None:
+            n = memo[text] = count_tokens(text)
+        return n
     sections = _merge_short(_sections(doc), count_tokens)
     chunks: list[Chunk] = []
 
@@ -174,6 +190,18 @@ def chunk(
 
         def fits(units: list[_Unit]) -> bool:
             return measure(units) <= limit
+
+        def fits_fast(units: list[_Unit], prefix: str = prefix) -> bool:
+            """``fits`` from the estimate; the exact count only near the limit."""
+            if not linear:
+                return fits(units)
+            estimate = count_once(PASSAGE_PREFIX + prefix + units[0].text) + sum(
+                count_once(u.text) for u in units[1:])
+            if estimate <= limit - LINEAR_MARGIN:
+                return True
+            if estimate > limit + LINEAR_MARGIN:
+                return False
+            return fits(units)
 
         def emit(units: list[_Unit], section: _Section = section, prefix: str = prefix) -> None:
             text = prefix + _render(units)
@@ -194,13 +222,13 @@ def chunk(
         fresh = 0  # units in ``current`` that aren't overlap from the previous chunk
         while pending:
             unit = pending[0]
-            if fits([*current, unit]):
+            if fits_fast([*current, unit]):
                 current.append(pending.popleft())
                 fresh += 1
             elif fresh:
                 emit(current)
                 current, fresh = _overlap_tail(current, overlap, count_tokens), 0
-                if current and not fits([*current, unit]):
+                if current and not fits_fast([*current, unit]):
                     current = []
             elif current:
                 current = []  # the overlap leaves no room for this unit

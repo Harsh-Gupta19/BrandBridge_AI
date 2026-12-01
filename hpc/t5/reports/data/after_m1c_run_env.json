@@ -1,0 +1,14 @@
+{
+ "tag": "after_m1c",
+ "steps": "a,b,e_campaign,checks",
+ "env": [
+  "T5_BRIEF_ONCE=1",
+  "T5_FACTS_ONCE=1",
+  "T5_KEYWORD_ONCE=1",
+  "T5_EVIDENCE_LAZY=1",
+  "T5_INPUTS_ONCE=1",
+  "T5_RULES_VEC=1"
+ ],
+ "cpu_gate_pct": 20.0,
+ "profile": "idle"
+}

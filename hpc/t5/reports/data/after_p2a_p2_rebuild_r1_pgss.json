@@ -1,0 +1,212 @@
+{
+ "label": "after_p2a_p2_rebuild_r1",
+ "db_like": "bb_t5_%",
+ "totals": {
+  "statements": 41,
+  "calls": 1999,
+  "total_ms": 5162.7,
+  "rows": 26418
+ },
+ "top": [
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1382,
+   "total_ms": 2301.1,
+   "mean_ms": 1.665,
+   "rows": 1382,
+   "query": "INSERT INTO creator_representations (id, creator_id, representation_version, encoder_name, source_text, source_hash, encoder_revision, recipe_version, embedding_role, overall_embedding, topic_metadata, style_metadata, value_metadata, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, "
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 216,
+   "total_ms": 499.0,
+   "mean_ms": 2.31,
+   "rows": 216,
+   "query": "INSERT INTO campaign_representations (campaign_id, id, source_text, source_hash, encoder_name, encoder_revision, recipe_version, representation_version, embedding_role, embedding, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 326,
+   "total_ms": 495.0,
+   "mean_ms": 1.518,
+   "rows": 326,
+   "query": "INSERT INTO brand_representations (brand_id, id, source_text, source_hash, encoder_name, encoder_revision, recipe_version, representation_version, embedding_role, embedding, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::VARC"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 5,
+   "total_ms": 464.5,
+   "mean_ms": 92.89,
+   "rows": 1000,
+   "query": "UPDATE creator_representations SET is_current=$1 WHERE creator_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $2"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 458.5,
+   "mean_ms": 458.528,
+   "rows": 13529,
+   "query": "SELECT anon_1.creator_id, substr(anon_1.caption, $1::INTEGER, $2::INTEGER) AS substr_1 FROM (SELECT creator_content_items.creator_id AS creator_id, creator_content_items.caption AS caption, row_number() OVER (PARTITION BY creator_content_items.creator_id ORDER BY creator_content_items.published_at D"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 232.1,
+   "mean_ms": 232.104,
+   "rows": 1381,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 133.8,
+   "mean_ms": 133.815,
+   "rows": 200,
+   "query": "UPDATE campaign_representations SET is_current=$1 WHERE campaign_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, "
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 107.9,
+   "mean_ms": 107.948,
+   "rows": 182,
+   "query": "UPDATE creator_representations SET is_current=$1 WHERE creator_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $2"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 96.1,
+   "mean_ms": 96.114,
+   "rows": 1382,
+   "query": "SELECT creator_profiles.id, creator_profiles.user_id, creator_profiles.display_name, creator_profiles.bio, creator_profiles.location, creator_profiles.categories, creator_profiles.audience_summary, creator_profiles.country_code, creator_profiles.city, creator_profiles.languages, creator_profiles.con"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 86.7,
+   "mean_ms": 86.673,
+   "rows": 199,
+   "query": "UPDATE creator_representations SET is_current=$1 WHERE creator_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $2"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 75.4,
+   "mean_ms": 75.38,
+   "rows": 200,
+   "query": "UPDATE brand_representations SET is_current=$1 WHERE brand_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::U"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 58.5,
+   "mean_ms": 58.47,
+   "rows": 126,
+   "query": "UPDATE brand_representations SET is_current=$1 WHERE brand_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::U"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 40.3,
+   "mean_ms": 40.268,
+   "rows": 326,
+   "query": "SELECT brand_representations.brand_id, brand_representations.id, brand_representations.source_text, brand_representations.source_hash, brand_representations.encoder_name, brand_representations.encoder_revision, brand_representations.recipe_version, brand_representations.representation_version, brand"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 30.3,
+   "mean_ms": 30.276,
+   "rows": 216,
+   "query": "SELECT campaigns.id, campaigns.brand_profile_id, campaigns.product_id, campaigns.is_discoverable, campaigns.setup_step, campaigns.title, campaigns.brief, campaigns.budget_amount, campaigns.target_country, campaigns.target_audience, campaigns.preferred_platforms, campaigns.creator_categories, campaig"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 27.8,
+   "mean_ms": 27.766,
+   "rows": 216,
+   "query": "SELECT campaign_representations.campaign_id, campaign_representations.id, campaign_representations.source_text, campaign_representations.source_hash, campaign_representations.encoder_name, campaign_representations.encoder_revision, campaign_representations.recipe_version, campaign_representations.re"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 6,
+   "total_ms": 10.7,
+   "mean_ms": 1.781,
+   "rows": 1199,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version FROM creator_representations WHERE creator_representations.creator_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UU"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 8.3,
+   "mean_ms": 8.275,
+   "rows": 16,
+   "query": "UPDATE campaign_representations SET is_current=$1 WHERE campaign_representations.id IN ($2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID)"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 6.5,
+   "mean_ms": 6.496,
+   "rows": 1294,
+   "query": "SELECT brand_products.id, brand_products.brand_id, brand_products.name, brand_products.description, brand_products.category, brand_products.price_inr, brand_products.status, brand_products.retired_at, brand_products.created_at, brand_products.updated_at FROM brand_products WHERE brand_products.brand"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 6,
+   "total_ms": 6.2,
+   "mean_ms": 1.029,
+   "rows": 1200,
+   "query": "SELECT creator_profiles.id FROM creator_profiles WHERE creator_profiles.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID,"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 5.0,
+   "mean_ms": 5.044,
+   "rows": 200,
+   "query": "SELECT campaigns.id FROM campaigns WHERE campaigns.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID, $22::UUID, $23::UUID"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 4.8,
+   "mean_ms": 4.792,
+   "rows": 52,
+   "query": "SELECT campaigns.brand_profile_id, campaigns.title, campaigns.brief, campaigns.raw_brief, campaign_requirements.category, campaign_requirements.preferred_categories FROM campaigns JOIN campaign_requirements ON campaign_requirements.campaign_id = campaigns.id WHERE campaigns.brand_profile_id IN ($1::"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 3.1,
+   "mean_ms": 3.131,
+   "rows": 182,
+   "query": "SELECT creator_profiles.id FROM creator_profiles WHERE creator_profiles.id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UUID, $12::UUID, $13::UUID, $14::UUID, $15::UUID, $16::UUID, $17::UUID, $18::UUID, $19::UUID, $20::UUID, $21::UUID,"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 2.7,
+   "mean_ms": 2.736,
+   "rows": 326,
+   "query": "SELECT brand_profiles.id, brand_profiles.brand_name, brand_profiles.description, brand_profiles.industry, brand_profiles.vertical FROM brand_profiles WHERE brand_profiles.is_discoverable IS true"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 2.2,
+   "mean_ms": 2.248,
+   "rows": 182,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version FROM creator_representations WHERE creator_representations.creator_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, $11::UU"
+  },
+  {
+   "db": "bb_t5_base_p2_r1",
+   "calls": 1,
+   "total_ms": 2.2,
+   "mean_ms": 2.189,
+   "rows": 200,
+   "query": "SELECT campaign_representations.id, campaign_representations.campaign_id, campaign_representations.representation_version FROM campaign_representations WHERE campaign_representations.campaign_id IN ($1::UUID, $2::UUID, $3::UUID, $4::UUID, $5::UUID, $6::UUID, $7::UUID, $8::UUID, $9::UUID, $10::UUID, "
+  }
+ ]
+}

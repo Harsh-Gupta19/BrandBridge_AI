@@ -1,0 +1,98 @@
+{
+ "ts_utc": "2026-11-29T18:45:22Z",
+ "machine": {
+  "cpu": "Intel64 Family 6 Model 78 Stepping 3, GenuineIntel",
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.5"
+ },
+ "other_jobs": [],
+ "docker_running": [
+  "bb-t5-throwaway"
+ ],
+ "cpu_load": {
+  "seconds": 30,
+  "mean_pct": 11.73,
+  "max_pct": 40.8,
+  "samples": [
+   9.5,
+   40.8,
+   10.4,
+   1.9,
+   9.2,
+   1.9,
+   6.5,
+   13.5,
+   7.6,
+   3.5,
+   1.2,
+   1.6,
+   3.8,
+   0.8,
+   1.2,
+   2.7,
+   1.6,
+   0.4,
+   0.8,
+   3.1,
+   15.6,
+   3.5,
+   3.5,
+   20.2,
+   36.8,
+   33.3,
+   38.3,
+   37.0,
+   33.5,
+   8.2
+  ]
+ },
+ "power": {
+  "source": "battery present: AC (plugged in)",
+  "battery_pct": 100,
+  "windows_power_scheme": "High performance"
+ },
+ "git": {
+  "head": "bb36c22959a28357b84fc64294bf0dea721dc159",
+  "branch": "Manjusha-Data-pipeline-workflow",
+  "clean": true,
+  "tracked_changes": [],
+  "stray_untracked": [],
+  "baseline_tooling": [],
+  "baseline_tooling_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "untracked_outputs": 4
+ },
+ "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+ "workload_pin_sha256": "3ab50a759ec13283469e5fce8b986be9cbf56b6fe770e1c16b780df1c770160b",
+ "workload": {
+  "as_of_date": "2026-11-28",
+  "campaigns": 46,
+  "creator_pool": 1382,
+  "pairs": 63572
+ },
+ "db": {
+  "alembic": "0021_image_url_text",
+  "columns": 618,
+  "schema_sha256": "e0d47096f5e1651b154666a7c9e48b3f6b63944eb0cdbd2fc60481e3f11b858c",
+  "extensions": [
+   "plpgsql",
+   "vector"
+  ],
+  "shared_preload_libraries": "pg_stat_statements",
+  "pg_stat_statements": true,
+  "pg_stat_statements_db": "postgres (cluster-wide stats; not created in the template, so its schema stays unchanged)"
+ },
+ "checks": {
+  "no_other_jobs": true,
+  "only_throwaway_container": true,
+  "cpu_mean_within_gate": true,
+  "git_clean": true
+ },
+ "ok": true,
+ "profile": {
+  "name": "idle",
+  "cpu_gate_pct": 20.0,
+  "cpu_mean_pct": 11.73,
+  "cpu_max_pct": 40.8,
+  "description": "idle profile: VS Code closed, Docker Desktop running, background CPU ~12%, gate <=20%"
+ }
+}

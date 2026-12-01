@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\checks\same_exclusions.py", line 75, in <module>
+    sys.exit(run_cli(SPEC, build))
+             ~~~~~~~^^^^^^^^^^^^^
+  File "C:\BrandBridgeAI2\BrandBridge_AI\hpc\t5\checks\common.py", line 308, in run_cli
+    print(json.dumps({"dump": str((args.out or ref).relative_to(REPO)), **info}, indent=2,
+                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "C:\Users\Student\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py", line 385, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '..\\hpc\\t5\\checks\\ref\\e5\\same_exclusions.parquet' is not in the subpath of 'C:\\BrandBridgeAI2\\BrandBridge_AI'

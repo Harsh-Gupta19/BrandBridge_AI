@@ -1,0 +1,48 @@
+{
+ "label": "p2_smoke_incr_bulk_onecreator",
+ "run_id": "p2-smoke-incr-bulk-onecreator-20261129T154756Z-ecc7",
+ "database": "bb_t5_base_p2inc",
+ "result": {
+  "total": 1924,
+  "written": 1,
+  "unchanged": 1923
+ },
+ "wall_s": 3.589,
+ "import_s": 17.366,
+ "model_load_s": 2.242,
+ "documents_encoded": 1,
+ "encode_s": 0.933,
+ "texts_per_s": 1.072,
+ "docs_per_s": 0.279,
+ "commits": 1,
+ "save_s": 0.027,
+ "commit_s": 0.006,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "creator": {
+   "encode_s": 0.933,
+   "documents": 1.0,
+   "chars": 3077.0,
+   "save_s": 0.027,
+   "commits": 1.0,
+   "commit_s": 0.006,
+   "s_per_document": 0.9655,
+   "texts_per_s": 1.072
+  }
+ },
+ "torch_threads": 3,
+ "process_cpu_s": 7.359,
+ "peak_rss_mb": 909.1,
+ "batching": null,
+ "flags": {
+  "T5_SEARCH_BATCH": null,
+  "T5_SEARCH_BATCH_SIZE": null,
+  "T5_SEARCH_GROUP": null,
+  "T5_SEARCH_BULKWRITE": "1",
+  "T5_SEARCH_WRITE_MODE": null,
+  "T5_SEARCH_THREADS": null,
+  "EMBED_THREADS": null
+ },
+ "mode": "rebuild",
+ "subset": null
+}

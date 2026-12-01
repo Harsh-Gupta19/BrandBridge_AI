@@ -1,0 +1,62 @@
+{
+  "dump": "hpc\\t5\\checks\\ref\\e5\\same_stored.parquet",
+  "check": "same_stored",
+  "rows": 1680,
+  "keys": [
+    "campaign_id",
+    "creator_key",
+    "direction"
+  ],
+  "floats": [
+    "sb",
+    "sc",
+    "sr",
+    "structured",
+    "semantic"
+  ],
+  "tol": 5e-06,
+  "target": "127.0.0.1:56450/bb_t5_checks_e5",
+  "as_of_date": "2026-11-28",
+  "campaigns": [
+    "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+    "03a99c1b-82f8-5fcb-b80a-c329d1769006",
+    "460e586a-df54-599a-b343-3d3834a434b8"
+  ],
+  "rows_by_direction": {
+    "CREATOR_TO_BRAND": 1365,
+    "BRAND_TO_CREATOR": 312,
+    "SUMMARY": 3
+  },
+  "run": {
+    "target": "127.0.0.1:56450/bb_t5_checks_e5",
+    "applied": true,
+    "dry_run": false,
+    "live_campaigns": 46,
+    "campaigns": 3,
+    "not_live": [],
+    "skipped": [],
+    "totals": {
+      "candidates": 4146,
+      "eligible": 312,
+      "review": 1053,
+      "excluded": 2781,
+      "scores": 1677,
+      "evidence": 23905,
+      "exclusions": 0,
+      "creator_scores": 1365
+    },
+    "seconds": 30.7,
+    "parallel": null,
+    "parallel_refused": null,
+    "per_campaign_seconds": {
+      "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 9.7,
+      "03a99c1b-82f8-5fcb-b80a-c329d1769006": 6.46,
+      "460e586a-df54-599a-b343-3d3834a434b8": 8.92
+    }
+  },
+  "manifest_sha256": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "git_sha": "da65a3af1c5d4fff5df1f5f2c3f083c6ee30ac33+backend-dirty",
+  "build_s": 36.042,
+  "pipeline_timers": null,
+  "parquet_sha256": "a0519090d90b39ea23d9b442f6e745efada2eb68b5a080c25833dd2c94fe4233"
+}

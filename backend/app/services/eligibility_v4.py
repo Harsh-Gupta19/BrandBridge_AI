@@ -21,6 +21,8 @@ rows, with ``outcome``).
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -33,6 +35,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.content_types import (
     current_content_type,
     current_content_types,
@@ -243,6 +246,62 @@ class CreatorFacts:
     categories: list[str] = field(default_factory=list)  # what she makes
     accepted_categories: list[str] = field(default_factory=list)  # what she takes
     content_summary: dict[str, Any] | None = None  # content_analysis["output01"], as stored
+
+
+@dataclass(frozen=True)
+class CachedCreator:
+    """One creator's campaign-independent facts, immutable (T5_FACTS_ONCE): tuples of the frozen
+    fact types, and the content summary as JSON text (a dict could be changed by a reader)."""
+
+    creator_id: UUID
+    country_code: str | None
+    city: str | None
+    languages: tuple[str, ...]
+    travel_willingness: bool
+    rates: tuple[Rate, ...]
+    bundles: tuple[Bundle, ...]
+    accounts: tuple[Account, ...]
+    preferred_models: tuple[str, ...]
+    excluded_categories: tuple[str, ...]
+    excluded_brand_ids: tuple[str, ...]
+    content_restrictions: tuple[str, ...]
+    min_rate_inr: Decimal | None
+    max_campaigns_month: int | None
+    is_paused: bool
+    availability: tuple[Block, ...]
+    negotiations: tuple[Negotiation, ...]
+    categories: tuple[str, ...]
+    accepted_categories: tuple[str, ...]
+    summary_json: str | None
+
+
+@dataclass(frozen=True)
+class CreatorFactsCache:
+    """The discoverable creators' campaign-independent facts, built once per generate-all run
+    (T5_FACTS_ONCE) and never across requests. Self-contained and picklable (plain values, frozen
+    dataclasses, tuples; no session or ORM object), so a process pool can send it to each worker
+    once (M2). ``now`` is when it was built: rates are those active on now's date and accounts
+    carry the snapshots up to now, once per run instead of once per campaign. It is kept as ISO
+    text, so the cache holds no clock-library type (a frozen test clock's datetime would not
+    unpickle in a plain worker). Deals and competitor posts depend on the campaign and are not
+    in it."""
+
+    now_iso: str
+    creators: tuple[CachedCreator, ...]
+
+    @property
+    def now(self) -> datetime:
+        return datetime.fromisoformat(self.now_iso)
+
+    @property
+    def ids(self) -> list[UUID]:
+        return [c.creator_id for c in self.creators]
+
+    def fingerprint(self) -> str:
+        """sha256 of the cache's values (the repr of the frozen tree): it changes only when a
+        value changes. Pickle bytes are not used for this: they also depend on how objects are
+        shared in memory, not only on the values."""
+        return hashlib.sha256(repr(self).encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -637,11 +696,57 @@ def _whole(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(phrase.lower())}(?!\w)")
 
 
+def keyword_hits(campaign: CampaignFacts,
+                 keywords: Mapping[str, Sequence[str]]) -> dict[str, tuple[str, str] | None]:
+    """T5_KEYWORD_ONCE: for every word of the keyword table, the first (phrase, where) that
+    blocked_keyword would find in this campaign's texts, in the same order (the word itself, then
+    its synonyms; industry, vertical, product name, product category, brief). The texts are the
+    campaign's, so this is computed once per CampaignFacts object (one campaign of a run, or one
+    request) and kept on it; nothing is shared across requests."""
+    store = campaign.__dict__.setdefault("_t5_keyword_hits", {})
+    entry = store.get(id(keywords))
+    if entry is not None and entry[0] is keywords:
+        return entry[1]
+    table = {_norm(word): list(synonyms or ()) for word, synonyms in keywords.items()}
+    texts = _keyword_texts(campaign)
+    hits: dict[str, tuple[str, str] | None] = {}
+    for word, synonyms in table.items():
+        hit = None
+        for phrase in dict.fromkeys([word, *(_norm(x) for x in synonyms)]):
+            pattern = _whole(phrase)
+            hit = next(((phrase, label) for label, text in texts if pattern.search(text)), None)
+            if hit:
+                break
+        hits[word] = hit
+    store[id(keywords)] = (keywords, hits)
+    return hits
+
+
+def _keyword_texts(campaign: CampaignFacts) -> list[tuple[str, str]]:
+    where = [
+        ("the brand's industry", campaign.brand_industry),
+        ("the brand's vertical", (campaign.brand_vertical or "").replace("_", " ")),
+        ("the product name", campaign.product_name),
+        ("the product category", (campaign.product_category or "").replace("_", " ")),
+        ("the brief", campaign.brief),
+    ]
+    return [(label, text.lower()) for label, text in where if text and text.strip()]
+
+
 def blocked_keyword(creator: CreatorFacts, campaign: CampaignFacts,
                     keywords: Mapping[str, Sequence[str]]) -> tuple[str, str, str] | None:
     """(her blocked word, the word found, where) for a blocked word that is not a taxonomy
     category: its synonyms are searched as whole words in the brand's industry and vertical, the
     product's name and category, and the brief."""
+    if settings.t5_keyword_once:  # the campaign's hits once, then a lookup per word
+        hits = keyword_hits(campaign, keywords)
+        for word in creator.excluded_categories:
+            norm = _norm(word)
+            if norm not in hits or _refs(word):
+                continue
+            if hits[norm] is not None:
+                return (word, *hits[norm])
+        return None
     table = {_norm(word): list(synonyms or ()) for word, synonyms in keywords.items()}
     where = [
         ("the brand's industry", campaign.brand_industry),
@@ -1224,6 +1329,74 @@ def _bundle_items(items: Sequence[Mapping[str, Any]] | None) -> tuple:
     return tuple(out.items())
 
 
+def _post_facts(rows: Iterable[Any]) -> list[Post]:
+    """Loaded content items as the rules' Post facts (R9); posts without a date are skipped."""
+    return [
+        Post(_aware(p.published_at), p.brand_entity, p.caption,
+             str(p.organic_or_sponsored or "UNKNOWN").upper(),
+             float(p.detection_confidence) if p.detection_confidence is not None else None,
+             _paid_flag(p.metrics_json), p.id)
+        for p in rows if p.published_at is not None
+    ]
+
+
+def _deal_facts(rows: Iterable[Any]) -> list[Deal]:
+    """Signed collaborations as the rules' Deal facts (R12, R13)."""
+    return [
+        Deal(d.collaboration.brand_id,
+             str(getattr(d.collaboration.status, "value", d.collaboration.status)),
+             d.collaboration.starts_on, d.collaboration.ends_on, d.campaign_category,
+             d.exclusivity_days, d.exclusivity_scope, d.brand_name,
+             d.collaboration.campaign_id, d.collaboration.id)
+        for d in rows
+    ]
+
+
+def _negotiation_facts(rows: Iterable[Any]) -> list[Negotiation]:
+    """Open negotiations as the rules' Negotiation facts (R12, R13)."""
+    return [
+        Negotiation(t.brand_id, t.proposal.campaign_id, t.starts_on, t.ends_on,
+                    t.campaign_category, t.exclusivity_days, t.exclusivity_scope,
+                    t.brand_name, t.proposal.id)
+        for t in rows
+    ]
+
+
+@dataclass(frozen=True)
+class CampaignParts:
+    """One campaign's creator facts that are not in the run cache (T5_FACTS_ONCE): signed
+    deals and competitor posts per creator, as the rules' facts. Picklable (M2 prefetch)."""
+
+    deals: dict[UUID, tuple[Deal, ...]]
+    posts: dict[UUID, tuple[Post, ...]]
+
+
+def facts_from_parts(cache: CreatorFactsCache, parts: CampaignParts) -> list[CreatorFacts]:
+    """creator_facts from the run cache and one campaign's parts, without the database; every
+    list is new, so a reader never touches the cache or the parts."""
+    facts = []
+    for c in cache.creators:
+        summary = json.loads(c.summary_json) if c.summary_json else {}
+        facts.append(CreatorFacts(
+            creator_id=c.creator_id, country_code=c.country_code, city=c.city,
+            languages=list(c.languages), travel_willingness=c.travel_willingness,
+            rates=list(c.rates), bundles=list(c.bundles), accounts=list(c.accounts),
+            preferred_models=list(c.preferred_models),
+            excluded_categories=list(c.excluded_categories),
+            excluded_brand_ids=list(c.excluded_brand_ids),
+            content_restrictions=list(c.content_restrictions),
+            min_rate_inr=c.min_rate_inr, max_campaigns_month=c.max_campaigns_month,
+            is_paused=c.is_paused, availability=list(c.availability),
+            posts=list(parts.posts.get(c.creator_id, ())),
+            deals=list(parts.deals.get(c.creator_id, ())),
+            negotiations=list(c.negotiations),
+            language_shares=summary.get("language_shares"),
+            categories=list(c.categories), accepted_categories=list(c.accepted_categories),
+            content_summary=summary or None,
+        ))
+    return facts
+
+
 class EligibilityV4Service:
     """Loads the facts with a fixed number of queries, runs the rules, writes
     eligibility_exclusions. Owns the transaction when it persists."""
@@ -1235,6 +1408,115 @@ class EligibilityV4Service:
         self._matches = MatchRepository(db)
         self._content = ContentIntelligenceRepository(db)
         self._config = load_matching_config()
+        self._run_cache_enabled = False
+        self._run_cache: CreatorFactsCache | None = None
+
+    # ---- T5_FACTS_ONCE: campaign-independent creator facts once per generate-all run ----------
+
+    def enable_run_cache(self) -> None:
+        """generate-all only (scripts/discovery.py, T5_FACTS_ONCE): the discoverable creators'
+        campaign-independent facts are loaded on the first campaign and reused for the others
+        of the same run. Never enabled for a request (confirm, exclusions): no cross-request
+        cache, so no stale facts there."""
+        self._run_cache_enabled = True
+        self._run_cache = None
+
+    @property
+    def run_cache(self) -> CreatorFactsCache | None:
+        return self._run_cache
+
+    def prime_run_cache(self) -> CreatorFactsCache:
+        """The run cache, built now if it is not yet (generate-all with T5_FACTS_ONCE)."""
+        if not self._run_cache_enabled:
+            raise RuntimeError("the run cache is enabled only by generate-all (T5_FACTS_ONCE)")
+        if self._run_cache is None:
+            self._run_cache = self.build_facts_cache()
+        return self._run_cache
+
+    def adopt_run_cache(self, cache: CreatorFactsCache) -> None:
+        """T5_WORKERS: a worker uses the main process's cache (the same values) as its own."""
+        self._run_cache_enabled, self._run_cache = True, cache
+
+    def build_facts_cache(self) -> CreatorFactsCache:
+        """The campaign-independent part of creator_facts for every discoverable creator, in the
+        same order and with the same values, as immutable data."""
+        profiles = self._creators.list_discoverable()
+        ids = [p.id for p in profiles]
+        now = datetime.now(UTC)
+        preferences = self._creators.preferences_for(ids)
+        rates = self._creators.active_rates_for(ids)
+        bundles = self._matches.active_bundles_for(ids)
+        accounts = self._matches.accounts_for(ids, now=now)
+        availability = self._creators.availability_for(ids)
+        talks = self._matches.negotiations_for(ids)
+        today = now.date()
+        creators = []
+        for profile in profiles:
+            prefs = preferences.get(profile.id)
+            summary = (profile.content_analysis or {}).get("output01") or {}
+            creators.append(CachedCreator(
+                creator_id=profile.id,
+                country_code=profile.country_code,
+                city=profile.city,
+                languages=tuple(profile.languages or ()),
+                travel_willingness=bool(profile.travel_willingness),
+                rates=tuple(
+                    Rate(_upper([r.platform])[0], _upper([r.content_type])[0],
+                         Decimal(r.rate_amount), r.currency or "INR", r.id)
+                    for r in rates.get(profile.id, [])
+                    if r.effective_from is None or r.effective_from <= today
+                    if r.effective_to is None or r.effective_to >= today),
+                bundles=tuple(Bundle(_bundle_items(b.items), Decimal(b.price_inr), b.id)
+                              for b in bundles.get(profile.id, [])),
+                accounts=tuple(account_fact(a) for a in accounts.get(profile.id, [])),
+                preferred_models=tuple(prefs.preferred_models or ()) if prefs else (),
+                excluded_categories=tuple(prefs.excluded_categories or ()) if prefs else (),
+                excluded_brand_ids=tuple(str(b) for b in (prefs.excluded_brand_ids or ()))
+                if prefs else (),
+                content_restrictions=tuple(prefs.content_restrictions or ()) if prefs else (),
+                min_rate_inr=Decimal(prefs.min_rate_inr)
+                if prefs and prefs.min_rate_inr is not None else None,
+                max_campaigns_month=prefs.max_campaigns_month if prefs else None,
+                is_paused=bool(prefs.is_paused) if prefs else False,
+                availability=tuple(Block(a.start_date, a.end_date, str(a.status), a.id)
+                                   for a in availability.get(profile.id, [])),
+                negotiations=tuple(_negotiation_facts(talks.get(profile.id, []))),
+                categories=tuple(profile.categories or ()),
+                accepted_categories=tuple(prefs.accepted_categories or ()) if prefs else (),
+                summary_json=json.dumps(summary) if summary else None,
+            ))
+        return CreatorFactsCache(now_iso=now.isoformat(), creators=tuple(creators))
+
+    def _facts_from_cache(self, cache: CreatorFactsCache,
+                          campaigns: Sequence[CampaignFacts]) -> list[CreatorFacts]:
+        """creator_facts from the run cache: the campaign-dependent deals and competitor posts
+        are loaded for these campaigns; every list is new, so a reader never touches the cache."""
+        return facts_from_parts(cache, self.campaign_parts(cache, campaigns))
+
+    def campaign_parts(self, cache: CreatorFactsCache,
+                       campaigns: Sequence[CampaignFacts]) -> CampaignParts:
+        """The campaign-dependent facts of the cached creators (two queries): signed deals
+        since a year before the earliest campaign window, and competitor posts (R9). Plain
+        values, so a generate-all worker can receive them instead of reading the database."""
+        ids = cache.ids
+        earliest = min((c.starts_on or c.today for c in campaigns), default=cache.now.date())
+        deals = self._matches.signed_deals_for(ids, since=earliest - timedelta(days=366))
+        posts = self._competitor_posts(ids, campaigns)
+        return CampaignParts(
+            deals={i: tuple(_deal_facts(rows)) for i, rows in deals.items() if rows},
+            posts={i: tuple(_post_facts(rows)) for i, rows in posts.items() if rows})
+
+    def _competitor_posts(self, ids: Sequence[UUID],
+                          campaigns: Sequence[CampaignFacts]) -> dict[UUID, list]:
+        """Posts naming a competitor of these campaigns, over the longest lookback (R9)."""
+        rules = [(c, r) for c in campaigns for r in c.competitors]
+        if not rules:
+            return {}
+        since = min((c.confirmed_at.date() if c.confirmed_at else c.today)
+                    - timedelta(days=r.lookback_days) for c, r in rules)
+        return self._matches.competitor_posts(
+            ids, since=datetime.combine(since, datetime.min.time(), UTC),
+            handles=sorted({n for _, r in rules for n in r.names}))
 
     @property
     def config(self) -> EligibilityConfig:
@@ -1312,6 +1594,10 @@ class EligibilityV4Service:
                       creator_ids: Sequence[UUID] | None = None) -> list[CreatorFacts]:
         """Facts of the discoverable creators (or of ``creator_ids``), wide enough for every
         campaign given: the longest competitor lookback and the earliest campaign window."""
+        if creator_ids is None and self._run_cache_enabled:  # generate-all, T5_FACTS_ONCE
+            if self._run_cache is None:
+                self._run_cache = self.build_facts_cache()
+            return self._facts_from_cache(self._run_cache, campaigns)
         if creator_ids is None:
             profiles = self._creators.list_discoverable()
         else:
@@ -1326,14 +1612,7 @@ class EligibilityV4Service:
         earliest = min((c.starts_on or c.today for c in campaigns), default=now.date())
         deals = self._matches.signed_deals_for(ids, since=earliest - timedelta(days=366))
         talks = self._matches.negotiations_for(ids)
-        posts: dict[UUID, list] = {}
-        rules = [(c, r) for c in campaigns for r in c.competitors]
-        if rules:
-            since = min((c.confirmed_at.date() if c.confirmed_at else c.today)
-                        - timedelta(days=r.lookback_days) for c, r in rules)
-            posts = self._matches.competitor_posts(
-                ids, since=datetime.combine(since, datetime.min.time(), UTC),
-                handles=sorted({n for _, r in rules for n in r.names}))
+        posts = self._competitor_posts(ids, campaigns)
         today = now.date()
         facts = []
         for profile in profiles:
@@ -1367,28 +1646,9 @@ class EligibilityV4Service:
                 is_paused=bool(prefs.is_paused) if prefs else False,
                 availability=[Block(a.start_date, a.end_date, str(a.status), a.id)
                               for a in availability.get(profile.id, [])],
-                posts=[
-                    Post(_aware(p.published_at), p.brand_entity, p.caption,
-                         str(p.organic_or_sponsored or "UNKNOWN").upper(),
-                         float(p.detection_confidence)
-                         if p.detection_confidence is not None else None,
-                         _paid_flag(p.metrics_json), p.id)
-                    for p in posts.get(profile.id, []) if p.published_at is not None
-                ],
-                deals=[
-                    Deal(d.collaboration.brand_id,
-                         str(getattr(d.collaboration.status, "value", d.collaboration.status)),
-                         d.collaboration.starts_on, d.collaboration.ends_on, d.campaign_category,
-                         d.exclusivity_days, d.exclusivity_scope, d.brand_name,
-                         d.collaboration.campaign_id, d.collaboration.id)
-                    for d in deals.get(profile.id, [])
-                ],
-                negotiations=[
-                    Negotiation(t.brand_id, t.proposal.campaign_id, t.starts_on, t.ends_on,
-                                t.campaign_category, t.exclusivity_days, t.exclusivity_scope,
-                                t.brand_name, t.proposal.id)
-                    for t in talks.get(profile.id, [])
-                ],
+                posts=_post_facts(posts.get(profile.id, [])),
+                deals=_deal_facts(deals.get(profile.id, [])),
+                negotiations=_negotiation_facts(talks.get(profile.id, [])),
                 language_shares=summary.get("language_shares"),
                 categories=list(profile.categories or []),
                 accepted_categories=list(prefs.accepted_categories or []) if prefs else [],

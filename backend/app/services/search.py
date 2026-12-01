@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.embeddings.search_encoder import SearchEncoder
 from app.core import perf
+from app.core.config import settings
 from app.repositories.search_repo import SearchRepository, SearchRepresentationRepository
 from app.schemas.search import SearchDocument, SearchHit, SearchKind, SearchRequest, SearchResponse
 from app.services.search_cache import CorpusEntry, SearchCorpusCache, keyword_tokens
@@ -61,6 +62,7 @@ class SearchIndexService:
         self.encoder = encoder
         self.sources = SearchRepository(db)
         self.representations = SearchRepresentationRepository(db)
+        self.batch_stats: dict = {}  # T5_SEARCH_BATCH: pieces, batches, tokens (harness)
 
     def rebuild(self) -> dict[str, int]:
         return self.index(self.sources.documents())
@@ -79,6 +81,9 @@ class SearchIndexService:
         current = self.representations.current(docs)
         # Source contracts and vectors are plain data, independent of ORM expiration.
         self.db.rollback()
+        if settings.t5_search_bulkwrite or (
+                settings.t5_search_batch and hasattr(self.encoder, "documents_batched")):
+            return self._index_grouped(docs, current)
         written = unchanged = 0
         for doc in docs:
             version = representation_version(doc, self.encoder)
@@ -105,6 +110,75 @@ class SearchIndexService:
                 raise
             written += int(changed)
             unchanged += int(not changed)
+        return {"total": len(docs), "written": written, "unchanged": unchanged}
+
+    @staticmethod
+    def _check_vector(vector: np.ndarray) -> None:
+        if vector.shape != (384,) or not np.isfinite(vector).all():
+            raise ValueError("Expected a finite 384-dimensional embedding.")
+        if not np.isclose(float(np.linalg.norm(vector)), 1.0, atol=1e-4):
+            raise ValueError("Expected a unit-normalized embedding.")
+
+    def _index_grouped(self, docs: list[SearchDocument], current: dict) -> dict[str, int]:
+        """T5_SEARCH_BULKWRITE and / or T5_SEARCH_BATCH: like ``index`` (the same skips), but
+        the changed documents go a group at a time (at most T5_SEARCH_GROUP consecutive
+        documents of one kind). Encoding: one encoder call per document as before, or with
+        T5_SEARCH_BATCH the group's pieces batched by length. Writing: with T5_SEARCH_BULKWRITE
+        set-based statements and one commit per group, else one save and commit per document."""
+        todo, unchanged = [], 0
+        for doc in docs:
+            version = representation_version(doc, self.encoder)
+            existing = current.get((doc.kind, doc.id))
+            if existing and existing.version == version:
+                unchanged += 1
+            else:
+                todo.append((doc, version))
+        size = max(1, settings.t5_search_group)
+        groups: list[list] = []
+        for item in todo:
+            if not groups or len(groups[-1]) >= size or groups[-1][0][0].kind != item[0].kind:
+                groups.append([])
+            groups[-1].append(item)
+        batch = settings.t5_search_batch and hasattr(self.encoder, "documents_batched")
+        written = 0
+        for part in groups:
+            # the encoder runs outside the write transaction
+            if batch:
+                vectors = list(self.encoder.documents_batched(
+                    [doc for doc, _ in part], batch_size=settings.t5_search_batch_size,
+                    stats=self.batch_stats))
+            else:
+                vectors = [self.encoder.documents([doc])[0] for doc, _ in part]
+            rows = []
+            for (doc, version), vector in zip(part, vectors, strict=True):
+                self._check_vector(vector)
+                rows.append((doc, vector, version))
+            if settings.t5_search_bulkwrite:
+                try:
+                    changed = self.representations.save_many(
+                        rows, encoder_name=self.encoder.name,
+                        encoder_revision=self.encoder.revision, recipe=self.encoder.recipe,
+                        mode=settings.t5_search_write_mode)
+                    self.db.commit()
+                except Exception:
+                    self.db.rollback()
+                    raise
+                written += changed
+                unchanged += len(rows) - changed
+                continue
+            for doc, vector, version in rows:
+                try:
+                    changed = self.representations.save(
+                        doc, vector=vector, version=version, source_hash=source_hash(doc.text),
+                        encoder_name=self.encoder.name, encoder_revision=self.encoder.revision,
+                        recipe=self.encoder.recipe,
+                    )
+                    self.db.commit()
+                except Exception:
+                    self.db.rollback()
+                    raise
+                written += int(changed)
+                unchanged += int(not changed)
         return {"total": len(docs), "written": written, "unchanged": unchanged}
 
     def read_partial(self, docs: list[SearchDocument]) -> tuple[np.ndarray, set[int], str]:

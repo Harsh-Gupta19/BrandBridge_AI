@@ -1,0 +1,40 @@
+{
+ "label": "baseline_b_apply",
+ "db": "bb_t5_base_apply",
+ "wal_mb": 41.69,
+ "tables": {
+  "match_campaign_summaries": {
+   "rows_before": 0,
+   "rows_after": 46,
+   "rows_delta": 46,
+   "mb_before": 0.02,
+   "mb_after": 1.55,
+   "mb_delta": 1.53
+  },
+  "match_evidence": {
+   "rows_before": 0,
+   "rows_after": 0,
+   "rows_delta": 0,
+   "mb_before": 0.01,
+   "mb_after": 0.01,
+   "mb_delta": 0.0
+  },
+  "match_runs": {
+   "rows_before": 0,
+   "rows_after": 1,
+   "rows_delta": 1,
+   "mb_before": 0.02,
+   "mb_after": 0.03,
+   "mb_delta": 0.02
+  },
+  "match_scores": {
+   "rows_before": 0,
+   "rows_after": 8284,
+   "rows_delta": 8284,
+   "mb_before": 0.04,
+   "mb_after": 35.63,
+   "mb_delta": 35.59
+  }
+ },
+ "total_mb_after": 37.22
+}

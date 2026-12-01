@@ -1,0 +1,226 @@
+........................................................................ [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+....ss.................................................................. [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 37%]
+........................................................................ [ 41%]
+...............................................ss....................... [ 45%]
+..............................F......................................... [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 58%]
+.....................................................................F.. [ 62%]
+..........................F.............sss............................. [ 66%]
+........................................................................ [ 70%]
+..sss................................................................... [ 74%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+...................................FF................................... [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+...............s.s.ss.ssssssssss.....sssssss.....s........s.sss......... [ 99%]
+s.s                                                                      [100%]
+================================== FAILURES ===================================
+_________ test_interactive_model_uses_the_rag_timeout_and_no_retries __________
+
+db = <sqlalchemy.orm.session.Session object at 0x000001F3E3EB3B60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F390A5FC40>
+
+    def test_interactive_model_uses_the_rag_timeout_and_no_retries(db, monkeypatch):
+        from app.services import knowledge_api
+    
+        seen = {}
+        monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+        monkeypatch.setattr(settings, "rag_llm_max_retries", 0)
+        monkeypatch.setattr(settings, "groq_zdr_confirmed", True)
+        monkeypatch.setattr(knowledge_api, "get_fallback_chat_model",
+                            lambda config: seen.update(timeout=config.llm_timeout_seconds,
+                                                       retries=config.llm_max_retries) or "model")
+        knowledge_api._build_chat_model.cache_clear()
+        try:
+>           assert knowledge_api.interactive_chat_model() == "model"
+E           AssertionError: assert None == 'model'
+E            +  where None = <function interactive_chat_model at 0x000001F38BC54A40>()
+E            +    where <function interactive_chat_model at 0x000001F38BC54A40> = <module 'app.services.knowledge_api' from 'C:\\BrandBridgeAI2\\BrandBridge_AI\\backend\\app\\services\\knowledge_api.py'>.interactive_chat_model
+
+tests\unit\test_knowledge_answer.py:416: AssertionError
+-------------------------- Captured stderr teardown ---------------------------
+2026-11-29 01:18:19,009 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=gemini-3.5-flash-lite host=generativelanguage.googleapis.com method=json_schema outcome=ok attempts=1 latency_ms=6001 input_tokens=300 output_tokens=40 finish_reason=stop
+_ test_exact_pattern_features[PRICE-Only \u20b9499 today-A priceless memory] __
+
+config = {'affiliate_hashtags': ['affiliate', 'affiliatelink', 'commissionsearned'], 'affiliate_phrase': 'affiliate link', 'cla...ng': {'dimension': 384, 'dtype': 'float32', 'max_length': 128, 'model_id': 'intfloat/multilingual-e5-small', ...}, ...}
+asset = {'handle_placeholder': '@user', 'input_template': 'query: {body} </s> {hashtags}', 'max_length': 128, 'patterns': {'CO...on|flipkart|meesho|myntra|nykaa|ajio|tatacliq|jiomart|blinkit|zepto|swiggy|zomato|bigbasket|purplle|myhaulstore'}, ...}
+name = 'PRICE', positive = 'Only ₹499 today', negative = 'A priceless memory'
+
+    @pytest.mark.parametrize(
+        "name,positive,negative",
+        [
+            ("HAS_URL", "See https://example.test", "No address today"),
+            ("LINK_IN_BIO", "link is in my bio", "A biologist speaks"),
+            ("DISCOUNT_CODE", "use code RIYA10", "The code is poetic"),
+            ("PRICE", "Only ₹499 today", "A priceless memory"),
+            ("DISCOUNT_WORDS", "20% off", "The office is open"),
+            ("SELF_PROMO", "subscribe karo", "A submarine arrived"),
+            ("MARKETPLACE_TXT", "amazon finds", "Amazonian forests"),
+        ],
+    )
+    def test_exact_pattern_features(config, asset, name, positive, negative):
+        for text, expected in ((positive, True), (negative, False)):
+            pre = prepare_record({"caption": text}, asset)
+            tab, flags = scalar_features(pre, config)
+>           assert flags[name] is expected and tab.shape == (13,)
+E           assert (False is True)
+
+tests\unit\test_output02_commercial.py:192: AssertionError
+___________________ test_features_train_only_and_roundtrip ____________________
+
+tmp_path = WindowsPath('C:/Users/Student/AppData/Local/Temp/pytest-of-Student/pytest-272/test_features_train_only_and_r0')
+config = {'C_candidates': [0.3, 1, 3], 'baseline': {'engine': 'auto', 'fasttext_model': None}, 'bootstrap_resamples': 1000, 'classes': ['English', 'Hinglish', 'Hindi', 'Other Indian languages & dialects', 'Unclear'], ...}
+asset = {'handle_placeholder': '@user', 'input_template': 'query: {body} {hashtags}', 'patterns': {'COMMERCIAL': '^sale$', 'DISCLOSURE': '^ad$', 'MARKETPLACE': '^amazon$'}, 'reach_list': [], ...}
+
+    def test_features_train_only_and_roundtrip(tmp_path, config, asset):
+        records = fixture_records(config, asset)
+        features = Features().fit(records)
+        assert features.transform(records).format == "csr"
+        old_vocab = features.vectorizer.vocabulary_.copy()
+        val = copy.deepcopy(records)
+        for r in val:
+            r["split"] = "validation"
+            r["lang_text"] += " zzzunseenvalidationword"
+        features.transform(val)
+        assert features.vectorizer.vocabulary_ == old_vocab
+        with pytest.raises(ValueError):
+            Features().fit(val)
+        model = LogisticRegression(max_iter=500).fit(
+            features.transform(records), [r["target"] for r in records]
+        )
+        p = predict_prepared(val, features, model, config, "fixture")
+        extra = [prepare_record(dict(post_id="rule", creator_id="c", caption="✨✨"), config, asset)]
+        rule = predict_prepared(extra, features, model, config, "fixture")[0]
+        assert rule["language_probs"] == {} and rule["language_confidence"] is None
+        assert rule["needs_review"] and rule["iso_languages"] == []
+        export_predictions(tmp_path / "output", p + [rule])
+        with (tmp_path / "output/predictions.csv").open(newline="") as f:
+>           csv_rows = list(csv.DictReader(f))
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\unit\test_output03_language.py:171: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+C:\Users\Student\AppData\Local\Programs\Python\Python313\Lib\csv.py:178: in __next__
+    row = next(self.reader)
+          ^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <encodings.cp1252.IncrementalDecoder object at 0x000001F3EA041C20>
+input = b'4555526577, ""Hindi"": 0.012361057999655594, ""Other Indian languages & dialects"": 0.03658804151456799}",0.91105845...21220521867022846, ""Hinglish"": 0.037418469366809, ""Hindi"": 0.036380577814790295, ""Other Indian languages & dialec'
+final = False
+
+    def decode(self, input, final=False):
+>       return codecs.charmap_decode(input,self.errors,decoding_table)[0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       UnicodeDecodeError: 'charmap' codec can't decode byte 0x8f in position 421: character maps to <undefined>
+
+C:\Users\Student\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py:23: UnicodeDecodeError
+________ test_chat_client_is_built_once_with_the_interactive_deadline _________
+
+fake_chat = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F39B0783D0>
+
+    def test_chat_client_is_built_once_with_the_interactive_deadline(fake_chat, monkeypatch):
+        monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5.0)
+        monkeypatch.setattr(settings, "rag_llm_max_retries", 0)
+    
+        clients = _together(knowledge_api.interactive_chat_model)
+    
+        assert len({id(c) for c in clients}) == 1
+>       assert len(fake_chat) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_rag_warm_up.py:110: AssertionError
+_________ test_warm_up_builds_the_chat_client_only_when_the_llm_is_on _________
+
+fake_model = None, fake_chat = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F39B07AD60>
+
+    def test_warm_up_builds_the_chat_client_only_when_the_llm_is_on(fake_model, fake_chat,
+                                                                       monkeypatch):
+        monkeypatch.setattr(settings, "rag_llm_enabled", False)
+        knowledge_api.warm_up()
+        assert fake_chat == []
+        assert FakeSentenceTransformer.loads == 1
+    
+        monkeypatch.setattr(settings, "rag_llm_enabled", True)
+        knowledge_api.warm_up()
+        knowledge_api.interactive_chat_model()
+>       assert len(fake_chat) == 1
+E       assert 0 == 1
+E        +  where 0 = len([])
+
+tests\unit\test_rag_warm_up.py:125: AssertionError
+---------------------------- Captured stderr call -----------------------------
+2026-11-29 01:19:10,333 INFO [app.services.knowledge_api] rag.warm_up done encoder=0.0s chat_model=0.0s
+2026-11-29 01:19:10,333 INFO [app.services.knowledge_api] rag.warm_up done encoder=0.0s chat_model=0.0s
+------------------------------ Captured log call ------------------------------
+INFO     app.services.knowledge_api:knowledge_api.py:143 rag.warm_up done encoder=0.0s chat_model=0.0s
+INFO     app.services.knowledge_api:knowledge_api.py:143 rag.warm_up done encoder=0.0s chat_model=0.0s
+============================== warnings summary ===============================
+.venv\Lib\site-packages\langgraph\checkpoint\base\__init__.py:17
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\langgraph\checkpoint\base\__init__.py:17: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+    from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+
+tests/unit/test_active_role.py: 19 warnings
+tests/unit/test_auth.py: 19 warnings
+tests/unit/test_brand_api.py: 17 warnings
+tests/unit/test_campaign_api.py: 7 warnings
+tests/unit/test_campaign_terms.py: 6 warnings
+tests/unit/test_creator_api.py: 35 warnings
+tests/unit/test_proposals.py: 8 warnings
+tests/unit/test_wall.py: 8 warnings
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 9 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+tests/unit/test_active_role.py: 19 warnings
+tests/unit/test_auth.py: 7 warnings
+tests/unit/test_brand_api.py: 17 warnings
+tests/unit/test_campaign_api.py: 17 warnings
+tests/unit/test_campaign_terms.py: 13 warnings
+tests/unit/test_creator_api.py: 43 warnings
+tests/unit/test_proposals.py: 10 warnings
+tests/unit/test_wall.py: 5 warnings
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 9 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+    decoded = self.decode_complete(
+
+tests/unit/test_brand_api.py::test_products_retire_and_publish_threshold
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\app\api\v1\endpoints\brands.py:212: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _translate(error) from error
+
+tests/unit/test_content_insights.py::test_fix_refusals
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\app\api\v1\endpoints\creators.py:154: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _translate(error) from error
+
+tests/unit/test_creator_api.py::test_full_setup_flow_with_bluesky
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\app\api\v1\endpoints\creators.py:186: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _translate(error) from error
+
+tests/unit/test_creator_api.py::test_unsupported_mode_is_rejected
+tests/unit/test_creator_api.py::test_missing_google_client_says_what_to_add
+tests/unit/test_creator_api.py::test_oauth_redirect_outside_our_sites_is_rejected[https://evil.example/dashboard/setup/creator/accounts/connect/youtube]
+tests/unit/test_creator_api.py::test_oauth_redirect_outside_our_sites_is_rejected[https://brandbridge-ai.com/somewhere/else]
+tests/unit/test_creator_api.py::test_oauth_redirect_outside_our_sites_is_rejected[https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/instagram]
+tests/unit/test_creator_api.py::test_oauth_redirect_outside_our_sites_is_rejected[https://brandbridge-ai.com/dashboard/setup/creator/accounts/connect/youtube?next=/x]
+tests/unit/test_creator_api.py::test_oauth_redirect_outside_our_sites_is_rejected[javascript:alert(1)]
+  C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return function(**arguments)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/unit/test_knowledge_answer.py::test_interactive_model_uses_the_rag_timeout_and_no_retries
+FAILED tests/unit/test_output02_commercial.py::test_exact_pattern_features[PRICE-Only \u20b9499 today-A priceless memory]
+FAILED tests/unit/test_output03_language.py::test_features_train_only_and_roundtrip
+FAILED tests/unit/test_rag_warm_up.py::test_chat_client_is_built_once_with_the_interactive_deadline
+FAILED tests/unit/test_rag_warm_up.py::test_warm_up_builds_the_chat_client_only_when_the_llm_is_on
+5 failed, 1688 passed, 38 skipped, 261 warnings in 162.25s (0:02:42)

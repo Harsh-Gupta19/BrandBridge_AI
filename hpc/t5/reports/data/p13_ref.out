@@ -1,0 +1,623 @@
+2026-11-28 17:30:03,438 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3670 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:05,236 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-30 08:08:01,627 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
+2026-11-30 08:08:01,627 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+2026-11-30 08:08:01,627 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\BrandBridgeAI2\BrandBridge_AI\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
+2026-11-28 17:30:09,866 INFO [app.services.knowledge] rag.ingest document=569467cb-1c29-451e-9562-34de6416f528 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:09,997 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3799 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:10,104 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:30:11,185 INFO [app.services.knowledge] rag.ingest document=92a6b993-edb1-4be5-b6a1-4038e3debdf5 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:11,308 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3753 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:30:11,367 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:30:12,562 INFO [app.services.knowledge] rag.ingest document=d9a63625-6888-41ee-8e26-fb6064781a89 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:30:12,676 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3720 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:30:12,741 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:30:14,060 INFO [app.services.knowledge] rag.ingest document=62a151a7-f0ef-410b-8f07-dc2f4b23a34c status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:30:14,162 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3312 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:14,243 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:30:15,504 INFO [app.services.knowledge] rag.ingest document=28224db4-f0b2-44e7-8b49-d100f4a41910 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:15,603 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3259 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:30:15,672 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-28 17:30:18,980 INFO [app.services.knowledge] rag.ingest document=1940b594-5697-4d04-b5d2-ae04557fdd04 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:30:19,052 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:19,106 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:20,348 INFO [app.services.knowledge] rag.ingest document=8a0ac22b-8a67-456d-ac75-b530f46af812 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:20,438 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:20,495 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:21,508 INFO [app.services.knowledge] rag.ingest document=373f85b3-05a9-4924-b6fb-dce930e4fb32 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:21,787 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3119 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:21,842 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=281
+2026-11-28 17:30:22,832 INFO [app.services.knowledge] rag.ingest document=1b0ffa1d-fdb8-45e5-9e25-d6687ce909ca status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:22,921 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2804 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:22,987 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:30:23,743 INFO [app.services.knowledge] rag.ingest document=f9ae0cab-4d19-460b-a263-7cff08a5c816 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:23,804 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2960 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:23,863 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:24,799 INFO [app.services.knowledge] rag.ingest document=18f19ab5-9bfc-41c9-b556-ed05642bb472 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:24,888 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3075 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:24,946 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:25,923 INFO [app.services.knowledge] rag.ingest document=c6668510-0e2b-4bca-b747-944f24775f7d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:26,047 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2866 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:26,108 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:27,266 INFO [app.services.knowledge] rag.ingest document=962d0523-349e-4f51-89f1-135406fa291a status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:27,379 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2508 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:27,465 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-28 17:30:28,493 INFO [app.services.knowledge] rag.ingest document=36f0a65b-14d4-4eea-bdac-800d3a789565 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:28,587 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2972 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:28,670 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:29,678 INFO [app.services.knowledge] rag.ingest document=ff2f2a1c-d79a-4d77-be31-401d771a6bd2 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:29,775 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2529 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:29,826 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:30:30,646 INFO [app.services.knowledge] rag.ingest document=05cca56e-099d-4c6e-ad53-7bf405c0285c status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:30,747 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3099 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:30,847 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:30:32,016 INFO [app.services.knowledge] rag.ingest document=127e63aa-1343-4f31-a502-87e77d3c3fe7 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:32,108 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:32,169 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:30:33,175 INFO [app.services.knowledge] rag.ingest document=420a4297-9013-4a1e-b737-7ca38a34f100 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:33,275 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2613 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:33,340 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:30:34,314 INFO [app.services.knowledge] rag.ingest document=8243b804-587b-4f39-bd30-62d061dfe3f9 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:34,407 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2837 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:34,483 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:35,400 INFO [app.services.knowledge] rag.ingest document=2b9ed586-6886-46b8-9a00-11d081eb351d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:35,490 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2564 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:35,545 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:30:36,846 INFO [app.services.knowledge] rag.ingest document=bb5bfdc0-b179-431e-a147-2ff8cecffa33 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:36,920 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2623 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:36,991 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:37,941 INFO [app.services.knowledge] rag.ingest document=3d862362-bbf8-4357-81ad-aabdbe4a3490 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:38,040 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3115 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:38,125 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:30:39,235 INFO [app.services.knowledge] rag.ingest document=3dce681c-ea2a-4fdb-85bd-55bc273141d7 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:39,348 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:39,415 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-28 17:30:40,543 INFO [app.services.knowledge] rag.ingest document=068cd6e4-55a9-4cde-a76d-ab981e77e9f8 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:40,639 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:30:40,690 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=299
+2026-11-28 17:30:41,902 INFO [app.services.knowledge] rag.ingest document=783c38b8-93f3-4d6f-b674-a3ecda48f37e status=READY chunks=5 embedded=5 reused=0 pending=0
+database=clone bb_t5_base_p13 manifest entries=200
+new documents=200 already stored=0 to ingest=200 skipped=0
+  25/200 documents, 114 chunks, elapsed 0m38s, ETA 4m29s
+2026-11-28 17:30:42,022 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2905 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:42,080 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=270
+2026-11-28 17:30:42,996 INFO [app.services.knowledge] rag.ingest document=7935d51d-0ab3-41aa-9b09-6758293072fc status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:43,106 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:43,182 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:30:44,337 INFO [app.services.knowledge] rag.ingest document=05cb908c-7659-44fb-a8c4-9d0c9589a22a status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:44,403 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2485 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:44,461 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:45,345 INFO [app.services.knowledge] rag.ingest document=93bc5d4d-3ed7-4280-8aaa-7d9e8c35e12f status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:45,456 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3583 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:45,523 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-28 17:30:46,630 INFO [app.services.knowledge] rag.ingest document=dd3fcb24-9ca2-4dbc-a52d-a4a6f06cd9fc status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:46,752 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3623 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:46,814 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:30:47,837 INFO [app.services.knowledge] rag.ingest document=94403f1e-c3b4-422b-8c40-4ab98355d064 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:47,925 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3713 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:30:48,151 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:30:50,500 INFO [app.services.knowledge] rag.ingest document=a5ebbde2-251f-4160-b996-85ae0259115e status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:50,606 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2632 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:50,672 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:30:51,941 INFO [app.services.knowledge] rag.ingest document=387ebe1e-a42c-46c8-942d-570cc9d035d7 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:52,046 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2647 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:30:52,138 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:30:53,217 INFO [app.services.knowledge] rag.ingest document=81280ddf-9ea1-4ae5-a1a7-41e16e15c458 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:53,325 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2982 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:53,406 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:30:55,174 INFO [app.services.knowledge] rag.ingest document=543ab701-a68c-4c0a-a50a-2fc9f83888b4 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:55,254 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2808 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:55,329 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:30:56,921 INFO [app.services.knowledge] rag.ingest document=45e62d2e-7469-4404-b5d1-65236a3d8797 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:30:57,041 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3127 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:57,133 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-28 17:30:59,001 INFO [app.services.knowledge] rag.ingest document=4f0f90ab-4e5a-4f56-948e-2bd98dae8576 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:30:59,133 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2863 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:30:59,225 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:31:01,072 INFO [app.services.knowledge] rag.ingest document=aebc54be-891e-4302-8462-a870e69e51fc status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:01,267 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2729 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:01,392 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:31:02,775 INFO [app.services.knowledge] rag.ingest document=69608a28-2d6d-447d-b09b-10afec2dd4b8 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:02,891 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3080 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:03,011 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-28 17:31:05,660 INFO [app.services.knowledge] rag.ingest document=60306ddf-011c-469b-96ec-1f683ae5aed0 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:05,944 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3148 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:06,116 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:09,367 INFO [app.services.knowledge] rag.ingest document=44f55ad3-3584-4047-a24b-f7f660fe72be status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:09,890 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2919 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:10,176 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:31:12,384 INFO [app.services.knowledge] rag.ingest document=539964fd-fe8a-46f6-be7d-a30e8ead44cd status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:12,533 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3046 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:12,663 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:16,716 INFO [app.services.knowledge] rag.ingest document=494c2f34-9896-4ee4-ad03-0d9880e96ea8 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:16,947 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2980 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:17,074 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:31:18,583 INFO [app.services.knowledge] rag.ingest document=9d8bc7f3-3ea4-4fcd-bbaa-08fff49917f0 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:18,694 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3135 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:18,792 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:20,674 INFO [app.services.knowledge] rag.ingest document=7bdabb95-76af-432a-8d1c-0da246e31f57 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:20,747 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3025 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:20,806 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:31:21,856 INFO [app.services.knowledge] rag.ingest document=8448b0c1-dcdc-4805-865d-42d7218db680 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:21,993 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:22,084 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=272
+2026-11-28 17:31:23,339 INFO [app.services.knowledge] rag.ingest document=cc222101-381b-4a57-9081-cf0644088120 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:23,444 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2992 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:23,522 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:24,750 INFO [app.services.knowledge] rag.ingest document=6e8a7f66-7efd-4cfd-82b8-92201c7411c8 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:24,851 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3028 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:24,935 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:25,990 INFO [app.services.knowledge] rag.ingest document=9a1d6cc7-ed26-49a7-9c79-c80aed31d9cd status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:26,124 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2621 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:26,177 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:31:27,181 INFO [app.services.knowledge] rag.ingest document=f8535eb6-0c92-4bc0-9ffc-324f92dd5135 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:27,263 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2509 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:27,312 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:31:28,385 INFO [app.services.knowledge] rag.ingest document=d8dc943c-8f95-4f77-8ea1-ff5d01171074 status=READY chunks=4 embedded=4 reused=0 pending=0
+  50/200 documents, 227 chunks, elapsed 1m25s, ETA 4m15s
+2026-11-28 17:31:28,459 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3134 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:28,555 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=291
+2026-11-28 17:31:30,021 INFO [app.services.knowledge] rag.ingest document=9eedf286-5123-4dfc-aeaa-62b4ef7cd67e status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:30,118 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2966 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:30,195 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:31:31,198 INFO [app.services.knowledge] rag.ingest document=51f41c84-848a-4bfa-90bd-aac3865e97b7 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:31,298 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2941 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:31,348 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=294
+2026-11-28 17:31:32,755 INFO [app.services.knowledge] rag.ingest document=c23cfaba-0ae8-4225-b88b-d28b2c708820 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:32,851 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3386 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:31:32,917 INFO [app.ai.rag.chunk] rag.chunk sections=5 chunks=6 max_tokens=269
+2026-11-28 17:31:34,140 INFO [app.services.knowledge] rag.ingest document=aec03d7d-0fd7-41c8-84f1-733e6dafe6f6 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:31:34,232 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3235 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:34,320 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=275
+2026-11-28 17:31:35,642 INFO [app.services.knowledge] rag.ingest document=1a34ca32-242a-4852-98bc-592fa974c11f status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:31:35,747 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3382 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:31:35,846 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=291
+2026-11-28 17:31:37,223 INFO [app.services.knowledge] rag.ingest document=42610257-d9d9-46c0-afd3-037d7578784b status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:31:37,309 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2701 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:37,371 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:31:38,416 INFO [app.services.knowledge] rag.ingest document=03c74623-ad51-44cb-a929-1e0ede955794 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:38,496 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2988 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:38,545 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:31:39,526 INFO [app.services.knowledge] rag.ingest document=8f10662c-0a4c-4b55-b0c3-007a748d52d1 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:39,617 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:39,689 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-28 17:31:40,939 INFO [app.services.knowledge] rag.ingest document=f9471135-0c75-4ae8-bbf5-52875a746fde status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:41,046 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:41,097 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:42,222 INFO [app.services.knowledge] rag.ingest document=61b76b8e-e2d0-4ad6-b925-f6d5261fe890 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:42,308 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3120 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:42,366 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:43,399 INFO [app.services.knowledge] rag.ingest document=bd85508a-a228-4373-9f7b-550d38e506e1 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:43,479 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2526 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:43,545 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:31:44,425 INFO [app.services.knowledge] rag.ingest document=7666a34d-e692-436e-9519-42cb5765b262 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:44,516 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2590 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:44,588 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:31:45,440 INFO [app.services.knowledge] rag.ingest document=8cdbfa2e-f0df-4754-9082-2f67e857e1a3 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:45,514 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2740 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:45,561 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:31:46,403 INFO [app.services.knowledge] rag.ingest document=dcf355d6-3ad3-422f-b58e-dba75cb15720 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:46,516 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3113 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:46,620 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:48,308 INFO [app.services.knowledge] rag.ingest document=a22b5f42-878d-488e-8a95-69465a34a1cd status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:48,415 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3651 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:48,475 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:31:49,729 INFO [app.services.knowledge] rag.ingest document=ba6f88fc-e7a6-4f55-a1db-ac895d8fc990 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:49,849 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3653 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:49,975 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-28 17:31:51,698 INFO [app.services.knowledge] rag.ingest document=50b01f7b-f136-413c-8aaf-d801bf4e1444 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:51,786 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3646 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:31:51,869 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=290
+2026-11-28 17:31:52,858 INFO [app.services.knowledge] rag.ingest document=1a5fcbdb-ed9a-4771-bd96-d05880807de9 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:52,974 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3834 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:31:53,060 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:31:54,248 INFO [app.services.knowledge] rag.ingest document=e09a9034-7e1f-4538-9863-93770a98d9c2 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:54,351 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3707 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:31:54,432 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:31:55,637 INFO [app.services.knowledge] rag.ingest document=81f586af-8eec-472e-bdd5-be5c68e66ddb status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:31:55,759 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2562 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:31:55,819 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=295
+2026-11-28 17:31:56,783 INFO [app.services.knowledge] rag.ingest document=e433937a-65cc-4413-9bc0-9b13ea092b3e status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:56,880 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2667 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:31:56,944 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:31:57,987 INFO [app.services.knowledge] rag.ingest document=fd386625-b299-46fd-9fab-3ac1937b99a5 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:58,119 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2791 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:31:58,209 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:31:59,193 INFO [app.services.knowledge] rag.ingest document=63d445c4-ec52-475f-86e2-4a50af597228 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:31:59,293 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2772 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:31:59,359 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:00,466 INFO [app.services.knowledge] rag.ingest document=43972f70-127d-47dd-8ceb-752ec00f28d8 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:00,561 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:00,650 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=295
+2026-11-28 17:32:02,099 INFO [app.services.knowledge] rag.ingest document=d0376d1c-faa8-437f-8611-11ad83b18115 status=READY chunks=5 embedded=5 reused=0 pending=0
+  75/200 documents, 344 chunks, elapsed 1m58s, ETA 3m17s
+2026-11-28 17:32:02,245 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3285 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:02,409 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=290
+2026-11-28 17:32:04,052 INFO [app.services.knowledge] rag.ingest document=7781cc63-68cd-400a-8381-09fdf7d6e611 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:04,147 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3243 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:04,219 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=293
+2026-11-28 17:32:05,498 INFO [app.services.knowledge] rag.ingest document=f491cf8c-4442-4932-8a58-60dc140755b6 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:05,618 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2710 repeated_lines_removed=10 id_lines_removed=2 headings=1
+2026-11-28 17:32:05,694 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:32:06,687 INFO [app.services.knowledge] rag.ingest document=0a600446-39ea-407d-b6a1-c8f58c20ac2a status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:06,755 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3418 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:06,851 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=294
+2026-11-28 17:32:08,217 INFO [app.services.knowledge] rag.ingest document=156d0632-0fbc-4804-b977-8a89f56de52e status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:08,313 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3370 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:08,513 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:32:10,264 INFO [app.services.knowledge] rag.ingest document=8613d84c-62d1-4282-8bee-2f67f94d48e8 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:10,355 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3336 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:10,429 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=274
+2026-11-28 17:32:11,563 INFO [app.services.knowledge] rag.ingest document=205a3361-e6df-4949-a262-1685b3a9fa05 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:11,648 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:11,713 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=293
+2026-11-28 17:32:12,816 INFO [app.services.knowledge] rag.ingest document=9ee7965a-a5be-46ef-a899-67f962d73153 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:12,904 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2792 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:32:12,971 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:32:13,844 INFO [app.services.knowledge] rag.ingest document=69712fe6-56c8-44e1-9318-c3ae744d76b0 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:13,943 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:32:14,023 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:15,674 INFO [app.services.knowledge] rag.ingest document=6451311b-d339-4d95-a98e-44021814a886 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:15,792 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2781 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:32:15,828 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:32:16,855 INFO [app.services.knowledge] rag.ingest document=6d407bae-070a-42d9-ad70-6e00ee6a6b53 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:16,929 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2680 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:32:16,991 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:17,840 INFO [app.services.knowledge] rag.ingest document=0e7a667c-f160-4d42-a4aa-203b098d52be status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:17,933 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:17,997 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:19,317 INFO [app.services.knowledge] rag.ingest document=763fec69-d4b3-4e99-b570-d57b4de1e143 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:19,414 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:19,478 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:32:20,412 INFO [app.services.knowledge] rag.ingest document=7c16e956-80b6-49e7-8b1a-633359d76c4d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:20,501 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:20,583 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:21,665 INFO [app.services.knowledge] rag.ingest document=aa36b3b3-68eb-48bc-a0d0-9143aa28db62 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:21,739 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2467 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:21,789 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:22,841 INFO [app.services.knowledge] rag.ingest document=303987a9-9db9-48d6-a2b4-6e0add22b488 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:22,923 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2735 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:32:22,981 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:23,945 INFO [app.services.knowledge] rag.ingest document=fa1f3b3f-5a75-42a1-9bab-a4ba87b23fde status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:24,027 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2644 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:24,090 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:32:25,024 INFO [app.services.knowledge] rag.ingest document=95a0c902-9d04-48b9-beba-1cf46d8cb632 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:25,094 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2693 repeated_lines_removed=8 id_lines_removed=2 headings=3
+2026-11-28 17:32:25,335 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:32:26,620 INFO [app.services.knowledge] rag.ingest document=6e84ccea-22d2-4626-a4c0-034905279142 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:26,686 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2641 repeated_lines_removed=8 id_lines_removed=2 headings=5
+2026-11-28 17:32:26,756 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:32:27,593 INFO [app.services.knowledge] rag.ingest document=95cfd650-db87-4309-aec7-e7137f86d1f1 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:27,719 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2678 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:27,787 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:32:28,688 INFO [app.services.knowledge] rag.ingest document=0353af21-859b-4e7d-9e59-475692088768 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:28,783 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3165 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:28,871 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:30,088 INFO [app.services.knowledge] rag.ingest document=6c1973c0-65a4-4ef1-8881-4bf2bf1de159 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:30,171 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2750 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:30,235 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:32:31,109 INFO [app.services.knowledge] rag.ingest document=a4e73258-4889-44e5-8abd-7b246a0c2bef status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:31,177 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2922 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:31,240 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:32:32,128 INFO [app.services.knowledge] rag.ingest document=5d77b276-7633-4116-bfa2-a7af6dacedd5 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:32,232 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2867 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:32,285 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:33,199 INFO [app.services.knowledge] rag.ingest document=f29bc99b-d176-4c2f-8154-1890f5cfba45 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:33,290 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2945 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:33,360 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:32:34,592 INFO [app.services.knowledge] rag.ingest document=23da76a9-5e89-4b24-a3cf-191803d8ab1d status=READY chunks=4 embedded=4 reused=0 pending=0
+  100/200 documents, 455 chunks, elapsed 2m31s, ETA 2m31s
+2026-11-28 17:32:34,750 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:34,812 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:36,184 INFO [app.services.knowledge] rag.ingest document=eee35505-8587-4c5f-847b-322fca1485b9 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:36,357 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2494 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:36,419 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:32:37,413 INFO [app.services.knowledge] rag.ingest document=f203c710-ac53-42cc-a4b2-4162550b8a0a status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:37,501 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2588 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:37,578 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:32:38,477 INFO [app.services.knowledge] rag.ingest document=335c179a-6b2d-4901-9eca-0ab6cbcd21fc status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:38,579 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3689 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:32:38,648 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:32:40,462 INFO [app.services.knowledge] rag.ingest document=9499ed50-2bdc-4bdf-8d76-87747b4ea07c status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:40,552 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:40,627 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:42,190 INFO [app.services.knowledge] rag.ingest document=afca0fc6-4de0-4b29-a184-9a08109883ab status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:42,288 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3662 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:42,363 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:32:43,518 INFO [app.services.knowledge] rag.ingest document=0d1b6a1e-5179-42c6-a331-453cd3804b1e status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:43,636 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3645 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:43,737 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:32:44,824 INFO [app.services.knowledge] rag.ingest document=9d335872-86e6-419a-ab5d-a236a4093259 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:44,927 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3735 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:32:45,002 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:32:46,082 INFO [app.services.knowledge] rag.ingest document=4aebfd88-df01-4de9-81ae-925123bae4a8 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:46,155 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2815 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:32:46,238 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:32:47,162 INFO [app.services.knowledge] rag.ingest document=3193344b-b79c-456a-b196-26df577ab51c status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:47,259 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2864 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:47,309 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:32:48,300 INFO [app.services.knowledge] rag.ingest document=ca379891-dd13-4bba-9ef7-a5010fbb2439 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:48,407 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3139 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:48,494 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:32:49,663 INFO [app.services.knowledge] rag.ingest document=719bf6b8-32d9-4a04-8a2b-569acd618a47 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:49,752 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3052 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:49,822 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:50,917 INFO [app.services.knowledge] rag.ingest document=66d80da4-32cd-4630-a75b-038dadfedb19 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:51,001 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2527 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:51,060 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:32:51,929 INFO [app.services.knowledge] rag.ingest document=b87ad8f0-f1e3-4177-936c-f64d3ea5eb7f status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:52,008 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3005 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:52,092 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:32:53,329 INFO [app.services.knowledge] rag.ingest document=be865793-3dfd-4da9-9a4b-bbaa48d474d9 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:32:53,415 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2971 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:53,487 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:32:54,337 INFO [app.services.knowledge] rag.ingest document=a2c41caa-2417-4177-aa8b-6ee565189d1b status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:54,409 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2591 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:32:54,483 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:32:55,539 INFO [app.services.knowledge] rag.ingest document=db0e508b-74f4-404e-a58f-85c5af62b73c status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:32:55,657 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3267 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:55,719 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=273
+2026-11-28 17:32:57,100 INFO [app.services.knowledge] rag.ingest document=980f7ff4-5f0c-4ba3-9487-794c1c68fa81 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:57,224 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3278 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:57,287 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=271
+2026-11-28 17:32:58,485 INFO [app.services.knowledge] rag.ingest document=bff834b7-cb4c-49d3-977c-336a9bc228d2 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:32:58,571 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3440 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:32:58,658 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=299
+2026-11-28 17:33:00,573 INFO [app.services.knowledge] rag.ingest document=460d3b80-53b4-45b7-9e50-d3f900bcc90d status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:33:00,661 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2848 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:00,736 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:33:01,971 INFO [app.services.knowledge] rag.ingest document=06b73a54-1670-4e87-90bc-1c5c14036650 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:02,091 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2975 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:02,181 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=275
+2026-11-28 17:33:03,504 INFO [app.services.knowledge] rag.ingest document=768da08e-b392-4652-9399-558ce29c48f5 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:03,594 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2916 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:03,653 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=300
+2026-11-28 17:33:04,644 INFO [app.services.knowledge] rag.ingest document=f498faf3-b86e-4260-a747-0d317dd202ec status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:04,746 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3016 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:04,811 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:33:06,036 INFO [app.services.knowledge] rag.ingest document=6b4c1f06-098b-4d7e-b767-0f807fa69a54 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:06,179 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:06,258 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:33:07,415 INFO [app.services.knowledge] rag.ingest document=a09e8da8-1d51-4df3-9660-3321d2a5ee67 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:07,506 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2993 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:07,579 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:33:08,706 INFO [app.services.knowledge] rag.ingest document=53459359-bd2f-4d68-b5f3-6895c23fbf56 status=READY chunks=5 embedded=5 reused=0 pending=0
+  125/200 documents, 573 chunks, elapsed 3m05s, ETA 1m51s
+2026-11-28 17:33:08,832 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2981 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:08,905 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=273
+2026-11-28 17:33:10,457 INFO [app.services.knowledge] rag.ingest document=75c415aa-78dc-4498-a4d7-d35f21383664 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:10,613 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3049 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:10,730 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:33:12,117 INFO [app.services.knowledge] rag.ingest document=ac15ec54-85a2-4dbc-acb8-9cc7df91856f status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:12,272 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3073 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:12,399 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:33:13,809 INFO [app.services.knowledge] rag.ingest document=2024a139-f7f1-496e-93f2-daf2a2f8438d status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:13,904 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2987 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:13,982 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=276
+2026-11-28 17:33:15,373 INFO [app.services.knowledge] rag.ingest document=5e667383-69cb-40a0-b28e-94e22bc1af2d status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:15,476 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2638 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:15,521 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:33:16,568 INFO [app.services.knowledge] rag.ingest document=68419ae4-bec5-4d1d-8553-4eae59458cd1 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:16,660 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:16,726 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-28 17:33:17,758 INFO [app.services.knowledge] rag.ingest document=a5a30d25-9f9f-41c2-aba2-11d689eef117 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:17,842 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2681 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:17,922 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=295
+2026-11-28 17:33:18,961 INFO [app.services.knowledge] rag.ingest document=96ea7b9e-7ad5-43ea-bc46-54e0ac41fac6 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:19,103 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3399 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:19,214 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=282
+2026-11-28 17:33:20,863 INFO [app.services.knowledge] rag.ingest document=f58e2b42-05e2-4569-99ea-72f8a2ba5b01 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:33:20,964 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3305 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:21,038 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=280
+2026-11-28 17:33:22,212 INFO [app.services.knowledge] rag.ingest document=ba9bfbf0-9695-4b35-9ad8-486b9961a2c1 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:33:22,313 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3441 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:22,367 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-28 17:33:23,574 INFO [app.services.knowledge] rag.ingest document=fe088f53-cecb-4030-a06b-d859d275db84 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:33:23,657 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2880 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:33:23,718 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:33:24,904 INFO [app.services.knowledge] rag.ingest document=1a3d1bed-19df-4b23-bff7-7a18a0775bf0 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:25,011 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3231 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:25,086 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=295
+2026-11-28 17:33:26,336 INFO [app.services.knowledge] rag.ingest document=1870f37f-0d0a-43bb-9c2d-c92935b19d3d status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:33:26,429 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3158 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:26,507 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:33:27,567 INFO [app.services.knowledge] rag.ingest document=b759fa72-4b94-4e33-a9dc-eceb90394bca status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:27,643 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3168 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:33:27,692 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=5 max_tokens=294
+2026-11-28 17:33:28,705 INFO [app.services.knowledge] rag.ingest document=5f19b3db-6c5c-4a60-9c48-08c1884ffd80 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:28,805 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2718 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:33:28,943 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:33:29,976 INFO [app.services.knowledge] rag.ingest document=a6fcfa46-cf17-4725-a91d-5029be79540c status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:30,116 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3885 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:33:30,184 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:33:31,377 INFO [app.services.knowledge] rag.ingest document=47031bb2-b6c1-4c2a-9fe5-60839a0a264b status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:31,488 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3887 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:33:31,575 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:33:32,671 INFO [app.services.knowledge] rag.ingest document=1a1f18ea-a1ba-49a4-ad44-086d97eeac59 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:32,762 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3722 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:33,143 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:33:34,877 INFO [app.services.knowledge] rag.ingest document=940973e7-9480-41d1-b187-95ef0efb97ee status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:34,982 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3825 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:35,045 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:33:36,185 INFO [app.services.knowledge] rag.ingest document=90646e54-8f15-4c54-a5f3-2b734a1d4210 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:36,275 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2722 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:33:36,345 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:33:37,636 INFO [app.services.knowledge] rag.ingest document=1514c0ec-7cec-43a2-bd31-068869e5a9fc status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:37,722 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3124 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:37,993 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=288
+2026-11-28 17:33:39,511 INFO [app.services.knowledge] rag.ingest document=09bd1b22-dbb2-477b-b880-401c5c4a8007 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:39,633 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2662 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:33:39,736 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:33:41,016 INFO [app.services.knowledge] rag.ingest document=a1140c6b-64e6-4544-b26b-b7daafcd3859 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:41,149 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2881 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:41,268 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:33:42,862 INFO [app.services.knowledge] rag.ingest document=da15eeaa-1686-4567-b141-5baf7f7622e4 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:33:42,990 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3129 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:43,052 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-28 17:33:44,114 INFO [app.services.knowledge] rag.ingest document=a5893215-2d02-4e64-85eb-1a81ccfd1dc4 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:44,192 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3628 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:44,261 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:33:45,458 INFO [app.services.knowledge] rag.ingest document=81423c4e-7c41-461d-a7e3-5a2e00aa850e status=READY chunks=5 embedded=5 reused=0 pending=0
+  150/200 documents, 695 chunks, elapsed 3m42s, ETA 1m14s
+2026-11-28 17:33:45,564 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3690 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:45,639 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:33:48,826 INFO [app.services.knowledge] rag.ingest document=b70975fd-72a9-468a-af8c-ecc63b5291d9 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:48,981 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3784 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:33:49,072 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:33:53,370 INFO [app.services.knowledge] rag.ingest document=30d17dff-98d1-4c88-b24d-7f962198cc52 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:33:54,350 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3629 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:33:54,881 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:34:05,245 INFO [app.services.knowledge] rag.ingest document=811f49d5-927c-4891-bee1-20f93fa4ae74 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:05,333 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3757 repeated_lines_removed=12 id_lines_removed=2 headings=3
+2026-11-28 17:34:05,723 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=300
+2026-11-28 17:34:11,621 INFO [app.services.knowledge] rag.ingest document=ff08eb05-0b71-4b79-89c4-3e45a9fa6694 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:34:11,814 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3821 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:34:12,089 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:34:15,202 INFO [app.services.knowledge] rag.ingest document=6870de20-0e2c-4429-a38f-8ba15e03147d status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:15,320 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3814 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:34:15,382 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=295
+2026-11-28 17:34:16,750 INFO [app.services.knowledge] rag.ingest document=fc8b356e-55c1-441f-ac9c-10eb78714bd6 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:16,812 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3714 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:16,860 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:34:18,883 INFO [app.services.knowledge] rag.ingest document=55700601-c59e-4993-a0bf-2bf3d83617f5 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:18,947 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3373 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:34:19,007 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=293
+2026-11-28 17:34:20,423 INFO [app.services.knowledge] rag.ingest document=0723bc7c-f099-44f8-890e-2641dd69bd77 status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:34:20,514 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3318 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:34:20,588 INFO [app.ai.rag.chunk] rag.chunk sections=4 chunks=6 max_tokens=289
+2026-11-28 17:34:22,129 INFO [app.services.knowledge] rag.ingest document=f58b39cf-0c3d-4ea0-86aa-31698e47322c status=READY chunks=6 embedded=6 reused=0 pending=0
+2026-11-28 17:34:22,234 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2719 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:34:22,314 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:34:23,278 INFO [app.services.knowledge] rag.ingest document=dce9075a-d5d6-49a9-9405-044be7b17c82 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:23,399 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3010 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:23,485 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:34:24,454 INFO [app.services.knowledge] rag.ingest document=aea219ce-d75c-4e38-b8a6-68e9e9d36868 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:24,545 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3097 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:24,657 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=296
+2026-11-28 17:34:25,694 INFO [app.services.knowledge] rag.ingest document=2f964c45-0492-435c-8d74-67b47fb44143 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:26,214 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3131 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:26,268 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=294
+2026-11-28 17:34:27,337 INFO [app.services.knowledge] rag.ingest document=0e79143d-a7be-4171-a5cc-bc68c8af9c57 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:27,422 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3059 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:27,506 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:34:28,537 INFO [app.services.knowledge] rag.ingest document=6943b3b1-00fc-4b5b-9ad8-13026304eab0 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:28,630 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3014 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:28,709 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=278
+2026-11-28 17:34:29,825 INFO [app.services.knowledge] rag.ingest document=7c41647b-2869-4247-aa27-002dc8f29edc status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:29,914 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2991 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:29,976 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:34:32,604 INFO [app.services.knowledge] rag.ingest document=9bdf36c3-ef4f-4822-b98f-39511f7e29f4 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:32,674 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3076 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:32,726 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=293
+2026-11-28 17:34:36,007 INFO [app.services.knowledge] rag.ingest document=36776417-7b6f-46a4-884a-8567b5e0f25e status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:36,148 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2974 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:34:36,267 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:34:37,437 INFO [app.services.knowledge] rag.ingest document=5e61b2fa-dda3-4901-9b41-f28e29ec93b1 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:37,536 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3058 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:37,600 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=297
+2026-11-28 17:34:38,680 INFO [app.services.knowledge] rag.ingest document=aae2e4bf-b8f2-4ab4-a3eb-b28c96e140c5 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:38,767 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2917 repeated_lines_removed=8 id_lines_removed=2 headings=4
+2026-11-28 17:34:38,836 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=288
+2026-11-28 17:34:39,673 INFO [app.services.knowledge] rag.ingest document=1f8ae36c-83b8-4efc-8bcb-facf396462c6 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:39,751 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3000 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:39,816 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:34:40,950 INFO [app.services.knowledge] rag.ingest document=59b24e9d-51f5-4613-8a57-d2042cd8f7e5 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:41,032 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2963 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:41,096 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=279
+2026-11-28 17:34:42,115 INFO [app.services.knowledge] rag.ingest document=a1a54e35-264f-4cdf-8ec4-73624bb06df4 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:42,212 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2947 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:42,279 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=277
+2026-11-28 17:34:43,358 INFO [app.services.knowledge] rag.ingest document=8bbe6088-a850-4679-9739-4ff195042ed4 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:43,451 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2948 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:43,496 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=280
+2026-11-28 17:34:44,522 INFO [app.services.knowledge] rag.ingest document=4f9dc313-5469-48a9-813d-4e26337e46d7 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:44,621 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3083 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:44,682 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:34:45,884 INFO [app.services.knowledge] rag.ingest document=7737c016-0772-4fa9-8999-7a0e055eb0b1 status=READY chunks=5 embedded=5 reused=0 pending=0
+  175/200 documents, 819 chunks, elapsed 4m42s, ETA 0m40s
+2026-11-28 17:34:45,974 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2568 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:46,060 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:34:47,295 INFO [app.services.knowledge] rag.ingest document=9aa5b451-e04f-4bbe-bde8-8926d148355d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:47,422 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2637 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:47,502 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:34:48,844 INFO [app.services.knowledge] rag.ingest document=e32a70d8-8ef5-4ee2-be6e-01b03e2079e3 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:48,921 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2566 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:48,969 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=296
+2026-11-28 17:34:49,829 INFO [app.services.knowledge] rag.ingest document=c4088935-2f8c-4f5c-9550-a2323365fb54 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:49,898 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2879 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:49,969 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=280
+2026-11-28 17:34:50,806 INFO [app.services.knowledge] rag.ingest document=41b84165-9e3a-463e-bf90-ece3589a38d1 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:50,913 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2663 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:34:50,994 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=296
+2026-11-28 17:34:52,004 INFO [app.services.knowledge] rag.ingest document=39edfb8b-d130-4565-ac53-13d48f821eef status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:52,070 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2968 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:52,118 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:34:52,979 INFO [app.services.knowledge] rag.ingest document=d0e1ea7a-f84d-43c8-981e-502cadba5dc2 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:53,092 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2658 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:34:53,164 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=297
+2026-11-28 17:34:54,099 INFO [app.services.knowledge] rag.ingest document=f780711a-1ccc-4d14-b88d-ba5505355115 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:54,177 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3061 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:54,226 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:34:55,202 INFO [app.services.knowledge] rag.ingest document=f0b5d01f-9d05-4252-a845-307935cd5eb0 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:55,309 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2579 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:34:55,365 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:34:56,351 INFO [app.services.knowledge] rag.ingest document=76ba60cb-1393-4d09-a1ae-1c222e89e23d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:56,536 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2810 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:56,684 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=299
+2026-11-28 17:34:58,537 INFO [app.services.knowledge] rag.ingest document=66a160cd-9d08-49e2-b153-0c09a7fde69a status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:34:58,672 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2996 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:58,780 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=274
+2026-11-28 17:34:59,821 INFO [app.services.knowledge] rag.ingest document=c3b5b8cb-07d0-468d-be37-082fdf0a96ca status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:34:59,920 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3041 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:34:59,984 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:35:01,137 INFO [app.services.knowledge] rag.ingest document=62348a3c-c53c-48e1-8bfe-cac187439a0b status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:01,223 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=3033 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:01,301 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=300
+2026-11-28 17:35:02,547 INFO [app.services.knowledge] rag.ingest document=f2436d6f-5d59-4463-a63b-9ebcffbf2599 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:02,631 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2547 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:02,707 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=297
+2026-11-28 17:35:03,847 INFO [app.services.knowledge] rag.ingest document=66630b9b-3cf1-4093-b6ea-d229f90d33e2 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:03,919 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2538 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:03,979 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:35:05,228 INFO [app.services.knowledge] rag.ingest document=6d68fe6b-877f-4507-adae-0e028da88269 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:05,425 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3764 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:35:05,488 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:35:06,559 INFO [app.services.knowledge] rag.ingest document=17057242-fe04-4a34-a7d7-ac8298239c23 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:06,658 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3721 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:35:06,730 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=298
+2026-11-28 17:35:07,767 INFO [app.services.knowledge] rag.ingest document=ca426eed-d924-416a-8585-9addaf339887 status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:07,893 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3684 repeated_lines_removed=12 id_lines_removed=2 headings=2
+2026-11-28 17:35:07,952 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:35:09,154 INFO [app.services.knowledge] rag.ingest document=e8965efa-1f6a-4f13-978c-ec6e4083cf2f status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:09,285 INFO [app.ai.rag.extract] rag.extract pdf pages=3 chars=3765 repeated_lines_removed=14 id_lines_removed=2 headings=2
+2026-11-28 17:35:09,379 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=5 max_tokens=299
+2026-11-28 17:35:10,525 INFO [app.services.knowledge] rag.ingest document=d7b80375-326c-4bd3-823c-43ed3ab8e63f status=READY chunks=5 embedded=5 reused=0 pending=0
+2026-11-28 17:35:10,626 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2486 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:35:10,688 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=298
+2026-11-28 17:35:11,798 INFO [app.services.knowledge] rag.ingest document=d0cdb338-64c6-435a-aeed-6b7928df83dc status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:11,883 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2595 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:35:11,948 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=300
+2026-11-28 17:35:12,842 INFO [app.services.knowledge] rag.ingest document=05e6b34c-462a-41b7-9c46-d5914e9a8646 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:12,912 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2920 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:13,041 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=284
+2026-11-28 17:35:13,975 INFO [app.services.knowledge] rag.ingest document=863cd992-3137-459e-b004-60632636f4b4 status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:14,070 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2675 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:14,138 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=292
+2026-11-28 17:35:15,351 INFO [app.services.knowledge] rag.ingest document=d7488686-b4a3-4c8a-b09a-373a45fb799d status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:15,469 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2683 repeated_lines_removed=8 id_lines_removed=2 headings=2
+2026-11-28 17:35:15,516 INFO [app.ai.rag.chunk] rag.chunk sections=3 chunks=4 max_tokens=298
+2026-11-28 17:35:16,621 INFO [app.services.knowledge] rag.ingest document=433ae9f5-dd66-4505-af06-73ab4959209e status=READY chunks=4 embedded=4 reused=0 pending=0
+2026-11-28 17:35:16,714 INFO [app.ai.rag.extract] rag.extract pdf pages=2 chars=2607 repeated_lines_removed=8 id_lines_removed=2 headings=1
+2026-11-28 17:35:16,778 INFO [app.ai.rag.chunk] rag.chunk sections=2 chunks=4 max_tokens=299
+2026-11-28 17:35:17,838 INFO [app.services.knowledge] rag.ingest document=830d01cf-03f3-4ebc-8eb4-aa4d823e5548 status=READY chunks=4 embedded=4 reused=0 pending=0
+  200/200 documents, 926 chunks, elapsed 5m14s, ETA 0m00s
+
+==== summary
+created documents=200 ingested=200 READY=200 FAILED=0
+skipped entries=0
+chunks written=926 embedded=926 reused=0 pending=0
+NULL embeddings in document_chunks=16
+time=5m14s chunks/second (embedded)=2.9
+documents by status (whole table)={'READY': 1088}
+pg_total_relation_size(document_chunks)=36 MB
+{"label": "p13_ref", "run_id": "p13-ref-20261130T023753Z-e957", "database": "bb_t5_base_p13", "exit": 0, "manifest_entries": 200, "pdfs_found": 200, "pdf_mb": 9.3, "deleted_first": 200, "wall_s": 318.242, "status_counts": {"READY": 200}, "chunks": 926, "chunks_embedded": 926, "docs_per_s": 0.628, "chunks_per_s": 2.91, "stages": {"document": 313.808, "extract": 19.12, "chunk": 16.335, "embed": 242.963, "write": 8.669, "other": 26.721, "encode_calls": 200, "encode_texts": 926, "texts_per_call": 4.63}, "process_cpu_s": 539.312, "peak_rss_mb": 1127.1, "batching": null, "commits": 201, "flags": {"T5_INGEST_LINEAR_CHUNK": null, "T5_INGEST_BATCH": null, "T5_INGEST_BATCH_SIZE": null, "T5_INGEST_GROUP": null, "T5_INGEST_BULKWRITE": null, "T5_INGEST_WRITE_MODE": null, "EMBED_THREADS": null}}

@@ -129,7 +129,7 @@ class E5SearchEncoder:
             tokenizer = self._load_tokenizer()
             return len(tokenizer.encode(text, add_special_tokens=False, verbose=False))
 
-    def passages(self, texts: list[str]) -> np.ndarray:
+    def passages(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
         """RAG chunks -> (n, 384) float32, normalised. Each text gets "passage: " and must
         fit one window (<= PASSAGE_MAX_TOKENS with the prefix): no averaging here."""
         if not texts:
@@ -142,29 +142,80 @@ class E5SearchEncoder:
                 raise ValueError(f"{len(too_long)} passage(s) over {PASSAGE_MAX_TOKENS} tokens")
             model = self._load_model()
             vectors = model.encode(
-                inputs, batch_size=32, normalize_embeddings=True, convert_to_numpy=True,
+                inputs, batch_size=batch_size, normalize_embeddings=True, convert_to_numpy=True,
                 show_progress_bar=False,
             ).astype(np.float32)
         if vectors.shape != (len(texts), 384) or not np.isfinite(vectors).all():
             raise EncoderUnavailable("The search encoder returned invalid vectors.")
         return vectors
 
-    def _encode(self, text: str, role: str) -> np.ndarray:
-        model = self._load_model()
+    @staticmethod
+    def _pieces(model, text: str, role: str) -> list[str]:
+        """A text's 400-token windows, each with the role prefix (one window if empty)."""
         tokens = model.tokenizer.encode(text, add_special_tokens=False, verbose=False)
-        chunks = [
+        return [
             f"{role}: " + model.tokenizer.decode(tokens[i:i + 400])
             for i in range(0, len(tokens), 400)
         ] or [f"{role}: "]
-        vectors = model.encode(
-            chunks, batch_size=32, normalize_embeddings=True, convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+
+    @staticmethod
+    def _mean(vectors: np.ndarray) -> np.ndarray:
         mean = vectors.mean(axis=0)
         norm = np.linalg.norm(mean)
         if mean.shape != (384,) or not np.isfinite(mean).all() or norm == 0:
             raise EncoderUnavailable("The search encoder returned an invalid vector.")
         return (mean / norm).astype(np.float32)
+
+    def _encode(self, text: str, role: str) -> np.ndarray:
+        model = self._load_model()
+        vectors = model.encode(
+            self._pieces(model, text, role), batch_size=32, normalize_embeddings=True,
+            convert_to_numpy=True, show_progress_bar=False,
+        )
+        return self._mean(vectors)
+
+    def documents_batched(self, documents: list[SearchDocument], *, batch_size: int = 64,
+                          stats: dict | None = None) -> np.ndarray:
+        """Like ``documents`` (T5_SEARCH_BATCH): all documents' pieces are flattened, sorted by
+        token length (longest first) and encoded ``batch_size`` at a time, so each batch pads to
+        a similar length; each document's vector is then the mean of its own pieces in their
+        original order. ``stats`` (optional) accumulates pieces, batches, encode calls, real and
+        padded tokens and the batch slots offered."""
+        if not documents:
+            return np.empty((0, 384), dtype=np.float32)
+        with self._lock:
+            model = self._load_model()
+            pieces, owner = [], []
+            for i, doc in enumerate(documents):
+                for piece in self._pieces(model, doc.text, "passage"):
+                    pieces.append(piece)
+                    owner.append(i)
+            lengths = [len(ids) for ids in model.tokenizer(
+                pieces, add_special_tokens=True, truncation=True,
+                max_length=model.max_seq_length)["input_ids"]]
+            order = sorted(range(len(pieces)), key=lambda k: (-lengths[k], k))
+            out = np.empty((len(pieces), 384), dtype=np.float32)
+            size = max(1, int(batch_size))
+            for start in range(0, len(order), size):
+                batch = order[start:start + size]
+                out[batch] = model.encode(
+                    [pieces[k] for k in batch], batch_size=len(batch),
+                    normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False,
+                )
+                if stats is not None:
+                    longest = max(lengths[k] for k in batch)
+                    stats["batches"] = stats.get("batches", 0) + 1
+                    stats["slots"] = stats.get("slots", 0) + size
+                    stats["real_tokens"] = (stats.get("real_tokens", 0)
+                                            + sum(lengths[k] for k in batch))
+                    stats["padded_tokens"] = stats.get("padded_tokens", 0) + longest * len(batch)
+            if stats is not None:
+                stats["pieces"] = stats.get("pieces", 0) + len(pieces)
+                stats["documents"] = stats.get("documents", 0) + len(documents)
+            by_doc: list[list[int]] = [[] for _ in documents]
+            for k, i in enumerate(owner):
+                by_doc[i].append(k)  # the document's pieces in their original order
+            return np.stack([self._mean(out[ks]) for ks in by_doc])
 
     def documents(self, documents: list[SearchDocument]) -> np.ndarray:
         with self._lock:

@@ -1,0 +1,747 @@
+{
+ "runs": {
+  "baseline_e_creator_r1": {
+   "label": "baseline_e_creator_r1",
+   "flow": "creator",
+   "run_id": "flow-creator-20261128T171341Z-49eb",
+   "events": 5,
+   "steps_p50": {
+    "B1": 0.284416,
+    "B2a": 0.043384,
+    "B2a'": 0.199905,
+    "B2c": 0.304829,
+    "B2d": 0.424788,
+    "B3": 0.046458,
+    "B5": 1.307723,
+    "B4": 30.410927,
+    "B6": 20.973403,
+    "B7": 19.454481,
+    "B5b": 1.23607
+   },
+   "fully_matchable_s": [
+    120.249065,
+    74.207198,
+    72.753078,
+    76.205654,
+    74.772536
+   ],
+   "fully_matchable_p50": 74.772536,
+   "ml_split": {
+    "B4": {
+     "step_s": 30.410927,
+     "process_s": 28.433588,
+     "imports_s": 14.746078,
+     "work_s": 13.68751,
+     "spawn_exit_s": 1.9773390000000006
+    },
+    "B6": {
+     "step_s": 20.973403,
+     "process_s": 18.757724,
+     "imports_s": 14.773391,
+     "work_s": 3.9843329999999995,
+     "spawn_exit_s": 2.2156790000000015
+    },
+    "B7": {
+     "step_s": 19.454481,
+     "process_s": 17.265045,
+     "imports_s": 14.75945,
+     "work_s": 2.5055950000000013,
+     "spawn_exit_s": 2.1894360000000006
+    }
+   },
+   "warm": null,
+   "flags": {}
+  },
+  "p14_smoke_b_base1": {
+   "label": "p14_smoke_b_base1",
+   "flow": "creator",
+   "run_id": "flow-creator-20261130T115457Z-f8bb",
+   "events": 3,
+   "steps_p50": {
+    "B1": 0.286806,
+    "B2a": 0.04428,
+    "B2a'": 0.224579,
+    "B2c": 0.32364,
+    "B2d": 0.45117,
+    "B3": 0.046408,
+    "B5": 1.655365,
+    "B4": 35.522415,
+    "B6": 24.217284,
+    "B7": 21.085825,
+    "B5b": 1.654548
+   },
+   "fully_matchable_s": [
+    83.049941,
+    85.531126,
+    104.092603
+   ],
+   "fully_matchable_p50": 85.531126,
+   "ml_split": {
+    "B4": {
+     "step_s": 35.522415,
+     "process_s": 33.331141,
+     "imports_s": 17.272672,
+     "work_s": 16.058469000000002,
+     "spawn_exit_s": 2.191274
+    },
+    "B6": {
+     "step_s": 24.217284,
+     "process_s": 21.062902,
+     "imports_s": 16.748549,
+     "work_s": 4.3143530000000005,
+     "spawn_exit_s": 3.1543819999999982
+    },
+    "B7": {
+     "step_s": 21.085825,
+     "process_s": 18.821733,
+     "imports_s": 16.060266,
+     "work_s": 2.7614669999999997,
+     "spawn_exit_s": 2.2640920000000015
+    }
+   },
+   "warm": null,
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1"
+   }
+  },
+  "p14_smoke_b_base2": {
+   "label": "p14_smoke_b_base2",
+   "flow": "creator",
+   "run_id": "flow-creator-20261130T115944Z-6a00",
+   "events": 3,
+   "steps_p50": {
+    "B1": 0.291688,
+    "B2a": 0.042913,
+    "B2a'": 0.199466,
+    "B2c": 0.314058,
+    "B2d": 0.430519,
+    "B3": 0.050033,
+    "B5": 1.657167,
+    "B4": 36.163903,
+    "B6": 23.847802,
+    "B7": 23.399299,
+    "B5b": 1.707102
+   },
+   "fully_matchable_s": [
+    93.627576,
+    85.911498,
+    97.530227
+   ],
+   "fully_matchable_p50": 93.627576,
+   "ml_split": {
+    "B4": {
+     "step_s": 36.163903,
+     "process_s": 33.206606,
+     "imports_s": 16.869805,
+     "work_s": 16.336801,
+     "spawn_exit_s": 2.957296999999997
+    },
+    "B6": {
+     "step_s": 23.847802,
+     "process_s": 21.086545,
+     "imports_s": 16.799045,
+     "work_s": 4.287500000000001,
+     "spawn_exit_s": 2.7612570000000005
+    },
+    "B7": {
+     "step_s": 23.399299,
+     "process_s": 20.669156,
+     "imports_s": 17.621656,
+     "work_s": 3.0474999999999994,
+     "spawn_exit_s": 2.730142999999998
+    }
+   },
+   "warm": null,
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1"
+   }
+  },
+  "p14_smoke_b_warm": {
+   "label": "p14_smoke_b_warm",
+   "flow": "creator",
+   "run_id": "flow-creator-20261130T120436Z-8d8e",
+   "events": 3,
+   "steps_p50": {
+    "B1": 0.323623,
+    "B2a": 0.046501,
+    "B2a'": 0.208849,
+    "B2c": 0.314283,
+    "B2d": 0.461165,
+    "B3": 0.047212,
+    "B5": 2.010182,
+    "B4": 3.619273,
+    "B6": 7.9e-05,
+    "B7": 4.9e-05,
+    "B5b": 1.631489
+   },
+   "fully_matchable_s": [
+    27.119183,
+    8.390293,
+    7.612298
+   ],
+   "fully_matchable_p50": 8.390293,
+   "ml_split": {
+    "B4": {
+     "step_s": 3.619273,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 3.619273,
+     "spawn_exit_s": 0.0
+    },
+    "B6": {
+     "step_s": 7.9e-05,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 7.9e-05,
+     "spawn_exit_s": 0.0
+    },
+    "B7": {
+     "step_s": 4.9e-05,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 4.9e-05,
+     "spawn_exit_s": 0.0
+    }
+   },
+   "warm": {
+    "start": {
+     "ready": true,
+     "import_s": 18.017,
+     "interpreter_start_s": 0.169,
+     "start_s": 18.809,
+     "pid": 14248
+    },
+    "ready": true,
+    "import_s": 18.017,
+    "interpreter_start_s": 0.169,
+    "start_s": 18.809,
+    "pid": 14248,
+    "requests": [
+     {
+      "step": "worker_tick",
+      "seconds": 21.242,
+      "round_trip_s": 21.25
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 3.61,
+      "round_trip_s": 3.619
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 2.517,
+      "round_trip_s": 2.535
+     }
+    ],
+    "peak_rss_tree_mb": 1477.8,
+    "peak_rss_process_mb": 1191.2
+   },
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1",
+    "T5_WORKER_WARM": "1"
+   }
+  },
+  "p14_ref_b": {
+   "label": "p14_ref_b",
+   "flow": "creator",
+   "run_id": "flow-creator-20261130T120604Z-536f",
+   "events": 5,
+   "steps_p50": {
+    "B1": 0.317745,
+    "B2a": 0.045381,
+    "B2a'": 0.251323,
+    "B2c": 0.333414,
+    "B2d": 0.456348,
+    "B3": 0.046642,
+    "B5": 1.795164,
+    "B4": 41.359679,
+    "B6": 26.162562,
+    "B7": 24.335824,
+    "B5b": 1.940696
+   },
+   "fully_matchable_s": [
+    211.085753,
+    98.335294,
+    103.675572,
+    92.702584,
+    86.101899
+   ],
+   "fully_matchable_p50": 98.335294,
+   "ml_split": {
+    "B4": {
+     "step_s": 41.359679,
+     "process_s": 37.905669,
+     "imports_s": 21.290649,
+     "work_s": 16.615020000000005,
+     "spawn_exit_s": 3.4540099999999967
+    },
+    "B6": {
+     "step_s": 26.162562,
+     "process_s": 22.799338,
+     "imports_s": 17.970091,
+     "work_s": 4.829246999999999,
+     "spawn_exit_s": 3.3632240000000024
+    },
+    "B7": {
+     "step_s": 24.335824,
+     "process_s": 21.996612,
+     "imports_s": 19.018209,
+     "work_s": 2.978403,
+     "spawn_exit_s": 2.339212
+    }
+   },
+   "warm": null,
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1"
+   }
+  },
+  "p14_smoke_b_warm5": {
+   "label": "p14_smoke_b_warm5",
+   "flow": "creator",
+   "run_id": "flow-creator-20261130T121641Z-dbb6",
+   "events": 5,
+   "steps_p50": {
+    "B1": 0.4013,
+    "B2a": 0.051627,
+    "B2a'": 0.248833,
+    "B2c": 0.393671,
+    "B2d": 0.621887,
+    "B3": 0.059446,
+    "B5": 1.933706,
+    "B4": 4.370662,
+    "B6": 9e-05,
+    "B7": 5.6e-05,
+    "B5b": 1.823609
+   },
+   "fully_matchable_s": [
+    30.430612999999997,
+    9.441101,
+    7.1551730000000004,
+    12.984157999999999,
+    11.701821
+   ],
+   "fully_matchable_p50": 11.701821,
+   "ml_split": {
+    "B4": {
+     "step_s": 4.370662,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 4.370662,
+     "spawn_exit_s": 0.0
+    },
+    "B6": {
+     "step_s": 9e-05,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 9e-05,
+     "spawn_exit_s": 0.0
+    },
+    "B7": {
+     "step_s": 5.6e-05,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 5.6e-05,
+     "spawn_exit_s": 0.0
+    }
+   },
+   "warm": {
+    "start": {
+     "ready": true,
+     "import_s": 28.348,
+     "interpreter_start_s": 0.292,
+     "start_s": 29.42,
+     "pid": 13872
+    },
+    "ready": true,
+    "import_s": 28.348,
+    "interpreter_start_s": 0.292,
+    "start_s": 29.42,
+    "pid": 13872,
+    "requests": [
+     {
+      "step": "worker_tick",
+      "seconds": 24.414,
+      "round_trip_s": 24.425
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 4.006,
+      "round_trip_s": 4.017
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 2.224,
+      "round_trip_s": 2.234
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 5.32,
+      "round_trip_s": 5.334
+     },
+     {
+      "step": "worker_tick",
+      "seconds": 4.359,
+      "round_trip_s": 4.37
+     }
+    ],
+    "peak_rss_tree_mb": 1474.6,
+    "peak_rss_process_mb": 1233.1
+   },
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1",
+    "T5_WORKER_WARM": "1"
+   }
+  },
+  "baseline_e_brand_r1": {
+   "label": "baseline_e_brand_r1",
+   "flow": "brand",
+   "run_id": "flow-brand-20261128T172057Z-56bf",
+   "events": 5,
+   "steps_p50": {
+    "C1": 0.272295,
+    "C2": 0.193619,
+    "C3a": 0.139963,
+    "C3b": 21.506867,
+    "C4": 22.093144
+   },
+   "fully_matchable_s": [
+    47.30824,
+    44.146096,
+    44.155069000000005,
+    44.143344,
+    44.418694
+   ],
+   "fully_matchable_p50": 44.155069000000005,
+   "ml_split": {
+    "C3b": {
+     "step_s": 21.506867,
+     "process_s": 19.075344,
+     "imports_s": 14.679385,
+     "work_s": 4.395959000000001,
+     "spawn_exit_s": 2.4315229999999985
+    },
+    "C4": {
+     "step_s": 22.093144,
+     "process_s": 19.890522,
+     "imports_s": 14.750049,
+     "work_s": 5.140473,
+     "spawn_exit_s": 2.202621999999998
+    }
+   },
+   "warm": null,
+   "flags": {}
+  },
+  "p14_smoke_c_base": {
+   "label": "p14_smoke_c_base",
+   "flow": "brand",
+   "run_id": "flow-brand-20261130T111438Z-81ac",
+   "events": 3,
+   "steps_p50": {
+    "C1": 0.435105,
+    "C2": 0.315507,
+    "C3a": 0.202621,
+    "C3b": 25.370408,
+    "C4": 25.045953
+   },
+   "fully_matchable_s": [
+    53.590734000000005,
+    50.572617,
+    50.519584
+   ],
+   "fully_matchable_p50": 50.572617,
+   "ml_split": {
+    "C3b": {
+     "step_s": 25.370408,
+     "process_s": 21.791116,
+     "imports_s": 16.716011,
+     "work_s": 5.075104999999997,
+     "spawn_exit_s": 3.5792920000000024
+    },
+    "C4": {
+     "step_s": 25.045953,
+     "process_s": 22.423893,
+     "imports_s": 16.344385,
+     "work_s": 6.079508000000001,
+     "spawn_exit_s": 2.622060000000001
+    }
+   },
+   "warm": null,
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1"
+   }
+  },
+  "p14_smoke_c_warm": {
+   "label": "p14_smoke_c_warm",
+   "flow": "brand",
+   "run_id": "flow-brand-20261130T111724Z-af30",
+   "events": 3,
+   "steps_p50": {
+    "C1": 0.341231,
+    "C2": 0.191524,
+    "C3a": 0.136872,
+    "C3b": 0.171319,
+    "C4": 2.950679
+   },
+   "fully_matchable_s": [
+    13.481834000000001,
+    3.458886,
+    3.6996320000000003
+   ],
+   "fully_matchable_p50": 3.6996320000000003,
+   "ml_split": {
+    "C3b": {
+     "step_s": 0.171319,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 0.171319,
+     "spawn_exit_s": 0.0
+    },
+    "C4": {
+     "step_s": 2.950679,
+     "process_s": null,
+     "imports_s": 0.0,
+     "work_s": 2.950679,
+     "spawn_exit_s": 0.0
+    }
+   },
+   "warm": {
+    "start": {
+     "ready": true,
+     "import_s": 15.615,
+     "interpreter_start_s": 0.109,
+     "start_s": 16.338,
+     "pid": 13272
+    },
+    "ready": true,
+    "import_s": 15.615,
+    "interpreter_start_s": 0.109,
+    "start_s": 16.338,
+    "pid": 13272,
+    "requests": [
+     {
+      "step": "embed_pending",
+      "seconds": 7.824,
+      "round_trip_s": 7.831
+     },
+     {
+      "step": "search_rebuild",
+      "seconds": 4.628,
+      "round_trip_s": 4.637
+     },
+     {
+      "step": "embed_pending",
+      "seconds": 0.162,
+      "round_trip_s": 0.171
+     },
+     {
+      "step": "search_rebuild",
+      "seconds": 2.611,
+      "round_trip_s": 2.618
+     },
+     {
+      "step": "embed_pending",
+      "seconds": 0.132,
+      "round_trip_s": 0.142
+     },
+     {
+      "step": "search_rebuild",
+      "seconds": 2.942,
+      "round_trip_s": 2.95
+     }
+    ],
+    "peak_rss_tree_mb": 1404.0,
+    "peak_rss_process_mb": 1401.4
+   },
+   "flags": {
+    "T5_PREDICTIONS_DUMP": "1",
+    "T5_WORKER_WARM": "1"
+   }
+  }
+ },
+ "imports": [
+  {
+   "what": "worker CLI",
+   "total_s": 1.2124089999999998,
+   "top": [
+    [
+     1.187533,
+     "scripts.content_intelligence"
+    ],
+    [
+     0.570622,
+     "sqlalchemy"
+    ],
+    [
+     0.366295,
+     "app.models"
+    ],
+    [
+     0.141447,
+     "sqlalchemy.orm"
+    ],
+    [
+     0.034737,
+     "argparse"
+    ],
+    [
+     0.031493,
+     "dataclasses"
+    ],
+    [
+     0.015024,
+     "pathlib"
+    ],
+    [
+     0.01411,
+     "site"
+    ],
+    [
+     0.007009,
+     "json"
+    ],
+    [
+     0.005453,
+     "encodings"
+    ]
+   ]
+  },
+  {
+   "what": "worker tick path",
+   "total_s": 1.927055,
+   "top": [
+    [
+     1.279988,
+     "scripts.content_intelligence"
+    ],
+    [
+     0.614289,
+     "sqlalchemy"
+    ],
+    [
+     0.37859,
+     "app.services.search"
+    ],
+    [
+     0.366767,
+     "app.models"
+    ],
+    [
+     0.231937,
+     "app.services.content_worker"
+    ],
+    [
+     0.228627,
+     "app.ai.embeddings.search_encoder"
+    ],
+    [
+     0.219797,
+     "app.repositories.content_intelligence_repo"
+    ],
+    [
+     0.147028,
+     "sqlalchemy.orm"
+    ],
+    [
+     0.140642,
+     "app.core.config"
+    ],
+    [
+     0.041282,
+     "argparse"
+    ]
+   ]
+  },
+  {
+   "what": "API app (app.main)",
+   "total_s": 6.628644,
+   "top": [
+    [
+     6.603562,
+     "app.main"
+    ],
+    [
+     5.515738,
+     "app.api.v1.router"
+    ],
+    [
+     1.047689,
+     "fastapi"
+    ],
+    [
+     0.023684,
+     "threading"
+    ],
+    [
+     0.012585,
+     "site"
+    ],
+    [
+     0.006536,
+     "encodings"
+    ],
+    [
+     0.004054,
+     "_distutils_hack"
+    ],
+    [
+     0.003892,
+     "fastapi.middleware.cors"
+    ],
+    [
+     0.003372,
+     "contextlib"
+    ],
+    [
+     0.002747,
+     "collections.abc"
+    ]
+   ]
+  },
+  {
+   "what": "torch + sentence_transformers",
+   "total_s": 14.878242,
+   "top": [
+    [
+     9.637815,
+     "sentence_transformers"
+    ],
+    [
+     8.445834,
+     "sentence_transformers.cross_encoder.CrossEncoder"
+    ],
+    [
+     5.215359,
+     "torch"
+    ],
+    [
+     1.324541,
+     "torch._meta_registrations"
+    ],
+    [
+     1.062332,
+     "sentence_transformers.backend"
+    ],
+    [
+     0.8129,
+     "torch.functional"
+    ],
+    [
+     0.509758,
+     "torch.quantization"
+    ],
+    [
+     0.429538,
+     "torch._C"
+    ],
+    [
+     0.241846,
+     "torch.cuda"
+    ],
+    [
+     0.138996,
+     "torch.distributions"
+    ]
+   ]
+  }
+ ]
+}

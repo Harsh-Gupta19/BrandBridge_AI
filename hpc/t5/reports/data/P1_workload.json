@@ -1,0 +1,26 @@
+{
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "counts": {
+    "creators_total": 1662,
+    "creators_in_pool": 1382,
+    "campaigns_total": 650,
+    "campaigns_published": 218,
+    "campaigns_confirmed": 531,
+    "campaigns_live": 46,
+    "brands_total": 339,
+    "brands_discoverable": 326,
+    "documents_product_sheet": 1086,
+    "documents_guideline": 2,
+    "documents_other": 0,
+    "document_chunks": 4927,
+    "document_chunks_null_embedding": 16,
+    "creators_with_content_items": 1621,
+    "content_items": 158093,
+    "pool_creators_with_content_items": 1369,
+    "social_accounts": 3283,
+    "creator_representations": 1381,
+    "campaign_representations": 216,
+    "brand_representations": 326,
+    "match_scores": 0
+  }
+}

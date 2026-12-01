@@ -1,0 +1,6 @@
+py-spy> Sampling process 250 times a second. Press Control-C to exit.
+
+{"label": "baseline_c_pyspy", "run_id": "baseline-c-pyspy-20261128T164607Z-e535", "target": "127.0.0.1:56450/bb_t5_throwaway", "database": "bb_t5_throwaway", "apply": false, "campaigns": 10, "as_of_date": "2026-11-28", "wall_s": 91.85, "wrapped": 59, "missing": [], "profile_span": null}
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote flamegraph data to 'C:/BrandBridgeAI2/BrandBridge_AI/profiles/pyspy/baseline_c_pyspy.svg'. Samples: 24159 Errors: 0

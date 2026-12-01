@@ -1,0 +1,68 @@
+{
+ "label": "p2_smoke_replay_perdoc",
+ "run_id": "p2-smoke-replay-perdoc-20261129T154300Z-3c95",
+ "database": "bb_t5_base_p2rep",
+ "result": {
+  "total": 1924,
+  "written": 1924,
+  "unchanged": 0
+ },
+ "wall_s": 48.09,
+ "import_s": 17.124,
+ "model_load_s": 0.0,
+ "documents_encoded": 1924,
+ "encode_s": 0.091,
+ "texts_per_s": 21064.848,
+ "docs_per_s": 40.008,
+ "commits": 1924,
+ "save_s": 33.288,
+ "commit_s": 11.584,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "brand": {
+   "encode_s": 0.015,
+   "documents": 326.0,
+   "chars": 284153.0,
+   "save_s": 5.127,
+   "commits": 326.0,
+   "commit_s": 2.785,
+   "s_per_document": 0.0243,
+   "texts_per_s": 21618.181
+  },
+  "campaign": {
+   "encode_s": 0.01,
+   "documents": 216.0,
+   "chars": 514476.0,
+   "save_s": 3.402,
+   "commits": 216.0,
+   "commit_s": 1.14,
+   "s_per_document": 0.0211,
+   "texts_per_s": 21873.196
+  },
+  "creator": {
+   "encode_s": 0.066,
+   "documents": 1382.0,
+   "chars": 3860733.0,
+   "save_s": 24.759,
+   "commits": 1382.0,
+   "commit_s": 7.658,
+   "s_per_document": 0.0235,
+   "texts_per_s": 20818.897
+  }
+ },
+ "torch_threads": 2,
+ "process_cpu_s": 13.906,
+ "peak_rss_mb": 574.0,
+ "batching": null,
+ "flags": {
+  "T5_SEARCH_BATCH": null,
+  "T5_SEARCH_BATCH_SIZE": null,
+  "T5_SEARCH_GROUP": null,
+  "T5_SEARCH_BULKWRITE": "0",
+  "T5_SEARCH_WRITE_MODE": null,
+  "T5_SEARCH_THREADS": null,
+  "EMBED_THREADS": null
+ },
+ "mode": "replay:bb_t5_throwaway_e5",
+ "subset": null
+}

@@ -1,0 +1,4 @@
+step	start_utc	end_utc	seconds	status	cpu_mean_pct	cpu_max_pct	cpu_samples
+g_ingest	2026-11-30T17:32:57Z	2026-11-30T17:36:05Z	188	ok	55.7	94.3	187
+g_ingest_r2	2026-11-30T17:36:06Z	2026-11-30T17:38:46Z	160	ok	64.6	96.2	158
+g_same_chunks	2026-11-30T17:38:47Z	2026-11-30T17:39:02Z	15	ok	28.5	55.3	14

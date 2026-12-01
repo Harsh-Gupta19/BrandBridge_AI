@@ -1,0 +1,385 @@
+--- a/backend/app/ai/embeddings/search_encoder.py
++++ b/backend/app/ai/embeddings/search_encoder.py
+@@ -93,8 +93,10 @@
+ 
+             from app.core.config import settings
+ 
+-            torch.set_num_threads(embed_threads(
+-                self.threads if self.threads is not None else settings.embed_threads))
++            configured = self.threads if self.threads is not None else settings.embed_threads
++            if self.threads is None and settings.t5_search_batch and settings.t5_search_threads:
++                configured = settings.t5_search_threads  # P2c: chosen thread count
++            torch.set_num_threads(embed_threads(configured))
+             model = SentenceTransformer(str(self.model_path), local_files_only=True)
+             model.max_seq_length = 512
+         except Exception as exc:
+@@ -144,23 +146,74 @@
+             raise EncoderUnavailable("The search encoder returned invalid vectors.")
+         return vectors
+ 
+-    def _encode(self, text: str, role: str) -> np.ndarray:
+-        model = self._load_model()
++    @staticmethod
++    def _pieces(model, text: str, role: str) -> list[str]:
++        """A text's 400-token windows, each with the role prefix (one window if empty)."""
+         tokens = model.tokenizer.encode(text, add_special_tokens=False, verbose=False)
+-        chunks = [
++        return [
+             f"{role}: " + model.tokenizer.decode(tokens[i:i + 400])
+             for i in range(0, len(tokens), 400)
+         ] or [f"{role}: "]
+-        vectors = model.encode(
+-            chunks, batch_size=32, normalize_embeddings=True, convert_to_numpy=True,
+-            show_progress_bar=False,
+-        )
++
++    @staticmethod
++    def _mean(vectors: np.ndarray) -> np.ndarray:
+         mean = vectors.mean(axis=0)
+         norm = np.linalg.norm(mean)
+         if mean.shape != (384,) or not np.isfinite(mean).all() or norm == 0:
+             raise EncoderUnavailable("The search encoder returned an invalid vector.")
+         return (mean / norm).astype(np.float32)
+ 
++    def _encode(self, text: str, role: str) -> np.ndarray:
++        model = self._load_model()
++        vectors = model.encode(
++            self._pieces(model, text, role), batch_size=32, normalize_embeddings=True,
++            convert_to_numpy=True, show_progress_bar=False,
++        )
++        return self._mean(vectors)
++
++    def documents_batched(self, documents: list[SearchDocument], *, batch_size: int = 64,
++                          stats: dict | None = None) -> np.ndarray:
++        """Like ``documents`` (T5_SEARCH_BATCH): all documents' pieces are flattened, sorted by
++        token length (longest first) and encoded ``batch_size`` at a time, so each batch pads to
++        a similar length; each document's vector is then the mean of its own pieces in their
++        original order. ``stats`` (optional) accumulates pieces, batches, encode calls, real and
++        padded tokens and the batch slots offered."""
++        if not documents:
++            return np.empty((0, 384), dtype=np.float32)
++        with self._lock:
++            model = self._load_model()
++            pieces, owner = [], []
++            for i, doc in enumerate(documents):
++                for piece in self._pieces(model, doc.text, "passage"):
++                    pieces.append(piece)
++                    owner.append(i)
++            lengths = [len(ids) for ids in model.tokenizer(
++                pieces, add_special_tokens=True, truncation=True,
++                max_length=model.max_seq_length)["input_ids"]]
++            order = sorted(range(len(pieces)), key=lambda k: (-lengths[k], k))
++            out = np.empty((len(pieces), 384), dtype=np.float32)
++            size = max(1, int(batch_size))
++            for start in range(0, len(order), size):
++                batch = order[start:start + size]
++                out[batch] = model.encode(
++                    [pieces[k] for k in batch], batch_size=len(batch),
++                    normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False,
++                )
++                if stats is not None:
++                    longest = max(lengths[k] for k in batch)
++                    stats["batches"] = stats.get("batches", 0) + 1
++                    stats["slots"] = stats.get("slots", 0) + size
++                    stats["real_tokens"] = (stats.get("real_tokens", 0)
++                                            + sum(lengths[k] for k in batch))
++                    stats["padded_tokens"] = stats.get("padded_tokens", 0) + longest * len(batch)
++            if stats is not None:
++                stats["pieces"] = stats.get("pieces", 0) + len(pieces)
++                stats["documents"] = stats.get("documents", 0) + len(documents)
++            by_doc: list[list[int]] = [[] for _ in documents]
++            for k, i in enumerate(owner):
++                by_doc[i].append(k)  # the document's pieces in their original order
++            return np.stack([self._mean(out[ks]) for ks in by_doc])
++
+     def documents(self, documents: list[SearchDocument]) -> np.ndarray:
+         with self._lock:
+             return (
+--- a/backend/app/core/config.py
++++ b/backend/app/core/config.py
+@@ -120,13 +120,21 @@
+     # T5_ORDER_HINT: optional JSON file {campaign_id: seconds} to schedule the slowest campaigns
+     # first (longest processing time first); without it, campaigns go in their usual order.
+     t5_order_hint: str = ""
+-    # T5_SEARCH_BULKWRITE: a search-index rebuild writes the changed documents' vectors a group
+-    # at a time (T5_SEARCH_GROUP documents of one kind) with set-based statements and one commit
+-    # per group, instead of one save and one commit per document. Encoding is unchanged (one
+-    # encoder call per document), so every stored vector is bit-identical. Mode "insert"
+-    # (multi-row INSERT) or "copy" (COPY into a temporary staging table, then INSERT ... SELECT).
+-    t5_search_bulkwrite: bool = False
++    # T5_SEARCH_BATCH: a search-index rebuild encodes the changed documents in groups: every
++    # document's 400-token pieces are flattened, sorted by token length and encoded in batches of
++    # T5_SEARCH_BATCH_SIZE; each document's vector is the mean of its own pieces in their original
++    # order, as before. Off = one encoder call per document (vectors equal within cosine 0.9999).
++    t5_search_batch: bool = False
++    t5_search_batch_size: int = 16  # P2a sweep: fastest of 16/32/64/128/256
++    # Documents per encode group (and per commit with T5_SEARCH_BULKWRITE).
+     t5_search_group: int = 200
++    # Torch CPU threads while T5_SEARCH_BATCH is on (0 = the EMBED_THREADS setting). P2c: 4
++    # (all logical threads) encoded 11% faster than 2 (the physical cores).
++    t5_search_threads: int = 4
++    # T5_SEARCH_BULKWRITE: a group's vectors are written with set-based statements and one commit
++    # per group instead of one save and one commit per document. Mode "insert" (multi-row INSERT)
++    # or "copy" (COPY into a temporary staging table, then one INSERT ... SELECT).
++    t5_search_bulkwrite: bool = False
+     t5_search_write_mode: str = "insert"
+     # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
+     # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
+--- a/backend/app/services/search.py
++++ b/backend/app/services/search.py
+@@ -60,6 +60,7 @@
+         self.encoder = encoder
+         self.sources = SearchRepository(db)
+         self.representations = SearchRepresentationRepository(db)
++        self.batch_stats: dict = {}  # T5_SEARCH_BATCH: pieces, batches, tokens (harness)
+ 
+     def rebuild(self) -> dict[str, int]:
+         return self.index(self.sources.documents())
+@@ -78,8 +79,8 @@
+         current = self.representations.current(docs)
+         # Source contracts and vectors are plain data, independent of ORM expiration.
+         self.db.rollback()
+-        if settings.t5_search_bulkwrite:
+-            return self._index_grouped(docs, current)
++        if settings.t5_search_batch and hasattr(self.encoder, "documents_batched"):
++            return self._index_batched(docs, current)
+         written = unchanged = 0
+         for doc in docs:
+             version = representation_version(doc, self.encoder)
+@@ -115,11 +116,11 @@
+         if not np.isclose(float(np.linalg.norm(vector)), 1.0, atol=1e-4):
+             raise ValueError("Expected a unit-normalized embedding.")
+ 
+-    def _index_grouped(self, docs: list[SearchDocument], current: dict) -> dict[str, int]:
+-        """T5_SEARCH_BULKWRITE: like ``index`` (same skips, one encoder call per document, so
+-        the same vectors), but the changed documents are written a group at a time (at most
+-        T5_SEARCH_GROUP consecutive documents of one kind) with set-based statements and one
+-        commit per group."""
++    def _index_batched(self, docs: list[SearchDocument], current: dict) -> dict[str, int]:
++        """T5_SEARCH_BATCH: the documents whose version changed are encoded a group at a time
++        (T5_SEARCH_GROUP documents, pieces batched by length), then written: one save and commit
++        per document as before, or with T5_SEARCH_BULKWRITE set-based statements and one commit
++        per group. Unchanged documents are skipped exactly as in ``index``."""
+         todo, unchanged = [], 0
+         for doc in docs:
+             version = representation_version(doc, self.encoder)
+@@ -128,29 +129,47 @@
+                 unchanged += 1
+             else:
+                 todo.append((doc, version))
++        written = 0
+         size = max(1, settings.t5_search_group)
+         groups: list[list] = []
+-        for item in todo:
++        for item in todo:  # consecutive documents of one kind, at most ``size`` per group
+             if not groups or len(groups[-1]) >= size or groups[-1][0][0].kind != item[0].kind:
+                 groups.append([])
+             groups[-1].append(item)
+-        written = 0
+         for part in groups:
+-            rows = []
+-            for doc, version in part:  # the encoder runs outside the write transaction
+-                vector = self.encoder.documents([doc])[0]
++            vectors = self.encoder.documents_batched(  # outside the write transaction
++                [doc for doc, _ in part], batch_size=settings.t5_search_batch_size,
++                stats=self.batch_stats)
++            for vector in vectors:
+                 self._check_vector(vector)
+-                rows.append((doc, vector, version))
+-            try:
+-                changed = self.representations.save_many(
+-                    rows, encoder_name=self.encoder.name, encoder_revision=self.encoder.revision,
+-                    recipe=self.encoder.recipe, mode=settings.t5_search_write_mode)
+-                self.db.commit()
+-            except Exception:
+-                self.db.rollback()
+-                raise
+-            written += changed
+-            unchanged += len(rows) - changed
++            rows = [(doc, vector, version) for (doc, version), vector in zip(part, vectors,
++                                                                              strict=True)]
++            if settings.t5_search_bulkwrite:
++                try:
++                    changed = self.representations.save_many(
++                        rows, encoder_name=self.encoder.name,
++                        encoder_revision=self.encoder.revision, recipe=self.encoder.recipe,
++                        mode=settings.t5_search_write_mode)
++                    self.db.commit()
++                except Exception:
++                    self.db.rollback()
++                    raise
++                written += changed
++                unchanged += len(rows) - changed
++                continue
++            for doc, vector, version in rows:
++                try:
++                    changed = self.representations.save(
++                        doc, vector=vector, version=version, source_hash=source_hash(doc.text),
++                        encoder_name=self.encoder.name, encoder_revision=self.encoder.revision,
++                        recipe=self.encoder.recipe,
++                    )
++                    self.db.commit()
++                except Exception:
++                    self.db.rollback()
++                    raise
++                written += int(changed)
++                unchanged += int(not changed)
+         return {"total": len(docs), "written": written, "unchanged": unchanged}
+ 
+     def read_partial(self, docs: list[SearchDocument]) -> tuple[np.ndarray, set[int], str]:
+--- /dev/null
++++ b/backend/tests/unit/test_search_batch.py
+@@ -0,0 +1,153 @@
++"""T5_SEARCH_BATCH / T5_SEARCH_BULKWRITE (Topic 5, P2): the batched rebuild gives the same
++documents, versions and history as the per-document rebuild."""
++
++import sys
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++from sqlalchemy import select
++
++from app.ai.embeddings.search_encoder import E5SearchEncoder
++from app.core import content_policy as policy
++from app.core.config import settings
++from app.models.brand_profile import BrandProfile
++from app.models.creator_representation import CreatorRepresentation
++from app.models.search_representation import BrandRepresentation, CampaignRepresentation
++from app.repositories.search_repo import SearchRepository
++from app.schemas.search import SearchDocument, SearchKind
++from app.services.search import SearchIndexService
++from tests.unit.test_global_search import FakeEncoder, db  # noqa: F401  (fixture)
++
++
++class BatchingFakeEncoder(FakeEncoder):
++    def __init__(self):
++        super().__init__()
++        self.calls = []
++
++    def documents_batched(self, documents, *, batch_size=64, stats=None):
++        self.calls.append((len(documents), {doc.kind for doc in documents}))
++        return self.documents(documents)
++
++
++class CharModel:
++    """A model whose tokens are characters and whose piece vector depends on the piece only."""
++
++    max_seq_length = 512
++
++    def __init__(self, path=None, local_files_only=True):
++        self.encode_calls = []
++
++        class Tokenizer:
++            def __call__(self, pieces, **kwargs):
++                return {"input_ids": [[0] + [ord(c) for c in p][:510] + [0] for p in pieces]}
++
++            @staticmethod
++            def encode(text, **kwargs):
++                return [ord(c) for c in text]
++
++            @staticmethod
++            def decode(tokens):
++                return "".join(chr(t) for t in tokens)
++
++        self.tokenizer = Tokenizer()
++
++    def encode(self, pieces, **kwargs):
++        assert kwargs["normalize_embeddings"] is True
++        self.encode_calls.append(list(pieces))
++        out = np.zeros((len(pieces), 384), dtype=np.float32)
++        for i, piece in enumerate(pieces):
++            rng = np.random.default_rng(sum(map(ord, piece)) + len(piece))
++            v = rng.standard_normal(384).astype(np.float32)
++            out[i] = v / np.linalg.norm(v)
++        return out
++
++
++@pytest.fixture()
++def encoder(tmp_path, monkeypatch):
++    folder = tmp_path / policy.ENCODER_REVISION
++    folder.mkdir()
++    (folder / "config.json").write_text("{}")
++    monkeypatch.setitem(sys.modules, "sentence_transformers",
++                        SimpleNamespace(SentenceTransformer=CharModel))
++    threads = []
++    monkeypatch.setitem(sys.modules, "torch",
++                        SimpleNamespace(set_num_threads=lambda n: threads.append(n)))
++    enc = E5SearchEncoder(folder)
++    enc.threads_set = threads
++    return enc
++
++
++def _doc(i: int, length: int) -> SearchDocument:
++    from uuid import uuid4
++
++    return SearchDocument(kind=SearchKind.CREATOR, id=uuid4(), title=f"c{i}",
++                          text=("abcdefghij" * 200)[:length] + str(i), brand_id=None)
++
++
++def test_batched_vectors_equal_per_document_vectors_in_input_order(encoder):
++    docs = [_doc(i, n) for i, n in enumerate([5, 900, 401, 0, 1250, 399, 800])]
++    per_doc = encoder.documents(docs)
++    stats: dict = {}
++    batched = encoder.documents_batched(docs, batch_size=3, stats=stats)
++    np.testing.assert_array_equal(batched, per_doc)
++    assert stats["documents"] == 7
++    assert stats["pieces"] == sum(max(1, -(-(len(d.text)) // 400)) for d in docs)
++    assert stats["batches"] == -(-stats["pieces"] // 3)
++    assert stats["padded_tokens"] >= stats["real_tokens"]
++
++
++def test_batches_are_sorted_longest_first(encoder):
++    docs = [_doc(i, n) for i, n in enumerate([10, 700, 30, 1300])]
++    encoder.documents_batched(docs, batch_size=2)
++    calls = encoder.model.encode_calls
++    lengths = [len(p) for call in calls for p in call]
++    assert lengths == sorted(lengths, reverse=True)
++    assert all(len(call) <= 2 for call in calls)
++
++
++def test_search_threads_apply_only_under_the_batch_flag(encoder, monkeypatch):
++    monkeypatch.setattr(settings, "t5_search_batch", True)
++    monkeypatch.setattr(settings, "t5_search_threads", 2)
++    encoder.documents([_doc(0, 10)])
++    assert encoder.threads_set == [2]
++
++
++@pytest.mark.parametrize("bulk", [False, True])
++def test_batched_rebuild_matches_the_per_document_rebuild(db, monkeypatch, bulk):  # noqa: F811
++    monkeypatch.setattr(settings, "t5_search_batch", True)
++    monkeypatch.setattr(settings, "t5_search_bulkwrite", bulk)
++    monkeypatch.setattr(settings, "t5_search_group", 2)
++    encoder = BatchingFakeEncoder()
++    encoder.revision = "batched-revision"  # every document changes once
++    index = SearchIndexService(db, encoder)
++    assert index.rebuild() == {"total": 4, "written": 4, "unchanged": 0}
++    assert sum(n for n, _ in encoder.calls) == 4  # groups: at most 2 documents, one kind
++    assert all(n <= 2 and len(kinds) == 1 for n, kinds in encoder.calls)
++    assert index.rebuild() == {"total": 4, "written": 0, "unchanged": 4}
++    brand = db.scalar(select(BrandProfile).where(BrandProfile.brand_name == "Protein Kitchen"))
++    brand.description = "New protein product description"
++    db.commit()
++    assert index.rebuild() == {"total": 4, "written": 1, "unchanged": 3}
++    rows = db.scalars(select(BrandRepresentation).where(
++        BrandRepresentation.brand_id == brand.id)).all()
++    assert len(rows) == 3 and sum(r.is_current for r in rows) == 1
++    for model in (BrandRepresentation, CampaignRepresentation, CreatorRepresentation):
++        current = db.scalars(select(model).where(model.is_current.is_(True))).all()
++        assert all(r.encoder_revision == "batched-revision" for r in current)
++        assert all(len(r.source_hash) == 64 for r in current)
++    docs = {(d.kind, d.id): d for d in SearchRepository(db).documents()}
++    stored = index.representations.current(list(docs.values()))
++    for key, rep in stored.items():
++        np.testing.assert_array_equal(rep.vector, FakeEncoder.vector(docs[key].text))
++
++
++def test_save_many_skips_rows_already_at_that_version(db):  # noqa: F811
++    encoder = FakeEncoder()
++    docs = SearchRepository(db).documents()
++    repo = SearchIndexService(db, encoder).representations
++    from app.services.search import representation_version
++
++    rows = [(d, FakeEncoder.vector(d.text), representation_version(d, encoder)) for d in docs]
++    assert repo.save_many(rows, encoder_name=encoder.name, encoder_revision=encoder.revision,
++                          recipe=encoder.recipe) == 0

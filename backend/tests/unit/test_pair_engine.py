@@ -589,3 +589,54 @@ def test_with_models_inactive_intent_is_shown_but_never_scored():
         assert fit.value == result.semantic_score
     assert plain.brand_side_score == other.brand_side_score
     assert plain.reciprocal_score == other.reciprocal_score
+
+
+# ---- profiling sub-timers ------------------------------------------------------------------
+
+
+def test_a_stage_clock_never_changes_a_result_and_laps_each_stage_once():
+    from app.core.profiling import StageClock
+
+    k, c, s = creator(), campaign(), scoring()
+    clock = StageClock()
+    timed = ENGINE.score(PairInput(rules.PairFacts(k, c), s), CONFIG, POOL, run_id=RUN,
+                         clock=clock)
+    assert timed.model_dump_json() == score(k, c, s).model_dump_json()
+    assert clock.counts == {"rules": 1, "features": 1, "weighted_sum": 1}
+    excluded = creator(country_code="AE", city="Dubai")
+    ENGINE.score(PairInput(rules.PairFacts(excluded, c), s), CONFIG, POOL, run_id=RUN,
+                 clock=clock)
+    assert clock.counts == {"rules": 2, "features": 1, "weighted_sum": 1, "excluded": 1}
+    attrs = clock.attrs()
+    assert attrs["rules_n"] == 2 and all(attrs[f"{b}_s"] >= 0 for b in clock.totals)
+
+
+def test_stage_clock_is_off_without_timers():
+    from app.core.profiling import stage_clock
+
+    with stage_clock(None) as clock:
+        assert clock is None
+
+
+# ---- T5_BRIEF_ONCE: the brief's intents computed once per campaign --------------------------
+
+
+def test_precomputed_intents_give_the_same_result_without_reading_the_brief(monkeypatch):
+    k, c, s = creator(), campaign(), scoring()
+    c = replace(c, brief="A how-to tutorial and an unboxing review, plus a giveaway poll.")
+    plain = score(k, c, s)
+    wanted = pe.wanted_intents(c.objective, c.brief, CONFIG.scoring.intent)
+    before = (dict(wanted[0]), {key: list(v) for key, v in wanted[1].items()})
+    assert wanted[1], "the brief names at least one intent word"
+
+    def no_brief(*args, **kwargs):
+        raise AssertionError("the brief must not be read when intents are passed in")
+
+    monkeypatch.setattr(pe, "wanted_intents", no_brief)
+    passed = ENGINE.score(PairInput(rules.PairFacts(k, c), s), CONFIG, POOL, run_id=RUN,
+                          wanted=wanted)
+    assert passed.model_dump_json() == plain.model_dump_json()
+    # each pair gets its own copies: changing one result never touches the shared value
+    passed.components.content["intent"]["wanted"].clear()
+    passed.components.content["intent"]["words_found"].clear()
+    assert wanted == before

@@ -47,6 +47,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -205,10 +206,7 @@ def watch(args, deps: Deps) -> dict[str, Any]:
             ticks += 1
             started = time.perf_counter()
             try:
-                with deps.session() as session:
-                    report = ContentAnalysisQueue(
-                        session, args.split, after_run=_cluster_rebuilder(session, deps, loaded),
-                    ).process(_content_worker(session, runtimes, args), limit=args.max_creators)
+                report = tick(args, deps, runtimes, ContentAnalysisQueue, loaded)
             except KeyboardInterrupt:
                 raise
             except Exception as error:  # e.g. the database is unreachable: keep watching
@@ -238,6 +236,51 @@ def watch(args, deps: Deps) -> dict[str, Any]:
     if skipped:
         result["ticks_skipped_another_watcher"] = skipped
     return result
+
+
+def tick(args, deps: Deps, runtimes, queue_cls=None,
+         loaded: dict[str, Any] | None = None) -> dict[str, Any]:
+    """One watch tick: up to --max-creators open requests through the models; after each
+    completed run the creator's content clusters are rebuilt (``after_run``). With
+    T5_WORKER_WARM, the same (long-lived) process then also refreshes each analysed creator's
+    search vector, as the scoped search index step would, with the encoder loaded once per
+    process. ``loaded`` keeps the cluster encoder between ticks."""
+    from app.core.config import get_settings
+
+    if queue_cls is None:
+        from app.services.content_analysis_runs import ContentAnalysisQueue as queue_cls
+    loaded = {} if loaded is None else loaded
+    with deps.session() as session:
+        queue = queue_cls(session, args.split,
+                          after_run=_cluster_rebuilder(session, deps, loaded))
+        report = queue.process(_content_worker(session, runtimes, args),
+                               limit=args.max_creators)
+        completed = list(getattr(queue, "completed", []) or [])
+    if get_settings().t5_worker_warm and completed:
+        report["warm"] = _refresh_creators(completed, deps)
+    return report
+
+
+@lru_cache(maxsize=1)
+def _warm_search_encoder():
+    from app.ai.embeddings.search_encoder import E5SearchEncoder
+    from app.core.config import get_settings
+
+    return E5SearchEncoder(get_settings().search_model_path)
+
+
+def _refresh_creators(creator_ids: list, deps: Deps) -> dict[str, Any]:
+    """T5_WORKER_WARM: the creators' search vectors (SearchIndexService.index over their own
+    documents, as scripts/search_index.py would for them). Their content clusters are already
+    rebuilt after each run by the queue's ``after_run`` (_cluster_rebuilder)."""
+    from app.schemas.search import SearchKind
+    from app.services.search import SearchIndexService
+
+    with deps.session() as session:
+        docs = SearchIndexService.documents_for(
+            session, {(SearchKind.CREATOR, cid) for cid in creator_ids})
+        search = SearchIndexService(session, _warm_search_encoder()).index(docs)
+    return {"search": search}
 
 
 def _cluster_rebuilder(session, deps: Deps, loaded: dict[str, Any]) -> Callable[[UUID], str]:

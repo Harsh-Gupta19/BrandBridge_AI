@@ -1,0 +1,212 @@
+{
+ "label": "baseline_d_search",
+ "db_like": "bb_t5_%",
+ "totals": {
+  "statements": 31,
+  "calls": 11563,
+  "total_ms": 10166.2,
+  "rows": 26418
+ },
+ "top": [
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1382,
+   "total_ms": 3849.0,
+   "mean_ms": 2.785,
+   "rows": 1382,
+   "query": "INSERT INTO creator_representations (id, creator_id, representation_version, encoder_name, source_text, source_hash, encoder_revision, recipe_version, embedding_role, overall_embedding, topic_metadata, style_metadata, value_metadata, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, "
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1382,
+   "total_ms": 2239.3,
+   "mean_ms": 1.62,
+   "rows": 1381,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1381,
+   "total_ms": 1202.6,
+   "mean_ms": 0.871,
+   "rows": 1381,
+   "query": "UPDATE creator_representations SET is_current=$1 WHERE creator_representations.id = $2::UUID"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 326,
+   "total_ms": 765.7,
+   "mean_ms": 2.349,
+   "rows": 326,
+   "query": "INSERT INTO brand_representations (brand_id, id, source_text, source_hash, encoder_name, encoder_revision, recipe_version, representation_version, embedding_role, embedding, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::VARC"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 216,
+   "total_ms": 526.4,
+   "mean_ms": 2.437,
+   "rows": 216,
+   "query": "INSERT INTO campaign_representations (campaign_id, id, source_text, source_hash, encoder_name, encoder_revision, recipe_version, representation_version, embedding_role, embedding, is_current) VALUES ($1::UUID, $2::UUID, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 446.8,
+   "mean_ms": 446.778,
+   "rows": 13529,
+   "query": "SELECT anon_1.creator_id, substr(anon_1.caption, $1::INTEGER, $2::INTEGER) AS substr_1 FROM (SELECT creator_content_items.creator_id AS creator_id, creator_content_items.caption AS caption, row_number() OVER (PARTITION BY creator_content_items.creator_id ORDER BY creator_content_items.published_at D"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 248.1,
+   "mean_ms": 248.119,
+   "rows": 1381,
+   "query": "SELECT creator_representations.id, creator_representations.creator_id, creator_representations.representation_version, creator_representations.encoder_name, creator_representations.source_text, creator_representations.source_hash, creator_representations.encoder_revision, creator_representations.rec"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 326,
+   "total_ms": 223.0,
+   "mean_ms": 0.684,
+   "rows": 326,
+   "query": "UPDATE brand_representations SET is_current=$1 WHERE brand_representations.id = $2::UUID"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 216,
+   "total_ms": 129.8,
+   "mean_ms": 0.601,
+   "rows": 216,
+   "query": "UPDATE campaign_representations SET is_current=$1 WHERE campaign_representations.id = $2::UUID"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 326,
+   "total_ms": 125.4,
+   "mean_ms": 0.385,
+   "rows": 326,
+   "query": "SELECT brand_representations.brand_id, brand_representations.id, brand_representations.source_text, brand_representations.source_hash, brand_representations.encoder_name, brand_representations.encoder_revision, brand_representations.recipe_version, brand_representations.representation_version, brand"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 100.2,
+   "mean_ms": 100.216,
+   "rows": 1382,
+   "query": "SELECT creator_profiles.id, creator_profiles.user_id, creator_profiles.display_name, creator_profiles.bio, creator_profiles.location, creator_profiles.categories, creator_profiles.audience_summary, creator_profiles.country_code, creator_profiles.city, creator_profiles.languages, creator_profiles.con"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 216,
+   "total_ms": 77.7,
+   "mean_ms": 0.36,
+   "rows": 216,
+   "query": "SELECT campaign_representations.campaign_id, campaign_representations.id, campaign_representations.source_text, campaign_representations.source_hash, campaign_representations.encoder_name, campaign_representations.encoder_revision, campaign_representations.recipe_version, campaign_representations.re"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1382,
+   "total_ms": 76.7,
+   "mean_ms": 0.055,
+   "rows": 1382,
+   "query": "SELECT creator_profiles.id FROM creator_profiles WHERE creator_profiles.id = $1::UUID FOR UPDATE"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 43.1,
+   "mean_ms": 43.092,
+   "rows": 326,
+   "query": "SELECT brand_representations.brand_id, brand_representations.id, brand_representations.source_text, brand_representations.source_hash, brand_representations.encoder_name, brand_representations.encoder_revision, brand_representations.recipe_version, brand_representations.representation_version, brand"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 38.7,
+   "mean_ms": 38.656,
+   "rows": 216,
+   "query": "SELECT campaigns.id, campaigns.brand_profile_id, campaigns.product_id, campaigns.is_discoverable, campaigns.setup_step, campaigns.title, campaigns.brief, campaigns.budget_amount, campaigns.target_country, campaigns.target_audience, campaigns.preferred_platforms, campaigns.creator_categories, campaig"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 29.5,
+   "mean_ms": 29.479,
+   "rows": 216,
+   "query": "SELECT campaign_representations.campaign_id, campaign_representations.id, campaign_representations.source_text, campaign_representations.source_hash, campaign_representations.encoder_name, campaign_representations.encoder_revision, campaign_representations.recipe_version, campaign_representations.re"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 326,
+   "total_ms": 14.5,
+   "mean_ms": 0.044,
+   "rows": 326,
+   "query": "SELECT brand_profiles.id FROM brand_profiles WHERE brand_profiles.id = $1::UUID FOR UPDATE"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 216,
+   "total_ms": 10.4,
+   "mean_ms": 0.048,
+   "rows": 216,
+   "query": "SELECT campaigns.id FROM campaigns WHERE campaigns.id = $1::UUID FOR UPDATE"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 5.3,
+   "mean_ms": 5.343,
+   "rows": 1294,
+   "query": "SELECT brand_products.id, brand_products.brand_id, brand_products.name, brand_products.description, brand_products.category, brand_products.price_inr, brand_products.status, brand_products.retired_at, brand_products.created_at, brand_products.updated_at FROM brand_products WHERE brand_products.brand"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 4.3,
+   "mean_ms": 4.254,
+   "rows": 52,
+   "query": "SELECT campaigns.brand_profile_id, campaigns.title, campaigns.brief, campaigns.raw_brief, campaign_requirements.category, campaign_requirements.preferred_categories FROM campaigns JOIN campaign_requirements ON campaign_requirements.campaign_id = campaigns.id WHERE campaigns.brand_profile_id IN ($1::"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1926,
+   "total_ms": 3.5,
+   "mean_ms": 0.002,
+   "rows": 0,
+   "query": "BEGIN"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1924,
+   "total_ms": 3.4,
+   "mean_ms": 0.002,
+   "rows": 0,
+   "query": "COMMIT"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 2.9,
+   "mean_ms": 2.86,
+   "rows": 326,
+   "query": "SELECT brand_profiles.id, brand_profiles.brand_name, brand_profiles.description, brand_profiles.industry, brand_profiles.vertical FROM brand_profiles WHERE brand_profiles.is_discoverable IS true"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 0.1,
+   "mean_ms": 0.058,
+   "rows": 1,
+   "query": "select current_schema()"
+  },
+  {
+   "db": "bb_t5_base_search",
+   "calls": 1,
+   "total_ms": 0.0,
+   "mean_ms": 0.023,
+   "rows": 0,
+   "query": "show standard_conforming_strings"
+  }
+ ]
+}

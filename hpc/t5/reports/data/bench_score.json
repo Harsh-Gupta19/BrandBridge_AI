@@ -1,0 +1,195 @@
+{
+ "campaigns": 10,
+ "pairs": 13820,
+ "repeats": 3,
+ "setup_s": 52.746130400000766,
+ "creator_table_build_s": 0.09910559999934776,
+ "creator_table_mb": 7.065,
+ "variants": {
+  "v0": {
+   "label": "per pair (no flag)",
+   "flags": {},
+   "repeats": [
+    {
+     "rules_s": 36.94051179999951,
+     "score_s": 35.712889800000085,
+     "total_s": 72.6534015999996,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 29.01733499999864,
+     "score_s": 27.656047999999828,
+     "total_s": 56.673382999998466,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 27.270759300002283,
+     "score_s": 26.569093000000066,
+     "total_s": 53.83985230000235,
+     "full_results": 0.0
+    }
+   ],
+   "rules_s_p50": 29.01733499999864,
+   "score_s_p50": 27.656047999999828,
+   "total_s_p50": 56.673382999998466,
+   "cv_total": 0.16613506313040366,
+   "speedup_total_vs_v0": 1.0,
+   "speedup_rules_vs_v0": 1.0,
+   "speedup_score_vs_v0": 1.0
+  },
+  "v1": {
+   "label": "+ brief once (M1a)",
+   "flags": {
+    "t5_brief_once": true
+   },
+   "repeats": [
+    {
+     "rules_s": 26.8820726999993,
+     "score_s": 8.901734999999462,
+     "total_s": 35.78380769999876,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 26.742307500001516,
+     "score_s": 8.112893699997585,
+     "total_s": 34.8552011999991,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 27.29413299999942,
+     "score_s": 8.971699000001536,
+     "total_s": 36.265832000000955,
+     "full_results": 0.0
+    }
+   ],
+   "rules_s_p50": 26.8820726999993,
+   "score_s_p50": 8.901734999999462,
+   "total_s_p50": 35.78380769999876,
+   "cv_total": 0.020120706670907575,
+   "speedup_total_vs_v0": 1.5837717292450246,
+   "speedup_rules_vs_v0": 1.0794307166649169,
+   "speedup_score_vs_v0": 3.1068154691193905
+  },
+  "v2": {
+   "label": "+ keyword table (M1c-0)",
+   "flags": {
+    "t5_brief_once": true,
+    "t5_keyword_once": true
+   },
+   "repeats": [
+    {
+     "rules_s": 9.210032299998602,
+     "score_s": 9.510171399999308,
+     "total_s": 18.72020369999791,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 8.519916599998396,
+     "score_s": 9.078012600001784,
+     "total_s": 17.59792920000018,
+     "full_results": 0.0
+    },
+    {
+     "rules_s": 8.240952300000572,
+     "score_s": 8.728722599999855,
+     "total_s": 16.969674900000427,
+     "full_results": 0.0
+    }
+   ],
+   "rules_s_p50": 8.519916599998396,
+   "score_s_p50": 9.078012600001784,
+   "total_s_p50": 17.59792920000018,
+   "cv_total": 0.04992548213918565,
+   "speedup_total_vs_v0": 3.2204574956465835,
+   "speedup_rules_vs_v0": 3.4058238316562983,
+   "speedup_score_vs_v0": 3.0464870692065786
+  },
+  "v3": {
+   "label": "+ lazy evidence (M1c-1)",
+   "flags": {
+    "t5_brief_once": true,
+    "t5_keyword_once": true,
+    "t5_evidence_lazy": true
+   },
+   "repeats": [
+    {
+     "rules_s": 8.462283700000626,
+     "score_s": 8.25724849999824,
+     "total_s": 16.719532199998866,
+     "full_results": 5721.0
+    },
+    {
+     "rules_s": 8.889089999999669,
+     "score_s": 8.952585000000909,
+     "total_s": 17.841675000000578,
+     "full_results": 5721.0
+    },
+    {
+     "rules_s": 8.06056080000144,
+     "score_s": 8.182827200000247,
+     "total_s": 16.243388000001687,
+     "full_results": 5721.0
+    }
+   ],
+   "rules_s_p50": 8.462283700000626,
+   "score_s_p50": 8.25724849999824,
+   "total_s_p50": 16.719532199998866,
+   "cv_total": 0.04845704389456909,
+   "speedup_total_vs_v0": 3.3896512367733775,
+   "speedup_rules_vs_v0": 3.4290194028825214,
+   "speedup_score_vs_v0": 3.3493055222942267
+  },
+  "v4": {
+   "label": "+ arrays (M1c-2)",
+   "flags": {
+    "t5_brief_once": true,
+    "t5_keyword_once": true,
+    "t5_evidence_lazy": true,
+    "t5_rules_vec": true
+   },
+   "repeats": [
+    {
+     "rules_s": 6.5719100999976945,
+     "score_s": 7.957373800000823,
+     "total_s": 14.529283899998518,
+     "full_results": 5721.0
+    },
+    {
+     "rules_s": 5.378868099999636,
+     "score_s": 8.077511300000879,
+     "total_s": 13.456379400000515,
+     "full_results": 5721.0
+    },
+    {
+     "rules_s": 5.092311299999892,
+     "score_s": 8.28676120000091,
+     "total_s": 13.379072500000802,
+     "full_results": 5721.0
+    }
+   ],
+   "rules_s_p50": 5.378868099999636,
+   "score_s_p50": 8.077511300000879,
+   "total_s_p50": 13.456379400000515,
+   "cv_total": 0.04662821661173541,
+   "speedup_total_vs_v0": 4.211636824092245,
+   "speedup_rules_vs_v0": 5.39469168243791,
+   "speedup_score_vs_v0": 3.4238327837432823
+  }
+ },
+ "rules_detail": {
+  "R1_GEOGRAPHY": 0.6774218000000474,
+  "R2_PLATFORM": 0.25983610000002955,
+  "R3_CONTENT_TYPE": 0.3476615999998103,
+  "R4_LANGUAGE": 0.16169579999950656,
+  "R5_BUDGET": 0.6310044000001653,
+  "R6_CREATOR_BLOCK": 0.7300366999998005,
+  "R7_AVAILABILITY": 0.5643480999997337,
+  "R8_FOLLOWERS": 0.5765850999996474,
+  "R9_COMPETITOR": 0.044136100000287115,
+  "R10_DEAL_MODEL": 0.12344930000017484,
+  "R11_CONTENT_RULES": 1.3149719999992158,
+  "R12_EXCLUSIVITY": 0.17613799999980984,
+  "R13_WORKLOAD": 0.23983750000024884
+ },
+ "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads, Windows 10"
+}

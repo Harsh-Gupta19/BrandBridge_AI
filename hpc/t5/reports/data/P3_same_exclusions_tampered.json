@@ -1,0 +1,34 @@
+{
+  "check": "same_exclusions",
+  "rows_ref": 53976,
+  "rows_new": 53976,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {
+    "outcome": 1
+  },
+  "max_abs_diff": {},
+  "examples": [
+    {
+      "campaign_id": "7d02277e-f9a0-5b7d-980c-c2adcf758e21",
+      "creator_key": "5e600882532bbbe7",
+      "rule_code": "GEOGRAPHY",
+      "column": "outcome",
+      "ref": "PASS",
+      "new": "PASS#tampered"
+    }
+  ],
+  "ok": false,
+  "ref": "hpc\\t5\\checks\\ref\\same_exclusions.parquet",
+  "ref_git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
+  "new_git_sha": "48dca5b7bb355474f730494124ea28ba92826faa",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": {
+    "column": "outcome",
+    "row": 0
+  },
+  "build_s": 33.059
+}

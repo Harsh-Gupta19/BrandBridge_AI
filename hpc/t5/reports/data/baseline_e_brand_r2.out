@@ -1,0 +1,60 @@
+flow brand: clone bb_t5_flow_brand_1128173311; other jobs: none
+clone created in 2.7 s
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\langgraph\checkpoint\base\__init__.py:17: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 24 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+2026-11-28 17:30:00,608 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:30:00,746 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands "HTTP/1.1 200 OK"
+2026-11-28 17:30:00,835 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/8647e34b-c47e-491f-acbd-80e5cfd8b0e1 "HTTP/1.1 200 OK"
+2026-11-28 17:30:00,911 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:01,156 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands/8647e34b-c47e-491f-acbd-80e5cfd8b0e1/documents "HTTP/1.1 201 Created"
+2026-11-28 17:30:01,176 INFO [app.ai.rag.extract] rag.extract pdf pages=1 chars=340 repeated_lines_removed=0 id_lines_removed=0 headings=0
+2026-11-28 17:30:01,177 INFO [app.ai.rag.chunk] rag.chunk sections=1 chunks=1 max_tokens=123
+2026-11-28 17:30:01,184 WARNING [app.services.knowledge] rag.ingest encoder unavailable (EncoderUnavailable); vectors pending
+2026-11-28 17:30:01,209 INFO [app.services.knowledge] rag.ingest document=b1d69f4e-d036-4950-8d87-1ff5adf614bc status=READY chunks=1 embedded=0 reused=0 pending=1
+2026-11-28 17:30:01,244 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/brands/me/documents/b1d69f4e-d036-4950-8d87-1ff5adf614bc "HTTP/1.1 200 OK"
+C:\BrandBridgeAI2\BrandBridge_AI\backend\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 24 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
+  return self._jws.encode(
+2026-11-28 17:30:47,768 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:30:47,849 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands "HTTP/1.1 200 OK"
+2026-11-28 17:30:47,933 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/9dfc7fc1-23a1-4675-b42e-e0f196854a43 "HTTP/1.1 200 OK"
+2026-11-28 17:30:47,966 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:48,024 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands/9dfc7fc1-23a1-4675-b42e-e0f196854a43/documents "HTTP/1.1 201 Created"
+2026-11-28 17:30:48,038 INFO [app.ai.rag.extract] rag.extract pdf pages=1 chars=319 repeated_lines_removed=0 id_lines_removed=0 headings=0
+2026-11-28 17:30:48,040 INFO [app.ai.rag.chunk] rag.chunk sections=1 chunks=1 max_tokens=116
+2026-11-28 17:30:48,044 WARNING [app.services.knowledge] rag.ingest encoder unavailable (EncoderUnavailable); vectors pending
+2026-11-28 17:30:48,066 INFO [app.services.knowledge] rag.ingest document=bda1057a-a390-4e51-a694-b3a9a8b3773b status=READY chunks=1 embedded=0 reused=0 pending=1
+2026-11-28 17:30:48,098 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/brands/me/documents/bda1057a-a390-4e51-a694-b3a9a8b3773b "HTTP/1.1 200 OK"
+2026-11-28 17:31:32,603 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:31:32,686 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands "HTTP/1.1 200 OK"
+2026-11-28 17:31:32,769 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/ae73e8aa-d561-4a7d-8399-3bba385e6145 "HTTP/1.1 200 OK"
+2026-11-28 17:31:32,800 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:31:32,856 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands/ae73e8aa-d561-4a7d-8399-3bba385e6145/documents "HTTP/1.1 201 Created"
+2026-11-28 17:31:32,872 INFO [app.ai.rag.extract] rag.extract pdf pages=1 chars=300 repeated_lines_removed=0 id_lines_removed=0 headings=0
+2026-11-28 17:31:32,873 INFO [app.ai.rag.chunk] rag.chunk sections=1 chunks=1 max_tokens=110
+2026-11-28 17:31:32,877 WARNING [app.services.knowledge] rag.ingest encoder unavailable (EncoderUnavailable); vectors pending
+2026-11-28 17:31:32,899 INFO [app.services.knowledge] rag.ingest document=65c8e713-021c-40fd-ac5c-b0b6341a8bfb status=READY chunks=1 embedded=0 reused=0 pending=1
+2026-11-28 17:31:32,929 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/brands/me/documents/65c8e713-021c-40fd-ac5c-b0b6341a8bfb "HTTP/1.1 200 OK"
+2026-11-28 17:32:16,592 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:32:16,669 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands "HTTP/1.1 200 OK"
+2026-11-28 17:32:16,754 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/17aad24c-56d3-452d-b00f-af33574b623b "HTTP/1.1 200 OK"
+2026-11-28 17:32:16,785 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:32:16,841 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands/17aad24c-56d3-452d-b00f-af33574b623b/documents "HTTP/1.1 201 Created"
+2026-11-28 17:32:16,857 INFO [app.ai.rag.extract] rag.extract pdf pages=1 chars=297 repeated_lines_removed=0 id_lines_removed=0 headings=0
+2026-11-28 17:32:16,858 INFO [app.ai.rag.chunk] rag.chunk sections=1 chunks=1 max_tokens=109
+2026-11-28 17:32:16,862 WARNING [app.services.knowledge] rag.ingest encoder unavailable (EncoderUnavailable); vectors pending
+2026-11-28 17:32:16,883 INFO [app.services.knowledge] rag.ingest document=ee8bc961-3d57-41f3-a5cf-bc7018ad4fc0 status=READY chunks=1 embedded=0 reused=0 pending=1
+2026-11-28 17:32:16,916 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/brands/me/documents/ee8bc961-3d57-41f3-a5cf-bc7018ad4fc0 "HTTP/1.1 200 OK"
+2026-11-28 17:33:00,709 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/auth/register "HTTP/1.1 201 Created"
+2026-11-28 17:33:00,788 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands "HTTP/1.1 200 OK"
+2026-11-28 17:33:00,874 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/e2bdef96-3400-4c8b-a57a-f202f81ecb24 "HTTP/1.1 200 OK"
+2026-11-28 17:33:00,906 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:33:00,964 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/brands/e2bdef96-3400-4c8b-a57a-f202f81ecb24/documents "HTTP/1.1 201 Created"
+2026-11-28 17:33:00,978 INFO [app.ai.rag.extract] rag.extract pdf pages=1 chars=306 repeated_lines_removed=0 id_lines_removed=0 headings=0
+2026-11-28 17:33:00,979 INFO [app.ai.rag.chunk] rag.chunk sections=1 chunks=1 max_tokens=112
+2026-11-28 17:33:00,984 WARNING [app.services.knowledge] rag.ingest encoder unavailable (EncoderUnavailable); vectors pending
+2026-11-28 17:33:01,005 INFO [app.services.knowledge] rag.ingest document=a5fd0854-a66b-4365-9450-335fdb1694f5 status=READY chunks=1 embedded=0 reused=0 pending=1
+2026-11-28 17:33:01,036 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/brands/me/documents/a5fd0854-a66b-4365-9450-335fdb1694f5 "HTTP/1.1 200 OK"
+run flow-brand-20261128T173319Z-a799: ok, 25 steps, 224.802 s -> hpc\t5\reports\data\flows_brand_flow-brand-20261128T173319Z-a799.json
+clone bb_t5_flow_brand_1128173311 dropped

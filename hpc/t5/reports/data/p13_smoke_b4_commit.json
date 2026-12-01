@@ -1,0 +1,42 @@
+{
+ "label": "p13_smoke_b4_commit",
+ "run_id": "p13-smoke-b4-commit-20261130T030732Z-81d7",
+ "database": "bb_t5_base_p13",
+ "exit": 0,
+ "manifest_entries": 200,
+ "pdfs_found": 200,
+ "pdf_mb": 9.3,
+ "deleted_first": 200,
+ "wall_s": 212.298,
+ "status_counts": {
+  "READY": 200
+ },
+ "chunks": 926,
+ "chunks_embedded": 926,
+ "docs_per_s": 0.942,
+ "chunks_per_s": 4.362,
+ "stages": {
+  "document": 209.589,
+  "extract": 10.002,
+  "chunk": 9.011,
+  "embed": 180.151,
+  "write": 4.702,
+  "other": 5.723,
+  "encode_calls": 200,
+  "encode_texts": 926,
+  "texts_per_call": 4.63
+ },
+ "process_cpu_s": 526.047,
+ "peak_rss_mb": 1119.0,
+ "batching": null,
+ "commits": 5,
+ "flags": {
+  "T5_INGEST_LINEAR_CHUNK": null,
+  "T5_INGEST_BATCH": null,
+  "T5_INGEST_BATCH_SIZE": null,
+  "T5_INGEST_GROUP": null,
+  "T5_INGEST_BULKWRITE": "1",
+  "T5_INGEST_WRITE_MODE": "commit",
+  "EMBED_THREADS": null
+ }
+}

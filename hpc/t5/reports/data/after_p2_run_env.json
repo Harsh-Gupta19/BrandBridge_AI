@@ -1,0 +1,9 @@
+{
+ "tag": "after_p2",
+ "steps": "p2",
+ "env": [
+  "T5_SEARCH_BULKWRITE=1"
+ ],
+ "cpu_gate_pct": 20.0,
+ "profile": "idle"
+}
