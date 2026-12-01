@@ -24,9 +24,11 @@ FIELDS = [
 ]
 
 
-def _snapshot(proc: psutil.Process) -> dict:
-    """The API process plus its children (uvicorn --workers N forks)."""
-    procs = [proc, *proc.children(recursive=True)]
+def _snapshot(proc: psutil.Process, seen: dict[int, psutil.Process]) -> dict:
+    """The API process plus its children (uvicorn --workers N forks). ``seen`` keeps one
+    psutil.Process per pid across samples: cpu_percent measures since the previous call on the
+    same object, so a fresh object for a child would always read 0 (E4 multi-worker runs)."""
+    procs = [seen.setdefault(c.pid, c) for c in [proc, *proc.children(recursive=True)]]
     cpu = user = system = rss = 0.0
     threads = vol = invol = 0
     for p in procs:
@@ -58,7 +60,9 @@ def main() -> int:
     args = parser.parse_args()
 
     proc = psutil.Process(args.pid)
+    seen: dict[int, psutil.Process] = {}
     for p in [proc, *proc.children(recursive=True)]:
+        seen[p.pid] = p
         p.cpu_percent(None)  # prime: the first reading is always 0
     stop = {"now": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
@@ -72,7 +76,7 @@ def main() -> int:
         while not stop["now"] and proc.is_running():
             time.sleep(args.interval)
             try:
-                row = _snapshot(proc)
+                row = _snapshot(proc, seen)
             except psutil.NoSuchProcess:
                 break
             writer.writerow({"t": round(time.time() - start, 1), **row})

@@ -15,6 +15,7 @@ from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import InvalidTokenError, decode_token
 from app.database.session import get_db
 from app.models.enums import UserRole
@@ -51,7 +52,7 @@ def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
     except (InvalidTokenError, KeyError, ValueError) as exc:
         raise _UNAUTHENTICATED from exc
 
-    user = service.get_user(user_id)
+    user = service.get_user(user_id, end_read=settings.perf_release_auth_connection)
     if user is None:
         raise _UNAUTHENTICATED
     if not user.is_active:

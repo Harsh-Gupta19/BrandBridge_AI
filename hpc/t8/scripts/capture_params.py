@@ -145,7 +145,8 @@ def main(run_dir: Path) -> int:
     async def _limit() -> float:
         return current_default_thread_limiter().total_tokens
 
-    threadpool = anyio.run(_limit)
+    # The API applies PERF_THREADPOOL_LIMIT at startup (E4); otherwise AnyIO's default.
+    threadpool = settings.perf_threadpool_limit or anyio.run(_limit)
 
     encoder: dict = {"backend": os.environ.get("SEARCH_ENCODER_BACKEND", "torch"),
                      "name": content_policy.ENCODER_NAME,
@@ -153,6 +154,7 @@ def main(run_dir: Path) -> int:
                      "model_path": str(settings.search_model_path or "")}
     try:
         import torch
+
         from app.ai.embeddings.search_encoder import embed_threads
 
         encoder["torch_threads"] = embed_threads(settings.embed_threads)

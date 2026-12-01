@@ -137,7 +137,7 @@ and the runbook — not verified on Azure (ask Harshit to check App Service conf
 | E1 | Search corpus kept in memory | `PERF_SEARCH_CORPUS_CACHE`, `PERF_SEARCH_CORPUS_TTL_S`=60 | **Done**, kept on |
 | E2 | One shared encoder + query LRU | `PERF_SHARED_ENCODER`, `PERF_QUERY_CACHE_SIZE`=512 | **Done**, kept on |
 | E5 | Opportunities N+1 → one query each | `PERF_OPPORTUNITIES_BATCH` | **Done**, kept on (report chapter 7) |
-| E4 | Workers / threads / pool, scaling | config only | Next |
+| E4 | Workers 1/2/4 (E4a), threads 15 = pool (E4b) | `--workers`, `PERF_THREADPOOL_LIMIT` | **Done** 1 Dec: 2 workers 1.75x, 4 workers 2.18x (lower bounds); 15 threads deadlocks; E4c release kept (+36 % at 64 users) |
 | E3 | ONNX int8 encoder + roofline | new flag | Optional |
 
 ### E0 baseline (done; details in the report chapters 2-5)
@@ -195,16 +195,55 @@ and the runbook — not verified on Azure (ask Harshit to check App Service conf
 - **Bottleneck moved to CPU:** at 32 users the API process uses 81 → 84 % of one core (GIL);
   generate got slower at 32 users (10.8 → 12.7 s, outside the spread) — more concurrent CPU work
   competing. yappi: score_campaign 74 % of CPU (exclusions + recovery_suggestions) → E4 / E8.
+- Parameters PDF `reports/1-Topic8 Parameters Reference.pdf` rebuilt from the E5 run
+  (`scripts/params_pdf.py runs/20261130T142723Z_E5_v2_true_mixed_r3`): new section 8 lists every
+  setting per experiment (E0, E1, E2, E1+E2, E5) with its result; `parameters_ledger.csv` has all runs.
 - Honest notes in the report: 1-user p95 rose (small sample, ~65 requests), the probe and the API
   count different "other" statements (not investigated; the removed count matches).
+
+### E4 (done, 1 Dec 2026)
+- Code: `PERF_THREADPOOL_LIMIT` (config.py, unset = AnyIO 40) applied in `main.py` lifespan;
+  tests `backend/tests/unit/test_perf_threadpool.py` (3). `capture_params.py` records it.
+  **Sampler fix** (`scripts/sampler.py`): one psutil.Process per worker pid (multi-worker CPU read
+  0 before; 1-worker runs unaffected).
+- Batch `scripts/run_e4.sh A B C` (log `e4_progress.log`), MATCHING_V2 on, base E1+E2+E5, 3 repeats,
+  12 runs all VALID (+6 in phase D): A `w2`/`w4` (`--workers`), B `t15` (`PERF_THREADPOOL_LIMIT=15`),
+  **C `w1` = 1-worker control on the same commit**. Needed because the E4 runs are on dc6bde3
+  (merge of main: matching pair/suggestion caches, AI routing, ...) and the E5 runs on dd1cef9;
+  E5 runs now only a grey reference. Merge alone: 1-worker peak 10.4 -> 11.2 req/s.
+- Results (vs control, peak req/s): 1 w 11.2 @32; 2 w 19.7 @64 (S 1.75x, E 87 %); 4 w 24.5 @64
+  (S 2.18x, E 55 %). Peaks at 64 users = largest load tested, so S are **lower bounds**; 64 users
+  offer at most ~28 req/s (closed loop), so the rising Karp-Flatt (0.14 -> 0.28) cannot be
+  separated from the test ceiling. Weak scaling 94-103 %. Amdahl f 0.26 (upper bound). RSS
+  1.5 / 2.6 / 3.4 GB: only 1 worker fits B1.
+- **E4b refuted the model-first prediction:** 15 threads = 15 connections deadlocks at 64 users
+  (5xx 0.2 -> 54 %, CPU 4 %, 126-140 QueuePool time-outs per run, all 3 repeats). Cause:
+  `get_current_user` (sync dependency, own thread) reads the user and its session keeps the
+  connection while the endpoint waits for a second thread -> hold-and-wait. Not kept. Candidate
+  fix: release the connection after the sign-in check.
+- **E4c (`PERF_RELEASE_AUTH_CONNECTION`, off by default):** `AuthService.get_user(..., end_read=True)`
+  expunges the user, rolls back, re-adds it (connection back to the pool, no extra query, skipped
+  if the session has changes); `deps.get_current_user` passes the flag. Tests
+  `backend/tests/unit/test_perf_release_auth_connection.py` (4, count pool checkouts). Batch phase D
+  (`c15_v2_true` vs t15, `c40_v2_true` vs w1; 6 runs VALID). 40 threads: 64 users 8.6 -> 11.7 req/s
+  (outside spread), p95 19.5 -> 8.9 s, 5xx 0.2 -> 0 %, 0 pool time-outs -> **kept**. 15 threads:
+  5xx 54 -> 1.4 %, 30-42 time-outs left; likely second cycle = FastAPI validates a sync endpoint's
+  response in the threadpool while the session still holds the connection (not tested yet).
+- Outputs: `reports/E4/e4_summary.json`, figures K1-K5, **`reports/E4/Topic8_Report_E0_to_E4.docx`**
+  (latest full report, chapter 8; Limitations 9, Next steps 10); parameters PDF rebuilt from
+  `runs/20261130T215647Z_E4_w1_v2_true_mixed_r3` (section 8 has E4 rows).
+- pytest: 2063 passed, 1 known failure (`test_worker_job.py::test_a_failed_download...`); ruff clean.
 
 ### Uncommitted files since dd1cef9
 - Backend: `app/core/config.py`, `app/services/{search,search_cache,search_refresh,knowledge,discovery}.py`,
   `app/ai/embeddings/search_encoder.py`, `app/api/v1/endpoints/search.py`,
   `app/repositories/brand_repo.py`, `tests/unit/test_search_perf_cache.py`,
-  `tests/unit/test_opportunities_batch.py`.
+  `tests/unit/test_opportunities_batch.py`; E4 (after e1da566): `config.py`, `main.py`,
+  `tests/unit/test_perf_threadpool.py`, `app/api/deps.py`, `app/services/auth_service.py`,
+  `tests/unit/test_perf_release_auth_connection.py`.
 - Test bed: `hpc/t8/scripts/{gate_e1e2,compare_e1e2,build_e1e2_report,probe_opportunities}.py`,
-  `compare_e5.py`, `build_e5_report.py`, `run_e1e2.sh`, `run_e5.sh`, `step1_analysis.py` (E0 filter), `.gitignore`, `results.csv`,
+  `compare_e5.py`, `build_e5_report.py`, `run_e1e2.sh`, `run_e5.sh`, `compare_e4.py`,
+  `build_e4_report.py`, `run_e4.sh`, `sampler.py`, `capture_params.py`, `params_pdf.py`, `step1_analysis.py` (E0 filter), `.gitignore`, `results.csv`,
   `parameters_ledger.csv`, `reports/E1E2/`, `reports/E5/`, this file.
 
 ### Scripts added after Step 1 (from the repo root unless stated)
@@ -221,11 +260,8 @@ No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` an
 
 ## Next steps
 
-1. **E4** process model on top of E1 + E2 + E5 (the process is now CPU-bound at 32 users, so a
-   second worker is the expected lever): 1 vs 2 uvicorn workers (`run.py --workers`), threadpool
-   8/16/40, DB pool 5/10/20; mixed + ramps. Report strong scaling (speed-up, efficiency), Amdahl and
-   Karp-Flatt serial fraction, USL sigma/kappa; memory per worker against B1's 1.75 GB (each worker
-   loads its own encoder and corpus cache). Answer "which settings for Azure B1".
+1. Optional E4 follow-up: end the read transaction before FastAPI serializes the response (the
+   remaining cycle with 15 threads); a run above 64 users to find the real 4-worker peak.
 2. Analysis only (no new runs): cost per million requests on B1 from goodput; profile at 1 and
    64 users (one short run each) to show the bottleneck moving from waiting to compute.
 3. Optional: E8 exclusions from stored outcomes (score_campaign / recovery_suggestions hotspot),
@@ -234,4 +270,4 @@ No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` an
    (flame graphs, p95 before/after, goodput, Amdahl). Results freeze **2 Dec**, presentation **6 Dec**.
 
 Start by telling me the state of the work (latest batch log in `hpc/t8/`, latest report
-`reports/E5/Topic8_Report_E0_E1E2_E5.docx`) and what you propose to do next.
+`reports/E4/Topic8_Report_E0_to_E4.docx`) and what you propose to do next.

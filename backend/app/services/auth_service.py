@@ -153,8 +153,26 @@ class AuthService:
     # Queries                                                            #
     # ----------------------------------------------------------------- #
 
-    def get_user(self, user_id: UUID) -> User | None:
-        return self._users.get_by_id(user_id)
+    def get_user(self, user_id: UUID, *, end_read: bool = False) -> User | None:
+        user = self._users.get_by_id(user_id)
+        if end_read and user is not None:
+            self._end_read_transaction(keep=user)
+        return user
+
+    def _end_read_transaction(self, *, keep: User) -> None:
+        """Give the connection back to the pool without losing ``keep`` (Topic 8 E4c).
+
+        A rollback ends the transaction and returns the connection, but it would also expire
+        every loaded object, so the next access to the user would query again. Detaching the
+        user (and its loaded roles) first leaves nothing to expire; re-adding it afterwards
+        makes it persistent again with its loaded state, so lazy relationships still work.
+        Skipped when the session holds changes that a rollback would discard.
+        """
+        if self._db.new or self._db.dirty or self._db.deleted:
+            return
+        self._db.expunge(keep)
+        self._db.rollback()
+        self._db.add(keep)
 
 
 # A real pbkdf2 hash of a value nobody will guess, used only to burn the same CPU

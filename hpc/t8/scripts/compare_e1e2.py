@@ -144,7 +144,8 @@ def parameter_changes(a: str, b: str) -> list[dict]:
     defaults = {"settings.perf_search_corpus_cache": False, "settings.perf_search_corpus_ttl_s":
                 60.0, "settings.perf_shared_encoder": False,
                 "settings.perf_query_cache_size": 512,
-                "settings.perf_opportunities_batch": False}
+                "settings.perf_opportunities_batch": False,
+                "settings.perf_threadpool_limit": None, "settings.perf_release_auth_connection": False}
     out = []
     for k in sorted({*fa, *fb}):
         if k in params.SKIP or k.startswith(noise):

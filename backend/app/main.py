@@ -17,6 +17,10 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if settings.perf_threadpool_limit is not None:  # Topic 8 E4; default AnyIO's 40
+        from anyio.to_thread import current_default_thread_limiter
+
+        current_default_thread_limiter().total_tokens = settings.perf_threadpool_limit
     # Ask-your-documents: load the encoder and build the chat client once in the
     # background, so startup isn't held up and the first question doesn't pay for them
     # (docs/rag/README.md §16).

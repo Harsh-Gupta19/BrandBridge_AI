@@ -214,6 +214,15 @@ class Settings(BaseSettings):
     # Topic 8 E5: the creator's Opportunities page loads every live campaign's requirements and
     # brand in one query each, instead of one query per campaign (an N+1 of ~2 x 34 statements).
     perf_opportunities_batch: bool = False
+    # Topic 8 E4: how many sync handlers run at once per API process (AnyIO's thread limiter).
+    # None keeps AnyIO's default of 40. Measured (E4b): a limit equal to DB_POOL_SIZE +
+    # DB_MAX_OVERFLOW deadlocks under load, because the sign-in dependency keeps its connection
+    # while the endpoint waits for a second thread; keep it above the pool, or see the next flag.
+    perf_threadpool_limit: int | None = Field(default=None, ge=1, le=1000)
+    # Topic 8 E4c: get_current_user ends its read-only transaction once the user is loaded, so
+    # the connection goes back to the pool before the endpoint waits for its own thread (no
+    # request then holds a connection without a thread). The user stays loaded and attached.
+    perf_release_auth_connection: bool = False
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).

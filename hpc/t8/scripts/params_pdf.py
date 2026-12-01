@@ -3,7 +3,7 @@
     hpc/t8/.venv/bin/python hpc/t8/scripts/params_pdf.py hpc/t8/runs/<run_id> [out.pdf]
 
 Values come from the run's parameters.json (scripts/capture_params.py); the interpretation text
-is written here. Default output: hpc/t8/reports/Topic8_Parameters_Reference.pdf.
+is written here. Default output: hpc/t8/reports/1-Topic8 Parameters Reference.pdf.
 """
 
 from __future__ import annotations
@@ -75,12 +75,15 @@ COLS4 = [W * .2, W * .15, W * .4, W * .25]
 
 
 def param_table(rows):
-    head = ["Parameter", "Baseline value", "What it means", "Effect / which experiment"]
+    head = ["Parameter", "Value (this run)", "What it means", "Effect / which experiment"]
     return table([head] + [[f"<b>{a}</b>", code(b), c, d] for a, b, c, d in rows], COLS4)
 
 
 def build(run_dir: Path, out: Path) -> None:
+    global LEDGER_COLS
     P = json.loads((run_dir / "parameters.json").read_text())
+    ledger = HERE / "parameters_ledger.csv"
+    LEDGER_COLS = len(ledger.read_text().splitlines()[0].split(",")) if ledger.exists() else 0
     s, srv, db, enc, ld, hw = (P["settings"], P["server"], P["database"], P["encoder"],
                                P["load"], P.get("hardware") or {})
     pg, eng = db["postgres"], db["engine"]
@@ -105,8 +108,8 @@ def build(run_dir: Path, out: Path) -> None:
             ["Full snapshot", "hpc/t8/runs/&lt;run_id&gt;/parameters.json",
              "Everything the API ran with; 109 app settings plus server, DB, encoder, load"],
             ["Ledger", "hpc/t8/parameters_ledger.csv",
-             ("One row per run, 59 columns of tunable parameters; E0 row vs final row = the "
-             "parameter story of the report")],
+             (f"One row per run, {LEDGER_COLS} columns of tunable parameters; E0 row vs final "
+             "row = the parameter story of the report")],
             ["Diff", "python3 hpc/t8/params.py diff A B",
              "Lists every parameter that differs between two runs (old -&gt; new)"],
         ], [W * .17, W * .38, W * .45])]
@@ -179,8 +182,11 @@ def build(run_dir: Path, out: Path) -> None:
         f"only {pool_total} exist. Beyond about {pool_total} concurrent requests the extra "
         "ones queue inside SQLAlchemy, and after "
         f"{eng['pool_timeout']:.0f} s they fail. This is the root cause of every 5xx seen in "
-        "this morning's 64-user runs and a prime E4 target (resize the pool, or cap the "
-        "threadpool to the pool).", NOTE))
+        "E0's 64-user runs (still the 5xx source after E5). E4b tested capping the threadpool at "
+        "the pool (15 = 15): it deadlocked at 64 users (5xx 0.2 % -&gt; 54 %), because the sign-in "
+        "dependency holds a connection while the endpoint waits for a second thread. Keep the "
+        "threads above the connections. E4c (PERF_RELEASE_AUTH_CONNECTION) releases that "
+        "connection: with 40 threads the 64-user pool time-outs disappear.", NOTE))
 
     story += [p("5. Search encoder", H2), param_table([
         ("backend", enc.get("backend"), "PyTorch + sentence-transformers.",
@@ -217,7 +223,7 @@ def build(run_dir: Path, out: Path) -> None:
          "AI routes measure our overhead plus a constant 1.85 s, never a real provider."),
         ("repeats", f"{ld['repeats']} (headline {ld['headline_repeats']})",
          "Planned repeats per scenario for final numbers.",
-         "Baseline today is 1 repeat per flag; final runs need 3 for error bars."),
+         "E0, E1 + E2 and E5 mixed loads all have 3 repeats (mean with min-max)."),
     ])]
 
     flags = P["flags"]
@@ -227,9 +233,9 @@ def build(run_dir: Path, out: Path) -> None:
                  "AI_CHAINS_ENABLED": "LangChain explain / draft / brief chains (mock LLM).",
                  "RAG_ENABLED": "Ask-your-documents API (encoder + retrieval + mock LLM).",
                  "CONTENT_ANALYSIS_ENABLED": "Content insights and status polling."}.get(k, ""),
-          "Varied off vs on in E0 (the path Azure runs vs the path going live)."
+          "Varied off vs on in E0 and E1 + E2; on for E5 (the path it changes)."
           if k == "MATCHING_V2_ENABLED" else "Fixed on in every run.")
-         for k, v in flags.items()])]
+         for k, v in flags.items() if not k.startswith("PERF_")])]
     story.append(p(
         "<b>Interpretation.</b> With MATCHING_V2 off, the matching routes (discover, "
         "exclusions, generate, explain) return early with little work, so their latency is "
@@ -275,12 +281,67 @@ def build(run_dir: Path, out: Path) -> None:
          "Token lifetime in the test bed (240 so tokens last a whole run).",
          "Avoids re-login traffic distorting results"),
     ]
-    story += [p("8. Application tuning settings", H2), table(
+    # ---- settings added by the experiments: value per experiment, this run's value, result
+    perf = [
+        ("perf_search_corpus_cache", "false", "true", "false", "true", "true",
+         "Keep the search corpus (documents, vector matrix, keyword tokens) in memory.",
+         "E1: search p95 at 16 users 9.54 s -&gt; 170 ms; SQL/search 10 -&gt; 2"),
+        ("perf_search_corpus_ttl_s", "60", "60", "60", "60", "60",
+         "Max age of a cached corpus; saves in the same process invalidate at once.",
+         "A save in another process shows in search within 60 s"),
+        ("perf_shared_encoder", "false", "false", "true", "true", "true",
+         "One encoder per process for search, search refresh and RAG.",
+         "E2: peak memory 1834 -&gt; 1488 MB (gate &gt;= 300 MB met)"),
+        ("perf_query_cache_size", "(512)", "(512)", "512", "512", "512",
+         "Query vectors kept in an LRU (only with the shared encoder).",
+         "Repeated queries skip the encode"),
+        ("perf_opportunities_batch", "false", "false", "false", "false", "true",
+         "Opportunities loads requirements and brands in one query each (no N+1).",
+         "E5: Opportunities p95 at 8 users 3.34 s -&gt; 741 ms; SQL 82.7 -&gt; 16.4"),
+        ("perf_threadpool_limit", "(40)", "(40)", "(40)", "(40)", "(40)",
+         "Sync handlers running at once per process (unset = AnyIO's 40). E4b tried 15.",
+         "E4b: 15 deadlocks at 64 users (5xx 54 %); not kept"),
+        ("perf_release_auth_connection", "false", "false", "false", "false", "false",
+         "Sign-in check returns its DB connection before the endpoint waits for a thread.",
+         "E4c, 40 threads: 64 users 8.6 -&gt; 11.7 req/s, p95 19.5 -&gt; 8.9 s, 5xx 0.2 -&gt; 0 %; "
+         "kept. With 15 threads: 5xx 54 -&gt; 1.4 %"),
+        ("uvicorn workers (CLI)", "1", "1", "1", "1", "1",
+         "API processes behind one port. E4a tried 2 and 4.",
+         "E4a: peak 11.2 -&gt; 19.7 / 24.5 req/s (1.75x / 2.18x, lower bounds); "
+         "2.6 / 3.4 GB RSS, over B1"),
+    ]
+    story += [PageBreak(), p("8. Settings changed by the experiments (E0 to E5, E4)", H2), p(
+        "Each change is new code behind a setting that is off by default, so before and after "
+        "run from the same commit and params.py diff shows exactly which setting changed; "
+        "(512) = set but unused, the LRU exists only with the shared encoder; (40) = unset, "
+        "AnyIO's default. E4 runs the E1 E2 E5 column on 1, 2 or 4 workers and with 15 "
+        "threads, one change per variant, against a 1-worker control on the same commit. "
+        f"The column 'This run' is the value captured in {P['run_id']}.", SMALL), table(
+        [["Setting", "E0", "E1", "E2", "E1 E2", "E1 E2 E5", "This run", "Meaning",
+          "Result after the change"]]
+        + [[f"<b>{n}</b>", a, b, c, d, e,
+            code(P["server"]["uvicorn_workers"] if n.startswith("uvicorn") else
+                 ("(40)" if n == "perf_threadpool_limit" and s.get(n) is None
+                  else s.get(n, "&lt;absent&gt;"))), m, r]
+           for n, a, b, c, d, e, m, r in perf],
+        [W * .25, W * .055, W * .055, W * .055, W * .055, W * .06, W * .06, W * .19, W * .21])]
+    story.append(p(
+        "<b>Interpretation.</b> Whole application (mixed load, MATCHING_V2 on, 3 repeats): peak "
+        "5.7 req/s at E0 -&gt; 8.6 after E1 + E2 -&gt; 10.4 after E5; goodput 0.94 -&gt; 2.33 "
+        "-&gt; 3.10 req/s. With MATCHING_V2 off E1 + E2 took the peak from 7.4 to 32.7 req/s. "
+        "After E5 the single API process is CPU-bound at 32 users (84 % of one core). E4 (same "
+        "code, 1-worker control 11.2 req/s after the merge of main): 2 workers 1.75x, 4 workers "
+        "2.18x (lower bounds, peaks at 64 users), weak-scaling efficiency 94-103 %, Karp-Flatt "
+        "0.14 -&gt; 0.28; more workers exceed B1's 1.75 GB, so B1 stays at 1 worker and 40 "
+        "threads, with the sign-in connection released (E4c: 64-user throughput +36 %).",
+        NOTE))
+
+    story += [p("9. Other application tuning settings (unchanged so far)", H2), table(
         [["Setting", "Value", "Meaning", "Affects"]]
         + [[f"<b>{a}</b>", code(b), c, d] for a, b, c, d in tuning],
         [W * .3, W * .12, W * .36, W * .22])]
 
-    story += [PageBreak(), p("9. Known confounds (state these in the report)", H2), table([
+    story += [PageBreak(), p("10. Known confounds (state these in the report)", H2), table([
         ["Confound", "Effect on numbers", "Mitigation"],
         ["Encoder on MPS (Apple GPU), not CPU", "Search and knowledge encode faster than on B1",
          "Force CPU for E2/E3 benchmarks; state device per run (ledger column encoder_device)"],
@@ -295,24 +356,27 @@ def build(run_dir: Path, out: Path) -> None:
         ["Mock LLM at a constant 1.85 s",
          "AI-route latency is ours + constant; no provider variance",
          "Intentional: isolates app overhead"],
-        ["Single repeat in the baseline", "No error bars yet", "3 repeats in the final runs"],
+        ["Run-to-run variance", "Small differences can be noise",
+         "3 repeats per mixed scenario; a change counts only outside the min-max spread"],
     ], [W * .3, W * .35, W * .35])]
 
-    story += [p("10. Which experiment changes which parameter", H2), table([
+    story += [p("11. Which experiment changes which parameter", H2), table([
         ["Experiment", "Parameters it changes", "Must stay fixed"],
-        ["E4 process model", ("uvicorn_workers, threadpool_limit, db_pool_size, db_max_overflow, "
-         "gzip"), "Data, load shape, flags, encoder"],
-        ["E5 Opportunities N+1", ("PERF_OPP_BATCH (new flag); SQL per request should drop "
-         "from ~100 to &lt;= 4"), "Everything else; same lists and order"],
-        ["E1/E2 search", "corpus cache flag, encoder singleton / query LRU",
-         "Encoder revision, semantic floor; 100% top-10 overlap"],
+        ["E4 process model (done)", ("uvicorn workers 1 / 2 / 4; PERF_THREADPOOL_LIMIT 15 "
+         "(deadlocks, not kept); PERF_RELEASE_AUTH_CONNECTION (E4c, kept)"), "Data, load shape, flags, encoder; 1-worker control re-run "
+         "on the same commit"],
+        ["E1/E2 search (done)", ("PERF_SEARCH_CORPUS_CACHE, PERF_SEARCH_CORPUS_TTL_S, "
+         "PERF_SHARED_ENCODER, PERF_QUERY_CACHE_SIZE"),
+         "Encoder revision, semantic floor; 800/800 identical top 10"],
+        ["E5 Opportunities N+1 (done)", ("PERF_OPPORTUNITIES_BATCH; SQL per request "
+         "82.7 -&gt; 16.4 in the API"), "Everything else; 200/200 identical responses"],
         ["E3 ONNX int8", "encoder_backend torch -&gt; onnx_int8, encoder_device -&gt; cpu",
          "Revision; recall@5 within 0.005"],
         ["E8 exclusions", "PERF_EXCL_ONCE (new flag)", "Same suggestion counts"],
         ["E10 generate async", "background job flag", "Same stored rows"],
     ], [W * .22, W * .48, W * .3])]
 
-    story += [p("11. Reading a parameter change in the final report", H2), p(
+    story += [p("12. Reading a parameter change in the final report", H2), p(
         "For each kept change, show one line from <font face='Courier'>params.py diff "
         "&lt;E0 run&gt; &lt;after run&gt;</font> next to its metric change, for example: "
         "<font face='Courier'>database.engine.pool_size: 5 -&gt; 20</font> with p95 at 64 "
@@ -345,5 +409,5 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     target = Path(sys.argv[2]) if len(sys.argv) > 2 else (
-        HERE / "reports" / "Topic8_Parameters_Reference.pdf")
+        HERE / "reports" / "1-Topic8 Parameters Reference.pdf")
     build(Path(sys.argv[1]).resolve(), target)
