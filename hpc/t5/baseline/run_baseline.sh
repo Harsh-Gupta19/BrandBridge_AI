@@ -212,8 +212,7 @@ s_c_pyinstrument() {
   db bb_t5_throwaway; pgss reset
   T5_WORKERS=1 PIPELINE_PROFILE=match.score "$BPY" "$B/run_generate.py" --label "$1" --campaigns "$PROF_N" || return 1
   [[ -n $FINAL_SHA ]] || return 0
-  local rid f; rid=$(run_id_of "$1") || return 1
-  f=$(ls -t "$REPO"/profiles/pyinstrument/*"$rid"*.html 2>/dev/null | head -1)
+  local f=$REPO/profiles/pyinstrument/$1.html   # run_generate.py names the page after the label
   after_copy "$f" "$REPO/profiles/pyinstrument/${1#"${TAG}"_}_after.html"
 }
 s_c_cprofile() {
