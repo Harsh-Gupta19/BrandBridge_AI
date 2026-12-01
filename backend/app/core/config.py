@@ -8,6 +8,44 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.database_url import normalize_database_url
 
+STRUCTURED_METHODS = ("json_schema", "function_calling")
+
+
+def parse_structured_mode(value: str) -> tuple[str | None, dict[str, str | None]]:
+    """O4: ``AI_STRUCTURED_MODE`` as (method for every endpoint or ``None`` for "auto",
+    {endpoint host or provider: method}). Raises ``ValueError`` on an unknown method."""
+    default: str | None = None
+    per_endpoint: dict[str, str | None] = {}
+    for part in (p.strip() for p in (value or "").split(",")):
+        if not part:
+            continue
+        key, _, method = part.rpartition("=")
+        key, method = key.strip().lower(), method.strip().lower()
+        if method not in (*STRUCTURED_METHODS, "auto"):
+            raise ValueError(f"AI_STRUCTURED_MODE: unknown method {method!r} "
+                             f"(use auto, {', '.join(STRUCTURED_METHODS)})")
+        chosen = None if method == "auto" else method
+        if key:
+            per_endpoint[key] = chosen  # None: this endpoint stays "auto"
+        else:
+            default = chosen
+    return default, per_endpoint
+
+
+def parse_max_tokens_by_prompt(value: str) -> dict[str, int]:
+    """O5: ``AI_MAX_TOKENS_BY_PROMPT`` ("explain_match_v1=128,…") as {prompt version: cap}.
+    Raises ``ValueError`` on a malformed entry or a cap below 16."""
+    caps: dict[str, int] = {}
+    for part in (p.strip() for p in (value or "").split(",")):
+        if not part:
+            continue
+        name, sep, number = part.partition("=")
+        if not sep or not name.strip() or not number.strip().isdigit() or int(number) < 16:
+            raise ValueError(f"AI_MAX_TOKENS_BY_PROMPT: bad entry {part!r} "
+                             "(use prompt_version=tokens, tokens >= 16)")
+        caps[name.strip()] = int(number)
+    return caps
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -155,6 +193,47 @@ class Settings(BaseSettings):
     # How many top matches the flow explains before the approval stop.
     ai_workflow_top_n: int = 5
 
+    # HPC Topic 2 step profiler (app/observability/steps.py): off by default. When on, every
+    # request writes one JSON line of step timings to HPC_STEP_TRACE_DIR (default
+    # hpc/t2/traces at the repository root) and answers with an X-Step-Trace-Id header.
+    hpc_step_profiling: bool = False
+    hpc_step_trace_dir: str | None = None
+    # While profiling, stream json_schema LLM calls (same result) to split TTFT from decode.
+    hpc_llm_streaming: bool = True
+
+    # HPC Topic 2 P9 optimisations (hpc/t2/LEARNING_REPORT.md, Part 3). All off by default;
+    # each is measured before / after against the mock LLM.
+    # O1: reuse chat clients per (provider, model, endpoint, timeout, tokens, retries, key),
+    # build the chains' fallback client only when it is needed, and warm the chain libraries up
+    # in the background at startup (the first call paid 3 s of imports, P7).
+    ai_client_cache: bool = False
+    # O2: the LangGraph explain step runs its N explain calls on up to this many threads (the
+    # database work stays on the request thread, in order). 0 or 1: one after another.
+    ai_parallel_explain_workers: int = 0
+    # O3: one deadline for a whole chain run, across SDK retries, the repair retry and the
+    # fallback provider (seconds; 0: no deadline, each attempt has its own timeout).
+    ai_chain_total_budget_seconds: float = 0
+    # O7: broken JSON gets the repair retry in both structured modes (P5 findings G1 / G2:
+    # json_schema raised ValidationError → "error"; function_calling looked "blocked").
+    ai_repair_invalid_json: bool = False
+    # O4: the structured-output method, fixed instead of discovered. "auto" (default): try
+    # json_schema, switch to function_calling once if the endpoint rejects it (one wasted call
+    # per process). Otherwise one method for every endpoint ("json_schema") or a list per
+    # endpoint host or provider, e.g. "127.0.0.1=json_schema,api.groq.com=function_calling"
+    # (the rest stay "auto"). A fixed method has no fallback: a rejection is an error.
+    ai_structured_mode: str = "auto"
+    # O5: a max_tokens cap per prompt version, from the measured p99 reply length + 20 %
+    # (hpc/t2/prompt_tokens.py), e.g. "explain_match_v1=128,campaign_parser_v1=512". A prompt
+    # not listed keeps its default (AI_CHAIN_MAX_TOKENS for the chains, LLM_MAX_TOKENS for RAG).
+    # Bounds a runaway reply; a normal reply is shorter than the cap and does not change.
+    ai_max_tokens_by_prompt: str = ""
+    # O6: hybrid retrieval in one SQL statement (vector + keyword candidates + the top
+    # chunks' text) instead of five round trips, and a retrieval cache keyed on (question,
+    # scope, corpus version) that skips the question encoder and the SQL on a repeat.
+    rag_fused_sql: bool = False
+    rag_retrieval_cache: bool = False
+    rag_retrieval_cache_ttl_seconds: int = 600
+
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).
     # Neither is Supabase; both are optional and only used locally.
@@ -295,6 +374,24 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
         return value
+
+    @field_validator("ai_structured_mode")
+    @classmethod
+    def valid_structured_mode(cls, value: str) -> str:
+        parse_structured_mode(value)  # fail at startup, not on the first AI call
+        return value
+
+    @field_validator("ai_max_tokens_by_prompt")
+    @classmethod
+    def valid_max_tokens_by_prompt(cls, value: str) -> str:
+        parse_max_tokens_by_prompt(value)
+        return value
+
+    def max_tokens_for(self, prompt: str | None, default: int) -> int:
+        """O5: the cap for this prompt version, or ``default`` when none is set."""
+        if not prompt or not self.ai_max_tokens_by_prompt:
+            return default
+        return parse_max_tokens_by_prompt(self.ai_max_tokens_by_prompt).get(prompt, default)
 
     @field_validator("embed_threads", mode="before")
     @classmethod

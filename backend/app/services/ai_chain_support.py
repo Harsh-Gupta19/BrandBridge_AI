@@ -21,6 +21,7 @@ from app.ai.chains.base import ChainRun
 from app.ai.routing import Placeholders, Route, Subjects
 from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
+from app.observability.steps import current_trace_id
 from app.repositories.ai_log_repo import AILogRepository
 
 logger = logging.getLogger(__name__)
@@ -142,6 +143,7 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
                 "timings_ms": {"llm": stats.latency_ms if stats else 0, "total": latency_ms},
                 # the first provider failed and the fallback provider answered (or tried)
                 "provider_fallback": run.fell_back_from if run is not None else None,
+                "trace_id": current_trace_id(),  # HPC profiler only; None (dropped) when off
                 "llm_route": route.name if route else None,
                 "llm_route_reason": route.reason if route else None,
             },

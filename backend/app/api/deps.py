@@ -19,6 +19,7 @@ from app.core.security import InvalidTokenError, decode_token
 from app.database.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
+from app.observability.steps import step
 from app.services.auth_service import AuthService
 from app.services.profile_summary import SWITCHABLE_ROLES, stored_role
 
@@ -42,6 +43,11 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
+    with step("auth"):  # HPC profiler: token check + one user read (no-op when off)
+        return _current_user(credentials, service)
+
+
+def _current_user(credentials: Credentials, service: AuthServiceDep) -> User:
     if credentials is None or not credentials.credentials:
         raise _UNAUTHENTICATED
 

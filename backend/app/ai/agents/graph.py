@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from app.ai.agents import nodes
 from app.ai.agents.nodes import WorkflowDeps
 from app.ai.agents.state import CampaignMatchState
+from app.observability.steps import step
 
 StepHook = Callable[[str, CampaignMatchState, dict[str, Any]], None]
 INTERRUPT_BEFORE = "generate_proposal_draft"
@@ -37,9 +38,12 @@ def build_graph(deps: WorkflowDeps, on_step: StepHook | None = None):
 
     def wrap(fn):
         def run(state: CampaignMatchState) -> dict[str, Any]:
-            changes = fn(state, deps)
-            if on_step is not None:
-                on_step(fn.__name__, state, changes)
+            # HPC profiler: each node is a step graph.<node> (a no-op when profiling is off)
+            with step(f"graph.{fn.__name__}"):
+                changes = fn(state, deps)
+                if on_step is not None:
+                    with step("graph.log_step"):  # the node's ai_execution_logs row
+                        on_step(fn.__name__, state, changes)
             return changes
 
         run.__name__ = fn.__name__
@@ -68,7 +72,8 @@ def config(run_id: str) -> dict[str, Any]:
 
 def start(deps: WorkflowDeps, state: CampaignMatchState, on_step: StepHook | None = None):
     """Run from the brief to the approval stop (or an earlier end). Returns the state."""
-    graph = build_graph(deps, on_step)
+    with step("graph.build"):  # compiled on every request
+        graph = build_graph(deps, on_step)
     graph.invoke(state, config(state["request_id"]))
     return graph.get_state(config(state["request_id"])).values
 
@@ -76,7 +81,8 @@ def start(deps: WorkflowDeps, state: CampaignMatchState, on_step: StepHook | Non
 def resume(deps: WorkflowDeps, state: CampaignMatchState, on_step: StepHook | None = None):
     """Continue a paused run from a state rebuilt from the database, with the brand's decision
     in ``approval_status`` / ``selected_creator_ids``. Returns the final state."""
-    graph = build_graph(deps, on_step)
+    with step("graph.build"):
+        graph = build_graph(deps, on_step)
     cfg = config(state["request_id"])
     graph.update_state(cfg, state, as_node="retrieve_brand_guidelines")
     graph.invoke(None, cfg)  # human_approval checks the decision

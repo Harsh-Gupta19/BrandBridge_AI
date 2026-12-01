@@ -25,6 +25,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
         RAG_STATE["rag"] = "warming"  # before the thread starts: /health/ready waits for it
         threading.Thread(target=warm_up, name="rag-warm-up", daemon=True).start()
+    if settings.ai_client_cache and (settings.ai_chains_enabled or settings.ai_workflow_enabled):
+        from app.ai.chains.base import warm_up as warm_up_chains  # HPC P9 O1
+
+        threading.Thread(target=warm_up_chains, name="chain-warm-up", daemon=True).start()
     yield
 
 
@@ -44,6 +48,13 @@ app.add_middleware(
 )
 # Added after CORS, so it is the outer middleware and every response carries the id.
 register_error_handling(app)
+if settings.hpc_step_profiling:
+    # HPC Topic 2 step profiler: one trace per request (off by default, zero cost when off).
+    from app.observability import db as hpc_db
+    from app.observability.asgi import StepTraceMiddleware
+
+    hpc_db.install()  # count DB round trips per request and per step
+    app.add_middleware(StepTraceMiddleware)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])
