@@ -17,7 +17,9 @@ import {
 // Option lists for creator setup. Labels are i18n keys; stored values are the stable codes.
 
 export const MAX_CATEGORIES = 4;
-export const MAX_TOPICS = 8;
+// No product cap on topics: this is only the server's own list limit (_clean_list, 30 entries),
+// so the chip input stops there instead of the save failing.
+export const MAX_TOPICS = 30;
 export const HEADLINE_MAX = 80;
 export const VALUES_STATEMENT_MAX = 280;
 export const CUSTOM_FORMAT_MAX = 40;

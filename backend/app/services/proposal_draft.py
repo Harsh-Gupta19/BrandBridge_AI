@@ -37,13 +37,23 @@ from app.ai.prompts.proposal_draft_v1 import (
     guidelines_text,
 )
 from app.ai.rag.scope import BrandScope, CreatorScope
+from app.ai.routing import Placeholders
 from app.core.config import settings
 from app.models.user import User
 from app.observability.steps import step, timed_step
 from app.repositories.creator_repo import CreatorRepository
 from app.schemas.ai import ProposalDraftOut
 from app.schemas.discovery import MatchDetail
-from app.services.ai_chain_support import inr, label, log_chain, long_date, note_for, whole
+from app.services.ai_chain_support import (
+    inr,
+    label,
+    log_chain,
+    long_date,
+    match_route,
+    note_for,
+    whole,
+)
+from app.services.ai_data_router import DataRouter
 from app.services.discovery import DiscoveryService
 
 logger = logging.getLogger(__name__)
@@ -151,12 +161,14 @@ def template_proposal(facts: ProposalFacts) -> tuple[str, str]:
 
 class ProposalDraftService:
     def __init__(self, db: Session, *, discovery: Any = None, creators: Any = None,
-                 guidelines: GuidelineLoader | None = None, model: Any = DEFAULT_MODEL) -> None:
+                 guidelines: GuidelineLoader | None = None, model: Any = DEFAULT_MODEL,
+                 router: Any = None) -> None:
         self._db = db
         self._discovery = discovery or DiscoveryService(db)
         self._creators = creators or CreatorRepository(db)
         self._guidelines = guidelines or retrieve_guidelines(db)
         self._model = model
+        self._router = router or DataRouter(db)
 
     @timed_step("chain.proposal_draft_v1")
     def draft(self, actor: User, campaign_id: UUID, creator_id: UUID, *,
@@ -171,7 +183,11 @@ class ProposalDraftService:
             guidelines = self._guidelines(
                 scope, GUIDELINE_QUERY.format(title=facts.campaign_title),
                 settings.ai_guideline_chunks)
-        run = draft_proposal(facts, guidelines, model=self._model)
+        route, _ = match_route(self._router, detail)
+        names = Placeholders.build(
+            brands=[facts.brand_name, detail.terms.brand_name if detail.terms else None],
+            people=[facts.creator_name, detail.creator_name])
+        run = draft_proposal(facts, guidelines, route=route, placeholders=names, model=self._model)
         reason, violations = run.failure, []
         with step("chain.parse_validate"):
             allowed = f"{facts_json(facts)}\n{guidelines_text(guidelines)}"
@@ -184,7 +200,7 @@ class ProposalDraftService:
                                prompt_version=PROMPT_VERSION, run=run, fallback_reason=reason,
                                violations=violations,
                                latency_ms=round((time.perf_counter() - started) * 1000),
-                               correlation_id=correlation_id)
+                               correlation_id=correlation_id, route=route)
             self._db.commit()
         if reason is None and run.output is not None:
             return ProposalDraftOut(sender=facts.sender, subject=run.output.subject,

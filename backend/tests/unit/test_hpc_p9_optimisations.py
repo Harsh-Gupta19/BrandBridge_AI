@@ -25,7 +25,9 @@ from app.ai.agents import nodes
 from app.ai.chains import base
 from app.ai.llm import provider, structured
 from app.ai.prompts.explain_match_v1 import ExplanationOutput
+from app.ai.routing import Route
 from app.core.config import settings
+from app.services.ai_data_router import DataRouter
 from app.services.discovery import DiscoveryNotFound
 from app.services.knowledge_answer import TTLCache
 from app.services.match_explanation import MatchExplanationService
@@ -36,6 +38,8 @@ P9_FLAGS = ("ai_client_cache", "ai_parallel_explain_workers", "ai_chain_total_bu
 
 @pytest.fixture(autouse=True)
 def flags_off(monkeypatch):
+    # the data route is tested in test_ai_routing.py; these tests cover the optimisations
+    monkeypatch.setattr(DataRouter, "route", lambda self, subjects: Route("main", "all_synthetic"))
     for name in P9_FLAGS:
         monkeypatch.setattr(settings, name, type(getattr(settings, name))())
     provider.clear_client_cache()

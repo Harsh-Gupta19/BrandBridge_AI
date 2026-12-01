@@ -34,6 +34,11 @@
   @apply h-5 w-2/3;
 }
 
+// B12 "The brief in short": a few plain points.
+.points {
+  @apply list-disc space-y-1 pl-5 leading-7;
+}
+
 // "If a number does not check out": a quiet, muted card.
 .note {
   @apply bg-muted/60;

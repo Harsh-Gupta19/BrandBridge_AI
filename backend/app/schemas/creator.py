@@ -200,11 +200,6 @@ class DetectedFormat(BaseModel):
     seen: int
 
 
-class CategoryShare(BaseModel):
-    category: str
-    share: float
-
-
 class ContentAnalysisOut(BaseModel):
     status: ContentAnalysisStatus
     posts_read: int = 0
@@ -215,7 +210,6 @@ class ContentAnalysisOut(BaseModel):
     detected_formats: list[DetectedFormat] = []
     suggested_categories: list[str] = []
     suggested_topics: list[str] = []
-    low_content_categories: list[CategoryShare] = []
     decision: SuggestionDecision | None = None
 
 
@@ -362,7 +356,7 @@ class CreatorProfileFields(BaseModel):
     headline: str | None = Field(default=None, max_length=160)
     gender: CreatorGender | None = None
     bio: str | None = Field(default=None, max_length=5000)
-    profile_image_url: str | None = Field(default=None, max_length=500)
+    profile_image_url: str | None = Field(default=None, max_length=3_000_000)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
     city: str | None = Field(default=None, max_length=120)
     travel_scope: TravelScope | None = None

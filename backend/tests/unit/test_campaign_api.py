@@ -422,3 +422,73 @@ def test_a_brand_only_sees_its_own_campaigns(client):
     creator = sign_up(client, "maya@example.com", role="CREATOR")
     assert client.get("/api/v1/campaigns", headers=creator).status_code == 403
     assert client.get("/api/v1/competitors", headers=creator).status_code == 403
+
+
+# ---- The bundle built on D07 ---------------------------------------------------------------
+
+
+def test_the_d07_bundle_keeps_its_counts_through_the_brief_reading(client):
+    headers = sign_up(client, "bundle@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    bundle = [
+        {"content_type": "INSTAGRAM_REEL", "count": 1},
+        {"content_type": "INSTAGRAM_STORY", "count": 2},
+        {"content_type": "YOUTUBE_VIDEO", "count": 1},
+    ]
+
+    draft = client.post(
+        "/api/v1/campaigns",
+        json={"step": "DESCRIBE", "describe": describe(product_id) | {"deliverables": bundle}},
+        headers=headers,
+    )
+    assert draft.status_code == 201, draft.text
+    draft = draft.json()
+    # A saved draft reopens with the same bundle; its types are the content formats.
+    assert draft["requirements"]["deliverables"] == bundle
+    assert draft["content_formats"] == ["INSTAGRAM_REEL", "INSTAGRAM_STORY", "YOUTUBE_VIDEO"]
+
+    parsed = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={
+            "step": "DESCRIBE",
+            "describe": describe(product_id) | {"deliverables": bundle},
+            "read_brief": True,
+        },
+        headers=headers,
+    ).json()
+    assert parsed["status"] == "PARSED"
+    # Reading the brief starts D08 from the brand's bundle instead of clearing the counts.
+    assert parsed["requirements"]["deliverables"] == bundle
+    assert set(parsed["requirements"]["content_types"]) >= {
+        "INSTAGRAM_REEL", "INSTAGRAM_STORY", "YOUTUBE_VIDEO"
+    }
+
+    # Without a bundle (older clients) the ticks still work and the counts are confirmed on D08.
+    ticks = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={
+            "step": "DESCRIBE",
+            "describe": describe(product_id) | {"content_formats": ["YOUTUBE_SHORT"]},
+            "read_brief": True,
+        },
+        headers=headers,
+    ).json()
+    assert ticks["content_formats"] == ["YOUTUBE_SHORT"]
+    assert ticks["requirements"]["deliverables"] == []
+
+
+def test_a_bundle_with_a_type_twice_or_a_bad_count_is_refused(client):
+    headers = sign_up(client, "twice@aurumfoods.in")
+    complete_brand(client, headers)
+    for bundle in (
+        [{"content_type": "INSTAGRAM_REEL", "count": 1},
+         {"content_type": "INSTAGRAM_REEL", "count": 2}],
+        [{"content_type": "INSTAGRAM_REEL", "count": 0}],
+        [{"content_type": "INSTAGRAM_REEL", "count": 21}],
+    ):
+        response = client.post(
+            "/api/v1/campaigns",
+            json={"step": "DESCRIBE", "describe": describe() | {"deliverables": bundle}},
+            headers=headers,
+        )
+        assert response.status_code == 422, bundle

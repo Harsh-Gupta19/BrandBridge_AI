@@ -26,6 +26,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.content_types import rate_card_key
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.collaboration import Collaboration
@@ -71,7 +72,7 @@ def card_total(rates, content_types: list[str]) -> float | None:
         return None
     total = 0.0
     for wanted in content_types:
-        key = wanted.upper().split("_")[-1]  # INSTAGRAM_REEL -> REEL, YOUTUBE_SHORT -> SHORT
+        key = rate_card_key(wanted)[1]  # INSTAGRAM_REEL -> REEL, YOUTUBE_LIVE -> OTHER
         matching = [
             float(r.rate_amount)
             for r in rates

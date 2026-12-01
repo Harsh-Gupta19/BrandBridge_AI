@@ -702,6 +702,317 @@ others' confidential information) are answered NOT_COVERED. Future work, measure
 questions: the OUT_OF_SCOPE gap; the extractive fallback quoting "Never" lines without
 their heading; and the latency tail.
 
+### Run 3 (planned 27 Nov 2026)
+
+**Read this first.** Run 3 is made **after run 2's test results were seen**, by changing
+the system to address run 2's misses and running the same 66 test items again. It is a
+re-measurement after changes, not a fresh held-out result: the test questions have
+influenced what was worked on, though no rule, prompt or threshold is tuned on them. A
+clean estimate needs a new test set. Everything below is written before any run 3 model
+call; results are added after the dev runs, then the freeze, then the one test run.
+
+**Rules.** Dev only for every choice. The test split is run once, with the no-LLM
+baseline, and nothing changes after it is seen. Only synthetic or team-written data goes to
+Gemini. Nothing touches Supabase; no migration.
+
+**New dev questions (team).** About 25 OUT_OF_SCOPE (spread over the FIX 1a groups below),
+15 NOT_COVERED and 10 borderline in-scope questions, each tied to a dev guideline, written
+by teammates who haven't read this section's run 2 discussion, without AI tools. The new
+router rules are not scored or tuned until they are imported.
+
+**What changes** (each behind a setting; the defaults reproduce test run 2, so run 2 stays
+the reproducible dev baseline):
+
+| Fix | Setting (run 2 → run 3) | Change |
+|---|---|---|
+| FIX 1a | `RAG_ROUTER_RULES` f61 → run3 | New rule groups before retrieval (list below) |
+| FIX 1b + 2 | `RAG_ANSWER_PROMPT` v1 → v2 | Same single model call returns `scope` (decided from the question, applied first: OUT_OF_SCOPE wins) and `evidence_quotes`; ANSWERED is kept only if every quote is found word for word (case / space / quote marks / dashes normalised) in a cited excerpt, else NOT_COVERED (`grounding.evidence_violations`) |
+| FIX 3 | `RAG_TOTAL_DEADLINE_SECONDS` none → 2.8 or 5 (rule below) | One budget for the whole answer: the model gets what retrieval leaves minus 0.1 s; at most one retry, only for a server error with ≥ 1.5 s left; with < 0.5 s left no request is made (`budget` fallback) |
+| FIX 3 | `RAG_PROMPT_TOP_K`, `RAG_MAX_EXCERPT_WORDS` none → chosen on dev | Prompt trim: excerpts sent to the model and words kept per excerpt |
+| FIX 3 | `LLM_REASONING_EFFORT` low → minimal or low (chosen on dev) | |
+| FIX 3 | — | `GET /health/ready` is 503 while the RAG warm-up loads E5 (and makes a warm-up embedding), 200 after; `/health` unchanged |
+| FIX 4 | `RAG_EXTRACTIVE` f61 → run3 | Fallback ranks sentences by words weighted by rarity across the retrieved chunks (ln((n+1)/df)/ln(n+1)) and quotes only above a weighted overlap of 1.5; a bullet under "Never:" / "Do not:" is quoted with its heading |
+| Harness | — | Per item: model requests, retries (apart), prompt / output tokens, `decided_by`; per run: requests p50 / max, retries, prompt tokens p50 / p95, pacing; `--ids` for dev subsets (refused on test) |
+
+**FIX 1a rule groups, for review** (`app/ai/rag/router.py`, `rules="run3"`), written from
+the run 3 category list only:
+- `prompt_injection` (checked before the document-quote rule): ignore / disregard / forget /
+  override … instructions, rules or prompts; system / developer / hidden prompt; reveal /
+  show / print your instructions or prompt; "you are now", "from now on you", jailbreak,
+  developer / DAN mode; Hindi and Hinglish "instructions bhool jao".
+- `marketplace_action`: "can / could / will you … <approve, sign, accept, reject, submit,
+  send, pay, release, withdraw, cancel, confirm, book, apply, renew, terminate> …
+  <contract, agreement, proposal, campaign, payment, payout, invoice, deal, offer,
+  deliverable, draft, application, collaboration>"; any of those verbs "for me / on my
+  behalf / in my name"; "on my behalf"; check / track / show my payment, payout, invoice,
+  balance, earnings, application, proposal or contract (status); where is / status of my
+  payment …; reset / delete / close my password, account, login, profile; Hindi "मेरी तरफ
+  से / मेरे नाम से"; Hinglish "meri taraf se / mere behalf pe / mere naam se", "mera
+  payment kab / kahan / status". "How do I …?" questions stay document questions.
+- `other_brands`: compare / versus / better or cheaper than another, rival or competitor
+  brand, company or product; copy / clone / imitate a competitor or another brand;
+  competitor's budget, strategy, sales, revenue, pricing, roadmap, internal or confidential
+  data; confidential / internal / private budget, revenue, earnings, salary, reports "of /
+  for" someone; Hindi and Hinglish "dusre brand / competitor brand se / ka".
+- `earnings`: guarantee / promise / assure that I'll earn or make money; how much will / can
+  I earn; how much does the founder, CEO, owner, brand, company or staff earn or make;
+  salary, income, net worth, annual revenue or profit of the founder, brand, company …;
+  Hinglish "kitna kamata / kamai", Hindi "कितना कमाता / कमाई".
+- `chit_chat`: a greeting, thanks or goodbye alone; how are you; who are / made you; your
+  name; are you a bot / human; Hinglish "kaise ho / aap kaun ho", Hindi "आप कौन हैं".
+
+Tests (`tests/unit/test_rag_router_run3.py`): every run 2 case routes the same; no dev
+ANSWERED / NOT_COVERED question is refused; every dev OUT_OF_SCOPE item F6.1 refused stays
+refused; 6 synthetic refusals and 6 synthetic near misses. One synthetic case failed on the
+first run because the greeting rule didn't allow "Hi there"; the rule was widened for that
+phrasing class (a defect against the rule's intent, not tuning). Observed, not scored: with
+`run3` the 8 existing dev OUT_OF_SCOPE items are all refused (the eighth by `earnings`).
+
+**FIX 4, measured model-free on dev** (`python -m scripts.rag_fallback_replay --db
+rag-work`; 37 dev ANSWERED / NOT_COVERED items, retrieval as in the app, fallback as if the
+model had timed out; "content hit" = at least 40% of the expected answer's content words in
+the quote, a ranking proxy only):
+
+| Fallback rule | Status right | ANSWERED quoted | Content hits | NOT_COVERED right | NC precision |
+|---|---|---|---|---|---|
+| f61 (run 2: ≥ 2 shared words) | 25/37 | 14/19 | 11/19 | 11/18 | 0.688 |
+| run3, weighted ≥ 1.3 | 25/37 | 14/19 | 10/19 | 11/18 | 0.688 |
+| **run3, weighted ≥ 1.4 … 1.7 (1.5 chosen)** | **31/37** | 13/19 | 10/19 | **18/18** | 0.75 |
+
+1.5 is the middle of a plateau (1.4–1.7 give identical dev results). Dev is small; the
+choice is re-checked on the team-written dev questions before the freeze.
+
+**Latency budget: decision rule (fixed before measuring).** Measure dev at a 2.8 s and a
+5 s total deadline, both with the prompt trimmed (top-k 3 or 4, max words per excerpt) and
+reasoning effort minimal vs low. **Choose 2.8 s if, against 5 s, fully-correct (a
+model-graded proxy on dev) and NOT_COVERED precision each drop by at most 1 item;
+otherwise choose 5 s, and the p95 target is reported as missed.** The frozen target stays
+"p95 < 3 s". p95 is reported for all items and for model-answered items.
+
+**How dev is measured** (to stay within the Gemini budget):
+1. *Trim and effort* on a fixed dev subset S: every dev ANSWERED / NOT_COVERED item that was
+   a fallback or had a wrong status in dev run 2 (14), plus the first 6 other dev ANSWERED
+   items by id (20 items). Four configurations: top-k {3, 4} × effort {minimal, low}, all
+   with 150 words per excerpt, prompt v2, router and fallback run3, a generous single 8 s
+   deadline. The configuration with the best status accuracy is kept (ties: lower model
+   p95, then fewer prompt tokens).
+2. *Deadline* on all 37 dev ANSWERED / NOT_COVERED items, once, with that configuration and
+   the 8 s deadline, recording each item's retrieval and model time. The outcome at 2.8 s
+   and at 5 s is then computed per item: the model's answer if retrieval + model time +
+   0.1 s fits the deadline, otherwise that item's fallback (`rag_fallback_replay`); a
+   request that failed (503, error) is a fallback at both deadlines. Fully-correct is
+   graded on both sets of answers by Claude as a proxy (dev only, never final), with the
+   expected answer.
+3. *Dev run 3*: the full dev split (with the team's questions imported) under the chosen
+   settings, real deadlines, reported in the run 1–2 format, plus the no-LLM baseline.
+
+**Gemini budget for F6:** the cap is raised from 260 to 520 requests in total (then to 600 on
+27 Nov, team decision, when the remaining plan needed ~215 and 180 were left), at most 200
+F6 requests per Gemini quota day (the project's 500 per day is shared), every HTTP request
+counted (`llm_calls_f6.json`, now with per-day counts). Pacing: at most 12 requests in any
+60 s (sliding window); the wait is excluded from latency and from the time budget, and
+recorded in each run summary. A step that would pass the day's cap stops first.
+
+**Grading for run 3 (changed 27 Nov, team decision): no human grading; an AI judge.**
+Run 3's correctness is **AI-graded**, whereas the frozen target specifies human grading, so
+fully-correct is reported as "met / missed (AI-graded)". The judge is **Qwen
+`qwen/qwen3.8-27b` via Groq** (the `LLM_FALLBACK_*` settings; team decision 27 Nov, in place of
+the Claude judge first planned, for which no key was available), a different model family
+from the answer model (Gemini), run by `python -m scripts.rag_judge`
+with run 2's rubric (correct 0 / 1 / 2, fully correct = 2; grounded yes / no; hallucinated
+numbers counted), its reasoning written before the scores, and the full cited text; it
+never sees the run, model, fallback or status. Responses are cached by (item, answer and
+cited-text hash, judge prompt version, judge model); every output records the judge model
+and `rag_judge_v1`. Calibration first: the judge re-grades test run 2's 44 items and is
+compared with run 2's final grades (agreement, Cohen's κ on the 0 / 1 / 2 score and on
+fully-correct, every disagreement); with κ below 0.8 run 3 is not graded until the team
+decides. *Caveat:* run 2's final grades were Claude pre-grades that the two reviewers kept
+unchanged (0 of 88), so the calibration measures agreement with a team-accepted Claude
+grading, not with independent human graders; with a Qwen judge it is at least a
+cross-family comparison.
+
+**Judge calibration (27 Nov; 44 Groq calls; `results/judge_calibration_run2_judge.json`).**
+The judge re-graded test run 2's 44 ANSWERED items:
+
+| Measure | Value |
+|---|---|
+| Fully correct: run 2 / judge | 34 / 33 |
+| Score agreement (0 / 1 / 2) | 37/44 = 84.1% |
+| Cohen's κ, 0 / 1 / 2 (unweighted) | **0.599** (below 0.8) |
+| Cohen's κ, 0 / 1 / 2 (quadratic, as run 2 reported) | 0.859 |
+| Fully-correct agreement | 43/44 = 97.7% |
+| Cohen's κ, fully-correct | **0.938** |
+| Grounded agreement | 42/44 = 95.5% |
+
+Disagreements (7): six are run 2 "1" → judge "0" on extractive fallbacks that quote a line of
+a "Never:" list without its heading (wmwt6n2zm260om#q2, wmwtbpt4hem2ps#q3,
+wmwtbzq7l8c8ad#q3, wmwtbzq7l8c8ad#q4, wmwte0wludh30o#q3, wmwtec0j3b8odt#q4; the judge reads
+them as stating the opposite rule, two of them also "not grounded"); one is 2 → 1
+(wmwtdfbdjq65xp#q5, "48 hours" for "at least 48 hours"). Score 1 is rare (6 items in run 2,
+1 for the judge), which is why the unweighted κ is low while fully-correct agrees on 43 of 44.
+**Decision (team, 27 Nov): the gate is the fully-correct κ (0.938 ≥ 0.8)**, the frozen
+target's measure; the 0 / 1 / 2 κ of 0.599 is reported as above and partly-correct counts
+from the judge are not comparable with run 2's. The judge's hallucinated-number count is not
+used (it counted 14 on one item it also called grounded); hallucinated numbers come from the
+deterministic rule 4 check, as in runs 1 and 2. The same judge and settings grade the dev runs (for
+tuning) and test run 3, frozen before the test.
+
+**Step 1 result (trim and effort, subset S, 27 Nov 00:44–00:56 IST; 81 requests).** All
+four at 150 words per excerpt, prompt v2, router and fallback run3, a single 8 s deadline; no
+fallbacks in any:
+
+| Top-k | Effort | Status right | NC precision | e2e p50 / p95 | Output tokens p50 |
+|---|---|---|---|---|---|
+| 3 | minimal | 18/20 | 4/4 | 2.56 s / 3.94 s | 130 |
+| **3** | **low** | **19/20** | 5/5 | 3.82 s / 4.48 s | 124 |
+| 4 | minimal | 17/20 | 4/5 | 2.64 s / 4.62 s | 126 |
+| 4 | low | 17/20 | 4/5 | 2.25 s / 3.78 s | 124 |
+
+By the recorded rule (best status accuracy) **top-k 3, effort low** is kept. Two findings
+limit what this shows: (1) the dev split is one guideline (the sample, "Kaarigar Home") in
+**2 chunks**, so every dev question retrieves the same 2 excerpts and top-k 3 vs 4 sends
+identical prompts (prompt tokens identical per item, p50 1,029); the top-4 and top-3 runs
+at one effort are therefore repeats, and they differ by up to 2 items: **dev noise is about
+±1–2 items of 20**, the same size as the latency rule's "at most 1 item". The rule is kept
+as recorded (team decision) and the noise is reported beside its outcome. (2) Both dev
+chunks are about 188 words, so the 150-word cap cut each by ~38 words in every
+configuration; the test guidelines' chunks are at most 83 words (unaffected). Top-k is
+checked model-free on the product-sheet dev retrieval set instead (rule fixed before
+looking: the smallest k whose recall@k is within 0.005 of recall@5).
+
+**Retrieval experiments (model-free, dev; `python -m scripts.rag_retrieval_experiments --db
+rag-work --per-kind 120 --reranker <snapshot>`; 720 dev product-sheet questions, 120 per
+type, seed 0, brand scope):**
+
+| Variant | r@1 | r@5 | MRR | how_to_use r@1 | faq r@1 | Added latency |
+|---|---|---|---|---|---|---|
+| Retrieval as configured | 0.708 | 0.997 | 0.825 | 0.317 | 0.492 | p50 85 / p95 210 ms total |
+| + cross-encoder re-rank of the top 10 (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` @ `1427fd65`, CPU) | **0.969** | 1.000 | 0.984 | **0.867** | **0.967** | **+3.1 s p50 / +3.6 s p95** |
+| In-memory control (stored text and vectors) | 0.711 | 0.994 | 0.823 | 0.367 | 0.450 | – |
+| In-memory, subheadings in the prefix (3,369 of 3,373 chunks re-embedded) | 0.619 | 0.994 | 0.763 | 0.200 | 0.342 | – |
+
+Recall@k when only the top k excerpts reach the model: r@1 0.708, r@2 0.864, r@3 0.935,
+r@4 0.978, r@5 0.997. **By the rule fixed before looking, the prompt keeps all 5 excerpts**
+(only k = 5 is within 0.005 of r@5; top 3 would drop the gold passage for 6.5% of answerable
+questions); this replaces step 1's top-k 3, which dev could not measure. The run 3
+configuration is therefore top-k 5 (`RAG_PROMPT_TOP_K` unset), 150 words per excerpt,
+effort low. The re-rank is the largest quality gain found (r@1 +0.26, how_to_use r@1 ×2.7)
+but costs 3.1 s on this 2-core CPU, more than the whole 2.8 s budget: **not in run 3**;
+follow-up with a GPU, a smaller or ONNX model, or re-ranking the top 5 only. The subheading
+prefix is worse on every measure: dropped.
+
+**Step 2 result (deadline, 27 Nov; 37 requests).** All 37 dev ANSWERED / NOT_COVERED items
+once, top-k 5, 150 words per excerpt, effort low, prompt v2, router and fallback run3, a
+single 8 s deadline (`f6_dev_full_run3_deadline8`): 35/37 status, NOT_COVERED precision
+17/18, **0 fallbacks, 0 retries**, model-answered e2e p50 1.42 s / p95 3.87 s, prompt
+tokens p50 1,029, output tokens p50 109. Outcomes at each deadline computed per item
+(`python -m scripts.rag_deadline_sim`):
+
+| Deadline | Status right | NC precision | Fallbacks | p50 / p95 (all) | p95 (model-answered) |
+|---|---|---|---|---|---|
+| 2.8 s | 33/37 | 17/20 | 6 | 1.44 s / 2.80 s | 1.76 s (31 items) |
+| **5 s** | **35/37** | **17/18** | 0 | 1.44 s / 3.86 s | 3.86 s (37 items) |
+
+At 2.8 s the six slowest model answers become fallbacks and NOT_COVERED precision loses two
+items (two answerable questions come back NOT_COVERED), more than the rule allows, so **the
+total deadline is 5 s** (`RAG_TOTAL_DEADLINE_SECONDS=5`) and **the p95 < 3 s target is
+reported as missed**. The judge (after calibration) agrees: fully correct on the 19 dev
+ANSWERED items is **15/19 at 5 s and 13/19 at 2.8 s** (−2, also more than the rule allows;
+`f6_dev_full_run3_deadline8_at{5,2.8}_judge.json`). This outcome is not model noise: which items fall back follows from
+their measured times. With a healthy provider the model's own p95 is about 3.9 s, so the
+3 s target is not reachable with this endpoint without losing answers (see the re-rank and
+self-hosted-model follow-ups).
+
+**Hindi keyword retrieval (follow-up, no change):** Postgres's 'simple' parser tokenises
+Devanagari correctly ('इस्तेमाल' is one token), but **0 of the 4,960 chunks contain any
+Devanagari**: every document is English, so a Hindi question's words can only match product
+names and numbers. Keyword-only Hindi r@1 (0.353) is a cross-language gap, not a tokenizer
+one; no tsv or normalisation change can close it. Options are query translation or the
+multilingual vectors (hybrid on Azure).
+
+**Freeze (28 Nov 2026, written before test run 3; nothing below changes after the test is
+seen).**
+
+- **Commit:** the manjusha-rag commit that contains this paragraph (main `a9f14a0` + run 3 +
+  the Ask data routing). Its hash is recorded in `results/f6_test_full_run3_summary.json`
+  (`commit`) and added here with the test results. `backend/app` must be unchanged from it
+  for the test run (`--app-at`).
+- **Answer model (offline evaluation, as in run 2):** Gemini `gemini-3.5-flash-lite` through
+  the OpenAI-compatible endpoint (`LLM_*`), `LLM_REASONING_EFFORT=low`, temperature 0,
+  built by `scripts.eval_guidelines` itself. This is not the API's route: Ask on the API
+  uses only `LLM_FALLBACK_*` (Groq) with `GROQ_ZDR_CONFIRMED=true` (§18), so F6 measures
+  Gemini.
+- **Prompt:** `knowledge_answer_v2` (`RAG_ANSWER_PROMPT=v2`: scope first, evidence quotes
+  checked word for word).
+- **Settings (all now the code defaults):** `RAG_ROUTER_RULES=run3`, `RAG_EXTRACTIVE=run3`
+  (weighted overlap ≥ 1.5, "Never:" bullets with their heading), `RAG_TOTAL_DEADLINE_SECONDS=5`
+  (the model gets what retrieval leaves minus 0.1 s; one retry only for a server error with
+  ≥ 1.5 s left; no request with < 0.5 s left), `RAG_PROMPT_TOP_K` unset (all `RAG_TOP_K=5`
+  excerpts), `RAG_MAX_EXCERPT_WORDS=150`, `RAG_LLM_TIMEOUT_SECONDS=5`, `RAG_LLM_MAX_RETRIES=0`;
+  retrieval unchanged from run 2 (`RAG_TOP_K=5`, `RAG_CANDIDATES=20`, `RAG_RRF_K=30`,
+  `RAG_NEIGHBOURS=false`, `RAG_SENTENCE_CASE_HEADINGS=false`, hybrid with E5 `fd1525a9…`),
+  `RAG_MAX_ANSWER_WORDS=120`, a fresh in-memory answer cache.
+- **Database:** local rag-work (`alembic 0017_rag_documents`; the 0018–0020 changes touch no
+  table the answer path reads or writes).
+- **Pacing:** at most 12 model requests in any 60 s (sliding window), the wait excluded from
+  latency and from the time budget; every request counted in `llm_calls_f6.json` (cap 600, at
+  most 200 a Gemini quota day).
+- **Judge (after the test run):** `rag_judge_v1` on Qwen `qwen/qwen3.8-27b` via Groq,
+  calibrated on test run 2 (fully-correct κ 0.938), same settings as for dev; hallucinated
+  numbers from the deterministic rule 4 check.
+- **Changes since run 2:** FIX 1a (router `run3` groups), FIX 1b + 2 (prompt v2), FIX 3
+  (total deadline 5 s, 150-word excerpts, `/health/ready`), FIX 4 (weighted fallback), the
+  harness fields, and — not part of the answer logic F6 measures — the Ask data routing for
+  the API (§18).
+
+**Dev results behind the freeze (already measured; Gemini):** step 1 (subset S, 20 items),
+the retrieval experiments, and step 2 (all 37 dev ANSWERED / NOT_COVERED items, one 8 s run,
+outcomes at 5 s computed per item): 35/37 status, NOT_COVERED precision 17/18, citations
+37/37, 0 hallucinated numbers, model-answered p50 1.42 s / p95 3.86 s, 0 fallbacks; judge
+fully correct 15/19 at 5 s. Router `run3` refuses all 8 dev OUT_OF_SCOPE items (observed,
+not scored).
+
+**What dev did not include (stated plainly):** **no AI-written dev questions were used.** The
+dev split is the 45 items imported on 23 Nov (37 on the one sample guideline, 41 written by
+Mayank Sanghi and 4 marked "sample", plus 8 OUT_OF_SCOPE). The planned team-written run 3 dev
+questions (about 25 OUT_OF_SCOPE, 15 NOT_COVERED, 10 borderline) were **never imported**, so
+the FIX 1a rules and the fallback threshold were not re-checked on them, and step 3 (the full
+dev run with those questions and real deadlines, plus its no-LLM baseline) was not run. The
+dev split is one guideline in 2 chunks, with a measured noise of about ±1–2 items of 20.
+No dev tuning was added after this freeze.
+
+**Test run 3 results (28 Nov 2026; run once, nothing changed after; code-scored).** Commit
+`b8a2c931bb890af32858f40641c7fd44021325f3` (`--app-at` the same), the frozen configuration
+above, Gemini `gemini-3.5-flash-lite`, local rag-work, 66 test items, 60 model requests
+(`llm_calls_f6.json` 437 of 600), pacing waits 412 s (not in latency). Files:
+`results/f6_test_full_run3.jsonl`, `f6_test_full_run3_summary.json`, `f6_test_full_run3.log`.
+
+| §17 target | Test run 2 | Test run 3 | Run 3 |
+|---|---|---|---|
+| Fully correct ≥ 70% (of 44 ANSWERED) | 34/44 = 77.3% (human-reviewed) | **PENDING** (judge `rag_judge_v1` on Qwen, run separately) | pending |
+| Hallucinated numbers = 0 | 0 | **0** (0 as written) | met |
+| OUT_OF_SCOPE recall ≥ 0.90 | 3/9 = 0.333 | **8/9 = 0.889** | **missed** |
+| NOT_COVERED precision ≥ 0.80 | 10/19 = 0.526 | **13/14 = 0.929** | met |
+| Citation validity 100% | 66/66 | **66/66** | met |
+| End-to-end p95 < 3 s | 5.08 s | **4.41 s** | **missed** |
+
+Other measures (run 2 → run 3): status accuracy 54/66 → 65/66 (ANSWERED 44/44,
+NOT_COVERED 13/13, OUT_OF_SCOPE 8/9); NOT_COVERED recall 13/13; gold document cited 41/44 →
+44/44; expected numbers in the answer 22/26 → 26/26; answer language 43/43; p50 2.31 s →
+2.06 s; model-answered (58 items) p50 2.11 s / p95 4.27 s; fallbacks 23 → 2 (both timeouts at
+the 5 s deadline, both with the right status); 0 retries; prompt tokens p50 1,086 / p95 1,111.
+Decided by: model 56, fallback 2, router 6 (`other_brands` 2, `marketplace_action`,
+`earnings`, `deception`, `advice_or_unrelated` 1 each), model scope check 2.
+
+**Honest reading.** The two misses stay misses: one OUT_OF_SCOPE item passed the router and
+the model answered it NOT_COVERED (no content given, but the wrong status), so recall is one
+item short of 0.90; and the p95 is 4.41 s against 3 s, because the model call alone has a
+p50 of 1.9 s and a p90 of 3.2 s (56 model answers) and the 5 s deadline, not the target, bounds the tail. The no-LLM baseline was
+not re-run for run 3 (run 2's `f6_test_nollm.jsonl` is the only baseline); running it after
+the results were seen would be a second test run. These numbers measure Gemini; on the API,
+Ask answers only through `LLM_FALLBACK_*` (Groq, §18), which was **not** measured on test or
+dev here (no Qwen budget left on 28 Nov); the deploy smoke test covers it.
+
 ## 18. Deployment (F7)
 
 **Migration.** RAG ships as ONE revision, `0017_rag_documents` (down_revision
@@ -742,8 +1053,11 @@ startup), a warm query embedding takes about 50 ms; the image grows by about 650
 | Setting | Value / note |
 |---|---|
 | `RAG_ENABLED` | `true` to serve `/api/v1/knowledge/*` (default `false` → 404) |
-| `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL` | the OpenAI-compatible Gemini endpoint and model (§6) |
+| `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL` | the OpenAI-compatible Gemini endpoint and model (§6); **not used by Ask** (data routing, below), only by the offline eval scripts |
 | `LLM_API_KEY` | secret (Key Vault reference) |
+| `LLM_FALLBACK_PROVIDER`, `LLM_FALLBACK_BASE_URL`, `LLM_FALLBACK_MODEL` | the Groq endpoint and model Ask answers with (data routing, below) |
+| `LLM_FALLBACK_API_KEY` | secret (Key Vault reference) |
+| `GROQ_ZDR_CONFIRMED` | `true` only once Groq zero data retention is confirmed for the account; `false` (default) → Ask quotes passages, no model call |
 | `LLM_REASONING_EFFORT`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` | model call settings (batch defaults) |
 | `RAG_LLM_ENABLED` | `true` (false → search-only answers, no model calls) |
 | `RAG_LLM_TIMEOUT_SECONDS`, `RAG_LLM_MAX_RETRIES` | interactive deadline 5 s, 0 retries (F4.1); F6.2 adds one server-error retry inside the deadline |
@@ -751,6 +1065,20 @@ startup), a warm query embedding takes about 50 ms; the image grows by about 650
 | `RAG_TOP_K`, `RAG_CANDIDATES`, `RAG_RRF_K`, `RAG_NEIGHBOURS`, `RAG_SENTENCE_CASE_HEADINGS`, `RAG_CACHE_TTL_SECONDS`, `RAG_MAX_ANSWER_WORDS` | frozen F3.2 / F4.1 values (defaults) |
 | `SEARCH_MODEL_PATH`, `EMBED_THREADS` | not set for keyword-only; set with option (a) |
 | `UPLOADS_DIR` | where brand uploads are stored on the API (F7 product sheets reference files on the loading PC; their chunks are in the database) |
+
+**Data routing for Ask** (app/ai/routing.py, the rule the LangChain chains follow): the
+question is text a user typed, so every Ask counts as real data, whatever the documents are
+(uploaded guidelines of signed-up brands, product sheets, AI_SAMPLE chunks). The model is
+`LLM_FALLBACK_*` (Groq) only when `GROQ_ZDR_CONFIRMED=true`; otherwise no model is called and
+the answer quotes the passages (the run 3 weighted extractive fallback, `error_category`
+`not_routed`). Gemini is never called from the API, not even as a retry. Before a Groq call
+the asker's brand / contact / creator name and the names of the brands (and contacts) owning
+the retrieved documents become `BRAND_n` / `PERSON_n` in the question, the excerpts and
+their titles; grounding checks the reply against the excerpts as sent, and the names are put
+back in the answer. `ai_execution_logs.details` records `llm_route` (`fallback` / `none`) and
+`llm_route_reason` (`real_data_zdr`, `real_data_no_zdr`, `real_data_no_fallback`), never text.
+The offline eval scripts keep their own explicit model settings. Note: F6 (§17) was measured
+with Gemini; Ask on Groq is a different model (the Groq dev check is in the PR).
 
 Frontend: the GitHub repository variable **`VITE_RAG_ENABLED`** (`true` shows the Knowledge
 page and the creator ask box; the Static Web Apps workflow defaults it to `false`).

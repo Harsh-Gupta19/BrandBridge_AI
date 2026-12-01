@@ -48,7 +48,15 @@ from app.models.user import User
 from app.observability.steps import step, timed_step
 from app.schemas.ai import MatchExplanationOut
 from app.schemas.discovery import MatchDetail
-from app.services.ai_chain_support import label, log_chain, long_date, note_for, whole
+from app.services.ai_chain_support import (
+    label,
+    log_chain,
+    long_date,
+    match_route,
+    note_for,
+    whole,
+)
+from app.services.ai_data_router import DataRouter
 from app.services.discovery import DiscoveryService
 from app.services.knowledge_answer import TTLCache
 
@@ -151,15 +159,18 @@ class _Pending:
 
     key: str | None
     facts: MatchEvidence
+    route: Any = None  # the data route (app/ai/routing.py), read here: the router uses the DB
+    names: Any = None  # placeholders for the brand's and the creator's names
 
 
 class MatchExplanationService:
     def __init__(self, db: Session, *, discovery: Any = None, model: Any = DEFAULT_MODEL,
-                 cache: TTLCache | None = None) -> None:
+                 cache: TTLCache | None = None, router: Any = None) -> None:
         self._db = db
         self._discovery = discovery or DiscoveryService(db)
         self._cache = cache if cache is not None else default_cache()
         self._model = model
+        self._router = router or DataRouter(db)
 
     @timed_step("chain.explain_match_v1")
     def explain(self, campaign_id: UUID, creator_id: UUID, actor: User, *,
@@ -224,11 +235,14 @@ class MatchExplanationService:
             return MatchExplanationOut(**{**cached, "cache_hit": True})
         with step("chain.facts_payload"):
             facts = match_evidence(detail)
-        return _Pending(key, facts)
+        with step("chain.data_route"):
+            route, names = match_route(self._router, detail)
+        return _Pending(key, facts, route, names)
 
     def _generate(self, pending: _Pending) -> tuple[Any, str | None, list[str]]:
         """The chain call and the number check: no database, safe on another thread."""
-        run = explain_match(pending.facts, model=self._model)
+        run = explain_match(pending.facts, route=pending.route, placeholders=pending.names,
+                            model=self._model)
         reason, violations = run.failure, []
         with step("chain.parse_validate"):
             if run.output is not None and ungrounded_numbers(run.output.summary,
@@ -250,7 +264,7 @@ class MatchExplanationService:
         facts, key = pending.facts, pending.key
         with step("chain.log_write"):
             run_id = self._log(actor, campaign_id, run, reason, violations, started,
-                               correlation_id)
+                               correlation_id, route=pending.route)
         if reason is None and run.output is not None:
             out = MatchExplanationOut(summary=run.output.summary,
                                       numbers_checked=len(numbers_in(run.output.summary)),
@@ -268,10 +282,10 @@ class MatchExplanationService:
 
     def _log(self, actor: User, campaign_id: UUID, run, reason: str | None,
              violations: list[str], started: float, correlation_id: str | None, *,
-             cache_hit: bool = False) -> UUID | None:
+             cache_hit: bool = False, route: Any = None) -> UUID | None:
         return log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
                          subject_type="campaign", subject_id=campaign_id,
                          prompt_version=PROMPT_VERSION, run=run, fallback_reason=reason,
                          violations=violations,
                          latency_ms=round((time.perf_counter() - started) * 1000),
-                         correlation_id=correlation_id, cache_hit=cache_hit)
+                         correlation_id=correlation_id, cache_hit=cache_hit, route=route)

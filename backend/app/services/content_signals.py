@@ -97,6 +97,26 @@ class ContentSignalsService:
             reasons.append("correction_not_applied")
         return reasons
 
+    def _fill(self, profile) -> bool:
+        """Fill "What you create about" / "Topics you actually cover" from the summary
+        (profile_autofill), commit, and re-encode the creator's search vector when they changed.
+        """
+        from app.services import search_refresh
+        from app.services.profile_autofill import apply_autofill
+
+        changed = apply_autofill(profile)
+        try:
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
+            raise
+        if changed:
+            # Its own connection from the engine: a script's session may be bound to a single
+            # connection whose transaction must stay open for the next creator.
+            bind = self.db.get_bind()
+            search_refresh.refresh_creator(getattr(bind, "engine", bind), profile.id)
+        return changed
+
     def is_stale(self, creator_id: UUID) -> bool:
         return bool(self.stale_reasons(creator_id))
 
@@ -117,7 +137,10 @@ class ContentSignalsService:
             return {"status": "no_predictions", "items": len(pairs)}
         current = (profile.content_analysis or {}).get("output01") or {}
         if current.get("input_digest") == digest:
-            return {"status": "unchanged", "items": len(pairs)}
+            # The summary is current; the profile fields may still need it (a creator who had
+            # their summary before the fill existed, or whose graph edits changed).
+            filled = not dry_run and self._fill(profile)
+            return {"status": "unchanged", "items": len(pairs), "profile_filled": filled}
         if dry_run:
             return {"status": "would_refresh", "items": len(pairs)}
         summary = summarise_creator(
@@ -128,11 +151,7 @@ class ContentSignalsService:
         analysis["output01"] = summary
         profile.content_analysis = analysis
         flag_modified(profile, "content_analysis")
-        try:
-            self.db.commit()
-        except Exception:
-            self.db.rollback()
-            raise
-        return {"status": "refreshed", "items": len(pairs),
+        filled = self._fill(profile)
+        return {"status": "refreshed", "items": len(pairs), "profile_filled": filled,
                 "completed": summary["posts"]["completed"],
                 "sufficient_support": summary["sufficient_support"]}

@@ -208,6 +208,25 @@ class SocialRepository:
             (item, account_platform) for item, account_platform in self._db.execute(stmt)
         ], total
 
+    def top_content(
+        self, creator_id: UUID, *, limit: int = 3
+    ) -> list[tuple[CreatorContentItem, Platform | None]]:
+        """The creator's posts with the most views, then likes (NULL = the platform doesn't share
+        it, sorted last), newest first on a tie."""
+        stmt = (
+            select(CreatorContentItem, SocialAccount.platform)
+            .outerjoin(SocialAccount, SocialAccount.id == CreatorContentItem.social_account_id)
+            .where(CreatorContentItem.creator_id == creator_id)
+            .order_by(
+                CreatorContentItem.view_count.desc().nulls_last(),
+                CreatorContentItem.like_count.desc().nulls_last(),
+                CreatorContentItem.published_at.desc().nulls_last(),
+                CreatorContentItem.id,
+            )
+            .limit(limit)
+        )
+        return [(item, platform) for item, platform in self._db.execute(stmt)]
+
     # ---- social_connections -------------------------------------------------
 
     def add_connection(self, connection: SocialConnection) -> SocialConnection:

@@ -69,7 +69,7 @@ class BrandProfile(TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
 
     # Brand setup (D01 -> D04), migration 0011_brand_presence.
-    logo_uri: Mapped[str | None] = mapped_column(sa.String(500), nullable=True)
+    logo_uri: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
     city: Mapped[str | None] = mapped_column(sa.String(120), nullable=True)
     country_code: Mapped[str] = mapped_column(
         sa.CHAR(2), nullable=False, server_default=sa.text("'IN'"), default="IN"

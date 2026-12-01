@@ -126,6 +126,8 @@ export function CampaignRecommendationsPage() {
   const ranked = data.totals.eligible + data.totals.review;
   const reach = ranked + data.totals.excluded;
   const notGenerated = data.staleness.reasons.includes("not_generated");
+  // Only the top eligible creators are stored: no flagged rows to hide, so no filter for them.
+  const flaggedListed = !data.listed || data.listed.review > 0;
   const bundle = bundleText(campaign?.deliverables);
   const shortlisted = Object.values(selected).filter((row) => shortlist.has(row.creator_id));
   const pageAsks = data.items.reduce((sum, row) => sum + (row.price.ask ?? 0), 0);
@@ -251,14 +253,16 @@ export function CampaignRecommendationsPage() {
             >
               {trans("matching.discover.verifiedOnly")}
             </button>
-            <button
-              type="button"
-              aria-pressed={hideFlagged}
-              className={mergeClassProp(styles.chip, hideFlagged && styles.chipOn)}
-              onClick={() => setParam("flagged", hideFlagged ? null : "hide")}
-            >
-              {trans("matching.discover.hideFlagged")}
-            </button>
+            {(flaggedListed || hideFlagged) && (
+              <button
+                type="button"
+                aria-pressed={hideFlagged}
+                className={mergeClassProp(styles.chip, hideFlagged && styles.chipOn)}
+                onClick={() => setParam("flagged", hideFlagged ? null : "hide")}
+              >
+                {trans("matching.discover.hideFlagged")}
+              </button>
+            )}
           </div>
           <label className={styles.fairness} title={trans("matching.discover.fairnessHint")}>
             <span>{trans("matching.discover.fairness")}</span>
@@ -280,6 +284,7 @@ export function CampaignRecommendationsPage() {
           {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
           {visible.map((row) => {
             const flagged = row.review_reasons.length > 0;
+            const position = row.position ?? row.rank;
             const isSelected = shortlist.has(row.creator_id);
             const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
               .filter(Boolean)
@@ -292,7 +297,12 @@ export function CampaignRecommendationsPage() {
                     onCheckedChange={(on) => toggle(row, on === true)}
                     aria-label={trans("matching.recommendations.select", { name: row.creator_name ?? row.creator_id })}
                   />
-                  <span className={styles.rank}>{row.rank ?? "—"}</span>
+                  <span
+                    className={styles.rank}
+                    title={row.rank != null && row.rank !== position ? trans("matching.discover.fullRank", { rank: row.rank }) : undefined}
+                  >
+                    {position ?? "—"}
+                  </span>
                   <div className={styles.who}>
                     <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
                     <div className={styles.whoText}>
@@ -334,6 +344,16 @@ export function CampaignRecommendationsPage() {
                   </div>
                 </div>
                 <p className={styles.evidence}>{evidenceLine(row)}</p>
+                {/* Why they fit (v9 E01): the plain reason and the way to E02. A flagged row says
+                    both in its flag box below instead. */}
+                {!flagged && (
+                  <p className={styles.why}>
+                    <span>{row.reason}</span>
+                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
+                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
+                    </Link>
+                  </p>
+                )}
                 {flagged && (
                   <div className={styles.flagBox}>
                     <Flag aria-hidden className={common.iconSmall} />
@@ -345,7 +365,7 @@ export function CampaignRecommendationsPage() {
                       ))}
                     </ul>
                     <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
-                      {trans("matching.discover.whyRanked", { rank: ordinal(row.rank) })} →
+                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
                     </Link>
                   </div>
                 )}

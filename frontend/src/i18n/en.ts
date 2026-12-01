@@ -37,19 +37,38 @@ export const en = {
       "An area needs at least 10% of your posts and 3 posts. $below posts in other topics are below that.",
     areaRuleOne: "An area needs at least 10% of your posts and 3 posts. 1 post in other topics is below that.",
     languageGroup: "Languages you post in",
-    paidGroup: "Posts that are paid",
+    commercialGroup: "Commercial intent of your posts",
     noLanguages: "No languages predicted yet.",
-    noPaid: "No paid posts found.",
+    noCommercial: "No commercial intent predicted yet.",
     sponsored: "$percent% of posts look like high-confidence sponsored content — not proof of payment.",
-    details: "Other details from your posts",
-    hashtags: "Common hashtags",
-    platformFormats: "Post types",
-    providerLanguages: "Platform language metadata",
-    providerNote: "Reported by the platforms; separate from the predicted language mix above.",
     denominator:
       "Topic shares use analysed posts; unclear, failed and pending posts are left out. Language and commercial shares use every post with a result.",
     refresh: "Refresh insights",
     syncNow: "Sync now",
+    topPosts: "Your top 3 posts",
+    topPostsNote: "By views (likes where the platform doesn't share views).",
+    noTopPosts: "No posts read from your accounts yet.",
+    noCaption: "(no caption)",
+    views: "$count views",
+    likes: "$count likes",
+    comments: "$count comments",
+    openPost: "Open post",
+    edit: {
+      addCategory: "Add category",
+      remove: "Remove $name",
+      removed: "You removed:",
+      putBack: "Put back $name",
+      addedByYou: "$name · added by you",
+      note: "Your changes apply on top of what the models read. A category you add counts as 5% until your posts show it (the rest keep their proportions and still total 100%), and it's added to “What you create about” below.",
+      categoryTitle: "Add a category",
+      categoryDescription:
+        "Pick a category your content is about that the models didn't find. It's also added to “What you create about”.",
+      category: "Category",
+      choose: "Choose…",
+      add: "Add",
+      cancel: "Cancel",
+      failed: "We couldn't save your change. Try again.",
+    },
   },
   opportunities: {
     title: "Opportunities",
@@ -146,6 +165,7 @@ export const en = {
       allPlatforms: "All platforms",
       verifiedOnly: "Verified only",
       hideFlagged: "Hide flagged",
+      fullRank: "Rank $rank in the full run",
       fairness: "Give newer creators a fair chance",
       fairnessHint: "Set on the campaign's shortlist step (D09).",
       columns: {
@@ -651,7 +671,9 @@ export const en = {
   },
   ai: {
     sentence: {
-      title: "In a sentence",
+      // E02 (screens v9/v10) and, for the creator, B12.
+      title: "The short answer",
+      titleCreator: "Why this suits you",
       badge: "AI-generated",
       loading: "Writing the sentence",
       checked: "$count numbers checked",
@@ -659,6 +681,12 @@ export const en = {
       noteTitle: "If a number does not check out",
       noteBody:
         "Had the AI written a number that is not in the evidence, our check would have caught it. You would see only the evidence list, never a sentence with a wrong number, and we note each time it happens.",
+    },
+    // B12: a few plain points above the brief, which stays word for word.
+    briefInShort: {
+      title: "The brief in short",
+      loading: "Reading the brief",
+      hint: "Written by AI from the brief and the terms below, with every number checked. The brief itself is what you'd agree to.",
     },
   },
   // E05 Invite the shortlist (screens v8).
@@ -1612,8 +1640,10 @@ export const en = {
       INSTAGRAM_REEL: "Reel",
       INSTAGRAM_STORY: "Story",
       INSTAGRAM_POST: "Post",
-      YOUTUBE_VIDEO: "Video",
+      INSTAGRAM_CAROUSEL: "Carousel",
+      YOUTUBE_VIDEO: "Long video",
       YOUTUBE_SHORT: "Short",
+      YOUTUBE_LIVE: "Live",
       BLUESKY_POST: "Bluesky post",
     },
   },
@@ -2563,6 +2593,29 @@ export const en = {
       add: "Add product",
       addRow: "Add",
       cancelRow: "Cancel",
+      addDialog: {
+        title: "Add a product",
+        description: "What a campaign can be about. Only the name is required; you can change the rest later.",
+        save: "Add product",
+        saving: "Adding…",
+      },
+      rowMenu: "Actions for $product",
+      descriptionLabel: "Description",
+      descriptionPlaceholder:
+        "What it is, who it's for and what makes it different, e.g. Baked ragi chips, no palm oil, 30 g festive packs.",
+      descriptionHint:
+        "Optional. Creators read it, and it helps us match campaigns about this product to the right creators.",
+      descriptionCount: "$count / $max",
+      describe: "Add description",
+      editDescription: "Edit description",
+      descriptionDialog: {
+        title: "Describe $product",
+        description:
+          "A few sentences in your own words. We use it to match campaigns about this product to creators.",
+        save: "Save description",
+        saving: "Saving…",
+        cancel: "Cancel",
+      },
       retire: "Retire",
       reactivate: "Bring back",
       active: "Active",
@@ -2576,6 +2629,7 @@ export const en = {
         priceInvalid: "Enter a price in rupees, or leave it empty",
         duplicate: "You already have a product with this name",
         categoryOtherRequired: "Type the category",
+        descriptionTooLong: "Keep the description under $max characters",
       },
       guidelinesTitle: "Creator guidelines",
       guidelinesDescription:
@@ -2718,8 +2772,15 @@ export const en = {
       words: "$count words",
       tooShort: "Write at least $min words so we can read it — who it's for, what to make, when and the budget.",
       platforms: "Platforms",
-      deliverables: "Deliverables",
-      deliverablesHint: "These decide which creator prices are added up.",
+      deliverables: "Deliverables per creator",
+      deliverablesHint:
+        "Build the bundle each creator delivers: tick a format and set how many. These decide which creator prices are added up.",
+      bundleSummary: "Each creator delivers: $list",
+      bundleEmpty: "No deliverables picked yet. Leave it empty and we use what the brief says.",
+      bundleQuantity: "$count×",
+      bundleIncrease: "One more $format",
+      bundleDecrease: "One less $format",
+      bundleTooMany: "Up to $max of one format per creator",
       readBrief: "Read my brief",
       reading: "Reading your brief…",
       readingHint: "This takes about five seconds.",
@@ -2910,8 +2971,10 @@ export const en = {
       INSTAGRAM_REEL: "Instagram Reel",
       INSTAGRAM_STORY: "Instagram Story",
       INSTAGRAM_POST: "Instagram post",
-      YOUTUBE_VIDEO: "YouTube video",
+      INSTAGRAM_CAROUSEL: "Instagram Carousel",
+      YOUTUBE_VIDEO: "YouTube long video",
       YOUTUBE_SHORT: "YouTube Short",
+      YOUTUBE_LIVE: "YouTube Live",
       BLUESKY_POST: "Bluesky post",
     },
     objectives: {
@@ -3335,7 +3398,7 @@ export const en = {
         "Connect an account to get suggestions from your posts. Meanwhile, pick everything by hand.",
       createTitle: "What you create about",
       createDescription:
-        "Categories are the broad label; topics say what you actually make inside them.",
+        "Filled from your posts once we've read them, including categories you add on the graph above. Change anything: your own picks always stay.",
       categories: "Categories · up to $max",
       categoriesUsed: "$count of $max used",
       suggested: "$categories suggested",
@@ -3344,12 +3407,9 @@ export const en = {
       narrow: "$category — narrow it down (optional)",
       categoriesUpdated:
         "We updated your categories to the new shared list. Check them and save.",
-      littleTitle: "Little or none of this in your posts",
-      littleHint:
-        "So you can see what you don't make. You can still pick one — brands will see how few posts back it up.",
       topics: "Topics you actually cover",
       topicsHint:
-        "Your own words, up to $max. “Use these” above adds the suggested topics; it never removes yours.",
+        "Filled from what your posts are about once we've read them. Add your own words or remove any; we never put back a topic you removed.",
       topicPlaceholder: "e.g. millet recipes",
       formatsTitle: "Formats you deliver",
       formatsDescription:
@@ -3369,7 +3429,6 @@ export const en = {
         categoriesRequired: "Pick at least one category",
         tooManyCategories: "Pick at most $max categories",
         formatsRequired: "Tick or add at least one format you deliver",
-        tooManyTopics: "Add at most $max topics",
       },
       rail: {
         suggestTitle: "Suggestion, not autofill",

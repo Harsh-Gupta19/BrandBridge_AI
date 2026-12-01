@@ -49,6 +49,7 @@ def mock_timing(monkeypatch, tmp_path):
     monkeypatch.setenv("MOCK_LLM_TOKEN_MS", "2")
     monkeypatch.setattr(settings, "rag_llm_enabled", True)
     monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 10)
+    monkeypatch.setattr(settings, "rag_answer_prompt", "v1")  # the prompt P1-P9 measured
     structured._working_method.clear()
     before = steps.enabled(), steps.trace_dir()
     steps.configure(trace_dir=tmp_path)

@@ -212,12 +212,8 @@ def test_actual_saved_payloads_are_supported(filename):
     imported = adapter.persist_instagram_combined(db, creator_id=creator_id, payload=p)
     assert imported.content_items_upserted == len(media)
     avatar = data["profile"].get("profile_picture_url")
-    if avatar and len(avatar) > 500:
-        assert creator.profile_image_url is None
-        assert (
-            creator.audience_summary["instagram"]["suggested_profile"]["profile_image_url"]
-            == avatar
-        )
+    if avatar:
+        assert creator.profile_image_url == avatar
 
 
 def test_authorization_carries_creator_id_in_state(monkeypatch):
@@ -332,3 +328,15 @@ def test_worker_imports_only_with_creator_and_reports_success(
     else:
         importer.assert_not_called()
         assert "no database import" in status["current_step"]
+
+
+def test_long_signed_profile_picture_url_is_kept():
+    # Instagram CDN URLs often pass 500 characters; profile_image_url is TEXT (0021).
+    long_url = "https://instagram.example.fbcdn.net/v/pic.jpg?" + "x" * 700
+    data = payload()
+    data["instagram_api"]["profile"]["profile_picture_url"] = long_url
+    creator_id = uuid4()
+    db, creator, _ = db_fixture(creator_id)
+    adapter.persist_instagram_combined(db, creator_id=creator_id, payload=data)
+    assert creator.profile_image_url == long_url
+    assert "profile_image_url" not in creator.audience_summary["instagram"]["skipped_profile_fields"]

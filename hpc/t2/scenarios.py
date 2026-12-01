@@ -40,11 +40,12 @@ os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://x:x@127.0.0.1:1/x") 
 from pydantic import SecretStr  # noqa: E402
 
 from app.ai.agents import graph  # noqa: E402
-from app.ai.chains.explain_match import explain_match  # noqa: E402
+from app.ai.chains.explain_match import explain_match as _explain_match  # noqa: E402
 from app.ai.llm import structured  # noqa: E402
 from app.ai.prompts import explain_match_v1 as em  # noqa: E402
 from app.ai.rag.retrieve import RetrievedChunk  # noqa: E402
 from app.ai.rag.scope import BrandScope  # noqa: E402
+from app.ai.routing import Route  # noqa: E402
 from app.core.config import settings  # noqa: E402
 from app.observability import steps  # noqa: E402
 
@@ -80,6 +81,16 @@ EVIDENCE = em.MatchEvidence(
     missing=["Engagement (no engagement data)"], computed_on="26 November 2026")
 
 
+# Every scenario uses synthetic data only (no real creator or brand), so the data router
+# (app/ai/routing.py) would send it the "main" route: LLM_*, then LLM_FALLBACK_* once. A chain
+# call without a route makes no call at all.
+SYNTHETIC = Route("main", "all_synthetic")
+
+
+def explain_match(evidence, **kwargs):
+    return _explain_match(evidence, route=SYNTHETIC, **kwargs)
+
+
 def start_mock() -> str:
     import server as mock
     import uvicorn
@@ -99,6 +110,7 @@ def configure(base_url: str) -> None:
         "llm_fallback_provider": "openai_compatible", "llm_fallback_base_url": base_url,
         "llm_fallback_model": "mock-fallback", "llm_fallback_api_key": SecretStr("mock-key"),
         "rag_llm_enabled": True, "rag_llm_timeout_seconds": 10,
+        "rag_answer_prompt": "v1",  # the prompt every P1–P9 RAG measurement used
     }.items():
         setattr(settings, name, value)
 
@@ -187,7 +199,7 @@ def brief(runs: int, path: str = "chain.campaign_parser_v1 (mock LLM)") -> None:
         with steps.trace(path):
             parse_campaign_brief(BRIEF, platforms=["INSTAGRAM"],
                                  deliverables=["INSTAGRAM_REEL", "INSTAGRAM_STORY"],
-                                 category_ids=["food", "fitness"])
+                                 category_ids=["food", "fitness"], route=SYNTHETIC)
 
 
 def brief_runaway(runs: int, every: int) -> None:

@@ -109,7 +109,7 @@ def test_analysis_suggests_categories_topics_and_formats():
     formats = {entry["format"]: entry["seen"] for entry in analysis["detected_formats"]}
     assert formats == {"INSTAGRAM_REEL": 2, "YOUTUBE_LONG_FORM": 1, "YOUTUBE_SHORTS": 1}
     assert analysis["languages"][0] == {"code": "en", "share": 0.667}
-    assert all(entry["share"] < 0.05 for entry in analysis["low_content_categories"])
+    assert "low_content_categories" not in analysis
 
 
 def test_analysis_without_posts_is_not_available():

@@ -113,6 +113,7 @@ def traces() -> list[dict]:
 def make_client(monkeypatch, db: Session, cache: TTLCache | None = None) -> TestClient:
     monkeypatch.setattr(settings, "rag_enabled", True)
     monkeypatch.setattr(settings, "rag_llm_enabled", True)
+    monkeypatch.setattr(settings, "rag_answer_prompt", "v1")  # FakeLLM answers in v1's shape
     knowledge_api.reset_limits()
     brand = uuid4()
 

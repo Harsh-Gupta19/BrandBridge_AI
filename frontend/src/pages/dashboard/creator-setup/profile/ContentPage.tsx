@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Hourglass, Info, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z as zod } from "zod";
@@ -87,12 +87,7 @@ function createContentSchema() {
           MAX_CATEGORIES,
           trans("creatorSetup.content.validation.tooManyCategories", { max: MAX_CATEGORIES }),
         ),
-      content_topics: zod
-        .array(zod.string())
-        .max(
-          MAX_TOPICS,
-          trans("creatorSetup.content.validation.tooManyTopics", { max: MAX_TOPICS }),
-        ),
+      content_topics: zod.array(zod.string()),
       content_formats: zod.array(zod.nativeEnum(ContentFormat)),
       custom_formats: zod.array(zod.string()),
       suggestion_decision: zod.nativeEnum(SuggestionDecision).nullable(),
@@ -178,6 +173,31 @@ export function ContentPage() {
     [taxonomy.data],
   );
 
+  // The server fills "What you create about" / "Topics you actually cover" from the posts (a model
+  // run, or a category added on the graph). Bring its values in: replaced while the creator hasn't
+  // touched the field here, else only added to what they have.
+  const syncProfileFields = useCallback(async () => {
+    const fresh = await reload();
+    if (!fresh) return;
+    const sync = (
+      field: "categories" | "content_topics",
+      server: string[],
+      key: (value: string) => string,
+      cap: number,
+    ) => {
+      if (!form.getFieldState(field).isDirty) {
+        setValue(field, server);
+        return;
+      }
+      const current = getValues(field);
+      const seen = new Set(current.map(key));
+      const added = server.filter((value) => !seen.has(key(value)));
+      if (added.length) setValue(field, [...current, ...added].slice(0, cap), { shouldDirty: true });
+    };
+    sync("categories", toTaxonomyIds(fresh.categories).ids, categoryOf, MAX_CATEGORIES);
+    sync("content_topics", fresh.content_topics, (value) => value.toLowerCase(), MAX_TOPICS);
+  }, [reload, form, getValues, setValue]);
+
   if (!profile || !analysis) return null;
 
   const categories = watch("categories");
@@ -192,7 +212,14 @@ export function ContentPage() {
   );
   // Output01 when its summary is ready, else the older post analysis (v9 B04).
   const suggestion = contentSuggestion(modelsEnabled ? models.data : null, analysis, subjectTagNames);
-  const showSuggestion = decision === null && suggestion !== null;
+  // Only offer what isn't already there (the server fills most of it after a model run).
+  const topicsNow = watch("content_topics");
+  const newCategories = (suggestion?.categories ?? []).filter((c) => !pickedIn(categoryOf(c)));
+  const newTopics = (suggestion?.topics ?? []).filter(
+    (topic) => !topicsNow.some((entry) => entry.toLowerCase() === topic.toLowerCase()),
+  );
+  const showSuggestion =
+    decision === null && suggestion !== null && newCategories.length + newTopics.length > 0;
 
   const applySuggestions = () => {
     if (!suggestion) return;
@@ -282,8 +309,8 @@ export function ContentPage() {
         {modelsEnabled ? (
           <CreatorModelSummary
             creatorId={profile.id}
-            legacyAnalysis={analysis}
             accounts={profile.social_accounts}
+            onProfileFieldsChanged={() => void syncProfileFields()}
           />
         ) : status === ContentAnalysisStatus.Running || status === ContentAnalysisStatus.Ready ? (
           <Card className={common.cardRoomy} aria-busy={running || undefined}>
@@ -544,45 +571,6 @@ export function ContentPage() {
                 )}
               />
 
-              {status === ContentAnalysisStatus.Ready && analysis.low_content_categories.length ? (
-                <>
-                  <Separator />
-                  <div className={common.stackSmall}>
-                    <p className={styles.littleTitle}>
-                      {trans("creatorSetup.content.littleTitle")}
-                    </p>
-                    <div className={styles.littleList}>
-                      {analysis.low_content_categories.map((entry) => (
-                        <Badge
-                          key={entry.category}
-                          variant="outline"
-                          className={styles.littleCategory}
-                        >
-                          {categoryLabel(entry.category)}
-                          <span className={common.numeric}>{toWholePercent(entry.share)}%</span>
-                        </Badge>
-                      ))}
-                    </div>
-                    <p className={common.hint}>
-                      {trans("creatorSetup.content.littleHint")}
-                    </p>
-                  </div>
-                </>
-              ) : running ? (
-                <>
-                  <Separator />
-                  <div className={common.stackSmall}>
-                    <p className={styles.littleTitle}>
-                      {trans("creatorSetup.content.littleTitle")}
-                    </p>
-                    <div className={styles.littleList}>
-                      {[0, 1, 2, 3].map((chip) => (
-                        <Skeleton key={chip} className={styles.skeletonChip} />
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : null}
 
               <Separator />
               <Controller
@@ -601,7 +589,7 @@ export function ContentPage() {
                       describedBy="topics-hint"
                     />
                     <FieldDescription id="topics-hint">
-                      {trans("creatorSetup.content.topicsHint", { max: MAX_TOPICS })}
+                      {trans("creatorSetup.content.topicsHint")}
                     </FieldDescription>
                     <FormError id="topics-error" message={fieldState.error?.message} />
                   </Field>

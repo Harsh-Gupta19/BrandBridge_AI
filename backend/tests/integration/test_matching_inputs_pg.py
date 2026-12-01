@@ -182,8 +182,8 @@ def test_columns_defaults_and_constraints(db):
     assert count(db, "match_evidence", "source_id = :r", r=rate_id) == 1
     assert count(db, "creator_content_clusters", "(engagement->>'lift')::numeric = 1.3") == 1
 
-    # No new tables.
-    for table in ("match_runs", "campaign_terms"):
+    # No campaign_terms table (match_runs arrived later, in 0020_match_storage_slim).
+    for table in ("campaign_terms",):
         assert (
             count(
                 db,

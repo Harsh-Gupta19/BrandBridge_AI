@@ -13,6 +13,18 @@ export interface MatchExplanation {
   run_id: string | null;
 }
 
+/** B12 "The brief in short". `source` "template" means there are no points to show (AI off or
+ * failed, no brief, or a number did not check out): the screen then shows the brief only. */
+export interface BriefSummary {
+  points: string[];
+  numbers_checked: number;
+  source: "ai" | "template";
+  note: string | null;
+  prompt_version: string;
+  cache_hit: boolean;
+  run_id: string | null;
+}
+
 /** E05 / C01 message draft. `source` "template" means the AI draft was not used (off, failed,
  * or a number did not check out) and this is the plain letter. Never saved or sent. */
 export interface ProposalDraft {

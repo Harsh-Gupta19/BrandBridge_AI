@@ -1,4 +1,3 @@
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Archive,
   ArchiveRestore,
@@ -6,14 +5,13 @@ import {
   CircleAlert,
   CircleCheck,
   FileText,
+  MoreHorizontal,
+  PencilLine,
   Plus,
   Rocket,
-  Sparkles,
   Upload,
 } from "lucide-react";
 import { type DragEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { z as zod } from "zod";
 
 import { FormError } from "@/components/FormError";
 import { RequiredMark } from "@/components/RequiredMark";
@@ -21,26 +19,15 @@ import { RailCard, RailFact } from "@/pages/dashboard/creator-setup/RailCard";
 import { SetupFooter } from "@/pages/dashboard/creator-setup/SetupFooter";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
@@ -57,10 +44,8 @@ import {
 } from "@/features/brands/setup/brandSetupFlow";
 import {
   MAX_DOCUMENT_BYTES,
-  PRODUCT_CATEGORIES,
   productCategoryLabel,
 } from "@/features/brands/setup/catalog";
-import { suggestProductCategories } from "@/features/brands/setup/categorySuggestions";
 import { saveBrand, useBrandSetup, useSaveBrandStep } from "@/features/brands/setup/useBrandSetup";
 import { formatDate } from "@/features/creators/setup/format";
 import { useApi } from "@/hooks/useApi";
@@ -77,45 +62,13 @@ import {
 } from "@/services/Brands/types";
 import common from "@/common.module.scss";
 import { formatCurrency } from "@/utils/formatCurrency";
-import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { BrandSetupColumns } from "../BrandSetupColumns";
-import { OtherValueDialog } from "../OtherValueDialog";
+import { AddProductDialog } from "./AddProductDialog";
+import { ProductDescriptionDialog } from "./ProductDescriptionDialog";
 
 import styles from "./ProductsPage.module.scss";
-
-// "Other" in the category list: the brand types its own category.
-const OTHER_CATEGORY = "other";
-
-function createProductSchema(existing: BrandProduct[]) {
-  return zod
-    .object({
-    name: zod
-      .string()
-      .trim()
-      .min(1, trans("brandSetup.products.validation.nameRequired"))
-      .max(255)
-      .refine(
-        (value) => !existing.some((p) => p.name.toLowerCase() === value.toLowerCase()),
-        { message: trans("brandSetup.products.validation.duplicate") },
-      ),
-    category: zod.string(),
-    category_other: zod.string().trim().max(80),
-    price: zod
-      .string()
-      .trim()
-      .refine((value) => !value || /^\d{1,10}(\.\d{1,2})?$/.test(value.replace(/,/g, "")), {
-        message: trans("brandSetup.products.validation.priceInvalid"),
-      }),
-    })
-    .refine((values) => values.category !== OTHER_CATEGORY || values.category_other.length > 0, {
-      path: ["category_other"],
-      message: trans("brandSetup.products.validation.categoryOtherRequired"),
-    });
-}
-
-type ProductValues = zod.infer<ReturnType<typeof createProductSchema>>;
 
 const toWrite = (product: BrandProduct, status = product.status): BrandProductWrite => ({
   id: product.id,
@@ -169,40 +122,16 @@ function DocumentRow({ document }: { document: BrandDocument }) {
 export function ProductsPage() {
   const { profile, setProfile, reload, goToStep } = useBrandSetup();
   const save = useSaveBrandStep();
-  const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // The "Add a product" dialog.
   const [adding, setAdding] = useState(false);
   const [needOne, setNeedOne] = useState(false);
   const [uploadError, setUploadError] = useState<string>();
   const [dragging, setDragging] = useState(false);
+  // The product whose description is being added or edited in the dialog.
+  const [describing, setDescribing] = useState<BrandProduct | null>(null);
 
   const products = useMemo(() => profile?.products ?? [], [profile]);
-  const schema = useMemo(() => createProductSchema(products), [products]);
-  const form = useForm<ProductValues>({
-    resolver: zodResolver(schema),
-    defaultValues: { name: "", category: "", category_other: "", price: "" },
-  });
-
-  // Suggested categories follow the product name being typed until the brand picks one.
-  const [categoryPicked, setCategoryPicked] = useState(false);
-  // "Other: type your own" opens a dialog to name the category.
-  const [categoryDialog, setCategoryDialog] = useState(false);
-  const categoryOther = form.watch("category_other");
-  const typedName = form.watch("name");
-  const suggestions = useMemo(
-    () => (profile ? suggestProductCategories(profile, typedName) : []),
-    [profile, typedName],
-  );
-  const topSuggestion = suggestions[0]?.category ?? "";
-  useEffect(() => {
-    if (adding && !categoryPicked) form.setValue("category", topSuggestion);
-  }, [adding, categoryPicked, topSuggestion, form]);
-  const suggestedValues = new Set(suggestions.map((entry) => entry.category));
-  const closeRow = () => {
-    form.reset();
-    setCategoryPicked(false);
-    setAdding(false);
-  };
 
   // Add, retire and bring back are saved straight away as a draft of this step.
   const change = useApi(
@@ -213,6 +142,35 @@ export function ProductsPage() {
         products: writes,
       }),
     { onSuccess: setProfile },
+  );
+  const add = useApi(
+    (signal, write: BrandProductWrite) =>
+      saveBrand(signal, profile, {
+        setup_step: BrandSetupStep.Products,
+        draft: true,
+        products: [write],
+      }),
+    {
+      onSuccess: (saved) => {
+        setProfile(saved);
+        setAdding(false);
+        setNeedOne(false);
+      },
+    },
+  );
+  const describe = useApi(
+    (signal, write: BrandProductWrite) =>
+      saveBrand(signal, profile, {
+        setup_step: BrandSetupStep.Products,
+        draft: true,
+        products: [write],
+      }),
+    {
+      onSuccess: (saved) => {
+        setProfile(saved);
+        setDescribing(null);
+      },
+    },
   );
   const publish = useApi(
     (signal) =>
@@ -245,25 +203,6 @@ export function ProductsPage() {
   const percent = Math.round(brandCompletenessScore(profile) * 100);
   const threshold = Math.round((profile.completeness.publish_threshold ?? BRAND_PUBLISH_THRESHOLD) * 100);
   const published = profile.status === BrandProfileStatus.Published;
-
-  const addProduct = form.handleSubmit(
-    async (values) => {
-      const saved = await change.execute([
-        {
-          name: values.name.trim(),
-          category:
-            values.category === OTHER_CATEGORY ? values.category_other.trim() : values.category || null,
-          price_inr: values.price ? Number(values.price.replace(/,/g, "")) : null,
-          status: BrandProductStatus.Active,
-        },
-      ]);
-      if (saved) {
-        closeRow();
-        setNeedOne(false);
-      }
-    },
-    () => focusFirstInvalid(formRef.current),
-  );
 
   const pickFile = (file: File | undefined) => {
     setUploadError(undefined);
@@ -348,16 +287,20 @@ export function ProductsPage() {
             <CardTitle className={common.cardTitle}>{trans("brandSetup.products.title")}</CardTitle>
             <CardDescription>{trans("brandSetup.products.description")}</CardDescription>
           </div>
-          {!adding ? (
-            <Button type="button" variant="outline" onClick={() => setAdding(true)}>
-              <Plus data-icon="inline-start" />
-              {trans("brandSetup.products.add")}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              add.reset();
+              setAdding(true);
+            }}
+          >
+            <Plus data-icon="inline-start" />
+            {trans("brandSetup.products.add")}
+          </Button>
         </CardHeader>
         <CardContent className={common.stack}>
-          <form ref={formRef} id="product-form" onSubmit={(event) => void addProduct(event)} noValidate>
-            <Table>
+          <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>
@@ -375,7 +318,16 @@ export function ProductsPage() {
                   const retired = product.status === BrandProductStatus.Retired;
                   return (
                     <TableRow key={product.id} className={mergeClassProp(retired && styles.retiredRow)}>
-                      <TableCell className={styles.productName}>{product.name}</TableCell>
+                      <TableCell>
+                        <div className={common.textColumn}>
+                          <span className={styles.productName}>{product.name}</span>
+                          {product.description ? (
+                            <span className={mergeClassProp(common.hint, styles.productDescription)}>
+                              {product.description}
+                            </span>
+                          ) : null}
+                        </div>
+                      </TableCell>
                       <TableCell>{productCategoryLabel(product.category)}</TableCell>
                       <TableCell className={mergeClassProp(styles.price, common.numeric)}>
                         {product.price_inr != null ? formatCurrency(product.price_inr) : "—"}
@@ -392,210 +344,68 @@ export function ProductsPage() {
                         )}
                       </TableCell>
                       <TableCell className={styles.actionsCell}>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={change.isLoading}
-                          onClick={() =>
-                            void change.execute([
-                              toWrite(
-                                product,
-                                retired ? BrandProductStatus.Active : BrandProductStatus.Retired,
-                              ),
-                            ])
-                          }
-                        >
-                          {retired ? <ArchiveRestore data-icon="inline-start" /> : <Archive data-icon="inline-start" />}
-                          {retired ? trans("brandSetup.products.reactivate") : trans("brandSetup.products.retire")}
-                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                            disabled={change.isLoading || describe.isLoading}
+                            aria-label={trans("brandSetup.products.rowMenu", { product: product.name })}
+                          >
+                            <MoreHorizontal aria-hidden />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            {!retired ? (
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  describe.reset();
+                                  setDescribing(product);
+                                }}
+                              >
+                                <PencilLine aria-hidden />
+                                {product.description
+                                  ? trans("brandSetup.products.editDescription")
+                                  : trans("brandSetup.products.describe")}
+                              </DropdownMenuItem>
+                            ) : null}
+                            <DropdownMenuItem
+                              onSelect={() =>
+                                void change.execute([
+                                  toWrite(
+                                    product,
+                                    retired ? BrandProductStatus.Active : BrandProductStatus.Retired,
+                                  ),
+                                ])
+                              }
+                            >
+                              {retired ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+                              {retired ? trans("brandSetup.products.reactivate") : trans("brandSetup.products.retire")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </TableCell>
                     </TableRow>
                   );
                 })}
-                {adding ? (
-                  <TableRow className={styles.newRow}>
-                    <TableCell>
-                      <Controller
-                        control={form.control}
-                        name="name"
-                        render={({ field, fieldState }) => (
-                          <>
-                            <Input
-                              name={field.name}
-                              value={field.value}
-                              onChange={field.onChange}
-                              onBlur={field.onBlur}
-                              autoFocus
-                              className={styles.nameInput}
-                              placeholder={trans("brandSetup.products.namePlaceholder")}
-                              aria-label={trans("brandSetup.products.name")}
-                              aria-invalid={fieldState.invalid || undefined}
-                              aria-describedby="product-name-error"
-                            />
-                            <FormError id="product-name-error" message={fieldState.error?.message} />
-                          </>
-                        )}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Controller
-                        control={form.control}
-                        name="category"
-                        render={({ field }) => (
-                          <div className={mergeClassProp(common.stackTight, styles.categoryCell)}>
-                            <Select
-                              value={field.value}
-                              onValueChange={(value) => {
-                                if (value === OTHER_CATEGORY) {
-                                  setCategoryDialog(true);
-                                  return;
-                                }
-                                setCategoryPicked(true);
-                                field.onChange(value);
-                              }}
-                            >
-                              <SelectTrigger className={common.fullWidth} aria-label={trans("brandSetup.products.category")}>
-                                <SelectValue placeholder={trans("brandSetup.products.selectCategory")} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectGroup>
-                                  <SelectLabel className={styles.suggestedLabel}>
-                                    <Sparkles aria-hidden />
-                                    {trans("brandSetup.products.suggestedGroup")}
-                                  </SelectLabel>
-                                  {suggestions.length ? (
-                                    suggestions.map((entry) => (
-                                      <SelectItem key={entry.category} value={entry.category}>
-                                        {productCategoryLabel(entry.category)}
-                                      </SelectItem>
-                                    ))
-                                  ) : (
-                                    <p className={styles.noSuggestions}>{trans("brandSetup.products.noSuggestions")}</p>
-                                  )}
-                                </SelectGroup>
-                                <SelectSeparator />
-                                <SelectGroup>
-                                  <SelectLabel>{trans("brandSetup.products.allCategories")}</SelectLabel>
-                                  {PRODUCT_CATEGORIES.filter(
-                                    (category) =>
-                                      category.value !== OTHER_CATEGORY && !suggestedValues.has(category.value),
-                                  ).map((category) => (
-                                    <SelectItem key={category.value} value={category.value}>
-                                      {trans(category.labelKey)}
-                                    </SelectItem>
-                                  ))}
-                                  <SelectItem value={OTHER_CATEGORY}>
-                                    {/* Shows what the brand named it, once they have. */}
-                                    {field.value === OTHER_CATEGORY && categoryOther
-                                      ? categoryOther
-                                      : trans("brandSetup.products.otherCategory")}
-                                  </SelectItem>
-                                </SelectGroup>
-                              </SelectContent>
-                            </Select>
-                            {field.value === OTHER_CATEGORY ? (
-                              <p className={mergeClassProp(common.hint, styles.suggestedHint)}>
-                                {trans("brandSetup.products.otherCategoryNote")}
-                                <Button
-                                  type="button"
-                                  variant="link"
-                                  size="sm"
-                                  className={styles.otherChange}
-                                  onClick={() => setCategoryDialog(true)}
-                                >
-                                  {trans("brandSetup.otherDialog.change")}
-                                </Button>
-                              </p>
-                            ) : !suggestions.length ? (
-                              <p className={mergeClassProp(common.hint, styles.suggestedHint)}>
-                                <Sparkles aria-hidden />
-                                {trans("brandSetup.products.noSuggestions")}
-                              </p>
-                            ) : !categoryPicked && suggestions[0] && field.value === topSuggestion ? (
-                              <p className={mergeClassProp(common.hint, styles.suggestedHint)}>
-                                <Sparkles aria-hidden />
-                                {trans(`brandSetup.products.suggestedFrom.${suggestions[0].source}`)}
-                              </p>
-                            ) : null}
-                            <FormError
-                              id="product-category-error"
-                              message={form.formState.errors.category_other?.message}
-                            />
-                            <OtherValueDialog
-                              open={categoryDialog}
-                              id="category-other"
-                              title={trans("brandSetup.products.otherCategoryTitle")}
-                              description={trans("brandSetup.products.otherCategoryDescription")}
-                              label={trans("brandSetup.products.category")}
-                              placeholder={trans("brandSetup.products.otherCategoryPlaceholder")}
-                              requiredMessage={trans("brandSetup.products.validation.categoryOtherRequired")}
-                              maxLength={80}
-                              initialValue={categoryOther}
-                              onCancel={() => setCategoryDialog(false)}
-                              onSave={(text) => {
-                                form.setValue("category_other", text, { shouldValidate: true });
-                                setCategoryPicked(true);
-                                field.onChange(OTHER_CATEGORY);
-                                setCategoryDialog(false);
-                              }}
-                            />
-                          </div>
-                        )}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Controller
-                        control={form.control}
-                        name="price"
-                        render={({ field, fieldState }) => (
-                          <>
-                            <InputGroup className={styles.priceInput}>
-                              <InputGroupAddon>
-                                <InputGroupText>₹</InputGroupText>
-                              </InputGroupAddon>
-                              <InputGroupInput
-                                name={field.name}
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                inputMode="decimal"
-                                placeholder={trans("brandSetup.products.pricePlaceholder")}
-                                aria-label={trans("brandSetup.products.price")}
-                                aria-invalid={fieldState.invalid || undefined}
-                                aria-describedby="product-price-error"
-                              />
-                            </InputGroup>
-                            <FormError id="product-price-error" message={fieldState.error?.message} />
-                          </>
-                        )}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{trans("brandSetup.products.unsaved")}</Badge>
-                    </TableCell>
-                    <TableCell className={styles.actionsCell}>
-                      <div className={styles.rowActions}>
-                        <Button type="submit" size="sm" disabled={change.isLoading}>
-                          {change.isLoading ? <Spinner /> : null}
-                          {trans("brandSetup.products.addRow")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={closeRow}
-                        >
-                          {trans("brandSetup.products.cancelRow")}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : null}
               </TableBody>
             </Table>
-          </form>
-          {!products.length && !adding ? (
+          <AddProductDialog
+            open={adding}
+            profile={profile}
+            products={products}
+            saving={add.isLoading}
+            error={add.error?.message}
+            onCancel={() => setAdding(false)}
+            onSave={(write) => void add.execute(write)}
+          />
+          <ProductDescriptionDialog
+            product={describing}
+            saving={describe.isLoading}
+            error={describe.error?.message}
+            onCancel={() => setDescribing(null)}
+            onSave={(description) => {
+              if (describing) void describe.execute({ ...toWrite(describing), description: description || null });
+            }}
+          />
+          {!products.length ? (
             <p className={mergeClassProp(common.mutedText, styles.empty)}>{trans("brandSetup.products.empty")}</p>
           ) : null}
           {change.error ? (

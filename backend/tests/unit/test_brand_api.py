@@ -299,16 +299,6 @@ def test_products_retire_and_publish_threshold(client):
         json={
             "setup_step": "PRODUCTS",
             "draft": True,
-            "products": [{**product, "status": "RETIRED"} | {"description": None}],
-        },
-        headers=headers,
-    )
-    assert retired.status_code == 422  # description isn't writable here
-    retired = client.put(
-        f"/api/v1/brands/{brand_id}",
-        json={
-            "setup_step": "PRODUCTS",
-            "draft": True,
             "products": [
                 {
                     "id": product["id"],
@@ -627,3 +617,43 @@ def test_vertical_limits_match_the_database_column():
     assert max(len(c) for c in normalise.category_ids()) <= 32
     for sub in normalise.subcategory_ids():  # every subcategory is stored as its parent category
         assert BrandProfileFields(vertical=sub).vertical == sub.split("__")[0]
+
+
+def test_product_description_is_saved_kept_and_cleared(client):
+    headers = sign_up_brand(client, "meera@milletco.in", "Millet Co")
+    brand_id = start(client, headers)["id"]
+    client.put(
+        f"/api/v1/brands/{brand_id}",
+        json={"setup_step": "COMPANY", "profile": COMPANY},
+        headers=headers,
+    )
+
+    def save(product: dict) -> dict:
+        response = client.put(
+            f"/api/v1/brands/{brand_id}",
+            json={"setup_step": "PRODUCTS", "draft": True, "products": [product]},
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["products"][0]
+
+    described = "  Baked ragi chips, no palm oil; 30 g festive packs.  "
+    product = save({"name": "Ragi chips", "category": "snacks", "description": described})
+    assert product["description"] == described.strip()
+
+    # A client that leaves the description out keeps the stored one.
+    kept = save({"id": product["id"], "name": "Ragi chips", "price_inr": 99})
+    assert kept["description"] == described.strip() and kept["price_inr"] == 99
+
+    # Sent empty, it is cleared.
+    assert save({"id": product["id"], "name": "Ragi chips", "description": "  "})[
+        "description"
+    ] is None
+
+    too_long = client.put(
+        f"/api/v1/brands/{brand_id}",
+        json={"setup_step": "PRODUCTS", "draft": True,
+              "products": [{"name": "Puffs", "description": "x" * 1001}]},
+        headers=headers,
+    )
+    assert too_long.status_code == 422

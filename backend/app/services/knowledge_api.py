@@ -11,6 +11,11 @@
   model-call cap make the answer extractive (``LLMGate``).
 - The response carries no chunk ids, scores or log internals; each citation gets a snippet
   (≤ 200 characters) of a chunk the caller can see.
+- Data routing (app/ai/routing.py): the question is user-typed text, so every answer counts as
+  real data. The model is LLM_FALLBACK_* (Groq) only when GROQ_ZDR_CONFIRMED=true; otherwise
+  the answer quotes the passages. Never Gemini. The caller's brand / contact / creator names
+  become placeholders before the call. Uploaded guidelines, product sheets and AI_SAMPLE chunks
+  don't change the route: the question already makes it real.
 """
 
 from __future__ import annotations
@@ -25,9 +30,9 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.ai.llm.provider import get_chat_model
-from app.ai.prompts.knowledge_answer_v1 import PROMPT_VERSION as RAG_PROMPT
+from app.ai.llm.provider import fallback_info, get_fallback_chat_model
 from app.ai.rag.scope import BrandScope, CreatorScope
+from app.ai.routing import DataKind, Placeholders, Route, decide
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.models.user import User
@@ -37,7 +42,7 @@ from app.repositories.chunk_search_repo import ChunkSearchRepository, KnowledgeA
 from app.repositories.creator_repo import CreatorRepository
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn, KnowledgeCitationOut
 from app.services.knowledge import default_encoder
-from app.services.knowledge_answer import KnowledgeAnswerService
+from app.services.knowledge_answer import PROMPTS, KnowledgeAnswerService
 from app.services.knowledge_limits import LLMGate, RateLimited, UserRateLimiter
 
 logger = logging.getLogger(__name__)
@@ -84,8 +89,15 @@ def reset_limits() -> None:
 _chat_model_lock = threading.Lock()
 
 
+def ask_route() -> Route:
+    """The data route of an Ask call: the question is user-typed, so it is always real data
+    (app/ai/routing.py): "fallback" (Groq) with GROQ_ZDR_CONFIRMED=true, else "none"."""
+    return decide([DataKind.REAL])
+
+
 def interactive_chat_model() -> Any:
-    """One client for interactive answers (RAG_LLM_TIMEOUT_SECONDS, RAG_LLM_MAX_RETRIES).
+    """The client for interactive answers on the route ``ask_route`` allows (LLM_FALLBACK_*,
+    with RAG_LLM_TIMEOUT_SECONDS and RAG_LLM_MAX_RETRIES), or None: never Gemini.
     Building it imports langchain-openai / openai, which is slow on a cold start (tens of
     seconds on Windows), so ``warm_up`` builds it at startup; the lock makes a request that
     arrives meanwhile wait for that one instead of building a second."""
@@ -95,21 +107,33 @@ def interactive_chat_model() -> Any:
 
 @lru_cache(maxsize=1)
 def _build_chat_model() -> Any:
-    return get_chat_model(settings.model_copy(update={
+    if ask_route().name != "fallback":
+        return None
+    return get_fallback_chat_model(settings.model_copy(update={
         "llm_timeout_seconds": settings.rag_llm_timeout_seconds,
         "llm_max_retries": settings.rag_llm_max_retries,
-        "llm_max_tokens": settings.max_tokens_for(RAG_PROMPT, settings.llm_max_tokens)}))
+        "llm_max_tokens": settings.max_tokens_for(PROMPTS[settings.rag_answer_prompt][0],
+                                                  settings.llm_max_tokens)}))
+
+
+# Readiness for GET /health/ready (run 3, FIX 3): "off" (RAG disabled), "warming" (the
+# warm-up thread is loading E5 and the chat client), "ready", or "keyword_only" (no encoder:
+# answers still work, keyword retrieval only). One value per process.
+RAG_STATE = {"rag": "off"}
 
 
 def warm_up() -> None:
     """Load the encoder and build the chat client once, in a background thread at startup
     when RAG is on, so the first question doesn't pay for either. Makes no model call."""
+    RAG_STATE["rag"] = "warming"
     t = time.perf_counter()
     encoder = default_encoder()
+    ready = encoder is not None
     if encoder is not None:
         try:
             encoder.query("warm up")
         except Exception as exc:  # keyword-only retrieval still works
+            ready = False
             logger.warning("rag.warm_up encoder unavailable: %s", type(exc).__name__)
     encoder_s = time.perf_counter() - t
     t = time.perf_counter()
@@ -118,6 +142,7 @@ def warm_up() -> None:
             interactive_chat_model()
         except Exception as exc:  # answers fall back to extractive
             logger.warning("rag.warm_up chat model unavailable: %s", type(exc).__name__)
+    RAG_STATE["rag"] = "ready" if ready else "keyword_only"
     logger.info("rag.warm_up done encoder=%.1fs chat_model=%.1fs", encoder_s,
                 time.perf_counter() - t)
 
@@ -154,12 +179,14 @@ class KnowledgeApiService:
             product_id = self._visible_product(scope, body.campaign_id, body.product_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
+        route = ask_route()
         with step("rag.service_init"):  # encoder + chat client: cached after the first call
             service = self._answer_service or KnowledgeAnswerService(
                 self._db, self._encoder if self._encoder is not None else default_encoder(),
                 chat_model=self._chat_model if self._chat_model is not None
                 else interactive_chat_model() if settings.rag_llm_enabled else None,
-                llm_gate=llm_gate(), actor_user_id=user.id)
+                llm_gate=llm_gate(), actor_user_id=user.id, llm_route=route,
+                llm_info=fallback_info(), names=self._names(scope))
         t = time.perf_counter()
         with step("rag.answer"):
             result = service.answer(body.question, scope, product_id=product_id)
@@ -170,6 +197,15 @@ class KnowledgeApiService:
         self.last_stages_ms = {"scope": scope_ms, **result.stages_ms, "answer": answer_ms,
                                "response": round((time.perf_counter() - t) * 1000, 1)}
         return public
+
+    def _names(self, scope: BrandScope | CreatorScope) -> Placeholders:
+        """The asker's own names (brand and contact, or creator) for the placeholders."""
+        if isinstance(scope, BrandScope):
+            brand = self._brands.get(scope.brand_profile_id)
+            return Placeholders.build(brands=[getattr(brand, "brand_name", None)],
+                                      people=[getattr(brand, "contact_name", None)])
+        creator = self._creators.get(scope.creator_id)
+        return Placeholders.build(people=[getattr(creator, "display_name", None)])
 
     # ---- who may ask about what ------------------------------------------------------
 

@@ -38,6 +38,7 @@ from app.ai.chains.base import DEFAULT_MODEL
 from app.ai.chains.grounding_numbers import ungrounded_numbers
 from app.ai.prompts.agreement_draft_v1 import PROMPT_VERSION as AGREEMENT_PROMPT_VERSION
 from app.ai.rag.scope import BrandScope
+from app.ai.routing import Placeholders, Subjects
 from app.core.config import settings
 from app.models.agreement import Agreement
 from app.models.brand_profile import BrandProfile
@@ -72,6 +73,7 @@ from app.schemas.proposal import (
     RatingIn,
 )
 from app.services.ai_chain_support import log_chain
+from app.services.ai_data_router import DataRouter
 from app.services.proposal import ProposalService, quantity_of
 from app.services.proposal_draft import WORKFLOW as DRAFT_WORKFLOW
 from app.services.proposal_draft import GuidelineLoader, retrieve_guidelines
@@ -248,8 +250,9 @@ def rewrite_clauses(template: str, rewritten: list[str] | None, guidelines: list
 
 class CollaborationService:
     def __init__(self, db: Session, *, guidelines: GuidelineLoader | None = None,
-                 model: Any = DEFAULT_MODEL) -> None:
+                 model: Any = DEFAULT_MODEL, router: Any = None) -> None:
         self._db = db
+        self._router = router or DataRouter(db)
         self._collaborations = CollaborationRepository(db)
         self._proposals = ProposalRepository(db)
         self._campaigns = CampaignRepository(db)
@@ -472,7 +475,18 @@ class CollaborationService:
             guidelines,
         )
         lines = [line for line in template.splitlines() if line.strip()]
-        run = (run_agreement_chain(lines, [g["text"] for g in guidelines], model=self._model)
+        route = names = None
+        if settings.ai_chains_enabled:
+            # The agreement is built from a proposal the parties wrote in the app: user text.
+            route = self._router.route(Subjects.of(
+                creators=[parties.creator.id], brands=[parties.brand.id],
+                campaigns=[parties.campaign.id], user_text=True))
+            names = Placeholders.build(
+                brands=[parties.brand.brand_name],
+                people=[parties.creator.display_name,
+                        getattr(parties.brand, "contact_name", None)])
+        run = (run_agreement_chain(lines, [g["text"] for g in guidelines], route=route,
+                                   placeholders=names, model=self._model)
                if settings.ai_chains_enabled else None)
         keep = [parties.brand.brand_name, parties.creator.display_name]
         with step("chain.parse_validate"):  # clause count, numbers, names; else the template
@@ -489,7 +503,7 @@ class CollaborationService:
                       subject_type="collaboration", subject_id=collaboration.id,
                       prompt_version=AGREEMENT_PROMPT_VERSION, run=run, fallback_reason=reason,
                       violations=violations,
-                      latency_ms=round((time.perf_counter() - started) * 1000))
+                      latency_ms=round((time.perf_counter() - started) * 1000), route=route)
         previous = self._collaborations.latest_agreement(collaboration.id)
         evidence: list[dict] = [
             {

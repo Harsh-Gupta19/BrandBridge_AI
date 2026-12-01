@@ -32,6 +32,7 @@ from app.ai.chains.base import DEFAULT_MODEL
 from app.ai.chains.campaign_parser import parse_campaign_brief
 from app.ai.chains.grounding_numbers import numbers_in, ungrounded_numbers
 from app.ai.prompts.campaign_parser_v1 import PROMPT_VERSION, BriefDraftOutput
+from app.ai.routing import Placeholders, Subjects
 from app.core import taxonomy
 from app.models.user import User
 from app.observability.steps import step, timed_step
@@ -39,6 +40,7 @@ from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository
 from app.schemas.ai import BriefDraftOut, BriefSuggestion
 from app.services.ai_chain_support import log_chain, note_for
+from app.services.ai_data_router import DataRouter
 
 WORKFLOW = "BRIEF_PARSE"
 SURE = 0.7  # below: "Please check" (the same threshold as the rule-based reading)
@@ -153,11 +155,12 @@ def check_draft(draft: BriefDraftOutput, brief: str,
 
 class BriefParseService:
     def __init__(self, db: Session, *, model: Any = DEFAULT_MODEL, campaigns: Any = None,
-                 brands: Any = None) -> None:
+                 brands: Any = None, router: Any = None) -> None:
         self._db = db
         self._model = model
         self._campaigns = campaigns or CampaignRepository(db)
         self._brands = brands or BrandRepository(db)
+        self._router = router or DataRouter(db)
 
     @timed_step("chain.campaign_parser_v1")
     def parse(self, actor: User, campaign_id: UUID, *,
@@ -172,10 +175,14 @@ class BriefParseService:
         if len(brief) < MIN_BRIEF:
             raise BriefParseRejected("Write and save the campaign brief first.")
         category_ids = taxonomy.ids("category")
+        route = self._router.route(Subjects.of(brands=[brand.id], campaigns=[campaign_id]))
+        names = Placeholders.build(brands=[getattr(brand, "brand_name", None)],
+                                   people=[getattr(brand, "contact_name", None)])
         run = parse_campaign_brief(
             brief, platforms=[str(p) for p in campaign.preferred_platforms or []],
             deliverables=[str(d) for d in campaign.content_formats or []],
-            category_ids=sorted(category_ids), model=self._model)
+            category_ids=sorted(category_ids), route=route, placeholders=names,
+            model=self._model)
         suggestions, texts, violations = ([], {}, [])
         with step("chain.parse_validate"):
             if run.output is not None:
@@ -186,7 +193,7 @@ class BriefParseService:
                                prompt_version=PROMPT_VERSION, run=run,
                                fallback_reason=run.failure, violations=violations,
                                latency_ms=round((time.perf_counter() - started) * 1000),
-                               correlation_id=correlation_id)
+                               correlation_id=correlation_id, route=route)
             if run.output is not None:
                 self._keep_confidence(campaign_id, suggestions, run_id)
             self._db.commit()

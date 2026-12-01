@@ -1,5 +1,9 @@
 // GET /creators/{id}/content-analysis (backend/app/schemas/content_analysis.py).
 // Labels are taxonomy ids; display names come from GET /taxonomy.
+import type { ContentItem } from "@/services/Creators/types";
+
+/** Who put a category or topic in the summary: the models, or the creator by hand. */
+export type LabelSource = "model" | "creator";
 
 export type ContentModelStatus = "candidate" | "active" | "retired";
 export type ContentOutputType = "OUTPUT01" | "COMMERCIAL_INTENT" | "LANGUAGE";
@@ -12,6 +16,7 @@ export interface ContentSummary {
   /** Categories strong enough to count as content areas (content_policy.py). */
   content_areas: string[];
   subcategory_shares: Record<string, number>;
+  /** Model topics with their share of posts (they fill "Topics you actually cover"). */
   top_subject_tags: { id: string; share: number }[];
   /** Language group id -> share of all posts. */
   language_shares: Record<string, number>;
@@ -23,6 +28,19 @@ export interface ContentSummary {
   /** Enough completed posts for matching to rely on the summary. */
   sufficient_support: boolean;
   computed_at: string;
+  /** Category id -> who put it in the graph (a creator-added one counts 5 %). */
+  category_sources?: Record<string, LabelSource>;
+  /** The creator's own edits are applied on top of the models' summary. */
+  human_edited?: boolean;
+}
+
+/**
+ * PUT /creators/{id}/content-analysis/edits: the creator's categories added / removed on the
+ * graph (taxonomy ids). An added one also goes into "What you create about".
+ */
+export interface ContentEdits {
+  added_categories: string[];
+  removed_categories: string[];
 }
 
 export interface ContentModel {
@@ -48,6 +66,9 @@ export interface CreatorContentAnalysis {
   models: ContentModel[];
   summary: ContentSummary | null;
   run: ContentAnalysisRun | null;
+  edits?: ContentEdits;
+  /** The creator's 3 posts with the most views (likes when views aren't shared). */
+  top_posts?: ContentItem[];
 }
 
 // POST /creators/{id}/content-analysis/run

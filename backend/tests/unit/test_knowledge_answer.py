@@ -115,6 +115,12 @@ def db() -> Iterator[Session]:
 
 @pytest.fixture(autouse=True)
 def answer_settings(monkeypatch):
+    # these tests cover run 2's answer path (prompt v1, f61 rules, per-call deadline); the
+    # run 3 defaults are covered in test_knowledge_answer_v2.py
+    for name, value in (("rag_answer_prompt", "v1"), ("rag_router_rules", "f61"),
+                        ("rag_extractive", "f61"), ("rag_total_deadline_seconds", None),
+                        ("rag_prompt_top_k", None), ("rag_max_excerpt_words", None)):
+        monkeypatch.setattr(settings, name, value)
     monkeypatch.setattr(settings, "rag_llm_enabled", True)
     monkeypatch.setattr(settings, "rag_max_answer_words", 120)
     structured._working_method.clear()
@@ -396,19 +402,21 @@ def test_interactive_deadline_falls_back_to_extractive_without_a_retry(db, monke
 
 
 def test_interactive_model_uses_the_rag_timeout_and_no_retries(db, monkeypatch):
-    from app.services import knowledge_answer
+    from app.services import knowledge_api
 
     seen = {}
     monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
     monkeypatch.setattr(settings, "rag_llm_max_retries", 0)
-    monkeypatch.setattr(knowledge_answer, "get_chat_model",
+    monkeypatch.setattr(settings, "groq_zdr_confirmed", True)
+    monkeypatch.setattr(knowledge_api, "get_fallback_chat_model",
                         lambda config: seen.update(timeout=config.llm_timeout_seconds,
                                                    retries=config.llm_max_retries) or "model")
-    KnowledgeAnswerService(db, None, retriever=FakeRetriever())
+    knowledge_api._build_chat_model.cache_clear()
+    try:
+        assert knowledge_api.interactive_chat_model() == "model"
+    finally:
+        knowledge_api._build_chat_model.cache_clear()
     assert seen == {"timeout": 5, "retries": 0}
-    seen.clear()
-    KnowledgeAnswerService(db, None, retriever=FakeRetriever(), interactive=False)
-    assert seen == {}  # batch callers bring their own model and settings
 
 
 def test_batch_mode_has_no_deadline(db, monkeypatch):

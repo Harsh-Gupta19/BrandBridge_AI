@@ -43,7 +43,6 @@ export function profileFixture(overrides: Partial<CreatorProfile> = {}): Creator
       detected_formats: [],
       suggested_categories: [],
       suggested_topics: [],
-      low_content_categories: [],
       decision: null,
     },
     preferences: {

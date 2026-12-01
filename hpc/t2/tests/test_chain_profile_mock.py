@@ -13,6 +13,7 @@ from pydantic import SecretStr
 
 from app.ai.chains.agreement_draft import draft_agreement
 from app.ai.llm import structured
+from app.ai.routing import Route
 from app.core.config import settings
 from app.observability import steps
 
@@ -41,9 +42,12 @@ def providers(base_url, monkeypatch, tmp_path):
     structured._working_method.clear()
 
 
+SYNTHETIC = Route("main", "all_synthetic")  # test clauses only: the router's route
+
+
 def run() -> tuple[object, dict, list[dict]]:
     with steps.trace("chain.agreement_draft_v1"):
-        result = draft_agreement(CLAUSES, [])
+        result = draft_agreement(CLAUSES, [], route=SYNTHETIC)
     record = json.loads(steps.trace_file().read_text().splitlines()[-1])
     attempts = [s for s in record["steps"] if s["name"].startswith("chain.attempt")]
     return result, record, attempts
@@ -122,8 +126,8 @@ def test_sdk_retries_hide_inside_one_attempt(base_url, monkeypatch):
 
 def test_profiling_does_not_change_the_result():
     steps.configure(enabled=False)
-    off = draft_agreement(CLAUSES, [])
+    off = draft_agreement(CLAUSES, [], route=SYNTHETIC)
     steps.configure(enabled=True)
-    on = draft_agreement(CLAUSES, [])
+    on = draft_agreement(CLAUSES, [], route=SYNTHETIC)
     assert (on.output, on.failure, on.stats.method, on.stats.attempts) == \
         (off.output, off.failure, off.stats.method, off.stats.attempts)

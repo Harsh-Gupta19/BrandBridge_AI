@@ -17,6 +17,7 @@ from app.ai.prompts import (
     proposal_draft_v1,
 )
 from app.ai.prompts.explain_match_v1 import CampaignFacts, MatchEvidence, PriceFacts, Scores
+from app.ai.routing import Route
 from app.core.config import Settings, parse_max_tokens_by_prompt, settings
 from app.services import knowledge_api
 
@@ -87,17 +88,22 @@ def test_a_chain_builds_its_client_with_its_cap(monkeypatch, caps, expected):
 
     monkeypatch.setattr(base, "get_chat_model", get_chat_model)
     monkeypatch.setattr(base, "get_fallback_chat_model", get_fallback_chat_model)
-    run = explain_match(evidence())
+    run = explain_match(evidence(), route=Route("main", "all_synthetic"))
     assert run.output == good_explanation()
     assert sorted(built) == [("fallback", expected), ("primary", expected)]
 
 
-@pytest.mark.parametrize("caps, expected", [("", 400), (CAPS, 224)])
-def test_the_rag_client_uses_its_cap(monkeypatch, caps, expected):
+@pytest.mark.parametrize("prompt, caps, expected", [
+    ("v1", "", 400), ("v1", CAPS, 224), ("v2", CAPS, 400), ("v2", "knowledge_answer_v2=256", 256)])
+def test_the_rag_client_uses_its_cap(monkeypatch, prompt, caps, expected):
+    """The Ask client (Groq, on the "fallback" data route) gets the cap of the RAG prompt in
+    use (RAG_ANSWER_PROMPT); v2 was not measured on Kaggle, so CAPS leaves it at the default."""
     monkeypatch.setattr(settings, "llm_max_tokens", 400)
+    monkeypatch.setattr(settings, "rag_answer_prompt", prompt)
     monkeypatch.setattr(settings, "ai_max_tokens_by_prompt", caps)
+    monkeypatch.setattr(knowledge_api, "ask_route", lambda: Route("fallback", "real_data_zdr"))
     seen = []
-    monkeypatch.setattr(knowledge_api, "get_chat_model",
+    monkeypatch.setattr(knowledge_api, "get_fallback_chat_model",
                         lambda config: seen.append(config.llm_max_tokens) or object())
     knowledge_api._build_chat_model.cache_clear()
     try:

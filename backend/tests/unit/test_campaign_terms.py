@@ -199,7 +199,7 @@ def test_reading_the_brief_again_clears_the_counts_but_keeps_the_deal(client):
 
 @pytest.mark.parametrize(("stored", "current"), [
     ("REEL", "INSTAGRAM_REEL"), ("STORY", "INSTAGRAM_STORY"), ("POST", "INSTAGRAM_POST"),
-    ("CAROUSEL", "INSTAGRAM_POST"), ("SHORT", "YOUTUBE_SHORT"), ("VIDEO", "YOUTUBE_VIDEO"),
+    ("CAROUSEL", "INSTAGRAM_CAROUSEL"), ("SHORT", "YOUTUBE_SHORT"), ("VIDEO", "YOUTUBE_VIDEO"),
 ])
 def test_an_older_content_type_reads_as_the_current_one(stored, current):
     from app.core.content_types import current_content_type

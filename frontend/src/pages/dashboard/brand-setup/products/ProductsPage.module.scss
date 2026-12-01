@@ -9,6 +9,11 @@
   @apply font-medium;
 }
 
+// The product's description under its name, kept to two lines in the table.
+.productDescription {
+  @apply line-clamp-2 max-w-md whitespace-normal;
+}
+
 .priceHead {
   @apply text-right;
 }
@@ -17,40 +22,14 @@
   @apply text-right;
 }
 
-.priceInput {
-  @apply min-w-28;
-}
-
 // A retired product, dimmed.
 .retiredRow {
   @apply text-muted-foreground;
 }
 
-// The inline "new product" row, lifted slightly.
-.newRow {
-  @apply bg-muted/40 hover:bg-muted/40;
-
-  // Top-align every cell, so the inputs line up even when one has a line underneath.
-  > td {
-    @apply align-top;
-  }
-
-  // The badge and buttons are shorter than the inputs: centre them on the input height.
-  > td > [data-slot="badge"] {
-    @apply mt-2;
-  }
-
-  .rowActions {
-    @apply min-h-9 items-center;
-  }
-}
-
+// The row's "⋯" menu (describe, retire / bring back): just the icon wide.
 .actionsCell {
-  @apply text-right;
-}
-
-.rowActions {
-  @apply flex justify-end gap-1;
+  @apply w-10 text-right;
 }
 
 .empty {
@@ -111,41 +90,3 @@
 }
 
 // ---- Suggested categories ---------------------------------------------------------
-
-// "Suggested from your accounts" heading in the category list.
-.suggestedLabel {
-  @apply flex items-center gap-1.5;
-
-  svg {
-    @apply size-3.5 text-primary;
-  }
-}
-
-// The line under the category saying where the suggestion came from.
-.suggestedHint {
-  @apply flex items-start gap-1 text-xs leading-4;
-
-  svg {
-    @apply mt-0.5 size-3 shrink-0 text-primary;
-  }
-}
-
-// The new product's name box: wide enough for "Ragi chips, 90 g".
-.nameInput {
-  @apply min-w-40;
-}
-
-// The category select and the suggestion line under it.
-.categoryCell {
-  @apply min-w-44 whitespace-normal;
-}
-
-// Inside the list when nothing could be suggested yet.
-.noSuggestions {
-  @apply px-2 py-1.5 text-xs text-muted-foreground;
-}
-
-// "Change" after the category the brand named.
-.otherChange {
-  @apply h-auto px-1 text-xs;
-}

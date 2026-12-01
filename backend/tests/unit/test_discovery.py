@@ -31,13 +31,15 @@ from app.models.creator_representation import CreatorRepresentation
 from app.models.eligibility_exclusion import EligibilityExclusion
 from app.models.enums import DataProvenance, UserRole
 from app.models.match_evidence import MatchEvidence
+from app.models.match_run import MatchCampaignSummary, MatchRun
 from app.models.match_score import MatchScore
 from app.models.search_representation import CampaignRepresentation
 from app.models.social_account import SocialAccount
 from app.models.user import User
 from app.models.user_role import UserRoleRow
-from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND
+from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND, MatchRepository
 from app.schemas.search import OpportunityResponse
+from app.services import discovery
 from app.services.discovery import DiscoveryNotFound, DiscoveryService
 from tests.unit import test_eligibility_service as v3
 from tests.unit import test_match_repo as repo_tests
@@ -102,34 +104,40 @@ def test_generate_stores_the_set_with_run_id_versions_and_evidence(db):
     assert (counts.candidates, counts.eligible + counts.review, counts.excluded) == (5, 3, 2)
     assert counts.excluded_by_rule == {"BUDGET": 1, "GEOGRAPHY": 1}
     assert counts.written["scores"] == 3 == count(db, MatchScore)
-    assert counts.written["exclusions"] == count(db, EligibilityExclusion)
-    assert counts.written["evidence"] == count(db, MatchEvidence) > 0
+    # 0020: no exclusion or evidence rows; the evidence is one compact list per row
+    assert counts.written["exclusions"] == 0 == count(db, EligibilityExclusion)
+    assert count(db, MatchEvidence) == 0
+    assert counts.written["evidence"] == sum(
+        len(r.evidence) for r in db.scalars(select(MatchScore))) > 0
+    summary = db.get(MatchCampaignSummary, campaign.id)
+    assert summary.counts["excluded_by_rule"] == {"BUDGET": 1, "GEOGRAPHY": 1}
+    assert summary.counts["stored"] == 3 and str(summary.run_id) == result.run_id
     rows = list(db.scalars(select(MatchScore).order_by(MatchScore.final_rank)))
     assert [r.final_rank for r in rows] == [1, 2, 3]
     assert {r.creator_id for r in rows} == {f.id for f in fits}  # excluded pairs are not scored
     assert all(r.direction == BRAND_TO_CREATOR for r in rows)
     for row in rows:
-        versions = row.components["versions"]
+        assert "versions" not in row.components  # once per run, in match_runs
+        versions = db.get(MatchRun, row.run_id).versions
         assert versions["run_id"] == result.run_id
         assert versions["rule_config_sha256"] == CONFIG.files["eligibility"].sha256
         assert versions["scoring_config_sha256"] == CONFIG.files["scoring"].sha256
         assert versions["encoder_revision"] == PINNED
         assert row.model_version == "scoring-v1" and row.feature_version == "feat-v2"
         assert row.representation_version == "camp-v1"
-        # the components' evidence ids point at stored rows of this score
-        stored = {e.id for e in db.scalars(select(MatchEvidence).where(
-            MatchEvidence.match_score_id == row.id))}
+        # the components' evidence ids point at the row's stored evidence
+        stored = {UUID(e["i"]) for e in row.evidence}
         referenced = {UUID(i) for f in row.components["brand"] + row.components["creator"]
                       for i in f["evidence_ids"]}
         assert referenced and referenced <= stored
-    assert {(e.creator_id, e.rule_code, e.outcome) for e in db.scalars(
-        select(EligibilityExclusion).where(EligibilityExclusion.outcome == "FAIL"))} == {
-        (pricey.id, "BUDGET", "FAIL"), (abroad.id, "GEOGRAPHY", "FAIL")}
+    # who was left out, and why (E03): the summary's list, the detail from the same rules
+    page = service.exclusions(campaign.id, owner(db, campaign), outcome="FAIL")
+    assert {(e.creator_id, e.rule) for e in page.items} == {
+        (pricey.id, "BUDGET"), (abroad.id, "GEOGRAPHY")}
     # a second run replaces the set, with a new run id
     again = service.generate_for_campaign(campaign.id, owner(db, campaign))
     assert again.run_id != result.run_id and count(db, MatchScore) == 3
-    assert {r.components["versions"]["run_id"] for r in db.scalars(select(MatchScore))} == {
-        again.run_id}
+    assert {str(r.run_id) for r in db.scalars(select(MatchScore))} == {again.run_id}
 
 
 def test_a_dry_run_writes_nothing(db):
@@ -182,7 +190,7 @@ def test_the_same_pair_gets_the_same_scores_in_both_directions(db):
         assert [(f["name"], f["value"], f["confidence"]) for f in brand_row.components[side]] == [
             (f["name"], f["value"], f["confidence"]) for f in creator_row.components[side]]
     assert brand_row.components["rules"] == creator_row.components["rules"]
-    assert creator_row.components["versions"]["run_id"] == refreshed.run_id
+    assert str(creator_row.run_id) == refreshed.run_id
     # her refresh did not touch the campaign's own set
     assert count(db, MatchScore, MatchScore.direction == BRAND_TO_CREATOR) == 3
     assert second.id in {r.campaign_id for r in db.scalars(select(MatchScore).where(
@@ -198,16 +206,21 @@ def test_recommendations_filter_then_page_with_totals_over_the_full_set(db):
     user = owner(db, campaign)
     service.generate_for_campaign(campaign.id, user)
     page = service.recommendations(campaign.id, user, status="all", limit=2, offset=0)
-    assert page.totals == {"eligible": 3, "review": 1, "excluded": 2} and page.total == 4
-    assert [r.rank for r in page.items] == [1, 2] and not page.staleness.stale
+    # 0020: the totals are the full run's; only the top ELIGIBLE creators are stored and listed
+    assert page.totals == {"eligible": 3, "review": 1, "excluded": 2} and page.total == 3
+    # ranks are the full ranking's (the review creator at 2 is not stored)
+    assert [r.rank for r in page.items] == [1, 3] and not page.staleness.stale
     review = service.recommendations(campaign.id, user, status="review", limit=1)
-    assert review.total == 1 and review.totals == page.totals
-    [row] = review.items
-    assert row.status == "review" and row.review_reasons[0].rule == "BUDGET"
-    assert row.reason.startswith("Check budget") and row.price.band == "ABOVE_BUDGET"
+    assert review.total == 0 and review.items == [] and review.totals == page.totals
+    # the review creator is not listed, but E02 still shows her match, scored live
+    detail = service.match_detail(campaign.id, fits[3].id, user)
+    assert detail.status == "review" and detail.review_reasons[0].rule == "BUDGET"
+    assert detail.rank is None and detail.match_score_id is None
+    assert detail.components["price"]["band"] == "ABOVE_BUDGET" and detail.evidence
     eligible = service.recommendations(campaign.id, user, status="eligible", limit=50)
     assert eligible.total == 3 and {r.status for r in eligible.items} == {"eligible"}
-    assert all(r.reason.startswith("Strongest:") for r in eligible.items)
+    # plain words from the brand's side, never a raw feature name or number
+    assert all(r.reason and "_" not in r.reason and "(" not in r.reason for r in eligible.items)
     assert service.recommendations(campaign.id, user, offset=10).items == []
 
 
@@ -277,7 +290,8 @@ def test_exclusions_count_by_rule_and_outcome_and_suggest_a_recovery(db):
     assert {s.rule: s.change for s in page.suggestions} == {
         "BUDGET": best.change,
         "GEOGRAPHY": "Accept creators based outside the target area → +1 creator in the top 20"}
-    assert count(db, MatchScore) == 3  # the shadow scores are never stored
+    # the shadow scores are never stored: only the campaign's top eligible creators are
+    assert count(db, MatchScore) == db.get(MatchCampaignSummary, campaign.id).counts["stored"]
 
 
 # ---- match detail --------------------------------------------------------------------------
@@ -544,7 +558,9 @@ def test_confirming_d08_generates_only_with_the_flag(monkeypatch):
 def test_provenance_of_stored_account_evidence(db):
     campaign, *_ = world(db)
     DiscoveryService(db).generate_for_campaign(campaign.id, owner(db, campaign))
-    kinds = {(e.kind, e.provenance) for e in db.scalars(select(MatchEvidence))}
+    rows = list(db.scalars(select(MatchScore)))
+    kinds = {(e.kind, e.provenance) for e in MatchRepository(db).evidence_for(
+        [r.id for r in rows], rows=rows).get(rows[0].id, [])}
     assert ("ACCOUNT", DataProvenance.PUBLIC_OBSERVABLE) in kinds
 
 
@@ -553,12 +569,14 @@ def test_recommendations_filter_by_price_band_and_platform(db):
     service = DiscoveryService(db)
     user = owner(db, campaign)
     service.generate_for_campaign(campaign.id, user)
+    # 0020: the above-budget creator needs review, so she is not stored or listed on E01
     above = service.recommendations(campaign.id, user, price_band="ABOVE_BUDGET")
-    assert above.total == 1 and above.items[0].creator_id == fits[2].id
+    assert above.total == 0 and above.items == []
     assert above.price_band == "ABOVE_BUDGET" and above.totals["eligible"] == 2  # full set
+    assert above.totals["review"] == 1
     within = service.recommendations(campaign.id, user, price_band="WITHIN_BUDGET", limit=1)
     assert within.total == 2 and len(within.items) == 1
-    assert service.recommendations(campaign.id, user, platform="INSTAGRAM").total == 3
+    assert service.recommendations(campaign.id, user, platform="INSTAGRAM").total == 2
     assert service.recommendations(campaign.id, user, platform="YOUTUBE").total == 0
     assert service.recommendations(campaign.id, user, status="review",
                                    price_band="WITHIN_BUDGET").total == 0
@@ -675,3 +693,29 @@ def test_e04_shows_a_listed_creator_to_the_campaign_owner_with_public_facts_only
         service.creator_brand_view(campaign.id, fits[0].id, stranger)
     with pytest.raises(DiscoveryNotFound):
         service.creator_brand_view(campaign.id, uuid4(), owner(db, campaign))
+
+
+def test_the_short_reason_speaks_to_its_reader_in_plain_words():
+    components = {
+        "brand": [
+            {"name": "engagement", "value": 0.95, "confidence": 1.0, "contribution": 0.11},
+            {"name": "budget_fit", "value": 1.0, "confidence": 1.0, "contribution": 0.15},
+            {"name": "content_fit", "value": 0.5, "confidence": 0.0, "contribution": 0.17},
+            {"name": "reach_fit", "value": 0.4, "confidence": 1.0, "contribution": 0.06},
+        ],
+        "creator": [
+            {"name": "pay_fit", "value": 1.0, "confidence": 1.0, "contribution": 0.3},
+            {"name": "category_pref", "value": 0.5, "confidence": 0.0, "contribution": 0.15},
+            {"name": "brand_pref", "value": 1.0, "confidence": 1.0, "contribution": 0.05},
+        ],
+    }
+    # strongest first; neutral (no evidence) and weak features are never a reason
+    assert discovery.short_reason(components, []) == (
+        "Rate within your budget and strong engagement")
+    # B11: the creator's own side; "not blocked" is not a reason to show
+    assert discovery.short_reason(components, [], "creator") == "Pays your rate or more"
+    assert discovery.short_reason({"brand": []}, []) == (
+        "Scored mostly on neutral values (little evidence yet)")
+    flag = discovery.ReviewReason(rule="COMPETITOR", detail="works with a rival")
+    assert discovery.short_reason(components, [flag], "creator") == (
+        "Check competitor: works with a rival")

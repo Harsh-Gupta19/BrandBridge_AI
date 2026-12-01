@@ -67,6 +67,8 @@ class Settings(BaseSettings):
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
+    # Re-encode a brand's / campaign's search vectors after it is saved (search_refresh.py).
+    search_refresh_on_save: bool = True
     # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
     # os.cpu_count() - 1, leaving one core for the API.
     embed_threads: int | None = None
@@ -90,6 +92,23 @@ class Settings(BaseSettings):
     # LLM_MAX_RETRIES.
     rag_llm_timeout_seconds: float = 5
     rag_llm_max_retries: int = 0
+    # Run 3 (docs/rag/README.md §17). The defaults are the frozen run 3 configuration (dev
+    # decisions of 27 Nov); run 2 is answer prompt v1, rules / fallback "f61", no total
+    # deadline and no prompt trim.
+    # - answer prompt: v1 (run 2) or v2 (scope + evidence quotes, FIX 1b / FIX 2);
+    # - total deadline for the whole answer (FIX 3): None = run 2's per-call deadline
+    #   (RAG_LLM_TIMEOUT_SECONDS); a number = the model gets what is left after retrieval
+    #   (run 3: 5 s, the §17 latency decision rule);
+    # - prompt trim (FIX 3): excerpts sent to the model and words kept per excerpt
+    #   (None = all RAG_TOP_K excerpts, whole; run 3: all 5, 150 words each).
+    rag_answer_prompt: Literal["v1", "v2"] = "v2"
+    # Router rule set (FIX 1a): "f61" = run 2's rules, "run3" = plus the new groups.
+    rag_router_rules: Literal["f61", "run3"] = "run3"
+    # Extractive fallback (FIX 4): "f61" = run 2, "run3" = weighted overlap + list headings.
+    rag_extractive: Literal["f61", "run3"] = "run3"
+    rag_total_deadline_seconds: float | None = Field(default=5, gt=0)
+    rag_prompt_top_k: int | None = Field(default=None, ge=1)
+    rag_max_excerpt_words: int | None = Field(default=150, ge=20)
     # POST /knowledge/ask (docs/rag/README.md §16). Off by default: the endpoint is a 404.
     # Limits are in-process (one API instance): model-call slots (no slot within 100 ms ->
     # extractive "busy"), per-user requests per minute / per day (-> 429), and model calls per
@@ -105,8 +124,33 @@ class Settings(BaseSettings):
     # Content intelligence worker: also store each post's Output01 query vector
     # (content_item_embeddings, about 1.5 KB per post). On locally; decided per environment.
     content_store_post_vectors: bool = True
+    # worker --watch rebuilds a creator's content clusters after each completed run, from the
+    # stored Output01 vectors of this role ("query": the worker's own; see content_clusters.py).
+    content_cluster_role: Literal["query", "passage"] = "query"
     # GET /creators/{id}/content-analysis answers status "disabled" when this is false.
     content_analysis_enabled: bool = True
+    # Content bundles v1.1 in shadow mode (D203): the candidate catch-up job scores posts with the
+    # new models under their CANDIDATE versions only; nothing is activated and nothing a user sees
+    # changes. Off by default. The bundle folder holds output01/, commercial_intent/, language/;
+    # the base e5 folder is the pinned intfloat/multilingual-e5-small snapshot (hash-checked).
+    content_shadow_enabled: bool = False
+    content_shadow_bundles_dir: Path | None = None
+    content_shadow_encoder_dir: Path | None = None
+    content_shadow_batch_size: int = Field(default=64, ge=1, le=512)
+    # Comma-separated emails whose posts the shadow job leaves alone (their creator and brand
+    # profiles are never scored, revised or counted), e.g. accounts kept for manual checks.
+    content_shadow_excluded_emails: str = ""
+    # Comma-separated ml_split groups (creator or brand profiles) the shadow job leaves alone,
+    # e.g. "test" so the held-out test creators stay untouched until the comparison.
+    content_shadow_excluded_splits: str = ""
+    # Comma-separated creator emails whose profile screen shows the v1.1 candidates' summary
+    # (marked Preview) instead of the active models'. Matching and every other creator
+    # are unaffected; nothing is stored. For testing v1.1 in the app (D206).
+    content_shadow_preview_emails: str = ""
+    # Creators in an ml_split group (the imported evaluation creators) keep their stated
+    # categories and topics as imported, except these comma-separated emails (test accounts),
+    # which the posts fill like any real creator (app/services/profile_autofill.py).
+    content_autofill_split_emails: str = ""
     # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
     # and generate on D08 confirm. Off: everything behaves as before.
@@ -114,6 +158,13 @@ class Settings(BaseSettings):
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
+    # What a run stores (0020_match_storage_slim, app/services/match_storage.py): per campaign
+    # its top ELIGIBLE creators (E01), per creator her top campaigns (B11). Other pairs are
+    # scored live when a screen asks (E02 / E04), never listed on E01.
+    matching_store_per_campaign: int = 200
+    matching_store_per_creator: int = 3
+    # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
+    matching_live_cache_seconds: int = 120
 
     # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
     # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
@@ -122,6 +173,10 @@ class Settings(BaseSettings):
     ai_chain_timeout_seconds: float = 8
     ai_chain_max_retries: int = 2  # retries for a transient provider error (503 UNAVAILABLE)
     ai_chain_max_tokens: int = 1200
+    # Data routing for the chains (app/ai/routing.py): real or gold data may go only to the
+    # LLM_FALLBACK_* provider (Groq), and only when its Zero Data Retention is confirmed on the
+    # provider's console. False: real-data calls use the template and nothing is sent.
+    groq_zdr_confirmed: bool = False
     # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
     # process (Build Manual F9 cache; no table: the narrative is generated on demand).
     ai_explanation_cache_seconds: int = 86400

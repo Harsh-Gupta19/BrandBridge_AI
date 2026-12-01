@@ -1,0 +1,53 @@
+// D04 · "Add a product" dialog.
+
+// Wide enough for category and price side by side.
+.dialog {
+  @apply sm:max-w-xl;
+}
+
+// Category and price on one line from small screens up, stacked on phones.
+.pair {
+  @apply grid gap-4 sm:grid-cols-[1fr_10rem];
+}
+
+// ---- Category suggestions ------------------------------------------------------------
+
+// "Suggested for you" heading inside the category list.
+.suggestedLabel {
+  @apply flex items-center gap-1.5;
+
+  svg {
+    @apply size-3.5 text-primary;
+  }
+}
+
+// Inside the list when nothing could be suggested yet.
+.noSuggestions {
+  @apply px-2 py-1.5 text-xs text-muted-foreground;
+}
+
+// Where the suggested category came from, under the select.
+.suggestedHint {
+  @apply flex items-start gap-1 text-xs leading-4;
+
+  svg {
+    @apply mt-0.5 size-3 shrink-0 text-primary;
+  }
+}
+
+// "Change" after the category the brand named.
+.otherChange {
+  @apply h-auto px-1 text-xs;
+}
+
+// ---- Description ----------------------------------------------------------------------
+
+// A few lines tall, growing with the text.
+.description {
+  @apply min-h-24;
+}
+
+// The hint on the left, the character count on the right.
+.hintRow {
+  @apply flex items-start justify-between gap-3;
+}

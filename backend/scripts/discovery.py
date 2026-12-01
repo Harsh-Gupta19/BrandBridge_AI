@@ -5,14 +5,19 @@
     python -m scripts.discovery generate-all --campaign <id> ...   # only these live campaigns
     python -m scripts.discovery generate-all --apply               # write (typed confirmation)
 
+    python -m scripts.discovery generate-all --apply --yes-local   # throwaway local copy only
+
 For every live campaign (published, discoverable brand and campaign, confirmed requirements, not
-ended) it scores each pair once and writes both directions through replace_scores: the campaign's
-ranking (BRAND_TO_CREATOR) and the creators' Opportunities rows on it (CREATOR_TO_BRAND), one
-campaign per transaction, all with one run_id. The creator-side ranks are set at the end.
+ended) it scores each pair once and stores (0020_match_storage_slim): per campaign its top
+MATCHING_STORE_PER_CAMPAIGN (200) ELIGIBLE creators and a summary row (BRAND_TO_CREATOR), one
+campaign per transaction; then per creator her top MATCHING_STORE_PER_CREATOR (3) campaigns
+(CREATOR_TO_BRAND, ranked 1..N), all with one run_id. Other pairs are scored live on request.
 
 --apply needs an interactive terminal and the typed confirmation, and refuses the LOCAL COPY
 (127.0.0.1:55440/brandbridge), which stays equal to Supabase: use a throwaway copy, or, after the
-final merge, Supabase (a person runs it). Uses DATABASE_URL; it is never printed.
+final merge, Supabase (a person runs it). --yes-local replaces the typed confirmation only when
+the database host is 127.0.0.1 or localhost (refused for any other host). Uses DATABASE_URL; it
+is never printed.
 """
 
 from __future__ import annotations
@@ -53,7 +58,17 @@ class Deps:
     target: Callable[[], tuple] = database_target
 
 
-def _confirm(deps: Deps, report: dict) -> bool:
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
+
+
+def _confirm(deps: Deps, report: dict, *, yes_local: bool = False) -> bool:
+    if yes_local:
+        host = deps.target()[0]
+        if (host or "").lower() not in LOCAL_HOSTS:
+            report["refused"] = ("--yes-local is accepted only for a database on 127.0.0.1 or "
+                                 "localhost; type the confirmation instead")
+            return False
+        return True
     if not deps.isatty():
         report["refused"] = "--apply needs an interactive terminal for the typed confirmation"
         return False
@@ -74,7 +89,10 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
         report["refused"] = ("--apply refuses the LOCAL COPY (it stays equal to Supabase); "
                              "use a throwaway copy")
         return report
-    if args.apply and not _confirm(deps, report):
+    if getattr(args, "yes_local", False) and not args.apply:
+        report["refused"] = "--yes-local only goes with --apply"
+        return report
+    if args.apply and not _confirm(deps, report, yes_local=getattr(args, "yes_local", False)):
         return report
     today = datetime.now(UTC).date()
     run_id = str(uuid4())
@@ -88,13 +106,14 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
         wanted = [UUID(c) for c in args.campaign] if args.campaign else live
         not_live = [str(c) for c in wanted if c not in set(live)]
         service = DiscoveryService(session)
+        tops = service.new_creator_tops()
         for campaign_id in wanted:
             if str(campaign_id) in not_live:
                 continue
             t = time.monotonic()
             try:
                 counts = service.generate_both(campaign_id, run_id=run_id, today=today,
-                                               dry_run=not args.apply)
+                                               dry_run=not args.apply, tops=tops)
             except DiscoveryRejected as exc:
                 skipped.append({"campaign": str(campaign_id), "reason": str(exc)})
                 continue
@@ -102,9 +121,15 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
                 totals[key] += counts[key]
             campaigns.append({"campaign": str(campaign_id), **counts,
                               "seconds": round(time.monotonic() - t, 2)})
-        if args.apply and campaigns:
-            report["creator_rows_ranked"] = service.rerank_creators(
-                [UUID(c["campaign"]) for c in campaigns])
+        if campaigns:
+            # Each creator's top campaigns (CREATOR_TO_BRAND), after every campaign was scored.
+            creators = service.write_creator_tops(
+                tops, [UUID(c["campaign"]) for c in campaigns], run_id=run_id,
+                dry_run=not args.apply)
+            totals["creator_scores"] = creators["written"]
+            totals["scores"] += creators["written"]
+            totals["evidence"] += creators["evidence"]
+            report["creator_rows"] = creators
         report["applied"] = bool(args.apply)
     report.update({
         "live_campaigns": len(live), "campaigns": len(campaigns), "not_live": not_live,
@@ -126,6 +151,9 @@ def parser() -> argparse.ArgumentParser:
     g.add_argument("--campaign", action="append", default=[], metavar="ID",
                    help="only these live campaigns (repeatable)")
     g.add_argument("--apply", action="store_true", help="write (typed confirmation)")
+    g.add_argument("--yes-local", action="store_true",
+                   help="with --apply: skip the typed confirmation, accepted only when the "
+                        "database host is 127.0.0.1 or localhost (a throwaway local copy)")
     g.add_argument("--verbose", action="store_true", help="counts per campaign")
     return p
 
