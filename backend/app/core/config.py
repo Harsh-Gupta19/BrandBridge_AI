@@ -8,6 +8,29 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.database_url import normalize_database_url
 
+STRUCTURED_METHODS = ("json_schema", "function_calling")
+
+
+def parse_structured_mode(value: str) -> tuple[str | None, dict[str, str | None]]:
+    """O4: ``AI_STRUCTURED_MODE`` as (method for every endpoint or ``None`` for "auto",
+    {endpoint host or provider: method}). Raises ``ValueError`` on an unknown method."""
+    default: str | None = None
+    per_endpoint: dict[str, str | None] = {}
+    for part in (p.strip() for p in (value or "").split(",")):
+        if not part:
+            continue
+        key, _, method = part.rpartition("=")
+        key, method = key.strip().lower(), method.strip().lower()
+        if method not in (*STRUCTURED_METHODS, "auto"):
+            raise ValueError(f"AI_STRUCTURED_MODE: unknown method {method!r} "
+                             f"(use auto, {', '.join(STRUCTURED_METHODS)})")
+        chosen = None if method == "auto" else method
+        if key:
+            per_endpoint[key] = chosen  # None: this endpoint stays "auto"
+        else:
+            default = chosen
+    return default, per_endpoint
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -123,6 +146,12 @@ class Settings(BaseSettings):
     # O7: broken JSON gets the repair retry in both structured modes (P5 findings G1 / G2:
     # json_schema raised ValidationError → "error"; function_calling looked "blocked").
     ai_repair_invalid_json: bool = False
+    # O4: the structured-output method, fixed instead of discovered. "auto" (default): try
+    # json_schema, switch to function_calling once if the endpoint rejects it (one wasted call
+    # per process). Otherwise one method for every endpoint ("json_schema") or a list per
+    # endpoint host or provider, e.g. "127.0.0.1=json_schema,api.groq.com=function_calling"
+    # (the rest stay "auto"). A fixed method has no fallback: a rejection is an error.
+    ai_structured_mode: str = "auto"
     # O6: hybrid retrieval in one SQL statement (vector + keyword candidates + the top
     # chunks' text) instead of five round trips, and a retrieval cache keyed on (question,
     # scope, corpus version) that skips the question encoder and the SQL on a repeat.
@@ -269,6 +298,12 @@ class Settings(BaseSettings):
         """An empty ``LLM_PROVIDER=`` line in .env keeps the default instead of blanking it."""
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
+        return value
+
+    @field_validator("ai_structured_mode")
+    @classmethod
+    def valid_structured_mode(cls, value: str) -> str:
+        parse_structured_mode(value)  # fail at startup, not on the first AI call
         return value
 
     @field_validator("embed_threads", mode="before")

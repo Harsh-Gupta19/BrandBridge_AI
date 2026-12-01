@@ -33,6 +33,8 @@ Settings (env, prefix ``MOCK_LLM_``) and per-request header overrides (``X-Mock-
     MOCK_LLM_ERROR_EVERY=0          X-Mock-Error-Every     (n: exactly every n-th request fails)
     MOCK_LLM_MAX_CONCURRENCY=0      (0 = unlimited; >0 queues requests like a busy GPU)
     MOCK_LLM_REJECT_STATUS=400      X-Mock-Reject-Status   (status for reject_json_schema)
+    MOCK_LLM_ERROR_LATENCY_MS=0     X-Mock-Error-Latency-Ms (an error reply's delay: a real
+                                                           provider's round trip, O4)
     MOCK_LLM_TIMEOUT_SLEEP_S=30
     MOCK_LLM_SEED=0
 
@@ -339,6 +341,11 @@ async def chat_completions(request: Request):
         error = config.error if _roll(config.error_rate) else None
     if error == "reject_json_schema" and not asks_schema:
         error = None
+    if error and error != "timeout":
+        delay_ms = float(request.headers.get("x-mock-error-latency-ms")
+                         or _env("ERROR_LATENCY_MS", "0"))
+        if delay_ms > 0:
+            await asyncio.sleep(delay_ms / 1000)
     if error == "reject_json_schema":  # 400 by default; 422 like some OpenAI-compatible servers
         status = int(request.headers.get("x-mock-reject-status") or _env("REJECT_STATUS", "400"))
         return _error(status, "response_format json_schema is not supported", "invalid_request")

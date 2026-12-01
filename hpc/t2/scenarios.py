@@ -156,6 +156,24 @@ def chain_flaky(runs: int, rate: float) -> None:
             os.environ.pop(key, None)
 
 
+def chain_cold_method(runs: int, rtt_ms: float) -> None:
+    """O4: every run starts like a new process (no remembered structured-output method) against
+    a primary that rejects json_schema, as Groq's older models do. Its rejection takes
+    ``rtt_ms`` (a provider's round trip). "auto" pays that probe once per process; a fixed
+    method does not."""
+    os.environ.update(MOCK_LLM_ERROR="reject_json_schema", MOCK_LLM_ERROR_MODELS="mock-primary",
+                      MOCK_LLM_ERROR_LATENCY_MS=str(rtt_ms))
+    try:
+        for _ in range(runs):
+            structured._working_method.clear()  # a fresh worker, job or container
+            with steps.trace(f"chain.explain_match_v1 (cold, json_schema rejected, "
+                             f"{rtt_ms:.0f} ms RTT)"):
+                explain_match(EVIDENCE)
+    finally:
+        for key in ("MOCK_LLM_ERROR", "MOCK_LLM_ERROR_MODELS", "MOCK_LLM_ERROR_LATENCY_MS"):
+            os.environ.pop(key, None)
+
+
 def graph_start(runs: int, candidates: int) -> None:
     ids = [str(uuid4()) for _ in range(candidates)]
 
@@ -272,7 +290,9 @@ def main(argv: list[str] | None = None) -> Path:
     parser.add_argument("--token-ms", default="25")
     parser.add_argument("--broken-rate", type=float, default=0.2)
     parser.add_argument("--only", default="rag,chain,chain_flaky,graph",
-                        help="also: chain_broken_json")
+                        help="also: chain_broken_json, chain_cold_method")
+    parser.add_argument("--reject-rtt-ms", type=float, default=300,
+                        help="chain_cold_method: how long the provider takes to reject")
     parser.add_argument("--method", choices=("json_schema", "function_calling"),
                         help="start both mock models on this structured-output method")
     parser.add_argument("--set", action="append", default=[], metavar="NAME=VALUE",
@@ -308,6 +328,8 @@ def main(argv: list[str] | None = None) -> Path:
         chain_flaky(args.runs, args.timeout_rate)
     if "chain_broken_json" in only:
         chain_broken_json(args.runs, args.broken_rate)
+    if "chain_cold_method" in only:
+        chain_cold_method(args.runs, args.reject_rtt_ms)
     if "graph" in only:
         graph_start(args.graph_runs, args.candidates)
     steps.configure(enabled=False)

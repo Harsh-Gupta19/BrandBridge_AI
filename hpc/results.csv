@@ -47,3 +47,7 @@ A2,3b-fp16-chain-guidance,openai,4,48,48,0,4808.2,61154.5,66086.3,1271.9,3881.4,
 A2,3b-fp16-chain-guidance,openai,8,48,48,0,9699.7,68393.7,95027.4,1470.2,9599.0,72.33,80.4,0.36,kaggle-run4,2026-12-01T04:40:22+00:00
 A2,3b-fp16-chain-guidance,openai,16,48,48,0,18348.3,65120.3,97922.4,6611.9,17040.0,86.04,85.3,0.46,kaggle-run4,2026-12-01T04:42:11+00:00
 A2,3b-fp16-chain-guidance,openai,32,48,48,0,41006.9,87471.6,98512.1,28804.6,30687.3,158.33,107.2,0.48,kaggle-run4,2026-12-01T04:43:55+00:00
+O4,"ai_structured_mode=auto | chain.explain_match_v1 (cold, json_schema rejected, 300 ms RTT)",inproc,1,20,20,0,2122.8,2661.2,2804.5,,,,,,508f347-dirty,2026-12-01T06:00:40+00:00
+O4,"ai_structured_mode=127.0.0.1=function_calling | chain.explain_match_v1 (cold, json_schema rejected, 300 ms RTT)",inproc,1,20,20,0,1807.3,1816.9,1817.2,,,,,,508f347-dirty,2026-12-01T06:01:22+00:00
+O4,ai_structured_mode=auto | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1848.5,1943.7,1950.9,304.9,330.2,,,,508f347-dirty,2026-12-01T06:02:11+00:00
+O4,ai_structured_mode=json_schema | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1847.5,1865.7,1926.8,304.2,312.7,,,,508f347-dirty,2026-12-01T06:02:54+00:00

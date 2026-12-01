@@ -14,7 +14,8 @@ Provider failures become ``ParseFailed`` categories so callers can fall back
 
 Structured output is requested with ``method="json_schema"``. If the endpoint rejects it
 (400 / 422, but not a key or project error), the call is repeated once with ``method="function_calling"``, and the method
-that worked is remembered for the rest of the process.
+that worked is remembered for the rest of the process. O4 (``AI_STRUCTURED_MODE``) can fix
+the method per endpoint instead: then there is no probe call and no switch.
 
 Logged per call: provider, model, endpoint host, method, outcome, attempts, latency and
 token counts. Never the prompt, the document text, the answer or the key.
@@ -34,7 +35,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel
 
 from app.ai.llm.provider import get_chat_model, model_info
-from app.core.config import settings
+from app.core.config import parse_structured_mode, settings
 from app.observability import steps
 
 logger = logging.getLogger(__name__)
@@ -121,6 +122,16 @@ class CallStats:
 class Extraction:
     result: Any  # a schema instance or ParseFailed
     stats: CallStats
+
+
+def fixed_method(info: dict[str, str | None]) -> StructuredMethod | None:
+    """O4: the method ``AI_STRUCTURED_MODE`` fixes for this endpoint (matched on its host,
+    then its provider), or ``None`` for "auto" (json_schema, switching once if rejected)."""
+    default, per_endpoint = parse_structured_mode(settings.ai_structured_mode)
+    for name in (info.get("base_url_host"), info.get("provider")):
+        if name and name.lower() in per_endpoint:
+            return per_endpoint[name.lower()]  # type: ignore[return-value]
+    return default  # type: ignore[return-value]
 
 
 def _failed(category: FailureCategory) -> ParseFailed:
@@ -346,7 +357,8 @@ def extract_with_stats[T: BaseModel](
         return Extraction(_failed("unconfigured"), stats)
 
     key = (info["provider"], info["model"], info["base_url_host"])
-    method: StructuredMethod = _working_method.get(key, "json_schema")
+    fixed = fixed_method(info)  # O4: None = discover the method ("auto")
+    method: StructuredMethod = fixed or _working_method.get(key, "json_schema")
     conversation = list(messages)
     started = time.perf_counter()
     result: Any = _failed("invalid_output")
@@ -360,7 +372,7 @@ def extract_with_stats[T: BaseModel](
             output = _invoke(model, schema, method, conversation, stats=stats, kind=kind,
                              step_name=f"{step_prefix}.attempt[{first_call + stats.calls - 1}]")
         except Exception as exc:  # SDKs raise many types; classify, never leak details
-            if method == "json_schema" and _schema_rejected(exc):
+            if method == "json_schema" and _schema_rejected(exc) and fixed is None:
                 logger.info("llm.structured json_schema rejected (%s); using function_calling",
                             type(exc).__name__)
                 method = "function_calling"
@@ -369,7 +381,8 @@ def extract_with_stats[T: BaseModel](
                 continue
             broken = _broken_json(exc)
             if broken is not None:  # O7: unusable output, so the repair retry runs
-                _working_method[key] = method
+                if fixed is None:
+                    _working_method[key] = method
                 if attempt == 2:
                     result = _failed("invalid_output")
                     break
@@ -377,11 +390,15 @@ def extract_with_stats[T: BaseModel](
                 kind = "repair"
                 continue
             result = _failed(classify_error(exc))
+            if fixed is not None and method == "json_schema" and _schema_rejected(exc):
+                logger.warning("llm.structured json_schema rejected (%s) and AI_STRUCTURED_MODE "
+                               "fixes it for this endpoint: no fallback", type(exc).__name__)
             stats.server_error = is_server_error(exc)
             logger.info("llm.structured call failed category=%s %s", result.category,
                         describe_failure(exc))
             break
-        _working_method[key] = method
+        if fixed is None:
+            _working_method[key] = method
         raw = output.get("raw")
         _record(stats, raw)
         parsed = output.get("parsed")

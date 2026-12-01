@@ -130,6 +130,32 @@ def test_rejected_json_schema_falls_back_to_function_calling(base_url, monkeypat
     assert out.stats.method == "function_calling"
 
 
+@pytest.mark.parametrize("mode, methods, category", [
+    ("auto", ["json_schema", "function_calling"], None),
+    ("127.0.0.1=function_calling", ["function_calling"], None),
+    ("json_schema", ["json_schema"], "error"),
+])
+def test_o4_structured_mode_through_the_real_sdk(base_url, monkeypatch, mode, methods, category):
+    """O4 with the real OpenAI client: a rejection that takes 200 ms (a provider's round trip)
+    costs "auto" one extra call on a fresh process; a fixed method skips it, and a fixed
+    json_schema reports the rejection instead of switching."""
+    monkeypatch.setenv("MOCK_LLM_ERROR", "reject_json_schema")
+    monkeypatch.setenv("MOCK_LLM_ERROR_LATENCY_MS", "200")
+    monkeypatch.setenv("MOCK_LLM_TTFT_MS", "0")
+    monkeypatch.setenv("MOCK_LLM_TOKEN_MS", "0")
+    monkeypatch.setattr(settings, "ai_structured_mode", mode)
+    structured._working_method.clear()
+    messages, _ = rag_messages()
+    out = extract_with_stats(knowledge_answer_v1.AnswerOutput, messages,
+                             model=model_for(base_url), info=INFO)
+    assert out.stats.calls == len(methods) and out.stats.method == methods[-1]
+    if category:
+        assert isinstance(out.result, ParseFailed) and out.result.category == category
+    else:
+        assert not isinstance(out.result, ParseFailed), out.result
+    assert (out.stats.latency_ms >= 200) == (methods[0] == "json_schema")
+
+
 @pytest.mark.parametrize("error, category", [("429", "rate_limited"), ("503", "unavailable"),
                                              ("500", "unavailable")])
 def test_http_errors_map_to_categories(base_url, monkeypatch, error, category):
