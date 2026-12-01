@@ -17,6 +17,8 @@
     python -m scripts.matching_experiment harness-phase4 --caches <run> [<run> ...] --creator-content <run> --search-vectors <run>
     python -m scripts.matching_experiment harness-build-cache --creator-content <run> --search-vectors <run> [--limit-campaigns N]
     python -m scripts.matching_experiment harness-phase7-facts --search-vectors <run>
+    python -m scripts.matching_experiment harness-phase8-record
+    python -m scripts.matching_experiment harness-phase8-test --record-sha256 <approved SHA-256>   (once, M59)
     python -m scripts.matching_experiment rebuild-creator-documents --search-vectors <run>
     python -m scripts.matching_experiment harness-phase7 --cache … --r4-production … --r4-mapped … --facts … --documents …
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
@@ -821,6 +823,77 @@ def harness_phase7(args) -> dict:
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
+def _phase8_common(config) -> tuple:
+    """(frozen labels with M18 counts checked, pid, matching config, runs root) for Phase 8."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+
+    h = config.harness
+    labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    return labels, (lambda c: pseudonymise(c, salt)), load_matching_config(h.scoring_name), \
+        REPO_ROOT / config.evidence_dir / "runs"
+
+
+def harness_phase8_record(args) -> dict:
+    """Phase 8 (M59): build the selection record from train / validation only (no test labels read)."""
+    from app.ml.training.matching_experiment import phase8 as p8
+    from app.ml.training.matching_experiment.baselines import rated_ratings
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.features_cache import read_cache
+    from app.ml.training.matching_experiment.runs import start_run
+
+    config = load_config(args.config)
+    p = config.phase8
+    labels, pid, matching, runs_root = _phase8_common(config)
+    scoring_path = Path("backend/app/core/matching/config") / f"{config.harness.scoring_name}.yaml"
+    scoring = {"name": config.harness.scoring_name, "path": str(scoring_path),
+               "sha256": p8.file_sha(REPO_ROOT / scoring_path)}
+    cache = runs_root / p.cache_run / p8.CACHE_FILE
+    reports = [runs_root / r / p8.REPORT_FILE for r in (p.phase5_run, p.phase6_run, p.baselines_run)]
+    record_path = REPO_ROOT / p.record_file
+    if record_path.exists():
+        raise SystemExit("the selection record already exists; refusing to overwrite it")
+    with start_run(runs_root, p.record_kind, config, inputs=[cache, REPO_ROOT / scoring_path, *reports]) as run:
+        rows = [r for r in read_cache(cache) if r["split"] in ("train", "validation")]
+        record = p8.build_record(rows, rated_ratings([r for r in labels.rated if r.split == "train"], pid),
+                                 rated_ratings([r for r in labels.rated if r.split == "validation"], pid),
+                                 matching, config, runs_root, scoring, run.folder)
+        text = json.dumps(record, indent=2, sort_keys=True) + "\n"
+        (run.folder / "selection_record.json").write_text(text)
+        record_path.parent.mkdir(parents=True, exist_ok=True)
+        record_path.write_text(text)
+        run.metrics = {"record_sha256": p8.file_sha(record_path), "entries": [e["name"] for e in p8.entries(record)]}
+        run.outputs = [run.folder / "selection_record.json", *(run.folder / e["file"]["name"] for e in p8.entries(record))]
+    return {"run": run.folder.name, "record": p.record_file, "record_sha256": p8.file_sha(record_path)}
+
+
+def harness_phase8_test(args) -> dict:
+    """Phase 8 (M59): the one-time human test, locked to the approved record's SHA-256."""
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment import phase8 as p8
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.features_cache import read_cache
+
+    config = load_config(args.config)
+    h, p = config.harness, config.phase8
+    _, pid, matching, runs_root = _phase8_common(config)
+    record_path = REPO_ROOT / p.record_file
+    record = p8.load_record(record_path, args.record_sha256)
+    if record["inputs"]["labels"]["sha256"] != h.labels_sha256:
+        raise SystemExit("the record's label file differs from the frozen dataset v1")
+    cache = runs_root / record["inputs"]["features_cache"]["run"] / p8.CACHE_FILE
+    folder = p8.run_test(record_path, args.record_sha256, runs_root, REPO_ROOT, config,
+                         load_rows=lambda: read_cache(cache),
+                         load_test_labels=lambda: lb.load_test_rows_m20(REPO_ROOT / h.labels_file, h.labels_sha256),
+                         pid=pid, gate=matching.gate.creator_side_gate)
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
 def harness_phase4(args) -> dict:
     """Phase 4: cosine distributions, MQ1 and MQ2 on validation (later cache folders override earlier ones)."""
     from app.core.matching.config import load_matching_config
@@ -1068,6 +1141,11 @@ def main(argv=None) -> None:
     hp7.add_argument("--creator-content", type=Path, required=True)
     hp7.add_argument("--timing-runs", type=Path, nargs="+", required=True)
     hp7.add_argument("--config", type=Path, default=None)
+    hp8r = sub.add_parser("harness-phase8-record")
+    hp8r.add_argument("--config", type=Path, default=None)
+    hp8t = sub.add_parser("harness-phase8-test")
+    hp8t.add_argument("--record-sha256", required=True, help="the SHA-256 of the approved selection record")
+    hp8t.add_argument("--config", type=Path, default=None)
     svf = sub.add_parser("rebuild-search-vectors-full")
     svf.add_argument("--config", type=Path, default=None)
     cc_ = sub.add_parser("rebuild-creator-content")
@@ -1091,6 +1169,7 @@ def main(argv=None) -> None:
           "harness-on-off": harness_on_off, "harness-phase5": harness_phase5,
           "harness-phase6": harness_phase6, "harness-phase7-facts": harness_phase7_facts,
           "rebuild-creator-documents": rebuild_creator_documents, "harness-phase7": harness_phase7,
+          "harness-phase8-record": harness_phase8_record, "harness-phase8-test": harness_phase8_test,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

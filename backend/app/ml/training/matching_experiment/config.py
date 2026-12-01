@@ -176,6 +176,28 @@ class Phase7Config:
 
 
 @dataclass(frozen=True)
+class Phase8Config:
+    """The one-time human test (M59): the selection record, the runs it is built from, and what it lists."""
+
+    record_file: str = "config/matching_selection_record_v1.json"
+    record_kind: str = "phase8_record"
+    test_kind: str = "phase8_test"
+    cache_run: str = "features_cache_20261130T200726Z_ca8e1a9d"  # content off, R4 off (M36, M38)
+    baselines_run: str = "baselines_20261130T201835Z_ca8e1a9d"  # M38: the reproduced E5b-brand and noise ceiling
+    phase5_run: str = "phase5_20261130T215711Z_736ff896"  # M46 learned creator weights (M48 run)
+    phase6_run: str = "phase6_20261130T221237Z_0bb62829"  # M50 LambdaMART settings and importances
+    baseline: str = "E5b-brand"
+    # Descriptive candidates (M59): name -> training sources / Phase 5 variant.
+    lambdamart: tuple[tuple[str, tuple[str, ...]], ...] = (
+        ("LambdaMART v4", ("pairs-v4-ai-train",)),
+        ("LambdaMART v4+v5", ("pairs-v4-ai-train", "pairs-v5-ai-train")))
+    creator_weights: tuple[tuple[str, str], ...] = (("Learned creator weights v4", "v4"),
+                                                    ("Learned creator weights v4+v5", "v4+v5"))
+    single_rater_source: str = "pairs-v1-human"
+    noise_ceiling_mutual: float = 0.555  # M38
+
+
+@dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
 
@@ -203,6 +225,7 @@ class RebuildConfig:
     search_vectors: SearchVectorsConfig = field(default_factory=SearchVectorsConfig)
     harness: HarnessConfig = field(default_factory=HarnessConfig)
     phase7: Phase7Config = field(default_factory=Phase7Config)
+    phase8: Phase8Config = field(default_factory=Phase8Config)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 

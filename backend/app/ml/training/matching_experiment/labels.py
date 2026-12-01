@@ -102,8 +102,9 @@ HUMAN_TEST_SOURCES = ("pairs-v1-human", "pairs-v2-human-adj")
 
 def load_test_rows_m20(path: Path, expected_sha256: str, sources: Sequence[str] = HUMAN_TEST_SOURCES) -> list[dict]:
     """Human test label rows, for the two uses M20 allows before Phase 8 only: reproducing the reported
-    baseline (E5 / E5b-brand) and label-only statistics (noise ceiling, rater leniency). Never for
-    scoring a candidate variant. Rows carry the fields `matching_evaluation.labels_for` reads."""
+    baseline (E5 / E5b-brand) and label-only statistics (noise ceiling, rater leniency); in Phase 8 only
+    through `phase8.run_test`, after the approved record's checks (M59). Never otherwise for scoring a
+    candidate variant. Rows carry the fields `matching_evaluation.labels_for` reads."""
     if sha256_file(path) != expected_sha256:
         raise LabelFileError("the label file differs from the frozen dataset v1 (M18)")
     with Path(path).open(newline="", encoding="utf-8") as handle:

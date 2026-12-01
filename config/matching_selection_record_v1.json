@@ -1,0 +1,298 @@
+{
+  "candidates": [
+    {
+      "file": {
+        "name": "lambdamart_v4.json",
+        "sha256": "e9f13bae22af9d0cc0e9a5ef2cf066380cf78902b32f1daae456f356251bf813"
+      },
+      "kind": "lambdamart",
+      "name": "LambdaMART v4",
+      "settings": {
+        "columns": [
+          "content_fit__value",
+          "category_fit__value",
+          "reach_fit__value",
+          "engagement__value",
+          "cluster_engagement__value",
+          "authenticity__value",
+          "budget_fit__value",
+          "category_pref__value",
+          "pay_fit__value",
+          "deal_model_fit__value",
+          "rules_fit__value",
+          "values_fit__value",
+          "workload_fit__value",
+          "brand_pref__value",
+          "content_fit__missing",
+          "category_fit__missing",
+          "reach_fit__missing",
+          "engagement__missing",
+          "cluster_engagement__missing",
+          "authenticity__missing",
+          "budget_fit__missing",
+          "category_pref__missing",
+          "pay_fit__missing",
+          "deal_model_fit__missing",
+          "rules_fit__missing",
+          "values_fit__missing",
+          "workload_fit__missing",
+          "brand_pref__missing",
+          "objective:AWARENESS",
+          "objective:LAUNCH",
+          "objective:SALES",
+          "objective:CONTENT"
+        ],
+        "gate": 0.5,
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "objective": "rank:ndcg",
+        "score_on": "selected configuration's rows (gate and exclusions kept)",
+        "seed": 13,
+        "tree_method": "exact"
+      },
+      "training": {
+        "groups": 342,
+        "rows": 925,
+        "sha256": "430ef0c72447e2d0930155543cdfcc4dfb54f9ebfecd0ab7bac8cfa4a3fd4958",
+        "sources": [
+          "pairs-v4-ai-train"
+        ]
+      },
+      "validation_reference": {
+        "ci95": [
+          0.7393,
+          0.8461
+        ],
+        "mean": 0.7944,
+        "n": 76
+      }
+    },
+    {
+      "file": {
+        "name": "lambdamart_v4_v5.json",
+        "sha256": "7462d76e5d8cdd7199017940c5271ef0a10e351bfb6ea18a0b79f3181f0d02d6"
+      },
+      "kind": "lambdamart",
+      "name": "LambdaMART v4+v5",
+      "settings": {
+        "columns": [
+          "content_fit__value",
+          "category_fit__value",
+          "reach_fit__value",
+          "engagement__value",
+          "cluster_engagement__value",
+          "authenticity__value",
+          "budget_fit__value",
+          "category_pref__value",
+          "pay_fit__value",
+          "deal_model_fit__value",
+          "rules_fit__value",
+          "values_fit__value",
+          "workload_fit__value",
+          "brand_pref__value",
+          "content_fit__missing",
+          "category_fit__missing",
+          "reach_fit__missing",
+          "engagement__missing",
+          "cluster_engagement__missing",
+          "authenticity__missing",
+          "budget_fit__missing",
+          "category_pref__missing",
+          "pay_fit__missing",
+          "deal_model_fit__missing",
+          "rules_fit__missing",
+          "values_fit__missing",
+          "workload_fit__missing",
+          "brand_pref__missing",
+          "objective:AWARENESS",
+          "objective:LAUNCH",
+          "objective:SALES",
+          "objective:CONTENT"
+        ],
+        "gate": 0.5,
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "objective": "rank:ndcg",
+        "score_on": "selected configuration's rows (gate and exclusions kept)",
+        "seed": 13,
+        "tree_method": "exact"
+      },
+      "training": {
+        "groups": 616,
+        "rows": 1247,
+        "sha256": "e8eba0328859d21573190f207943c0b599e080ed81f29f349ade17370a78e2ed",
+        "sources": [
+          "pairs-v4-ai-train",
+          "pairs-v5-ai-train"
+        ]
+      },
+      "validation_reference": {
+        "ci95": [
+          0.7475,
+          0.8497
+        ],
+        "mean": 0.799,
+        "n": 76
+      }
+    },
+    {
+      "file": {
+        "name": "learned_creator_weights_v4.json",
+        "sha256": "7216d9ddb76349e773b941d4d353e2eec4ffbf55c252f56d371f97a865bde200"
+      },
+      "kind": "weights",
+      "name": "Learned creator weights v4",
+      "settings": {
+        "brand": "scoring-v2",
+        "combination": "harmonic",
+        "creator": "learned (M46)",
+        "gate": 0.5,
+        "l2": 1.0
+      },
+      "training": {
+        "rows": 925,
+        "sha256": "cab62fd4675fcc81603488561fb18db1d46113477d73f6e556155bff7e8aea26",
+        "sources": [
+          "pairs-v4-ai-train"
+        ]
+      },
+      "validation_reference": {
+        "ci95": [
+          0.7349,
+          0.8429
+        ],
+        "mean": 0.7927,
+        "n": 76
+      }
+    },
+    {
+      "file": {
+        "name": "learned_creator_weights_v4_v5.json",
+        "sha256": "7e4eb00e86b9c34770411356cec24a36b8a82adcce698558e1e0bf7f03040169"
+      },
+      "kind": "weights",
+      "name": "Learned creator weights v4+v5",
+      "settings": {
+        "brand": "scoring-v2",
+        "combination": "harmonic",
+        "creator": "learned (M46)",
+        "gate": 0.5,
+        "l2": 0.001
+      },
+      "training": {
+        "rows": 1247,
+        "sha256": "d26452a9ad6e9d770ea3b9d6b7cf1db74c42e51e2e1d95f93ebaa086daf6f272",
+        "sources": [
+          "pairs-v4-ai-train",
+          "pairs-v5-ai-train"
+        ]
+      },
+      "validation_reference": {
+        "ci95": [
+          0.7264,
+          0.8359
+        ],
+        "mean": 0.7835,
+        "n": 76
+      }
+    }
+  ],
+  "decision": "M59",
+  "inputs": {
+    "baselines_report": {
+      "name": "report.json",
+      "run": "baselines_20261130T201835Z_ca8e1a9d",
+      "sha256": "007ea4dd6da60adbf62ca97df398b2432b1f7e2a8834da5e8fb90e4e4b691c6a"
+    },
+    "features_cache": {
+      "name": "features_off.parquet",
+      "run": "features_cache_20261130T200726Z_ca8e1a9d",
+      "sha256": "0a44c97ef585ecba9c35a20f8d950ba1d6fc0ca721a6ad410581ffab763a05f1"
+    },
+    "labels": {
+      "name": "pair_labels_v1.csv",
+      "sha256": "9ccbc0779538628312d07f5af082aa6ff0089c609f5db0b1eba2f51849f3c317"
+    },
+    "phase5_report": {
+      "name": "report.json",
+      "run": "phase5_20261130T215711Z_736ff896",
+      "sha256": "6224f34b905da450d4e3580ce4bd63bde88c92b6fe6ad1f7beead4cc5b0bc52e"
+    },
+    "phase6_report": {
+      "name": "report.json",
+      "run": "phase6_20261130T221237Z_0bb62829",
+      "sha256": "d6bc7301a8cd23c8412f4fdd207eea81a3ec1f8db6321b616699165e1a6cba5f"
+    },
+    "scoring_config": {
+      "name": "scoring-v2",
+      "path": "backend/app/core/matching/config/scoring-v2.yaml",
+      "sha256": "9f2c8675de31f8798da8127140c7d90c8cf5da9be4cc782c20e06017cb4b6bbd"
+    }
+  },
+  "note": "The selected configuration equals E5b-brand, so selected minus E5b-brand is 0 by construction. Candidates are scored against E5b-brand and are descriptive; does not change the selection.",
+  "protocol": {
+    "baseline": "E5b-brand",
+    "k": 5,
+    "noise_ceiling_mutual": 0.555,
+    "rank": {
+      "gate": true,
+      "rules": true
+    },
+    "resamples": 2000,
+    "single_rater_source": "pairs-v1-human",
+    "targets": [
+      "ndcg_brand",
+      "ndcg_creator",
+      "ndcg_mutual",
+      "mismatch"
+    ],
+    "test_sources": [
+      "pairs-v1-human (averaged)",
+      "pairs-v2-human-adj (overrides)"
+    ],
+    "views": [
+      "all",
+      "in_sample",
+      "clean"
+    ],
+    "wording": "descriptive; does not change the selection"
+  },
+  "record": "matching_selection_record_v1",
+  "record_run": "phase8_record_20261201T034917Z_3b204e04",
+  "selected": {
+    "file": {
+      "name": "selected_weights.json",
+      "sha256": "6b50329f2892ae656638103e90de5c1d57c417b8d9e79aa0db0e7483ae3c2e33"
+    },
+    "kind": "weights",
+    "name": "M51 (= E5b-brand)",
+    "settings": {
+      "brand": "scoring-v2",
+      "category_fit": "profile categories",
+      "combination": "harmonic",
+      "content": "off",
+      "creator": "hand (scoring-v2)",
+      "gate": 0.5,
+      "scoring_config": {
+        "name": "scoring-v2",
+        "path": "backend/app/core/matching/config/scoring-v2.yaml",
+        "sha256": "9f2c8675de31f8798da8127140c7d90c8cf5da9be4cc782c20e06017cb4b6bbd"
+      }
+    },
+    "training": {
+      "note": "logistic regression on v4 by the matching team (scoring-v2); not refit here"
+    },
+    "validation_reference": {
+      "ci95": [
+        0.6771,
+        0.7891
+      ],
+      "mean": 0.7352,
+      "n": 76
+    }
+  }
+}
