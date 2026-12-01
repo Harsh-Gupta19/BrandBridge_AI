@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, true
 
 from app.models.content_intelligence import ContentItemEmbedding, ContentItemPrediction
 from app.models.creator_content_item import CreatorContentItem
@@ -51,7 +51,7 @@ class ContentWorkerRepository:
         if not model_ids:
             return []
         stmt = (select(ContentItemPrediction.creator_id).distinct()
-                .where(ContentItemPrediction.is_current.is_(True),
+                .where(ContentItemPrediction.is_current == true(),
                        ContentItemPrediction.model_version_id.in_(list(model_ids)))
                 .order_by(ContentItemPrediction.creator_id))
         return list(self.db.scalars(stmt))
@@ -108,7 +108,7 @@ class ContentWorkerRepository:
                    ContentItemEmbedding.embedding)
             .where(ContentItemEmbedding.model_version_id == model_version_id,
                    ContentItemEmbedding.embedding_role == "query",
-                   ContentItemEmbedding.is_current.is_(True),
+                   ContentItemEmbedding.is_current == true(),
                    ContentItemEmbedding.content_item_id.in_(list(item_ids)))
         ).all()
         return {item_id: (input_hash, [float(v) for v in vector])
@@ -122,7 +122,7 @@ class ContentWorkerRepository:
         rows = self.db.scalars(select(ContentItemPrediction).where(
             ContentItemPrediction.model_version_id == model_version_id,
             ContentItemPrediction.output_type == output_type,
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
             ContentItemPrediction.content_item_id.in_(list(item_ids)),
         ))
         return {row.content_item_id: row for row in rows}

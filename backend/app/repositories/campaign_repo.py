@@ -12,7 +12,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import String, cast, delete, func, or_, select
+from sqlalchemy import String, cast, delete, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.models.brand_product import BrandProduct
@@ -59,8 +59,8 @@ class CampaignRepository:
             .join(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
             .where(
                 Campaign.status == CampaignStatus.PUBLISHED,
-                Campaign.is_discoverable.is_(True),
-                BrandProfile.is_discoverable.is_(True),
+                Campaign.is_discoverable == true(),
+                BrandProfile.is_discoverable == true(),
                 CampaignRequirement.confirmed_at.is_not(None),
                 or_(Campaign.ends_on.is_(None), Campaign.ends_on >= as_of),
             ).order_by(Campaign.id)
