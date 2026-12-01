@@ -57,9 +57,11 @@ function Profile({ data }: { data: CreatorBrandView }) {
   }, {});
   const { ask, budget } = data.price;
   const capLine =
-    ask == null || budget == null
+    ask == null
       ? null
-      : Math.abs(ask - budget) < 1
+      : budget == null
+        ? trans("matching.profile.noCap")
+        : Math.abs(ask - budget) < 1
         ? trans("matching.profile.equalsCap")
         : ask < budget
           ? trans("matching.profile.underCap", { amount: rupees(budget - ask) })

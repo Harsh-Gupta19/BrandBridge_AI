@@ -27,7 +27,7 @@ from app.services.apply import ApplyError, ApplyService
 
 TABLES = {
     "users", "creator_profiles", "brand_profiles", "campaigns", "campaign_requirements",
-    "rate_card_items", "creator_preferences", "creator_availability", "collaborations",
+    "rate_card_items", "rate_card_bundles", "creator_preferences", "creator_availability", "collaborations",
     "proposals", "match_scores", "match_evidence",
 }  # fmt: skip
 

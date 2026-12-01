@@ -46,6 +46,11 @@ type RateTableProps = {
   title: string;
   description: string;
   badge?: ReactNode;
+  /** A platform that is not connected: its saved rates still count, so they stay editable,
+   * greyed out under a note (and next to a Connect button, `action`). */
+  muted?: boolean;
+  note?: string;
+  action?: ReactNode;
   floor: number | null;
 };
 
@@ -57,19 +62,24 @@ export function RateTable({
   title,
   description,
   badge,
+  muted = false,
+  note,
+  action,
   floor,
 }: RateTableProps) {
   const rates = useWatch({ control, name: "rates" });
 
   return (
-    <Card className={mergeClassProp(common.cardCompact, styles.root)}>
+    <Card className={mergeClassProp(common.cardCompact, styles.root, muted && styles.rootMuted)}>
       <CardHeader className={styles.header}>
         <CardTitle className={styles.title}>
           {icon}
           {title}
+          {muted ? badge : null}
         </CardTitle>
         <CardDescription>{description}</CardDescription>
-        {badge ? <CardAction>{badge}</CardAction> : null}
+        {note ? <p className={styles.mutedNote}>{note}</p> : null}
+        {action ? <CardAction>{action}</CardAction> : !muted && badge ? <CardAction>{badge}</CardAction> : null}
       </CardHeader>
       <Table>
         <TableHeader>

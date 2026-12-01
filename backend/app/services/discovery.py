@@ -35,7 +35,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.content_types import current_content_types, rate_card_key
+from app.core.content_types import current_content_types
 from app.core.matching.config import MatchingConfig
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
@@ -63,6 +63,7 @@ from app.schemas.discovery import (
     MatchTerms,
     Neighbour,
     OpportunitiesV2,
+    PriceAdjustment,
     PriceLine,
     PriceSummary,
     RecommendationPage,
@@ -79,6 +80,7 @@ from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunityS
 from app.services import eligibility_v4 as rules
 from app.services import match_storage as storage
 from app.services.budget_policy import shortlist_total
+from app.services.live_price import LivePrices, with_live_budget_reason, with_live_price
 from app.services.matching_config import active_matching_config
 from app.services.pair_engine import EVIDENCE_NAMESPACE
 from app.services.pair_scoring import PairScoringService, ScoringTimeout
@@ -448,7 +450,9 @@ class DiscoveryService:
             raise DiscoveryNotFound("This creator is not in the campaign's list.")
         row = rows[0] if rows else live
         components = (row.components or {}) if row else {}
-        price = components.get("price") or {}
+        fresh = LivePrices(self._db).prices([(campaign_id, creator_id)]).get(
+            (campaign_id, creator_id))
+        price = fresh or components.get("price") or {}
         accounts = self._matches.accounts_for([creator_id], now=datetime.now(UTC)).get(
             creator_id, [])
         prefs = self._creators.preferences_for([creator_id]).get(creator_id)
@@ -505,8 +509,8 @@ class DiscoveryService:
             rank=row.final_rank if row else None,
             status=STATUS[_status(row.eligibility_status)] if row else None,
             reciprocal_score=float(row.reciprocal_score) if row else None,
-            review_reasons=self._review_rows(campaign_id, [creator_id], rows=rows).get(
-                creator_id, []),
+            review_reasons=with_live_budget_reason(self._review_rows(
+                campaign_id, [creator_id], rows=rows).get(creator_id, []), fresh),
             excluded_by=sorted({f.rule_code for f in fails}))
 
     def _campaign_summary(self, campaign) -> CampaignSummary:
@@ -518,22 +522,21 @@ class DiscoveryService:
             budget_max=float(campaign.budget_max) if campaign.budget_max is not None else None,
             confirmed_at=requirements.confirmed_at if requirements else None)
 
-    def _price_lines(self, creator_id: UUID, deliverables: Sequence[Mapping[str, Any]]
-                     ) -> list[PriceLine]:
-        """Each deliverable at the creator's own active rate (the lowest when several)."""
-        rates: dict[tuple[str, str], float] = {}  # (platform, content type) -> lowest rate
-        for item in self._creators.active_rates_for([creator_id]).get(creator_id, []):
-            key = (_status(item.platform).upper(), _status(item.content_type).upper())
-            amount = float(item.rate_amount)
-            rates[key] = min(amount, rates.get(key, amount))
-        lines = []
-        for line in deliverables:
-            kind = str(line.get("content_type", "")).upper()  # e.g. INSTAGRAM_REEL
-            count = int(line.get("count") or 1)
-            rate = rates.get(rate_card_key(kind))
-            lines.append(PriceLine(content_type=kind, count=count, rate=rate,
-                                   total=rate * count if rate is not None else None))
-        return lines
+    def _priced_terms(self, campaign_id: UUID, creator_id: UUID, live: LivePrices
+                      ) -> tuple[list[PriceLine], float | None, list[PriceAdjustment]]:
+        """The campaign's deliverables at her card: each line at her own active rate, the card
+        total (a cheaper covering bundle and her minimum included, card_price) and the lines
+        that take the one to the other, so B12 / E02 add up to the same total as C01 / C02."""
+        deliverables = _deliverable_lines(live.requirements(campaign_id))
+        wanted = [(str(line.get("content_type", "")).upper(), int(line.get("count") or 1))
+                  for line in deliverables]
+        card = live.card(campaign_id, creator_id, wanted)
+        lines = [PriceLine(content_type=kind, count=count, rate=unit,
+                           total=unit * count if unit is not None else None)
+                 for (kind, count), unit in zip(wanted, card.units, strict=True)]
+        adjustments = [PriceAdjustment(kind=a.kind, label=a.label, amount=a.amount,
+                                       covers_lines=a.covers_lines) for a in card.adjustments]
+        return lines, card.total if wanted else None, adjustments
 
     def _names(self, creator_ids: Sequence[UUID]) -> dict[UUID, str]:
         return {i: p.display_name for i, p in self._matches.creators(list(creator_ids)).items()}
@@ -976,13 +979,17 @@ class DiscoveryService:
         page = self._matches.page_scores(campaign_id, BRAND_TO_CREATOR, stored, limit=limit,
                                          offset=offset)
         filtered_total = None
+        # Her ask and its band from today's rate card, never the stored row's (live_price).
+        live = LivePrices(self._db)
         if price_band or platform:
             rows = [r for r in self._matches.scores_for(direction=BRAND_TO_CREATOR,
                                                         campaign_id=campaign_id)
                     if stored is None or _status(r.eligibility_status) == stored]
             if price_band:
+                bands = live.prices((campaign_id, r.creator_id) for r in rows)
                 rows = [r for r in rows
-                        if ((r.components or {}).get("price") or {}).get("band") == price_band]
+                        if with_live_price(r.components, bands.get((campaign_id, r.creator_id))
+                                           ).get("price", {}).get("band") == price_band]
             if platform:
                 on = self._matches.creators_on_platform([r.creator_id for r in rows], platform)
                 rows = [r for r in rows if r.creator_id in on]
@@ -1004,14 +1011,17 @@ class DiscoveryService:
         snapshots = self._snapshots(ids, campaign.preferred_platforms if campaign else None)
         review = self._review_rows(campaign_id, ids, rows=page.rows)
         evidence = self._matches.evidence_for([r.id for r in page.rows], rows=page.rows)
+        prices = live.prices((campaign_id, r.creator_id) for r in page.rows)
         items = [
             recommendation_row(
                 campaign_id=campaign_id, creator_id=r.creator_id,
                 creator_name=names.get(r.creator_id), rank=r.final_rank,
                 eligibility_status=_status(r.eligibility_status),
                 sb=float(r.brand_side_score), sc=float(r.creator_side_score),
-                sr=float(r.reciprocal_score), components=r.components or {},
-                review=review.get(r.creator_id, []),
+                sr=float(r.reciprocal_score),
+                components=with_live_price(r.components, prices.get((campaign_id, r.creator_id))),
+                review=with_live_budget_reason(review.get(r.creator_id, []),
+                                               prices.get((campaign_id, r.creator_id))),
                 verified=verified_from(evidence.get(r.id, [])),
                 creator=snapshots.get(r.creator_id), position=offset + i + 1)
             for i, r in enumerate(page.rows)
@@ -1175,10 +1185,12 @@ class DiscoveryService:
                 row, evidence = live
         if row is None:
             raise DiscoveryNotFound("No stored match for this pair yet.")
-        components = self._components(row)
-        review = self._review_rows(campaign_id, [creator_id],
-                                   rows=[row] if row.id is not None else None
-                                   ).get(creator_id, [])
+        live = LivePrices(self._db)
+        fresh = live.prices([(campaign_id, creator_id)]).get((campaign_id, creator_id))
+        components = with_live_price(self._components(row), fresh)
+        review = with_live_budget_reason(self._review_rows(
+            campaign_id, [creator_id], rows=[row] if row.id is not None else None
+        ).get(creator_id, []), fresh)
         items = [EvidenceOut(id=e.id, kind=e.kind, label=e.label, value_text=e.value_text,
                              value_numeric=_float(e.value_numeric),
                              source=SOURCE.get(_status(e.provenance or "")),
@@ -1195,6 +1207,7 @@ class DiscoveryService:
         content = components.get("content") or {}
         requirements = self._campaigns.get_requirements(campaign_id)
         owner_brand = self._brands.get(campaign.brand_profile_id)
+        price_lines, card_total, adjustments = self._priced_terms(campaign_id, creator_id, live)
         terms = MatchTerms(
             campaign_title=campaign.title, brand_id=campaign.brand_profile_id,
             brand_name=owner_brand.brand_name if owner_brand else None,
@@ -1212,7 +1225,7 @@ class DiscoveryService:
             if requirements else [],
             budget_per_creator=float(requirements.max_rate_inr)
             if requirements is not None and requirements.max_rate_inr is not None else None,
-            price_lines=self._price_lines(creator_id, _deliverable_lines(requirements)))
+            price_lines=price_lines, card_total=card_total, price_adjustments=adjustments)
         return MatchDetail(
             view=view, campaign_id=campaign_id, creator_id=creator_id, direction=row.direction,
             rank=row.final_rank, status=STATUS[_status(row.eligibility_status)],
@@ -1268,9 +1281,12 @@ class DiscoveryService:
                     components=result.components.model_dump(mode="json"),
                     computed_at=datetime.now(UTC))
         asks, unknown = [], []
+        prices = LivePrices(self._db).prices((campaign_id, c) for c in rows)
         for creator_id in dict.fromkeys(creator_ids):
             row = rows.get(creator_id)
-            ask = ((row.components or {}).get("price") or {}).get("ask") if row else None
+            price = (with_live_price(row.components, prices.get((campaign_id, creator_id)))
+                     .get("price") or {}) if row else {}
+            ask = price.get("ask")
             if ask is None:
                 unknown.append(creator_id)
             asks.append(None if ask is None else Decimal(str(ask)))
@@ -1353,6 +1369,11 @@ class DiscoveryService:
             else:
                 fails[row.campaign_id].append(f"{row.rule_code}: {row.detail}")
         evidence = self._matches.evidence_for([r.id for r in rows], rows=rows)
+        # Her price and its BUDGET flag from today's rate card, not the stored run (live_price).
+        prices = LivePrices(self._db).prices((r.campaign_id, r.creator_id) for r in rows)
+        for row in rows:
+            review[row.campaign_id] = with_live_budget_reason(
+                review.get(row.campaign_id, []), prices.get((row.campaign_id, row.creator_id)))
         recommended = [r for r in rows
                        if ((r.components or {}).get("gate") or {}).get("state") != "BELOW"]
         worth = [r for r in rows if r not in recommended]
@@ -1408,7 +1429,9 @@ class DiscoveryService:
                 campaign_id=row.campaign_id, creator_id=row.creator_id, creator_name=None,
                 rank=row.final_rank, eligibility_status=_status(row.eligibility_status),
                 sb=float(row.brand_side_score), sc=float(row.creator_side_score),
-                sr=float(row.reciprocal_score), components=row.components or {},
+                sr=float(row.reciprocal_score),
+                components=with_live_price(row.components,
+                                           prices.get((row.campaign_id, row.creator_id))),
                 review=review.get(row.campaign_id, []),
                 verified=verified_from(evidence.get(row.id, [])), reason_side="creator",
             ).model_dump(mode="json") | {"title": by_id[row.campaign_id].title} | card(

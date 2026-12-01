@@ -25,6 +25,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.content_types import bundle_item_key
 from app.core.taxonomy.normalise import normalise_category
 from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_item import CreatorContentItem
@@ -88,7 +89,7 @@ _LEGACY_RATE_FORMATS: dict[tuple[Platform, ContentType], RateFormat] = {
     (Platform.YOUTUBE, ContentType.OTHER): RateFormat.YOUTUBE_LIVE,
     (Platform.INSTAGRAM, ContentType.REEL): RateFormat.INSTAGRAM_REEL,
     (Platform.INSTAGRAM, ContentType.POST): RateFormat.INSTAGRAM_POST_AND_STORY,
-    (Platform.INSTAGRAM, ContentType.STORY): RateFormat.INSTAGRAM_POST_AND_STORY,
+    (Platform.INSTAGRAM, ContentType.STORY): RateFormat.INSTAGRAM_STORY,
     (Platform.INSTAGRAM, ContentType.CAROUSEL): RateFormat.INSTAGRAM_CAROUSEL,
     (Platform.INSTAGRAM, ContentType.OTHER): RateFormat.INSTAGRAM_LIVE,
     (Platform.BLUESKY, ContentType.POST): RateFormat.BLUESKY_POST,
@@ -145,6 +146,18 @@ def _float(value: Decimal | float | int | None) -> float | None:
 def rate_key(rate_format: str, label: str | None) -> str:
     """Stable id of a rate row; bundles point at rows with it (rateKey() in the frontend)."""
     return f"CUSTOM:{label or ''}" if rate_format == RateFormat.CUSTOM else rate_format
+
+
+def bundle_rate_key(key: str) -> str:
+    """A stored bundle line's rate_key as the rate row's key the page uses (rateKey()):
+    seeded / older bundles name the deliverable ("YOUTUBE_VIDEO"), B06 names the format
+    ("YOUTUBE_LONG_FORM"). Custom lines and unknown keys are kept as they are."""
+    platform, content_type = bundle_item_key(key)
+    try:
+        found = _LEGACY_RATE_FORMATS.get((Platform(platform), ContentType(content_type)))
+    except ValueError:
+        return key
+    return found.value if found is not None else key
 
 
 def _rate_format(item: RateCardItem) -> RateFormat:
@@ -576,7 +589,11 @@ class CreatorService:
                 RateBundleModel(
                     id=str(bundle.id),
                     name=bundle.name,
-                    items=bundle.items,
+                    # In the rate rows' own keys, so the page can show, edit and save them.
+                    items=[
+                        {**item, "rate_key": bundle_rate_key(str(item.get("rate_key") or ""))}
+                        for item in bundle.items or []
+                    ],
                     price_inr=float(bundle.price_inr),
                     active=bundle.active,
                 )

@@ -225,6 +225,12 @@ export function OpportunityCard({ row, searchLine, badge }: {
                   {trans("matching.opps.headroom", { amount: rupees(cap - ask) })}
                 </Badge>
               )}
+              {/* Her price (her card for the brief, read from today's rates) above their cap. */}
+              {cap != null && ask != null && ask > cap && (
+                <Badge variant="outline" className={common.badgeWarning}>
+                  {trans("matching.opps.overCap", { amount: rupees(ask) })}
+                </Badge>
+              )}
               {(row.languages ?? []).slice(0, 2).map((code) => (
                 <Badge key={code} variant="outline" className={common.badgeSuccess}>
                   {trans("matching.opps.welcome", { language: LANGUAGE_NAMES[code] ?? code })}

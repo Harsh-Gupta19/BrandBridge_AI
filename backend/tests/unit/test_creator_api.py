@@ -38,6 +38,7 @@ from app.integrations.social_oauth import youtube as youtube_collector
 from app.integrations.social_oauth.router import router as social_oauth_router
 from app.models.creator_availability import CreatorAvailability
 from app.models.creator_content_item import CreatorContentItem
+from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
 from app.models.social_connection import SocialConnection
 
@@ -940,6 +941,82 @@ def test_rates_section_without_paid_work_needs_no_prices(client: TestClient, fak
     rates = next(s for s in saved["completeness"]["sections"] if s["section"] == "RATES")
     assert rates["status"] == "DONE"
     assert saved["preferences"]["is_paused"] is True
+
+
+def test_rates_on_an_unconnected_platform_and_stories_are_shown_and_saved(
+    client: TestClient, session_factory, fake_bluesky
+) -> None:
+    """Aditi: only Bluesky (here) is connected, yet her YouTube and Instagram rates price her
+    deliverables (decision of 1 Dec 2026), so the page shows them and saving keeps them. A Story
+    is its own row (INSTAGRAM_STORY), never folded into the static post. Seeded bundles that name
+    the deliverable (YOUTUBE_VIDEO) come back in the rows' own keys, so they can be saved."""
+    headers = sign_up(client)
+    connection = connect_bluesky(client, headers)
+    profile = client.post(
+        "/api/v1/creators",
+        json={
+            "setup_step": "CONNECT_ACCOUNTS",
+            "social_accounts": [{"connection_id": connection["id"]}],
+        },
+        headers=headers,
+    ).json()
+    creator_id = UUID(profile["id"])
+    with session_factory() as db:
+        for platform, content_type, amount in (
+            ("YOUTUBE", "VIDEO", 19000), ("YOUTUBE", "SHORT", 11000),
+            ("INSTAGRAM", "POST", 17000), ("INSTAGRAM", "STORY", 8100),
+        ):
+            db.add(RateCardItem(creator_id=creator_id, platform=platform,
+                                content_type=content_type, rate_amount=amount,
+                                rate_format="FIXED", label=f"{platform} {content_type} (seeded)"))
+        db.add(RateCardBundle(creator_id=creator_id, name="Video + Shorts", price_inr=33500,
+                              items=[{"rate_key": "YOUTUBE_VIDEO", "quantity": 1},
+                                     {"rate_key": "YOUTUBE_SHORT", "quantity": 2}]))
+        db.commit()
+
+    shown = client.get("/api/v1/creators/me", headers=headers).json()
+    assert {(r["format"], r["platform"], r["rate_amount"]) for r in shown["rate_card"]} == {
+        ("YOUTUBE_LONG_FORM", "YOUTUBE", 19000.0),
+        ("YOUTUBE_SHORTS", "YOUTUBE", 11000.0),
+        ("INSTAGRAM_POST_AND_STORY", "INSTAGRAM", 17000.0),
+        ("INSTAGRAM_STORY", "INSTAGRAM", 8100.0),
+    }
+    [bundle] = shown["bundles"]
+    assert [(i["rate_key"], i["quantity"]) for i in bundle["items"]] == [
+        ("YOUTUBE_LONG_FORM", 1), ("YOUTUBE_SHORTS", 2)]
+
+    # The page sends every row back (YouTube's too), with her edits: the save is accepted.
+    items = [dict(r) for r in shown["rate_card"]]
+    for item in items:
+        if item["format"] == "YOUTUBE_LONG_FORM":
+            item["rate_amount"], item["is_negotiable"] = 20000, False
+        if item["format"] == "YOUTUBE_SHORTS":
+            item["offered"] = False
+    shown["bundles"][0]["items"] = [{"rate_key": "YOUTUBE_LONG_FORM", "quantity": 1}]
+    saved = client.put(
+        f"/api/v1/creators/{creator_id}",
+        json={
+            "setup_step": "RATES_AVAILABILITY",
+            "preferences": {"min_rate_inr": 5000, "max_campaigns_month": 4,
+                            "responds_within_hours": 24, "collaboration_types": ["PAID"],
+                            "is_paused": False},
+            "rate_card": {"items": items, "bundles": shown["bundles"]},
+        },
+        headers=headers,
+    )
+    assert saved.status_code == 200, saved.text
+    rows = {(r["format"], r["rate_amount"], r["is_negotiable"]) for r in saved.json()["rate_card"]}
+    assert rows == {
+        ("YOUTUBE_LONG_FORM", 20000.0, False),
+        ("INSTAGRAM_POST_AND_STORY", 17000.0, True),
+        ("INSTAGRAM_STORY", 8100.0, True),
+    }
+    with session_factory() as db:
+        active = {(r.platform, r.content_type, float(r.rate_amount)) for r in db.scalars(
+            select(RateCardItem).where(RateCardItem.creator_id == creator_id,
+                                       RateCardItem.active.is_(True)))}
+    assert ("YOUTUBE", "VIDEO", 20000.0) in active and ("INSTAGRAM", "STORY", 8100.0) in active
+    assert not any(row[1] == "SHORT" for row in active)  # switched off: closed
 
 
 def test_connecting_an_account_and_saving_your_profile_queue_the_post_models(

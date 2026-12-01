@@ -154,8 +154,9 @@ export interface RateFormatInfo {
   defaultUsageDays: number;
 }
 
-// YouTube integrations and community posts are not priced; Instagram static posts and
-// stories share one price.
+// YouTube integrations and community posts are not priced. Instagram static posts and Stories
+// are priced separately (campaigns ask for them separately): the static post keeps its stored
+// format name, INSTAGRAM_POST_AND_STORY.
 export const RATE_FORMATS: RateFormatInfo[] = [
   {
     format: RateFormat.YouTubeLongForm,
@@ -199,7 +200,16 @@ export const RATE_FORMATS: RateFormatInfo[] = [
     contentType: ContentType.Post,
     labelKey: "creatorSetup.rateFormats.instagramPostAndStory.label",
     hintKey: "creatorSetup.rateFormats.instagramPostAndStory.hint",
-    fromFormats: [ContentFormat.InstagramStaticPost, ContentFormat.InstagramStory],
+    fromFormats: [ContentFormat.InstagramStaticPost],
+    defaultUsageDays: 30,
+  },
+  {
+    format: RateFormat.InstagramStory,
+    platform: Platform.Instagram,
+    contentType: ContentType.Story,
+    labelKey: "creatorSetup.rateFormats.instagramStory.label",
+    hintKey: "creatorSetup.rateFormats.instagramStory.hint",
+    fromFormats: [ContentFormat.InstagramStory],
     defaultUsageDays: 30,
   },
   {
@@ -251,7 +261,9 @@ export function rateLabel(item: Pick<RateCardItem, "format" | "label">) {
 /**
  * The rate rows to show: every format of every connected platform plus the creator's own
  * formats, merged with what they already saved. New rows are offered when the creator said
- * they make that format.
+ * they make that format. Every saved row is shown, also on a platform that is not connected
+ * (its rates still price her deliverables) and a custom row no longer in her formats, so the
+ * page can edit it and saving never drops a price she did not touch.
  */
 export function buildRateRows(profile: CreatorProfile): RateCardItem[] {
   const saved = new Map(profile.rate_card.map((item) => [rateKey(item), item]));
@@ -286,7 +298,20 @@ export function buildRateRows(profile: CreatorProfile): RateCardItem[] {
       },
   );
 
-  return [...platformRows, ...customRows];
+  const shown = new Set([...platformRows, ...customRows].map(rateKey));
+  const otherSaved = profile.rate_card.filter((item) => !shown.has(rateKey(item)));
+
+  return [...platformRows, ...customRows, ...otherSaved];
+}
+
+/** Platforms with saved rates but no connected account: shown greyed out, still priced. */
+export function unconnectedRatePlatforms(profile: CreatorProfile): Set<Platform> {
+  const connected = new Set(profile.social_accounts.map((account) => account.platform));
+  return new Set(
+    profile.rate_card
+      .map((item) => item.platform)
+      .filter((platform): platform is Platform => platform !== null && !connected.has(platform)),
+  );
 }
 
 // Creator categories are the shared taxonomy (features/taxonomy). Stored values are taxonomy ids;

@@ -228,6 +228,16 @@ export interface Neighbour {
   deltas: Record<string, number>;
 }
 
+/** A line between the itemised deliverables and the creator's card total, so the table adds up:
+ * her cheaper covering bundle (negative) or the top-up to her minimum (positive). When
+ * `covers_lines`, the bundle also prices deliverables that have no rate of their own. */
+export interface CardAdjustment {
+  kind: "BUNDLE" | "MINIMUM";
+  label: string | null;
+  amount: number;
+  covers_lines: boolean;
+}
+
 export interface MatchTerms {
   campaign_title: string;
   brand_id: string;
@@ -246,6 +256,9 @@ export interface MatchTerms {
   rules?: string[];
   budget_per_creator?: number | null;
   price_lines?: { content_type: string; count: number; rate: number | null; total: number | null }[];
+  /** Her card for the deliverables (lines + price_adjustments), as C01 / C02 / E05 show it. */
+  card_total?: number | null;
+  price_adjustments?: CardAdjustment[];
 }
 
 export interface MatchDetail {

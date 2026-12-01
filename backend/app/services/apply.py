@@ -23,8 +23,9 @@ from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND, MatchRepository
 from app.repositories.proposal_repo import ProposalRepository
 from app.schemas.proposal import ApplyCheckOut, ApplyContextOut, ApplyLineOut
+from app.services.card_price import card_price
 from app.services.discovery import _deliverable_lines as deliverable_lines
-from app.services.proposal import card_total
+from app.services.proposal import card_adjustments
 
 ACTIVE_COLLABORATION = {"ACTIVE", "IN_PRODUCTION", "IN_REVIEW"}
 
@@ -54,16 +55,23 @@ class ApplyService:
         wanted = deliverable_lines(requirements)
         asks = [str(d.get("content_type", "")) for d in wanted]
         rates = self._creators.list_active_rates(creator.id)
+        prefs = self._creators.get_preferences(creator.id)
+        # Her card for the campaign's deliverables, by the same rule as E05 and C02.
+        price = card_price(
+            [(ask, int(d.get("count") or 1)) for ask, d in zip(asks, wanted, strict=True)],
+            rates,
+            self._matches.active_bundles_for([creator.id]).get(creator.id, []),
+            minimum=prefs.min_rate_inr if prefs else None,
+        )
         lines = [
             ApplyLineOut(
                 content_type=ask,
                 platform=ask.split("_")[0] if "_" in ask else None,
                 quantity=int(d.get("count") or 1),
-                unit_rate=card_total(rates, [ask]),
+                unit_rate=unit,
             )
-            for ask, d in zip(asks, wanted, strict=True)
+            for ask, d, unit in zip(asks, wanted, price.units, strict=True)
         ]
-        prefs = self._creators.get_preferences(creator.id)
         floor = float(prefs.min_rate_inr) if prefs and prefs.min_rate_inr is not None else None
         slots = prefs.max_campaigns_month if prefs else None
         active = sum(
@@ -85,17 +93,15 @@ class ApplyService:
             if requirements and requirements.max_rate_inr is not None
             else None
         )
-        total = (
-            sum((line.unit_rate or 0) * line.quantity for line in lines)
-            if lines and all(line.unit_rate is not None for line in lines)
-            else None
-        )
+        total = price.total if lines else None
+        # The floor check reads her card before the minimum lifts it (the total shows it lifted).
+        package = price.package if lines else None
         checks = [
             ApplyCheckOut(
                 key="floor",
                 status="UNKNOWN"
-                if floor is None or total is None
-                else ("OK" if total >= floor else "BLOCK"),
+                if floor is None or package is None
+                else ("OK" if package >= floor else "BLOCK"),
                 value=floor,
             ),
             ApplyCheckOut(
@@ -132,6 +138,7 @@ class ApplyService:
             exclusivity_scope=requirements.exclusivity_scope if requirements else None,
             constraints=list(requirements.mandatory_constraints or []) if requirements else [],
             lines=lines,
+            card_adjustments=card_adjustments(price) if lines else [],
             card_total=total,
             floor=floor,
             slots_total=slots,

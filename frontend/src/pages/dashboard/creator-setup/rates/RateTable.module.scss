@@ -6,6 +6,21 @@
   @apply gap-0 pb-0;
 }
 
+// A platform that is not connected: its saved rates, greyed out but still editable.
+.rootMuted {
+  @apply border-dashed bg-muted/40;
+
+  .formatName,
+  .formatNameOffered {
+    @apply text-muted-foreground;
+  }
+}
+
+// "YouTube not connected · still counted in your prices".
+.mutedNote {
+  @apply text-xs leading-4 text-muted-foreground;
+}
+
 // CardHeader pads its bottom only for a literal `border-b` class, so the padding is set here.
 .header {
   @apply border-b pb-(--card-spacing);

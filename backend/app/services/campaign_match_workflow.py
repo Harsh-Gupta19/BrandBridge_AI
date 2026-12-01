@@ -35,7 +35,7 @@ from app.repositories.proposal_repo import ProposalRepository
 from app.schemas.ai_workflow import CampaignMatchRunOut, RunCandidate, RunDraft
 from app.schemas.proposal import InvitationIn
 from app.services.discovery import DiscoveryNotFound, DiscoveryService
-from app.services.invitation import InvitationError, InvitationService, card_total
+from app.services.invitation import InvitationError, InvitationService
 from app.services.match_explanation import MatchExplanationService
 from app.services.proposal_draft import ProposalDraftService
 
@@ -130,8 +130,8 @@ class _Deps:
             return str(existing.id)
         detail = self.match_detail(campaign_id, creator_id)
         draft = self._s.drafts.draft(self._actor, cid, kid, correlation_id=self._s.correlation_id)
-        amount = card_total(detail.terms.price_lines if detail.terms else [],
-                            (detail.components.get("price") or {}).get("ask"))
+        # E05's pre-filled offer: the creator's card for the campaign, as on the invite page.
+        amount = self._s.invitations.card_total(kid, detail.terms.price_lines if detail.terms else [])
         try:
             out = self._s.invitations.send(self._actor, cid, InvitationIn(
                 creator_id=kid, amount=amount or None, message=draft.message, status="DRAFT",

@@ -1,6 +1,6 @@
 // Proposal API shapes (backend/app/schemas/proposal.py).
 
-import type { DeliverableLine } from "@/services/Matching/types";
+import type { CardAdjustment, DeliverableLine } from "@/services/Matching/types";
 
 /** One shortlisted creator on E05 Invite the shortlist. */
 export interface InviteCreator {
@@ -182,6 +182,8 @@ export interface ProposalMatch {
 /** What both sides need beside the offer (mirrors ProposalContextOut). */
 export interface ProposalContext {
   card_lines: CardLine[];
+  /** card_lines' totals + these = card_total. */
+  card_adjustments?: CardAdjustment[];
   card_total: number | null;
   cap: number | null;
   budget_max: number | null;
@@ -383,6 +385,7 @@ export interface ApplyContext {
   exclusivity_scope: string | null;
   constraints: string[];
   lines: ApplyLine[];
+  card_adjustments?: CardAdjustment[];
   card_total: number | null;
   /** The creator's own private minimum; only they see it. */
   floor: number | null;
