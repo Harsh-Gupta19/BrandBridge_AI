@@ -21,8 +21,8 @@ the time still goes. Written in simple language, updated after every step (P0 �
 | P5 | Mock LLM with realistic timing | ✅ done 27 Nov → `hpc/t2/mock_llm/` |
 | P6 | Load test client + waterfall report | ✅ tools + mock baseline 28 Nov → `bench.py`, `report.py`, `scenarios.py`, `plots/` · ⏳ real API + local Postgres run |
 | P7 | Sampling profilers (py-spy, pyinstrument, memray) | ✅ done 28 Nov → `profile.sh`, `PROFILING.md`; py-spy run (sudo) done too: 1.5 s of request work in 60 s, the rest waiting |
-| P8 | Own inference with vLLM on Kaggle T4 | ✅ notebook ready 28 Nov → `notebooks/vllm_t4.ipynb` · ⏳ **your Kaggle run**, then results here |
-| P9 | Optimisations O1–O6, each measured | 🟡 part 1 done 28 Nov: O1, O2, O3, O7 (LangGraph 9.3 → 1.9 s); O6 done 29 Nov (RAG search at 20 ms RTT 184 → 110 ms, cache hit 51 ms); O4, O5 wait for P8 |
+| P8 | Own inference with vLLM on Kaggle T4 | ✅ done 1 Dec (runs 3 + 4): A1, A2 RAG + chain, A3, A5, A7 measured (3B: 19 → 102 tok/s, USL peak ≈ 30; A7 guided 29/30 vs free 30/30); A4 prefix caching not possible on the T4 (crash) · TP2 not run |
+| P9 | Optimisations O1–O7, each measured | ✅ done 1 Dec: O1, O2, O3, O7 (LangGraph 9.3 → 1.9 s); O6 (RAG search at 20 ms RTT 184 → 110 ms); O4 (−315 ms per fresh process); O5 (runaway reply p95 41.9 → 23.5 s) |
 
 ---
 
@@ -934,6 +934,181 @@ work), but never ran the cells *in order*, the way Kaggle does. Two new tests:
 **Lesson:** test a notebook the way it is run, top to bottom in one namespace. A GPU hour
 is expensive; a 20-second laptop test that runs the same cells is cheap.
 
+#### Third Kaggle run (30 Nov): the first real numbers, and two new walls
+
+`kaggle_runs/t2_run_20261130_1318.zip` (vllm 0.9.2, transformers 4.53.3, torch 2.7.0 on two
+Tesla T4s; the kernel had torch 2.11 / transformers 5.20 for A1). **A1, A2 (RAG prompts), A5
+and A3 worked: 14 rows, 0 errors, now in `hpc/results.csv` (`git_sha = kaggle-run3`).** Two
+parts failed, each for a reason worth knowing.
+
+![Throughput vs concurrency](plots/p8_throughput_run3.svg)
+
+**A1 vs A2 · what a serving engine buys.** At one request at a time, Hugging Face and vLLM
+need **the same ~39 ms per token** (A1 39.8 ms, A2 39.2 ms). Decoding one token means reading
+all 6.2 GB of fp16 weights from GPU memory. 6.2 GB / 39 ms ≈ **160 GB/s**, half of the T4's
+320 GB/s peak. One request is **limited by memory bandwidth**, and no engine changes that.
+The 1.5B model agrees: 3.1 GB / 18.6 ms ≈ 167 GB/s. vLLM's win comes from **batching**: one
+pass over the weights serves every request in the batch.
+
+| 3B fp16, RAG prompts (48 per level) | c = 1 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|
+| output tokens / s | 19.3 | 59.3 | 80.6 | 95.5 | **102.2** |
+| answers / s | 0.47 | 1.45 | 1.97 | 2.34 | 2.50 |
+| p50 latency | 2.0 s | 2.6 s | 3.8 s | 6.5 s | 12.6 s |
+| TTFT p50 | 0.46 s | 0.54 s | 0.61 s | 0.98 s | 6.9 s |
+| time per output token | 39 ms | 52 ms | 78 ms | 124 ms | 159 ms |
+
+**5.3× the throughput for 6× the latency.** Up to 8 at once is cheap. Past 16, each extra
+request mostly waits. At 32, all requests arrive together and their prefills queue up, so
+the first token takes 6.9 s.
+
+**Universal Scalability Law fit** (X(N) = λN / (1 + σ(N−1) + κN(N−1)), on answers/s;
+R² = 0.998):
+- **λ = 0.52 answers/s:** one request alone.
+- **σ = 0.15 (contention):** 15 % of the work cannot overlap. Each step waits for the slowest
+  sequence, and prefill and decode take turns on the GPU.
+- **κ = 0.001 (coherency):** tiny, but it bends the curve.
+- **Peak N\* = √((1−σ)/κ) ≈ 30 requests, X_max ≈ 2.5 answers/s.** That matches what we
+  measured at 32.
+
+Caveat: 5 points and 3 parameters, so σ and κ are rough. Use the fit for the shape and the
+peak, not as a law of nature.
+
+**A5 · KV-cache memory.**
+
+| `--gpu-memory-utilization` | 0.60 | 0.75 | 0.90 (A2) |
+|---|---:|---:|---:|
+| KV blocks (16 tokens each) | 2,726 | 6,703 | 10,679 |
+| vLLM's "max concurrency at 4,096 tokens" | 10.7 | 26.2 | 41.7 |
+| tokens / s at c = 32 | 112.9 (n 96) | 106.0 (n 96) | 102.2 (n 48) |
+| preemptions | 0 | 0 | 0 |
+
+vLLM's estimate assumes every request fills the whole 4,096-token window. Ours use about
+1,000–1,500 tokens, so even at 0.60 all 32 fit, with **no preemptions and no slowdown**.
+**For our prompts the KV cache is not the limit; compute and bandwidth are.** At 0.60 there is
+room for a second model or the embedder on the same GPU. (A5 sent 96 requests per level and
+A2 sent 48. The 113 vs 102 difference is mostly the burst at the start counting less, not
+the memory.)
+
+**A3 · model size and quantization** (same RAG prompts):
+
+| model | c = 1 tok/s | c = 32 tok/s | c = 32 p50 | GPU busy at c = 32 | $ / 1,000 answers at c = 32* |
+|---|---:|---:|---:|---:|---:|
+| 1.5B fp16 | 40.0 | **210.4** | 9.0 s | 51 % | **$0.041** |
+| 3B fp16 (A2) | 19.3 | 102.2 | 12.6 s | 66 % | $0.058 |
+| 7B AWQ int4 | 15.2 | 55.8 | 29.2 s | 88 % | $0.134 |
+
+*Assumption: an AWS g4dn.xlarge (one T4) on demand at $0.526 / hour. Kaggle itself is free.
+Cost = price × time for 1,000 answers. The three models give answers of different lengths
+(41–60 tokens), so compare them as cost per answer, not per token.
+
+7B-AWQ stores weights in 4 bits, so it reads fewer bytes than 3B fp16. But at c = 1 it is
+*slower* (48 vs 39 ms per token): on the T4, turning int4 back into fp16 costs compute, and
+the GPU is already 62–88 % busy. **On this GPU, quantization buys memory, not speed.**
+Whether the 7B's answers are worth 2.3× the cost is a quality question, not a speed one.
+That is O5's job.
+
+**GPU 1 was idle the whole run** (`nvidia_smi.csv`). Every experiment uses one T4. Kaggle gives
+two, so two separate servers behind a load balancer would roughly double every number above
+(TP2 splits one model across both; its PCIe cost is still to be measured).
+
+**What failed, part 1 · the chain prompts (2 h 9 min wasted).** Out of 240 requests, `brief_parser`
+finished **0 of 75** and `explain` finished **4 of 100**; the rest hit the 120 s timeout.
+`agreement` finished 65 of 65 (5.6–41 s).
+**Why:**
+- The chain prompts ask for guided JSON (`response_format: json_schema`). vLLM's default
+  backend, xgrammar, cannot handle `maxLength` (explain), `format: date` or `$ref` (brief
+  parser). The server log says so:
+  `xgrammar does not support advanced JSON schema features … Falling back to use outlines`.
+- Outlines turns the schema into a giant state machine on the **CPU**. A string of 1–400
+  characters alone means hundreds of states, so this took about 90 s per request. The few
+  that finished took 93–95 s.
+- The GPU sat at **2–9 % busy** during that sweep, so the bottleneck was not the GPU at all.
+
+**Fixes:**
+- Every server now starts with `--guided-decoding-backend guidance` (llguidance), which
+  handles these schema features and builds its grammar lazily, token by token. The install
+  cell imports `llguidance`, so if it is missing the run stops in minute 2.
+- `bench.py --stop-error-rate 0.5`: a sweep stops after a level where more than half the
+  requests failed. A broken setting now costs one level, not two hours (tested on the mock).
+
+**What failed, part 2 · prefix caching (A4).** With `--enable-prefix-caching`, the engine died
+on its first request:
+
+    LLVM ERROR: Unsupported rounding mode for conversion
+    …/vllm/attention/ops/prefix_prefill.py:36:0: error: Failures have been detected while processing an MLIR pass pipeline
+    vllm.engine.multiprocessing.MQEngineDeadError: Engine loop is not running … RuntimeError('PassManager::run failed')
+
+A request that reuses cached blocks runs a separate Triton kernel (`prefix_prefill`). Triton
+could not compile it for the T4's compute capability 7.5. I could not find this exact error
+reported, so the cause inside Triton is unconfirmed. The fact is: **prefix caching does not
+run on a T4 with vLLM 0.9.2**. The same flag would need an Ampere-class GPU (A10G, L4, A100)
+or a newer vLLM, which no longer supports the T4. A4 is switched off in the notebook. A7 had
+shared A4's server, so it never ran; it now has its own server.
+
+**Lesson:** a benchmark of *our* prompts finds problems a benchmark of *generic* prompts
+cannot. Plain RAG prompts sailed through. Our real chain schemas (a `maxLength` here, a date
+there) changed which code path vLLM used, and that turned a ~6 s request into a ~90 s one.
+
+**Next:** run 4 re-runs only what failed: the chain sweep with llguidance, and A7. It takes about
+30–40 minutes.
+
+#### Fourth Kaggle run (1 Dec): the chain prompts and A7
+
+`kaggle_runs/t2_run_20261201_0423.zip`: the same environment plus **llguidance 0.7.30**. The
+run took 25 minutes. Only the chain sweep and A7 were switched on.
+
+**A2 chain prompts with `--guided-decoding-backend guidance`: 240 of 240 requests answered**
+(run 3: 69 of 240). The GPU was 51–67 % busy (run 3: 2–9 %), so the grammar no longer holds
+up the GPU.
+
+| 3B fp16, chain prompts (guided JSON) | c = 1 | 4 | 8 | 16 | 32 |
+|---|---:|---:|---:|---:|---:|
+| output tokens / s | 21.1 | 63.8 | 80.4 | 85.3 | **107.2** |
+| answers / s | 0.09 | 0.28 | 0.36 | 0.46 | 0.48 |
+| p50 / p95 latency | 4.6 / 52 s | 4.8 / 61 s | 9.7 / 68 s | 18 / 65 s | 41 / 87 s |
+| time per output token | 40.8 ms | 44.8 ms | 72 ms | 86 ms | 158 ms |
+| $ / 1,000 answers* | 1.62 | 0.52 | 0.41 | 0.32 | **0.30** |
+
+*Same g4dn.xlarge assumption as run 3 ($0.526 / hour).
+
+- **Guided JSON costs almost nothing per token:** 40.8 ms with llguidance vs 39.2 ms for the
+  free-text RAG prompts at c = 1 (+4 %). At c = 32 the token rate (107 / s) matches the RAG
+  ceiling (102 / s). The T4's limit is the same; only the backend mattered.
+- **Chain answers cost 5× the RAG answers** ($0.30 vs $0.058 per 1,000) only because they are
+  longer (brief parser about 300 tokens vs RAG about 40), not because they are guided.
+- **The p95 of 52–98 s is one prompt.** The second `brief_parser` prompt ran to the
+  1,200-token limit in **23 of 25** runs under guided JSON. With JSON asked for in the prompt
+  it stopped normally. The others: explain p50 2.2 s, agreement 5.0 s, the other two briefs
+  15 s (c = 1).
+  - **A blind spot in `bench.py`:** those 23 replies count as "ok" (HTTP 200) although their
+    JSON is cut off. For real use they are failures. A `finish_reason = length` column belongs
+    in the bench output (to do).
+
+**A7 · guided JSON vs JSON asked for in the prompt** (30 prompts each way, one at a time):
+
+| | guided (`response_format: json_schema`, llguidance) | free (schema in the prompt) |
+|---|---:|---:|
+| valid on the first try | **29 / 30** (96.7 %) | **30 / 30** (100 %) |
+| mean latency | 5.6 s | 4.6 s |
+| the failure | brief parser, `finish_reason = length` at 1,200 tokens | — |
+
+Per prompt: explain (guided 2.5 s / free 2.6 s, all valid), agreement (5.3 / 4.0 s, all
+valid), brief parser (26.6 / 18.8 s; guided 2 / 3 valid).
+
+**What this means:**
+- On Qwen2.5-3B, **guided decoding is not needed for valid JSON**. The model follows a schema
+  written in the prompt 30 / 30 times, and our app validates with Pydantic and repairs on
+  failure (O7) anyway.
+- **Guided decoding can make things worse.** The grammar *forces* JSON but cannot force the
+  model to *finish*: one prompt kept going until the token limit, and that answer was useless.
+- The notebook does not save the reply text, so we can't yet tell whether the loop repeats
+  array items or whitespace. Next time, save the text, or cap with `max_tokens` (that is O5).
+- With n = 30 these are indications, not proof. A difference of one answer is within noise.
+
+**Lesson:** "guaranteed valid JSON" only holds if the answer finishes. Put a sensible
+`max_tokens` on every structured call, and count `finish_reason = length` as a failure.
+
 ### Step P9 · Making it faster, one flag at a time (28 Nov; part 1: O1, O2, O3, O7)
 
 **The rules we followed.**
@@ -1249,6 +1424,165 @@ exactly the boundary score, and checks everything else exactly.
 
 ---
 
+### Step P9 part 2b · O4: choosing the JSON method instead of discovering it (1 Dec)
+
+**The problem.** Every structured call asks for `response_format: json_schema` first. An
+endpoint that doesn't support it (some Groq models, some OpenAI-compatible servers) answers
+400. Only then does our code switch to `function_calling`, and it remembers the switch, but
+only **inside that process**. Every new API worker, nightly job and restarted container pays
+one rejected call again: a full round trip to the provider for nothing. And when an endpoint
+*should* support json_schema but suddenly rejects it, we switch silently, so nobody notices.
+
+**What we built (flag `AI_STRUCTURED_MODE`, default `auto` = no change):**
+- `auto`: today's behaviour (try json_schema, switch once if rejected).
+- `json_schema` or `function_calling`: one fixed method for every endpoint.
+- Per endpoint (host or provider), e.g. `127.0.0.1=json_schema,api.groq.com=function_calling`.
+  Endpoints not listed stay `auto`. The chains' fallback provider is matched on its own host,
+  so primary and fallback can differ.
+- A fixed method has **no fallback**. If a fixed `json_schema` is rejected, the call fails with
+  a warning in the log, instead of quietly changing behaviour (function_calling handles broken
+  JSON differently, finding G2).
+- A typo (`=xml`) stops the app at startup, not on the first AI call.
+- The O7 repair retry works the same in every mode.
+
+**Measured** (scenarios.py, mock LLM through the real OpenAI client, 20 runs each;
+`hpc/results.csv`, item O4):
+
+| Scenario | `auto` p50 / p95 | fixed p50 / p95 | Calls per request |
+|---|---:|---:|---|
+| fresh process, endpoint rejects json_schema in 300 ms | 2,123 / 2,661 ms | **1,807 / 1,817 ms** | 2 → **1** |
+| endpoint supports json_schema (vLLM, Gemini) | 1,849 / 1,944 ms | 1,848 / 1,866 ms | 1 → 1 |
+
+- **−315 ms per fresh process** on an endpoint without json_schema: exactly the rejected
+  round trip, which we set to 300 ms, a typical India → US provider trip. A real provider's
+  saving is one real round trip, whatever that is.
+- **No change** on an endpoint that supports json_schema. Fixing the method there buys
+  *predictability*, not speed.
+- The new tests (21 unit, 3 through the real SDK) check the same answers in every mode, the
+  call counts, the warning, and that the fallback gets its own setting.
+
+**What P8 adds (A7, our own vLLM).** On Qwen2.5-3B, guided `json_schema` was valid 29 / 30
+times. JSON asked for in the prompt was valid 30 / 30 and 1 s faster on average. The one
+guided failure ran to the token limit. So for vLLM:
+- `json_schema` works and is the right fixed method (with `--guided-decoding-backend guidance`).
+- Guided decoding is *not* what makes the JSON valid on this model. A "schema in the prompt
+  + Pydantic + repair" mode would be as reliable here; that is a future option, not built.
+- Whatever the mode, the real risk is answers that never finish. `max_tokens` belongs to O5.
+
+**Recommended setting** (not switched on anywhere; a deployment decision):
+`AI_STRUCTURED_MODE=json_schema` for Gemini and our vLLM. Add `<groq host>=function_calling`
+only if the logs show `llm.structured json_schema rejected` for the Groq fallback model.
+
+**Lesson:** "auto-detect and remember" is cheap in one long-running process and expensive
+across many short-lived ones. Configuration that is known in advance should be configured,
+not rediscovered.
+
+### Step P9 part 2c · O5: the prompt diet and a token cap per prompt (1 Dec)
+
+**The plan asked for three things:** count the tokens in each part of every prompt, put the
+static text first (so a prefix cache can reuse it), and cap `max_tokens` per chain at the
+measured p99 reply length + 20 %.
+
+**1 · Tokens per prompt section** (`hpc/t2/prompt_tokens.py`, Qwen2.5's own tokenizer, the same
+revision we served on Kaggle). Our counts match vLLM's `prompt_tokens` **exactly** for all
+four prompts, so the split below is real, not an estimate.
+
+| Prompt | System (static) | User (this request) | Template | Total | Static prefix | Schema (`response_format`) |
+|---|---:|---:|---:|---:|---:|---:|
+| RAG answer | 296 | 146 | 13 | 455 | **66 %** | 176 |
+| Explain match | 281 | 299 | 13 | 593 | 48 % | 82 |
+| Brief parser | 489 | 93 | 13 | 595 | **83 %** | **904** |
+| Agreement | 207 | 110 | 13 | 330 | 64 % | 52 |
+
+- **Half to four fifths of every prompt is the same text every time.** That is what a prefix
+  cache saves (it couldn't be measured on the T4, A4).
+- **The brief parser's JSON schema (904 tokens) is bigger than its whole prompt.** On vLLM the
+  schema steers decoding and costs no prompt tokens. A provider that pastes the schema into the
+  prompt would add 150 % to this request. Worth checking on the provider bill.
+- Input tokens are not where the time goes anyway. Prefill reads all 600 tokens in about
+  0.3–0.5 s (TTFT, P8); decoding 300 tokens takes about 12 s on the T4.
+
+**2 · Static text first: already done.** Every prompt builder sends one system message with the
+fixed rules first, and the request's data after it. A new test builds each prompt with two
+different inputs and checks that the system message is byte-identical and contains none of
+the input. Nothing had to move.
+
+**3 · A cap per prompt (flag `AI_MAX_TOKENS_BY_PROMPT`, default empty = no change).** Today
+every chain may write 1,200 tokens and RAG 400. The reply lengths we measured on Kaggle (Qwen
+2.5-3B; replies cut at the limit are left out, because they are failures, not lengths):
+
+| Prompt | Replies | p50 | p95 | p99 | max | Ran to the limit | Cap |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| RAG answer (`knowledge_answer_v1`) | 280 | 41 | 64 | 75 | 87 | 0 | **224** |
+| Explain (`explain_match_v1`) | 108 | 29 | 37 | 51 | 55 | 0 | **160** |
+| Brief parser (`campaign_parser_v1`) | 57 | 297 | 322 | 411 | 458 | **24** | **512** |
+| Agreement (`agreement_draft_v1`) | 71 | 100 | 120 | 120 | 120 | 0 | none |
+
+**The rule, and why it is not just "p99 + 20 %":**
+- p99 × 1.2 alone would give RAG 96 tokens. But the prompt allows **120 words** (about 210
+  tokens with the JSON and citations). Our Qwen model wrote short answers; a wordier production
+  model would be cut off mid-sentence.
+- So the cap is **max(p99 × 1.2, what the prompt allows)**, rounded up to a multiple of 32.
+- **The agreement gets no fixed cap.** It rewrites every input clause, so a longer agreement
+  needs a longer reply.
+- **The proposal draft keeps its default.** It was not in the Kaggle prompt set, so there is no
+  measurement to base a cap on.
+
+**Measured** (scenarios.py, mock LLM, 20 requests each, O7 repair on, chain timeout 60 s so a
+runaway is not cut off by the timeout first; `hpc/results.csv`, item O5):
+
+| Path | Before p50 / p95 | After p50 / p95 | All answered |
+|---|---:|---:|---|
+| RAG answer | 3,502 / 3,651 ms | 3,497 / 3,792 ms | 20 / 20 → 20 / 20 |
+| Explain | 1,863 / 2,149 ms | 1,865 / 1,879 ms | 20 / 20 → 20 / 20 |
+| Brief parser | 9,821 / 10,622 ms | 9,816 / 9,970 ms | 20 / 20 → 20 / 20 |
+| Brief parser, **1 in 5 replies runs away** | 9,892 / **41,947 ms** | 9,846 / **23,527 ms** | 20 / 20 → 20 / 20 |
+
+- **A normal reply doesn't change** (same p50, all answered). The cap is above every normal
+  reply.
+- **A runaway reply costs 57 % less:** that attempt takes 31.9 s → 13.8 s, the whole request
+  41.9 s → 23.5 s (**p95 −44 %**). The mock gets a new `runaway` mode: the reply keeps going
+  until `max_tokens`, like the brief prompt that hit 1,200 tokens 23 times on Kaggle.
+- **On the T4** the same prompt would stop at 512 tokens × 41 ms ≈ 21 s instead of 1,200 × 41 ms
+  ≈ 49 s.
+
+**New finding (G3): a cut-off reply is never repaired.** When the reply hits `max_tokens`, the
+OpenAI SDK raises `LengthFinishReasonError` instead of returning the broken JSON. Our code
+calls that a plain "error", and the chain goes straight to the **fallback provider**. For a
+model stuck in a loop that is the right move: asking the same model again would probably loop
+again. But the logs should say "length", not "error". Left as is, and noted.
+
+**A measurement mistake worth remembering.** The first "before" run overlapped with the full
+unit-test suite running on the same laptop. Explain's p99 jumped from 1.9 s to 6.5 s, and one
+brief took 35 ms per token instead of 26. Those rows were thrown away and both runs repeated
+on an idle machine. **Never benchmark while something else is running.**
+
+**Recommended setting** (not switched on anywhere):
+`AI_MAX_TOKENS_BY_PROMPT=knowledge_answer_v1=224,explain_match_v1=160,campaign_parser_v1=512`.
+Before switching it on, recompute the p99s from the production logs (`ai_execution_logs` has
+the output tokens per prompt). The caps above come from a 3B model and synthetic prompts.
+
+**Files (O5):** `app/core/config.py` (`ai_max_tokens_by_prompt`, `max_tokens_for`),
+`app/ai/chains/base.py` (`run_chain(prompt=…)`), the four chain modules,
+`app/services/knowledge_answer.py`, `app/services/knowledge_api.py`,
+`tests/unit/test_hpc_p9_o5.py` (16 tests), `hpc/t2/prompt_tokens.py`,
+`hpc/t2/plots/o5_tokens.json`, mock `runaway` mode, `scenarios.py` (`brief`, `brief_runaway`).
+
+### The PDF report (1 Dec)
+
+Everything above, as one document for readers outside the team:
+[`pdf_report/HPC_Topic2_Report.pdf`](pdf_report/HPC_Topic2_Report.pdf), 21 pages, 15 charts (updated with O5).
+- **Sections:** laptop and Kaggle hardware, software versions, experiment configuration, the
+  metrics and derived metrics, the baseline profile, the scope, each optimisation before and
+  after, the GPU experiments, one comparison table with % improvement and speed-up, problems
+  faced, limitations, reproducibility, and every row of `hpc/results.csv`.
+- **Rebuild:** `python hpc/t2/pdf_report/collect.py` reads the git-ignored traces and Kaggle
+  zips into `data_snapshot.json` (committed). `build_report.py` (matplotlib + reportlab,
+  `pdf_report/requirements.txt`) then makes the charts and the PDF from that snapshot.
+- **New derived metric from the traces:** *LLM ÷ wall*, the overlap factor. Before O2 it was
+  1.00 (one call at a time); after O2 it is 4.95 (five calls' worth of waiting in one second
+  of wall time).
+
 ## Part 3 · Optimisation tracker (filled in during P9)
 
 | Item | Flag | Before p95 | After p95 | Kept? | Why it helped / didn't |
@@ -1256,8 +1590,8 @@ exactly the boundary score, and checks everything else exactly.
 | O1 | `AI_CLIENT_CACHE` | first call 3.5–4.3 s; 0.88 ms set-up per call | first call **1.85 s**; 0.10 ms | ✅ (flag) | the cost was the cold start, not the client: warm-up at startup + build the fallback only when needed. Warm calls: no visible change |
 | O2 | `AI_PARALLEL_EXPLAIN_WORKERS` | LangGraph start 9.37 s | **1.91 s** (5.64 s if the provider allows 2 at once) | ✅ (flag) | the 5 explains were independent waits; DB work kept on the request thread, in order |
 | O3 | `AI_CHAIN_TOTAL_BUDGET_SECONDS` | primary outage 9.38 s | **4.43 s** (budget 5 s) | ✅ (flag) | one deadline over SDK retries + fallback; the primary gets half when a fallback exists |
-| O4 | `AI_STRUCTURED_MODE` | — | — | ⏳ part 2 | waits for P8 A7 (is guided JSON valid on our vLLM?) |
-| O5 | prompt diet / `max_tokens` cap | — | — | ⏳ part 2 | waits for P8 (decode speed on the T4) |
+| O4 | `AI_STRUCTURED_MODE` | fresh process, json_schema rejected (300 ms): p50 2,123 ms, 2 calls | **1,807 ms, 1 call**; supported endpoint: 1,849 → 1,848 ms | ✅ (flag) | the probe call was paid once per process; a fixed method skips it and never switches silently. P8 A7: vLLM json_schema 29/30 valid (prompt-only 30/30) |
+| O5 | `AI_MAX_TOKENS_BY_PROMPT` | brief with 1 in 5 runaway replies: p95 41.9 s (runaway attempt 31.9 s) | **23.5 s** (13.8 s); normal replies unchanged | ✅ (flag) | cap = max(p99 × 1.2, prompt's own limit); static text already first (48–83 % of each prompt); brief schema 904 tokens |
 | O6 | `RAG_FUSED_SQL`, `RAG_RETRIEVAL_CACHE` | search at 20 ms RTT: 200 ms (5 statements) | fused **119 ms** (2); cache hit **53 ms** | ✅ (flags) | round trips, not SQL work: no gain on the laptop, −40 % against a database 20 ms away; cache only if > ~30 % of questions repeat |
 | O7 (new, from P5) | `AI_REPAIR_INVALID_JSON` | function_calling: 16 / 20 AI answers | **20 / 20** (p95 1.82 → 2.89 s) | ✅ (flag) | broken JSON now gets the repair retry in both modes; "before" only looked faster because it gave up |
 

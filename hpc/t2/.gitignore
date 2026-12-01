@@ -5,3 +5,5 @@ bench_runs/
 # Profiler output (large; regenerate with hpc/t2/profile.sh). Text summaries are kept.
 profiles/*
 !profiles/*.txt
+# PDF report charts (rebuilt by pdf_report/build_report.py)
+pdf_report/fig/
