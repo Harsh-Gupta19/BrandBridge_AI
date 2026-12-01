@@ -3,6 +3,7 @@
 #
 #   T5ENV=<file exporting DATABASE_URL for database "$1"> bash hpc/t5/baseline/run_baseline.sh \
 #       [--tag baseline] [--cpu-max PCT] [--steps LIST] [--env "T5_X=1 T5_Y=1"]
+#       [--final SHA [--quick]]
 #       [--dry-run [--dry-fail STEP] [--dry-preflight-fails N]
 #                                  [--dry-head-change STEP]]
 #
@@ -45,9 +46,20 @@
 # and a row to <tag>_steps.tsv (start, end, seconds, status, CPU mean/max). Ends with
 # "<TAG> COMPLETE" or "<TAG> STOPPED at <step>: <reason>". Never prints a URL, password, row or
 # email. --dry-run: control flow only (stub commands, no database, no timing), in a temp folder.
+# --final SHA (used by hpc/t5/final/run_final.sh, from a fresh clone at SHA): HEAD must be SHA
+# (detached, no branch), the frozen-base check is off, and the final sequence runs instead:
+# a_dry_r1..3 -> b_apply -> c_pyspy, c_pyinstrument, c_cprofile (serial, outputs copied to
+# <step>_after.*) -> p2_rebuild_r1 (kept) -> p2_same_vectors, p2_same_top10, p2_check_<4>
+# (tolerance only here, when T5_SEARCH_BATCH=1) -> g_ingest (kept) -> g_same_chunks ->
+# e_<flow>_r<1..3> -> e_same_predictions -> check_<4> (exact, original template) ->
+# e5_check_<4> (exact, e5 template) -> h_after_pgss.
+# --quick (smoke only, no timings): CPU gate off, 3 campaigns, 1 repeat, 1 event per flow,
+# 10 PDFs, a 60-document encode-only search subset; the workload-dependent comparisons
+# (p2 vectors/top10/checks, same_chunks, same_predictions) are skipped; the exact checks run.
 set -uo pipefail
 REPO=$(cd "$(dirname "$0")/../../.." && pwd)
 TAG=baseline DRY=0 DRY_FAIL="" DRY_PF_FAILS=0 DRY_HEAD_CHANGE="" CPU_LIMIT=10 STEPS_SEL="" ENV_FLAGS=""
+FINAL_SHA="" QUICK=0
 while [[ $# -gt 0 ]]; do
   case $1 in
     --tag) TAG=$2; shift 2 ;;
@@ -58,6 +70,8 @@ while [[ $# -gt 0 ]]; do
     --cpu-max) CPU_LIMIT=$2; shift 2 ;;
     --steps) STEPS_SEL=$2; shift 2 ;;
     --env) ENV_FLAGS=$2; shift 2 ;;
+    --final) FINAL_SHA=$2; shift 2 ;;
+    --quick) QUICK=1; shift ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done
@@ -66,6 +80,11 @@ FROZEN_BASE=9ec2b6d                              # see reports/sync_main_pr64.md
 BRANCH=Manjusha-Data-pipeline-workflow
 HEAD0=""                                         # HEAD recorded at pre-flight
 CPU_SECONDS=30 RETRIES=5 RETRY_WAIT=120
+[[ -n $FINAL_SHA ]] && BRANCH=""                  # final: a detached fresh clone at FINAL_SHA
+[[ $QUICK == 1 && -z $FINAL_SHA ]] && { echo "--quick needs --final"; exit 2; }
+# Workload sizes (--quick: smoke only, nothing timed is reported)
+GEN_N=46 PROF_N=10 FLOW_N=5 INGEST_N=200 REPEATS=3
+if [[ $QUICK == 1 ]]; then GEN_N=3 PROF_N=2 FLOW_N=1 INGEST_N=10 REPEATS=1 CPU_LIMIT=100 CPU_SECONDS=5 RETRIES=0; fi
 PROFILE_NOTE="VS Code closed, Docker Desktop running"
 BPY=$REPO/backend/.venv/Scripts/python.exe       # API environment (generate-all, flows, checks)
 TPY=$REPO/hpc/t5/.venv/Scripts/python.exe        # T5 tools (helpers, sampler, figures)
@@ -165,31 +184,44 @@ step() {  # step <name> <function>: skip if done; gate; sample CPU; run; record;
 }
 
 # ---------------------------------------------------------------- step bodies (arg 1: label)
-s_a() { db bb_t5_throwaway; pgss reset; "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 && pgss dump --label "$1"; }
+s_a() { db bb_t5_throwaway; pgss reset; "$BPY" "$B/run_generate.py" --label "$1" --campaigns "$GEN_N" && pgss dump --label "$1"; }
 s_b() {
   clone bb_t5_base_apply || return 1
   "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_before.json" || return 1
   db bb_t5_base_apply; pgss reset
-  "$BPY" "$B/run_generate.py" --label "$1" --campaigns 46 --apply || return 1
+  "$BPY" "$B/run_generate.py" --label "$1" --campaigns "$GEN_N" --apply || return 1
   pgss dump --label "$1"
   "$TPY" "$B/dbstats.py" snap --db bb_t5_base_apply --out "$DATA/$1_db_after.json" || return 1
   "$TPY" "$B/dbstats.py" diff "$DATA/$1_db_before.json" "$DATA/$1_db_after.json" --label "$1" || return 1
   drop bb_t5_base_apply
 }
+after_copy() {  # after_copy <src> <dst>: final mode keeps the after-profile as <step>_after.<ext>
+  [[ -n $FINAL_SHA ]] || return 0
+  [[ -f $1 ]] || { echo "after-profile missing: $(basename "$1")"; return 1; }
+  cp -f "$1" "$2" && echo "after-profile: $(basename "$2")"
+}
+run_id_of() { "$BPY" -c "import json; print(json.load(open(r'$DATA_W/$1.json'))['run_id'])"; }
+# The profiles run serially (T5_WORKERS=1) with every other flag, comparable to the baseline's.
 s_c_pyspy() {
   db bb_t5_throwaway; pgss reset
-  "$SPY" record --idle --subprocesses --rate 250 -o "$REPO/profiles/pyspy/$1.svg" \
-    -- "$BPY" "$B/run_generate.py" --label "$1" --campaigns 10
+  T5_WORKERS=1 "$SPY" record --idle --subprocesses --rate 250 -o "$REPO/profiles/pyspy/$1.svg" \
+    -- "$BPY" "$B/run_generate.py" --label "$1" --campaigns "$PROF_N" || return 1
+  after_copy "$REPO/profiles/pyspy/$1.svg" "$REPO/profiles/pyspy/${1#"${TAG}"_}_after.svg"
 }
 s_c_pyinstrument() {
   db bb_t5_throwaway; pgss reset
-  PIPELINE_PROFILE=match.score "$BPY" "$B/run_generate.py" --label "$1" --campaigns 10
+  T5_WORKERS=1 PIPELINE_PROFILE=match.score "$BPY" "$B/run_generate.py" --label "$1" --campaigns "$PROF_N" || return 1
+  [[ -n $FINAL_SHA ]] || return 0
+  local rid f; rid=$(run_id_of "$1") || return 1
+  f=$(ls -t "$REPO"/profiles/pyinstrument/*"$rid"*.html 2>/dev/null | head -1)
+  after_copy "$f" "$REPO/profiles/pyinstrument/${1#"${TAG}"_}_after.html"
 }
 s_c_cprofile() {
   db bb_t5_throwaway; pgss reset
-  "$BPY" -m cProfile -o "$REPO/profiles/cprofile/$1.prof" "$B/run_generate.py" --label "$1" --campaigns 1 || return 1
-  local rid; rid=$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/$1.json'))['run_id'])") || return 1
-  "$TPY" "$B/cprof.py" "$REPO/profiles/cprofile/$1.prof" --spans "$REPO/profiles/spans/$rid.jsonl" --label "$1_summary"
+  T5_WORKERS=1 "$BPY" -m cProfile -o "$REPO/profiles/cprofile/$1.prof" "$B/run_generate.py" --label "$1" --campaigns 1 || return 1
+  local rid; rid=$(run_id_of "$1") || return 1
+  "$TPY" "$B/cprof.py" "$REPO/profiles/cprofile/$1.prof" --spans "$REPO/profiles/spans/$rid.jsonl" --label "$1_summary" || return 1
+  after_copy "$REPO/profiles/cprofile/$1.prof" "$REPO/profiles/cprofile/${1#"${TAG}"_}_after.prof"
 }
 s_d_search() {
   clone bb_t5_base_search || return 1
@@ -209,7 +241,7 @@ s_e() {  # label: <tag>_e_<flow>_r<n>
   local flow=${1#"${TAG}"_e_}; flow=${flow%_r*}
   local tpl=bb_t5_throwaway_e5; [[ $flow == campaign ]] && tpl=bb_t5_throwaway
   db bb_t5_throwaway; pgss reset
-  T5_PREDICTIONS_DUMP=1 "$BPY" "$REPO/hpc/t5/flows/run_flow.py" --flow "$flow" --n 5 --repeats 1 --cold     --template "$tpl" --label "$1" && pgss dump --label "$1"
+  T5_PREDICTIONS_DUMP=1 "$BPY" "$REPO/hpc/t5/flows/run_flow.py" --flow "$flow" --n "$FLOW_N" --repeats 1 --cold     --template "$tpl" --label "$1" && pgss dump --label "$1"
 }
 PRED_DIR=$REPO/hpc/t5/checks/ref/predictions   # flow B worker outputs per run (local parquet)
 s_e_predictions() {  # label <tag>_e_same_predictions: each flow B run vs the baseline-path ref
@@ -228,9 +260,10 @@ s_f() {
 s_g() {  # labels <tag>_g_ingest (r1) and <tag>_g_ingest_r2: 200 PDFs on a fresh clone each
   clone bb_t5_base_ingest || return 1
   db bb_t5_base_ingest; pgss reset
-  "$WPY" -X utf8 "$B/run_ingest.py" --label "$1" --limit 200 || return 1
+  "$WPY" -X utf8 "$B/run_ingest.py" --label "$1" --limit "$INGEST_N" || return 1
   pgss dump --label "$1"
-  [[ $1 == *_r2 ]] || drop bb_t5_base_ingest   # r2's clone is kept for g_same_chunks
+  # r2's clone is kept for g_same_chunks (final mode: the only run is kept)
+  [[ $1 == *_r2 || ( -n $FINAL_SHA && $QUICK == 0 ) ]] || drop bb_t5_base_ingest
 }
 INGEST_REF=$REPO/hpc/t5/checks/ref/ingest/same_chunks.parquet  # baseline-path ingest (local)
 s_g_chunks() {  # label <tag>_g_same_chunks: r2's documents, chunks and chunk vectors vs INGEST_REF
@@ -282,8 +315,13 @@ P2_REF=$REPO/hpc/t5/checks/ref/e5   # matching references taken on bb_t5_throwaw
 s_p2_rebuild() {  # label: <tag>_p2_rebuild_r<r>: full rebuild on a fresh clone of the original
   local r=${1##*_r} keep=bb_t5_base_p2
   local name=bb_t5_base_p2_r$r; [[ $r == 2 ]] && name=$keep   # r2's index is checked below
+  [[ -n $FINAL_SHA && $QUICK == 0 ]] && name=$keep               # final: the only rebuild is checked
   clone "$name" || return 1
   db "$name"; pgss reset
+  if [[ $QUICK == 1 ]]; then   # smoke: a fixed 60-document subset, encode only (no writes)
+    "$WPY" -X utf8 "$B/run_search.py" --label "$1" --subset 60 --encode-only || return 1
+    drop "$name"; return 0
+  fi
   "$WPY" -X utf8 "$B/run_search.py" --label "$1" || return 1
   pgss dump --label "$1"
   [[ $name == "$keep" ]] || drop "$name"
@@ -312,6 +350,45 @@ s_p2_check() {  # label: <tag>_p2_check_<name>: matching on the rebuilt index vs
   fi
 }
 
+E5_REF=$REPO/hpc/t5/checks/ref/e5   # references taken on bb_t5_throwaway_e5 (flags off, exact)
+s_e5_check() {  # label: <tag>_e5_check_<name>: exact, on the e5 template (never tolerance)
+  local c=${1#"${TAG}"_e5_check_}
+  if [[ $c == same_stored ]]; then   # writes: on a clone, the name the reference was taken on
+    psqlc "DROP DATABASE IF EXISTS bb_t5_checks_e5 WITH (FORCE)" >/dev/null &&
+      psqlc "CREATE DATABASE bb_t5_checks_e5 TEMPLATE bb_t5_throwaway_e5" >/dev/null || return 1
+    db bb_t5_checks_e5
+  else
+    db bb_t5_throwaway_e5
+  fi
+  echo "$c exact on the e5 template (T5_CHECK_TOL unset)"
+  T5_CHECK_TOL="" PIPELINE_TIMERS=0 "$BPY" "$REPO/hpc/t5/checks/$c.py" compare \
+    --ref "$(winpath "$E5_REF/$c.parquet")" --report "$DATA/$1.json" || return 1
+  [[ $c == same_stored ]] && psqlc "DROP DATABASE IF EXISTS bb_t5_checks_e5" >/dev/null
+  return 0
+}
+s_h_pgss() {  # label: <tag>_h_after_pgss: pg_stat_statements of the timed runs as *_pgss_after.json
+  local f b n=0
+  for f in "$DATA/${TAG}"_a_dry_r1_pgss.json "$DATA/${TAG}"_b_apply_pgss.json \
+           "$DATA/${TAG}"_p2_rebuild_r1_pgss.json "$DATA/${TAG}"_g_ingest_pgss.json; do
+    [[ -f $f ]] || { echo "no $(basename "$f") (pg_stat_statements unavailable or step skipped)"; continue; }
+    b=$(basename "$f" _pgss.json); b=${b#"${TAG}"_}
+    cp -f "$f" "$DATA/${TAG}_${b}_pgss_after.json" && echo "after-profile: ${TAG}_${b}_pgss_after.json"
+    n=$((n + 1))
+  done
+  echo "$n pg_stat_statements dumps kept"
+}
+quick_skip() {  # quick_skip <step>: workload-dependent comparisons need the full workload
+  [[ $QUICK == 1 ]] || return 1
+  log "skip  $1 (--quick: needs the full workload; the same check code ran in the after-runs)"
+}
+expected_duration() {  # from the idle after-runs' steps.tsv (after_m1c, m2, p2a, ingest, worker)
+  log "expected duration, idle (from the after-runs' steps.tsv):"
+  log "  pre-flight ~1 min | generate-all x3 at p=3 ~3 min | apply ~1.5 min | 3 profiles ~2 min"
+  log "  search rebuild ~17.5 min + vectors, top10, 4 tolerance checks ~2 min | ingest ~3 min + same_chunks"
+  log "  flows A/B/C x3 ~12.5 min + same_predictions | 8 exact checks ~4 min"
+  log "  TOTAL ~47 min (allow 40-60 min); --quick ~15-20 min, no timings"
+}
+
 # ---------------------------------------------------------------- pre-flight with retries
 worktree_check() {  # warn only: other worktrees must be idle during an idle run
   local line
@@ -323,9 +400,15 @@ preflight() {
   CURRENT=preflight
   local attempt why b
   b=$(git -C "$REPO" branch --show-current)
-  [[ $b == "$BRANCH" ]] || stop preflight "branch is '${b}', not $BRANCH (branch/HEAD changed)"
+  [[ $b == "$BRANCH" ]] || stop preflight "branch is '${b}', not ${BRANCH:-detached} (branch/HEAD changed)"
   HEAD0=$(git -C "$REPO" rev-parse HEAD)
-  log "pre-flight: branch $BRANCH at ${HEAD0:0:7}"
+  if [[ -n $FINAL_SHA ]]; then
+    [[ $HEAD0 == ${FINAL_SHA}* ]] || stop preflight "HEAD is ${HEAD0:0:12}, not the final SHA $FINAL_SHA"
+    [[ -z $(git -C "$REPO" status --porcelain --untracked-files=no) ]] || stop preflight "the final clone has changes"
+    log "pre-flight: final clone at ${HEAD0:0:12} (detached; frozen-base check off)"
+  else
+    log "pre-flight: branch $BRANCH at ${HEAD0:0:7}"
+  fi
   worktree_check
   for attempt in $(seq 1 $(( RETRIES + 1 ))); do
     log "pre-flight attempt $attempt of $(( RETRIES + 1 ))"
@@ -337,7 +420,7 @@ preflight() {
       else log "pre-flight ok (dry): idle profile gate <=${CPU_LIMIT}%"; return 0; fi
     else
       local base; base=$(git -C "$REPO" merge-base HEAD origin/main 2>/dev/null)
-      if [[ $base != ${FROZEN_BASE}* ]]; then stop preflight "base is ${base:0:7}, not the frozen $FROZEN_BASE (no rebase until the final run)"; fi
+      if [[ -z $FINAL_SHA && $base != ${FROZEN_BASE}* ]]; then stop preflight "base is ${base:0:7}, not the frozen $FROZEN_BASE (no rebase until the final run)"; fi
       db bb_t5_throwaway
       if "$BPY" "$B/preflight.py" --out "$DATA/${TAG}_preflight.json" --cpu-seconds $CPU_SECONDS \
           --cpu-max "$CPU_LIMIT" --profile-note "$PROFILE_NOTE" \
@@ -377,7 +460,7 @@ log "=== $WORD run (idle profile, CPU gate <=${CPU_LIMIT}%), tag $TAG, HEAD $(gi
 log "steps: ${STEPS_SEL:-all}; env flags: ${ENV_FLAGS:-none}"
 "$BPY" -c "import json, sys; json.dump({'tag': sys.argv[1], 'steps': sys.argv[2] or 'all', 'env': sys.argv[3].split(), 'cpu_gate_pct': float(sys.argv[4]), 'profile': 'idle'}, open(sys.argv[5], 'w'), indent=1)" \
   "$TAG" "$STEPS_SEL" "$ENV_FLAGS" "$CPU_LIMIT" "$DATA_W/${TAG}_run_env.json" || { echo "could not write ${TAG}_run_env.json"; exit 2; }
-if [[ $TAG != baseline && -f $DATA/baseline_preflight.json ]]; then  # same gate as the baseline
+if [[ $TAG != baseline && $QUICK == 0 && -f $DATA/baseline_preflight.json ]]; then  # same gate as the baseline
   base_gate=$("$BPY" -c "import json; print(json.load(open(r'$DATA_W/baseline_preflight.json')).get('profile', {}).get('cpu_gate_pct', ''))")
   if [[ -n $base_gate ]] && ! "$BPY" -c "import sys; sys.exit(float('$base_gate') != float('$CPU_LIMIT'))"; then
     stop preflight "--cpu-max $CPU_LIMIT differs from the baseline gate $base_gate (after-runs use the baseline's idle profile)"
@@ -385,6 +468,30 @@ if [[ $TAG != baseline && -f $DATA/baseline_preflight.json ]]; then  # same gate
 fi
 preflight
 preflight_done
+if [[ -n $FINAL_SHA ]]; then
+  expected_duration
+  for r in $(seq 1 $REPEATS); do step "a_dry_r$r" s_a; done
+  step b_apply s_b
+  step c_pyspy s_c_pyspy
+  step c_pyinstrument s_c_pyinstrument
+  step c_cprofile s_c_cprofile
+  step p2_rebuild_r1 s_p2_rebuild
+  quick_skip p2_same_vectors || step p2_same_vectors s_p2_vectors
+  quick_skip p2_same_top10 || step p2_same_top10 s_p2_top10
+  for c in same_scores same_exclusions same_opportunities same_stored; do
+    quick_skip "p2_check_$c" || step "p2_check_$c" s_p2_check
+  done
+  step g_ingest s_g
+  quick_skip g_same_chunks || step g_same_chunks s_g_chunks
+  for r in $(seq 1 $REPEATS); do for f in campaign creator brand; do step "e_${f}_r$r" s_e; done; done
+  quick_skip e_same_predictions || step e_same_predictions s_e_predictions
+  for c in same_scores same_exclusions same_opportunities same_stored; do step "check_$c" s_check; done
+  for c in same_scores same_exclusions same_opportunities same_stored; do step "e5_check_$c" s_e5_check; done
+  step h_after_pgss s_h_pgss
+  log "$WORD COMPLETE (final mode at ${HEAD0:0:12}$([[ $QUICK == 1 ]] && echo ', QUICK smoke: no timings'))"
+  [[ $DRY == 1 ]] && echo "dry-run files: $DATA"
+  exit 0
+fi
 for r in 1 2 3; do step "a_dry_r$r" s_a; done
 step b_apply s_b
 step c_pyspy s_c_pyspy
