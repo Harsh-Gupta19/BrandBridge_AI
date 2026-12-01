@@ -41,15 +41,29 @@ measures it with the same `bench.py` we use on the laptop, while logging the GPU
 |---|---|---|
 | **A1** | Hugging Face `transformers`, one request at a time, + `torch.profiler` | the baseline without a serving engine |
 | **A2** | vLLM, Qwen2.5-3B fp16, concurrency 1 → 32 | **continuous batching**: throughput vs latency |
-| **A4** | the same with `--enable-prefix-caching` | does a shared system prompt make TTFT faster? |
 | **A7** | guided JSON (`response_format: json_schema`) vs JSON asked for in the prompt | valid on the first try? |
+| **A4** | the same with `--enable-prefix-caching` — **off by default: crashes on the T4** (below) | does a shared system prompt make TTFT faster? |
 | **A5** | `--gpu-memory-utilization` 0.6 / 0.75 / 0.9 at concurrency 32 | KV-cache size → how many requests fit |
 | **A3** | Qwen2.5-1.5B fp16 and 7B-AWQ (int4) | model size and quantization vs speed |
 | TP2 | 3B across both T4s (`-tp 2`) — off by default | tensor parallelism on PCIe GPUs |
 
 **Before you run:** Settings → Accelerator **GPU T4 x2**, Internet **on**. Then *Run all*.
-It takes about **1.5–2 hours** of GPU time (models download once per session). To shorten it,
-lower `N_PER_LEVEL` or switch experiments off in the next cell.
+
+**Switches (next cell):** run 3 (30 Nov) already measured A1, A2 (RAG prompts), A5 and A3, so
+only the parts that failed there are on: **A2 chain prompts** and **A7** (about 30–40 minutes).
+Switch everything on for a full run (about 1.5–2 hours).
+
+*What went wrong in run 3:*
+- **Chain prompts timed out.** Their JSON schemas use `maxLength` / `format`, which vLLM's default
+  guided-decoding backend (xgrammar) cannot do, so vLLM handed them to *outlines*: ~90 s per
+  request, past the 120 s timeout once queued. Now every server uses
+  `--guided-decoding-backend guidance` (llguidance), which supports them.
+- **Prefix caching crashed the engine** on its first request (`LLVM ERROR: Unsupported rounding
+  mode for conversion` while compiling vLLM's Triton `prefix_prefill` kernel for the T4's
+  compute capability 7.5). That is a limit of this GPU + vLLM 0.9.2, so A4 is off; A7, which
+  shared its server, now gets its own.
+- Every sweep now stops after a concurrency level where more than half the requests failed, so
+  a broken setting costs one level, not hours.
 
 **Safety:** the prompts are synthetic (invented products and brands, no creator data); no API
 keys are needed; the server listens on 127.0.0.1 only. Keep the notebook **private**.
@@ -86,12 +100,16 @@ MODEL_7B_AWQ = "Qwen/Qwen2.5-7B-Instruct-AWQ"
 
 CONCURRENCY = "1,4,8,16,32"   # A2 / A4 sweep
 N_PER_LEVEL = 48              # requests per concurrency level (lower = faster run)
-RUN = {                       # switch experiments on / off
-    "A1_hf_baseline": True,
-    "A2_batching": True,
-    "A4_prefix_cache_and_A7_guided_json": True,
-    "A5_kv_memory": True,
-    "A3_models": True,
+GUIDED_BACKEND = "guidance"   # llguidance: does maxLength / format (see the top of the notebook)
+STOP_ERROR_RATE = 0.5         # a sweep stops after a level with more than half failed
+RUN = {                       # switch experiments on / off (True everywhere = the full run)
+    "A1_hf_baseline": False,  # done in runs 2 and 3 (15.4 / 15.0 tok/s)
+    "A2_rag": False,          # done in run 3
+    "A2_chain": True,         # failed in run 3 (outlines fallback): re-run
+    "A7_guided_json": True,   # not reached in run 3: run
+    "A4_prefix_cache": False, # crashes on the T4 (vLLM 0.9.2's Triton kernel, run 3)
+    "A5_kv_memory": False,    # done in run 3
+    "A3_models": False,       # done in run 3
     "TP2_two_gpus": False,    # stretch goal
 }
 PORT = 8000
@@ -118,7 +136,8 @@ VLLM_PY = "/tmp/vllm-env/bin/python"
 # Import the SERVER module (not just vllm): a broken environment stops the run here, in
 # minute 2, with the error, instead of every experiment failing later. (!commands don't stop a
 # cell on failure; subprocess.run(check=True) does.)
-subprocess.run([VLLM_PY, "-c", "import sys, torch, transformers, vllm, "
+# llguidance is the guided-decoding backend we use (GUIDED_BACKEND), so it is checked too.
+subprocess.run([VLLM_PY, "-c", "import sys, torch, transformers, vllm, llguidance, "
                 "vllm.entrypoints.openai.api_server; print('vllm', vllm.__version__, "
                 "'| transformers', transformers.__version__, '| torch', torch.__version__, "
                 "'| python', sys.version.split()[0], '| cuda ok', torch.cuda.is_available())"],
@@ -133,7 +152,8 @@ from huggingface_hub import model_info
 installed = {d.metadata["Name"].lower() for d in md.distributions()}
 kernel = {p: md.version(p) for p in ("torch", "transformers", "httpx") if p in installed}
 probe = ("import importlib.metadata as m, json, sys; print(json.dumps({'python': sys.version.split()[0], "
-         "**{p: m.version(p) for p in ('vllm', 'torch', 'transformers', 'xformers')}}))")
+         "**{p: m.version(p) for p in ('vllm', 'torch', 'transformers', 'xformers', "
+         "'llguidance')}}))")
 server = json.loads(subprocess.run([VLLM_PY, "-c", probe], capture_output=True, text=True,
                                    check=True).stdout)
 versions = {"kernel (bench, A1)": kernel, "vllm-env (server)": server}
@@ -182,14 +202,14 @@ def run_bench(prompt_file, item, setting, concurrency=CONCURRENCY, n=N_PER_LEVEL
     cmd = [sys.executable, "bench.py", "--file", f"prompts/{prompt_file}", "--base-url", BASE_URL,
            "--model", "local", "--concurrency", str(concurrency), "--n", str(n), "--warmup", "2",
            "--item", item, "--setting", setting, "--results", str(RUN_DIR / "results.csv"),
-           "--runs-dir", str(RUN_DIR / "bench_runs")]
+           "--runs-dir", str(RUN_DIR / "bench_runs"), "--stop-error-rate", str(STOP_ERROR_RATE)]
     print(f"\\n== {item} · {setting} · {prompt_file}")
     subprocess.run(cmd, check=True)
 
 
 def experiment(name, model, runs, **server):
     \"\"\"Start a vLLM server, run ``runs(scraper)``, record server facts and metrics, stop.\"\"\"
-    cmd = kh.vllm_cmd(model, python=VLLM_PY, port=PORT, **server)
+    cmd = kh.vllm_cmd(model, python=VLLM_PY, port=PORT, guided_backend=GUIDED_BACKEND, **server)
     log = RUN_DIR / "server_logs" / f"{name}.log"
     srv = kh.Server(cmd, log, f"http://127.0.0.1:{PORT}/health")
     scraper = kh.MetricsScraper(f"http://127.0.0.1:{PORT}/metrics", RUN_DIR / "vllm_metrics.jsonl")
@@ -260,19 +280,20 @@ print(json.dumps({{k: v for k, v in s.items() if k != "samples"}}, indent=1))
 
 A2 = """
 # A2 · continuous batching: the same 3B model, concurrency 1 → 32, prefix caching off.
-if RUN["A2_batching"]:
-    experiment("A2_3b_fp16", MODEL_3B, lambda s: (
-        run_bench("rag_prompts.jsonl", "A2", "3b-fp16"),
-        run_bench("chain_prompts.jsonl", "A2", "3b-fp16-chain")))
+# The chain prompts use guided JSON (response_format json_schema) through GUIDED_BACKEND.
+def a2_runs(scraper):
+    if RUN["A2_rag"]:
+        run_bench("rag_prompts.jsonl", "A2", "3b-fp16")
+    if RUN["A2_chain"]:
+        run_bench("chain_prompts.jsonl", "A2", f"3b-fp16-chain-{GUIDED_BACKEND}")
+
+if RUN["A2_rag"] or RUN["A2_chain"]:
+    experiment("A2_3b_fp16", MODEL_3B, a2_runs)
 """
 
-A4_A7 = """
-# A4 · prefix caching on (the RAG and chain prompts share long system prompts), then
-# A7 · guided JSON vs JSON asked for in the prompt, on the same server.
+A7 = """
+# A7 · guided JSON vs JSON asked for in the prompt: every prompt once each way, one at a time.
 def guided_vs_free(scraper):
-    run_bench("rag_prompts.jsonl", "A4", "3b-fp16-prefix-cache")
-    run_bench("chain_prompts.jsonl", "A4", "3b-fp16-prefix-cache-chain")
-    scraper.phase = "A7"
     rows = [json.loads(line) for f in ("rag_prompts.jsonl", "chain_prompts.jsonl")
             for line in open(f"prompts/{f}")]
     out = []
@@ -295,8 +316,19 @@ def guided_vs_free(scraper):
     (RUN_DIR / "a7_summary.json").write_text(json.dumps(summary, indent=2))
     print("A7:", json.dumps(summary, indent=1))
 
-if RUN["A4_prefix_cache_and_A7_guided_json"]:
-    experiment("A4_A7_3b_fp16_prefix", MODEL_3B, guided_vs_free, prefix_caching=True)
+if RUN["A7_guided_json"]:
+    experiment("A7_3b_fp16_guided", MODEL_3B, guided_vs_free)
+"""
+
+A4 = """
+# A4 · prefix caching on (the RAG and chain prompts share long system prompts). Off by default:
+# on the T4 the engine died on the first request in run 3 (Triton prefix_prefill kernel).
+def a4_runs(scraper):
+    run_bench("rag_prompts.jsonl", "A4", "3b-fp16-prefix-cache")
+    run_bench("chain_prompts.jsonl", "A4", f"3b-fp16-prefix-cache-chain-{GUIDED_BACKEND}")
+
+if RUN["A4_prefix_cache"]:
+    experiment("A4_3b_fp16_prefix", MODEL_3B, a4_runs, prefix_caching=True)
 """
 
 A5 = """
@@ -365,7 +397,8 @@ def build() -> Path:
         code(SETUP),
         md("## 5 · A1 — Hugging Face baseline (no serving engine)"), code(A1),
         md("## 6 · A2 — continuous batching"), code(A2),
-        md("## 7 · A4 prefix caching · A7 guided JSON"), code(A4_A7),
+        md("## 7 · A7 — guided JSON vs JSON in the prompt"), code(A7),
+        md("## 7b · A4 — prefix caching (off: crashes on the T4)"), code(A4),
         md("## 8 · A5 — KV-cache memory"), code(A5),
         md("## 9 · A3 — model size and quantization"), code(A3),
         md("## 10 · TP2 — two GPUs (stretch)"), code(TP2),

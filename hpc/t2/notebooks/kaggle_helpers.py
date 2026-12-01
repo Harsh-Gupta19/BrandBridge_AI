@@ -88,6 +88,7 @@ def vllm_cmd(model: str, *, python: str = "python", port: int = 8000, served_nam
              max_model_len: int = 4096, gpu_memory_utilization: float = 0.90,
              prefix_caching: bool = False, quantization: str | None = None,
              tensor_parallel: int = 1, enforce_eager: bool = False,
+             guided_backend: str | None = None,
              extra: list[str] | None = None) -> list[str]:
     """The vLLM OpenAI-compatible server command for one experiment. ``python`` is the
     interpreter that has vLLM (on Kaggle: a separate Python 3.12 environment)."""
@@ -104,6 +105,10 @@ def vllm_cmd(model: str, *, python: str = "python", port: int = 8000, served_nam
         cmd += ["--tensor-parallel-size", str(tensor_parallel), "--disable-custom-all-reduce"]
     if enforce_eager:
         cmd.append("--enforce-eager")
+    if guided_backend:
+        # "auto" hands any schema xgrammar cannot do (maxLength, format, …) to outlines, which
+        # took ~90 s per request on the T4 (run of 30 Nov); llguidance ("guidance") does them.
+        cmd += ["--guided-decoding-backend", guided_backend]
     return cmd + list(extra or [])
 
 

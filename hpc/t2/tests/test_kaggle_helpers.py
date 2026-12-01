@@ -35,6 +35,9 @@ def test_vllm_cmd_flags():
     tp2 = kh.vllm_cmd("m", tensor_parallel=2)
     assert tp2[tp2.index("--tensor-parallel-size") + 1] == "2"
     assert "--disable-custom-all-reduce" in tp2  # no NVLink between Kaggle's T4s
+    assert "--guided-decoding-backend" not in base
+    guided = kh.vllm_cmd("m", guided_backend="guidance")
+    assert guided[guided.index("--guided-decoding-backend") + 1] == "guidance"
 
 
 def test_kv_cache_facts_from_the_log():
@@ -220,7 +223,7 @@ def test_no_cell_import_replaces_a_function_of_another_cell():
 
 
 def test_experiment_cells_run_end_to_end_on_the_mock(tmp_path, monkeypatch):
-    """Runs the notebook's settings, prompt, runner, A2, A4/A7, A5, A3 and summary cells in
+    """Runs the notebook's settings, prompt, runner, A2, A7, A4, A5, A3 and summary cells in
     order, as Kaggle does, with the mock LLM standing in for vLLM (a fake ``VLLM_PY`` starts it)
     and a fake ``nvidia-smi``. Not run: install / GPU check / versions (need a GPU) and A1
     (downloads a model); the static test above covers A1's names."""
@@ -261,21 +264,38 @@ def test_experiment_cells_run_end_to_end_on_the_mock(tmp_path, monkeypatch):
     exec(cell("RUN_DATE ="), g)  # noqa: S102 - our own generated cells
     g.update(CONCURRENCY="1,4", N_PER_LEVEL=4, PORT=port,
              BASE_URL=f"http://127.0.0.1:{port}/v1", VLLM_PY=str(fake_vllm))
-    g["RUN"].update(A1_hf_baseline=False, TP2_two_gpus=False)
-    for marker in ("PROMPT_FILES = json.loads", "def run_bench", 'RUN["A2_batching"]',
-                   "def guided_vs_free", 'RUN["A5_kv_memory"]', 'RUN["A3_models"]',
+    g["RUN"].update({k: True for k in g["RUN"]}, A1_hf_baseline=False, TP2_two_gpus=False)
+    for marker in ("PROMPT_FILES = json.loads", "def run_bench", "def a2_runs",
+                   "def guided_vs_free", "def a4_runs", 'RUN["A5_kv_memory"]', 'RUN["A3_models"]',
                    "make_archive"):
         exec(cell(marker), g)  # noqa: S102
 
     run_dir = g["RUN_DIR"]
     records = [json.loads(x) for x in (run_dir / "experiments.jsonl").read_text().splitlines()]
-    assert [r["name"] for r in records] == ["A2_3b_fp16", "A4_A7_3b_fp16_prefix", "A5_3b_mem60",
-                                            "A5_3b_mem75", "A3_1p5b_fp16", "A3_7b_awq"]
+    assert [r["name"] for r in records] == ["A2_3b_fp16", "A7_3b_fp16_guided", "A4_3b_fp16_prefix",
+                                            "A5_3b_mem60", "A5_3b_mem75", "A3_1p5b_fp16",
+                                            "A3_7b_awq"]
     assert all(r["ok"] for r in records), [r.get("error") for r in records]
+    # run of 30 Nov: the default backend sent maxLength / format schemas to outlines (~90 s each)
+    for r in records:
+        assert r["cmd"][r["cmd"].index("--guided-decoding-backend") + 1] == "guidance"
+    assert ("--enable-prefix-caching" in records[2]["cmd"]) and not any(
+        "--enable-prefix-caching" in r["cmd"] for r in records[:2])
     import csv
 
     rows = list(csv.DictReader((run_dir / "results.csv").open()))
     assert {r["item"] for r in rows} == {"A2", "A4", "A5", "A3"}
+    assert {r["setting"] for r in rows if r["item"] == "A2"} == {"3b-fp16", "3b-fp16-chain-guidance"}
     assert all(r["errors"] == "0" for r in rows)
     assert json.loads((run_dir / "a7_summary.json").read_text())["guided"]["n"] > 0
     assert Path(f"{run_dir}.zip").is_file()
+
+
+def test_default_switches_rerun_only_what_failed_on_30_nov(tmp_path, monkeypatch):
+    """Run 3 measured A1, A2 (RAG), A5 and A3; the default run repeats only the chain sweep and
+    A7, and keeps A4 off (prefix caching crashes vLLM 0.9.2 on the T4)."""
+    monkeypatch.chdir(tmp_path)  # the cell makes its run folder in the working directory
+    g: dict = {}
+    exec(next(s for s in _code_cells() if "RUN_DATE =" in s), g)  # noqa: S102
+    assert {k for k, on in g["RUN"].items() if on} == {"A2_chain", "A7_guided_json"}
+    assert g["GUIDED_BACKEND"] == "guidance" and 0 < g["STOP_ERROR_RATE"] < 1

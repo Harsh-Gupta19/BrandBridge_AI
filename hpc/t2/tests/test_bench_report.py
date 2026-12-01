@@ -69,6 +69,16 @@ def test_bench_counts_errors(base_url, tmp_path, monkeypatch):
     assert rows[0]["errors"] == 4 and rows[0]["p50"] == ""
 
 
+def test_bench_stops_after_a_level_that_mostly_failed(base_url, tmp_path, monkeypatch):
+    """Kaggle run of 30 Nov: the chain prompts timed out at every level for two hours."""
+    monkeypatch.setenv("MOCK_LLM_ERROR", "500")
+    args = ["--file", str(PROMPTS / "chain_prompts.jsonl"), "--base-url", base_url,
+            "--concurrency", "1,2,4", "--n", "4", "--warmup", "0",
+            "--results", str(tmp_path / "r.csv"), "--runs-dir", str(tmp_path)]
+    assert [r["concurrency"] for r in bench.main(args + ["--stop-error-rate", "0.5"])] == [1]
+    assert [r["concurrency"] for r in bench.main(args)] == [1, 2, 4]  # off by default
+
+
 def test_api_target_keeps_the_trace_header(base_url, tmp_path):
     """The api target posts JSON and keeps X-Step-Trace-Id; the mock's /chat/completions is
     used as a stand-in endpoint (no header there, so trace_id is None)."""

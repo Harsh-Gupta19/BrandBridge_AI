@@ -237,6 +237,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--n", type=int, default=0, help="requests per level (default: file)")
     parser.add_argument("--warmup", type=int, default=2)
     parser.add_argument("--timeout", type=float, default=120)
+    parser.add_argument("--stop-error-rate", type=float, default=0,
+                        help="skip the remaining levels after a level whose error share is above "
+                             "this (0 = never); a broken setup then costs one level, not hours")
     parser.add_argument("--item", default="adhoc", help="plan item, e.g. A0, A2, O2")
     parser.add_argument("--setting", default="", help="what was varied, e.g. mock-300ms")
     parser.add_argument("--results", type=Path, default=RESULTS)
@@ -272,6 +275,11 @@ def main(argv: list[str] | None = None) -> list[dict[str, Any]]:
         print(f"{level:>4} {summary['n']:>4} {summary['errors']:>3} {summary['p50']:>8} "
               f"{summary['p95']:>8} {summary['p99']:>8} {summary['ttft_p50']:>7} "
               f"{summary['tpot_ms']:>6} {summary['tok_s']:>7} {summary['req_s']:>6}")
+        if args.stop_error_rate and summary["errors"] > args.stop_error_rate * summary["n"]:
+            print(f"stopping: {summary['errors']}/{summary['n']} errors at concurrency {level} "
+                  f"(over --stop-error-rate {args.stop_error_rate}); levels left out: "
+                  f"{levels[levels.index(level) + 1:]}")
+            break
     print(f"rows appended to {args.results}; per-request samples in {detail}")
     return summaries
 
