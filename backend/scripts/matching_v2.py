@@ -1530,6 +1530,76 @@ def _test_rows(name: str) -> list[dict]:
     return t.filter(pc.equal(t["split"], "test")).to_pylist()
 
 
+SNAPSHOT_FILE = "docs/ml/matching-v2/monastery_matching_snapshot_v2.json"
+V2_RUNS = ".local/evidence/matching_v2/runs"
+P9_RUNS = {"rq1": ".local/evidence/matching_v2/campaign_annotation/runs/rq1_20261201T113120Z_c8c1103b/rq1.json",
+           "gate2": f"{V2_RUNS}/p3b_gate2_20261201T123933Z_a4930041/gate2.json",
+           "control": f"{V2_RUNS}/p3b_control_20261201T125302Z_a4930041/control.json",
+           "labels": f"{P3B_LABELS}/label_report.json",
+           "p4": f"{P4_CACHES}/report.json", "p5": f"{P5_RUN}/p5.json", "p5b": f"{P5B_RUN}/p5b.json",
+           "p8": f"{V2_RUNS}/p8_test_20261201T154735Z_a4930041/p8_test.json",
+           "parity": f"{V2_RUNS}/baselines_20261201T134805Z_2cdeaab5/parity.json"}
+
+
+def p9_snapshot(args) -> dict:
+    """P9: the Monastery matching snapshot v2 (aggregates only), privacy-checked by code before it is written."""
+    import subprocess
+
+    from app.ml.training.matching_experiment.runs import sha256_file
+    from app.ml.training.matching_v2 import snapshot as sn
+
+    reports = {k: json.loads((REPO_ROOT / v).read_text()) for k, v in P9_RUNS.items()}
+    record = _require_record()
+    git = lambda *a: subprocess.run(["git", *a], cwd=REPO_ROOT, capture_output=True, text=True,  # noqa: E731
+                                    check=True).stdout.strip()
+    meta = {"branch": git("rev-parse", "--abbrev-ref", "HEAD"), "head": git("rev-parse", "--short", "HEAD"),
+            "record_commit": "790345d", "test_results_commit": "70b1164",
+            "spec_sha256": sha256_file(REPO_ROOT / "docs/ml/matching-v2/MATCHING_V2_PLAN_SPEC.md"),
+            "preregistration_sha256": sha256_file(REPO_ROOT / "docs/ml/matching-v2/PREREGISTRATION_v2.md"),
+            "runs": {k: Path(v).parent.name for k, v in P9_RUNS.items()}, "test_run_date": "2026-12-01"}
+    snap = sn.build(reports, (REPO_ROOT / "docs/ml/matching-v2/DECISIONS_matching_v2.md").read_text(), record,
+                    RECORD_SHA256, meta)
+    problems = sn.check(snap)
+    if problems:
+        raise SystemExit("privacy check failed: " + "; ".join(problems[:20]))
+    path = REPO_ROOT / SNAPSHOT_FILE
+    path.write_text(json.dumps(snap, indent=1, ensure_ascii=False) + "\n")
+    return {"snapshot": SNAPSHOT_FILE, "sha256": sha256_file(path), "decisions": len(snap["decisions"]),
+            "privacy_problems": 0}
+
+
+def p5_budget(args) -> dict:
+    """N21 (descriptive): B0 minus budget_fit (its weight spread over the other brand features in their proportions,
+    per objective) vs B0 on validation, combined / per source, and on pairs where budget_fit is not missing."""
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import start_run
+    from app.ml.training.matching_v2 import p5 as m
+    from app.ml.training.matching_v2.config import P2Config
+
+    resamples = load_config(None).harness.resamples_validation
+    selected = json.loads((REPO_ROOT / SELECTED_WEIGHTS).read_text())["brand"]
+    without = {}
+    for o, w in selected.items():
+        rest = {f: v for f, v in w.items() if f != "budget_fit"}
+        total = sum(rest.values())
+        without[o] = {f: v / total for f, v in rest.items()} if total > 0 else dict(w)
+    rows, ratings = m.with_v2_labels(_arm_rows("B0"))
+    val = [r for r in rows if r["split"] == "validation"]
+    val_ratings = {k: v for k, v in ratings.items() if k[2] in m.SOURCES["combined"]}
+    b0 = m.rescore(val, selected)
+    alt = m.rescore(val, without)
+    present = {(r["campaign_id"], r["creator_pid"]) for r in val if not r["budget_fit__missing"]}
+    sub = m.filter_ratings(val_ratings, lambda k: (k[0], k[1]) in present)
+    report = {"weights_without_budget_fit": without, "labels": len(val_ratings), "labels_budget_present": len(sub),
+              "all_pairs": m.headline(m.comparison(b0, alt, val_ratings, resamples, rule=False)),
+              "budget_fit_present": m.headline(m.comparison(b0, alt, sub, resamples, rule=False)),
+              "rescore_equals_cache": max(abs(a["sr"] - b["sr"]) for a, b in zip(b0, val, strict=True) if a["scored"])}
+    with start_run(REPO_ROOT / P2Config().evidence_dir / "runs", "p5_budget", P2Config()) as run:
+        (run.folder / "p5_budget.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+        run.outputs = [run.folder / "p5_budget.json"]
+    return {"run": run.folder.name}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1579,8 +1649,10 @@ def main(argv=None) -> None:
     pi.add_argument("--file", type=Path, required=True)
     pi.add_argument("--model", required=True)
     sub.add_parser("p8-test")
+    sub.add_parser("p9-snapshot")
+    sub.add_parser("p5-budget")
     a = p.parse_args(argv)
-    fn = {"p8a-test": p8a_test, "p8-import": p8_import, "p8-test": p8_test, "p8a-record": p8a_record, "p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p5-budget": p5_budget, "p9-snapshot": p9_snapshot, "p8a-test": p8a_test, "p8-import": p8_import, "p8-test": p8_test, "p8a-record": p8a_record, "p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
