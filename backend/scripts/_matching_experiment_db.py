@@ -123,6 +123,55 @@ def search_documents_full(db: Session, entity_ids: set[tuple[Any, uuid.UUID]]) -
     return docs, dict(sorted(removed.items()))
 
 
+def is_caption_count_criterion(criterion: Any) -> bool:
+    """True for the `position <= 10` criterion of `SearchRepository.documents` (the creator caption sample)."""
+    import operator
+
+    from sqlalchemy.sql.elements import BinaryExpression, BindParameter
+
+    return (isinstance(criterion, BinaryExpression) and criterion.operator is operator.le
+            and getattr(criterion.left, "name", None) == "position" and isinstance(criterion.right, BindParameter)
+            and criterion.right.value == 10)
+
+
+@contextmanager
+def caption_count(db: Session, n: int) -> Iterator[Counter]:
+    """For this session only, rewrite the caption-count criterion `position <= 10` to `position <= n` (M35)."""
+    from sqlalchemy import event
+
+    rewritten: Counter = Counter()
+
+    def rewrite(state: Any) -> None:
+        if not state.is_select:
+            return
+        criteria = tuple(getattr(state.statement, "_where_criteria", ()))
+        if not any(is_caption_count_criterion(c) for c in criteria):
+            return
+        statement = state.statement._generate()
+        statement._where_criteria = tuple(c.left <= n if is_caption_count_criterion(c) else c for c in criteria)
+        state.statement = statement
+        rewritten["position <= 10"] += 1
+
+    event.listen(db, "do_orm_execute", rewrite)
+    try:
+        yield rewritten
+    finally:
+        event.remove(db, "do_orm_execute", rewrite)
+
+
+def creator_documents(db: Session, creator_ids: set[uuid.UUID], captions: int) -> tuple[list[Any], dict[str, int]]:
+    """Full-coverage creator search documents (M34 filters bypassed) with `captions` newest captions (M35)."""
+    from app.repositories.search_repo import SearchRepository
+    from app.schemas.search import SearchKind
+
+    read_only(db)
+    with without_live_status_filters(db) as removed, caption_count(db, captions) as rewritten:
+        docs = SearchRepository(db).documents(kinds={SearchKind.CREATOR},
+                                              entity_ids={(SearchKind.CREATOR, c) for c in creator_ids})
+    db.rollback()
+    return docs, {**dict(sorted(removed.items())), **dict(rewritten)}
+
+
 def labelled_pairs(db: Session) -> list[Any]:
     """(label_source, ml_split, campaign_id, creator_id) of every pair label."""
     read_only(db)

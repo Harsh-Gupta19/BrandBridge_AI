@@ -39,7 +39,10 @@ def database_target(url: str) -> DatabaseTarget:
     return DatabaseTarget(host=parts.hostname, port=parts.port, database=parts.path.lstrip("/"))
 
 
-def require_local(url: str, config: LocalDatabaseConfig = LocalDatabaseConfig()) -> DatabaseTarget:
+LOCAL_ONLY = LocalDatabaseConfig()
+
+
+def require_local(url: str, config: LocalDatabaseConfig = LOCAL_ONLY) -> DatabaseTarget:
     """Return the URL's target if its host is an allowed local host; raise NotLocalDatabaseError otherwise."""
     target = database_target(url)
     if target.host not in config.allowed_hosts:
@@ -49,6 +52,6 @@ def require_local(url: str, config: LocalDatabaseConfig = LocalDatabaseConfig())
     return target
 
 
-def require_local_settings(config: LocalDatabaseConfig = LocalDatabaseConfig()) -> DatabaseTarget:
+def require_local_settings(config: LocalDatabaseConfig = LOCAL_ONLY) -> DatabaseTarget:
     """Check the application's effective DATABASE_URL (environment, then the root .env); return its target."""
     return require_local(get_settings().database_url, config)

@@ -159,6 +159,23 @@ class HarnessConfig:
 
 
 @dataclass(frozen=True)
+class Phase7Config:
+    """MQ8 (descriptive, validation): the variants and thresholds studied."""
+
+    # M35: creator documents with 0 / 10 / 30 newest captions; 10 is production's and must reproduce M34.
+    document_captions: tuple[int, ...] = (0, 10, 30)
+    production_captions: int = 10
+    # Cosine rescale ranges from the observed profile cosines of the scored validation pairs (percentiles).
+    rescale_percentiles: tuple[tuple[float, float], ...] = ((5.0, 95.0), (10.0, 90.0))
+    # Authenticity's tolerated sponsored share (production default 0.35), content on.
+    sponsored_tolerances: tuple[float, ...] = (0.25, 0.35, 0.50)
+    production_sponsored_tolerance: float = 0.35
+    gate_alternative: float = 0.55
+    # R4 slices by the campaign's required languages (M36): en / hi only vs any regional code.
+    en_hi_languages: tuple[str, ...] = ("en", "hi")
+
+
+@dataclass(frozen=True)
 class ParityConfig:
     """M22: Colab GPU vs Mac CPU on a seeded sample."""
 
@@ -185,6 +202,7 @@ class RebuildConfig:
     creator_content: CreatorContentConfig = field(default_factory=CreatorContentConfig)
     search_vectors: SearchVectorsConfig = field(default_factory=SearchVectorsConfig)
     harness: HarnessConfig = field(default_factory=HarnessConfig)
+    phase7: Phase7Config = field(default_factory=Phase7Config)
     parity: ParityConfig = field(default_factory=ParityConfig)
 
 

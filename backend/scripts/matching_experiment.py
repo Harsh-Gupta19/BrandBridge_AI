@@ -16,6 +16,9 @@
     python -m scripts.matching_experiment harness-baselines --cache <features_cache run>
     python -m scripts.matching_experiment harness-phase4 --caches <run> [<run> ...] --creator-content <run> --search-vectors <run>
     python -m scripts.matching_experiment harness-build-cache --creator-content <run> --search-vectors <run> [--limit-campaigns N]
+    python -m scripts.matching_experiment harness-phase7-facts --search-vectors <run>
+    python -m scripts.matching_experiment rebuild-creator-documents --search-vectors <run>
+    python -m scripts.matching_experiment harness-phase7 --cache … --r4-production … --r4-mapped … --facts … --documents …
     python -m scripts.matching_experiment rebuild-creator-content --posts-dir … --db-inputs … --old-output01 … --old-aux …
                                                                   --new … --oracle … --output01-dir …
 
@@ -661,8 +664,8 @@ def rebuild_search_vectors_full(args) -> dict:
             "timings": json.loads((folder / "timings.json").read_text())}
 
 
-def harness_build_cache(args) -> dict:
-    """Phase 3: feature caches for content off, OLD, NEW (and ORACLE on validation), one database pass."""
+def _harness_context(config, splits_file: Path, search_vectors: Path) -> dict:
+    """Labels (M18 counts checked), campaign plans of every split, pseudonyms and the M34 vector index."""
     from uuid import UUID
 
     from app.core.content_policy import ENCODER_REVISION
@@ -670,24 +673,18 @@ def harness_build_cache(args) -> dict:
     from app.ml.training.content_understanding.pseudonym import pseudonymise
     from app.ml.training.matching_experiment import features_cache as fc
     from app.ml.training.matching_experiment import labels as lb
-    from app.ml.training.matching_experiment.config import from_mapping, load_config, to_dict
     from app.ml.training.matching_experiment.content_rebuild.generations import creator_views
     from app.ml.training.matching_experiment.content_rebuild.oracle import load_gold
     from app.ml.training.matching_experiment.gate import VectorIndex
     from app.ml.training.matching_experiment.search_vectors import read_vectors
     from scripts import _matching_experiment_db as edge
 
-    config = load_config(args.config)
-    if args.category_variants:
-        config = from_mapping({**to_dict(config), "harness": {**to_dict(config.harness), "category_variants": True}})
     h = config.harness
-    matching = load_matching_config(h.scoring_name)
     labels = lb.load_frozen_labels(REPO_ROOT / h.labels_file, h.labels_sha256, h.usable_flag)
     problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
     if problems:
         raise SystemExit("label counts differ from M18: " + "; ".join(problems))
     salt = _salt()
-    splits_file = args.splits_file or REPO_ROOT / h.splits_file
     held = {str(c) for c in held_out_creators(splits_file)}
     with _local_session() as db:
         universe = edge.harness_universe(db)
@@ -703,8 +700,8 @@ def harness_build_cache(args) -> dict:
     pools = {s: sorted(c for c, sp in universe["creators"] if sp == s and c not in held) for s in h.pool_splits}
     pid = {c: pseudonymise(c, salt) for c, _ in universe["creators"]}
     views = creator_views(load_gold(config.oracle))
-    production = set(read_vectors(args.search_vectors / "production"))
-    full = read_vectors(args.search_vectors / "full")
+    production = set(read_vectors(search_vectors / "production"))
+    full = read_vectors(search_vectors / "full")
     order = fc.tie_orders(c for c, _ in universe["creators"])
 
     def key_for(split: str, campaign: str, creator: str) -> fc.PairKey:
@@ -712,21 +709,115 @@ def harness_build_cache(args) -> dict:
         return fc.PairKey(pid[creator], order[creator], ";".join(sorted(labelled.get((campaign, creator), ()))),
                           views.get(pid[creator], fc.NONE_VIEW), in_prod)
 
-    wanted_splits = set(args.splits or splits)
-    plans = fc.campaign_plans({s: sorted(c) for s, c in splits.items() if s in wanted_splits}, labelled, pools,
-                              h.pool_splits, key_for)
-    pid_to_id = {p: UUID(c) for c, p in pid.items()}
+    def plans(wanted_splits, pool_splits=h.pool_splits):
+        return fc.campaign_plans({s: sorted(c) for s, c in splits.items() if s in wanted_splits}, labelled, pools,
+                                 pool_splits, key_for)
+
+    return {"labels": labels, "splits": splits, "pid": pid, "plans": plans, "matching": load_matching_config(h.scoring_name),
+            "vectors": VectorIndex(full, ENCODER_REVISION), "creator_key": {UUID(c): p for c, p in pid.items()},
+            "universe": universe, "full": full}
+
+
+def harness_build_cache(args) -> dict:
+    """Phase 3: feature caches for content off, OLD, NEW (and ORACLE on validation), one database pass."""
+    from uuid import UUID
+
+    from app.ml.training.matching_experiment import features_cache as fc
+    from app.ml.training.matching_experiment.config import from_mapping, load_config, to_dict
+    from scripts import _matching_experiment_db as edge
+
+    config = load_config(args.config)
+    if args.category_variants:
+        config = from_mapping({**to_dict(config), "harness": {**to_dict(config.harness), "category_variants": True}})
+    h = config.harness
+    splits_file = args.splits_file or REPO_ROOT / h.splits_file
+    ctx = _harness_context(config, splits_file, args.search_vectors)
+    plans = ctx["plans"](set(args.splits or ctx["splits"]))
+    pid_to_id = {p: UUID(c) for c, p in ctx["pid"].items()}
     names = args.generations or ["off", "old", "new", "oracle"]
     generations = {g: None if g == "off" else fc.content_by_creator(args.creator_content / g, config.creator_content,
                                                                      pid_to_id)
                    for g in names}
-    vectors = VectorIndex(full, ENCODER_REVISION)
-    creator_key = {UUID(c): p for c, p in pid.items()}
     with _local_session() as db:
-        folder = fc.build_run(plans, edge.campaign_loader(db, matching), generations, vectors, creator_key, matching,
-                              REPO_ROOT / config.evidence_dir / "runs", config, limit=args.limit_campaigns,
-                              inputs=[REPO_ROOT / h.labels_file, splits_file])
+        folder = fc.build_run(plans, edge.campaign_loader(db, ctx["matching"]), generations, ctx["vectors"],
+                              ctx["creator_key"], ctx["matching"], REPO_ROOT / config.evidence_dir / "runs", config,
+                              limit=args.limit_campaigns, inputs=[REPO_ROOT / h.labels_file, splits_file])
         db.rollback()
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def harness_phase7_facts(args) -> dict:
+    """Phase 7: campaign slice attributes and missing-feature reasons of the labelled train / validation pairs."""
+    from app.ml.training.matching_experiment import phase7_facts as pf
+    from app.ml.training.matching_experiment.config import load_config
+    from scripts import _matching_experiment_db as edge
+
+    config = load_config(args.config)
+    splits_file = args.splits_file or REPO_ROOT / config.harness.splits_file
+    ctx = _harness_context(config, splits_file, args.search_vectors)
+    plans = ctx["plans"]({"train", "validation"}, pool_splits=())
+    with _local_session() as db:
+        folder = pf.run_folder(plans, edge.campaign_loader(db, ctx["matching"]), ctx["vectors"], ctx["creator_key"],
+                               ctx["matching"], REPO_ROOT / config.evidence_dir / "runs", config,
+                               inputs=[REPO_ROOT / config.harness.labels_file, splits_file])
+        db.rollback()
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
+
+
+def rebuild_creator_documents(args) -> dict:
+    """Phase 7 (M35): creator search vectors with 0 / 10 / 30 captions; 10 must reproduce the M34 creator vectors."""
+    from uuid import UUID
+
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.creator_documents import (
+        creator_keys,
+        read_hashed,
+        run_folder,
+    )
+    from scripts import _matching_experiment_db as edge
+
+    config = load_config(args.config)
+    salt = _salt()
+    wanted = {k for _, k in creator_keys(read_hashed(args.search_vectors / "full"))}
+    with _local_session() as db:
+        universe = edge.harness_universe(db)
+    ids = {UUID(c) for c, _ in universe["creators"] if pseudonymise(c, salt) in wanted}
+
+    def fetch(captions: int):
+        with _local_session() as db:
+            return edge.creator_documents(db, ids, captions)
+
+    folder = run_folder(fetch, args.search_vectors / "full", REPO_ROOT / config.evidence_dir / "runs", config, salt,
+                        lambda: _pinned_encoder(config))
+    return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text()),
+            "timings": json.loads((folder / "timings.json").read_text())}
+
+
+def harness_phase7(args) -> dict:
+    """Phase 7 / MQ8: the descriptive studies on validation, rater bias and stage timings (files only)."""
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment import labels as lb
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.phase7_run import Phase7Inputs, run_folder
+
+    config = load_config(args.config)
+    h = config.harness
+    labels_file = REPO_ROOT / h.labels_file
+    labels = lb.load_frozen_labels(labels_file, h.labels_sha256, h.usable_flag)
+    problems = lb.check_counts(labels, EXPECTED_LABEL_COUNTS)
+    if problems:
+        raise SystemExit("label counts differ from M18: " + "; ".join(problems))
+    salt = _salt()
+    test_rows = lb.load_test_rows_m20(labels_file, h.labels_sha256,
+                                      sources=(*lb.HUMAN_TEST_SOURCES, "pairs-v2-rubric"))
+    inputs = Phase7Inputs(cache=args.cache, r4={"production": args.r4_production, "mapped": args.r4_mapped},
+                          facts=args.facts, documents=args.documents, search_vectors=args.search_vectors,
+                          creator_content=args.creator_content, judge_test=DEFAULT_OUT / "judge" / "test",
+                          timing_runs=args.timing_runs)
+    folder = run_folder(inputs, labels, test_rows, lambda c: pseudonymise(c, salt), load_matching_config(h.scoring_name),
+                        REPO_ROOT / config.evidence_dir / "runs", config)
     return {"run": folder.name, "metrics": json.loads((folder / "metrics.json").read_text())}
 
 
@@ -960,6 +1051,23 @@ def main(argv=None) -> None:
     hb.add_argument("--splits", nargs="+", default=None, help="campaign splits to build (default: all)")
     hb.add_argument("--category-variants", action="store_true", help="MQ3: write the summary-based category_fit")
     hb.add_argument("--config", type=Path, default=None)
+    hp7f = sub.add_parser("harness-phase7-facts")
+    hp7f.add_argument("--search-vectors", type=Path, required=True, help="the search_vectors_full run folder")
+    hp7f.add_argument("--splits-file", type=Path, default=None)
+    hp7f.add_argument("--config", type=Path, default=None)
+    rcd = sub.add_parser("rebuild-creator-documents")
+    rcd.add_argument("--search-vectors", type=Path, required=True, help="the search_vectors_full run folder (M34)")
+    rcd.add_argument("--config", type=Path, default=None)
+    hp7 = sub.add_parser("harness-phase7")
+    hp7.add_argument("--cache", type=Path, required=True, help="features_cache run with off / old / new (R4 off)")
+    hp7.add_argument("--r4-production", type=Path, required=True, help="features_cache run, R4 production (validation)")
+    hp7.add_argument("--r4-mapped", type=Path, required=True, help="features_cache run, R4 mapped (validation)")
+    hp7.add_argument("--facts", type=Path, required=True)
+    hp7.add_argument("--documents", type=Path, required=True)
+    hp7.add_argument("--search-vectors", type=Path, required=True)
+    hp7.add_argument("--creator-content", type=Path, required=True)
+    hp7.add_argument("--timing-runs", type=Path, nargs="+", required=True)
+    hp7.add_argument("--config", type=Path, default=None)
     svf = sub.add_parser("rebuild-search-vectors-full")
     svf.add_argument("--config", type=Path, default=None)
     cc_ = sub.add_parser("rebuild-creator-content")
@@ -981,7 +1089,8 @@ def main(argv=None) -> None:
           "harness-build-cache": harness_build_cache, "harness-baselines": harness_baselines,
           "harness-phase4": harness_phase4, "harness-mq3": harness_mq3,
           "harness-on-off": harness_on_off, "harness-phase5": harness_phase5,
-          "harness-phase6": harness_phase6,
+          "harness-phase6": harness_phase6, "harness-phase7-facts": harness_phase7_facts,
+          "rebuild-creator-documents": rebuild_creator_documents, "harness-phase7": harness_phase7,
           "rebuild-creator-content": rebuild_creator_content}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
