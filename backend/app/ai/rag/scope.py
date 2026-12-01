@@ -46,6 +46,10 @@ class CreatorScope:
     document_type: str | None = None
     include_ai_samples: bool = False
     sample_brand_id: UUID | None = None
+    # A published, discoverable campaign the creator is NOT linked to: its shared product sheet
+    # (and nothing else of the brand's) may be searched, so a creator can ask about a product
+    # before applying. Set by KnowledgeApiService, never from the request.
+    open_campaign_id: UUID | None = None
 
 
 @dataclass(frozen=True)

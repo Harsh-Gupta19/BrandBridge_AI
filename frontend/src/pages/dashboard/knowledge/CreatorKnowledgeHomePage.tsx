@@ -26,6 +26,7 @@ const LINK_BADGE: Record<CampaignLink, string | undefined> = {
   collaboration: common.badgeSuccess,
   match: undefined,
   review: common.badgeWarning,
+  open: undefined,
 };
 const IN_PROGRESS: CampaignLink[] = ["proposal", "invitation", "collaboration"];
 

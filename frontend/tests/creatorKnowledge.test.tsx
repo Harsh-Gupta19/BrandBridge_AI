@@ -90,10 +90,10 @@ describe("Ask about their rules (B12 / campaign page)", () => {
     expect(screen.getByRole("button", { name: "Ask about their rules" })).toBeDisabled();
   });
 
-  it("is disabled when not linked (404), and hidden with RAG off", async () => {
+  it("is disabled when not open (404), and hidden with RAG off", async () => {
     vi.spyOn(knowledgeCampaignsService, "get").mockRejectedValue(notFound());
     const { unmount } = renderAt(<AskAboutRulesButton campaignId="c-1" />);
-    expect(await screen.findByText("Ask once you match or apply")).toBeInTheDocument();
+    expect(await screen.findByText("Not open for questions yet")).toBeInTheDocument();
     unmount();
     vi.stubEnv("VITE_RAG_ENABLED", "false");
     const get = vi.spyOn(knowledgeCampaignsService, "get");
@@ -112,13 +112,13 @@ describe("B16 Their rules", () => {
       "href",
       paths.dashboard.knowledgeCampaign("c-1"),
     );
-    expect(screen.getByText(/Creator guidelines · 2 documents ready/)).toBeInTheDocument();
+    expect(screen.getByText(/2 documents ready\. Ask about the product before you apply/)).toBeInTheDocument();
     unmount();
     vi.spyOn(knowledgeCampaignsService, "list").mockResolvedValue(
       ok({ items: [campaign({ documents: { ready: 1, reading: 0, failed: 0 } })], total: 1 }),
     );
     renderAt(<TheirRulesCard brandId="b-1" />);
-    expect(await screen.findByText(/Creator guidelines · 1 document ready\./)).toBeInTheDocument();
+    expect(await screen.findByText(/1 document ready\. Ask about the product before you apply/)).toBeInTheDocument();
   });
 
   it("several → B15a filtered to the brand", async () => {
@@ -137,7 +137,7 @@ describe("B16 Their rules", () => {
       ok({ items: [campaign({ link: "review", askable: false })], total: 1 }),
     );
     renderAt(<TheirRulesCard brandId="b-1" />);
-    expect(await screen.findByText("Ask once you match or apply")).toBeInTheDocument();
+    expect(await screen.findByText("Check back once the brand publishes a campaign with a product sheet")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Ask about their rules" })).not.toBeInTheDocument();
   });
 
@@ -145,7 +145,7 @@ describe("B16 Their rules", () => {
     signInAs("BRAND");
     const list = vi.spyOn(knowledgeCampaignsService, "list");
     renderAt(<TheirRulesCard brandId="b-1" />);
-    expect(screen.getByText(/guidelines open once you match/)).toBeInTheDocument();
+    expect(screen.getByText(/No documents are shared for this brand's campaigns yet/)).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
   });
 });
@@ -203,7 +203,7 @@ describe("B15 creator ask page", () => {
     vi.spyOn(knowledgeCampaignsService, "get").mockRejectedValue(notFound());
     vi.spyOn(knowledgeCampaignsService, "list").mockResolvedValue(ok({ items: [], total: 0 }));
     renderAt(<CreatorAskPage />, at, pattern);
-    expect(await screen.findByText("You can ask once you've applied or matched")).toBeInTheDocument();
+    expect(await screen.findByText("This campaign isn't open for questions")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 

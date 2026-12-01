@@ -60,6 +60,17 @@ LINKED_CAMPAIGNS = """
 """
 
 
+# Campaigns any creator may ask about before applying: published, and visible in Opportunities
+# (the campaign and its brand discoverable), with a product. Only that product's shared sheets are
+# opened by this; guidelines, campaign documents and AI sample guidelines stay with LINKED_CAMPAIGNS.
+# (``= true``, not ``IS true``: the partial indexes on the discoverable flags need it.)
+OPEN_CAMPAIGNS = """
+    SELECT oc.id FROM campaigns oc JOIN brand_profiles ob ON ob.id = oc.brand_profile_id
+     WHERE oc.status = 'PUBLISHED' AND oc.is_discoverable = true AND ob.is_discoverable = true
+       AND oc.product_id IS NOT NULL
+"""
+
+
 @dataclass(frozen=True)
 class Candidate:
     chunk_id: UUID
@@ -115,6 +126,11 @@ def _scope_sql(scope: Any) -> tuple[str, dict[str, Any]]:
             linked += (f" OR ({SAMPLE_DOCUMENT} AND d.brand_profile_id IN (SELECT "
                        f"cs.brand_profile_id FROM campaigns cs WHERE cs.id IN "
                        f"({LINKED_CAMPAIGNS})))")
+        open_campaign = getattr(scope, "open_campaign_id", None)
+        if open_campaign is not None:
+            linked += (" OR d.product_id IN (SELECT cp.product_id FROM campaigns cp "
+                       f"WHERE cp.id = :open_campaign_id AND cp.id IN ({OPEN_CAMPAIGNS}))")
+            params["open_campaign_id"] = open_campaign
         where.append(f"({linked})")
         params["creator_id"] = scope.creator_id
     elif not isinstance(scope, GlobalScope):
@@ -256,6 +272,12 @@ class KnowledgeAccessRepository:
     def linked_campaign_ids(self, creator_id: UUID) -> set[UUID]:
         rows = self._db.execute(text(LINKED_CAMPAIGNS), {"creator_id": creator_id}).all()
         return {r[0] for r in rows}
+
+    def is_open_campaign(self, campaign_id: UUID) -> bool:
+        """A published, discoverable campaign with a product (OPEN_CAMPAIGNS)."""
+        return self._db.execute(
+            text(f"SELECT 1 FROM ({OPEN_CAMPAIGNS}) o WHERE o.id = :c"), {"c": campaign_id}
+        ).first() is not None
 
     def campaign_brand_and_product(self, campaign_id: UUID) -> tuple[UUID, UUID | None] | None:
         row = self._db.execute(text(

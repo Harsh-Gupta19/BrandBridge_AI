@@ -1990,7 +1990,7 @@ export const en = {
     ask: "Ask about their rules",
     askHintNoDocs: "No documents shared yet",
     askHintReview: "Ask once you're matched",
-    askHintNotLinked: "Ask once you match or apply",
+    askHintNotLinked: "Not open for questions yet",
     home: {
       title: "Knowledge",
       draft: "Draft",
@@ -2010,6 +2010,7 @@ export const en = {
         collaboration: "In collaboration",
         match: "Matched",
         review: "Review",
+        open: "Open to ask",
       },
       matchPct: "match $percent%",
       docsReady: "$count documents ready",
@@ -2036,9 +2037,9 @@ export const en = {
       subtitle:
         "Answers come only from documents $brand shared with creators. Every claim cites a page.",
       switchLabel: "Campaign",
-      notLinkedTitle: "You can ask once you've applied or matched",
+      notLinkedTitle: "This campaign isn't open for questions",
       notLinkedBody:
-        "This campaign isn't linked to you yet. Apply to it or get matched in Opportunities, then ask about its rules here.",
+        "Only published campaigns with a product sheet can be asked about. Browse campaigns in Opportunities, then ask about a product here.",
       reviewTitle: "Ask once you're matched",
       reviewBody: "This campaign is in your Opportunities for review. Asking opens once you're matched.",
       noDocsTitle: "No documents shared yet",
@@ -2090,11 +2091,11 @@ export const en = {
     brandRules: {
       title: "Their rules",
       linked:
-        "Creator guidelines · $count documents ready. You can ask about them because you match one of their open campaigns.",
+        "$count documents ready. Ask about the product before you apply; the brand's guidelines open once you match or apply.",
       linkedOne:
-        "Creator guidelines · 1 document ready. You can ask about them because you match one of their open campaigns.",
-      locked: "Their creator guidelines open once you match one of their campaigns.",
-      lockedAction: "Ask once you match or apply",
+        "1 document ready. Ask about the product before you apply; the brand's guidelines open once you match or apply.",
+      locked: "No documents are shared for this brand's campaigns yet.",
+      lockedAction: "Check back once the brand publishes a campaign with a product sheet",
     },
   },
 

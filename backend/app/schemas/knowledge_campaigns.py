@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 # How the creator is linked to the campaign. "review" campaigns are listed but not askable
 # until the knowledge owner agrees to open them (decision D2).
-CampaignLink = Literal["proposal", "invitation", "collaboration", "match", "review"]
+CampaignLink = Literal["proposal", "invitation", "collaboration", "match", "review", "open"]
 
 
 class CampaignDocumentCounts(BaseModel):
@@ -50,7 +50,8 @@ class KnowledgeCampaignOut(BaseModel):
     brand_id: UUID
     brand_name: str
     link: CampaignLink
-    # False only for "review": POST /knowledge/ask would refuse the campaign.
+    # False only for "review": POST /knowledge/ask would refuse the campaign. "open": the creator
+    # isn't linked to this published campaign but may ask about its product sheet.
     askable: bool
     match_pct: int | None = Field(default=None, ge=0, le=100)
     documents: CampaignDocumentCounts

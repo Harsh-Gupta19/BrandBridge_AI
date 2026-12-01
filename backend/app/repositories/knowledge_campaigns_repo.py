@@ -17,7 +17,12 @@ from uuid import UUID
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
-from app.repositories.chunk_search_repo import LINKED_CAMPAIGNS, SAMPLE_DOCUMENT, sample_params
+from app.repositories.chunk_search_repo import (
+    LINKED_CAMPAIGNS,
+    OPEN_CAMPAIGNS,
+    SAMPLE_DOCUMENT,
+    sample_params,
+)
 
 
 @dataclass(frozen=True)
@@ -72,14 +77,16 @@ _DETAILS = text("""
      WHERE c.id IN :ids
 """).bindparams(bindparam("ids", expanding=True))
 
-# Documents a linked creator can search for a campaign: shared with creators, for the
-# campaign's product or attached to the campaign (the CreatorScope rule of chunk_search_repo),
-# and, when :samples (RAG_SAMPLE_GUIDELINES_ENABLED), the campaign's brand's AI sample guideline
-# (the one sample a question about this campaign may cite).
+# Documents a creator can search for a campaign: shared with creators, for the campaign's product
+# (anyone, for a published campaign: "open"), and, when :linked (the creator is linked to it), also
+# attached to the campaign (the CreatorScope rule of chunk_search_repo) and, when :samples
+# (RAG_SAMPLE_GUIDELINES_ENABLED), the campaign's brand's AI sample guideline (the one sample a
+# question about this campaign may cite).
 _CAMPAIGN_DOCUMENT = f"""
         ON d.visibility = 'SHARED_WITH_CREATORS'
-       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id) OR d.campaign_id = c.id
-            OR (:samples AND d.brand_profile_id = c.brand_profile_id AND {SAMPLE_DOCUMENT}))"""
+       AND ((c.product_id IS NOT NULL AND d.product_id = c.product_id)
+            OR (:linked AND (d.campaign_id = c.id
+                OR (:samples AND d.brand_profile_id = c.brand_profile_id AND {SAMPLE_DOCUMENT}))))"""
 
 _DOCUMENTS = text(f"""
     SELECT c.id, d.ingest_status, count(DISTINCT d.id)
@@ -115,6 +122,19 @@ class KnowledgeCampaignsRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
 
+    def open_campaign_ids(self, brand_id: UUID) -> set[UUID]:
+        """The brand's published, discoverable campaigns with a product (OPEN_CAMPAIGNS): any
+        creator may ask about their product sheets before applying."""
+        rows = self._db.execute(
+            text(f"SELECT o.id FROM campaigns oc JOIN ({OPEN_CAMPAIGNS}) o ON o.id = oc.id "
+                 "WHERE oc.brand_profile_id = :b"), {"b": brand_id})
+        return {r[0] for r in rows}
+
+    def is_open_campaign(self, campaign_id: UUID) -> bool:
+        return self._db.execute(
+            text(f"SELECT 1 FROM ({OPEN_CAMPAIGNS}) o WHERE o.id = :c"), {"c": campaign_id}
+        ).first() is not None
+
     def linked_campaign_ids(self, creator_id: UUID) -> set[UUID]:
         """Exactly the campaigns POST /knowledge/ask accepts for this creator."""
         return {r[0] for r in self._db.execute(text(LINKED_CAMPAIGNS), {"creator_id": creator_id})}
@@ -137,22 +157,24 @@ class KnowledgeCampaignsRepository:
             for r in rows
         ]
 
-    def shared_document_counts(self, ids: Sequence[UUID], *,
-                               samples: bool = False) -> dict[UUID, dict[str, int]]:
+    def shared_document_counts(self, ids: Sequence[UUID], *, samples: bool = False,
+                               linked: bool = True) -> dict[UUID, dict[str, int]]:
         """campaign -> {ingest_status: count} of the documents shared with linked creators
-        (with ``samples``, the campaign's brand's AI sample guideline too)."""
+        (with ``samples``, the campaign's brand's AI sample guideline too). ``linked=False``:
+        the product sheets only, what a creator who has not applied may search."""
         out: dict[UUID, dict[str, int]] = {}
         if not ids:
             return out
-        params = {"ids": list(ids), "samples": samples, **sample_params()}
+        params = {"ids": list(ids), "samples": samples, "linked": linked, **sample_params()}
         for campaign_id, ingest_status, count in self._db.execute(_DOCUMENTS, params):
             out.setdefault(campaign_id, {})[ingest_status] = int(count)
         return out
 
-    def shared_documents(self, campaign_id: UUID, *,
-                         samples: bool = False) -> list[SharedDocumentRow]:
+    def shared_documents(self, campaign_id: UUID, *, samples: bool = False,
+                         linked: bool = True) -> list[SharedDocumentRow]:
         """The documents counted by ``shared_document_counts`` for one campaign, one row each."""
-        params = {"campaign_id": campaign_id, "samples": samples, **sample_params()}
+        params = {"campaign_id": campaign_id, "samples": samples, "linked": linked,
+                  **sample_params()}
         return [
             SharedDocumentRow(id=r[0], title=r[1], filename=r[2], document_type=r[3],
                               product_name=r[4], page_count=r[5], ingest_status=r[6],
