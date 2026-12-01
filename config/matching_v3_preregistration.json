@@ -1,0 +1,236 @@
+{
+ "arms": {
+  "B0": {
+   "brand": "production scoring-v2 per objective, unchanged",
+   "brand_weights": {
+    "AWARENESS": {
+     "authenticity": 0.0001,
+     "budget_fit": 0.5744,
+     "category_fit": 0.2903,
+     "cluster_engagement": 0.0001,
+     "content_fit": 0.0501,
+     "engagement": 0.085,
+     "reach_fit": 0.0
+    },
+    "CONTENT": {
+     "authenticity": 0.1,
+     "budget_fit": 0.25,
+     "category_fit": 0.1,
+     "cluster_engagement": 0.05,
+     "content_fit": 0.45,
+     "engagement": 0.05,
+     "reach_fit": 0.0
+    },
+    "LAUNCH": {
+     "authenticity": 0.05,
+     "budget_fit": 0.15,
+     "category_fit": 0.1,
+     "cluster_engagement": 0.08,
+     "content_fit": 0.35,
+     "engagement": 0.12,
+     "reach_fit": 0.15
+    },
+    "SALES": {
+     "authenticity": 0.0,
+     "budget_fit": 0.649,
+     "category_fit": 0.1735,
+     "cluster_engagement": 0.0,
+     "content_fit": 0.1445,
+     "engagement": 0.033,
+     "reach_fit": 0.0
+    }
+   },
+   "creator": "production, unchanged",
+   "creator_weights": {
+    "brand_pref": 0.05,
+    "category_pref": 0.3,
+    "deal_model_fit": 0.15,
+    "pay_fit": 0.3,
+    "rules_fit": 0.05,
+    "values_fit": 0.05,
+    "workload_fit": 0.1
+   },
+   "scoring_config": {
+    "scoring-v2.yaml": "9f2c8675de31f8798da8127140c7d90c8cf5da9be4cc782c20e06017cb4b6bbd"
+   }
+  },
+  "CF1": {
+   "brand": "0.65 CA + 0.15 category_fit + 0.10 RQ + 0.10 budget_fit",
+   "creator": "0.45 DA + 0.35 AFF + 0.20 OTHER"
+  },
+  "CF2": {
+   "brand": "0.75 CA + 0.15 category_fit + 0.10 RQ",
+   "creator": "as CF1"
+  },
+  "HY": {
+   "brand": "0.65 x B0 brand weights (rescaled to sum 1) + 0.35 CA",
+   "creator": "as B0"
+  },
+  "combination": "Sr = harmonic(Sb, Sc); creator gate 0.5; same eligible pool",
+  "objectives": "CF arms use one Sb formula for every objective; B0 and HY keep production's per-objective weights"
+ },
+ "campaign_requirements": {
+  "encoder": "v1 search recipe e5-search-400token-normalized-mean-v1, query role",
+  "fields": [
+   "categories (declared, as is)",
+   "subcategories 0-3",
+   "subject_tags 0-5",
+   "formats_wanted 0-3",
+   "formats_not_wanted (empty: not derived)",
+   "intents",
+   "commercial_intents",
+   "language_groups"
+  ],
+  "gold": "requirements_gold for the 47 sampled gold campaigns",
+  "primary": "derived, as annotated under guide v2.1 (no confidence or deal-type filter)",
+  "text": "v2 arm C template with all 7 dimensions"
+ },
+ "cold_profile": "profile category and subcategory fields (and what derives only from them) set to missing; category_fit -> 0.5 for every arm; CA unchanged; every arm scored in both conditions",
+ "content_alignment": {
+  "ablation_CF1_minus_FI": "format and intent removed, the rest renormalised",
+  "best_post": "max cosine requirement vector vs post vectors (v2 S8 recipe) as a within-pool percentile",
+  "combination": "sum w c / sum w over present components; none present -> 0.5",
+  "components": {
+   "best_post": 0.25,
+   "commercial": 0.1,
+   "format": 0.15,
+   "intent": 0.1,
+   "sub": 0.3,
+   "tags": 0.1
+  },
+  "not_in_CA": "language (a filter) and category (category_fit)",
+  "shrink": "e(n) = min(1, n / 10); shrink(x) = e(n) x + (1 - e(n)) 0.5; n = 0 -> component missing"
+ },
+ "date": "2026-12-02",
+ "eligibility": {
+  "budget_filter": "drop when min_rate_inr > offer (max_rate_inr, else budget_max), no stretch; missing floor or no offer passes",
+  "d1_fix": "R4 through the M36 mapping (en -> english + hinglish; hi -> hindi + hinglish; regional codes -> other_indian_languages_and_dialects)",
+  "min_pool": 15,
+  "pool": "all creators with a profile (1,648), no split restriction; ELIGIBLE or REVIEW after the rules, then the budget filter",
+  "rules": "the 13 production rules (eligibility-v4), content-on generation for statuses"
+ },
+ "evaluation": {
+  "ci": "paired campaign bootstrap, 2,000 resamples, seed 20261202, 95 %",
+  "main": "NDCG@10 per campaign over its labelled pool, gain = rating - 1; content_fit, brand_overall, creator_accept",
+  "secondary": [
+   "P@5 (share of top 5 rated >= 4)",
+   "mean rating of the top 3",
+   "rank of the best-rated creator"
+  ],
+  "views": [
+   "per source (as in v2)",
+   "per condition",
+   "per campaign objective (descriptive; not part of the selection rule)"
+  ]
+ },
+ "feature_mapping": {
+  "AFF": [
+   "category_pref"
+  ],
+  "DA": "min(1, offered / ask); offered = max_rate_inr, else budget_max (no planned-creator-count field: that step dropped); ask = production price_check (rate-card price for the campaign's deliverables); either missing -> 0.5; P2 reports DA's distribution and flags > 80 % of pairs exactly 1",
+  "OTHER": [
+   "deal_model_fit",
+   "rules_fit",
+   "workload_fit"
+  ],
+  "RQ": [
+   "reach_fit",
+   "engagement"
+  ],
+  "left_out_constant": [
+   "authenticity",
+   "values_fit",
+   "brand_pref"
+  ],
+  "left_out_content_derived": [
+   "cluster_engagement"
+  ],
+  "missing": "0.5 (v2 rule)"
+ },
+ "gates": {
+  "gate_1": "every sampled campaign has >= 1 category and >= 1 subcategory in derived; failures replaced and logged",
+  "gate_3": {
+   "metric": "quadratic-weighted kappa, Judge A vs Judge B, content_fit",
+   "on_fail": "revise the prompt once, rerun the check set; still failing -> content_fit results labelled exploratory",
+   "pass": 0.6
+  }
+ },
+ "inputs": {
+  "derived_fields_concat_sha256": "b314ba9c8da57bedf3d4e377fc9d25b22e920bccc210532329f34fac9a9838ba",
+  "eligibility": {
+   "budget_inputs.json": "933289e3db96b7da8aebaa7cf64dc262cf5e672ba9467ec4ee99434f4a296300",
+   "features_new.parquet": "deb5ab9a7bffb1cb10afd7ba588e333870eeff4ac92b359645ed29403aab6f86",
+   "features_off.parquet": "e7dbf5e86b092ada15617772937ffa491e85214e6b32853d0d9d8f1159215b5e"
+  },
+  "gold_marks": "7efddf706964a7e92de38e5552447878a2a818eac0c5ab3ea45ccd306e329d0e",
+  "new_bundle_predictions": "2a4bd095bf1aa2c922145ab3effd6d458abafcf755c8027e0f2692581213a3d2",
+  "pool_counts": {
+   "pool_counts.json": "f0ede329977b1bff17e577df0ff0e6d7b16b85432356836e43dd0674ebd95c0e"
+  },
+  "requirements": {
+   "campaign_requirements.json": "62f4a82cfe55699b9532751c97961777bc95181f18145f891c22053882e56084",
+   "requirement_vectors.npy": "3cc92b8cb3e1f27dd7dfee357301c7b4476807d994629e32fbe8b430a352ba9c"
+  }
+ },
+ "labels": {
+  "cards": "raw brief + derived requirements in words + confirmed logistics; creator v1 profile fields + 6 most recent captions by date; no A+C1 outputs, CA, scores, ranks or arm names",
+  "check_set": "100 validation pairs, seeded, stratified by B0 rank band; Judge A sealed first",
+  "judges": {
+   "A": "claude-opus-5-5 in Claude Code, batches of ~100, 5 % repeated for drift",
+   "B": "ChatGPT run by Mohit (JSONL + prompt export, imported and validated)"
+  },
+  "pool_per_campaign": "union of each arm's top 10 in both conditions + random eligible fill to 20 (seed 20261202), cap 25 (top 10 of B0 and CF1 first, then round-robin by seed)",
+  "prompt": "JUDGE_PROMPT_v3.md (hash recorded when written), 6 worked examples outside the sample",
+  "ratings": {
+   "brand_overall": "1-5, full card",
+   "content_fit": "1-5, reduced card (no budget, rates, follower counts or location)",
+   "creator_accept": "1-5, full card"
+  }
+ },
+ "preregistration": "matching_v3",
+ "sample": {
+  "gold": 47,
+  "replacements": 13,
+  "seed": "20261202",
+  "size": 100,
+  "split": {
+   "test": 60,
+   "test_gold": 27,
+   "validation": 40,
+   "validation_gold": 20
+  },
+  "split_file_sha256": "39f83b7c96f9d96c2759ce7a6e153d974a7e819a9c2c233382c7b2d984420490"
+ },
+ "scope": {
+  "deferred": [
+   "RQ5 real creators",
+   "RQ6 slates",
+   "RQ7 LLM parser vs rule reader"
+  ],
+  "in": [
+   "RQ1",
+   "RQ2",
+   "RQ3",
+   "RQ4",
+   "RQ8",
+   "gold-requirements check",
+   "human mini set (100 pairs)"
+  ]
+ },
+ "selection_rule": [
+  "content_fit NDCG gain CI lower bound > 0 (validation, X vs B0, normal condition)",
+  "brand_overall and creator_accept gains each with CI upper bound > 0",
+  "no source with a drop > 0.01 whose CI excludes 0",
+  "rules 1-3 hold for Judge A and for Judge B separately",
+  "rule 1 also holds in the cold-profile condition, or the cold gain is larger",
+  "several pass: largest content_fit gain (Judge A); tie (< 0.005) -> simpler arm CF2 > CF1 > HY",
+  "none pass: selected = B0; CF1 vs B0 still run on test, descriptive",
+  "test once: selected (or CF1) vs B0, both conditions, both judges; replicated = rules 1 and 2 on test for Judge A"
+ ],
+ "spec": {
+  "file": "MATCHING_V3_PLAN_SPEC.md",
+  "sha256": "a21bdcf7b037c07db9b87226b17fc67d9f498aa563bd7c6afc57fca9d1d7faa9",
+  "version": "v1.1"
+ },
+ "version": 1
+}
