@@ -10,6 +10,9 @@ interface ImportMetaEnv {
   /** "true" shows the AI sample guideline label under answers and marks sample citations. Needs
    * RAG_SAMPLE_GUIDELINES_ENABLED=true on the API. */
   readonly VITE_RAG_SAMPLE_GUIDELINES_ENABLED?: string;
+  /** "true" shows saved Ask conversations (history list, new conversation, delete). Needs
+   * RAG_CONVERSATIONS_ENABLED=true on the API. */
+  readonly VITE_RAG_CONVERSATIONS_ENABLED?: string;
   /** "true" shows the Matching v3.1 screens (recommendations, match detail, exclusions, shortlist
    * check, opportunity sections, brand page, D08 terms). Off: today's screens. */
   readonly VITE_MATCHING_V2_ENABLED?: string;

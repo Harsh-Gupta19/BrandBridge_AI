@@ -14,6 +14,7 @@ from app.schemas.knowledge import KnowledgeCitationOut
 class ConversationOut(BaseModel):
     conversation_id: UUID
     title: str  # the thread's first question
+    campaign_id: UUID | None  # the campaign it was started in (None: not about one campaign)
     message_count: int
     created_at: datetime
     updated_at: datetime

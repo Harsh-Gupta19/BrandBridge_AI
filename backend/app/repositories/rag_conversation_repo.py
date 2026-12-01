@@ -23,6 +23,7 @@ from app.models.rag_message import RagMessage
 class ThreadRow:
     conversation_id: UUID
     title: str
+    campaign_id: UUID | None  # the campaign the thread was started in
     message_count: int
     created_at: datetime
     updated_at: datetime
@@ -74,14 +75,15 @@ class RagConversationRepository:
             .order_by(func.max(RagMessage.created_at).desc(), RagMessage.conversation_id)
             .limit(limit).offset(offset)).all()
         ids = [g[0] for g in groups]
-        titles: dict[UUID, str] = {}
+        first: dict[UUID, tuple[str, UUID | None]] = {}
         if ids:
-            for cid, question in self._db.execute(
-                    select(RagMessage.conversation_id, RagMessage.question)
+            for cid, question, campaign_id in self._db.execute(
+                    select(RagMessage.conversation_id, RagMessage.question, RagMessage.campaign_id)
                     .where(*mine, RagMessage.conversation_id.in_(ids))
                     .order_by(RagMessage.created_at.desc(), RagMessage.id.desc())):
-                titles[cid] = question  # the last assignment is the thread's first question
-        return ([ThreadRow(conversation_id=g[0], title=titles[g[0]], message_count=g[1],
+                first[cid] = (question, campaign_id)  # the last assignment is the first message
+        return ([ThreadRow(conversation_id=g[0], title=first[g[0]][0], campaign_id=first[g[0]][1],
+                           message_count=g[1],
                            created_at=g[2], updated_at=g[3]) for g in groups], total)
 
     def delete_thread(self, user_id: UUID, role: str, conversation_id: UUID) -> int:

@@ -168,6 +168,7 @@ def test_list_is_newest_first_with_first_question_as_title_and_pages(db):
     assert page.total == 3 and [i.conversation_id for i in page.items] == [ids[2], ids[1]]
     assert [i.title for i in page.items] == ["thread 2 question 0", "thread 1 question 0"]
     assert [i.message_count for i in page.items] == [3, 2]
+    assert [i.campaign_id for i in page.items] == [None, None]
     assert [i.conversation_id for i in service.list(me, UserRole.BRAND, 2, 2).items] == [ids[0]]
 
 

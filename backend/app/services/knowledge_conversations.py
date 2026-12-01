@@ -97,9 +97,10 @@ class KnowledgeConversationsService:
     def list(self, user: User, role: UserRole, limit: int, offset: int) -> ConversationsPage:
         rows, total = self._repo.threads(user.id, role.value, limit, offset)
         return ConversationsPage(
-            items=[ConversationOut(conversation_id=r.conversation_id, title=r.title,
-                                   message_count=r.message_count, created_at=r.created_at,
-                                   updated_at=r.updated_at) for r in rows],
+            items=[ConversationOut(
+                conversation_id=r.conversation_id, title=r.title, campaign_id=r.campaign_id,
+                message_count=r.message_count, created_at=r.created_at, updated_at=r.updated_at)
+                for r in rows],
             total=total, limit=limit, offset=offset)
 
     def history(self, user: User, role: UserRole, conversation_id: UUID) -> ConversationHistoryOut:

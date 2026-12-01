@@ -48,7 +48,7 @@ def test_an_ask_is_saved_and_a_follow_up_joins_its_thread(world):
     world["as_user"]("a")
     listed = world["client"].get(BASE).json()
     assert listed["total"] == 1 and listed["items"][0]["title"] == QUESTION
-    assert listed["items"][0]["message_count"] == 2
+    assert listed["items"][0]["message_count"] == 2 and listed["items"][0]["campaign_id"] is None
     history = world["client"].get(f"{BASE}/{cid}").json()
     assert [m["question"] for m in history["messages"]] == [QUESTION, "And on a long commute?"]
     shown = first.json()
