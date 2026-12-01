@@ -14,6 +14,9 @@ class KnowledgeAskIn(BaseModel):
     question: Question
     campaign_id: UUID | None = None
     product_id: UUID | None = None
+    # B4: continue a saved thread (RAG_CONVERSATIONS_ENABLED); omitted starts a new one. Ignored
+    # while the feature is off.
+    conversation_id: UUID | None = None
 
 
 class KnowledgeCitationOut(BaseModel):
@@ -42,6 +45,8 @@ class KnowledgeAnswerOut(BaseModel):
         default=None,
         description="Set only when a cited source is an AI sample guideline: 'Based on a "
                     "sample guideline written by BrandBridge AI. Not issued by <brand>.'")
+    # B4: the thread this answer was saved in; None while RAG_CONVERSATIONS_ENABLED is off.
+    conversation_id: UUID | None = None
     cache_hit: bool
     prompt_version: str
     latency_ms: int

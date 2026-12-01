@@ -47,6 +47,7 @@ from app.models.model_version import ModelVersion
 from app.models.pair_label import PairLabel
 from app.models.proposal import Proposal
 from app.models.proposal_version import ProposalVersion
+from app.models.rag_message import RagMessage
 from app.models.rate_card_bundle import RateCardBundle
 from app.models.rate_card_item import RateCardItem
 from app.models.search_representation import BrandRepresentation, CampaignRepresentation
@@ -106,6 +107,7 @@ __all__ = [
     "Proposal",
     "ProposalStatus",
     "ProposalVersion",
+    "RagMessage",
     "RateCardBundle",
     "RateCardItem",
     "SocialAccount",

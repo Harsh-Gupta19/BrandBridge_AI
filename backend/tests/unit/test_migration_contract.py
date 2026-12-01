@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0022_content_account_index"
+    assert head == "0023_rag_messages"
     # alembic_version.version_num is VARCHAR(32): a longer id runs the migration, then fails to
     # record it (the 0022 draft did, on a local test database).
     too_long = [r.revision for r in script.walk_revisions() if len(r.revision) > 32]
@@ -155,17 +155,26 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE" not in iu and "DROP" not in iu and "UPDATE" not in iu
     # 0022_content_account_index: one index, built CONCURRENTLY (outside a transaction).
     ci = sql[sql.index(
-        "-- Running upgrade 0021_image_url_text -> 0022_content_account_index"):]
+        "-- Running upgrade 0021_image_url_text -> 0022_content_account_index"):
+        sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages")]
     ci = ci[:ci.index("UPDATE alembic_version")]
     assert ("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_content_social_account "
             "ON creator_content_items (social_account_id)") in ci
     assert "COMMIT" in ci  # the autocommit block ends the migration transaction first
     assert "CREATE TABLE" not in ci and "DROP" not in ci and "UPDATE" not in ci
     assert "ALTER TABLE" not in ci
+    # 0023_rag_messages: one new table (saved Ask conversations), nothing else touched.
+    rm = sql[sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages"):]
+    rm = rm[:rm.index("UPDATE alembic_version")]
+    assert "CREATE TABLE rag_messages" in rm
+    assert "REFERENCES users (id) ON DELETE CASCADE" in rm
+    assert "CREATE INDEX ix_rag_messages_thread ON rag_messages (user_id, conversation_id, created_at)" in rm
+    assert rm.count("CREATE TABLE") == 1 and "ALTER TABLE" not in rm and "DROP" not in rm
     assert "CREATE TABLE campaign_terms" not in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP INDEX CONCURRENTLY IF EXISTS ix_content_social_account" in output.getvalue()
+    assert "DROP TABLE rag_messages" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()

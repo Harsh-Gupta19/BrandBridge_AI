@@ -90,6 +90,7 @@ EXPECTED_TABLES = {
     "content_item_predictions",
     "content_item_human_labels",
     "wall_follows",
+    "rag_messages",
     "rate_card_bundles",
     "social_connections",
 }
