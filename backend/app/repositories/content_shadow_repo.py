@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func, or_, select, text
+from sqlalchemy import and_, exists, func, or_, select, text, true
 from sqlalchemy.orm import Session
 
 from app.models.brand_profile import BrandProfile
@@ -98,7 +98,7 @@ class ContentShadowRepository:
             ContentItemPrediction.content_item_id == CreatorContentItem.id,
             ContentItemPrediction.model_version_id == output01_version_id,
             ContentItemPrediction.output_type == "OUTPUT01",
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
         )
         done = exists().where(current, ContentItemPrediction.status != "FAILED") if retry_failed \
             else exists().where(current)
@@ -118,7 +118,7 @@ class ContentShadowRepository:
                     ContentItemPrediction.content_item_id == CreatorContentItem.id,
                     ContentItemPrediction.model_version_id == output01_version_id,
                     ContentItemPrediction.output_type == "OUTPUT01",
-                    ContentItemPrediction.is_current.is_(True),
+                    ContentItemPrediction.is_current == true(),
                     ContentItemPrediction.status != "FAILED"))
                 .where(SocialAccount.platform.in_(PLATFORMS)))
         stmt = self._not_excluded(stmt)
@@ -136,7 +136,7 @@ class ContentShadowRepository:
                 select(ContentItemPrediction.status, func.count())
                 .where(ContentItemPrediction.model_version_id == vid,
                        ContentItemPrediction.output_type == output_type,
-                       ContentItemPrediction.is_current.is_(True))
+                       ContentItemPrediction.is_current == true())
                 .group_by(ContentItemPrediction.status)).all()
             out.update({f"{output_type.lower()}_{status.lower()}": int(n) for status, n in rows})
         return out
@@ -146,7 +146,7 @@ class ContentShadowRepository:
             ContentItemPrediction.content_item_id == CreatorContentItem.id,
             ContentItemPrediction.model_version_id == output01_version_id,
             ContentItemPrediction.output_type == "OUTPUT01",
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
         )
         stmt = self._eligible().where(or_(~exists().where(current),
                                           exists().where(current, ContentItemPrediction.status == "FAILED")))

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.orm import Session
 
 from app.models.model_version import ModelVersion
@@ -18,7 +18,7 @@ class MatchRankerRepository:
 
     def active(self) -> ModelVersion | None:
         return self._db.scalars(select(ModelVersion).where(
-            ModelVersion.task == MATCH_RANKER, ModelVersion.is_active.is_(True))).first()
+            ModelVersion.task == MATCH_RANKER, ModelVersion.is_active == true())).first()
 
     def all(self) -> list[ModelVersion]:
         return list(self._db.scalars(select(ModelVersion).where(

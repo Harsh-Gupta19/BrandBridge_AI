@@ -19,7 +19,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, insert, or_, select, update
+from sqlalchemy import delete, func, insert, or_, select, true, update
 from sqlalchemy.orm import Session
 
 from app.core.content_types import (
@@ -672,7 +672,7 @@ class MatchRepository:
             return self._db.scalar(select(func.max(column)).where(*where))
 
         creators = ([CreatorProfile.id.in_(list(creator_ids))] if creator_ids is not None
-                    else [CreatorProfile.is_discoverable.is_(True)])
+                    else [CreatorProfile.is_discoverable == true()])
         mine = (lambda col: [col.in_(list(creator_ids))]) if creator_ids is not None else (
             lambda col: [col.in_(select(CreatorProfile.id).where(*creators))])
         out = {
@@ -681,14 +681,14 @@ class MatchRepository:
                                           *mine(CreatorPreference.creator_id)),
             "rates": newest(RateCardItem.created_at, *mine(RateCardItem.creator_id)),
             "creator_representation": newest(
-                CreatorRepresentation.created_at, CreatorRepresentation.is_current.is_(True),
+                CreatorRepresentation.created_at, CreatorRepresentation.is_current == true(),
                 *mine(CreatorRepresentation.creator_id)),
         }
         if campaign_ids is not None:
             out["requirements"] = newest(CampaignRequirement.confirmed_at,
                                          CampaignRequirement.campaign_id.in_(list(campaign_ids)))
             out["campaign_representation"] = newest(
-                CampaignRepresentation.created_at, CampaignRepresentation.is_current.is_(True),
+                CampaignRepresentation.created_at, CampaignRepresentation.is_current == true(),
                 CampaignRepresentation.campaign_id.in_(list(campaign_ids)))
         return out
 
@@ -745,7 +745,7 @@ class MatchRepository:
             return bundles
         stmt = (
             select(RateCardBundle)
-            .where(RateCardBundle.creator_id.in_(creator_ids), RateCardBundle.active.is_(True))
+            .where(RateCardBundle.creator_id.in_(creator_ids), RateCardBundle.active == true())
             .order_by(RateCardBundle.creator_id, RateCardBundle.price_inr, RateCardBundle.id)
         )
         for row in self._db.execute(stmt).scalars():
@@ -900,7 +900,7 @@ class MatchRepository:
             return {}
         stmt = select(CreatorRepresentation).where(
             CreatorRepresentation.creator_id.in_(creator_ids),
-            CreatorRepresentation.is_current.is_(True),
+            CreatorRepresentation.is_current == true(),
             CreatorRepresentation.embedding_role == role,
         )
         return {row.creator_id: row for row in self._db.execute(stmt).scalars()}
@@ -912,7 +912,7 @@ class MatchRepository:
             return {}
         stmt = select(CampaignRepresentation).where(
             CampaignRepresentation.campaign_id.in_(campaign_ids),
-            CampaignRepresentation.is_current.is_(True),
+            CampaignRepresentation.is_current == true(),
             CampaignRepresentation.embedding_role == role,
         )
         return {row.campaign_id: row for row in self._db.execute(stmt).scalars()}
@@ -928,7 +928,7 @@ class MatchRepository:
             select(CreatorContentCluster)
             .where(
                 CreatorContentCluster.creator_id.in_(creator_ids),
-                CreatorContentCluster.is_current.is_(True),
+                CreatorContentCluster.is_current == true(),
             )
             .order_by(
                 CreatorContentCluster.creator_id,

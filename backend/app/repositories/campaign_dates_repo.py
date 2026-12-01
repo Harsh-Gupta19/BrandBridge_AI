@@ -11,7 +11,7 @@ from collections.abc import Iterable, Sequence
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import exists, or_, select, update
+from sqlalchemy import exists, or_, select, true, update
 from sqlalchemy.orm import Session
 
 from app.models.brand_profile import BrandProfile
@@ -70,7 +70,7 @@ class CampaignDatesRepository:
             .join(BrandProfile, BrandProfile.id == Campaign.brand_profile_id)
             .join(CampaignRequirement, CampaignRequirement.campaign_id == Campaign.id)
             .where(Campaign.status == CampaignStatus.PUBLISHED,
-                   Campaign.is_discoverable.is_(True), BrandProfile.is_discoverable.is_(True),
+                   Campaign.is_discoverable == true(), BrandProfile.is_discoverable == true(),
                    CampaignRequirement.confirmed_at.is_not(None),
                    Campaign.starts_on.is_not(None), Campaign.ends_on.is_not(None))).all()
         return [(r[0], r[1], r[2]) for r in rows]
