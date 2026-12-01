@@ -267,11 +267,11 @@ def default_encoder() -> PassageEncoder | None:
 
 @lru_cache(maxsize=1)
 def _build_default_encoder() -> PassageEncoder | None:
-    from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
+    from app.ai.embeddings.search_encoder import EncoderUnavailable, process_encoder
     from app.core.config import settings
 
     try:
-        return E5SearchEncoder(settings.search_model_path)
+        return process_encoder(settings.search_model_path)
     except EncoderUnavailable:
         return None
 

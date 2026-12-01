@@ -17,6 +17,10 @@ configure_logging()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if settings.perf_threadpool_limit is not None:  # Topic 8 E4; default AnyIO's 40
+        from anyio.to_thread import current_default_thread_limiter
+
+        current_default_thread_limiter().total_tokens = settings.perf_threadpool_limit
     # Ask-your-documents: load the encoder and build the chat client once in the
     # background, so startup isn't held up and the first question doesn't pay for them
     # (docs/rag/README.md §16).
@@ -55,6 +59,16 @@ if settings.hpc_step_profiling:
 
     hpc_db.install()  # count DB round trips per request and per step
     app.add_middleware(StepTraceMiddleware)
+
+if settings.perf_instrumentation:
+    # HPC Topic 8 test bed only (app/core/perf.py). Added last, so it is the outermost
+    # middleware and times everything, including the error handlers.
+    from app.core.perf import PerfMiddleware, install_sql_hooks
+    from app.database.session import engine
+
+    delay_ms = settings.perf_db_delay_ms if settings.app_env != "production" else 0.0
+    install_sql_hooks(engine, delay_ms=delay_ms)
+    app.add_middleware(PerfMiddleware)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])

@@ -298,6 +298,8 @@ class KnowledgeAnswerService:
                  self.prompt_version(), str(self._model)]
         if settings.rag_prompt_top_k or settings.rag_max_excerpt_words:  # run 2 keys unchanged
             parts += [f"k={settings.rag_prompt_top_k}", f"w={settings.rag_max_excerpt_words}"]
+        if getattr(scope, "include_ai_samples", False):  # R8; off: today's keys, unchanged
+            parts += ["samples=on", f"sample_brand={_str(getattr(scope, 'sample_brand_id', None))}"]
         for chunk in chunks:
             parts += [str(chunk.chunk_id), hashlib.sha256(chunk.text.encode()).hexdigest()]
         return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()

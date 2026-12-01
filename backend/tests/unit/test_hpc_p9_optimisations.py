@@ -52,7 +52,11 @@ def test_every_p9_flag_is_off_by_default():
     from app.core.config import Settings
 
     defaults = Settings.model_fields
-    assert all(not defaults[name].default for name in P9_FLAGS)
+    # AI_CHAIN_TOTAL_BUDGET_SECONDS is shared with the groq_first routing, which needs a budget
+    # (default 12 s); the other P9 settings are off.
+    assert all(not defaults[name].default for name in P9_FLAGS
+               if name != "ai_chain_total_budget_seconds")
+    assert defaults["ai_chain_total_budget_seconds"].default == 12
 
 
 # ---- O1: client cache, lazy fallback --------------------------------------------------------

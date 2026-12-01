@@ -29,10 +29,10 @@ logger = logging.getLogger(__name__)
 @lru_cache(maxsize=1)
 def _encoder():
     """One encoder per process: the model weights load once, on the first refresh."""
-    from app.ai.embeddings.search_encoder import E5SearchEncoder
+    from app.ai.embeddings.search_encoder import process_encoder
     from app.core.config import settings
 
-    return E5SearchEncoder(settings.search_model_path)
+    return process_encoder(settings.search_model_path)
 
 
 def refresh_brand(bind: Engine, brand_id: UUID) -> None:
@@ -55,9 +55,11 @@ def _refresh(
 ) -> None:
     from app.ai.embeddings.search_encoder import EncoderUnavailable
     from app.core.config import settings
+    from app.services import search_cache
     from app.services.search import SearchIndexService
 
     if not settings.search_refresh_on_save:
+        search_cache.invalidate()  # the saved text changed even if its vector is not refreshed
         return
     db = Session(bind=bind)
     try:
@@ -90,3 +92,5 @@ def _refresh(
         logger.exception("Search vector refresh failed")
     finally:
         db.close()
+        # After the vectors are written: a rebuild now sees the new text and its vector together.
+        search_cache.invalidate()

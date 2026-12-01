@@ -1,0 +1,1061 @@
+{
+ "blocks": [
+  {
+   "type": "title",
+   "text": "HPC Topic 8 - E0 Baseline Report"
+  },
+  {
+   "type": "subtitle",
+   "text": "Performance engineering of the BrandBridge AI API: test-bed parameters, baseline measurements and interpretation"
+  },
+  {
+   "type": "meta",
+   "text": "Runs: 20261129T133238Z_E0_v2_false_mixed_r1 (flag off) and 20261129T135525Z_E0_v2_true_mixed_r1 (flag on) | git e3e440d119c2 on hpc/topic8 | Apple M1, 8 cores, 16.0 GB"
+  },
+  {
+   "type": "h1",
+   "text": "Summary"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "**MATCHING_V2 off:** throughput peaks at **7.5 req/s at 32 users**; the USL fit (R² 0.96) puts the optimum at about **27 users**. Aggregate p95 is 1.7 s at 1 user, 2.5 s at 8 and 32.7 s at 64, with 2.8 % 5xx at 64 users.",
+    "**MATCHING_V2 on:** throughput peaks at **6.0 req/s at 32 users**; the USL fit (R² 0.92) puts the optimum at about **25 users**. Aggregate p95 is 2.5 s at 1 user, 4.6 s at 8 and 38.8 s at 64, with 4.0 % 5xx at 64 users.",
+    "Furthest over target at 8 users (flag on): **exclusions** (20x the target p95), **discover** (9x the target p95), **generate** (6x the target p95).",
+    "Most SQL statements per request (flag on, 8 users): **opportunities** (88), **exclusions** (64), **ai** (35), each paying the 30 ms emulated round trip.",
+    "At 64 users the API process averages 50 % of one core (max 107 %) while 39 of 40 worker threads are busy: requests are mostly **waiting** (database pool, sleeps, LLM), not computing.",
+    "Three repeats agree within 2-5 % (median CV of throughput); mean optimum 25 users (off) and 24 (on).",
+    "Profiling: about **69 %** of request time is database work; the costliest statement and the top CPU consumer are the same thing - the search corpus rebuilt on every search request (E1). Opportunities makes ~39 queries per campaign list (N+1, E5).",
+    "Auth handles 64 users alone but misses its target at 8 users in the mix: the mixed-load slowdown is contention for threads and the 15-connection pool (E4)."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "1. Objective and starting point"
+  },
+  {
+   "type": "p",
+   "text": "Topic 8 asks whether the BrandBridge API can serve more users, faster, on the same small server (Azure B1: 1 vCPU, 1.75 GB) now that matching v3.1 moves heavy work into requests. E0 is the baseline: the unchanged code under a stepped load, once with MATCHING_V2_ENABLED=false (what Azure runs today) and once with it true (the path going live). Every later experiment is compared with these runs."
+  },
+  {
+   "type": "p",
+   "text": "Method: Locust drives 46 brand and 200 creator accounts from a fixed fixture file through a weighted mix of every route group, stepping 1 → 2 → 4 → 8 → 16 → 32 → 64 users (1-minute warm-up, 3 minutes per step, 1-3 s think time, fixed seed). The API runs as Azure does (one uvicorn worker) against a fresh local copy of the database with a 30 ms delay per SQL statement; the LLM is a mock with a fixed 1.85 s latency. Latency is measured inside the API (time to first byte) from one log line per request."
+  },
+  {
+   "type": "h1",
+   "text": "2. Hardware and parameters"
+  },
+  {
+   "type": "p",
+   "text": "Each run records every parameter the API resolved in parameters.json (hpc/t8/runs/<run_id>/), one row per run in hpc/t8/parameters_ledger.csv, and `python3 hpc/t8/params.py diff A B` lists what changed between two runs. The two E0 runs differ only in the MATCHING_V2 flag."
+  },
+  {
+   "type": "h2",
+   "text": "2.1 Hardware and platform"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Parameter",
+    "Value",
+    "What it means",
+    "Effect on results"
+   ],
+   "rows": [
+    [
+     "Machine",
+     "Apple M1, 8 cores, 16.0 GB",
+     "API, Postgres, mock LLM and Locust share it.",
+     "Locust takes some CPU at high user counts."
+    ],
+    [
+     "Python",
+     "3.12.3 (arm64)",
+     "Native arm64 interpreter.",
+     "GIL: one process uses at most ~one core for Python code."
+    ],
+    [
+     "CPU limit",
+     "none",
+     "No cgroup cap; Azure B1 has 1 vCPU.",
+     "Absolute capacity is higher than B1; compare relative change."
+    ]
+   ],
+   "widths": [
+    1.5,
+    1.3,
+    2.3,
+    2.0
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "2.2 Process model and database pool"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Parameter",
+    "Value",
+    "What it means",
+    "Effect on results"
+   ],
+   "rows": [
+    [
+     "uvicorn workers",
+     "1",
+     "API processes (Azure runs 1).",
+     "E4 tests 2 (more CPU, second encoder, double connections)."
+    ],
+    [
+     "threadpool limit",
+     "40",
+     "Sync handlers running at once; request 41 waits.",
+     "Every handler is a plain def and holds a thread for its whole duration."
+    ],
+    [
+     "pool_size + max_overflow",
+     "5 + 10 = 15",
+     "Database connections available to those threads.",
+     "40 threads compete for 15 connections."
+    ],
+    [
+     "pool_timeout",
+     "30 s",
+     "Wait for a free connection before failing.",
+     "Requests that wait this long return 500."
+    ],
+    [
+     "PERF_DB_DELAY_MS",
+     "30 ms",
+     "Sleep before every SQL statement (remote-DB stand-in).",
+     "Makes N+1 patterns cost what they cost on Supabase."
+    ],
+    [
+     "Postgres",
+     "16.15 (Homebrew), 100 max conn., shared_buffers 128MB, work_mem 4MB",
+     "Local snapshot at 0021_image_url_text, cloned fresh per run.",
+     "Identical data in every run."
+    ]
+   ],
+   "widths": [
+    1.5,
+    1.3,
+    2.3,
+    2.0
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "2.3 Encoder, load and flags"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Parameter",
+    "Value",
+    "What it means",
+    "Effect on results"
+   ],
+   "rows": [
+    [
+     "Encoder",
+     "torch · intfloat/multilingual-e5-small @ fd1525a9",
+     "Search / RAG embedding model (pinned).",
+     "E3 replaces torch with ONNX int8."
+    ],
+    [
+     "Encoder device / threads",
+     "mps / 7",
+     "Device picked automatically; threads = cores - 1.",
+     "Azure B1 is CPU-only with 1 thread: encode times here are optimistic."
+    ],
+    [
+     "Load steps",
+     "1 → 2 → 4 → 8 → 16 → 32 → 64",
+     "Warm-up 60 s, 180 s per step, think time 1-3 s, seed 20261129.",
+     "Offered load ≈ users / 2 req/s."
+    ],
+    [
+     "Mock LLM",
+     "1.85 s",
+     "Fixed-latency OpenAI-compatible mock.",
+     "AI routes = our overhead + 1.85 s."
+    ],
+    [
+     "Flags",
+     "AI_CHAINS_ENABLED=true, RAG_ENABLED=true, CONTENT_ANALYSIS_ENABLED=true; MATCHING_V2 off / on",
+     "Feature paths exercised.",
+     "Matching routes only do real work with the flag on."
+    ]
+   ],
+   "widths": [
+    1.5,
+    1.3,
+    2.3,
+    2.0
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "2.4 Application tuning settings"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Setting",
+    "Value",
+    "Relevant to"
+   ],
+   "rows": [
+    [
+     "db_pool_size",
+     "5",
+     "E4"
+    ],
+    [
+     "db_max_overflow",
+     "10",
+     "E4"
+    ],
+    [
+     "db_pool_timeout_seconds",
+     "30.0",
+     "E4"
+    ],
+    [
+     "embed_threads",
+     "null",
+     "E2/E3"
+    ],
+    [
+     "search_semantic_floor",
+     "0.75",
+     "search quality gate"
+    ],
+    [
+     "rag_top_k",
+     "5",
+     "knowledge"
+    ],
+    [
+     "rag_candidates",
+     "20",
+     "knowledge"
+    ],
+    [
+     "rag_llm_timeout_seconds",
+     "5.0",
+     "knowledge p95"
+    ],
+    [
+     "rag_llm_concurrency",
+     "4",
+     "knowledge queueing"
+    ],
+    [
+     "ai_chain_timeout_seconds",
+     "8.0",
+     "AI routes"
+    ],
+    [
+     "ai_explanation_cache_seconds",
+     "86400",
+     "AI repeat calls"
+    ],
+    [
+     "recommendation_top_n",
+     "75",
+     "discover work"
+    ],
+    [
+     "creator_side_gate",
+     "0.5",
+     "E5 gate"
+    ],
+    [
+     "matching_generate_timeout_seconds",
+     "10.0",
+     "E10"
+    ],
+    [
+     "matching_store_per_campaign",
+     "200",
+     "rows read"
+    ],
+    [
+     "matching_store_per_creator",
+     "3",
+     "rows read"
+    ],
+    [
+     "matching_live_cache_seconds",
+     "120",
+     "exclusions"
+    ]
+   ],
+   "widths": [
+    3.0,
+    1.2,
+    2.9
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "3. Results"
+  },
+  {
+   "type": "h2",
+   "text": "3.1 Throughput, latency and errors (all routes)"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F2_throughput_usl.png",
+   "caption": "Figure 1 - Throughput vs users with Universal Scalability Law fit (left), aggregate p95 time to first byte (centre, log scale) and 5xx share (right).",
+   "width_in": 6.5
+  },
+  {
+   "type": "p",
+   "text": "**MATCHING_V2 off.** Throughput grows almost linearly up to 32 users and peaks at 7.51 req/s, then falls to 4.02 req/s at 64 users. The USL fit gives λ = 0.496 req/s per user, σ = 0.0000, κ = 0.00139 (R² 0.96): coherency/crosstalk (κ) dominates: past the optimum, adding users reduces throughput. Its predicted optimum is about 27 users at 6.8 req/s."
+  },
+  {
+   "type": "p",
+   "text": "**MATCHING_V2 on.** Throughput grows almost linearly up to 32 users and peaks at 6.01 req/s, then falls to 2.49 req/s at 64 users. The USL fit gives λ = 0.407 req/s per user, σ = 0.0000, κ = 0.00161 (R² 0.92): coherency/crosstalk (κ) dominates: past the optimum, adding users reduces throughput. Its predicted optimum is about 25 users at 5.2 req/s."
+  },
+  {
+   "type": "p",
+   "text": "Latency: with the flag on, p95 is already 2.5 s at one user (flag off: 1.7 s), so part of the cost is per request, not queueing. From 16 users p95 rises steeply (5.9 s → 9.2 s → 38.8 s), the signature of requests waiting for a scarce resource. 5xx errors appear only at 64 users (4.0 % on, 2.8 % off)."
+  },
+  {
+   "type": "note",
+   "text": "Cause of the 5xx: the API log shows 36 (flag on) and 42 (flag off) 'QueuePool limit of size 5 overflow 10 reached, connection timed out' errors. 40 threads compete for 15 connections; a request that waits 30 s for one fails. This is a contention bottleneck, the E4 target."
+  },
+  {
+   "type": "h2",
+   "text": "3.2 Latency by route group"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F1_p95_by_group.png",
+   "caption": "Figure 2 - For each route group: the time within which 95 % of requests received their first response byte (p95), against the number of simultaneous users. Log scale; dashed line = target p95 from the Topic 8 plan.",
+   "width_in": 6.5
+  },
+  {
+   "type": "table",
+   "head": [
+    "Group",
+    "Target p95",
+    "p95 @8 (off)",
+    "Max users in target (off)",
+    "p95 @8 (on)",
+    "Max users in target (on)"
+   ],
+   "rows": [
+    [
+     "auth",
+     "500 ms",
+     "590 ms",
+     "2",
+     "625 ms",
+     "4"
+    ],
+    [
+     "search",
+     "500 ms",
+     "2.8 s",
+     "0",
+     "2.6 s",
+     "0"
+    ],
+    [
+     "opportunities",
+     "1.0 s",
+     "1.5 s",
+     "0",
+     "4.8 s",
+     "0"
+    ],
+    [
+     "discover",
+     "300 ms",
+     "n/a",
+     "0",
+     "2.8 s",
+     "0"
+    ],
+    [
+     "exclusions",
+     "300 ms",
+     "n/a",
+     "0",
+     "6.1 s",
+     "0"
+    ],
+    [
+     "generate",
+     "1.0 s",
+     "n/a",
+     "0",
+     "5.9 s",
+     "0"
+    ],
+    [
+     "ai",
+     "3.0 s",
+     "n/a",
+     "0",
+     "5.9 s",
+     "0"
+    ],
+    [
+     "deals",
+     "300 ms",
+     "488 ms",
+     "2",
+     "842 ms",
+     "0"
+    ],
+    [
+     "wall",
+     "300 ms",
+     "701 ms",
+     "0",
+     "770 ms",
+     "0"
+    ],
+    [
+     "knowledge",
+     "3.0 s",
+     "2.8 s",
+     "16",
+     "2.9 s",
+     "16"
+    ],
+    [
+     "profile",
+     "300 ms",
+     "782 ms",
+     "0",
+     "808 ms",
+     "0"
+    ],
+    [
+     "polling",
+     "100 ms",
+     "420 ms",
+     "0",
+     "430 ms",
+     "0"
+    ]
+   ],
+   "widths": [
+    1.3,
+    0.9,
+    1.1,
+    1.2,
+    1.1,
+    1.2
+   ]
+  },
+  {
+   "type": "p",
+   "text": "How to read Figure 2: each panel is one route group. The vertical axis is the p95 time to first byte - the time within which 95 % of that group's requests got their first response byte - on a log scale, so each grid line is 10 times the one below. The dashed line is the group's target p95 from the Topic 8 plan. A point above the line means that, at that number of simultaneous users, more than 5 % of requests were slower than the target."
+  },
+  {
+   "type": "p",
+   "text": "Two patterns appear. **Over target already at 1 user** (flag on): search, discover, exclusions, generate, ai, deals, wall, profile. With no other users there is no queueing, so the cost is inside each request and only a code change (fewer SQL statements, caching, less scoring) can fix it. **Under target alone, over it as users grow**: auth (crosses at 8 users), knowledge (crosses at 32 users). These suffer from shared resources (threads, connection pool, CPU), which E4 addresses without code changes. 'Max users in target' in the table is the largest step whose p95 is under target with < 1 % 5xx (0 = not even at one user)."
+  },
+  {
+   "type": "note",
+   "text": "Round trips explain most of the 1-user latency of the light groups: discover (17 statements x 30 ms = 510 ms of 990 ms); deals (18 statements x 30 ms = 540 ms of 740 ms); wall (11 statements x 30 ms = 330 ms of 485 ms); profile (6 statements x 30 ms = 195 ms of 342 ms). They are I/O-bound by statement count, not by contention."
+  },
+  {
+   "type": "note",
+   "text": "With MATCHING_V2 off, the load does not call discover, exclusions, generate, ai at all (those screens are part of matching v3.1), so their panels show only the flag-on line. Compare flag-on runs for E5, E8 and E10."
+  },
+  {
+   "type": "p",
+   "text": "Flag off, Opportunities answered 32 of 451 requests with 404 (the legacy path raises OpportunityCreatorNotFound -> 404 for some test creators); these quick 404s are included in the group statistics and lower its latency slightly."
+  },
+  {
+   "type": "h2",
+   "text": "3.3 Database work per request"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F6_sql_per_request.png",
+   "caption": "Figure 3 - Mean SQL statements per request at 8 users, by route group.",
+   "width_in": 6.3
+  },
+  {
+   "type": "table",
+   "head": [
+    "Group (flag on, 8 users)",
+    "SQL / request",
+    "SQL execution",
+    "Emulated round trips",
+    "p95"
+   ],
+   "rows": [
+    [
+     "opportunities",
+     "88.4",
+     "584 ms",
+     "2.7 s",
+     "4.8 s"
+    ],
+    [
+     "exclusions",
+     "64.0",
+     "1.1 s",
+     "1.9 s",
+     "6.1 s"
+    ],
+    [
+     "ai",
+     "35.1",
+     "410 ms",
+     "1.1 s",
+     "5.9 s"
+    ],
+    [
+     "generate",
+     "33.0",
+     "998 ms",
+     "990 ms",
+     "5.9 s"
+    ],
+    [
+     "discover",
+     "21.1",
+     "294 ms",
+     "634 ms",
+     "2.8 s"
+    ],
+    [
+     "search",
+     "10.4",
+     "466 ms",
+     "311 ms",
+     "2.6 s"
+    ],
+    [
+     "wall",
+     "9.8",
+     "82 ms",
+     "294 ms",
+     "770 ms"
+    ],
+    [
+     "knowledge",
+     "9.2",
+     "91 ms",
+     "275 ms",
+     "2.9 s"
+    ],
+    [
+     "profile",
+     "8.3",
+     "84 ms",
+     "248 ms",
+     "808 ms"
+    ],
+    [
+     "deals",
+     "8.1",
+     "56 ms",
+     "243 ms",
+     "842 ms"
+    ],
+    [
+     "auth",
+     "5.3",
+     "41 ms",
+     "160 ms",
+     "625 ms"
+    ],
+    [
+     "polling",
+     "4.0",
+     "55 ms",
+     "120 ms",
+     "430 ms"
+    ]
+   ],
+   "widths": [
+    1.9,
+    1.1,
+    1.2,
+    1.5,
+    1.1
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Each statement costs 30 ms of emulated network time on top of its execution, so the round-trip column is the floor a group cannot go below without issuing fewer statements. Groups with dozens of statements per request are I/O-bound by round trips (the N+1 pattern), which batching fixes (E5 for opportunities); groups with few statements but high p95 are CPU- or contention-bound."
+  },
+  {
+   "type": "h2",
+   "text": "3.4 CPU, threads and memory"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F7_process.png",
+   "caption": "Figure 4 - API process CPU (% of one core), mean busy worker threads, and peak resident memory vs users.",
+   "width_in": 6.5
+  },
+  {
+   "type": "p",
+   "text": "CPU stays well below the 8 cores available: with the flag on the API averages 51 % of one core at 8 users and 50 % at 64, with short bursts to 107 %. Busy threads climb from 3.0 at 8 users to 39 at 64, close to the 40-thread limit and far above the 15 database connections. Threads are occupied but mostly waiting, so the API is contention-bound rather than CPU-bound on this machine. On Azure B1 (one vCPU) the bursts near 100 % of a core would become a hard ceiling much earlier."
+  },
+  {
+   "type": "p",
+   "text": "Memory: the figure shows the peak per load step. The highest value in any run is higher: 1834 MB with the flag on during the soak (flag off 1730 MB), at or above B1's 1,750 MB. Most of it is the torch encoder (on this Mac partly Apple-GPU memory, so B1 would differ); a second uvicorn worker (E4) would load a second copy, which is why E3 (ONNX int8, no torch) matters for B1."
+  },
+  {
+   "type": "h2",
+   "text": "3.5 Repeatability (three repeats)"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F2b_repeats.png",
+   "caption": "Figure 5 - Throughput and p95 vs users: mean of three repeats of the mixed load, bars = min-max; lines = USL fit on the means.",
+   "width_in": 6.5
+  },
+  {
+   "type": "table",
+   "head": [
+    "Flag",
+    "Users",
+    "req/s mean (min-max)",
+    "p95 mean (min-max)",
+    "5xx"
+   ],
+   "rows": [
+    [
+     "off",
+     "1",
+     "0.42 (0.39-0.46)",
+     "1.7 s (1.7 s-1.7 s)",
+     "0.0 %"
+    ],
+    [
+     "off",
+     "8",
+     "3.27 (3.18-3.42)",
+     "2.3 s (2.0 s-2.5 s)",
+     "0.0 %"
+    ],
+    [
+     "off",
+     "32",
+     "7.39 (7.31-7.51)",
+     "9.9 s (9.7 s-10.4 s)",
+     "0.0 %"
+    ],
+    [
+     "off",
+     "64",
+     "3.43 (3.01-4.02)",
+     "36.1 s (32.7 s-38.6 s)",
+     "4.0 %"
+    ],
+    [
+     "on",
+     "1",
+     "0.33 (0.31-0.35)",
+     "3.1 s (2.5 s-3.8 s)",
+     "0.0 %"
+    ],
+    [
+     "on",
+     "8",
+     "2.62 (2.58-2.64)",
+     "4.5 s (4.2 s-4.7 s)",
+     "0.0 %"
+    ],
+    [
+     "on",
+     "32",
+     "5.70 (5.51-6.01)",
+     "9.8 s (9.2 s-10.4 s)",
+     "0.0 %"
+    ],
+    [
+     "on",
+     "64",
+     "2.16 (1.86-2.49)",
+     "39.8 s (38.4 s-42.2 s)",
+     "6.1 %"
+    ]
+   ],
+   "widths": [
+    0.8,
+    0.8,
+    2.0,
+    2.4,
+    0.9
+   ]
+  },
+  {
+   "type": "p",
+   "text": "The three repeats agree closely: the median coefficient of variation of throughput across steps is 2.3 % with the flag off and 4.8 % with it on, so differences of more than about 10 % between experiments are real, not noise. The spread grows only at 64 users, where errors and timeouts make runs less regular. On the means the USL puts the optimum at 25 users (6.6 req/s) with the flag off and 24 users (4.9 req/s) with it on; in both, σ ≈ 0 and κ > 0, i.e. throughput falls past the optimum because requests interfere (shared pool, threads), not because of a serial section."
+  },
+  {
+   "type": "h2",
+   "text": "3.6 Single-route ramps"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F8_ramps.png",
+   "caption": "Figure 6 - Each route group loaded on its own (1 → 64 users, 90 s per step): p95 (top, log scale, dashed = target) and throughput (bottom).",
+   "width_in": 6.5
+  },
+  {
+   "type": "table",
+   "head": [
+    "Route",
+    "Flag",
+    "Target p95",
+    "Max users in target",
+    "Peak req/s @ users",
+    "Status codes"
+   ],
+   "rows": [
+    [
+     "search",
+     "off",
+     "500 ms",
+     "0",
+     "2.3 @ 16",
+     "2xx 877, 5xx 53"
+    ],
+    [
+     "search",
+     "on",
+     "500 ms",
+     "0",
+     "2.4 @ 16",
+     "2xx 885, 5xx 62"
+    ],
+    [
+     "opportunities",
+     "off",
+     "1.0 s",
+     "16",
+     "10.9 @ 64",
+     "2xx 1980"
+    ],
+    [
+     "opportunities",
+     "on",
+     "1.0 s",
+     "0",
+     "4.2 @ 64",
+     "2xx 912"
+    ],
+    [
+     "refresh",
+     "off",
+     "3.0 s",
+     "n/a",
+     "n/a",
+     "4xx 2843"
+    ],
+    [
+     "refresh",
+     "on",
+     "3.0 s",
+     "8",
+     "2.5 @ 64",
+     "2xx 783"
+    ],
+    [
+     "auth",
+     "off",
+     "500 ms",
+     "64",
+     "29.1 @ 64",
+     "2xx 5221"
+    ],
+    [
+     "auth",
+     "on",
+     "500 ms",
+     "64",
+     "29.0 @ 64",
+     "2xx 5227"
+    ],
+    [
+     "exclusions",
+     "on",
+     "300 ms",
+     "0",
+     "0.6 @ 16",
+     "2xx 268, 5xx 8"
+    ],
+    [
+     "generate",
+     "on",
+     "1.0 s",
+     "0",
+     "0.6 @ 64",
+     "2xx 189, 5xx 30"
+    ]
+   ],
+   "widths": [
+    1.2,
+    0.6,
+    0.9,
+    1.1,
+    1.3,
+    2.0
+   ]
+  },
+  {
+   "type": "p",
+   "text": "**Auth alone stays within target up to 64 users** (peak 29 req/s), yet in the mixed load it crossed its 500 ms target at 8 users. The difference is the other routes: auth suffers from shared resources, not from its own code, which is the clearest evidence that the mixed-load slowdown is contention."
+  },
+  {
+   "type": "p",
+   "text": "**Search saturates at about 16 users and 2.4 req/s** whatever the flag, is over target from one user, and starts failing with 5xx under its own load: its cost is per request (corpus rebuild and encoding, section 4)."
+  },
+  {
+   "type": "p",
+   "text": "**Opportunities:** the legacy path (flag off) stays in target up to 16 users and reaches 10.9 req/s; the v3.1 path (flag on) is over target from the start and peaks at 4.2 req/s - the N+1 queries of section 4. **Exclusions and generate** are the heaviest routes (0.59 and 0.57 req/s at best, seconds per call, 5xx under load): they score campaigns inside the request."
+  },
+  {
+   "type": "note",
+   "text": "Refresh with the flag off answers 404 (the route belongs to matching v3.1), so its ramp measures nothing and is marked n/a."
+  },
+  {
+   "type": "h2",
+   "text": "3.7 Soak (20 minutes at 8 users)"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F9_soak.png",
+   "caption": "Figure 7 - Twenty minutes at a steady 8 users: resident memory, CPU and p95 per minute.",
+   "width_in": 6.5
+  },
+  {
+   "type": "table",
+   "head": [
+    "",
+    "Flag off",
+    "Flag on"
+   ],
+   "rows": [
+    [
+     "Requests / 5xx",
+     "4037 / 10",
+     "3120 / 10"
+    ],
+    [
+     "RSS minutes 1-5 → 15-20",
+     "1678 → 1559 MB",
+     "1771 → 1363 MB"
+    ],
+    [
+     "Peak RSS",
+     "1730 MB",
+     "1834 MB"
+    ],
+    [
+     "CPU mean (% of one core)",
+     "50 %",
+     "50 %"
+    ],
+    [
+     "p95 first 5 min → last 5 min",
+     "2.2 s → 2.2 s",
+     "4.5 s → 4.5 s"
+    ]
+   ],
+   "widths": [
+    2.4,
+    2.2,
+    2.2
+   ]
+  },
+  {
+   "type": "p",
+   "text": "No leak: memory climbs to a plateau in the first minutes, stays there, and is later released (it never grows over the run), and p95 is flat from the first five minutes to the last. At a steady 8 users the API is stable; its problems are per-request cost and contention at higher load, not degradation over time. The plateau, however, sits at or above B1's 1,750 MB with the flag on (peak 1834 MB) - on B1 this would risk the process being killed, which makes the encoder's memory (E2/E3) a real constraint, not only a speed question."
+  },
+  {
+   "type": "h1",
+   "text": "4. Profiling evidence"
+  },
+  {
+   "type": "p",
+   "text": "Three independent tools were run at a steady 8 users with the flag on (and off for comparison): yappi with a CPU clock (where CPU is burnt), yappi with a wall clock (where time is spent, including waiting), and Postgres's pg_stat_statements plus auto_explain (which statements cost most, and their plans). Each profile covers exactly the 240-second load window."
+  },
+  {
+   "type": "h2",
+   "text": "4.1 Where request time goes"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F11_wall_breakdown.png",
+   "caption": "Figure 8 - Wall-clock time of all requests, split by what they were doing.",
+   "width_in": 6.3
+  },
+  {
+   "type": "p",
+   "text": "Of 1031 s of request time over 551 requests, **42 % is emulated database round trips** (30 ms per statement), 18 % is waiting for Postgres to answer and 9 % is psycopg preparing statements: about 69 % of all request time is database work. The number of statements matters more than Python speed."
+  },
+  {
+   "type": "p",
+   "text": "The N+1 pattern is visible directly: 53 Opportunities requests made 2060 `get_requirements` and 2017 `BrandRepository.get` calls, about 39 of each per request - one per campaign. E5 replaces them with two batched queries."
+  },
+  {
+   "type": "h2",
+   "text": "4.2 Where CPU goes"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F10_cpu_profile.png",
+   "caption": "Figure 9 - CPU profile: share of profiled CPU time per app function, including the functions it calls.",
+   "width_in": 6.3
+  },
+  {
+   "type": "p",
+   "text": "Search is the largest CPU consumer, and most of it is `SearchRepository.documents`, which rebuilds the whole search corpus (every discoverable creator with up to ten recent captions) on every search request. Pair scoring is the second: `score_campaign` spends most of its time in `campaign_inputs` (loading the campaign's candidate pool and creator facts), and `/exclusions` calls it again for every relaxable rule through `recovery_suggestions`."
+  },
+  {
+   "type": "h2",
+   "text": "4.3 Which SQL costs most"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F12_sql_top.png",
+   "caption": "Figure 10 - Top statements by total execution time inside Postgres over 240 s at 8 users (calls, mean per call).",
+   "width_in": 6.5
+  },
+  {
+   "type": "p",
+   "text": "The costliest statement is the corpus query on **creator_content_items**: 50 calls, 390 ms on average, 1,038,293 blocks read. auto_explain shows a sequential scan in 63 of its plans, each returning 46,260 rows (the posts of every discoverable creator, filtered by caption) and taking up to 1.7 s. With the flag off the same statement is again first (40.7 s). Reading about 30 % of the table makes a sequential scan the right plan, so an index would not fix it: the fix is not to rebuild the corpus per request (E1)."
+  },
+  {
+   "type": "note",
+   "text": "Two tools agree: the CPU profiler puts `SearchRepository.documents` at the top of search, and Postgres puts its corpus query at the top of all SQL. That makes E1 (cache the corpus, refresh it when it changes) the change with the most evidence behind it."
+  },
+  {
+   "type": "h2",
+   "text": "4.4 Flame graph"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F4_flame.png",
+   "caption": "Figure 11 - Flame graph of requests in progress: each column is a call stack (endpoint at the bottom, the functions it calls above), width is the share of sampled time.",
+   "width_in": 6.5
+  },
+  {
+   "type": "p",
+   "text": "py-spy, the profiler the plan names, cannot attach to the python.org interpreter on macOS: it is signed with Apple's hardened runtime, which blocks reading another process's memory even for root. The same measurement was therefore taken from inside the API: a background thread recorded every thread's Python stack about 68 times per second (53,452 stacks of requests in progress over 240 s; target 100 Hz, slower because the sampler shares the GIL)."
+  },
+  {
+   "type": "p",
+   "text": "**Opportunities takes 26 % of in-progress time and search 19 %.** Under Opportunities the two widest blocks are `BrandRepository.get` and `get_requirements`, each going down through SQLAlchemy into the database round trip - the N+1 drawn as a picture. Under search, `documents` and `read_partial` rebuild and read the corpus. **Authentication itself (get_current_user) takes 8 %**: every request loads the user and roles from the database before doing its own work. The encoder is the tall narrow column: deep in calls but cheap in time on this machine."
+  },
+  {
+   "type": "p",
+   "text": "At the top of the stacks (what threads are doing at the moment of sampling): 61 % in the emulated round trip, 20 % in psycopg (waiting for Postgres, preparing statements), 9 % waiting on the LLM mock. This is the third independent method that puts database round trips first."
+  },
+  {
+   "type": "h1",
+   "text": "5. Bottleneck classification"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Route group",
+    "Class",
+    "Evidence",
+    "Planned change"
+   ],
+   "rows": [
+    [
+     "search",
+     "CPU + DB volume (corpus rebuilt per call)",
+     "documents() top of CPU; its corpus query top of SQL (46k rows per call); saturates at ~16 users alone",
+     "E1 corpus cache; E2 one encoder; E3 ONNX int8"
+    ],
+    [
+     "opportunities (flag on)",
+     "I/O, N+1",
+     "~39 get_requirements + ~38 brands.get per request; 88-100 SQL; over target from 1 user; peak 4.2 vs 10.9 req/s legacy",
+     "E5: two batched loads"
+    ],
+    [
+     "exclusions",
+     "CPU (re-scoring per rule)",
+     "recovery_suggestions ~18 % of CPU from 4 calls; ~0.6 req/s at best",
+     "E8: counts from stored outcomes"
+    ],
+    [
+     "generate / refresh",
+     "CPU + threads held",
+     "score_campaign / campaign_inputs; seconds per call; 5xx under load",
+     "E10 background job (stretch); MPI batch precompute (Topic 5)"
+    ],
+    [
+     "deals, wall, profile",
+     "I/O by statement count, then contention",
+     "Over target at 1 user: 6-18 statements x 30 ms",
+     "Fewer statements; E4"
+    ],
+    [
+     "auth, knowledge",
+     "Contention",
+     "Auth in target up to 64 users alone, over target at 8 users in the mix",
+     "E4: pool / threads / workers"
+    ],
+    [
+     "all at 64 users",
+     "Contention (DB pool)",
+     "QueuePool timeouts → 5xx; 39/40 threads busy at ~50-60 % of one core; USL κ > 0",
+     "E4"
+    ]
+   ],
+   "widths": [
+    1.3,
+    1.4,
+    2.6,
+    1.8
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Each class is now backed by at least two measurements (load test plus profiler or SQL statistics), so changes can be judged against a known cause."
+  },
+  {
+   "type": "h1",
+   "text": "6. Limitations and confounds"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "The encoder runs on the Apple GPU (MPS) here; Azure B1 is CPU-only. Search and knowledge encode times are optimistic and E2/E3 benchmarks should force CPU.",
+    "No 1-CPU cap and Locust on the same machine: absolute capacity is higher than B1, so results are reported as relative change on the same machine.",
+    "Local Postgres is an x86_64 build running under Rosetta translation, while the API is native arm64; the same server is used for every run.",
+    "Database latency is a fixed 30 ms sleep per statement, a model of network round trips, not of load on Supabase.",
+    "Memory figures include Apple-GPU allocations of the encoder, so B1's real footprint will differ.",
+    "Runs that spanned a Mac sleep were rejected automatically (history gap > 5 s) and repeated; all 25 runs used here passed that check.",
+    "The repo's .env supplies settings the run does not set; parameters.json records what was actually used, and runs are compared with params.py diff."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "7. Next steps"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "E1/E2 search corpus cache and E5 opportunities batching first (most evidence, smallest risk), then E4 pool / threads / workers with a USL fit, E8 exclusions, and E3 ONNX int8 if time allows.",
+    "After each change: same load, params.py diff against E0 (only the intended parameter may differ), quality gate, three repeats, then before/after figures."
+   ]
+  }
+ ],
+ "title": "HPC Topic 8 - E0 Baseline Report"
+}

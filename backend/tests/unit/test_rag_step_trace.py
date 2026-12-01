@@ -124,7 +124,8 @@ def make_client(monkeypatch, db: Session, cache: TTLCache | None = None) -> Test
         api = knowledge_api.KnowledgeApiService(db, answer_service=answers)
         api._scope = lambda user, role: BrandScope(brand)  # no profile tables needed
         api._chunks = SimpleNamespace(chunks=lambda ids: {
-            c.chunk_id: SimpleNamespace(text=c.text) for c in CHUNKS if c.chunk_id in ids})
+            c.chunk_id: SimpleNamespace(text=c.text, provenance=None, brand_name=None)
+            for c in CHUNKS if c.chunk_id in ids})
         return api
 
     app = FastAPI()

@@ -10,6 +10,8 @@ import type { KnowledgeAnswer, KnowledgeCitation } from "@/services/Knowledge/ty
 import common from "@/common.module.scss";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
+import { SampleBadge, SampleGuidelineNote } from "./SampleGuideline";
+
 import styles from "./AnswerCard.module.scss";
 
 export type KnowledgeAudience = "brand" | "creator";
@@ -55,6 +57,7 @@ function CitationChip({ citation, index }: { citation: KnowledgeCitation; index:
       >
         <Quote className={common.iconSmall} aria-hidden />
         <span>{label}</span>
+        <SampleBadge item={citation} />
       </button>
       {open && (
         <p id={snippetId} className={styles.snippet}>
@@ -102,6 +105,7 @@ export function AnswerCard({ question, answer, audience }: AnswerCardProps) {
           <p className={styles.answerText} lang={langOf(answer)}>
             {answer.answer}
           </p>
+          <SampleGuidelineNote answer={answer} />
         </div>
       )}
 

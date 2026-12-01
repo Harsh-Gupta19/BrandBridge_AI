@@ -6,13 +6,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
+from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable, process_encoder
 from app.api.deps import ActiveRole, CurrentUser, DbSession, require_role
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.discovery import OpportunitiesV2
 from app.schemas.search import OpportunityResponse, SearchKind, SearchRequest, SearchResponse
+from app.services import search_cache
 from app.services.discovery import DiscoveryNotFound, DiscoveryService
 from app.services.opportunity import (
     OpportunityCreatorNotFound,
@@ -27,13 +28,14 @@ logger = logging.getLogger(__name__)
 
 @lru_cache
 def get_search_encoder() -> E5SearchEncoder:
-    return E5SearchEncoder(settings.search_model_path)
+    return process_encoder(settings.search_model_path)
 
 
 def search_service(db: DbSession) -> SearchService:
     try:
         return SearchService(db, get_search_encoder(), semantic_floor=settings.search_semantic_floor,
-                             keyword_fallback=settings.matching_v2_enabled)
+                             keyword_fallback=settings.matching_v2_enabled,
+                             corpus_cache=search_cache.corpus_cache())
     except EncoderUnavailable as exc:
         logger.exception("Search encoder unavailable")
         raise HTTPException(503, "Search is being prepared. Please try again later.") from exc

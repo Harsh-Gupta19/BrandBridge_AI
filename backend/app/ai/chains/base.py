@@ -14,27 +14,40 @@ Which providers a call may use depends on its data (``run_routed``, app/ai/routi
 all-synthetic data takes the path above; real or gold data goes to LLM_FALLBACK_* alone (Groq,
 Zero Data Retention confirmed) or to no model at all.
 
+Task C (30 Nov 2026), AI_PROVIDER_ORDER=groq_first (the default): ``run_routed`` tries the
+providers in order instead (``run_ordered``): real data -> Groq (LLM_FALLBACK_*) -> second Groq
+(LLM_FALLBACK2_*) -> template, never Gemini; synthetic data -> Groq -> second Groq -> Gemini
+(LLM_*) -> template. Every attempt has no SDK retries (the next provider is the retry), its own
+AI_CHAIN_TIMEOUT_SECONDS and the rest of AI_CHAIN_TOTAL_BUDGET_SECONDS; a 429 cools that model
+down (Retry-After) and each Groq model stays under AI_GROQ_TOKENS_PER_MINUTE (app/ai/llm/
+rate_guard.py). ``ChainRun.slot`` names the provider that answered and ``ChainRun.trail`` each
+attempt's outcome (logged, no text). AI_PROVIDER_ORDER=gemini_first keeps the order above.
+
 Layer rule (Build Manual §3.1): never owns a transaction, decides eligibility or invents a metric.
 """
 
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
 from app.ai.llm.provider import (
+    fallback2_info,
     fallback_configured,
     fallback_info,
     get_chat_model,
+    get_fallback2_chat_model,
     get_fallback_chat_model,
     model_info,
 )
+from app.ai.llm.rate_guard import GUARD, RateGuard, estimate_tokens
 from app.ai.llm.structured import CallStats, FailureCategory, ParseFailed, extract_with_stats
 from app.ai.routing import Route
 from app.core.config import Settings, settings
@@ -54,29 +67,37 @@ class ChainRun[T: BaseModel]:
     failure: FailureCategory | None
     stats: CallStats
     fell_back_from: FailureCategory | None = None  # the first provider's failure, if any
+    slot: str | None = None  # groq_first: the provider slot that answered (SLOTS)
+    trail: list[tuple[str, str]] = field(default_factory=list)  # (slot, outcome) per attempt
 
     @property
     def ok(self) -> bool:
         return self.output is not None
 
 
-def chain_settings(config: Settings | None = None, prompt: str | None = None) -> Settings:
-    """The LLM settings with the chains' own timeout, retries and token budget (O5: the
-    prompt's own cap when AI_MAX_TOKENS_BY_PROMPT sets one)."""
+def chain_settings(config: Settings | None = None, prompt: str | None = None, *,
+                   timeout: float | None = None, retries: int | None = None) -> Settings:
+    """The LLM settings with the chains' own timeout, retries and token budget. ``prompt``: the
+    prompt's own token cap when AI_MAX_TOKENS_BY_PROMPT sets one (O5); ``timeout`` /
+    ``retries`` override the chain values for one groq_first attempt."""
     config = config or settings
     return config.model_copy(update={
-        "llm_timeout_seconds": config.ai_chain_timeout_seconds,
-        "llm_max_retries": config.ai_chain_max_retries,
+        "llm_timeout_seconds": config.ai_chain_timeout_seconds if timeout is None else timeout,
+        "llm_max_retries": config.ai_chain_max_retries if retries is None else retries,
         "llm_max_tokens": config.max_tokens_for(prompt, config.ai_chain_max_tokens),
     })
 
 
-def chain_model(prompt: str | None = None) -> Any:
-    return get_chat_model(chain_settings(prompt=prompt))
+def chain_model(prompt: str | None = None, **overrides: Any) -> Any:
+    return get_chat_model(chain_settings(prompt=prompt, **overrides))
+
+def chain_fallback_model(prompt: str | None = None, **overrides: Any) -> Any:
+    return get_fallback_chat_model(chain_settings(prompt=prompt, **overrides))
 
 
-def chain_fallback_model(prompt: str | None = None) -> Any:
-    return get_fallback_chat_model(chain_settings(prompt=prompt))
+
+def chain_fallback2_model(prompt: str | None = None, **overrides: Any) -> Any:
+    return get_fallback2_chat_model(chain_settings(prompt=prompt, **overrides))
 
 
 def warm_up() -> None:
@@ -97,7 +118,7 @@ def warm_up() -> None:
 
 
 def _stats(info: dict[str, str | None]) -> CallStats:
-    return CallStats(info["provider"], info["model"], info["base_url_host"])
+    return CallStats(info.get("provider"), info.get("model"), info.get("base_url_host"))
 
 
 def _once(schema, messages, model, info, first_call: int = 1) -> ChainRun:
@@ -132,6 +153,8 @@ def run_routed[T: BaseModel](schema: type[T], messages: list[BaseMessage],
                 else run_chain(schema, messages, model=model, prompt=prompt))
     if not route.calls_llm:
         return not_routed()
+    if model is DEFAULT_MODEL and settings.ai_provider_order == "groq_first":
+        return run_ordered(schema, messages, slots_for(route, prompt))
     if route.name == "main":
         return run_chain(schema, messages, model=model, prompt=prompt)
     chosen = chain_fallback_model(prompt) if model is DEFAULT_MODEL else model
@@ -176,6 +199,99 @@ def run_chain[T: BaseModel](schema: type[T], messages: list[BaseMessage], *,
     if not second.ok and first.failure != "unconfigured":
         second.failure = first.failure  # the user-facing reason stays the first provider's
     return second
+
+
+# ---- Task C: groq_first ------------------------------------------------------------------------
+
+SLOT_GROQ, SLOT_GROQ2, SLOT_GEMINI = "groq_primary", "groq_secondary", "gemini"
+SLOTS = frozenset({SLOT_GROQ, SLOT_GROQ2, SLOT_GEMINI})
+MIN_ATTEMPT_SECONDS = 1.0  # less left of the total budget: no further attempt
+
+
+@dataclass(frozen=True)
+class Slot:
+    name: str
+    build: Callable[..., Any]  # build(timeout=seconds) -> chat model, or None (not configured)
+    info: Callable[[], dict[str, str | None]]
+    guarded: bool  # the tokens-per-minute window applies (the Groq models)
+
+
+def slots_for(route: Route, prompt: str | None = None) -> list[Slot]:
+    """The providers a groq_first call tries, in order. Real data (route "fallback") never
+    reaches Gemini. ``prompt``: the prompt version, for its max_tokens cap (O5)."""
+    groq = Slot(SLOT_GROQ, lambda timeout: chain_fallback_model(prompt, timeout=timeout,
+                                                                retries=0),
+                fallback_info, True)
+    groq2 = Slot(SLOT_GROQ2, lambda timeout: chain_fallback2_model(prompt, timeout=timeout,
+                                                                   retries=0),
+                 fallback2_info, True)
+    if route.name != "main":
+        return [groq, groq2]
+    gemini = Slot(SLOT_GEMINI, lambda timeout: chain_model(prompt, timeout=timeout, retries=0),
+                  model_info, False)
+    return [groq, groq2, gemini]
+
+
+def _guard_key(info: dict[str, str | None]) -> str:
+    return f"{info.get('provider')}|{info.get('model')}|{info.get('base_url_host')}"
+
+
+def run_ordered[T: BaseModel](schema: type[T], messages: list[BaseMessage], slots: list[Slot], *,
+                              config: Settings | None = None, guard: RateGuard = GUARD,
+                              clock: Callable[[], float] = time.monotonic) -> ChainRun[T]:
+    """Try ``slots`` in order until one answers. A failure (rate limit, 5xx, timeout, refused
+    key, unusable output, not configured) moves on at once; a content block stops. The
+    user-facing failure is the first real provider failure, as in ``run_chain``."""
+    config = config or settings
+    started = clock()
+    estimate = estimate_tokens(messages, config.ai_chain_max_tokens)
+    trail: list[tuple[str, str]] = []
+    failures: list[FailureCategory] = []
+    last: ChainRun | None = None
+    for slot in slots:
+        remaining = config.ai_chain_total_budget_seconds - (clock() - started)
+        if remaining < MIN_ATTEMPT_SECONDS:
+            trail.append((slot.name, "time_budget"))
+            failures.append("timeout")
+            break
+        info = slot.info()
+        key = _guard_key(info)
+        if guard.cooling(key):
+            trail.append((slot.name, "cooldown"))
+            failures.append("rate_limited")
+            continue
+        model = slot.build(timeout=min(config.ai_chain_timeout_seconds, remaining))
+        if model is None:
+            trail.append((slot.name, "unconfigured"))
+            failures.append("unconfigured")
+            continue
+        if slot.guarded and not guard.reserve(key, estimate, config.ai_groq_tokens_per_minute):
+            trail.append((slot.name, "token_budget"))
+            failures.append("rate_limited")
+            continue
+        run = _once(schema, messages, model, info)
+        if slot.guarded:
+            guard.settle(key, estimate, run.stats.input_tokens + run.stats.output_tokens)
+        trail.append((slot.name, "ok" if run.ok else str(run.failure)))
+        if run.ok:
+            run.slot, run.trail = slot.name, trail
+            if failures:  # why an earlier provider did not answer (a real failure first)
+                real = [f for f in failures if f != "unconfigured"]
+                run.fell_back_from = real[0] if real else failures[0]
+            return run
+        if run.failure == "rate_limited":
+            wait = run.stats.retry_after_s
+            guard.cool(key, config.ai_provider_cooldown_seconds if wait is None else wait)
+        failures.append(run.failure)
+        last = run
+        if run.failure in NOT_RETRIED_ELSEWHERE:
+            break
+    final = last or ChainRun(None, "unconfigured", CallStats(None, None))
+    real = [f for f in failures if f != "unconfigured"]
+    final.failure = real[0] if real else (final.failure or "unconfigured")
+    final.fell_back_from = failures[0] if len(trail) > 1 and failures else None
+    final.trail = trail
+    return final
 
 
 # ---- O3: one deadline for the whole chain run (AI_CHAIN_TOTAL_BUDGET_SECONDS) ---------------

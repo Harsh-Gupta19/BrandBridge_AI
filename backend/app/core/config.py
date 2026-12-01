@@ -64,6 +64,18 @@ class Settings(BaseSettings):
     supabase_key: str | None = None
 
     database_url: str = "postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge"
+    # The API's connection pool (app/database/engine_options.py). The defaults are SQLAlchemy's
+    # own (5 kept + 10 extra, wait 30 s), i.e. the behaviour before these settings existed.
+    # Supabase's pooler has a fixed number of server connections shared by every client (API,
+    # jobs, scripts): keep pool_size + max_overflow, times the API processes, well under it.
+    db_pool_size: int = Field(default=5, ge=1)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_pool_timeout_seconds: float = Field(default=30, gt=0)
+    # Transaction-mode poolers (Supabase/Supavisor port 6543, PgBouncer) hand each transaction
+    # to any server connection, so psycopg's prepared statements must be off there. "auto" turns
+    # them off when DATABASE_URL uses port 6543; "on" / "off" force it. Only the API may use the
+    # transaction pooler: the content worker, watcher and shadow job take session advisory locks.
+    db_prepared_statements: Literal["auto", "on", "off"] = "auto"
 
     # E5 marketplace search uses an explicitly downloaded, pinned local snapshot.
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
@@ -115,6 +127,10 @@ class Settings(BaseSettings):
     # day for the whole instance (resets at midnight Pacific, like Gemini's quota; past it ->
     # extractive).
     rag_enabled: bool = False
+    # R8: AI sample guidelines (app/ai/rag/samples.py). Off: retrieval leaves out every chunk
+    # marked provenance AI_SAMPLE, so loading them changes nothing for any user. On: they can be
+    # cited, and an answer that cites one carries the "sample guideline" disclaimer.
+    rag_sample_guidelines_enabled: bool = False
     rag_llm_concurrency: int = 4
     rag_user_per_minute: int = 10
     rag_user_per_day: int = 100
@@ -163,8 +179,15 @@ class Settings(BaseSettings):
     # scored live when a screen asks (E02 / E04), never listed on E01.
     matching_store_per_campaign: int = 200
     matching_store_per_creator: int = 3
+    # generate-all removes the stored rows of campaigns that ended more than this many days ago
+    # (0 = keep them for ever, the default).
+    matching_keep_ended_days: int = 0
     # How long a live "why not eligible" / unstored-pair answer is reused (in the process).
     matching_live_cache_seconds: int = 120
+    # E03 recovery suggestions are computed once per stored run and kept this long (A3; 0 = off).
+    # A pair scored on request (E02 / E04) is kept this long per stored run (A3; 0 = off).
+    matching_pair_cache_seconds: int = 3600
+    matching_suggestions_cache_seconds: int = 21600
 
     # LangChain chains (docs/ai/langchain-chains.md): "Why this match?", the proposal draft and
     # the brief parser. Off: their routes answer 404. Each chain falls back to plain code (a
@@ -177,6 +200,22 @@ class Settings(BaseSettings):
     # LLM_FALLBACK_* provider (Groq), and only when its Zero Data Retention is confirmed on the
     # provider's console. False: real-data calls use the template and nothing is sent.
     groq_zdr_confirmed: bool = False
+    # Task C (30 Nov 2026), app/ai/chains/base.py. Provider order for the chains:
+    #   groq_first (default): real data   -> LLM_FALLBACK_* (Groq) -> LLM_FALLBACK2_* (Groq) ->
+    #                                         template; never Gemini.
+    #                         synthetic   -> LLM_FALLBACK_* -> LLM_FALLBACK2_* -> LLM_* (Gemini)
+    #                                         -> template.
+    #   gemini_first: the order before (synthetic: LLM_* then LLM_FALLBACK_* once; real data:
+    #                 LLM_FALLBACK_* only). Rollback without a redeploy.
+    # groq_first moves to the next provider at once on a rate limit, 5xx or timeout (no SDK
+    # retries): AI_CHAIN_TIMEOUT_SECONDS is per attempt, AI_CHAIN_TOTAL_BUDGET_SECONDS caps the
+    # whole call. A 429 puts that model in a cooldown (its Retry-After, else
+    # AI_PROVIDER_COOLDOWN_SECONDS); each Groq model is kept under AI_GROQ_TOKENS_PER_MINUTE
+    # (estimated, in this process; 0 = no cap).
+    ai_provider_order: Literal["groq_first", "gemini_first"] = "groq_first"
+    ai_chain_total_budget_seconds: float = Field(default=12, gt=0)
+    ai_provider_cooldown_seconds: float = Field(default=30, ge=0)
+    ai_groq_tokens_per_minute: int = Field(default=7000, ge=0)
     # How long a "Why this match?" text is reused per (match row, viewer, prompt version), in the
     # process (Build Manual F9 cache; no table: the narrative is generated on demand).
     ai_explanation_cache_seconds: int = 86400
@@ -192,6 +231,40 @@ class Settings(BaseSettings):
     ai_workflow_enabled: bool = False
     # How many top matches the flow explains before the approval stop.
     ai_workflow_top_n: int = 5
+
+    # HPC Topic 8 test bed (app/core/perf.py, hpc/t8/): Server-Timing header and one JSON log
+    # line per request (SQL count and ms, stages, threads busy, loop lag). Off in every real
+    # environment. PERF_DB_DELAY_MS sleeps before each SQL statement so a local database
+    # behaves like a remote one; it applies only with instrumentation on, and never when
+    # APP_ENV is production.
+    perf_instrumentation: bool = False
+    perf_db_delay_ms: float = Field(default=0.0, ge=0, le=1000)
+    # Topic 8 E1 (app/services/search_cache.py): keep each search corpus (documents, vector
+    # matrix, keyword tokens) in process memory instead of reading it from the database on every
+    # search. A save in this process (search_refresh) invalidates it at once; changes made by
+    # another process show up within PERF_SEARCH_CORPUS_TTL_S seconds.
+    perf_search_corpus_cache: bool = False
+    perf_search_corpus_ttl_s: float = Field(default=60.0, ge=1, le=3600)
+    # Topic 8 E2: one encoder instance per process for search, search refresh and RAG (instead
+    # of one each), with an LRU of query vectors (PERF_QUERY_CACHE_SIZE entries).
+    perf_shared_encoder: bool = False
+    perf_query_cache_size: int = Field(default=512, ge=0, le=100_000)
+    # Topic 8 E5: the creator's Opportunities page loads every live campaign's requirements and
+    # brand in one query each, instead of one query per campaign (an N+1 of ~2 x 34 statements).
+    perf_opportunities_batch: bool = False
+    # Topic 8 E4: how many sync handlers run at once per API process (AnyIO's thread limiter).
+    # None keeps AnyIO's default of 40. Measured (E4b): a limit equal to DB_POOL_SIZE +
+    # DB_MAX_OVERFLOW deadlocks under load, because the sign-in dependency keeps its connection
+    # while the endpoint waits for a second thread; keep it above the pool, or see the next flag.
+    perf_threadpool_limit: int | None = Field(default=None, ge=1, le=1000)
+    # Topic 8 E4c: get_current_user ends its read-only transaction once the user is loaded, so
+    # the connection goes back to the pool before the endpoint waits for its own thread (no
+    # request then holds a connection without a thread). The user stays loaded and attached.
+    perf_release_auth_connection: bool = False
+    # Topic 8 E8: the E03 recovery suggestions score every relaxable rule's creators in one
+    # score_campaign call (each creator fails exactly one rule, so the result is the same)
+    # instead of one call per rule, which reloaded the campaign and creator facts each time.
+    perf_excl_once: bool = False
 
     # HPC Topic 2 step profiler (app/observability/steps.py): off by default. When on, every
     # request writes one JSON line of step timings to HPC_STEP_TRACE_DIR (default
@@ -211,8 +284,8 @@ class Settings(BaseSettings):
     # database work stays on the request thread, in order). 0 or 1: one after another.
     ai_parallel_explain_workers: int = 0
     # O3: one deadline for a whole chain run, across SDK retries, the repair retry and the
-    # fallback provider (seconds; 0: no deadline, each attempt has its own timeout).
-    ai_chain_total_budget_seconds: float = 0
+    # fallback provider: AI_CHAIN_TOTAL_BUDGET_SECONDS, defined once above with the groq_first
+    # routing (default 12 s, which that routing needs).
     # O7: broken JSON gets the repair retry in both structured modes (P5 findings G1 / G2:
     # json_schema raised ValidationError → "error"; function_calling looked "blocked").
     ai_repair_invalid_json: bool = False
@@ -293,6 +366,12 @@ class Settings(BaseSettings):
     llm_fallback_base_url: str | None = None
     llm_fallback_model: str | None = None
     llm_fallback_api_key: SecretStr | None = None
+    # Task C: a second fallback (e.g. Groq openai/gpt-oss-120b, same key and base URL), tried
+    # after LLM_FALLBACK_* when AI_PROVIDER_ORDER=groq_first. Empty: skipped.
+    llm_fallback2_provider: str | None = None
+    llm_fallback2_base_url: str | None = None
+    llm_fallback2_model: str | None = None
+    llm_fallback2_api_key: SecretStr | None = None
     llm_temperature: float = 0
     llm_timeout_seconds: float = 8
     llm_max_tokens: int = 400

@@ -24,6 +24,7 @@ import logging
 import re
 import threading
 import time
+from dataclasses import replace
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
@@ -31,6 +32,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.ai.llm.provider import fallback_info, get_fallback_chat_model
+from app.ai.rag import samples
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.ai.routing import DataKind, Placeholders, Route, decide
 from app.core.config import settings
@@ -177,6 +179,7 @@ class KnowledgeApiService:
         with step("rag.scope"):
             scope = self._scope(user, role)
             product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+            scope = self._pin_samples(scope, body.campaign_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
         route = ask_route()
@@ -210,15 +213,16 @@ class KnowledgeApiService:
     # ---- who may ask about what ------------------------------------------------------
 
     def _scope(self, user: User, role: UserRole) -> BrandScope | CreatorScope:
+        samples = settings.rag_sample_guidelines_enabled  # off: AI_SAMPLE chunks never retrieved
         if role == UserRole.BRAND:
             brand = self._brands.get_by_user(user.id)
             if brand is None:
                 raise KnowledgeNotFound("brand profile")
-            return BrandScope(brand.id)
+            return BrandScope(brand.id, include_ai_samples=samples)
         creator = self._creators.get_by_user(user.id)
         if creator is None:
             raise KnowledgeNotFound("creator profile")
-        return CreatorScope(creator.id)
+        return CreatorScope(creator.id, include_ai_samples=samples)
 
     def _visible_product(self, scope: BrandScope | CreatorScope, campaign_id: UUID | None,
                          product_id: UUID | None) -> UUID | None:
@@ -244,22 +248,42 @@ class KnowledgeApiService:
             raise KnowledgeNotFound("product")
         return narrowed
 
+    def _pin_samples(self, scope: BrandScope | CreatorScope,
+                     campaign_id: UUID | None) -> BrandScope | CreatorScope:
+        """With sample guidelines on, a question about one campaign may cite only that
+        campaign's brand's sample (even when the campaign has no product). Runs after
+        ``_visible_product``, which has already refused a campaign the caller can't see.
+        Product sheets are not affected."""
+        if not scope.include_ai_samples or campaign_id is None:
+            return scope
+        found = self._access.campaign_brand_and_product(campaign_id)
+        return replace(scope, sample_brand_id=found[0]) if found else scope
+
     # ---- the public answer ---------------------------------------------------------
 
     def _public(self, result) -> KnowledgeAnswerOut:
+        """Every answer path (model, extractive fallback, search-only, cache hit) ends here,
+        so this is where a cited AI sample guideline gets its ``source_kind`` and the answer
+        its ``disclaimer``. An answer with no citation (NOT_COVERED, OUT_OF_SCOPE) has none."""
         rows = self._chunks.chunks([UUID(c["chunk_id"]) for c in result.citations])
         citations = []
+        sample_brands: list[str] = []
         for c in result.citations:
             row = rows.get(UUID(c["chunk_id"]))
             if row is None:
                 continue
+            sample = row.provenance == samples.PROVENANCE
+            if sample:
+                sample_brands.append(row.brand_name or "the brand")
             citations.append(KnowledgeCitationOut(
                 document_id=UUID(c["document_id"]), title=c["title"],
                 section_title=c["section_title"], page_from=c["page_from"],
-                page_to=c["page_to"], snippet=_snippet(row.text)))
+                page_to=c["page_to"], snippet=_snippet(row.text),
+                source_kind=samples.SOURCE_SAMPLE if sample else samples.SOURCE_DOCUMENT))
+        label = samples.disclaimer(sample_brands)
         return KnowledgeAnswerOut(
             status=result.status, answer=result.answer, route=result.route,
             target=TARGETS.get(result.route or ""), fallback=result.fallback,
-            language=result.language, citations=citations, cache_hit=result.cache_hit,
-            prompt_version=result.prompt_version,
+            language=result.language, citations=citations, disclaimer=label,
+            cache_hit=result.cache_hit, prompt_version=result.prompt_version,
             latency_ms=int(result.latency_ms.get("total", 0)))

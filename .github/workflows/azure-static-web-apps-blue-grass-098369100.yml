@@ -28,6 +28,7 @@ jobs:
           VITE_API_MOCKS: "false"
           VITE_CONTENT_ANALYSIS_ENABLED: ${{ vars.VITE_CONTENT_ANALYSIS_ENABLED || 'false' }}
           VITE_RAG_ENABLED: ${{ vars.VITE_RAG_ENABLED || 'false' }}
+          VITE_RAG_SAMPLE_GUIDELINES_ENABLED: ${{ vars.VITE_RAG_SAMPLE_GUIDELINES_ENABLED || 'false' }}
           VITE_MATCHING_V2_ENABLED: ${{ vars.VITE_MATCHING_V2_ENABLED || 'false' }}
           VITE_AI_CHAINS_ENABLED: ${{ vars.VITE_AI_CHAINS_ENABLED || 'false' }}
           VITE_AI_WORKFLOW_ENABLED: ${{ vars.VITE_AI_WORKFLOW_ENABLED || 'false' }}

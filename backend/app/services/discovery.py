@@ -27,7 +27,7 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -72,6 +72,7 @@ from app.schemas.discovery import (
     ReviewReason,
     ShortlistCheckOut,
     Staleness,
+    SuggestionsOut,
 )
 from app.schemas.matching import PairResult
 from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunitySideScore
@@ -91,8 +92,8 @@ _LIVE: dict[tuple, tuple[float, Any]] = {}
 LIVE_ENTRIES = 512
 
 
-def _live_cached(key: tuple, compute):
-    ttl = settings.matching_live_cache_seconds
+def _live_cached(key: tuple, compute, ttl: int | None = None):
+    ttl = settings.matching_live_cache_seconds if ttl is None else ttl
     now = time.monotonic()
     hit = _LIVE.get(key)
     if ttl > 0 and hit is not None and now - hit[0] < ttl:
@@ -609,12 +610,22 @@ class DiscoveryService:
         return picks, written
 
     def write_creator_tops(self, tops: storage.CreatorTops, campaign_ids: Sequence[UUID], *,
-                           run_id: str, dry_run: bool = False) -> dict[str, int]:
+                           run_id: str, dry_run: bool = False,
+                           today: date | None = None) -> dict[str, int]:
         """Each creator's top campaigns (CREATOR_TO_BRAND, ranks 1..N in Opportunities order)
-        from a batch over ``campaign_ids``. Her stored rows on other campaigns compete for the
-        same places, so she never has more than MATCHING_STORE_PER_CREATOR rows."""
+        from a batch over ``campaign_ids``. Her stored rows on other LIVE campaigns (the
+        generate-all rule as of ``today``) compete for the same places, so she never has more
+        than MATCHING_STORE_PER_CREATOR rows. Rows on campaigns that are no longer live (ended,
+        paused, hidden) never keep a place: they are deleted for every creator, and a creator who
+        loses one has her remaining rows ranked again, so B11 does not empty as campaigns end
+        (A1, 30 Nov 2026). BRAND_TO_CREATOR rows are never touched."""
         computed_at = datetime.now(UTC)
-        existing = self._matches.creator_rows_elsewhere(tops.creators(), campaign_ids)
+        today = today or computed_at.date()
+        live = {c.id for c in self._campaigns.list_opportunity_candidates(today)}
+        stale = self._matches.creator_rows_outside(live | set(campaign_ids))
+        creators = list(dict.fromkeys([*tops.creators(), *(c for _, c in stale)]))
+        existing = [row for row in self._matches.creator_rows_elsewhere(creators, campaign_ids)
+                    if row.campaign_id in live]
         for row in existing:
             tops.add(row.creator_id, ("old", row))
         picks, ranks = [], {}
@@ -625,18 +636,37 @@ class DiscoveryService:
                 else:
                     ranks[item[1].id] = rank
         dropped = [r.id for r in existing if r.id not in ranks]
+        not_live = [row_id for row_id, _ in stale]
         rows = self._stored_rows(picks, computed_at, UUID(str(run_id)))
         if not dry_run:
             try:
                 self._matches.replace_creator_tops(campaign_ids=list(campaign_ids),
-                                                   drop_ids=dropped, scores=rows, ranks=ranks)
+                                                   drop_ids=[*dropped, *not_live], scores=rows,
+                                                   ranks=ranks)
                 self._db.commit()
             except Exception:
                 self._db.rollback()
                 raise
         return {"creator_rows": len(rows) + len(ranks), "written": len(rows),
-                "kept": len(ranks), "dropped": len(dropped),
+                "kept": len(ranks), "dropped": len(dropped), "not_live_dropped": len(not_live),
                 "evidence": sum(len(r.evidence) for r in rows)}
+
+    def purge_ended(self, *, days: int, today: date | None = None,
+                    dry_run: bool = False) -> dict[str, int]:
+        """Remove stored rows of campaigns that ended more than ``days`` days ago
+        (MATCHING_KEEP_ENDED_DAYS; 0 = keep forever, nothing happens)."""
+        if days <= 0:
+            return {"scores": 0, "summaries": 0}
+        today = today or datetime.now(UTC).date()
+        try:
+            counts = self._matches.purge_ended_campaigns(today - timedelta(days=days),
+                                                         dry_run=dry_run)
+            if not dry_run:
+                self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        return counts
 
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
@@ -707,7 +737,9 @@ class DiscoveryService:
                    deadline: float | None = None) -> tuple[LivePair, list[Any]] | None:
         """One pair scored on request with the same code as a run (never stored), or None when
         the rules exclude it. Raises ScoringTimeout past ``deadline``."""
-        key = ("pair", campaign_id, creator_id, direction, self._shas())
+        summary = self._summary(campaign_id)
+        key = ("pair", campaign_id, creator_id, direction, self._shas(),
+               summary.run_id if summary is not None else None)
 
         def compute():
             try:
@@ -731,7 +763,7 @@ class DiscoveryService:
                 components=components_for_storage(result, direction),
                 computed_at=datetime.now(UTC))
             return pair, [items[i] for i in order], self._review_of(scored.run, creator_id)
-        found = _live_cached(key, compute)
+        found = _live_cached(key, compute, ttl=settings.matching_pair_cache_seconds)
         return None if found is None else (found[0], found[1])
 
     @staticmethod
@@ -1015,7 +1047,7 @@ class DiscoveryService:
                                                        offset=offset)
             counts = self._matches.exclusion_counts_by_outcome(campaign_id)
         names = self._names([r.creator_id for r in rows])
-        suggestions = self.recovery_suggestions(campaign_id) if suggest else []
+        suggestions = self.cached_recovery_suggestions(campaign_id) if suggest else []
         return ExclusionPage(
             campaign_id=campaign_id,
             counts=counts,
@@ -1024,6 +1056,24 @@ class DiscoveryService:
                                 rule=r.rule_code, outcome=r.outcome, detail=r.detail)
                    for r in rows],
             suggestion=suggestions[0] if suggestions else None, suggestions=suggestions)
+
+    def suggestions(self, campaign_id: UUID, actor: User) -> SuggestionsOut:
+        """E03's "what would one change recover" panel, split from the page so the counts and
+        the list don't wait for the shadow scoring (A3)."""
+        self._own_campaign(campaign_id, actor)
+        return SuggestionsOut(campaign_id=campaign_id,
+                              suggestions=self.cached_recovery_suggestions(campaign_id))
+
+    def cached_recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
+        """recovery_suggestions, computed once per stored run (MATCHING_SUGGESTIONS_CACHE_SECONDS);
+        a new run (or a new config) has a new key, so an old answer is never reused for it. A
+        campaign without a stored summary is not cached."""
+        summary = self._summary(campaign_id)
+        if summary is None:
+            return self.recovery_suggestions(campaign_id)
+        key = ("suggest", campaign_id, summary.run_id, summary.computed_at, self._shas())
+        return _live_cached(key, lambda: self.recovery_suggestions(campaign_id),
+                            ttl=settings.matching_suggestions_cache_seconds)
 
     def recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
         """For each hard rule a brand can relax: the creators excluded only by that rule, their
@@ -1050,10 +1100,10 @@ class DiscoveryService:
                           if r.reciprocal_score is not None), reverse=True)
         threshold = top[TOP_N - 1] if len(top) >= TOP_N else None
         room = TOP_N - len(top) if threshold is None else TOP_N
+        shadows = self._shadow_rankings(campaign_id, only)
         suggestions = []
         for code, creator_ids in only.items():
-            shadow = self._scoring.score_campaign(campaign_id, creator_ids=creator_ids,
-                                                  relax_rule=code).ranked
+            shadow = shadows[code]
             reaching = [r for r in shadow
                         if threshold is None or (r.reciprocal_score or 0.0) > threshold][:room]
             if not reaching:
@@ -1065,6 +1115,25 @@ class DiscoveryService:
         suggestions.sort(key=lambda s: (-s.recovered_in_top, -s.creators_excluded_only_by_rule,
                                         s.rule))
         return suggestions
+
+    def _shadow_rankings(self, campaign_id: UUID,
+                         only: Mapping[str, list[UUID]]) -> dict[str, list[PairResult]]:
+        """Each rule's creators (those excluded only by it) scored as if it did not exclude,
+        in ranking order. PERF_EXCL_ONCE (Topic 8 E8): one score_campaign call for every rule;
+        the groups are disjoint and a pair scores on its own, so each rule's list is the same
+        as its own call gave, which reloaded the campaign and creator facts once per rule."""
+        if not settings.perf_excl_once:
+            return {code: self._scoring.score_campaign(campaign_id, creator_ids=ids,
+                                                       relax_rule=code).ranked
+                    for code, ids in only.items()}
+        rule_of = {creator_id: code for code, ids in only.items() for creator_id in ids}
+        shadows: dict[str, list[PairResult]] = {code: [] for code in only}
+        if rule_of:
+            ranked = self._scoring.score_campaign(campaign_id, creator_ids=list(rule_of),
+                                                  relax_rule=set(only)).ranked
+            for result in ranked:
+                shadows[rule_of[result.creator_id]].append(result)
+        return shadows
 
     @staticmethod
     def _change_text(code: str, reaching: Sequence[PairResult]) -> str:
@@ -1327,8 +1396,12 @@ class DiscoveryService:
                 reasons=[short_reason(components, reasons, "creator")],
             )
 
-        requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
-        brands = {c.brand_profile_id: self._brands.get(c.brand_profile_id) for c in live}
+        if settings.perf_opportunities_batch:  # Topic 8 E5: two queries instead of 2 x campaigns
+            requirements = self._campaigns.requirements_for([c.id for c in live])
+            brands = self._brands.get_many([c.brand_profile_id for c in live])
+        else:
+            requirements = {c.id: self._campaigns.get_requirements(c.id) for c in live}
+            brands = {c.brand_profile_id: self._brands.get(c.brand_profile_id) for c in live}
 
         def card(campaign_id: UUID) -> dict[str, Any]:
             """What the B11 card shows besides the scores: brand, window, brief, terms."""

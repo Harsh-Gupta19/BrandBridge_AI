@@ -1,0 +1,75 @@
+{
+  "creators": 200,
+  "statements_cold": {
+    "mean": 91.95,
+    "max": 92
+  },
+  "statements_warm": {
+    "mean": 91.89,
+    "max": 92
+  },
+  "ms_warm_median": 121.10258350003278,
+  "ms_cold_median": 119.36341649561655,
+  "top_statements_warm": [
+    {
+      "count_per_request": 34.0,
+      "sql": "SELECT campaign_requirements.campaign_id, campaign_requirements.category, campaign_requirements.target_age_min, campaign_requirements.target_age_max, campaign_r"
+    },
+    {
+      "count_per_request": 34.0,
+      "sql": "SELECT brand_profiles.id, brand_profiles.user_id, brand_profiles.brand_name, brand_profiles.industry, brand_profiles.vertical, brand_profiles.website_url, brand"
+    },
+    {
+      "count_per_request": 2.0,
+      "sql": "SELECT model_versions.id, model_versions.model_version, model_versions.algorithm, model_versions.feature_version, model_versions.trained_at, model_versions.trai"
+    },
+    {
+      "count_per_request": 2.0,
+      "sql": "SELECT creator_profiles.id, creator_profiles.user_id, creator_profiles.display_name, creator_profiles.bio, creator_profiles.location, creator_profiles.categorie"
+    },
+    {
+      "count_per_request": 2.0,
+      "sql": "SELECT campaigns.id, campaigns.brand_profile_id, campaigns.product_id, campaigns.is_discoverable, campaigns.setup_step, campaigns.title, campaigns.brief, campai"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT match_scores.id, match_scores.campaign_id, match_scores.creator_id, match_scores.direction, match_scores.eligibility_status, match_scores.structured_scor"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT o FROM unnest(CAST(? AS int[]), CAST(? AS text[]), CAST(? AS text[]), CAST(? AS uuid[]), CAST(? AS int[])) AS t(g, a, b, c, o) ORDER BY g, a, b, c"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(creator_profiles.updated_at) AS max_1 FROM creator_profiles WHERE creator_profiles.id IN (?::UUID)"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(creator_preferences.updated_at) AS max_1 FROM creator_preferences WHERE creator_preferences.creator_id IN (?::UUID)"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(rate_card_items.created_at) AS max_1 FROM rate_card_items WHERE rate_card_items.creator_id IN (?::UUID)"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(creator_representations.created_at) AS max_1 FROM creator_representations WHERE creator_representations.is_current IS true AND creator_representation"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(campaign_requirements.confirmed_at) AS max_1 FROM campaign_requirements WHERE campaign_requirements.campaign_id IN (?::UUID, ?::UUID, ?::UUID, ?::UUI"
+    },
+    {
+      "count_per_request": 1.0,
+      "sql": "SELECT max(campaign_representations.created_at) AS max_1 FROM campaign_representations WHERE campaign_representations.is_current IS true AND campaign_representa"
+    },
+    {
+      "count_per_request": 0.99,
+      "sql": "SELECT brand_products.id, brand_products.brand_id, brand_products.name, brand_products.description, brand_products.category, brand_products.price_inr, brand_pro"
+    },
+    {
+      "count_per_request": 0.99,
+      "sql": "SELECT campaign_competitor_policies.id, campaign_competitor_policies.campaign_id, campaign_competitor_policies.competitor_id, campaign_competitor_policies.assoc"
+    }
+  ]
+}

@@ -1,0 +1,1170 @@
+{
+ "valid_runs": [
+  "20261129T122030Z_E0_step0_v2_false_smoke_r1",
+  "20261129T122125Z_E0_step0_v2_true_smoke_r1",
+  "20261129T133238Z_E0_v2_false_mixed_r1",
+  "20261129T135525Z_E0_v2_true_mixed_r1",
+  "20261129T153500Z_E0_prof_cpu_v2_true_soak_r1",
+  "20261129T162036Z_E0_prof_cpu_v2_false_soak_r1",
+  "20261129T162505Z_E0_prof_wall_v2_true_soak_r1",
+  "20261129T162934Z_E0_sql_v2_true_soak_r1",
+  "20261129T163359Z_E0_sql_v2_false_soak_r1",
+  "20261129T163823Z_E0_v2_false_mixed_r2",
+  "20261129T170056Z_E0_v2_true_mixed_r2",
+  "20261129T172340Z_E0_v2_false_mixed_r3",
+  "20261129T174619Z_E0_v2_true_mixed_r3",
+  "20261129T180902Z_E0_ramp_v2_false_ramp_search_r1",
+  "20261129T182117Z_E0_ramp_v2_true_ramp_search_r1",
+  "20261129T183329Z_E0_ramp_v2_false_ramp_opportunities_r1",
+  "20261129T184525Z_E0_ramp_v2_true_ramp_opportunities_r1",
+  "20261129T185725Z_E0_ramp_v2_false_ramp_refresh_r1",
+  "20261129T190920Z_E0_ramp_v2_true_ramp_refresh_r1",
+  "20261129T192124Z_E0_ramp_v2_false_ramp_auth_r1",
+  "20261129T193319Z_E0_ramp_v2_true_ramp_auth_r1",
+  "20261129T194515Z_E0_ramp_v2_true_ramp_exclusions_r1",
+  "20261129T195729Z_E0_ramp_v2_true_ramp_generate_r1",
+  "20261129T200944Z_E0_soak_v2_false_soak_r1",
+  "20261129T203011Z_E0_soak_v2_true_soak_r1",
+  "20261130T041745Z_E0_stacks_v2_true_soak_r1"
+ ],
+ "repeats": {
+  "false": {
+   "runs": [
+    "20261129T133238Z_E0_v2_false_mixed_r1",
+    "20261129T163823Z_E0_v2_false_mixed_r2",
+    "20261129T172340Z_E0_v2_false_mixed_r3"
+   ],
+   "n": 3,
+   "usl": {
+    "lambda": 0.5077,
+    "sigma": 0.0,
+    "kappa": 0.0016,
+    "n_star": 25.3034,
+    "peak_rps": 6.5532,
+    "r2": 0.9411
+   },
+   "per_users": {
+    "1": {
+     "rps_mean": 0.424,
+     "rps_min": 0.394,
+     "rps_max": 0.461,
+     "p95_mean_ms": 1710.558,
+     "p95_min_ms": 1665.455,
+     "p95_max_ms": 1734.874,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0656
+    },
+    "2": {
+     "rps_mean": 0.9053,
+     "rps_min": 0.883,
+     "rps_max": 0.933,
+     "p95_mean_ms": 1770.7113,
+     "p95_min_ms": 1594.921,
+     "p95_max_ms": 1925.888,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0229
+    },
+    "4": {
+     "rps_mean": 1.726,
+     "rps_min": 1.717,
+     "rps_max": 1.733,
+     "p95_mean_ms": 1972.7963,
+     "p95_min_ms": 1721.495,
+     "p95_max_ms": 2136.32,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0039
+    },
+    "8": {
+     "rps_mean": 3.2703,
+     "rps_min": 3.183,
+     "rps_max": 3.417,
+     "p95_mean_ms": 2312.2497,
+     "p95_min_ms": 2037.958,
+     "p95_max_ms": 2460.771,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0319
+    },
+    "16": {
+     "rps_mean": 5.991,
+     "rps_min": 5.811,
+     "rps_max": 6.106,
+     "p95_mean_ms": 3452.68,
+     "p95_min_ms": 3337.315,
+     "p95_max_ms": 3595.463,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0215
+    },
+    "32": {
+     "rps_mean": 7.3893,
+     "rps_min": 7.306,
+     "rps_max": 7.506,
+     "p95_mean_ms": 9936.088,
+     "p95_min_ms": 9652.667,
+     "p95_max_ms": 10407.942,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0115
+    },
+    "64": {
+     "rps_mean": 3.4333,
+     "rps_min": 3.006,
+     "rps_max": 4.022,
+     "p95_mean_ms": 36071.6473,
+     "p95_min_ms": 32694.578,
+     "p95_max_ms": 38636.974,
+     "err_mean_pct": 3.9727,
+     "rps_cv": 0.1253
+    }
+   },
+   "rps_cv_median": 0.0229
+  },
+  "true": {
+   "runs": [
+    "20261129T135525Z_E0_v2_true_mixed_r1",
+    "20261129T170056Z_E0_v2_true_mixed_r2",
+    "20261129T174619Z_E0_v2_true_mixed_r3"
+   ],
+   "n": 3,
+   "usl": {
+    "lambda": 0.4096,
+    "sigma": 0.0,
+    "kappa": 0.0018,
+    "n_star": 23.6437,
+    "peak_rps": 4.9468,
+    "r2": 0.9082
+   },
+   "per_users": {
+    "1": {
+     "rps_mean": 0.3297,
+     "rps_min": 0.311,
+     "rps_max": 0.35,
+     "p95_mean_ms": 3139.5467,
+     "p95_min_ms": 2451.981,
+     "p95_max_ms": 3779.727,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0484
+    },
+    "2": {
+     "rps_mean": 0.7093,
+     "rps_min": 0.639,
+     "rps_max": 0.789,
+     "p95_mean_ms": 3628.5617,
+     "p95_min_ms": 3521.271,
+     "p95_max_ms": 3732.048,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0868
+    },
+    "4": {
+     "rps_mean": 1.4203,
+     "rps_min": 1.389,
+     "rps_max": 1.444,
+     "p95_mean_ms": 3744.265,
+     "p95_min_ms": 3616.454,
+     "p95_max_ms": 3819.053,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0163
+    },
+    "8": {
+     "rps_mean": 2.6167,
+     "rps_min": 2.578,
+     "rps_max": 2.644,
+     "p95_mean_ms": 4492.443,
+     "p95_min_ms": 4226.188,
+     "p95_max_ms": 4677.217,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0107
+    },
+    "16": {
+     "rps_mean": 4.6257,
+     "rps_min": 4.294,
+     "rps_max": 4.9,
+     "p95_mean_ms": 5943.7377,
+     "p95_min_ms": 5278.225,
+     "p95_max_ms": 6657.874,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0542
+    },
+    "32": {
+     "rps_mean": 5.6983,
+     "rps_min": 5.506,
+     "rps_max": 6.006,
+     "p95_mean_ms": 9837.1617,
+     "p95_min_ms": 9160.07,
+     "p95_max_ms": 10364.465,
+     "err_mean_pct": 0.0,
+     "rps_cv": 0.0386
+    },
+    "64": {
+     "rps_mean": 2.1593,
+     "rps_min": 1.861,
+     "rps_max": 2.489,
+     "p95_mean_ms": 39807.3377,
+     "p95_min_ms": 38407.485,
+     "p95_max_ms": 42226.773,
+     "err_mean_pct": 6.0777,
+     "rps_cv": 0.1192
+    }
+   },
+   "rps_cv_median": 0.0484
+  }
+ },
+ "ramps": {
+  "search": {
+   "target_p95_ms": 500,
+   "false": {
+    "run": "20261129T180902Z_E0_ramp_v2_false_ramp_search_r1",
+    "capacity_users": 0,
+    "peak_rps": 2.333,
+    "peak_rps_users": 16,
+    "status": {
+     "2xx": 877,
+     "5xx": 53
+    },
+    "p95_ms": {
+     "1": 1664.474,
+     "2": 1676.188,
+     "4": 2039.712,
+     "8": 3583.448,
+     "16": 10093.421,
+     "32": 19413.786,
+     "64": 62603.19
+    },
+    "rps": {
+     "1": 0.267,
+     "2": 0.644,
+     "4": 1.222,
+     "8": 1.944,
+     "16": 2.333,
+     "32": 2.078,
+     "64": 1.067
+    }
+   },
+   "true": {
+    "run": "20261129T182117Z_E0_ramp_v2_true_ramp_search_r1",
+    "capacity_users": 0,
+    "peak_rps": 2.378,
+    "peak_rps_users": 16,
+    "status": {
+     "2xx": 885,
+     "5xx": 62
+    },
+    "p95_ms": {
+     "1": 1661.994,
+     "2": 1715.258,
+     "4": 2137.17,
+     "8": 3749.24,
+     "16": 9541.88,
+     "32": 18087.134,
+     "64": 59319.282
+    },
+    "rps": {
+     "1": 0.278,
+     "2": 0.633,
+     "4": 1.156,
+     "8": 1.956,
+     "16": 2.378,
+     "32": 2.044,
+     "64": 1.478
+    }
+   }
+  },
+  "opportunities": {
+   "target_p95_ms": 1000,
+   "false": {
+    "run": "20261129T183329Z_E0_ramp_v2_false_ramp_opportunities_r1",
+    "capacity_users": 16,
+    "peak_rps": 10.911,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 1980
+    },
+    "p95_ms": {
+     "1": null,
+     "2": 904.095,
+     "4": 889.722,
+     "8": 996.157,
+     "16": 939.615,
+     "32": 1001.49,
+     "64": 1019.971
+    },
+    "rps": {
+     "1": null,
+     "2": 0.344,
+     "4": 0.733,
+     "8": 1.411,
+     "16": 2.844,
+     "32": 5.5,
+     "64": 10.911
+    }
+   },
+   "true": {
+    "run": "20261129T184525Z_E0_ramp_v2_true_ramp_opportunities_r1",
+    "capacity_users": 0,
+    "peak_rps": 4.233,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 912
+    },
+    "p95_ms": {
+     "1": null,
+     "2": 3778.145,
+     "4": 3817.834,
+     "8": 3895.811,
+     "16": 3827.686,
+     "32": 4034.66,
+     "64": 6505.4
+    },
+    "rps": {
+     "1": null,
+     "2": 0.178,
+     "4": 0.356,
+     "8": 0.756,
+     "16": 1.433,
+     "32": 2.889,
+     "64": 4.233
+    }
+   }
+  },
+  "refresh": {
+   "target_p95_ms": 3000,
+   "false": {
+    "run": "20261129T185725Z_E0_ramp_v2_false_ramp_refresh_r1",
+    "capacity_users": 64,
+    "peak_rps": 15.922,
+    "peak_rps_users": 64,
+    "status": {
+     "4xx": 2843
+    },
+    "p95_ms": {
+     "1": null,
+     "2": 3.348,
+     "4": 3.554,
+     "8": 3.6,
+     "16": 3.549,
+     "32": 3.56,
+     "64": 3.73
+    },
+    "rps": {
+     "1": null,
+     "2": 0.511,
+     "4": 0.989,
+     "8": 1.956,
+     "16": 3.944,
+     "32": 8.067,
+     "64": 15.922
+    }
+   },
+   "true": {
+    "run": "20261129T190920Z_E0_ramp_v2_true_ramp_refresh_r1",
+    "capacity_users": 8,
+    "peak_rps": 2.489,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 783
+    },
+    "p95_ms": {
+     "1": null,
+     "2": 2032.116,
+     "4": 2109.16,
+     "8": 2357.852,
+     "16": 3262.278,
+     "32": 5458.054,
+     "64": 11573.538
+    },
+    "rps": {
+     "1": null,
+     "2": 0.256,
+     "4": 0.5,
+     "8": 0.978,
+     "16": 1.722,
+     "32": 2.411,
+     "64": 2.489
+    }
+   }
+  },
+  "auth": {
+   "target_p95_ms": 500,
+   "false": {
+    "run": "20261129T192124Z_E0_ramp_v2_false_ramp_auth_r1",
+    "capacity_users": 64,
+    "peak_rps": 29.056,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 5221
+    },
+    "p95_ms": {
+     "1": 396.44,
+     "2": 407.855,
+     "4": 420.36,
+     "8": 414.396,
+     "16": 395.615,
+     "32": 296.108,
+     "64": 278.499
+    },
+    "rps": {
+     "1": 0.4,
+     "2": 0.844,
+     "4": 1.789,
+     "8": 3.6,
+     "16": 7.156,
+     "32": 14.667,
+     "64": 29.056
+    }
+   },
+   "true": {
+    "run": "20261129T193319Z_E0_ramp_v2_true_ramp_auth_r1",
+    "capacity_users": 64,
+    "peak_rps": 29.011,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 5227
+    },
+    "p95_ms": {
+     "1": 391.538,
+     "2": 393.128,
+     "4": 385.586,
+     "8": 383.309,
+     "16": 364.743,
+     "32": 299.104,
+     "64": 300.01
+    },
+    "rps": {
+     "1": 0.444,
+     "2": 0.856,
+     "4": 1.833,
+     "8": 3.589,
+     "16": 7.289,
+     "32": 14.378,
+     "64": 29.011
+    }
+   }
+  },
+  "exclusions": {
+   "target_p95_ms": 300,
+   "true": {
+    "run": "20261129T194515Z_E0_ramp_v2_true_ramp_exclusions_r1",
+    "capacity_users": 0,
+    "peak_rps": 0.589,
+    "peak_rps_users": 16,
+    "status": {
+     "2xx": 268,
+     "5xx": 8
+    },
+    "p95_ms": {
+     "1": 4742.179,
+     "2": 4512.623,
+     "4": 5128.586,
+     "8": 8059.89,
+     "16": 14141.092,
+     "32": 33225.653,
+     "64": 61003.084
+    },
+    "rps": {
+     "1": 0.167,
+     "2": 0.156,
+     "4": 0.322,
+     "8": 0.456,
+     "16": 0.589,
+     "32": 0.522,
+     "64": 0.589
+    }
+   }
+  },
+  "generate": {
+   "target_p95_ms": 1000,
+   "true": {
+    "run": "20261129T195729Z_E0_ramp_v2_true_ramp_generate_r1",
+    "capacity_users": 0,
+    "peak_rps": 0.567,
+    "peak_rps_users": 64,
+    "status": {
+     "2xx": 189,
+     "5xx": 30
+    },
+    "p95_ms": {
+     "1": 3984.552,
+     "2": 3976.338,
+     "4": 5613.446,
+     "8": 10985.565,
+     "16": 22896.161,
+     "32": 51778.755,
+     "64": 72212.9
+    },
+    "rps": {
+     "1": 0.167,
+     "2": 0.178,
+     "4": 0.278,
+     "8": 0.344,
+     "16": 0.333,
+     "32": 0.289,
+     "64": 0.567
+    }
+   }
+  }
+ },
+ "soak": {
+  "false": {
+   "run": "20261129T200944Z_E0_soak_v2_false_soak_r1",
+   "rss_first_mb": 1678.0606,
+   "rss_last_mb": 1559.0681,
+   "rss_growth_mb": -118.9925,
+   "rss_max_mb": 1730.4,
+   "rss_growth_mb_per_hour": -419.9734,
+   "cpu_mean_pct": 49.9039,
+   "threads_max": 35,
+   "p95_first5_ms": 2188.1236,
+   "p95_last5_ms": 2157.0012,
+   "requests": 4037,
+   "errors_5xx": 10
+  },
+  "true": {
+   "run": "20261129T203011Z_E0_soak_v2_true_soak_r1",
+   "rss_first_mb": 1771.4085,
+   "rss_last_mb": 1362.7098,
+   "rss_growth_mb": -408.6987,
+   "rss_max_mb": 1833.6,
+   "rss_growth_mb_per_hour": -1442.4659,
+   "cpu_mean_pct": 50.2397,
+   "threads_max": 37,
+   "p95_first5_ms": 4523.8609,
+   "p95_last5_ms": 4528.8344,
+   "requests": 3120,
+   "errors_5xx": 10
+  }
+ },
+ "profile": {
+  "cpu_on": [
+   {
+    "ttot": 100.739,
+    "tsub": 0.029,
+    "ncall": 56,
+    "share": 48.7,
+    "name": "backend/app/api/v1/endpoints/search.py:58 search"
+   },
+   {
+    "ttot": 100.71,
+    "tsub": 0.591,
+    "ncall": 56,
+    "share": 48.7,
+    "name": "backend/app/services/search.py:152 SearchService.search"
+   },
+   {
+    "ttot": 84.878,
+    "tsub": 0.017,
+    "ncall": 36,
+    "share": 41.0,
+    "name": "backend/app/api/v1/endpoints/matching.py:62 _call"
+   },
+   {
+    "ttot": 77.57,
+    "tsub": 0.025,
+    "ncall": 24,
+    "share": 37.5,
+    "name": "backend/app/services/pair_scoring.py:252 PairScoringService.score_campaign"
+   },
+   {
+    "ttot": 73.02,
+    "tsub": 0.326,
+    "ncall": 25,
+    "share": 35.3,
+    "name": "backend/app/services/pair_scoring.py:202 PairScoringService.campaign_inputs"
+   },
+   {
+    "ttot": 61.801,
+    "tsub": 2.038,
+    "ncall": 57,
+    "share": 29.9,
+    "name": "backend/app/repositories/search_repo.py:66 SearchRepository.documents"
+   },
+   {
+    "ttot": 39.505,
+    "tsub": 0.0,
+    "ncall": 4,
+    "share": 19.1,
+    "name": "backend/app/api/v1/endpoints/matching.py:92 exclusions"
+   },
+   {
+    "ttot": 39.505,
+    "tsub": 0.03,
+    "ncall": 4,
+    "share": 19.1,
+    "name": "backend/app/services/discovery.py:995 DiscoveryService.exclusions"
+   },
+   {
+    "ttot": 36.838,
+    "tsub": 0.342,
+    "ncall": 36,
+    "share": 17.8,
+    "name": "backend/app/services/pair_scoring.py:135 PairScoringService.pool_for"
+   },
+   {
+    "ttot": 36.609,
+    "tsub": 0.063,
+    "ncall": 4,
+    "share": 17.7,
+    "name": "backend/app/services/discovery.py:1028 DiscoveryService.recovery_suggestions"
+   },
+   {
+    "ttot": 32.724,
+    "tsub": 0.256,
+    "ncall": 35,
+    "share": 15.8,
+    "name": "backend/app/services/pair_scoring.py:126 PairScoringService._discoverable_accounts"
+   },
+   {
+    "ttot": 22.651,
+    "tsub": 0.228,
+    "ncall": 56,
+    "share": 10.9,
+    "name": "backend/app/services/search.py:108 SearchIndexService.read_partial"
+   },
+   {
+    "ttot": 21.499,
+    "tsub": 0.002,
+    "ncall": 70,
+    "share": 10.4,
+    "name": "backend/app/services/discovery.py:94 _live_cached"
+   },
+   {
+    "ttot": 20.612,
+    "tsub": 1.221,
+    "ncall": 49,
+    "share": 10.0,
+    "name": "backend/app/services/eligibility_v4.py:1311 EligibilityV4Service.creator_facts"
+   },
+   {
+    "ttot": 20.382,
+    "tsub": 0.673,
+    "ncall": 85,
+    "share": 9.8,
+    "name": "backend/app/repositories/match_repo.py:734 MatchRepository.accounts_for"
+   }
+  ],
+  "cpu_off": [
+   {
+    "ttot": 211.493,
+    "tsub": 0.055,
+    "ncall": 100,
+    "share": 95.8,
+    "name": "backend/app/api/v1/endpoints/search.py:58 search"
+   },
+   {
+    "ttot": 211.437,
+    "tsub": 1.221,
+    "ncall": 100,
+    "share": 95.8,
+    "name": "backend/app/services/search.py:152 SearchService.search"
+   },
+   {
+    "ttot": 128.951,
+    "tsub": 4.352,
+    "ncall": 132,
+    "share": 58.4,
+    "name": "backend/app/repositories/search_repo.py:66 SearchRepository.documents"
+   },
+   {
+    "ttot": 49.336,
+    "tsub": 0.489,
+    "ncall": 131,
+    "share": 22.4,
+    "name": "backend/app/services/search.py:125 SearchIndexService.read"
+   },
+   {
+    "ttot": 37.171,
+    "tsub": 1.432,
+    "ncall": 131,
+    "share": 16.8,
+    "name": "backend/app/repositories/search_repo.py:227 SearchRepresentationRepository.current"
+   },
+   {
+    "ttot": 22.15,
+    "tsub": 9.623,
+    "ncall": 252673,
+    "share": 10.0,
+    "name": "backend/app/repositories/search_repo.py:23 _text"
+   },
+   {
+    "ttot": 20.436,
+    "tsub": 3.126,
+    "ncall": 119154,
+    "share": 9.3,
+    "name": "backend/app/services/search.py:23 lexical_score"
+   },
+   {
+    "ttot": 16.595,
+    "tsub": 1.709,
+    "ncall": 133,
+    "share": 7.5,
+    "name": "backend/app/repositories/search_repo.py:179 SearchRepository._vertical_names"
+   },
+   {
+    "ttot": 11.208,
+    "tsub": 0.086,
+    "ncall": 27557,
+    "share": 5.1,
+    "name": "backend/app/core/taxonomy/resolve.py:23 campaign_category"
+   },
+   {
+    "ttot": 9.906,
+    "tsub": 2.932,
+    "ncall": 476616,
+    "share": 4.5,
+    "name": "backend/app/services/search.py:19 _normalise"
+   },
+   {
+    "ttot": 9.553,
+    "tsub": 2.964,
+    "ncall": 227697,
+    "share": 4.3,
+    "name": "backend/app/core/taxonomy/normalise.py:182 normalise_category"
+   },
+   {
+    "ttot": 9.139,
+    "tsub": 7.126,
+    "ncall": 917,
+    "share": 4.1,
+    "name": "backend/app/core/taxonomy/brief_words.py:92 read_categories"
+   },
+   {
+    "ttot": 8.787,
+    "tsub": 1.737,
+    "ncall": 238822,
+    "share": 4.0,
+    "name": "backend/app/services/search.py:44 representation_version"
+   },
+   {
+    "ttot": 7.816,
+    "tsub": 0.047,
+    "ncall": 456,
+    "share": 3.5,
+    "name": "backend/app/core/perf.py:160 PerfMiddleware.__call__"
+   },
+   {
+    "ttot": 7.709,
+    "tsub": 0.002,
+    "ncall": 116,
+    "share": 3.5,
+    "name": "backend/app/ai/embeddings/search_encoder.py:171 E5SearchEncoder.query"
+   }
+  ],
+  "wall_app": [
+   {
+    "ttot": 1030.798,
+    "tsub": 0.015,
+    "ncall": 551,
+    "share": 79.3,
+    "name": "backend/app/core/perf.py:160 PerfMiddleware.__call__"
+   },
+   {
+    "ttot": 1030.093,
+    "tsub": 0.008,
+    "ncall": 551,
+    "share": 79.3,
+    "name": "backend/app/core/errors.py:104 CorrelationIdMiddleware.__call__"
+   },
+   {
+    "ttot": 428.984,
+    "tsub": 0.138,
+    "ncall": 11133,
+    "share": 33.0,
+    "name": "backend/app/core/perf.py:80 _before"
+   },
+   {
+    "ttot": 255.675,
+    "tsub": 0.094,
+    "ncall": 82,
+    "share": 19.7,
+    "name": "backend/app/api/v1/endpoints/matching.py:62 _call"
+   },
+   {
+    "ttot": 240.919,
+    "tsub": 0.037,
+    "ncall": 53,
+    "share": 18.5,
+    "name": "backend/app/api/v1/endpoints/search.py:83 opportunities"
+   },
+   {
+    "ttot": 240.856,
+    "tsub": 0.064,
+    "ncall": 53,
+    "share": 18.5,
+    "name": "backend/app/services/discovery.py:1266 DiscoveryService.opportunities_for_user"
+   },
+   {
+    "ttot": 204.333,
+    "tsub": 0.075,
+    "ncall": 63,
+    "share": 15.7,
+    "name": "backend/app/services/pair_scoring.py:252 PairScoringService.score_campaign"
+   },
+   {
+    "ttot": 186.285,
+    "tsub": 0.616,
+    "ncall": 63,
+    "share": 14.3,
+    "name": "backend/app/services/pair_scoring.py:202 PairScoringService.campaign_inputs"
+   },
+   {
+    "ttot": 173.588,
+    "tsub": 0.04,
+    "ncall": 72,
+    "share": 13.4,
+    "name": "backend/app/api/v1/endpoints/search.py:58 search"
+   },
+   {
+    "ttot": 173.547,
+    "tsub": 0.673,
+    "ncall": 72,
+    "share": 13.4,
+    "name": "backend/app/services/search.py:152 SearchService.search"
+   },
+   {
+    "ttot": 105.779,
+    "tsub": 0.0,
+    "ncall": 12,
+    "share": 8.1,
+    "name": "backend/app/api/v1/endpoints/matching.py:92 exclusions"
+   },
+   {
+    "ttot": 105.778,
+    "tsub": 0.067,
+    "ncall": 12,
+    "share": 8.1,
+    "name": "backend/app/services/discovery.py:995 DiscoveryService.exclusions"
+   },
+   {
+    "ttot": 104.888,
+    "tsub": 0.007,
+    "ncall": 2060,
+    "share": 8.1,
+    "name": "backend/app/repositories/campaign_repo.py:95 CampaignRepository.get_requirements"
+   },
+   {
+    "ttot": 100.706,
+    "tsub": 0.007,
+    "ncall": 2017,
+    "share": 7.7,
+    "name": "backend/app/repositories/brand_repo.py:33 BrandRepository.get"
+   },
+   {
+    "ttot": 96.87,
+    "tsub": 0.159,
+    "ncall": 12,
+    "share": 7.5,
+    "name": "backend/app/services/discovery.py:1028 DiscoveryService.recovery_suggestions"
+   },
+   {
+    "ttot": 92.369,
+    "tsub": 1.133,
+    "ncall": 72,
+    "share": 7.1,
+    "name": "backend/app/repositories/search_repo.py:66 SearchRepository.documents"
+   },
+   {
+    "ttot": 83.841,
+    "tsub": 1.173,
+    "ncall": 99,
+    "share": 6.5,
+    "name": "backend/app/services/eligibility_v4.py:1311 EligibilityV4Service.creator_facts"
+   },
+   {
+    "ttot": 69.733,
+    "tsub": 0.003,
+    "ncall": 157,
+    "share": 5.4,
+    "name": "backend/app/services/discovery.py:94 _live_cached"
+   },
+   {
+    "ttot": 68.192,
+    "tsub": 0.007,
+    "ncall": 552,
+    "share": 5.2,
+    "name": "backend/app/api/deps.py:44 get_current_user"
+   },
+   {
+    "ttot": 67.955,
+    "tsub": 0.006,
+    "ncall": 552,
+    "share": 5.2,
+    "name": "backend/app/services/auth_service.py:156 AuthService.get_user"
+   }
+  ]
+ },
+ "wall": {
+  "request_wall_s": 1030.798,
+  "db_delay_s": 428.984,
+  "db_wait_s": 189.515,
+  "db_prepare_s": 97.571,
+  "other_s": 314.728,
+  "requests": 551,
+  "opp_requests": 53,
+  "get_requirements_calls": 2060,
+  "brand_get_calls": 2017
+ },
+ "sql": {
+  "true": {
+   "run": "20261129T162934Z_E0_sql_v2_true_soak_r1",
+   "top": [
+    {
+     "table": "creator_content_items",
+     "total_ms": 19493.9,
+     "calls": 50,
+     "mean_ms": 389.88,
+     "blks_read": 1038293,
+     "rows": 676450
+    },
+    {
+     "table": "brand_representations",
+     "total_ms": 8839.5,
+     "calls": 122,
+     "mean_ms": 72.45,
+     "blks_read": 132,
+     "rows": 39772
+    },
+    {
+     "table": "social_accounts",
+     "total_ms": 8330.3,
+     "calls": 44,
+     "mean_ms": 189.33,
+     "blks_read": 2577,
+     "rows": 108812
+    },
+    {
+     "table": "campaigns",
+     "total_ms": 7422.0,
+     "calls": 122,
+     "mean_ms": 60.84,
+     "blks_read": 103,
+     "rows": 26352
+    },
+    {
+     "table": "creator_representations",
+     "total_ms": 6903.6,
+     "calls": 50,
+     "mean_ms": 138.07,
+     "blks_read": 733,
+     "rows": 69100
+    },
+    {
+     "table": "creator_profiles",
+     "total_ms": 5201.4,
+     "calls": 44,
+     "mean_ms": 118.21,
+     "blks_read": 0,
+     "rows": 60808
+    },
+    {
+     "table": "campaign_representations",
+     "total_ms": 4997.9,
+     "calls": 122,
+     "mean_ms": 40.97,
+     "blks_read": 159,
+     "rows": 26352
+    },
+    {
+     "table": "creator_profiles",
+     "total_ms": 3367.5,
+     "calls": 50,
+     "mean_ms": 67.35,
+     "blks_read": 65,
+     "rows": 69100
+    }
+   ],
+   "seqscan": {
+    "plans": 541,
+    "by_table": [
+     {
+      "table": "creator_content_items",
+      "count": 63,
+      "statement_ms": 20222.57
+     },
+     {
+      "table": "social_accounts",
+      "count": 69,
+      "statement_ms": 11557.047
+     },
+     {
+      "table": "brand_profiles",
+      "count": 73,
+      "statement_ms": 10235.026
+     },
+     {
+      "table": "social_metric_snapshots",
+      "count": 46,
+      "statement_ms": 9183.451
+     },
+     {
+      "table": "campaign_requirements",
+      "count": 73,
+      "statement_ms": 9176.594
+     },
+     {
+      "table": "campaigns",
+      "count": 73,
+      "statement_ms": 9176.594
+     },
+     {
+      "table": "creator_profiles",
+      "count": 88,
+      "statement_ms": 8716.598
+     },
+     {
+      "table": "creator_representations",
+      "count": 63,
+      "statement_ms": 7762.579
+     }
+    ],
+    "creator_content_items": {
+     "statements": 63,
+     "max_ms": 1681.023,
+     "rows_per_scan": 46260,
+     "blocks_read_max": 23861
+    }
+   }
+  },
+  "false": {
+   "run": "20261129T163359Z_E0_sql_v2_false_soak_r1",
+   "top": [
+    {
+     "table": "creator_content_items",
+     "total_ms": 40709.8,
+     "calls": 114,
+     "mean_ms": 357.1,
+     "blks_read": 2002253,
+     "rows": 1542306
+    },
+    {
+     "table": "creator_representations",
+     "total_ms": 14521.7,
+     "calls": 114,
+     "mean_ms": 127.38,
+     "blks_read": 379,
+     "rows": 157548
+    },
+    {
+     "table": "creator_profiles",
+     "total_ms": 9503.7,
+     "calls": 115,
+     "mean_ms": 82.64,
+     "blks_read": 69,
+     "rows": 158930
+    },
+    {
+     "table": "brand_representations",
+     "total_ms": 9011.5,
+     "calls": 195,
+     "mean_ms": 46.21,
+     "blks_read": 132,
+     "rows": 63570
+    },
+    {
+     "table": "campaigns",
+     "total_ms": 7271.4,
+     "calls": 197,
+     "mean_ms": 36.91,
+     "blks_read": 80,
+     "rows": 42552
+    },
+    {
+     "table": "campaign_representations",
+     "total_ms": 6496.8,
+     "calls": 195,
+     "mean_ms": 33.32,
+     "blks_read": 160,
+     "rows": 42120
+    },
+    {
+     "table": "brand_products",
+     "total_ms": 3953.7,
+     "calls": 197,
+     "mean_ms": 20.07,
+     "blks_read": 31,
+     "rows": 254918
+    },
+    {
+     "table": "campaigns",
+     "total_ms": 3087.4,
+     "calls": 197,
+     "mean_ms": 15.67,
+     "blks_read": 163,
+     "rows": 10244
+    }
+   ],
+   "seqscan": {
+    "plans": 706,
+    "by_table": [
+     {
+      "table": "creator_content_items",
+      "count": 137,
+      "statement_ms": 42116.038
+     },
+     {
+      "table": "creator_representations",
+      "count": 114,
+      "statement_ms": 14521.709
+     },
+     {
+      "table": "campaign_requirements",
+      "count": 113,
+      "statement_ms": 9631.983
+     },
+     {
+      "table": "campaigns",
+      "count": 113,
+      "statement_ms": 9631.983
+     },
+     {
+      "table": "brand_profiles",
+      "count": 114,
+      "statement_ms": 9432.328
+     },
+     {
+      "table": "creator_profiles",
+      "count": 106,
+      "statement_ms": 9321.635
+     },
+     {
+      "table": "brand_products",
+      "count": 91,
+      "statement_ms": 7761.749
+     },
+     {
+      "table": "brand_representations",
+      "count": 76,
+      "statement_ms": 7258.4
+     }
+    ],
+    "creator_content_items": {
+     "statements": 137,
+     "max_ms": 1106.894,
+     "rows_per_scan": 46260,
+     "blocks_read_max": 23970
+    }
+   }
+  }
+ },
+ "stacks": {
+  "info": "{'samples': 16413, 'stacks_all': 162643, 'stacks_busy': 53452, 'seconds': 241.0037019252777}",
+  "busy_samples": 53452,
+  "endpoints": {
+   "api/v1/endpoints/search:opportunities": 0.2641,
+   "api/v1/endpoints/search:search": 0.1943,
+   "api/deps:get_current_user": 0.0806,
+   "api/v1/endpoints/ai:explain_match": 0.0653,
+   "api/v1/endpoints/matching:exclusions": 0.0569,
+   "api/v1/endpoints/ai:draft_proposal": 0.0441,
+   "api/v1/endpoints/knowledge:ask": 0.0398,
+   "api/v1/endpoints/matching:recommendations": 0.0342
+  },
+  "leaf_top": {
+   "core/perf:_before": 0.6079,
+   "psycopg": 0.204,
+   "threading:wait": 0.0883,
+   "core/taxonomy/brief_words:read_categories": 0.0109,
+   "SQLAlchemy": 0.0095,
+   "encoder": 0.0089,
+   "__init__:findall": 0.0074,
+   "services/search:_normalise": 0.0072
+  },
+  "run": "20261130T041745Z_E0_stacks_v2_true_soak_r1"
+ }
+}
