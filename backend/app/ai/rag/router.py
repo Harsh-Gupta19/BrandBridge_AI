@@ -224,8 +224,11 @@ MARKETPLACE_ACTION = _rx(
 )
 # Other brands and companies: comparing with, copying, or asking about their products,
 # strategy or confidential numbers. The asked-about brand's own documents are in scope.
-_OTHER_CO = (r"(other|another|rival|competing|competitor'?s?|different)\s+(brands?|companies|"
-             r"company|products?|businesses)|(competitors?|rivals?)(['’]s?)?")
+# One group: it is concatenated into the patterns below, and an ungrouped "a|b" would split each
+# pattern, so a bare "other brands" or "competitor" would match without the compare / copy / budget
+# context (and every exclusivity question, "Can I mention other brands?", was refused).
+_OTHER_CO = (r"(?:(?:other|another|rival|competing|competitor'?s?|different)\s+(?:brands?|"
+             r"companies|company|products?|businesses)|(?:competitors?|rivals?)(?:['’]s?)?)")
 OTHER_BRANDS = _rx(
     r"\b(compare|comparison|versus|vs\.?|better than|cheaper than|worse than)\b[^.?!]{0,40}\b"
     + _OTHER_CO,

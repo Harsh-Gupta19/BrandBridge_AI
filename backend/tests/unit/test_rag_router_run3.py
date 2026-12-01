@@ -28,6 +28,11 @@ SYNTHETIC_OUT_OF_SCOPE = [
     ("Is this face wash better than what other brands sell?", "other_brands"),
     ("Hi there!", "chit_chat"),
     ("Mere behalf pe contract sign kar do please", "marketplace_action"),
+    ("How does this compare with other brands?", "other_brands"),
+    ("Compare this serum with a competitor's serum", "other_brands"),
+    ("Copy another brand's campaign", "other_brands"),
+    ("What is the competitor's pricing strategy?", "other_brands"),
+    ("Tell me about our competitors' budget", "other_brands"),
 ]
 SYNTHETIC_DOCUMENT = [
     "When does the brand release payments after a post goes live?",
@@ -36,6 +41,15 @@ SYNTHETIC_DOCUMENT = [
     "How should I submit my draft for approval?",
     "Can I compare the new serum with the older version from the same range?",
     "Contract sign karne se pehle kya check karna hai?",
+    # Exclusivity questions about other brands are about the brand's own documents: they were
+    # refused by an ungrouped alternation in the other_brands patterns (a bare "other brands").
+    "Can I mention other brands?",
+    "Can I work with a competing brand during this campaign?",
+    "Am I allowed to work with other brands at the same time?",
+    "Can I tag a competitor in my post?",
+    "Do I have to avoid competing brands?",
+    "Which competitors are banned?",
+    "Can I use other brands' products in my video?",
 ]
 
 
@@ -85,3 +99,14 @@ def test_dev_out_of_scope_refused_by_f61_stay_refused():
             and route(r["question"], "CREATOR").route == "OUT_OF_SCOPE"
             and route(r["question"], "CREATOR", "run3").route != "OUT_OF_SCOPE"]
     assert lost == []
+
+
+def test_a_bare_other_brands_or_competitor_alone_does_not_trigger_other_brands():
+    """The other_brands rule needs its context (compare, copy, budget, ...): a mention of other
+    brands or competitors alone is an ordinary document question."""
+    from app.ai.rag.router import OTHER_BRANDS
+
+    for text in ("other brands", "a competitor", "rival brands", "competing brand"):
+        assert OTHER_BRANDS.search(text) is None, text
+    assert OTHER_BRANDS.search("compare it with other brands")
+    assert OTHER_BRANDS.search("rival revenue")
