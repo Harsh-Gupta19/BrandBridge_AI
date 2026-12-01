@@ -6,6 +6,8 @@
     python -m scripts.matching_v2 p3a-cards        (draws the judge sets; read-only, local DB: card facts)
     python -m scripts.matching_v2 p3a-sheet --cards-run <p3a_cards run>      (the check-set rating page, Rule H)
     python -m scripts.matching_v2 p3a-judge --cards-run <run> --set dev|check --file <judge output .json>
+    python -m scripts.matching_v2 second-judge-export                   (N09: paste-in file for another AI)
+    python -m scripts.matching_v2 second-judge-import --file <answer> --model "<name / version>"
 
 `post-dates` reads only `creator_content_items.id, published_at` from the local database (refused otherwise) in a
 READ ONLY transaction and writes them to a private run folder. `p2` reads files only. Outputs go to private run
@@ -260,6 +262,87 @@ def p3a_judge(args) -> dict:
     return record
 
 
+CHECK_SHEET = f"{JUDGE_DIR}/sheets/sheet_judge_check_v1"
+SECOND_DIR = f"{JUDGE_DIR}/second_judge"
+SECOND_PARTS = 4
+
+
+def _check_items() -> tuple[list[tuple[str, dict]], str]:
+    """(key, card) in the check page's order, cards exactly as the Claude judge saw them, and the sheet hash."""
+    from app.ml.training.human_sheets.files import load_sheet
+
+    sheet_dir = REPO_ROOT / CHECK_SHEET
+    sheet, digest = load_sheet(sheet_dir)
+    key_map = json.loads((sheet_dir / "key_map.json").read_text())
+    cards_run = REPO_ROOT / ".local/evidence/matching_v2/runs" / (sheet_dir / "cards_run.txt").read_text().strip()
+    cards = json.loads((cards_run / "cards.json").read_text())
+    items = [(i["key"], cards[key_map[i["key"]]]) for i in sheet["items"]]
+    for (key, card), item in zip(items, sheet["items"], strict=True):
+        if [b["text"] for b in item["blocks"]] != [card["campaign"], card["creator"]]:
+            raise SystemExit(f"{key}: the page text differs from the judge's card")
+    return items, digest
+
+
+def second_judge_export(args) -> dict:
+    """The paste-in files: all 100 cards in one file and in parts of 25, public rubric only."""
+    from app.ml.training.matching_experiment.runs import sha256_file
+    from app.ml.training.matching_v2 import second_judge as sj
+
+    items, digest = _check_items()
+    out = REPO_ROOT / SECOND_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    files = [out / "second_judge_check_v1_all.txt"]
+    files[0].write_text(sj.export_text(items), encoding="utf-8")
+    size = len(items) // SECOND_PARTS
+    for n in range(SECOND_PARTS):
+        path = out / f"second_judge_check_v1_part{n + 1}of{SECOND_PARTS}.txt"
+        path.write_text(sj.export_text(items[n * size:(n + 1) * size], (n + 1, SECOND_PARTS)), encoding="utf-8")
+        files.append(path)
+    sums = {f.name: sha256_file(f) for f in files}
+    (out / "EXPORT_SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sorted(sums.items())))
+    (out / "export_manifest.json").write_text(json.dumps(
+        {"sheet_id": "judge_check_v1", "sheet_hash": digest, "items": len(items), "files": sums}, indent=1) + "\n")
+    return {"folder": SECOND_DIR, "sheet_hash": digest, "files": sums}
+
+
+def second_judge_import(args) -> dict:
+    """Validate a second-judge answer against the check sheet's keys (all or nothing) and store it with its SHA-256
+    and the model name / version given. Only counts are reported."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v2 import second_judge as sj
+
+    items, digest = _check_items()
+    keys = {k for k, _ in items}
+    raw = Path(args.file).read_bytes()
+    try:
+        answer = sj.parse_answer(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise SystemExit(f"refused: {exc}") from exc
+    out = REPO_ROOT / SECOND_DIR / "answers"
+    out.mkdir(parents=True, exist_ok=True)
+    model = args.model.strip()
+    if not model:
+        raise SystemExit("refused: give the model name / version")
+    log = out / "IMPORTS.jsonl"
+    previous = [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
+    done = {k for r in previous if r["model"] == model for k in r["keys"]}
+    problems = sj.answer_problems(answer, keys, done)
+    if problems:
+        raise SystemExit("refused: " + "; ".join(problems[:20]))
+    sha = hashlib.sha256(raw).hexdigest()
+    (out / f"{sha[:12]}_raw{Path(args.file).suffix or '.txt'}").write_bytes(raw)
+    (out / f"{sha[:12]}_answer.json").write_text(json.dumps(
+        {"model": model, "sheet_hash": digest, "raw_sha256": sha, "items": answer}, indent=1, ensure_ascii=False) + "\n")
+    record = {"model": model, "raw_sha256": sha, "sheet_hash": digest, "items": len(answer),
+              "keys": sorted(x["key"] for x in answer), "imported_at": datetime.now(UTC).isoformat()}
+    with log.open("a", encoding="utf-8") as h:
+        h.write(json.dumps(record) + "\n")
+    rated = done | set(record["keys"])
+    return {"model": model, "raw_sha256": sha, "items": len(answer), "rated_so_far": len(rated), "of": len(keys)}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -273,8 +356,12 @@ def main(argv=None) -> None:
     j.add_argument("--cards-run", type=Path, required=True)
     j.add_argument("--set", choices=("dev", "check"), required=True)
     j.add_argument("--file", type=Path, required=True)
+    sub.add_parser("second-judge-export")
+    si = sub.add_parser("second-judge-import")
+    si.add_argument("--file", type=Path, required=True)
+    si.add_argument("--model", required=True)
     a = p.parse_args(argv)
-    fn = {"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
