@@ -37,6 +37,8 @@ from app.schemas.ranked_search import (
     CreatorSearchPage,
     CreatorSearchRow,
     DocumentSearchHit,
+    LeftOutReason,
+    NamedLeftOutRow,
     SearchReason,
     SearchSort,
 )
@@ -58,6 +60,8 @@ from app.services.pair_scoring import ScoringTimeout
 
 SEARCH_DEPTH = 50  # "matched by meaning and by exact words (built search), top 50"
 BRAND_HITS = 6
+NAMED_LEFT_OUT = 5  # creators named by the words but left out by a must-have, listed by name
+NAME_ORDER = {"exact": 0, "partial": 1}
 NOT_MATCHABLE = "This campaign can't be ranked yet. Confirm its brief first."
 RUNNING = {"ACTIVE", "IN_PRODUCTION", "IN_REVIEW"}  # not completed, not cancelled
 
@@ -77,6 +81,16 @@ def name_match(query: str, name: str | None) -> str | None:
     if n.startswith(q) or f" {q} " in f" {n} ":
         return "partial"
     return None
+
+
+def creator_named(query: str, name: str | None) -> str | None:
+    """A brand typing a creator's name: "exact", or "partial" when the name starts with the words
+    ("aditi" → "Aditi Designer", "aakash ran" → "Aakash Ranison"). A topic word inside a name
+    ("fitness" in "Indian Monster Fitness") is not a name search, so the list stays as Discover."""
+    match = name_match(query, name)
+    if match == "partial" and not _words(name).startswith(_words(query)):
+        return None
+    return match
 
 
 class SearchHits:
@@ -141,11 +155,18 @@ class RankedSearchService(DiscoveryService):
             live = {r.creator_id: r for r in scored.ranked}
         # Left out before ranking: each rule counted once per creator (E03 lists who and why).
         per_creator: dict[UUID, set[str]] = defaultdict(set)
+        why: dict[UUID, list[LeftOutReason]] = defaultdict(list)
         for row in rules.exclusion_rows(run) if run is not None else []:
             if row.outcome == "FAIL" and row.creator_id not in live:
+                if row.rule_code not in per_creator[row.creator_id]:
+                    why[row.creator_id].append(LeftOutReason(rule=row.rule_code,
+                                                             detail=row.detail))
                 per_creator[row.creator_id].add(row.rule_code)
         left_out = Counter(code for codes in per_creator.values() for code in codes)
         passed_ids = [i for i in ids if i in stored or i in live]
+        # A creator the words name ("Aakash Ranison", "aditi") is what the brand is looking for:
+        # listed first when they pass, and by name with the reasons when they don't.
+        named = {i: m for i in ids if (m := creator_named(q, by_id[i].title)) is not None}
         review = self._review_rows(campaign_id, [i for i in passed_ids if i in stored],
                                    rows=list(stored.values()))
         evidence = self._matches.evidence_for([r.id for r in stored.values()],
@@ -155,7 +176,8 @@ class RankedSearchService(DiscoveryService):
         rows: list[CreatorSearchRow] = []
         for relevance, creator_id in enumerate(ids, 1):
             hit = by_id[creator_id]
-            reason = hits.reason(hit, relevance=relevance)
+            reason = hits.reason(hit, relevance=relevance,
+                                 exact_name=named.get(creator_id) == "exact")
             if creator_id in stored:
                 r = stored[creator_id]
                 base = recommendation_row(
@@ -189,16 +211,26 @@ class RankedSearchService(DiscoveryService):
         if hide_flagged:
             rows = [r for r in rows if not r.review_reasons]
         if sort == "match":
-            rows.sort(key=lambda r: (-r.reciprocal_score,
+            rows.sort(key=lambda r: (NAME_ORDER.get(named.get(r.creator_id), 2),
+                                     -r.reciprocal_score,
                                      -sum((r.coverage or {}).values()), str(r.creator_id)))
         page = rows[offset:offset + limit]
         for i, row in enumerate(page):
             row.position = offset + i + 1
+        named_left_out = sorted(
+            (NamedLeftOutRow(creator_id=i, creator_name=by_id[i].title, name_match=m,
+                             reasons=why.get(i, []),
+                             search=hits.reason(by_id[i], relevance=relevance,
+                                                exact_name=m == "exact"))
+             for relevance, i in enumerate(ids, 1)
+             if (m := named.get(i)) is not None and i not in stored and i not in live),
+            key=lambda r: (NAME_ORDER[r.name_match], r.search.relevance))
         return CreatorSearchPage(
             campaign=self._campaign_summary(campaign), query=hits.response.query, sort=sort,
             matched=len(ids), passed=len(passed_ids), left_out=len(ids) - len(passed_ids),
             left_out_by_rule=dict(left_out), total=len(rows), limit=limit, offset=offset,
-            items=page, keyword_only=hits.response.keyword_only)
+            items=page, named_left_out=named_left_out[:NAMED_LEFT_OUT],
+            keyword_only=hits.response.keyword_only)
 
     # ---- creator: campaigns and brands (A04 palette, A05 / A05c results) ----------------------
 

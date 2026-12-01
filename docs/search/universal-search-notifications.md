@@ -56,6 +56,13 @@ matching routes. `/notifications` is always on.
    returns creators only.
 2. **Who is left out.** The same must-haves as Discover / Opportunities (eligibility-v4). Brands
    get the counts by rule and a link to E03; creators get counts only, never brand names.
+   **A creator searched by name is never hidden** (`creator_named`): when the words are a
+   creator's name, or the start of it ("aditi" → "Aditi Designer"), a creator who passes is listed
+   first, and one a must-have leaves out comes back in `named_left_out` with the rules. The
+   palette shows an exact name first and up to two names that start with the words after the
+   ranked creators ("Left out" badge, ↵ opens E04); A05b shows all of them in "Found by
+   name, left out of this campaign". A topic word inside a name ("fitness" in "Indian Monster
+   Fitness") is not a name search, so a topic search is ranked exactly as before.
 3. **In which order.** The two-way match (reciprocal score). A stored pair is read as stored; a
    pair that is not stored is scored on request with the same code and **never written**.
    `sort=relevance` keeps the search order instead.
@@ -128,9 +135,9 @@ No new setting was added.
 
 | Suite | Tests |
 | --- | --- |
-| `backend/tests/unit/test_ranked_search.py` | 8 — brand search ranked like Discover (live, then the same scores once stored), owner only, creator search with her Opportunities scores, brand name first with its campaigns, `name_match`, routes behind the flag and roles, documents scoped to the reader |
+| `backend/tests/unit/test_ranked_search.py` | 10 — brand search ranked like Discover (live, then the same scores once stored), a creator searched by name listed even when left out, a topic word in a name is not a name search, owner only, creator search with her Opportunities scores, brand name first with its campaigns, `name_match`, routes behind the flag and roles, documents scoped to the reader |
 | `backend/tests/unit/test_notifications.py` | 5 — sign-in required, proposals and Wall activity reach the side that must act, collaborations and opportunities, excerpts cut at a word, a brand hears when a document finished processing |
-| `frontend/tests/searchNotifications.test.tsx` | 9 — creator and brand palettes (typed and before typing), A05, A05b, A05c, A06 list and Mark all as read, empty inbox |
+| `frontend/tests/searchNotifications.test.tsx` | 11 — creator and brand palettes (typed and before typing), a left-out creator typed by name, A05, A05b (with "Found by name, left out"), A05c, A06 list and Mark all as read, empty inbox |
 | `frontend/tests/matching.test.tsx` | A05 with the flag on and off |
 
 Results on this branch, compared with untouched `main` on the same machine:

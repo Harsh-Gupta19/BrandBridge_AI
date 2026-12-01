@@ -419,6 +419,17 @@ export interface CreatorSearchPage {
   limit: number;
   offset: number;
   items: CreatorSearchRow[];
+  /** Named by the words but left out by a must-have: listed by name with the rules. */
+  named_left_out?: NamedLeftOutRow[];
+}
+
+/** A creator the brand searched for by name who does not meet the campaign's must-haves. */
+export interface NamedLeftOutRow {
+  creator_id: string;
+  creator_name: string | null;
+  name_match: "exact" | "partial";
+  reasons: { rule: string; detail: string | null }[];
+  search: SearchReason;
 }
 
 export interface CreatorSearchQuery {

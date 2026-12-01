@@ -218,6 +218,37 @@ export function BrandSearchResults() {
         </CardContent>
       </Card>
 
+      {/* Searched by name but left out by a must-have: named, with the rule, never hidden. */}
+      {(data.named_left_out?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{trans("universalSearch.namedLeftOutTitle")}</CardTitle>
+          </CardHeader>
+          {data.named_left_out?.map((r) => (
+            <div key={r.creator_id} className={styles.leftOutRow}>
+              <div className={styles.leftOutText}>
+                <strong>{r.creator_name ?? "—"}</strong>
+                {r.reasons.length ? (
+                  r.reasons.map((x) => (
+                    <span key={x.rule} className={common.hint}>
+                      <strong>{ruleName(x.rule)}</strong>{x.detail ? `: ${x.detail}` : ""}
+                    </span>
+                  ))
+                ) : (
+                  <span className={common.hint}>{trans("universalSearch.leftOutNoRule")}</span>
+                )}
+              </div>
+              <Link
+                to={paths.dashboard.campaignCreator(campaignId, r.creator_id)}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                {trans("universalSearch.openProfile")}
+              </Link>
+            </div>
+          ))}
+        </Card>
+      )}
+
       <div className={e01.layout}>
         <Card className={e01.list}>
           <div className={e01.listHead} aria-hidden>

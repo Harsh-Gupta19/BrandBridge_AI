@@ -19,7 +19,7 @@ from app.models.enums import UserRole
 from app.models.match_score import MatchScore
 from app.schemas.search import SearchHit, SearchKind, SearchResponse
 from app.services.discovery import DiscoveryNotFound, DiscoveryService
-from app.services.ranked_search import RankedSearchService, name_match
+from app.services.ranked_search import RankedSearchService, creator_named, name_match
 from tests.unit import test_discovery as d
 from tests.unit import test_eligibility_service as v3
 
@@ -77,10 +77,53 @@ def test_brand_search_lists_matching_creators_ranked_like_discover(db):
     assert reasons[fits[2].id].matched_by == "meaning" and reasons[fits[2].id].relevance == 1
     assert reasons[fits[0].id].matched_by == "words" and reasons[fits[0].id].relevance == 3
     assert page.campaign.id == campaign.id
+    assert page.named_left_out == []  # a topic search names nobody who was left out
     # "Most relevant" keeps the words' order
     relevant = RankedSearchService(db).creators_for_campaign(
         campaign.id, d.owner(db, campaign), search=search, q="millet", sort="relevance")
     assert [r.creator_id for r in relevant.items] == [fits[2].id, fits[0].id]
+
+
+def test_a_creator_searched_by_name_is_listed_even_when_left_out(db):
+    """Typing a creator's name never comes back empty: a named creator who passes leads the list;
+    one a must-have leaves out is listed by name with the rule (exact names first)."""
+    campaign, _, fits, pricey, abroad = d.world(db)
+    search = FakeSearch({SearchKind.CREATOR: [
+        (fits[2].id, "Millet Kitchen", 0.95, 0.0),   # best by meaning, not named
+        (abroad.id, "Asha Travels", 0.8, 1.0),       # named (starts with it), GEOGRAPHY
+        (fits[0].id, "Asha Rao", 0.8, 1.0),          # named (starts with it), passes
+        (pricey.id, "Asha", 0.8, 3.0),               # named (exact), BUDGET
+    ]})
+    page = RankedSearchService(db).creators_for_campaign(
+        campaign.id, d.owner(db, campaign), search=search, q="Asha")
+    # the counts are unchanged: two still left out by rule
+    assert (page.matched, page.passed, page.left_out) == (4, 2, 2)
+    assert page.left_out_by_rule == {"BUDGET": 1, "GEOGRAPHY": 1}
+    # the named creator who passes comes before the better match by meaning
+    assert [r.creator_id for r in page.items] == [fits[0].id, fits[2].id]
+    # the left-out ones are named, exact name first, with the rule that left them out
+    named = page.named_left_out
+    assert [(r.creator_id, r.creator_name, r.name_match) for r in named] == [
+        (pricey.id, "Asha", "exact"), (abroad.id, "Asha Travels", "partial")]
+    assert [x.rule for x in named[0].reasons] == ["BUDGET"]
+    assert [x.rule for x in named[1].reasons] == ["GEOGRAPHY"]
+    assert named[0].reasons[0].detail and named[0].search.exact_name
+    assert named[0].search.matched_by == "name" and named[1].search.relevance == 2
+    assert count_scores(db) == 0  # still read-only
+
+
+def test_a_topic_word_inside_a_name_is_not_a_name_search(db):
+    """"fitness" in "Indian Monster Fitness" is a topic: the list stays exactly as Discover's."""
+    campaign, _, fits, pricey, _ = d.world(db)
+    search = FakeSearch({SearchKind.CREATOR: [(fits[0].id, "Desi Fitness Club", 0.9, 1.0),
+                                              (pricey.id, "Indian Monster Fitness", 0.9, 1.0)]})
+    page = RankedSearchService(db).creators_for_campaign(
+        campaign.id, d.owner(db, campaign), search=search, q="fitness")
+    assert page.named_left_out == [] and page.left_out == 1
+    assert [r.creator_id for r in page.items] == [fits[0].id]
+    assert creator_named("aakash ran", "Aakash Ranison") == "partial"
+    assert creator_named("aditi", "Toys With Aditi") is None
+    assert creator_named("Toys with aditi", "Toys With Aditi") == "exact"
 
 
 def test_brand_search_shows_the_same_scores_as_discover_once_stored(db):
