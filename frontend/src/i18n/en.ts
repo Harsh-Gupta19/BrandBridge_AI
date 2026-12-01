@@ -2027,6 +2027,7 @@ export const en = {
         collaboration: "you have a deal",
         match: "it is in your Opportunities",
         review: "it is in your Opportunities for review; asking opens once you're matched",
+        open: "it is a published campaign, so you can ask about its product before you apply",
       },
       privacy: "Asking is free and private: the brand does not see your questions.",
     },
