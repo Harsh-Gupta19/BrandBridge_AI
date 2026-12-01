@@ -55,22 +55,23 @@ class ChainRun[T: BaseModel]:
         return self.output is not None
 
 
-def chain_settings(config: Settings | None = None) -> Settings:
-    """The LLM settings with the chains' own timeout, retries and token budget."""
+def chain_settings(config: Settings | None = None, prompt: str | None = None) -> Settings:
+    """The LLM settings with the chains' own timeout, retries and token budget (O5: the
+    prompt's own cap when AI_MAX_TOKENS_BY_PROMPT sets one)."""
     config = config or settings
     return config.model_copy(update={
         "llm_timeout_seconds": config.ai_chain_timeout_seconds,
         "llm_max_retries": config.ai_chain_max_retries,
-        "llm_max_tokens": config.ai_chain_max_tokens,
+        "llm_max_tokens": config.max_tokens_for(prompt, config.ai_chain_max_tokens),
     })
 
 
-def chain_model() -> Any:
-    return get_chat_model(chain_settings())
+def chain_model(prompt: str | None = None) -> Any:
+    return get_chat_model(chain_settings(prompt=prompt))
 
 
-def chain_fallback_model() -> Any:
-    return get_fallback_chat_model(chain_settings())
+def chain_fallback_model(prompt: str | None = None) -> Any:
+    return get_fallback_chat_model(chain_settings(prompt=prompt))
 
 
 def warm_up() -> None:
@@ -108,28 +109,32 @@ def _once(schema, messages, model, info, first_call: int = 1) -> ChainRun:
 
 def run_chain[T: BaseModel](schema: type[T], messages: list[BaseMessage], *,
                             model: Any = DEFAULT_MODEL,
-                            fallback: Any = DEFAULT_MODEL) -> ChainRun[T]:
+                            fallback: Any = DEFAULT_MODEL,
+                            prompt: str | None = None) -> ChainRun[T]:
+    """``prompt``: the prompt version, for its max_tokens cap (O5)."""
     config = settings
     budget = Budget(config.ai_chain_total_budget_seconds)
     lazy_fallback = config.ai_client_cache and fallback is DEFAULT_MODEL  # O1
     if fallback is DEFAULT_MODEL and not lazy_fallback:
         # built before the first call, even when it is never used (HPC P0 finding)
         with steps.step("chain.client_init", role="fallback"):
-            fallback = chain_fallback_model() if model is DEFAULT_MODEL else None
+            fallback = chain_fallback_model(prompt) if model is DEFAULT_MODEL else None
     uses_default = model is DEFAULT_MODEL
     if uses_default:
         with steps.step("chain.client_init", role="primary"):
-            model = chain_model()
+            model = chain_model(prompt)
     # O3: with a fallback to go to, the first provider may use half the budget at most
-    has_fallback = (uses_default and fallback_configured(chain_settings())) if lazy_fallback \
-        else fallback is not None
+    if lazy_fallback:
+        has_fallback = uses_default and fallback_configured(chain_settings(prompt=prompt))
+    else:
+        has_fallback = fallback is not None
     first = budget.run(_once, schema, messages, model, model_info(), _stats(model_info()),
                        share=FIRST_PROVIDER_SHARE if has_fallback else 1.0)
     if lazy_fallback:
         if first.ok or first.failure in NOT_RETRIED_ELSEWHERE or not uses_default:
             return first
         with steps.step("chain.client_init", role="fallback"):
-            fallback = chain_fallback_model()
+            fallback = chain_fallback_model(prompt)
     if first.ok or fallback is None or first.failure in NOT_RETRIED_ELSEWHERE:
         return first
     if budget.spent():  # O3: no time left for the other provider

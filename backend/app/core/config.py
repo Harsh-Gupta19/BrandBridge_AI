@@ -32,6 +32,21 @@ def parse_structured_mode(value: str) -> tuple[str | None, dict[str, str | None]
     return default, per_endpoint
 
 
+def parse_max_tokens_by_prompt(value: str) -> dict[str, int]:
+    """O5: ``AI_MAX_TOKENS_BY_PROMPT`` ("explain_match_v1=128,…") as {prompt version: cap}.
+    Raises ``ValueError`` on a malformed entry or a cap below 16."""
+    caps: dict[str, int] = {}
+    for part in (p.strip() for p in (value or "").split(",")):
+        if not part:
+            continue
+        name, sep, number = part.partition("=")
+        if not sep or not name.strip() or not number.strip().isdigit() or int(number) < 16:
+            raise ValueError(f"AI_MAX_TOKENS_BY_PROMPT: bad entry {part!r} "
+                             "(use prompt_version=tokens, tokens >= 16)")
+        caps[name.strip()] = int(number)
+    return caps
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[3] / ".env",
@@ -152,6 +167,11 @@ class Settings(BaseSettings):
     # endpoint host or provider, e.g. "127.0.0.1=json_schema,api.groq.com=function_calling"
     # (the rest stay "auto"). A fixed method has no fallback: a rejection is an error.
     ai_structured_mode: str = "auto"
+    # O5: a max_tokens cap per prompt version, from the measured p99 reply length + 20 %
+    # (hpc/t2/prompt_tokens.py), e.g. "explain_match_v1=128,campaign_parser_v1=512". A prompt
+    # not listed keeps its default (AI_CHAIN_MAX_TOKENS for the chains, LLM_MAX_TOKENS for RAG).
+    # Bounds a runaway reply; a normal reply is shorter than the cap and does not change.
+    ai_max_tokens_by_prompt: str = ""
     # O6: hybrid retrieval in one SQL statement (vector + keyword candidates + the top
     # chunks' text) instead of five round trips, and a retrieval cache keyed on (question,
     # scope, corpus version) that skips the question encoder and the SQL on a repeat.
@@ -305,6 +325,18 @@ class Settings(BaseSettings):
     def valid_structured_mode(cls, value: str) -> str:
         parse_structured_mode(value)  # fail at startup, not on the first AI call
         return value
+
+    @field_validator("ai_max_tokens_by_prompt")
+    @classmethod
+    def valid_max_tokens_by_prompt(cls, value: str) -> str:
+        parse_max_tokens_by_prompt(value)
+        return value
+
+    def max_tokens_for(self, prompt: str | None, default: int) -> int:
+        """O5: the cap for this prompt version, or ``default`` when none is set."""
+        if not prompt or not self.ai_max_tokens_by_prompt:
+            return default
+        return parse_max_tokens_by_prompt(self.ai_max_tokens_by_prompt).get(prompt, default)
 
     @field_validator("embed_threads", mode="before")
     @classmethod

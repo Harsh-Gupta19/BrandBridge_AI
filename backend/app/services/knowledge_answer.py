@@ -185,7 +185,8 @@ class KnowledgeAnswerService:
         if chat_model is None and interactive and settings.rag_llm_enabled:
             chat_model = get_chat_model(settings.model_copy(update={
                 "llm_timeout_seconds": settings.rag_llm_timeout_seconds,
-                "llm_max_retries": settings.rag_llm_max_retries}))
+                "llm_max_retries": settings.rag_llm_max_retries,
+        "llm_max_tokens": settings.max_tokens_for(PROMPT_VERSION, settings.llm_max_tokens)}))
         self._chat_model = chat_model
         self._excluded_ms = 0.0
         info = model_info()

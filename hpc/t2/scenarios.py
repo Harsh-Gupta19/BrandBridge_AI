@@ -174,6 +174,34 @@ def chain_cold_method(runs: int, rtt_ms: float) -> None:
             os.environ.pop(key, None)
 
 
+BRIEF = ("Launch campaign for the Aurum Millet Bar in Mumbai and Pune, December to January. "
+         "Budget 2 to 3 lakh rupees in total. We want Instagram reels and stories from food "
+         "and fitness creators with 20,000 to 200,000 followers, audience aged 18 to 34. "
+         "Key message: 6 g of protein per bar, no added sugar. No weight-loss claims.")
+
+
+def brief(runs: int, path: str = "chain.campaign_parser_v1 (mock LLM)") -> None:
+    from app.ai.chains.campaign_parser import parse_campaign_brief
+
+    for _ in range(runs):
+        with steps.trace(path):
+            parse_campaign_brief(BRIEF, platforms=["INSTAGRAM"],
+                                 deliverables=["INSTAGRAM_REEL", "INSTAGRAM_STORY"],
+                                 category_ids=["food", "fitness"])
+
+
+def brief_runaway(runs: int, every: int) -> None:
+    """O5: every n-th primary reply of the brief parser never ends (runs to max_tokens), like
+    the second brief prompt on Kaggle (run 4: 23 of 25 guided replies hit 1,200 tokens)."""
+    os.environ.update(MOCK_LLM_ERROR="runaway", MOCK_LLM_ERROR_MODELS="mock-primary",
+                      MOCK_LLM_ERROR_EVERY=str(every))
+    try:
+        brief(runs, f"chain.campaign_parser_v1 (1 in {every} replies runs away)")
+    finally:
+        for key in ("MOCK_LLM_ERROR", "MOCK_LLM_ERROR_MODELS", "MOCK_LLM_ERROR_EVERY"):
+            os.environ.pop(key, None)
+
+
 def graph_start(runs: int, candidates: int) -> None:
     ids = [str(uuid4()) for _ in range(candidates)]
 
@@ -290,7 +318,10 @@ def main(argv: list[str] | None = None) -> Path:
     parser.add_argument("--token-ms", default="25")
     parser.add_argument("--broken-rate", type=float, default=0.2)
     parser.add_argument("--only", default="rag,chain,chain_flaky,graph",
-                        help="also: chain_broken_json, chain_cold_method")
+                        help="also: chain_broken_json, chain_cold_method, brief, "
+                             "brief_runaway")
+    parser.add_argument("--runaway-every", type=int, default=5,
+                        help="brief_runaway: every n-th primary reply runs to max_tokens")
     parser.add_argument("--reject-rtt-ms", type=float, default=300,
                         help="chain_cold_method: how long the provider takes to reject")
     parser.add_argument("--method", choices=("json_schema", "function_calling"),
@@ -328,6 +359,10 @@ def main(argv: list[str] | None = None) -> Path:
         chain_flaky(args.runs, args.timeout_rate)
     if "chain_broken_json" in only:
         chain_broken_json(args.runs, args.broken_rate)
+    if "brief" in only:
+        brief(args.runs)
+    if "brief_runaway" in only:
+        brief_runaway(args.runs, args.runaway_every)
     if "chain_cold_method" in only:
         chain_cold_method(args.runs, args.reject_rtt_ms)
     if "graph" in only:

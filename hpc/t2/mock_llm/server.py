@@ -19,7 +19,8 @@ path rather than its fallbacks:
 Errors can be injected at a rate (env, or per request with a header):
 ``timeout`` (sleeps MOCK_LLM_TIMEOUT_SLEEP_S), ``429``, ``400``, ``422``, ``500``, ``503``,
 ``invalid_json`` (cut-off JSON), ``reject_json_schema`` (400 only when ``json_schema`` is asked:
-the method fallback path).
+the method fallback path), ``runaway`` (the reply never ends: it is written until ``max_tokens``
+and cut there with ``finish_reason: length``, like the looping brief prompt on Kaggle, O5).
 
 Settings (env, prefix ``MOCK_LLM_``) and per-request header overrides (``X-Mock-…``):
 
@@ -76,7 +77,9 @@ FALLBACK_WORDS = ("brand creator campaign audience content quality engagement st
                   "product review style reach trust guideline partner").split()
 WORD = re.compile(r"[A-Za-z][A-Za-z'-]{2,}")
 CITATION = re.compile(r"\[?\b(c\d+)\b\]?")
-ERRORS = {"timeout", "429", "400", "422", "500", "503", "invalid_json", "reject_json_schema"}
+ERRORS = {"timeout", "429", "400", "422", "500", "503", "invalid_json", "reject_json_schema",
+          "runaway"}
+RUNAWAY_TOKENS = 4096  # a runaway reply without max_tokens stops here
 
 
 @dataclass
@@ -263,6 +266,9 @@ def plan_reply(body: dict[str, Any], prompt: str, config: Config) -> dict[str, A
         tool = next((t for t in tools if t.get("function", {}).get("name") == wanted), tools[0])
         schema, name = tool["function"].get("parameters") or {}, tool["function"]["name"]
     target = config.output_tokens or PROFILES.get(name or "", DEFAULT_TOKENS)
+    limit = body.get("max_completion_tokens") or body.get("max_tokens")
+    if config.error == "runaway":  # keeps writing until the limit cuts it
+        target = int(limit or RUNAWAY_TOKENS) + 1
     if schema is not None:
         text = structured_payload(schema, prompt, target)
     elif response_format.get("type") == "json_object":
@@ -270,7 +276,6 @@ def plan_reply(body: dict[str, Any], prompt: str, config: Config) -> dict[str, A
     else:
         text = Filler(prompt).text(target * CHARS_PER_TOKEN)
     finish = "tool_calls" if tool else "stop"
-    limit = body.get("max_completion_tokens") or body.get("max_tokens")
     if limit and estimate_tokens(text) > int(limit):  # cut off, like a real model
         text, finish = text[: int(limit) * CHARS_PER_TOKEN], "length"
     if config.error == "invalid_json" and schema is not None:

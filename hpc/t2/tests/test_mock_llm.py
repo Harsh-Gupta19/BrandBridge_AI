@@ -276,6 +276,23 @@ def test_max_tokens_cuts_the_answer(base_url):
     assert choice["finish_reason"] == "length" and len(choice["message"]["content"]) <= 20
 
 
+@pytest.mark.parametrize("cap", [64, 512])
+def test_a_runaway_reply_runs_to_max_tokens(base_url, cap):
+    """O5: MOCK_LLM_ERROR=runaway writes until max_tokens, so the cap decides how long a
+    looping reply costs (Kaggle run 4: one brief prompt hit 1,200 tokens 23 times)."""
+    body = {"model": "mock-llm", "max_tokens": cap, "messages": [
+        {"role": "user", "content": "draft the brief"}],
+        "response_format": {"type": "json_schema", "json_schema": {
+            "name": "BriefDraftOutput", "schema": {"type": "object", "properties": {
+                "key_messages": {"type": "array", "items": {"type": "string"}}}}}}}
+    response = httpx.post(f"{base_url}/chat/completions", json=body, timeout=10,
+                          headers={"X-Mock-Error": "runaway", "X-Mock-Token-Ms": "0",
+                                   "X-Mock-Ttft-Ms": "0"})
+    data = response.json()
+    assert data["choices"][0]["finish_reason"] == "length"
+    assert cap - 2 <= data["usage"]["completion_tokens"] <= cap
+
+
 def test_refuses_non_loopback_host(monkeypatch):
     monkeypatch.setattr("sys.argv", ["server.py", "--host", "0.0.0.0"])
     with pytest.raises(SystemExit):

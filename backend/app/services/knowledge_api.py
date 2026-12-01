@@ -26,6 +26,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.ai.llm.provider import get_chat_model
+from app.ai.prompts.knowledge_answer_v1 import PROMPT_VERSION as RAG_PROMPT
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.core.config import settings
 from app.models.enums import UserRole
@@ -96,7 +97,8 @@ def interactive_chat_model() -> Any:
 def _build_chat_model() -> Any:
     return get_chat_model(settings.model_copy(update={
         "llm_timeout_seconds": settings.rag_llm_timeout_seconds,
-        "llm_max_retries": settings.rag_llm_max_retries}))
+        "llm_max_retries": settings.rag_llm_max_retries,
+        "llm_max_tokens": settings.max_tokens_for(RAG_PROMPT, settings.llm_max_tokens)}))
 
 
 def warm_up() -> None:

@@ -94,11 +94,11 @@ def test_o1_never_shares_a_client_built_with_extras(fake_init, monkeypatch):
 def _count_builds(monkeypatch, primary):
     built = {"primary": 0, "fallback": 0}
 
-    def chain_model():
+    def chain_model(prompt=None):
         built["primary"] += 1
         return primary
 
-    def chain_fallback_model():
+    def chain_fallback_model(prompt=None):
         built["fallback"] += 1
         return FakeLLM(good_explanation())
 
@@ -268,7 +268,7 @@ def test_o3_a_generous_budget_changes_nothing(monkeypatch):
 def test_o3_the_deadline_ends_the_run_when_there_is_no_fallback(monkeypatch):
     monkeypatch.setattr(settings, "ai_chain_total_budget_seconds", 0.3)
     built = _count_builds(monkeypatch, SlowLLM(1.2))
-    monkeypatch.setattr(base, "chain_fallback_model", lambda: None)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda prompt=None: None)
     started = time.perf_counter()
     run = base.run_chain(ExplanationOutput, [])
     assert time.perf_counter() - started < 0.6  # not the 1.2 s of the slow call
