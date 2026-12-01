@@ -1,7 +1,12 @@
 # Matching v3: pre-registration
 
-Machine-readable record: `config/matching_v3_preregistration.json` (SHA-256 in R01). Plan: `MATCHING_V3_PLAN_SPEC.md`
-v1.1 (SHA-256 `a21bdcf7…faa9`), which wins where this summary differs. Fixed on 2 Dec 2026, before any v3 label exists.
+Machine-readable record: `config/matching_v3_preregistration.json`, version 2 (SHA-256 in R03; version 1 in R01).
+Plan: `MATCHING_V3_PLAN_SPEC.md` v1.1 (SHA-256 `a21bdcf7…faa9`), which wins where this summary differs, except for the
+R03 amendment below. Fixed on 2 Dec 2026, before any v3 label exists.
+
+**Amendment R03 (2 Dec 2026, before any label):** best_post follows the v2 S8 recipe (mean of the top-3 post cosines,
+at least 3 posts), not "max cosine", which contradicted the spec's own "v2 S8 recipe"; a descriptive ablation CF1−NC
+(CF1 without the commercial component) is added outside the selection rule; the cold condition is stated exactly.
 Nothing is learned from labels: every weight below is hand-set and frozen here.
 
 ## Scope
@@ -25,8 +30,9 @@ RQ8 (judge agreement, Gate 3); a gold-requirements check; a 100-pair human mini 
 ## Content alignment (CA)
 
 Components, each shrunk toward 0.5 by e(n) = min(1, n/10): sub 0.30, best_post 0.25 (within-pool percentile of the
-best post cosine), format 0.15, intent 0.10, commercial 0.10, tags 0.10; CA = weighted mean of the components present
-(0.5 when none). Language and category are not in CA.
+mean of the creator's top-3 post cosines, v2 S8 recipe; R03), format 0.15, intent 0.10, commercial 0.10, tags 0.10; CA = weighted mean of the components present
+(0.5 when none). Language and category are not in CA. Ablations: CF1−FI (format and intent removed); CF1−NC
+(commercial removed; descriptive only, not part of the selection rule).
 
 ## Arms (Sr = harmonic(Sb, Sc), gate 0.5, same pool)
 
@@ -43,7 +49,8 @@ rules_fit, workload_fit); constants left out (authenticity, values_fit, brand_pr
 ask = production price_check; missing → 0.5. CF arms use one Sb formula for every objective.
 
 **Cold profile:** profile category / subcategory fields set to missing (category_fit → 0.5); CA unchanged; every arm in
-both conditions.
+both conditions. Implemented as `creator_profiles.categories` blanked; the profile / bio search vector (content_fit) is
+kept (R03).
 
 ## Labels and judges
 

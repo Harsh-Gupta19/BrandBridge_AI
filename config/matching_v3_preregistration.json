@@ -1,4 +1,17 @@
 {
+ "amendments": [
+  {
+   "before_any_label": true,
+   "changes": [
+    "best_post: mean of the creator's top-3 post cosines (v2 S8 recipe, >= 3 posts), then the within-pool percentile; v1 said 'max cosine', which contradicted its own 'v2 S8 recipe'",
+    "descriptive ablation CF1-NC (commercial removed from CA, the rest renormalised); not part of the selection rule",
+    "cold profile stated exactly: creator_profiles.categories blanked; the profile / bio search vector (content_fit) is kept"
+   ],
+   "date": "2026-12-02",
+   "id": "R03",
+   "previous_sha256": "0bf96240571c0ddd3ca6037652e0df997b2b9b33d5118725ac2032f6e7a60db8"
+  }
+ ],
  "arms": {
   "B0": {
    "brand": "production scoring-v2 per objective, unchanged",
@@ -85,10 +98,10 @@
   "primary": "derived, as annotated under guide v2.1 (no confidence or deal-type filter)",
   "text": "v2 arm C template with all 7 dimensions"
  },
- "cold_profile": "profile category and subcategory fields (and what derives only from them) set to missing; category_fit -> 0.5 for every arm; CA unchanged; every arm scored in both conditions",
+ "cold_profile": "profile category and subcategory fields (and what derives only from them) set to missing; category_fit -> 0.5 for every arm; CA unchanged; every arm scored in both conditions; implemented as creator_profiles.categories blanked, the profile / bio search vector kept (R03)",
  "content_alignment": {
   "ablation_CF1_minus_FI": "format and intent removed, the rest renormalised",
-  "best_post": "max cosine requirement vector vs post vectors (v2 S8 recipe) as a within-pool percentile",
+  "best_post": "mean of the 3 highest cosines, requirement vector vs the creator's post vectors (v2 S8 recipe, >= 3 posts, else missing), as a within-pool percentile (< 5 values -> missing)",
   "combination": "sum w c / sum w over present components; none present -> 0.5",
   "components": {
    "best_post": 0.25,
@@ -98,6 +111,7 @@
    "sub": 0.3,
    "tags": 0.1
   },
+  "descriptive_ablation_CF1_minus_commercial": "commercial removed, the rest renormalised; descriptive only, not part of the selection rule",
   "not_in_CA": "language (a filter) and category (category_fit)",
   "shrink": "e(n) = min(1, n / 10); shrink(x) = e(n) x + (1 - e(n)) 0.5; n = 0 -> component missing"
  },
@@ -232,5 +246,5 @@
   "sha256": "a21bdcf7b037c07db9b87226b17fc67d9f498aa563bd7c6afc57fca9d1d7faa9",
   "version": "v1.1"
  },
- "version": 1
+ "version": 2
 }
