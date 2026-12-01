@@ -83,7 +83,7 @@ fi
 for v in backend/.venv hpc/t5/.venv; do
   [[ -e $DIR/$v ]] && continue
   [[ -d $SRC/$v ]] || { say "STOPPED: no $v in $SRC"; exit 1; }
-  cmd //c mklink /J "$(winp "$DIR/$v")" "$(winp "$SRC/$v")" > /dev/null || { say "STOPPED: could not link $v"; exit 1; }
+  powershell -NoProfile -Command "New-Item -ItemType Junction -Path '$(winp "$DIR/$v")' -Target '$(winp "$SRC/$v")' | Out-Null"     || { say "STOPPED: could not link $v"; exit 1; }
   say "linked $v"
 done
 for f in "${REFS[@]}"; do
