@@ -204,6 +204,8 @@ dry runs it is 5.4 s of 368.5 s (1.5 %) → 9.3 s of 71.2 s (13 %). It is listed
 
 This is Amdahl again: shrinking the large stages raised the share of the small ones. The scope
 PDF's 3.3 % is the baseline apply-run figure, consistent with the measured 3.4 %.
+
+Why the apply-run write stage grew (12.9 → 14.4 s): `match.write` has no child spans, but its SQL is unchanged (503 statements, 4.96 → 4.75 s) while its process CPU rose 10.41 → 11.92 s. The extra time is Python work inside the write: with lazy evidence (M1c-1, `T5_EVIDENCE_LAZY`) the stored pairs' components and evidence are now built at write time instead of in `match.score` (M1c_vectorise.md §1, §5).
 [SCOPE_ESTIMATES.md #11; baseline_summary.json and after_m1c_summary.json, apply stage tables]
 
 ## 5. Trade-offs
