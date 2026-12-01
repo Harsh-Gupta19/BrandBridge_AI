@@ -1,0 +1,8 @@
+# Build context = repository root; send only what the training image copies.
+*
+!backend/app/**
+!backend/scripts/**
+!hpc/t7/requirements.train.lock
+!hpc/t7/requirements.train-slim.lock
+**/__pycache__
+**/*.pyc

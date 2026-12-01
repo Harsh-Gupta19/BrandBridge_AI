@@ -1,6 +1,7 @@
 // Render report_content.json (scripts/build_report.py) as an editable Word file.
 //   node hpc/t8/docx/render_docx.js <report_content.json> <out.docx>
-// Block types: title, subtitle, meta, h1, h2, p, note, bullets, table, image.
+// Block types: title, subtitle, meta, h1, h2, p, note, bullets, table, image, code.
+// Optional content.footer replaces the footer label.
 // Inline **bold** and `code` are supported in text. Page: A4, 1-inch margins, Arial.
 const fs = require("fs");
 const path = require("path");
@@ -110,6 +111,21 @@ for (const b of content.blocks) {
       children.push(table(b));
       children.push(new Paragraph({ spacing: { after: 120 }, children: [] }));
       break;
+    case "code": {
+      // b.where: "path:line" label; b.text: the code, one Paragraph per line (no \n in runs)
+      children.push(new Paragraph({ spacing: { before: 100, after: 0 }, keepNext: true,
+        children: [new TextRun({ text: b.where, font: "Courier New", size: 16, bold: true,
+          color: "2A6FB0" })] }));
+      const lines = b.text.replace(/\s+$/, "").split("\n");
+      lines.forEach((ln, i) => children.push(new Paragraph({
+        spacing: { before: 0, after: i === lines.length - 1 ? 160 : 0 }, keepLines: true,
+        keepNext: i < lines.length - 1,
+        shading: { fill: "F3F5F8", type: ShadingType.CLEAR, color: "auto" },
+        border: { left: { style: BorderStyle.SINGLE, size: 12, color: "2A6FB0", space: 6 } },
+        children: [new TextRun({ text: ln.length ? ln : " ", font: "Courier New", size: 15 })],
+      })));
+      break;
+    }
     case "image": {
       const { w, h, data } = pngSize(b.path);
       const widthPx = Math.round((b.width_in || 6.3) * 96);
@@ -152,7 +168,7 @@ const doc = new Document({
     properties: { page: { size: { width: PAGE_W, height: 16838 },
       margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.RIGHT,
-      children: [new TextRun({ text: "BrandBridge AI · HPC Topic 8 · page ", size: 16, color: "52606D" }),
+      children: [new TextRun({ text: (content.footer || "BrandBridge AI · HPC Topic 8") + " · page ", size: 16, color: "52606D" }),
         new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "52606D" })] })] }) },
     children,
   }],

@@ -44,8 +44,34 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Drift guards (one Alembic head, LF-only files)
+        run: python ../hpc/t7/check_drift.py
+
       - name: Test
         run: pytest
+
+  train-image:
+    name: Training image is reproducible
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build twice without cache and compare image IDs
+        run: |
+          for i in 1 2; do
+            docker buildx build -q --no-cache --provenance=false --sbom=false \
+              -f hpc/t7/Dockerfile.train --build-arg LOCK=requirements.train-slim.lock \
+              --build-arg SOURCE_DATE_EPOCH=1764547200 \
+              --output type=docker,name=bb-train:ci$i,rewrite-timestamp=true .
+          done
+          a=$(docker image inspect --format '{{.Id}}' bb-train:ci1)
+          b=$(docker image inspect --format '{{.Id}}' bb-train:ci2)
+          echo "build 1: $a"; echo "build 2: $b"
+          test "$a" = "$b"
 
   frontend:
     name: Frontend
