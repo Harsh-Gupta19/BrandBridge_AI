@@ -7,7 +7,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-PAGE_VERSION = "rule-h-1"
+PAGE_VERSION = "rule-h-2"
 
 TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -31,7 +31,10 @@ TEMPLATE = """<!doctype html>
   input[type=text], input[type=search], textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; }
   main { max-width: 1100px; margin: 0 auto; padding: 16px 20px 60px; }
   details.howto { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; }
-  details.howto summary { cursor: pointer; font-weight: 600; }
+  details.howto summary, details.panel summary { cursor: pointer; font-weight: 600; }
+  details.panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin-bottom: 14px; }
+  details.panel li { margin-bottom: 3px; }
+  .limit { color: var(--muted); font-size: 12px; font-weight: 400; }
   .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 16px; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
@@ -90,6 +93,7 @@ TEMPLATE = """<!doctype html>
       <li>Press <b>Export</b> now and then: it downloads a JSON backup of everything marked so far. <b>Import backup</b> loads such a file, e.g. to continue in another browser.</li>
     </ul>
   </details>
+  <div id="panels"></div>
   <div class="layout">
     <section class="card" id="item"></section>
     <section class="card" id="form"></section>
@@ -196,13 +200,15 @@ function renderForm() {
           onclick: (ev) => { ev.stopPropagation(); setMark(item.key, f.name, value === o ? null : o); activeField = idx; renderItem(); } }, text));
       }
       box.append(scale);
-    } else if (f.kind === "single" || f.kind === "multi") {
-      const chosen = ns ? [] : (f.kind === "multi" ? (value || []) : (marked(value) ? [value] : []));
+    } else if (f.kind === "single" || f.kind === "multi" || f.kind === "ranked") {
+      const many = f.kind !== "single";
+      const chosen = ns ? [] : (many ? (value || []) : (marked(value) ? [value] : []));
+      if (many) lab.append(el("span", { class: "limit" }, "  (up to " + f.max + (f.kind === "ranked" ? ", in order of importance)" : ")")));
       const chips = el("div", { class: "chips" });
-      for (const v of chosen) {
+      chosen.forEach((v, n) => {
         const o = f.options.find((x) => x.value === v);
-        chips.append(el("span", { class: "chip" }, o ? o.label : v));
-      }
+        chips.append(el("span", { class: "chip" }, (f.kind === "ranked" ? (n + 1) + ". " : "") + (o ? o.label : v)));
+      });
       box.append(chips);
       if (f.options.length > 12) {
         const search = el("input", { type: "search", placeholder: "filter options", style: "width:100%" });
@@ -213,24 +219,31 @@ function renderForm() {
         box.append(search);
       }
       const list = el("div", { class: "opts" });
+      const first = (item.group_first && item.group_first[f.name]) || [];
+      const rank = (o) => { const i = first.indexOf(o.group); return i === -1 ? first.length : i; };
+      const options = f.options.map((o, i) => [o, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([o]) => o);
+      const full = many && chosen.length >= f.max;
       let group = null;
-      for (const o of f.options) {
+      for (const o of options) {
         if (o.group && o.group !== group) { group = o.group; list.append(el("div", { class: "group" }, group)); }
-        const input = el("input", { type: f.kind === "multi" ? "checkbox" : "radio", name: item.key + "-" + f.name });
+        const input = el("input", { type: many ? "checkbox" : "radio", name: item.key + "-" + f.name });
         input.checked = chosen.includes(o.value);
-        input.disabled = ns;
+        input.disabled = ns || (full && !input.checked);
         input.addEventListener("change", () => {
           let next;
           if (f.kind === "multi") {
             const set = new Set(chosen);
             if (input.checked) set.add(o.value); else set.delete(o.value);
             next = f.options.map((x) => x.value).filter((x) => set.has(x));
+          } else if (f.kind === "ranked") {
+            next = input.checked ? chosen.concat([o.value]) : chosen.filter((x) => x !== o.value);
           } else { next = o.value; }
           setMark(item.key, f.name, next);
           activeField = idx;
           renderItem();
         });
         const row = el("label", { class: "opt" + (input.checked ? " on" : "") });
+        if (o.hint) row.title = o.hint;
         row.dataset.text = (o.label + " " + o.value + " " + o.group).toLowerCase();
         row.append(input, document.createTextNode(o.label));
         list.append(row);
@@ -327,6 +340,14 @@ document.addEventListener("keydown", (ev) => {
 });
 $("title").textContent = SHEET.title;
 for (const line of SHEET.how_to) $("howto").append(el("li", {}, line));
+for (const panel of SHEET.panels || []) {
+  const d = el("details", { class: "panel" });
+  d.append(el("summary", {}, panel.title));
+  const ul = el("ul");
+  for (const line of panel.lines) ul.append(el("li", {}, line));
+  d.append(ul);
+  $("panels").append(d);
+}
 $("rater").value = state.rater;
 $("rater").addEventListener("input", () => { state.rater = $("rater").value; save(); });
 $("prev").addEventListener("click", () => go(state.index - 1));

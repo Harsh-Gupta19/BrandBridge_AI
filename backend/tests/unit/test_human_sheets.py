@@ -193,3 +193,58 @@ def test_page_behaviour_in_jsdom(tmp_path):
     assert result["imported"] == "1 / 5 done"
     assert "another sheet" in result["wrongAlert"]
     assert result["multi"] == [["b"], "not_stated"]
+
+
+def ranked_spec() -> dict:
+    return {
+        "sheet_id": "ranked_v1", "title": "Ranked", "seed": "s", "how_to": ["Pick."],
+        "panels": [{"title": "Guide", "lines": ["Rule one."]}],
+        "fields": [{"name": "fmt", "kind": "ranked", "max": 2,
+                    "options": [{"value": v, "label": v.upper(), "group": g, "hint": f"about {v}"}
+                                for v, g in (("a", "G1"), ("b", "G2"), ("c", "G2"))]}],
+        "items": [{"ref": "r1", "blocks": [{"label": "Brief", "text": "x"}], "group_first": {"fmt": ["G2"]}}],
+    }
+
+
+def test_ranked_fields_keep_order_and_respect_max():
+    sheet, _ = sh.build(ranked_spec())
+    field = sheet["fields"][0]
+    assert field["max"] == 2 and field["options"][0]["hint"] == "about a"
+    assert sheet["panels"] == [{"title": "Guide", "lines": ["Rule one."]}]
+    assert sheet["items"][0]["group_first"] == {"fmt": ["G2"]}
+    assert sh.mark_problem(field, ["c", "a"]) is None
+    assert sh.mark_problem(field, ["a", "b", "c"]) == "more than 2 options"
+
+
+RANKED_CHECK = r"""
+const fs = require("fs");
+const { JSDOM } = require("jsdom");
+const dom = new JSDOM(fs.readFileSync(process.argv[2], "utf8"), { runScripts: "dangerously", url: "http://localhost/s.html",
+  beforeParse(w) { w.scrollTo = () => {}; } });
+const w = dom.window, d = w.document;
+const rows = () => [...d.querySelectorAll("#form label.opt")];
+const out = { order: rows().map((r) => r.textContent), hint: rows()[0].title, panel: d.querySelector("details.panel summary").textContent };
+const pick = (label) => { const r = rows().find((x) => x.textContent === label); const i = r.querySelector("input"); i.checked = true; i.dispatchEvent(new w.Event("change")); };
+pick("C"); pick("A");
+out.chips = [...d.querySelectorAll("#form .chip")].map((c) => c.textContent);
+out.disabled = rows().filter((r) => r.querySelector("input").disabled).map((r) => r.textContent);
+console.log(JSON.stringify(out));
+"""
+
+
+def test_ranked_page_in_jsdom(tmp_path):
+    node = shutil.which("node")
+    modules = REPO / "frontend" / "node_modules"
+    if node is None or not (modules / "jsdom").exists():
+        pytest.skip("node or jsdom not available")
+    folder = fs.build_folder(tmp_path, ranked_spec())
+    script = tmp_path / "ranked.js"
+    script.write_text(RANKED_CHECK)
+    out = subprocess.run([node, str(script), str(folder / "ranked_v1.html")], capture_output=True, text=True,
+                         timeout=120, env={**os.environ, "NODE_PATH": str(modules)})
+    assert out.returncode == 0, out.stderr[-2000:]
+    result = json.loads(out.stdout.strip().splitlines()[-1])
+    assert result["order"] == ["B", "C", "A"]  # the item's group G2 first
+    assert result["hint"] == "about b" and result["panel"] == "Guide"
+    assert result["chips"] == ["1. C", "2. A"]  # chosen order kept
+    assert result["disabled"] == ["B"]  # max 2 reached

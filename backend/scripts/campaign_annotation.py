@@ -7,6 +7,8 @@
     python -m scripts.campaign_annotation report --run <export run folder>
     python -m scripts.campaign_annotation gold-draw --annotation-run <run> --splits-file <splits_v1.json> \\
         --exclude-file <private ids file>                                     (Matching v2 gold briefs)
+    python -m scripts.campaign_annotation build-gold-sheet --gold-run <gold_sample run> --annotation-run <run>
+    python -m scripts.campaign_annotation import-gold --path <exported .json>
 
 Read-only: the local database only (refused otherwise), in a READ ONLY transaction. Writes only to
 the private run folders under .local/evidence/matching_v2/campaign_annotation/runs.
@@ -250,6 +252,78 @@ def gold_draw(args) -> dict:
     return {"run": run.folder.name, **report}
 
 
+def build_gold_sheet(args) -> dict:
+    """Build the gold brief page (Rule H) from the gold sample; files only."""
+    from app.ml.training.campaign_annotation import gold_sheet as gs
+    from app.ml.training.campaign_annotation.config import AnnotationConfig
+    from app.ml.training.content_understanding.taxonomy import load_taxonomy
+    from app.ml.training.human_sheets.files import build_folder, write_json
+
+    config = AnnotationConfig()
+    g = config.gold
+    sample = json.loads((Path(args.gold_run) / "gold_sample.json").read_text())
+    if sample.get("seed") != g.seed:
+        raise SystemExit("the gold sample was drawn with another seed")
+    wanted = {c["campaign_id"]: c for c in sample["campaigns"]}
+    inputs = {}
+    for path in sorted(Path(args.annotation_run).glob("batch_*_input.jsonl")):
+        for item in _read_jsonl(path):
+            if item["campaign_id"] in wanted:
+                inputs[item["campaign_id"]] = item
+    if set(inputs) != set(wanted):
+        raise SystemExit(f"{len(set(wanted) - set(inputs))} gold campaigns are missing from the annotation run")
+    campaigns = [inputs[c] for c in wanted]
+    folder = build_folder(REPO_ROOT / g.sheets_dir, gs.spec(campaigns, load_taxonomy(), g.sheet_id, g.sheet_seed))
+    write_json(folder / "campaigns.json", {c["campaign_id"]: {"languages": c.get("languages", []),
+                                                             "split": wanted[c["campaign_id"]]["split"],
+                                                             "style": wanted[c["campaign_id"]]["style"]}
+                                           for c in campaigns})
+    manifest = json.loads((folder / "manifest.json").read_text())
+    strata = Counter((wanted[c]["split"], wanted[c]["style"]) for c in wanted)
+    return {"page": str((folder / manifest["page_file"]).relative_to(REPO_ROOT)), "items": manifest["items"],
+            "sheet_id": manifest["sheet_id"], "sheet_hash": manifest["sheet_hash"], "page_sha256": manifest["page_sha256"],
+            "strata": {f"{a}/{b}": n for (a, b), n in sorted(strata.items())}}
+
+
+def import_gold(args) -> dict:
+    """Import a gold sheet export: Rule H checks, then the Claude-validator checks on every mark (refused on any
+    problem); guide-rule differences are reported as warnings."""
+    from app.ml.training.campaign_annotation import gold_sheet as gs
+    from app.ml.training.campaign_annotation import validate as va
+    from app.ml.training.campaign_annotation.config import AnnotationConfig
+    from app.ml.training.content_understanding.taxonomy import load_taxonomy
+    from app.ml.training.human_sheets.files import import_export, load_sheet
+    from app.ml.training.human_sheets.sheet import SheetError
+
+    config = AnnotationConfig()
+    export = json.loads(Path(args.path).read_text(encoding="utf-8"))
+    folder = REPO_ROOT / config.gold.sheets_dir / f"sheet_{export.get('sheet_id')}"
+    if not folder.exists():
+        raise SystemExit("refused: no gold sheet with this export's sheet id")
+    load_sheet(folder)
+    key_map = json.loads((folder / "key_map.json").read_text())
+    campaigns = json.loads((folder / "campaigns.json").read_text())
+    terms = va.terms_by_id(load_taxonomy())
+    problems, warns = {}, {}
+    for key, entry in (export.get("items") or {}).items():
+        marks = entry.get("marks", {}) if isinstance(entry, dict) else {}
+        if key in key_map:
+            found = gs.mark_problems(marks, terms)
+            if found:
+                problems[key] = found
+            w = gs.warnings(marks, campaigns[key_map[key]], config)
+            if w:
+                warns[key] = w
+    if problems:
+        raise SystemExit("refused: " + json.dumps(problems)[:2000])
+    try:
+        report = import_export(folder, Path(args.path))
+    except SheetError as exc:
+        raise SystemExit(f"refused: {exc}") from exc
+    filled = Counter(d for e in export["items"].values() for d in gs.LABELS if d in e.get("marks", {}))
+    return {**report, "dimensions_marked": dict(filled), "warnings": warns}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -266,9 +340,14 @@ def main(argv=None) -> None:
     gdr.add_argument("--annotation-run", type=Path, required=True)
     gdr.add_argument("--splits-file", type=Path, required=True)
     gdr.add_argument("--exclude-file", type=Path, required=True)
+    bgs = sub.add_parser("build-gold-sheet")
+    bgs.add_argument("--gold-run", type=Path, required=True)
+    bgs.add_argument("--annotation-run", type=Path, required=True)
+    ig = sub.add_parser("import-gold")
+    ig.add_argument("--path", type=Path, required=True)
     a = p.parse_args(argv)
     fn = {"pilot-export": pilot_export, "export": export, "validate": validate, "report": report,
-          "gold-draw": gold_draw}[a.command]
+          "gold-draw": gold_draw, "build-gold-sheet": build_gold_sheet, "import-gold": import_gold}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
 

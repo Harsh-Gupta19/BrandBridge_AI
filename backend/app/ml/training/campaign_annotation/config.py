@@ -41,6 +41,10 @@ class GoldConfig:
     # Test gold campaigns are drawn from the test campaigns with v1 human pair labels (keys only), so RQ5 can be
     # scored on them; train and validation campaigns all have v1 labels.
     test_label_sources: tuple[str, ...] = ("pairs-v1-human", "pairs-v2-human-adj")
+    # The gold brief sheet (Rule H, N03): a new version needs a new sheet id.
+    sheet_id: str = "gold_briefs_v1"
+    sheet_seed: str = "gold-briefs-sheet-v1"
+    sheets_dir: str = ".local/evidence/matching_v2/gold/sheets"
 
 
 @dataclass(frozen=True)

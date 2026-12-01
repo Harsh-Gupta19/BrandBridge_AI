@@ -275,3 +275,56 @@ def test_gold_draw_respects_splits_exclusions_and_is_deterministic():
     assert not {c["campaign_id"] for c in first} & exclude
     train_styles = [c["style"] for c in first if c["split"] == "train"]
     assert all(train_styles.count(s) == 5 for s in styles)
+
+
+# ---- Matching v2 gold brief sheet ----
+
+GOLD_TAXONOMY = {"terms": TAXONOMY["terms"] + [
+    {"kind": "category", "id": "health_and_wellness_x", "name": "Health", "parent_id": None, "rules": {"selectable": True}},
+]}
+for _t in GOLD_TAXONOMY["terms"]:
+    _t.setdefault("name", _t["id"].replace("_", " ").title())
+    _t.setdefault("definition", f"def of {_t['id']}")
+
+
+def gold_campaign() -> dict:
+    return {"campaign_id": "secret-c1", "brief": BRIEF, "declared_categories": ["fitness"],
+            "declared_category_ids": ["health_and_wellness"], "languages": ["en", "hi"], "collaboration_model": "PAID"}
+
+
+def test_gold_sheet_shows_only_what_claude_had_and_groups_declared_first():
+    from app.ml.training.campaign_annotation import gold_sheet as gs
+    from app.ml.training.human_sheets import sheet as hs
+
+    spec = gs.spec([gold_campaign()], GOLD_TAXONOMY, "gold_test_v1", "seed")
+    sheet, key_map = hs.build(spec)
+    item = sheet["items"][0]
+    assert [b["label"] for b in item["blocks"]] == ["Brief", "Declared categories (as production reads them)",
+                                                   "Required languages (ISO codes)", "Stored deal type"]
+    assert item["blocks"][1]["text"] == "Health And Wellness" and item["blocks"][2]["text"] == "en, hi"
+    assert item["group_first"] == {"subcategories": ["Health And Wellness"]}
+    assert key_map == {"i1": "secret-c1"} and "secret" not in hs.canonical(sheet)
+    fields = {f["name"]: f for f in sheet["fields"]}
+    assert [fields[d]["max"] for d in ("subcategories", "subject_tags", "editorial_formats", "intent",
+                                       "commercial_intent", "language_groups")] == [3, 5, 3, 2, 2, 4]
+    assert fields["editorial_formats"]["kind"] == "ranked" and all(fields[d]["allow_not_stated"] for d in gs.LABELS)
+    assert "unclear" not in [o["value"] for o in fields["intent"]["options"]]
+    sub = fields["subcategories"]["options"]
+    assert {o["group"] for o in sub} == {"Food And Cooking", "Health And Wellness"} and sub[0]["hint"].startswith("def of")
+    assert not {"confidence", "evidence"} & set(hs.canonical(sheet).split('"'))
+
+
+def test_gold_marks_are_checked_like_the_claude_validator_and_language_rule_warns():
+    from app.ml.training.campaign_annotation import gold_sheet as gs
+
+    good = {"subcategories": ["food_and_cooking__recipes"], "subject_tags": "not_stated",
+            "editorial_formats": ["tutorial_and_how_to"], "intent": ["teach"], "commercial_intent": ["brand_sponsored"],
+            "language_groups": ["english"]}
+    assert gs.mark_problems(good, TERMS) == []
+    bad = good | {"intent": ["unclear"], "subcategories": ["healthy_food"], "commercial_intent": ["brand_sponsored"] * 3}
+    out = gs.mark_problems(bad, TERMS)
+    assert "intent: unclear is not selectable" in out
+    assert "subcategories: unknown subcategory id 'healthy_food'" in out
+    assert "commercial_intent: 3 values, allowed 1-2" in out and "commercial_intent: repeated value" in out
+    assert gs.warnings(good, gold_campaign(), CONFIG) == ["language_groups: required group hindi not marked"]
+    assert gs.warnings(good | {"language_groups": "not_stated"}, gold_campaign(), CONFIG) == []

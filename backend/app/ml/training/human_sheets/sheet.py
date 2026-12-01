@@ -2,7 +2,8 @@
 
 Field kinds:
 - `rating`: an integer from `options` (default 0-3); keys 0-3 on the page.
-- `single`: one option value; `multi`: one or more option values. Options are {value, label[, group]}.
+- `single`: one option value; `multi`: one or more option values; `ranked`: like multi, in the order chosen (first =
+  most important). Options are {value, label[, group][, hint]}; `hint` is shown on hover. `max` caps multi / ranked.
 - `text`: free text up to `max_len` characters.
 `allow_not_stated` adds a "not stated" choice (the mark is then the string "not_stated"); `required` fields must be
 marked for an item to count as done.
@@ -15,7 +16,7 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-KINDS = ("rating", "single", "multi", "text")
+KINDS = ("rating", "single", "multi", "ranked", "text")
 NOT_STATED = "not_stated"
 DEFAULT_RATING = (0, 1, 2, 3)
 
@@ -52,14 +53,16 @@ def normalised_field(field: Mapping[str, Any]) -> dict[str, Any]:
     if kind == "rating":
         out["options"] = [int(o) for o in field.get("options", DEFAULT_RATING)]
         out["option_labels"] = dict(field.get("option_labels", {}))
-    elif kind in ("single", "multi"):
-        options = [{"value": str(o["value"]), "label": str(o.get("label", o["value"])), "group": str(o.get("group", ""))}
-                   for o in field.get("options", [])]
+    elif kind in ("single", "multi", "ranked"):
+        options = [{"value": str(o["value"]), "label": str(o.get("label", o["value"])), "group": str(o.get("group", "")),
+                    "hint": str(o.get("hint", ""))} for o in field.get("options", [])]
         if not options:
             raise SheetError(f"field {field['name']!r} needs options")
         if len({o["value"] for o in options}) != len(options):
             raise SheetError(f"field {field['name']!r} has repeated option values")
         out["options"] = options
+        if kind != "single":
+            out["max"] = int(field.get("max", len(options)))
     else:
         out["max_len"] = int(field.get("max_len", 500))
     return out
@@ -83,9 +86,13 @@ def build(spec: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     for n, item in enumerate(ordered, 1):
         key = f"i{n:0{width}d}"
         key_map[key] = str(item["ref"])
-        items.append({"key": key, "blocks": [{"label": str(b.get("label", "")), "text": str(b.get("text", ""))}
-                                             for b in item.get("blocks", [])]})
+        entry = {"key": key, "blocks": [{"label": str(b.get("label", "")), "text": str(b.get("text", ""))}
+                                        for b in item.get("blocks", [])]}
+        if item.get("group_first"):  # per field: option groups shown first for this item
+            entry["group_first"] = {str(f): [str(g) for g in gs] for f, gs in item["group_first"].items()}
+        items.append(entry)
     sheet = {"sheet_id": str(spec["sheet_id"]), "title": str(spec["title"]), "how_to": list(spec.get("how_to", [])),
+             "panels": [{"title": str(p["title"]), "lines": [str(x) for x in p["lines"]]} for p in spec.get("panels", [])],
              "fields": fields, "items": items}
     return sheet, key_map
 
@@ -100,12 +107,14 @@ def mark_problem(field: Mapping[str, Any], value: Any) -> str | None:
         return None if ok else "rating not in the scale"
     if kind == "single":
         return None if value in {o["value"] for o in field["options"]} else "unknown option"
-    if kind == "multi":
+    if kind in ("multi", "ranked"):
         allowed = {o["value"] for o in field["options"]}
         if not isinstance(value, list) or not value:
             return "needs one or more options"
         if len(set(value)) != len(value):
             return "repeated option"
+        if len(value) > field["max"]:
+            return f"more than {field['max']} options"
         return None if set(value) <= allowed else "unknown option"
     if not isinstance(value, str):
         return "text expected"
