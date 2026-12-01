@@ -39,6 +39,7 @@ from app.models.user import User
 from app.models.user_role import UserRoleRow
 from app.repositories.match_repo import BRAND_TO_CREATOR, CREATOR_TO_BRAND, MatchRepository
 from app.schemas.search import OpportunityResponse
+from app.services import discovery
 from app.services.discovery import DiscoveryNotFound, DiscoveryService
 from tests.unit import test_eligibility_service as v3
 from tests.unit import test_match_repo as repo_tests
@@ -218,7 +219,8 @@ def test_recommendations_filter_then_page_with_totals_over_the_full_set(db):
     assert detail.components["price"]["band"] == "ABOVE_BUDGET" and detail.evidence
     eligible = service.recommendations(campaign.id, user, status="eligible", limit=50)
     assert eligible.total == 3 and {r.status for r in eligible.items} == {"eligible"}
-    assert all(r.reason.startswith("Strongest:") for r in eligible.items)
+    # plain words from the brand's side, never a raw feature name or number
+    assert all(r.reason and "_" not in r.reason and "(" not in r.reason for r in eligible.items)
     assert service.recommendations(campaign.id, user, offset=10).items == []
 
 
@@ -290,6 +292,42 @@ def test_exclusions_count_by_rule_and_outcome_and_suggest_a_recovery(db):
         "GEOGRAPHY": "Accept creators based outside the target area → +1 creator in the top 20"}
     # the shadow scores are never stored: only the campaign's top eligible creators are
     assert count(db, MatchScore) == db.get(MatchCampaignSummary, campaign.id).counts["stored"]
+
+
+def test_exclusions_without_suggestions_and_a_per_run_suggestion_cache(db, monkeypatch):
+    from app.services import discovery as module
+    campaign, *_ = world(db, rates=(7000, 7000, 20000))
+    module.clear_live_cache()
+    user = owner(db, campaign)
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, user)
+    calls = []
+    real = DiscoveryService.recovery_suggestions
+
+    def counting(self, campaign_id):
+        calls.append(campaign_id)
+        return real(self, campaign_id)
+    monkeypatch.setattr(DiscoveryService, "recovery_suggestions", counting)
+
+    # the page itself never waits for the shadow scoring
+    page = service.exclusions(campaign.id, user, suggest=False)
+    assert page.suggestions == [] and page.suggestion is None and page.total == 3
+    assert calls == []
+    # the suggestions come on their own, once per stored run
+    first = service.suggestions(campaign.id, user)
+    again = service.suggestions(campaign.id, user)
+    assert {s.rule for s in first.suggestions} == {"BUDGET", "GEOGRAPHY"}
+    assert again == first and len(calls) == 1
+    assert service.exclusions(campaign.id, user).suggestions == first.suggestions
+    assert len(calls) == 1
+    # a new run is a new key: computed again
+    service.generate_for_campaign(campaign.id, user)
+    service.suggestions(campaign.id, user)
+    assert len(calls) == 2
+    # someone else's campaign is "not found"
+    stranger = as_user(uuid4(), UserRole.BRAND)
+    with pytest.raises(DiscoveryNotFound):
+        service.suggestions(campaign.id, stranger)
 
 
 # ---- match detail --------------------------------------------------------------------------
@@ -691,3 +729,52 @@ def test_e04_shows_a_listed_creator_to_the_campaign_owner_with_public_facts_only
         service.creator_brand_view(campaign.id, fits[0].id, stranger)
     with pytest.raises(DiscoveryNotFound):
         service.creator_brand_view(campaign.id, uuid4(), owner(db, campaign))
+
+
+def test_the_short_reason_speaks_to_its_reader_in_plain_words():
+    components = {
+        "brand": [
+            {"name": "engagement", "value": 0.95, "confidence": 1.0, "contribution": 0.11},
+            {"name": "budget_fit", "value": 1.0, "confidence": 1.0, "contribution": 0.15},
+            {"name": "content_fit", "value": 0.5, "confidence": 0.0, "contribution": 0.17},
+            {"name": "reach_fit", "value": 0.4, "confidence": 1.0, "contribution": 0.06},
+        ],
+        "creator": [
+            {"name": "pay_fit", "value": 1.0, "confidence": 1.0, "contribution": 0.3},
+            {"name": "category_pref", "value": 0.5, "confidence": 0.0, "contribution": 0.15},
+            {"name": "brand_pref", "value": 1.0, "confidence": 1.0, "contribution": 0.05},
+        ],
+    }
+    # strongest first; neutral (no evidence) and weak features are never a reason
+    assert discovery.short_reason(components, []) == (
+        "Rate within your budget and strong engagement")
+    # B11: the creator's own side; "not blocked" is not a reason to show
+    assert discovery.short_reason(components, [], "creator") == "Pays your rate or more"
+    assert discovery.short_reason({"brand": []}, []) == (
+        "Scored mostly on neutral values (little evidence yet)")
+    flag = discovery.ReviewReason(rule="COMPETITOR", detail="works with a rival")
+    assert discovery.short_reason(components, [flag], "creator") == (
+        "Check competitor: works with a rival")
+
+
+def test_a_live_pair_is_cached_per_stored_run(db, monkeypatch):
+    from app.services import discovery as module
+    campaign, _, fits, *_ = world(db)
+    module.clear_live_cache()
+    user = owner(db, campaign)
+    service = DiscoveryService(db)
+    service.generate_for_campaign(campaign.id, user)
+    calls = []
+    real = type(service._scoring).score_campaign
+
+    def counting(self, *args, **kwargs):
+        calls.append(1)
+        return real(self, *args, **kwargs)
+    monkeypatch.setattr(type(service._scoring), "score_campaign", counting)
+    first = service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    second = service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    assert first is not None and second is not None and len(calls) == 1
+    service.generate_for_campaign(campaign.id, user)  # a new run: not answered from the old one
+    before = len(calls)
+    service._live_pair(campaign.id, fits[0].id, "BRAND_TO_CREATOR")
+    assert len(calls) == before + 1

@@ -218,11 +218,6 @@ export interface DetectedFormat {
   seen: number;
 }
 
-export interface CategoryShare {
-  category: string;
-  share: number;
-}
-
 /** What we learned from the creator's recent posts (B04/B05). */
 export interface ContentAnalysis {
   status: ContentAnalysisStatus;
@@ -234,7 +229,6 @@ export interface ContentAnalysis {
   detected_formats: DetectedFormat[];
   suggested_categories: string[];
   suggested_topics: string[];
-  low_content_categories: CategoryShare[];
   decision: SuggestionDecision | null;
 }
 

@@ -1,0 +1,33 @@
+         234863369 function calls (234836971 primitive calls) in 165.138 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1861 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       47    0.055    0.001  166.615    3.545 app/services/discovery.py:1078(recovery_suggestions)
+       47    0.064    0.001  159.316    3.390 app/services/discovery.py:1119(_shadow_rankings)
+       47    0.265    0.006  159.228    3.388 hpc/t8/scripts/probe_exclusions.py:76(counted)
+       47    0.130    0.003  158.963    3.382 app/services/pair_scoring.py:256(score_campaign)
+       47    0.749    0.016  129.858    2.763 app/services/pair_scoring.py:205(campaign_inputs)
+      987    0.009    0.000   60.669    0.061 .venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2201(_execute_internal)
+      987    0.002    0.000   60.511    0.061 .venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1404(execute)
+      987    0.002    0.000   60.509    0.061 .venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:524(_execute_on_connection)
+      987    0.010    0.000   60.507    0.061 .venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1618(_execute_clauseelement)
+      990    0.005    0.000   60.351    0.061 .venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1767(_execute_context)
+      990    0.028    0.000   59.440    0.060 .venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1826(_exec_single_context)
+      940    0.003    0.000   56.108    0.060 .venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:306(orm_execute_statement)
+      846    0.001    0.000   55.402    0.065 .venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2406(execute)
+       47    1.216    0.026   51.171    1.089 app/services/eligibility_v4.py:1311(creator_facts)
+     1880    0.552    0.000   37.073    0.020 .venv/lib/python3.12/site-packages/sqlalchemy/orm/loading.py:214(chunks)
+      987    0.003    0.000   34.227    0.035 .venv/lib/python3.12/site-packages/sqlalchemy/engine/events.py:182(wrap_before_cursor_execute)
+      987    0.004    0.000   34.225    0.035 hpc/t8/scripts/probe_exclusions.py:67(count)
+      987   34.221    0.035   34.221    0.035 {built-in method time.sleep}
+       94    0.590    0.006   30.223    0.322 app/repositories/match_repo.py:765(accounts_for)
+       47    0.472    0.010   29.282    0.623 app/services/pair_scoring.py:138(pool_for)
+    28656    0.732    0.000   28.842    0.001 app/services/pair_engine.py:294(score)
+       47    0.154    0.003   28.025    0.596 app/services/pair_scoring.py:129(_discoverable_accounts)
+      993    0.008    0.000   25.068    0.025 .venv/lib/python3.12/site-packages/psycopg/cursor.py:100(execute)
+      990    0.003    0.000   25.063    0.025 .venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:1179(do_execute)
+      997   19.497    0.020   25.059    0.025 .venv/lib/python3.12/site-packages/psycopg/connection.py:479(wait)
+
+

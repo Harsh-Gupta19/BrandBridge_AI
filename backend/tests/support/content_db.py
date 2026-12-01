@@ -29,7 +29,7 @@ from app.models.user_role import UserRoleRow
 from app.repositories.content_intelligence_repo import ContentIntelligenceRepository
 from tests.support.content_worker_stubs import TASKS, VERSIONS
 
-TABLES = ["users", "user_roles", "creator_profiles", "social_accounts", "creator_content_items",
+TABLES = ["users", "user_roles", "creator_profiles", "brand_profiles", "social_accounts", "creator_content_items",
           "model_versions", "content_item_predictions", "content_item_embeddings",
           "content_item_human_labels", "creator_representations", "creator_content_clusters",
           "social_metric_snapshots"]  # the cluster rebuild reads followers for engagement

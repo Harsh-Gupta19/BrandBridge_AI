@@ -17,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { InfoNotes } from "@/features/matching/InfoNotes";
 import { useShortlist } from "@/features/matching/useShortlist";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
-import { bundleText, compactCount, priceLabel, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
+import { bundleText, compactCount, priceLabel, rankBadge, rupees, ruleName, shortDate, toneOf } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
 import { Trans, trans } from "@/i18n";
 import { matchingService } from "@/services/Matching/matchingService";
@@ -284,7 +284,8 @@ export function CampaignRecommendationsPage() {
           {visible.length === 0 && <p className={styles.empty}>{trans("matching.discover.noResults")}</p>}
           {visible.map((row) => {
             const flagged = row.review_reasons.length > 0;
-            const position = row.position ?? row.rank;
+            const badge = rankBadge(row);
+            const position = badge.shown;
             const isSelected = shortlist.has(row.creator_id);
             const where = [row.creator?.city, row.creator?.languages.join(", "), row.creator?.platforms.map((p) => platformName(p)).join(", ")]
               .filter(Boolean)
@@ -299,9 +300,9 @@ export function CampaignRecommendationsPage() {
                   />
                   <span
                     className={styles.rank}
-                    title={row.rank != null && row.rank !== position ? trans("matching.discover.fullRank", { rank: row.rank }) : undefined}
+                    title={badge.fullRank != null ? trans("matching.discover.fullRank", { rank: badge.fullRank }) : undefined}
                   >
-                    {position ?? "—"}
+                    {badge.shown ?? "—"}
                   </span>
                   <div className={styles.who}>
                     <InitialsAvatar name={row.creator_name} tone={toneOf(row.creator_id)} />
@@ -344,6 +345,16 @@ export function CampaignRecommendationsPage() {
                   </div>
                 </div>
                 <p className={styles.evidence}>{evidenceLine(row)}</p>
+                {/* Why they fit (v9 E01): the plain reason and the way to E02. A flagged row says
+                    both in its flag box below instead. */}
+                {!flagged && (
+                  <p className={styles.why}>
+                    <span>{row.reason}</span>
+                    <Link to={paths.dashboard.match(id, row.creator_id)} className={styles.accentLink}>
+                      {trans("matching.discover.whyRanked", { rank: ordinal(position) })} →
+                    </Link>
+                  </p>
+                )}
                 {flagged && (
                   <div className={styles.flagBox}>
                     <Flag aria-hidden className={common.iconSmall} />

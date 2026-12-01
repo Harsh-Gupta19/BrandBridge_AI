@@ -16,9 +16,10 @@ prune history.
 
 worker --watch answers creators' run requests (the "What you create" step asks for one): models
 load once and stay loaded; each request runs Output01/02/03 for that creator and refreshes the
-summary. --split limits it to creators in those ml_split groups (e.g. --split test while
-testing); other requests wait. Clusters are not rebuilt by the watch (build-clusters needs the
-ML environment). One watcher answers the queue at a time (exclusive advisory lock per tick); a
+summary, storing each post's vector) and then rebuilds that creator's content clusters from the
+stored vectors (role CONTENT_CLUSTER_ROLE, default query; a cluster failure is logged and never
+fails the request). --split limits it to creators in those ml_split groups (e.g. --split test
+while testing); other requests wait. One watcher answers the queue at a time (exclusive advisory lock per tick); a
 second one skips its tick. queue-count prints the number of open requests the watch would take
 (same --split) and loads no model, so the scheduled job (scripts/worker_job.sh) exits early when
 it is 0.
@@ -194,7 +195,9 @@ def watch(args, deps: Deps) -> dict[str, Any]:
     if args.creator:
         raise SystemExit("--watch takes creators from their run requests; drop --creator")
     runtimes = deps.runtimes()
+    loaded: dict[str, Any] = {}  # the cluster encoder, loaded on the first completed run
     totals: Counter = Counter()
+    clusters: Counter = Counter()
     ticks = errors = 0
     restore = deps.on_stop()
     skipped = 0
@@ -203,7 +206,7 @@ def watch(args, deps: Deps) -> dict[str, Any]:
             ticks += 1
             started = time.perf_counter()
             try:
-                report = tick(args, deps, runtimes, ContentAnalysisQueue)
+                report = tick(args, deps, runtimes, ContentAnalysisQueue, loaded)
             except KeyboardInterrupt:
                 raise
             except Exception as error:  # e.g. the database is unreachable: keep watching
@@ -213,6 +216,7 @@ def watch(args, deps: Deps) -> dict[str, Any]:
                 deps.out(json.dumps({"tick": ticks, "error": type(error).__name__}))
             else:
                 totals.update(report["outcomes"])
+                clusters.update(report.get("clusters", {}))
                 skipped += "skipped" in report
                 if report["processed"] or args.once:
                     deps.out(json.dumps({"tick": ticks, **report,
@@ -227,22 +231,28 @@ def watch(args, deps: Deps) -> dict[str, Any]:
         getattr(runtimes, "close", lambda: None)()
     result = {"watch": True, "ticks": ticks, "splits": args.split or "all",
               "outcomes": dict(totals), "tick_errors": errors}
+    if clusters:
+        result["clusters"] = dict(clusters)
     if skipped:
         result["ticks_skipped_another_watcher"] = skipped
     return result
 
 
-def tick(args, deps: Deps, runtimes, queue_cls=None) -> dict[str, Any]:
-    """One watch tick: up to --max-creators open requests through the models. With
-    T5_WORKER_WARM, the same (long-lived) process then refreshes each analysed creator's search
-    vector and content clusters, as the operator steps would (scoped search index, build-clusters),
-    with the encoders loaded once per process."""
+def tick(args, deps: Deps, runtimes, queue_cls=None,
+         loaded: dict[str, Any] | None = None) -> dict[str, Any]:
+    """One watch tick: up to --max-creators open requests through the models; after each
+    completed run the creator's content clusters are rebuilt (``after_run``). With
+    T5_WORKER_WARM, the same (long-lived) process then also refreshes each analysed creator's
+    search vector, as the scoped search index step would, with the encoder loaded once per
+    process. ``loaded`` keeps the cluster encoder between ticks."""
     from app.core.config import get_settings
 
     if queue_cls is None:
         from app.services.content_analysis_runs import ContentAnalysisQueue as queue_cls
+    loaded = {} if loaded is None else loaded
     with deps.session() as session:
-        queue = queue_cls(session, args.split)
+        queue = queue_cls(session, args.split,
+                          after_run=_cluster_rebuilder(session, deps, loaded))
         report = queue.process(_content_worker(session, runtimes, args),
                                limit=args.max_creators)
         completed = list(getattr(queue, "completed", []) or [])
@@ -259,27 +269,36 @@ def _warm_search_encoder():
     return E5SearchEncoder(get_settings().search_model_path)
 
 
-@lru_cache(maxsize=1)
-def _warm_content_encoder():
-    return _encoder()
-
-
 def _refresh_creators(creator_ids: list, deps: Deps) -> dict[str, Any]:
     """T5_WORKER_WARM: the creators' search vectors (SearchIndexService.index over their own
-    documents, as scripts/search_index.py would for them) and content clusters
-    (ContentClusterService.rebuild, as build-clusters --role passage would)."""
+    documents, as scripts/search_index.py would for them). Their content clusters are already
+    rebuilt after each run by the queue's ``after_run`` (_cluster_rebuilder)."""
     from app.schemas.search import SearchKind
-    from app.services.content_clusters import ContentClusterService
     from app.services.search import SearchIndexService
 
     with deps.session() as session:
         docs = SearchIndexService.documents_for(
             session, {(SearchKind.CREATOR, cid) for cid in creator_ids})
         search = SearchIndexService(session, _warm_search_encoder()).index(docs)
-        clusters = {str(cid): ContentClusterService(session, _warm_content_encoder(),
-                                                    role="passage").rebuild(cid)
-                    for cid in creator_ids}
-    return {"search": search, "clusters": clusters}
+    return {"search": search}
+
+
+def _cluster_rebuilder(session, deps: Deps, loaded: dict[str, Any]) -> Callable[[UUID], str]:
+    """After a completed run: rebuild the creator's content clusters from the vectors the run
+    just stored. The pinned encoder is checked and kept once per watch; it only encodes a post
+    whose vector is missing."""
+    from app.core.config import get_settings
+    from app.services.content_clusters import ContentClusterService
+
+    role = get_settings().content_cluster_role
+
+    def rebuild(creator_id: UUID) -> str:
+        if "encoder" not in loaded:
+            loaded["encoder"] = deps.encoder()
+        outcome = ContentClusterService(session, loaded["encoder"], role=role).rebuild(creator_id)
+        return str(outcome["status"])
+
+    return rebuild
 
 
 def queue_count(args, deps: Deps) -> int:

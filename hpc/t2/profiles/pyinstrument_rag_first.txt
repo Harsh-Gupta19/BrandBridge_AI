@@ -1,0 +1,26 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 00:48:51  Samples:  312
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 3.697     CPU time: 0.336
+/   _/                      v5.1.1
+
+Profile at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/hpc/t2/profile_targets.py:41
+
+3.697 profile  profile_targets.py:38
+└─ 3.697 <lambda>  profile_targets.py:57
+   └─ 3.697 rag  scenarios.py:111
+      ├─ 3.387 KnowledgeAnswerService.answer  app/services/knowledge_answer.py:229
+      │  ├─ 3.339 KnowledgeAnswerService._generate  app/services/knowledge_answer.py:297
+      │  │  └─ 3.339 KnowledgeAnswerService._generate_call  app/services/knowledge_answer.py:323
+      │  │     └─ 3.338 KnowledgeAnswerService._call_model  app/services/knowledge_answer.py:381
+      │  │        └─ 3.337 Future.result  concurrent/futures/_base.py:428
+      │  │           └─ 3.337 Condition.wait  threading.py:327
+      │  │              └─ 3.337 lock.acquire  <built-in>
+      │  └─ 0.048 KnowledgeAnswerService._finish  app/services/knowledge_answer.py:456
+      │     └─ 0.048 KnowledgeAnswerService._log  app/services/knowledge_answer.py:472
+      │        └─ 0.048 AIExecutionLog.__init__  <sqlalchemy generated __init__ for class app.models.ai_execution_log.AIExecutionLog>:1
+      │              [7 frames hidden]  sqlalchemy
+      └─ 0.286 <module>  app/services/knowledge_answer.py:1
+         ├─ 0.110 <module>  app/models/__init__.py:1
+         └─ 0.107 <module>  sqlalchemy/__init__.py:1
+               [5 frames hidden]  sqlalchemy
+

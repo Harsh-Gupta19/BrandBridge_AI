@@ -1,0 +1,5 @@
+# HPC Topic 2 · P7 profilers (developer tools only; not part of the app's requirements).
+# Install into the backend virtualenv:  backend/.venv/bin/pip install -r hpc/t2/requirements-profiling.txt
+pyinstrument==5.1.1
+memray==1.17.2
+py-spy==0.4.1

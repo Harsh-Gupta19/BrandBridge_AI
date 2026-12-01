@@ -45,6 +45,7 @@ from app.core.content_types import (
 from app.core.matching.config import EligibilityConfig, RuleConfig, load_matching_config
 from app.core.taxonomy import brief_words
 from app.core.taxonomy.normalise import TaxonomyRef, display_name, normalise_category
+from app.ml.content.human_edits import effective_summary
 from app.models.eligibility_exclusion import EligibilityExclusion
 from app.models.enums import EligibilityStatus
 from app.repositories.campaign_repo import CampaignRepository
@@ -1616,7 +1617,8 @@ class EligibilityV4Service:
         facts = []
         for profile in profiles:
             prefs = preferences.get(profile.id)
-            summary = (profile.content_analysis or {}).get("output01") or {}
+            # The model summary with the creator's own category / topic edits applied.
+            summary = effective_summary(profile.content_analysis) or {}
             facts.append(CreatorFacts(
                 creator_id=profile.id,
                 country_code=profile.country_code,

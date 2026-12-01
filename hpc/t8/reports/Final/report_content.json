@@ -1,0 +1,411 @@
+{
+ "title": "HPC Topic 8 - Performance Engineering of an Enterprise AI Application: BrandBridge AI",
+ "blocks": [
+  {
+   "type": "title",
+   "text": "HPC Topic 8 - Performance Engineering of an Enterprise AI Application: BrandBridge AI"
+  },
+  {
+   "type": "subtitle",
+   "text": "Technical report: baseline, profiling, five optimisation techniques and their measured effect"
+  },
+  {
+   "type": "meta",
+   "text": "IIT Bombay HPC capstone | branch hpc/topic8 | Apple M1, 8 cores, 16 GB | full experiment log: reports/E8/Topic8_Report_Final.docx"
+  },
+  {
+   "type": "h1",
+   "text": "Summary"
+  },
+  {
+   "type": "p",
+   "text": "BrandBridge AI is a FastAPI + PostgreSQL/pgvector marketplace that matches creators with brand campaigns, with semantic search, rule-based eligibility, pair scoring and LLM-assisted text. We measured its API under a fixed mixed load of 1 to 64 users, profiled it, and changed one thing at a time. Each change is a setting that is off by default, so every before/after pair runs the same code. On the same code, 1 worker and 3 repeats, all kept changes together raise peak throughput from 6.5 to 11.6 req/s (1.78x) and peak goodput (requests answered within their route's target) from 1.0 to 4.3 req/s (4.1x). At 64 users p95 falls from 39.48 s to 9.24 s and server errors from 4.2 % to 0 %. The estimated cost per million requests on Azure B1 falls from $4.79 to $1.17."
+  },
+  {
+   "type": "h1",
+   "text": "1. Objective"
+  },
+  {
+   "type": "p",
+   "text": "Serve more users, faster, on the same small server: the production target is Azure App Service B1 (1 vCPU, 1.75 GB). The project is graded on depth of analysis, so the method matters as much as the numbers. Every experiment follows the course loop:"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "**Model first:** state the expected bound before measuring.",
+    "**Measure:** warm-up excluded, 3 repeats, mean with min-max spread; p50/p95/p99, throughput and goodput.",
+    "**Classify the bottleneck:** compute, memory, I/O or synchronisation, from profiles.",
+    "**Change one thing,** behind a setting, with a correctness gate (same output).",
+    "**Re-measure;** keep the change only if it beats the run-to-run spread."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "2. Hardware, software and test bed"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Item",
+    "Value"
+   ],
+   "rows": [
+    [
+     "Machine",
+     "Apple M1, 8 cores, 16 GB, macOS (all runs on the same machine)"
+    ],
+    [
+     "Software",
+     "Python 3.12, FastAPI (sync handlers, AnyIO threadpool of 40), SQLAlchemy 2 (pool 5 + 10), PostgreSQL 16 + pgvector, uvicorn 1 worker"
+    ],
+    [
+     "Data",
+     "local snapshot of the shared database (525 MB; 1,382 creators, 216 campaigns), cloned fresh for every run; content hash in data_manifest.json"
+    ],
+    [
+     "Network",
+     "30 ms sleep before each SQL statement (stand-in for the database round trip)"
+    ],
+    [
+     "External services",
+     "LLM replaced by a local mock (1.85 s, valid JSON); social platforms blanked; nothing leaves the machine"
+    ],
+    [
+     "Load",
+     "Locust, mixed workload over 12 route groups, think time 1-3 s; 60 s warm-up, then 180 s at 1, 2, 4, 8, 16, 32, 64 users"
+    ],
+    [
+     "Validity",
+     "a run counts only if it covers the planned time with no gap (e.g. a Mac sleep); every run's parameters are captured and diffed"
+    ],
+    [
+     "Profilers",
+     "yappi (CPU and wall), a stack sampler and flame graphs, pg_stat_statements + auto_explain, cProfile, per-request SQL counts"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.9
+   ]
+  },
+  {
+   "type": "note",
+   "text": "Absolute numbers on Azure B1 will be lower (1 vCPU, no 30 ms sleep but a real network); the report compares relative change on one machine."
+  },
+  {
+   "type": "h1",
+   "text": "3. Baseline and bottleneck classification"
+  },
+  {
+   "type": "p",
+   "text": "The baseline (E0, 25 valid runs) peaked at 5.7 req/s with the matching v2 screens on and 7.4 req/s with them off, at about 25-32 users; past that point throughput fell (the USL contention term dominates), and at 64 users requests failed with database pool time-outs. The final comparison in section 6 re-runs this baseline on the current code (6.5 req/s), which removes the effect of code merged since E0."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F2_throughput_usl.png",
+   "caption": "Figure 1 - Baseline throughput vs users with the Universal Scalability Law fit (E0).",
+   "width_in": 6.3
+  },
+  {
+   "type": "p",
+   "text": "Three profilers agreed on where the time went:"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Bottleneck (E0 profile)",
+    "Class",
+    "Evidence",
+    "Fixed by"
+   ],
+   "rows": [
+    [
+     "Search rebuilt a ~46k-row corpus and re-encoded on every request",
+     "I/O + compute",
+     "49 % of CPU; 10 SQL per search",
+     "E1, E2"
+    ],
+    [
+     "Opportunities loaded each campaign's requirements and brand separately (N+1)",
+     "I/O (round trips)",
+     "~92 SQL per request, 68 of them the N+1",
+     "E5"
+    ],
+    [
+     "40 threads share 15 DB connections",
+     "Synchronisation",
+     "pool time-outs (5xx) at 64 users",
+     "E4, E4c"
+    ],
+    [
+     "Exclusions suggestions re-scored the campaign once per rule",
+     "Compute + I/O",
+     "score_campaign the top CPU user after E5",
+     "E8"
+    ]
+   ],
+   "widths": [
+    2.6,
+    1.1,
+    1.8,
+    0.8
+   ]
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E0_baseline/figures/F4_flame.png",
+   "caption": "Figure 2 - Flame graph of the API at 8 users (E0): wide frames are where CPU time goes.",
+   "width_in": 6.0
+  },
+  {
+   "type": "h1",
+   "text": "4. Approaches: five optimisation techniques"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Technique (course)",
+    "Experiment and setting",
+    "What changed"
+   ],
+   "rows": [
+    [
+     "Caching / data locality",
+     "E1 PERF_SEARCH_CORPUS_CACHE",
+     "the search corpus (vector matrix and keyword tokens) stays in process memory with a version counter and TTL; scoring becomes one matrix-vector product"
+    ],
+    [
+     "Shared memory / one model copy",
+     "E2 PERF_SHARED_ENCODER",
+     "one encoder per process for search, refresh and RAG, plus an LRU of query vectors"
+    ],
+    [
+     "Batching (raises arithmetic intensity)",
+     "E5 PERF_OPPORTUNITIES_BATCH; E8 PERF_EXCL_ONCE",
+     "68 per-campaign queries become 2 = ANY queries; the exclusions suggestions score every rule's creators in one call instead of one call per rule"
+    ],
+    [
+     "Parallelism: replicas",
+     "E4 uvicorn --workers 1/2/4",
+     "more processes behind one port (strong and weak scaling)"
+    ],
+    [
+     "Removing a synchronisation cycle",
+     "E4c PERF_RELEASE_AUTH_CONNECTION",
+     "the sign-in check returns its DB connection before the endpoint waits for a thread"
+    ]
+   ],
+   "widths": [
+    1.7,
+    1.9,
+    2.9
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Each change has a correctness gate before any timing: 800/800 identical search results (E1/E2), 200/200 identical Opportunities responses (E5), 47/47 identical exclusions suggestions (E8), and unit tests in the backend suite."
+  },
+  {
+   "type": "h1",
+   "text": "5. Performance analysis, experiment by experiment"
+  },
+  {
+   "type": "h2",
+   "text": "5.1 E1 + E2: search corpus cache and one shared encoder"
+  },
+  {
+   "type": "p",
+   "text": "Search p95 at 16 users fell from 9.54 s to 170 ms (56x; the plan's target was 5x), peak search throughput rose from 2.4 to 29.8 req/s, and SQL per search from 10 to 2. Peak memory fell from 1834 to 1488 MB with E2 alone. **Amdahl:** search was 49 % of CPU, so the whole application could gain at most 1.95x; it gained 1.52x (peak 5.7 -> 8.6 req/s), because other routes then dominated."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E1E2/figures/G1_search_ramp.png",
+   "caption": "Figure 3 - Search-only ramp: p95 and throughput, E0 vs E1 + E2.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h2",
+   "text": "5.2 E5: batching the Opportunities queries"
+  },
+  {
+   "type": "p",
+   "text": "Model first: 91.9 statements x 30 ms = 2.76 s of round trips; batching 68 of them into 2 predicts 25.9 statements (0.78 s, 3.55x). Measured: exactly 25.9 statements; Opportunities p95 at 8 users 3.34 s -> 741 ms (4.5x) and users within the 1 s target 0 -> 32. The whole application gained 1.20x (Amdahl predicted 1.36x): after E5 the single API process ran at 84 % of one core, so **the bottleneck moved from I/O to CPU** (the Python GIL)."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E5/figures/H1_opportunities_ramp.png",
+   "caption": "Figure 4 - Opportunities-only ramp: p95 and throughput before and after batching.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h2",
+   "text": "5.3 E4: worker processes, strong and weak scaling"
+  },
+  {
+   "type": "p",
+   "text": "Because one process was CPU-bound, E4 ran the same code on 1, 2 and 4 worker processes. Strong scaling: 2 workers 1.75x (efficiency 87 %), 4 workers 2.18x (55 %); Karp-Flatt serial fraction 0.14 and 0.28; Amdahl fit f = 0.26; weak-scaling efficiency 94-103 %. The multi-worker peaks sit at the largest load tested, so the speed-ups are lower bounds. Each worker loads its own encoder and caches (2.6 GB and 3.4 GB in total), which exceeds B1's 1.75 GB, so B1 stays at 1 worker."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E4/figures/K2_scaling.png",
+   "caption": "Figure 5 - Strong scaling: speed-up, efficiency and Karp-Flatt metric vs workers.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h2",
+   "text": "5.4 E4b and E4c: a deadlock, explained and removed"
+  },
+  {
+   "type": "p",
+   "text": "The model predicted that capping threads at the pool size (15 = 15) would move waiting from the pool to the thread queue. Instead the process deadlocked at 64 users (54 % errors, 4 % CPU): the sign-in dependency held a connection while the endpoint waited for a second thread, a hold-and-wait cycle. E4c releases that connection after the user is loaded. With the default 40 threads it raised throughput at 64 users from 8.6 to 11.7 req/s, cut p95 from 19.5 to 8.9 s and removed the remaining errors."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E4/figures/K5_release.png",
+   "caption": "Figure 6 - E4c: throughput, p95 and errors with and without releasing the sign-in connection.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h2",
+   "text": "5.5 E8: one scoring call for the exclusions suggestions"
+  },
+  {
+   "type": "p",
+   "text": "The suggestions made one score_campaign call per relaxable rule, reloading the same data each time. One call for all rules gives identical output (47/47 campaigns), 144 -> 47 calls and 54 -> 21 SQL statements. With the suggestion cache off, p95 at 1 user fell from 4.58 s to 3.04 s, beyond the spread up to 8 users, but peak throughput stayed 0.59 vs 0.62 req/s. **Classification explains it:** the removed work was mostly waiting on the database, while capacity is set by CPU work on one core. Latency improved; capacity did not."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E8/figures/L1_exclusions_ramp.png",
+   "caption": "Figure 7 - Exclusions ramp with the cache off: E8 improves latency at low load, not the saturated throughput.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h1",
+   "text": "6. Results: every change off vs on, on the same code"
+  },
+  {
+   "type": "p",
+   "text": "The same commit and mixed load, matching v2 on, 1 worker (what B1 runs), 3 repeats each: no Topic 8 setting on, against E1 + E2 + E5 + E4c + E8."
+  },
+  {
+   "type": "table",
+   "head": [
+    "Users",
+    "req/s",
+    "p95",
+    "p99",
+    "goodput req/s",
+    "5xx %"
+   ],
+   "rows": [
+    [
+     "1",
+     "0.4 -> 0.4",
+     "2.42 s -> 2.88 s",
+     "3.84 s -> 3.46 s",
+     "0.1 -> 0.2",
+     "0.0 -> 0.0"
+    ],
+    [
+     "2",
+     "0.7 -> 0.9",
+     "2.95 s -> 2.40 s",
+     "3.63 s -> 3.33 s",
+     "0.2 -> 0.5",
+     "0.0 -> 0.0"
+    ],
+    [
+     "4",
+     "1.5 -> 1.8",
+     "2.82 s -> 2.43 s",
+     "4.10 s -> 3.57 s",
+     "0.5 -> 1.0",
+     "0.0 -> 0.0"
+    ],
+    [
+     "8",
+     "2.9 -> 3.4",
+     "3.16 s -> 2.65 s",
+     "5.18 s -> 4.89 s",
+     "0.8 -> 1.7",
+     "0.0 -> 0.0"
+    ],
+    [
+     "16",
+     "5.0 -> 6.6",
+     "4.35 s -> 2.78 s",
+     "6.34 s -> 4.77 s",
+     "1.0 -> 3.4",
+     "0.0 -> 0.0"
+    ],
+    [
+     "32",
+     "6.5 -> 11.4",
+     "8.55 s -> 3.71 s",
+     "12.15 s -> 6.97 s",
+     "0.4 -> 4.3",
+     "0.0 -> 0.0"
+    ],
+    [
+     "64",
+     "2.6 -> 11.6",
+     "39.48 s -> 9.24 s",
+     "47.25 s -> 12.21 s",
+     "0.0 -> 0.8",
+     "4.2 -> 0.0"
+    ]
+   ],
+   "widths": [
+    0.6,
+    1.1,
+    1.4,
+    1.4,
+    1.2,
+    0.9
+   ]
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E8/figures/L3_mixed.png",
+   "caption": "Figure 8 - Mixed load: no change, everything before E8, everything with E8 (mean of 3, bars min-max; lines are USL fits).",
+   "width_in": 6.3
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "**Throughput** 6.5 -> 11.6 req/s (1.78x); beyond the run-to-run spread at 2, 4, 8, 16, 32, 64 users.",
+    "**Goodput** 1.0 -> 4.3 req/s (4.1x): more requests now meet their latency target.",
+    "**Scalability (USL)** contention kappa 0.0016 -> 0.0004; the best user count N* 25 -> 51.",
+    "**Errors** at 64 users 4.2 % -> 0 %.",
+    "**Cost per million requests on B1** (about $13.14 a month, at the goodput peak): $4.79 -> $1.17. This assumes a B1 core matches one M1 core, which is optimistic; the ratio is the useful number.",
+    "**Memory:** E2 cut peak RSS from 1834 to 1488 MB, which keeps one worker inside B1.",
+    "**At 1 user** throughput is within the spread and p95 is slightly higher (2.42 s -> 2.88 s) on about 65 requests per run; the gains grow with load, where queueing dominates."
+   ]
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t8/reports/E8/figures/L4_groups.png",
+   "caption": "Figure 9 - p95 per route group at 8 and 32 users, no change vs every change; the bar marks each group's target.",
+   "width_in": 6.3
+  },
+  {
+   "type": "h1",
+   "text": "7. Conclusion"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "Profiling first found four bottlenecks of different classes (I/O round trips, repeated compute, a synchronisation cycle, CPU on one core); each was fixed with the technique that matches its class, and each fix kept the output identical.",
+    "Together the kept changes deliver 1.78x throughput and 4.1x goodput on one worker, remove errors at 64 users and lower the cost per request about fourfold, without new hardware.",
+    "Amdahl's law predicted every whole-application gain from the share of time the change touched; the measured gains fell at or below the bound, and the gaps are explained by the next bottleneck taking over (CPU after E5).",
+    "A refuted prediction (E4b) led to the most useful finding: a hold-and-wait deadlock between threads and connections, removed in E4c.",
+    "**Limitations:** one machine (Apple M1) with the load generator on the same cores; a mock LLM at a fixed 1.85 s; a fixed 30 ms database delay; the encoder ran on the Apple GPU, while B1 is CPU-only.",
+    "**Next:** store the exclusions suggestions when matching runs (cold p95 below 300 ms), vectorise pair scoring (the remaining CPU cost), and the ONNX int8 encoder (E3) for memory on B1."
+   ]
+  },
+  {
+   "type": "note",
+   "text": "Reproduce: hpc/t8/README.md. Full experiment log with every table, figure and parameter diff: reports/E8/Topic8_Report_Final.docx; every setting per experiment: reports/1-Topic8 Parameters Reference.pdf."
+  }
+ ]
+}

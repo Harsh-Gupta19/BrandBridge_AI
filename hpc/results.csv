@@ -1,0 +1,61 @@
+item,setting,target,concurrency,n,ok,errors,p50,p95,p99,ttft_p50,ttft_p95,tpot_ms,tok_s,req_s,git_sha,timestamp
+A0-mock,ttft300-tpot25-cap4,openai,1,32,32,0,3470.9,3519.8,3584.8,304.7,306.7,26.38,34.8,0.29,0143c7c-dirty,2026-11-27T19:11:06+00:00
+A0-mock,ttft300-tpot25-cap4,openai,4,32,32,0,3475.1,3572.4,3572.5,306.5,309.0,26.4,138.8,1.15,0143c7c-dirty,2026-11-27T19:11:41+00:00
+A0-mock,ttft300-tpot25-cap4,openai,8,32,32,0,6957.3,6973.0,6973.8,3778.7,3796.6,26.49,139.1,1.15,0143c7c-dirty,2026-11-27T19:12:16+00:00
+A0-mock,ttft300-tpot25-cap4,openai,16,32,32,0,13905.1,13930.3,13933.1,10725.1,10746.8,26.5,139.1,1.15,0143c7c-dirty,2026-11-27T19:12:51+00:00
+O2,"flags off | graph.start (5 candidates, mock LLM)",inproc,1,5,5,0,9343.0,9369.1,9372.2,306.6,325.7,,,,0143c7c-dirty,2026-11-28T09:48:14+00:00
+O2,"ai_parallel_explain_workers=5 | graph.start (5 candidates, mock LLM)",inproc,1,5,5,0,1904.2,1906.3,1906.6,311.5,329.6,,,,0143c7c-dirty,2026-11-28T09:48:28+00:00
+O2,"ai_parallel_explain_workers=5 mock-cap-2 | graph.start (5 candidates, mock LLM)",inproc,1,3,3,0,5631.5,5642.6,5643.6,325.0,1989.1,,,,0143c7c-dirty,2026-11-28T09:48:58+00:00
+O1,flags off | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1864.4,1877.2,1882.4,307.4,310.2,,,,0143c7c-dirty,2026-11-28T09:49:53+00:00
+O1,ai_client_cache=1 | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1897.1,1911.5,1915.2,308.1,310.5,,,,0143c7c-dirty,2026-11-28T09:50:36+00:00
+O1,"flags off | first chain call, fresh process",inproc,1,3,3,0,3488.0,4208.0,4272.0,,,,,,0143c7c-dirty,2026-11-28T09:51:22+00:00
+O1,"ai_client_cache=1 (startup warm-up 1.6 s) | first chain call, fresh process",inproc,1,3,3,0,1852.0,1852.0,1852.0,,,,,,0143c7c-dirty,2026-11-28T09:51:22+00:00
+O3,ai_chain_max_retries=2 | chain.explain_match_v1 (100% primary timeouts),inproc,1,8,8,0,9228.0,9378.7,9403.3,,,,,,0143c7c-dirty,2026-11-28T09:52:46+00:00
+O3,ai_chain_max_retries=2 ai_chain_total_budget_seconds=5 | chain.explain_match_v1 (100% primary timeouts),inproc,1,8,8,0,4417.9,4432.5,4432.6,313.7,332.7,,,,0143c7c-dirty,2026-11-28T09:53:28+00:00
+O7,flags off | chain.explain_match_v1 (20% broken JSON),inproc,1,20,20,0,1909.8,3002.1,3021.7,307.3,310.0,,,,0143c7c-dirty,2026-11-28T09:55:04+00:00
+O7,ai_repair_invalid_json=1 | chain.explain_match_v1 (20% broken JSON),inproc,1,20,20,0,1912.8,2994.1,2996.4,308.5,313.6,,,,0143c7c-dirty,2026-11-28T09:55:57+00:00
+O7,flags off method=function_calling | chain.explain_match_v1 (20% broken JSON),inproc,1,20,16,4,1817.4,1824.0,1826.3,,,,,,0143c7c-dirty,2026-11-28T09:56:56+00:00
+O7,ai_repair_invalid_json=1 method=function_calling | chain.explain_match_v1 (20% broken JSON),inproc,1,20,20,0,1818.6,2888.5,2889.3,,,,,,0143c7c-dirty,2026-11-28T09:57:42+00:00
+O6,classic rtt0ms stmts5,pg-local,1,90,90,0,19.15,24.51,31.89,,,,,51.5,0143c7c-dirty,2026-11-28T19:19:34+00:00
+O6,fused rtt0ms stmts2,pg-local,1,90,90,0,19.95,25.61,29.5,,,,,49.2,0143c7c-dirty,2026-11-28T19:19:36+00:00
+O6,cache-miss rtt0ms stmts3,pg-local,1,90,90,0,22.17,29.34,33.28,,,,,45.4,0143c7c-dirty,2026-11-28T19:19:38+00:00
+O6,cache-hit rtt0ms stmts1,pg-local,1,90,90,0,0.65,1.36,1.67,,,,,1277.0,0143c7c-dirty,2026-11-28T19:19:39+00:00
+O6,classic rtt1ms stmts5,pg-local,1,90,90,0,34.3,42.48,43.62,,,,,28.8,0143c7c-dirty,2026-11-28T19:19:42+00:00
+O6,fused rtt1ms stmts2,pg-local,1,90,90,0,26.69,31.87,35.42,,,,,37.2,0143c7c-dirty,2026-11-28T19:19:45+00:00
+O6,cache-miss rtt1ms stmts3,pg-local,1,90,90,0,29.28,39.17,69.47,,,,,30.9,0143c7c-dirty,2026-11-28T19:19:48+00:00
+O6,cache-hit rtt1ms stmts1,pg-local,1,90,90,0,3.91,6.38,7.01,,,,,226.9,0143c7c-dirty,2026-11-28T19:19:50+00:00
+O6,classic rtt20ms stmts5,pg-local,1,90,90,0,183.75,199.9,233.7,,,,,5.4,0143c7c-dirty,2026-11-28T19:20:09+00:00
+O6,fused rtt20ms stmts2,pg-local,1,90,90,0,110.3,119.43,130.34,,,,,9.1,0143c7c-dirty,2026-11-28T19:20:21+00:00
+O6,cache-miss rtt20ms stmts3,pg-local,1,90,90,0,136.71,145.93,154.39,,,,,7.4,0143c7c-dirty,2026-11-28T19:20:36+00:00
+O6,cache-hit rtt20ms stmts1,pg-local,1,90,90,0,50.71,53.27,55.28,,,,,19.8,0143c7c-dirty,2026-11-28T19:20:47+00:00
+A1,hf-transformers-fp16-bs1,hf,1,8,8,0,781.1,2422.0,2666.1,296.7,1505.9,39.77,15.0,0.88,kaggle-run3,2026-11-30T13:21:56+00:00
+A2,3b-fp16,openai,1,48,48,0,1993.5,3166.6,3452.6,463.4,492.6,39.17,19.3,0.47,kaggle-run3,2026-11-30T13:24:49+00:00
+A2,3b-fp16,openai,4,48,48,0,2642.7,3707.7,4298.6,542.9,1251.2,51.55,59.3,1.45,kaggle-run3,2026-11-30T13:25:27+00:00
+A2,3b-fp16,openai,8,48,48,0,3791.4,5661.3,6010.7,605.3,1923.2,77.55,80.6,1.97,kaggle-run3,2026-11-30T13:25:55+00:00
+A2,3b-fp16,openai,16,48,48,0,6453.4,10015.5,11199.4,982.1,4945.3,123.52,95.5,2.34,kaggle-run3,2026-11-30T13:26:20+00:00
+A2,3b-fp16,openai,32,48,48,0,12638.0,17336.2,17686.6,6908.2,9604.3,159.09,102.2,2.5,kaggle-run3,2026-11-30T13:26:44+00:00
+A5,3b-fp16-mem0.6,openai,32,96,96,0,10780.6,18248.8,19990.1,2397.9,8770.9,194.65,112.9,2.79,kaggle-run3,2026-11-30T15:39:02+00:00
+A5,3b-fp16-mem0.75,openai,32,96,96,0,11232.3,18975.6,20489.0,1577.2,9618.8,208.37,106.0,2.62,kaggle-run3,2026-11-30T15:40:52+00:00
+A3,1.5b-fp16,openai,1,48,48,0,1410.8,2025.5,2522.3,371.5,391.0,18.63,40.0,0.67,kaggle-run3,2026-11-30T15:43:21+00:00
+A3,1.5b-fp16,openai,8,48,48,0,2815.4,4370.9,4981.0,735.4,1549.6,39.06,153.7,2.58,kaggle-run3,2026-11-30T15:43:43+00:00
+A3,1.5b-fp16,openai,32,48,48,0,8961.4,11846.8,12317.3,5399.0,5906.8,68.82,210.4,3.55,kaggle-run3,2026-11-30T15:43:59+00:00
+A3,7b-awq,openai,1,48,48,0,3162.5,4942.5,5174.5,935.7,1045.4,48.01,15.2,0.3,kaggle-run3,2026-11-30T15:48:51+00:00
+A3,7b-awq,openai,8,48,48,0,7905.5,13263.6,15784.7,1332.7,5140.3,140.29,45.0,0.88,kaggle-run3,2026-11-30T15:49:52+00:00
+A3,7b-awq,openai,32,48,48,0,29235.2,40895.4,41783.3,9005.1,20768.6,321.35,55.8,1.09,kaggle-run3,2026-11-30T15:50:44+00:00
+A2,3b-fp16-chain-guidance,openai,1,48,48,0,4567.9,51912.2,56170.2,1037.4,1195.8,40.8,21.1,0.09,kaggle-run4,2026-12-01T04:35:08+00:00
+A2,3b-fp16-chain-guidance,openai,4,48,48,0,4808.2,61154.5,66086.3,1271.9,3881.4,44.79,63.8,0.28,kaggle-run4,2026-12-01T04:38:02+00:00
+A2,3b-fp16-chain-guidance,openai,8,48,48,0,9699.7,68393.7,95027.4,1470.2,9599.0,72.33,80.4,0.36,kaggle-run4,2026-12-01T04:40:22+00:00
+A2,3b-fp16-chain-guidance,openai,16,48,48,0,18348.3,65120.3,97922.4,6611.9,17040.0,86.04,85.3,0.46,kaggle-run4,2026-12-01T04:42:11+00:00
+A2,3b-fp16-chain-guidance,openai,32,48,48,0,41006.9,87471.6,98512.1,28804.6,30687.3,158.33,107.2,0.48,kaggle-run4,2026-12-01T04:43:55+00:00
+O4,"ai_structured_mode=auto | chain.explain_match_v1 (cold, json_schema rejected, 300 ms RTT)",inproc,1,20,20,0,2122.8,2661.2,2804.5,,,,,,508f347-dirty,2026-12-01T06:00:40+00:00
+O4,"ai_structured_mode=127.0.0.1=function_calling | chain.explain_match_v1 (cold, json_schema rejected, 300 ms RTT)",inproc,1,20,20,0,1807.3,1816.9,1817.2,,,,,,508f347-dirty,2026-12-01T06:01:22+00:00
+O4,ai_structured_mode=auto | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1848.5,1943.7,1950.9,304.9,330.2,,,,508f347-dirty,2026-12-01T06:02:11+00:00
+O4,ai_structured_mode=json_schema | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1847.5,1865.7,1926.8,304.2,312.7,,,,508f347-dirty,2026-12-01T06:02:54+00:00
+O5,"ai_repair_invalid_json=1 ai_max_tokens_by_prompt= | rag.answer (mock LLM, fixed retrieval)",inproc,1,20,20,0,3501.7,3651.2,3715.4,306.7,315.2,,,,508f347-dirty,2026-12-01T07:05:36+00:00
+O5,ai_repair_invalid_json=1 ai_max_tokens_by_prompt= | chain.explain_match_v1 (mock LLM),inproc,1,20,20,0,1863.3,2149.0,2941.2,305.4,314.5,,,,508f347-dirty,2026-12-01T07:05:36+00:00
+O5,ai_repair_invalid_json=1 ai_max_tokens_by_prompt= | chain.campaign_parser_v1 (mock LLM),inproc,1,20,20,0,9820.8,10622.2,10924.4,308.6,310.6,,,,508f347-dirty,2026-12-01T07:05:36+00:00
+O5,ai_repair_invalid_json=1 ai_max_tokens_by_prompt= | chain.campaign_parser_v1 (1 in 5 replies runs away),inproc,1,20,20,0,9891.8,41946.5,42317.4,309.0,312.6,,,,508f347-dirty,2026-12-01T07:05:36+00:00
+O5,"ai_repair_invalid_json=1 ai_max_tokens_by_prompt=knowledge_answer_v1=224,explain_match_v1=160,campaign_parser_v1=512 | rag.answer (mock LLM, fixed retrieval)",inproc,1,20,20,0,3496.7,3791.5,4075.4,306.9,314.1,,,,508f347-dirty,2026-12-01T07:15:03+00:00
+O5,"ai_repair_invalid_json=1 ai_max_tokens_by_prompt=knowledge_answer_v1=224,explain_match_v1=160,campaign_parser_v1=512 | chain.explain_match_v1 (mock LLM)",inproc,1,20,20,0,1865.2,1879.2,1886.7,305.9,308.6,,,,508f347-dirty,2026-12-01T07:15:03+00:00
+O5,"ai_repair_invalid_json=1 ai_max_tokens_by_prompt=knowledge_answer_v1=224,explain_match_v1=160,campaign_parser_v1=512 | chain.campaign_parser_v1 (mock LLM)",inproc,1,20,20,0,9815.8,9970.0,10036.4,309.8,312.2,,,,508f347-dirty,2026-12-01T07:15:03+00:00
+O5,"ai_repair_invalid_json=1 ai_max_tokens_by_prompt=knowledge_answer_v1=224,explain_match_v1=160,campaign_parser_v1=512 | chain.campaign_parser_v1 (1 in 5 replies runs away)",inproc,1,20,20,0,9846.1,23526.8,23962.4,309.5,311.1,,,,508f347-dirty,2026-12-01T07:15:03+00:00

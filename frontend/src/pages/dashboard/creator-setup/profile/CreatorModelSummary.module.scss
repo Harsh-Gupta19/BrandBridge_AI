@@ -71,21 +71,79 @@
   @apply italic;
 }
 
-// ---- Platform details and actions ----
+// ---- The creator's own edits ----
 
-// Name of each platform-detail list.
-.heading {
-  @apply font-heading font-semibold;
-}
+// One content area with its remove button, shown on hover (always on touch screens).
+.editableRow {
+  @apply flex items-center gap-2;
 
-// Provider metadata and hashtags, kept separate from predicted labels.
-.postDetails {
-  @apply border-t pt-4;
-
-  summary {
-    @apply cursor-pointer font-medium;
+  > :first-child {
+    @apply min-w-0 flex-1;
   }
 }
+
+// The "×" that removes a content area from the creator's graph.
+.removeButton {
+  @apply text-muted-foreground opacity-0 transition-opacity;
+
+  .editableRow:hover &,
+  &:focus-visible {
+    @apply opacity-100;
+  }
+
+  @media (hover: none) {
+    @apply opacity-100;
+  }
+}
+
+// "You removed:" and the "Put back …" buttons, and the add buttons next to them.
+.removedLine {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// "Add category" under the content areas.
+.addButton {
+  @apply justify-self-start;
+}
+
+// Picker inside the add dialog.
+.select {
+  @apply w-full;
+}
+
+// ---- Top posts ----
+
+// The creator's three most-viewed posts.
+.topPosts {
+  @apply grid gap-2;
+}
+
+// One top post: platform, caption and numbers, link to the post.
+.topPost {
+  @apply flex items-start gap-3 rounded-lg border p-3;
+}
+
+// Caption and numbers of a top post.
+.topPostText {
+  @apply grid min-w-0 flex-1 gap-1;
+}
+
+// The caption, two lines at most.
+.topPostCaption {
+  @apply line-clamp-2 text-sm;
+}
+
+// "12K views · 840 likes · 3 Nov".
+.topPostNumbers {
+  @apply text-xs text-muted-foreground tabular-nums;
+}
+
+// "Open post" on the platform.
+.topPostLink {
+  @apply inline-flex shrink-0 items-center gap-1 text-sm;
+}
+
+// ---- Actions ----
 
 // "Refresh insights" / "Sync now" and any links passed in, at the start of the card.
 .actions {

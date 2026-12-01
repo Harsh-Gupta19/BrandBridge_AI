@@ -1,0 +1,455 @@
+{
+ "03a99c1b-82f8-5fcb-b80a-c329d1769006": [],
+ "05c31cfe-ddf1-5ce6-adf9-56b06713080f": [],
+ "09c6fabd-ce1e-5b25-b559-df17d9f43f33": [],
+ "15c3031e-b2af-5d51-92cd-7fda93b128ad": [
+  {
+   "change": "Lower the follower floor to 137 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 456,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "179f0c91-673f-5953-bbca-c541fa2c530e": [
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +13 creators in the top 20",
+   "creators_excluded_only_by_rule": 273,
+   "recovered_in_top": 13,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "1a287d98-b2b1-573f-a455-2ccccebc00a0": [
+  {
+   "change": "Lower the follower floor to 285 \u2192 +5 creators in the top 20",
+   "creators_excluded_only_by_rule": 269,
+   "recovered_in_top": 5,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "202eb9a8-b70a-588d-a873-de69478dd709": [
+  {
+   "change": "Lower the follower floor to 137 \u2192 +6 creators in the top 20",
+   "creators_excluded_only_by_rule": 377,
+   "recovered_in_top": 6,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "233e39d1-1fe1-57eb-adb7-b5def80baf19": [
+  {
+   "change": "Lower the follower floor to 66 \u2192 +5 creators in the top 20",
+   "creators_excluded_only_by_rule": 108,
+   "recovered_in_top": 5,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +3 creators in the top 20",
+   "creators_excluded_only_by_rule": 314,
+   "recovered_in_top": 3,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "26390e5c-5921-5bd6-876b-b8a139a58d94": [
+  {
+   "change": "Lower the follower floor to 483 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 706,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Allow budget stretch to \u20b964,000 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 154,
+   "recovered_in_top": 1,
+   "rule": "BUDGET",
+   "top_n": 20
+  }
+ ],
+ "2ba37c46-a0cc-5459-8e2e-d496cc626c14": [
+  {
+   "change": "Lower the follower floor to 0 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 290,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +7 creators in the top 20",
+   "creators_excluded_only_by_rule": 227,
+   "recovered_in_top": 7,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  },
+  {
+   "change": "Allow budget stretch to \u20b910,500 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 585,
+   "recovered_in_top": 1,
+   "rule": "BUDGET",
+   "top_n": 20
+  }
+ ],
+ "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": [],
+ "460e586a-df54-599a-b343-3d3834a434b8": [
+  {
+   "change": "Lower the follower floor to 1 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 416,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "4613b3be-783c-5ff5-bbb6-a4a0798cf216": [
+  {
+   "change": "Lower the follower floor to 0 \u2192 +14 creators in the top 20",
+   "creators_excluded_only_by_rule": 375,
+   "recovered_in_top": 14,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +8 creators in the top 20",
+   "creators_excluded_only_by_rule": 168,
+   "recovered_in_top": 8,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "4d561510-c2ac-570d-ba5b-162e8bafe776": [
+  {
+   "change": "Lower the follower floor to 19,092 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 1000,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 16,
+   "recovered_in_top": 1,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "4deffe7e-1ab0-5425-b907-f16f4973de43": [],
+ "5c163e45-533f-56b7-8593-4976c17524fc": [
+  {
+   "change": "Lower the follower floor to 66 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 250,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +2 creators in the top 20",
+   "creators_excluded_only_by_rule": 3,
+   "recovered_in_top": 2,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 125,
+   "recovered_in_top": 1,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "6057d02d-929c-59cf-a77a-efb53776b950": [],
+ "618a9467-ea9d-5278-acec-c6a37e77e5b8": [
+  {
+   "change": "Lower the follower floor to 3 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 404,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +2 creators in the top 20",
+   "creators_excluded_only_by_rule": 28,
+   "recovered_in_top": 2,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "6bffee43-8280-5cc4-a3a9-556a279c3acc": [
+  {
+   "change": "Lower the follower floor to 0 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 574,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "6e59c369-3619-5e70-a13d-8cdecc9475d2": [
+  {
+   "change": "Lower the follower floor to 544 \u2192 +4 creators in the top 20",
+   "creators_excluded_only_by_rule": 304,
+   "recovered_in_top": 4,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "713b890a-9682-5789-b825-8c3d3bf9051c": [
+  {
+   "change": "Lower the follower floor to 0 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 307,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +17 creators in the top 20",
+   "creators_excluded_only_by_rule": 243,
+   "recovered_in_top": 17,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "7d02277e-f9a0-5b7d-980c-c2adcf758e21": [
+  {
+   "change": "Lower the follower floor to 409 \u2192 +4 creators in the top 20",
+   "creators_excluded_only_by_rule": 334,
+   "recovered_in_top": 4,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "808ef61b-0672-5c91-b91f-8431fdc107c7": [],
+ "833590cf-2c1b-5753-a664-7b177ec0399c": [],
+ "876d1834-61cf-5084-9e6b-0d1113604de8": [
+  {
+   "change": "Lower the follower floor to 296 \u2192 +10 creators in the top 20",
+   "creators_excluded_only_by_rule": 417,
+   "recovered_in_top": 10,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "9751f07c-d152-5f93-bbe9-b880e6af0a8e": [
+  {
+   "change": "Lower the follower floor to 498 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 214,
+   "recovered_in_top": 1,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "989dad82-a92e-5ed4-8189-4004b8de7ecc": [
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +10 creators in the top 20",
+   "creators_excluded_only_by_rule": 123,
+   "recovered_in_top": 10,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  },
+  {
+   "change": "Lower the follower floor to 1 \u2192 +2 creators in the top 20",
+   "creators_excluded_only_by_rule": 126,
+   "recovered_in_top": 2,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "99c13c2c-de12-5330-8538-8b4967c0d49e": [
+  {
+   "change": "Lower the follower floor to 273 \u2192 +13 creators in the top 20",
+   "creators_excluded_only_by_rule": 412,
+   "recovered_in_top": 13,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 24,
+   "recovered_in_top": 1,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  }
+ ],
+ "9a2756e0-d0ad-5331-aa59-8a99a162cb74": [
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 45,
+   "recovered_in_top": 1,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 19,
+   "recovered_in_top": 1,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  }
+ ],
+ "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": [
+  {
+   "change": "Lower the follower floor to 137 \u2192 +7 creators in the top 20",
+   "creators_excluded_only_by_rule": 314,
+   "recovered_in_top": 7,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 12,
+   "recovered_in_top": 1,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  }
+ ],
+ "a7d275bb-350d-5c95-a511-5ffb34d458ed": [
+  {
+   "change": "Lower the follower floor to 498 \u2192 +3 creators in the top 20",
+   "creators_excluded_only_by_rule": 389,
+   "recovered_in_top": 3,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "a8c5bd45-cc43-584c-962b-38b68fdcf577": [
+  {
+   "change": "Lower the follower floor to 466 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 330,
+   "recovered_in_top": 1,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "a92fad78-6c6d-411a-b60c-8f5ee06bfbea": [
+  {
+   "change": "Lower the follower floor to 423 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 309,
+   "recovered_in_top": 1,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": [
+  {
+   "change": "Lower the follower floor to 66 \u2192 +4 creators in the top 20",
+   "creators_excluded_only_by_rule": 166,
+   "recovered_in_top": 4,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 10,
+   "recovered_in_top": 1,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  }
+ ],
+ "b5257be0-0f39-5813-b7a1-a8af03f4d666": [
+  {
+   "change": "Lower the follower floor to 109 \u2192 +9 creators in the top 20",
+   "creators_excluded_only_by_rule": 375,
+   "recovered_in_top": 9,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "b5a07379-d23f-502b-a90a-98e6e5db1da0": [
+  {
+   "change": "Lower the follower floor to 11,675 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 461,
+   "recovered_in_top": 1,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": [
+  {
+   "change": "Lower the follower floor to 479 \u2192 +9 creators in the top 20",
+   "creators_excluded_only_by_rule": 690,
+   "recovered_in_top": 9,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "b9e2413f-5ad8-51de-97d9-38fcec97e082": [],
+ "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": [],
+ "cbd23baf-078f-5fb4-a316-776cff50e050": [
+  {
+   "change": "Lower the follower floor to 14,500 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 583,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": [
+  {
+   "change": "Lower the follower floor to 65 \u2192 +20 creators in the top 20",
+   "creators_excluded_only_by_rule": 466,
+   "recovered_in_top": 20,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": [
+  {
+   "change": "Lower the follower floor to 273 \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 172,
+   "recovered_in_top": 1,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 146,
+   "recovered_in_top": 1,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": [
+  {
+   "change": "Lower the follower floor to 479 \u2192 +5 creators in the top 20",
+   "creators_excluded_only_by_rule": 215,
+   "recovered_in_top": 5,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Accept creators without a rate for every deliverable \u2192 +2 creators in the top 20",
+   "creators_excluded_only_by_rule": 19,
+   "recovered_in_top": 2,
+   "rule": "CONTENT_TYPE",
+   "top_n": 20
+  }
+ ],
+ "ea428377-6b64-5f50-9b84-0a9ad05d2d85": [
+  {
+   "change": "Lower the follower floor to 135 \u2192 +4 creators in the top 20",
+   "creators_excluded_only_by_rule": 57,
+   "recovered_in_top": 4,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  },
+  {
+   "change": "Move the campaign dates \u2192 +1 creator in the top 20",
+   "creators_excluded_only_by_rule": 14,
+   "recovered_in_top": 1,
+   "rule": "AVAILABILITY",
+   "top_n": 20
+  }
+ ],
+ "f3a00600-b46e-574f-b08c-efcc85760575": [],
+ "fab1add7-5aa3-5955-ad50-b6f148d06137": [
+  {
+   "change": "Lower the follower floor to 160 \u2192 +2 creators in the top 20",
+   "creators_excluded_only_by_rule": 63,
+   "recovered_in_top": 2,
+   "rule": "FOLLOWERS",
+   "top_n": 20
+  }
+ ],
+ "fba22555-1761-5e74-8fb6-7dab7e771b7a": []
+}

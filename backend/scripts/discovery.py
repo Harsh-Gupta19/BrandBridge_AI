@@ -6,6 +6,13 @@
     python -m scripts.discovery generate-all --apply               # write (typed confirmation)
 
     python -m scripts.discovery generate-all --apply --yes-local   # throwaway local copy only
+    python -m scripts.discovery generate-all --apply --yes-scheduled   # the nightly job only
+
+--yes-scheduled replaces the typed confirmation ONLY when MATCHING_SCHEDULED_RUN=true is in the
+process environment (only the nightly Container Apps Job has it); without it the command refuses.
+It prints one JSON summary line (run_id, campaigns, rows written / removed, duration, failures)
+and exits non-zero if the run was refused or any campaign failed. A campaign that fails is rolled
+back and reported; the others still run.
 
 For every live campaign (published, discoverable brand and campaign, confirmed requirements, not
 ended) it scores each pair once and stores (0020_match_storage_slim): per campaign its top
@@ -24,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -59,9 +67,23 @@ class Deps:
 
 
 LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost"})
+SCHEDULED_ENV = "MATCHING_SCHEDULED_RUN"
 
 
-def _confirm(deps: Deps, report: dict, *, yes_local: bool = False) -> bool:
+def scheduled_allowed() -> bool:
+    """The nightly job's own switch: set only in that job's environment."""
+    return os.environ.get(SCHEDULED_ENV, "").strip().lower() == "true"
+
+
+def _confirm(deps: Deps, report: dict, *, yes_local: bool = False,
+             yes_scheduled: bool = False) -> bool:
+    if yes_scheduled:
+        if yes_local or not scheduled_allowed():
+            report["refused"] = (f"--yes-scheduled needs {SCHEDULED_ENV}=true in the environment "
+                                 "(only the nightly job has it) and cannot be combined with "
+                                 "--yes-local")
+            return False
+        return True
     if yes_local:
         host = deps.target()[0]
         if (host or "").lower() not in LOCAL_HOSTS:
@@ -89,10 +111,13 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
         report["refused"] = ("--apply refuses the LOCAL COPY (it stays equal to Supabase); "
                              "use a throwaway copy")
         return report
-    if getattr(args, "yes_local", False) and not args.apply:
-        report["refused"] = "--yes-local only goes with --apply"
+    yes_local = getattr(args, "yes_local", False)
+    yes_scheduled = getattr(args, "yes_scheduled", False)
+    if (yes_local or yes_scheduled) and not args.apply:
+        report["refused"] = "--yes-local and --yes-scheduled only go with --apply"
         return report
-    if args.apply and not _confirm(deps, report, yes_local=getattr(args, "yes_local", False)):
+    if args.apply and not _confirm(deps, report, yes_local=yes_local,
+                                   yes_scheduled=yes_scheduled):
         return report
     today = datetime.now(UTC).date()
     run_id = str(uuid4())
@@ -100,7 +125,7 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
     started = time.monotonic()
     totals = {"candidates": 0, "eligible": 0, "review": 0, "excluded": 0, "scores": 0,
               "evidence": 0, "exclusions": 0}
-    campaigns, skipped = [], []
+    campaigns, skipped, failed = [], [], []
     with deps.session() as session:
         live = [c.id for c in CampaignRepository(session).list_opportunity_candidates(today)]
         wanted = [UUID(c) for c in args.campaign] if args.campaign else live
@@ -141,6 +166,10 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
             except DiscoveryRejected as exc:
                 skipped.append({"campaign": str(campaign_id), "reason": str(exc)})
                 continue
+            except Exception as exc:  # one campaign must not stop the others (nightly run)
+                session.rollback()
+                failed.append({"campaign": str(campaign_id), "error": type(exc).__name__})
+                continue
             for key in totals:
                 totals[key] += counts[key]
             campaigns.append({"campaign": str(campaign_id), **counts,
@@ -149,15 +178,19 @@ def generate_all(args, deps: Deps) -> dict[str, Any]:
             # Each creator's top campaigns (CREATOR_TO_BRAND), after every campaign was scored.
             creators = service.write_creator_tops(
                 tops, [UUID(c["campaign"]) for c in campaigns], run_id=run_id,
-                dry_run=not args.apply)
+                dry_run=not args.apply, today=today)
             totals["creator_scores"] = creators["written"]
             totals["scores"] += creators["written"]
             totals["evidence"] += creators["evidence"]
             report["creator_rows"] = creators
         report["applied"] = bool(args.apply)
+        from app.core.config import get_settings
+        purged = service.purge_ended(days=get_settings().matching_keep_ended_days, today=today,
+                                     dry_run=not args.apply)
+        report["ended_purged"] = purged
     report.update({
         "live_campaigns": len(live), "campaigns": len(campaigns), "not_live": not_live,
-        "skipped": skipped, "totals": totals,
+        "skipped": skipped, "failed": failed, "totals": totals,
         "would_write" if not args.apply else "written": {
             k: totals[k] for k in ("scores", "evidence", "exclusions")},
         "seconds": round(time.monotonic() - started, 1),
@@ -178,6 +211,9 @@ def parser() -> argparse.ArgumentParser:
     g.add_argument("--yes-local", action="store_true",
                    help="with --apply: skip the typed confirmation, accepted only when the "
                         "database host is 127.0.0.1 or localhost (a throwaway local copy)")
+    g.add_argument("--yes-scheduled", action="store_true",
+                   help="with --apply: skip the typed confirmation, accepted only when "
+                        f"{SCHEDULED_ENV}=true is set (the nightly job)")
     g.add_argument("--verbose", action="store_true", help="counts per campaign")
     return p
 
@@ -189,12 +225,31 @@ def main(argv: list[str] | None = None, deps: Deps | None = None) -> dict[str, A
     deps = deps or Deps()
     args = parser().parse_args(argv)
     result = COMMANDS[args.command](args, deps)
-    deps.out(json.dumps(result, indent=2, default=str))
+    if getattr(args, "yes_scheduled", False):
+        deps.out(json.dumps(summary(result), default=str))
+    else:
+        deps.out(json.dumps(result, indent=2, default=str))
     return result
 
 
+def summary(result: dict[str, Any]) -> dict[str, Any]:
+    """The nightly job's one-line log: what ran, what was written and removed, what failed."""
+    creators = result.get("creator_rows") or {}
+    purged = result.get("ended_purged") or {}
+    return {
+        "run_id": result.get("run_id"), "applied": result.get("applied"),
+        "refused": result.get("refused"), "live_campaigns": result.get("live_campaigns"),
+        "campaigns": result.get("campaigns"),
+        "rows_written": (result.get("written") or {}).get("scores"),
+        "rows_removed": (creators.get("not_live_dropped", 0) + creators.get("dropped", 0)
+                         + purged.get("scores", 0)) if result.get("applied") else None,
+        "ended_purged": purged, "skipped": len(result.get("skipped") or []),
+        "failed": result.get("failed") or [], "seconds": result.get("seconds"),
+    }
+
+
 def exit_code(result: dict[str, Any]) -> int:
-    return 1 if result.get("refused") else 0
+    return 1 if result.get("refused") or result.get("failed") else 0
 
 
 if __name__ == "__main__":

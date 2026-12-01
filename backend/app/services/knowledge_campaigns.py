@@ -6,7 +6,9 @@
   ``askable = False`` until the knowledge owner agrees to open them (decision D2).
 * Documents: shared with creators, for the campaign's product or attached to the campaign,
   counted by ``ingest_status`` (ready = READY, reading = PENDING + PROCESSING, failed = FAILED).
-  One campaign (B15) also lists them by name, product, pages, sections and status.
+  One campaign (B15) also lists them by name, product, pages, sections and status. With
+  RAG_SAMPLE_GUIDELINES_ENABLED the campaign's brand's AI sample guideline is one of them
+  (``source_kind`` AI_SAMPLE_GUIDELINE), exactly the sample a question about it may cite.
 
 Read only. Creator role only (the active role); RAG off → 404 (the knowledge router).
 """
@@ -17,6 +19,8 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.ai.rag import samples
+from app.core.config import settings
 from app.models.user import User
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.knowledge_campaigns_repo import (
@@ -67,6 +71,7 @@ def document_out(row: SharedDocumentRow) -> CampaignDocumentOut:
         product_name=row.product_name, page_count=row.page_count,
         sections=row.sections if row.ingest_status == "READY" else 0,
         status=reading_of(row.ingest_status),
+        source_kind=samples.SOURCE_SAMPLE if row.is_sample else samples.SOURCE_DOCUMENT,
     )
 
 
@@ -81,7 +86,8 @@ class KnowledgeCampaignsService:
         return profile.id if profile is not None else None
 
     def _items(self, creator_id: UUID, ids: set[UUID], askable: set[UUID]) -> list[KnowledgeCampaignOut]:
-        counts = self.repo.shared_document_counts(list(ids))
+        counts = self.repo.shared_document_counts(
+            list(ids), samples=settings.rag_sample_guidelines_enabled)
         out = []
         for row in self.repo.campaign_links(creator_id, list(ids)):
             by_status = counts.get(row.campaign_id, {})
@@ -127,5 +133,6 @@ class KnowledgeCampaignsService:
             raise KnowledgeCampaignNotFound(str(campaign_id))
         [item] = self._items(creator_id, {campaign_id}, askable)
         # B15's "What's searchable here" names each document (the list keeps counts only).
-        item.shared_documents = [document_out(r) for r in self.repo.shared_documents(campaign_id)]
+        item.shared_documents = [document_out(r) for r in self.repo.shared_documents(
+            campaign_id, samples=settings.rag_sample_guidelines_enabled)]
         return item

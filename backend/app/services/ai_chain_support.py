@@ -21,6 +21,7 @@ from app.ai.chains.base import ChainRun
 from app.ai.routing import Placeholders, Route, Subjects
 from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
+from app.observability.steps import current_trace_id
 from app.repositories.ai_log_repo import AILogRepository
 
 logger = logging.getLogger(__name__)
@@ -95,13 +96,14 @@ def estimated_cost(run: ChainRun | None) -> Decimal | None:
     return Decimal(str(round(cost, 5)))
 
 
-def match_route(router: Any, detail: Any) -> tuple[Route, Placeholders]:
+def match_route(router: Any, detail: Any, *, user_text: bool = False) -> tuple[Route, Placeholders]:
     """The data route for a call about one match (campaign, its brand, the creator) and the
-    placeholders for the brand's and the creator's names."""
+    placeholders for the brand's and the creator's names. ``user_text``: the call also carries
+    text a user typed (e.g. the brief)."""
     terms = getattr(detail, "terms", None)
     subjects = Subjects.of(creators=[detail.creator_id],
                            brands=[terms.brand_id if terms else None],
-                           campaigns=[detail.campaign_id])
+                           campaigns=[detail.campaign_id], user_text=user_text)
     names = Placeholders.build(brands=[terms.brand_name if terms else None],
                                people=[getattr(detail, "creator_name", None)])
     return router.route(subjects), names
@@ -141,8 +143,17 @@ def log_chain(db: Session, *, workflow: str, actor_user_id: UUID | None, subject
                 "timings_ms": {"llm": stats.latency_ms if stats else 0, "total": latency_ms},
                 # the first provider failed and the fallback provider answered (or tried)
                 "provider_fallback": run.fell_back_from if run is not None else None,
+                "trace_id": current_trace_id(),  # HPC profiler only; None (dropped) when off
                 "llm_route": route.name if route else None,
                 "llm_route_reason": route.reason if route else None,
+                # Task C: who was tried and who answered (names and outcomes only)
+                "llm_order": settings.ai_provider_order if run is not None and run.trail
+                else None,
+                "llm_slot": run.slot if run is not None else None,
+                "llm_provider": stats.provider if called else None,
+                "llm_model": stats.model if called else None,
+                "provider_attempts": [{"slot": s, "outcome": o} for s, o in run.trail]
+                if run is not None else [],
             },
         ))
         return row.id

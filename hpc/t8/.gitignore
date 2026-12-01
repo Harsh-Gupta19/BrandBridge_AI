@@ -1,0 +1,13 @@
+# Raw run output (logs, per-request lines, Locust CSVs) stays local; results.csv and plots are kept.
+runs/
+profiles/raw/
+# Ids of real accounts from the Supabase snapshot: local only.
+fixtures.json
+.venv/
+docx/node_modules/
+step1_progress.log
+e1e2_progress.log
+e5_progress.log
+e4_progress.log
+e8_progress.log
+~$*.docx

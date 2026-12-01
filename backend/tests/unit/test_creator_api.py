@@ -942,6 +942,39 @@ def test_rates_section_without_paid_work_needs_no_prices(client: TestClient, fak
     assert saved["preferences"]["is_paused"] is True
 
 
+def test_connecting_an_account_and_saving_your_profile_queue_the_post_models(
+    client: TestClient, session_factory, fake_bluesky
+) -> None:
+    from app.models.creator_profile import CreatorProfile
+
+    headers = sign_up(client)
+    connection = connect_bluesky(client, headers)
+    profile = client.post(
+        "/api/v1/creators",
+        json={"setup_step": "CONNECT_ACCOUNTS",
+              "social_accounts": [{"connection_id": connection["id"]}]},
+        headers=headers,
+    ).json()
+
+    def run_request() -> dict | None:
+        with session_factory() as db:
+            row = db.get(CreatorProfile, UUID(profile["id"]))
+            return (row.content_analysis or {}).get("run_request")
+
+    # The imported posts are queued for Output01/02/03 straight away.
+    queued = run_request()
+    assert queued and queued["requested_at"] and queued["completed_at"] is None
+
+    # Saving "Your profile" keeps that open request (no duplicate).
+    saved = client.put(
+        f"/api/v1/creators/{profile['id']}",
+        json={"setup_step": "BASICS", "profile": {"headline": "Millet recipes"}},
+        headers=headers,
+    )
+    assert saved.status_code == 200, saved.text
+    assert run_request() == queued
+
+
 PUBLISHED = "https://brandbridge-ai.com"
 
 

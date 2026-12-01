@@ -15,10 +15,12 @@ from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import InvalidTokenError, decode_token
 from app.database.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
+from app.observability.steps import step
 from app.services.auth_service import AuthService
 from app.services.profile_summary import SWITCHABLE_ROLES, stored_role
 
@@ -42,6 +44,11 @@ AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 
 
 def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
+    with step("auth"):  # HPC profiler: token check + one user read (no-op when off)
+        return _current_user(credentials, service)
+
+
+def _current_user(credentials: Credentials, service: AuthServiceDep) -> User:
     if credentials is None or not credentials.credentials:
         raise _UNAUTHENTICATED
 
@@ -51,7 +58,10 @@ def get_current_user(credentials: Credentials, service: AuthServiceDep) -> User:
     except (InvalidTokenError, KeyError, ValueError) as exc:
         raise _UNAUTHENTICATED from exc
 
-    user = service.get_user(user_id)
+    # Topic 8 E4c: end the read-only transaction only when the setting is on (the default call
+    # stays get_user(user_id)).
+    user = (service.get_user(user_id, end_read=True) if settings.perf_release_auth_connection
+            else service.get_user(user_id))
     if user is None:
         raise _UNAUTHENTICATED
     if not user.is_active:

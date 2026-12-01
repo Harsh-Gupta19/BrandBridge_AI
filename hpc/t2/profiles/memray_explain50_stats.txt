@@ -1,0 +1,42 @@
+
+📏 Total allocations:
+	769038
+
+📦 Total memory allocated:
+	1.829GB
+
+📊 Histogram of allocation size:
+	min: 1.000B
+	---------------------------------------------
+	< 4.000B   : 211133 ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇
+	< 20.000B  :  75328 ▇▇▇▇▇▇▇▇▇
+	< 94.000B  :  88671 ▇▇▇▇▇▇▇▇▇▇▇
+	< 430.000B :  51443 ▇▇▇▇▇▇▇
+	< 1.914KB  : 208083 ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇
+	< 8.722KB  :  83634 ▇▇▇▇▇▇▇▇▇▇
+	< 39.729KB :  46075 ▇▇▇▇▇▇
+	< 180.967KB:   4140 ▇
+	< 824.302KB:    397 ▇
+	<=3.667MB  :    134 ▇
+	---------------------------------------------
+	max: 3.667MB
+
+📂 Allocator type distribution:
+	 MALLOC: 579195
+	 REALLOC: 88593
+	 CALLOC: 75444
+	 MMAP: 25806
+
+🥇 Top 5 largest allocating locations (by size):
+	- __init__:/opt/anaconda3/lib/python3.13/typing.py:1035 -> 288.900MB
+	- decode:<frozen codecs>:325 -> 231.434MB
+	- _compile_bytecode:<frozen importlib._bootstrap_external>:784 -> 160.597MB
+	- create_import_structure_from_path:/Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/transformers/utils/import_utils.py:2605 -> 158.211MB
+	- add_fns_to_class:/opt/anaconda3/lib/python3.13/dataclasses.py:498 -> 118.737MB
+
+🥇 Top 5 largest allocating locations (by number of allocations):
+	- create_default_context:/opt/anaconda3/lib/python3.13/ssl.py:717 -> 333199
+	- __init__:/opt/anaconda3/lib/python3.13/typing.py:1035 -> 66275
+	- _compile_bytecode:<frozen importlib._bootstrap_external>:784 -> 49923
+	- add_fns_to_class:/opt/anaconda3/lib/python3.13/dataclasses.py:498 -> 47844
+	- fetch__all__:/Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/transformers/utils/import_utils.py:2483 -> 36518

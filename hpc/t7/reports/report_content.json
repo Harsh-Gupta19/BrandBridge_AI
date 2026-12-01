@@ -1,0 +1,302 @@
+{
+ "title": "HPC Topic 7 - Reproducible and Automated AI Training Pipelines: BrandBridge AI",
+ "blocks": [
+  {
+   "type": "title",
+   "text": "HPC Topic 7 - Reproducible and Automated AI Training Pipelines: BrandBridge AI"
+  },
+  {
+   "type": "subtitle",
+   "text": "A containerised training workflow with version control, experiment tracking, resource scheduling and performance monitoring"
+  },
+  {
+   "type": "meta",
+   "text": "IIT Bombay HPC capstone | branch hpc/topic8, folder hpc/t7 | Apple M1, 8 cores, 16 GB; Docker Desktop with 8 CPUs"
+  },
+  {
+   "type": "h1",
+   "text": "Summary"
+  },
+  {
+   "type": "p",
+   "text": "The matching model's learned weights (a non-negative L2 logistic regression on labelled creator-brand pairs) now train in a container whose every input is pinned: the code (git SHA), the data (SHA-256 of a database dump and of the split file), the packages (a lock file) and the base images (by digest). Across 38 runs on two images and the host, the pipeline produced one weights file (194cd63d25de...) and one validation NDCG@5 (0.9226), and two clean builds give a byte-identical image. A slim lock cut the image from 1195 to 509 MB and the cold build from 85 to 26 s. Scheduling: one job does not speed up with more CPUs (Karp-Flatt 0.97), but four 1-CPU jobs side by side give 3.3x the throughput."
+  },
+  {
+   "type": "h1",
+   "text": "1. Objective and what was built"
+  },
+  {
+   "type": "p",
+   "text": "Topic 7 asks for a containerised ML training workflow with version control, experiment tracking, resource scheduling and performance monitoring. The training job is the project's own: scripts/train_matching_weights.py learns the matching weights (scoring-v2) from the AI-labelled train split and tunes the L2 strength on the validation split. hpc/t7 wraps it without changing it:"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Requirement",
+    "How hpc/t7 meets it"
+   ],
+   "rows": [
+    [
+     "Containerised",
+     "Dockerfile.train: digest-pinned python:3.12-slim, multi-stage, non-root, packages only from a lock file; the database is a digest-pinned pgvector/pgvector:pg16 container restored from a dump of the local snapshot"
+    ],
+    [
+     "Version control",
+     "every run records git SHA and dirty flag, SHA-256 of the dump, split file and lock, the image ID and both base digests; builds are reproducible (same commit, same image ID)"
+    ],
+    [
+     "Experiment tracking",
+     "each run is a row in the project's experiment_runs table (metrics JSON with all pins) and in hpc/t7/results.csv; files per run in hpc/t7/runs/"
+    ],
+    [
+     "Resource scheduling",
+     "every container gets a CPU and memory limit; a sweep varies them, a job given too little memory is killed by the scheduler, and K jobs run side by side"
+    ],
+    [
+     "Performance monitoring",
+     "the container is sampled once a second (CPU %, memory); peaks, means and the timeline are kept; the monitor's own overhead is measured"
+    ],
+    [
+     "Automation / CI",
+     "make -f hpc/t7/Makefile env | train | sweep | concurrent | builds | report; CI checks one Alembic head, LF-only files and that the training image builds identically twice"
+    ]
+   ],
+   "widths": [
+    1.6,
+    4.9
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "2. Reproducibility"
+  },
+  {
+   "type": "h2",
+   "text": "2.1 The same inputs give the same model"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Check",
+    "Result"
+   ],
+   "rows": [
+    [
+     "Successful runs (CPU limits 1/2/4, memory limits, K jobs at once, two images)",
+     "38"
+    ],
+    [
+     "Distinct dataset versions (hash of the training labels)",
+     "1 (9cdaeca3fb9d...)"
+    ],
+    [
+     "Distinct weights files (SHA-256 of scoring-v2.yaml)",
+     "1 (194cd63d25de...)"
+    ],
+    [
+     "Validation NDCG@5, learned (brand / creator / mutual)",
+     "0.9226 / 0.8952 / 0.9194 in every run (hand weights: brand 0.9101)"
+    ],
+    [
+     "Host venv (other package versions) vs container",
+     "same weights SHA and NDCG@5"
+    ],
+    [
+     "Run-to-run wall time (CV over 3 repeats)",
+     "2.1 %, 0.5 %, 0.3 % (1/2/4 CPUs); all under the plan's 5 %"
+    ]
+   ],
+   "widths": [
+    3.6,
+    2.9
+   ]
+  },
+  {
+   "type": "p",
+   "text": "Training is a pure function of the data and the code: the split file is checked against its pinned SHA-256 before use, the training rows are read in a fixed order, and the image fixes PYTHONHASHSEED and one thread per numeric library."
+  },
+  {
+   "type": "h2",
+   "text": "2.2 The same commit gives the same image"
+  },
+  {
+   "type": "p",
+   "text": "Two clean builds first gave different image IDs although every file was identical. A file-by-file diff, then a layer diff, then a config diff found the cause: BuildKit's provenance attestation records the build time and a random build reference. With attestations off, SOURCE_DATE_EPOCH fixed, timestamps rewritten and no bytecode written during the build, two builds without any cache give the same image ID, for both locks (yes). A CI job now builds the image twice and fails if the IDs differ; it was added with this work and runs from the next push (verified locally, not yet on a GitHub runner)."
+  },
+  {
+   "type": "h1",
+   "text": "3. Containerisation: full vs slim training image"
+  },
+  {
+   "type": "p",
+   "text": "The first image installed the whole backend lock (109 packages: the API, LLM, speech and Google client libraries). Tracing the imports of one training run found that training uses 15 of them (numpy, scipy, SQLAlchemy, psycopg, pydantic, PyYAML, pgvector and their dependencies). The slim lock pins exactly those, at the same versions, so the result is unchanged (same weights SHA)."
+  },
+  {
+   "type": "table",
+   "head": [
+    "Image",
+    "Size",
+    "Cold build",
+    "Warm build",
+    "Start (imports)",
+    "Identical builds"
+   ],
+   "rows": [
+    [
+     "full lock",
+     "1195 MB",
+     "85 s",
+     "16.5 s",
+     "2.49 s",
+     "yes"
+    ],
+    [
+     "slim lock",
+     "509 MB",
+     "26 s",
+     "6.0 s",
+     "2.53 s",
+     "yes"
+    ]
+   ],
+   "widths": [
+    1.1,
+    0.9,
+    1.0,
+    1.0,
+    1.2,
+    1.3
+   ]
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t7/reports/figures/R4_images.png",
+   "caption": "Figure 1 - Image size and build time: the slim lock is 57 % smaller and builds 3.3x faster from cold.",
+   "width_in": 6.3
+  },
+  {
+   "type": "p",
+   "text": "Start time is the same for both (about 2.5 s), because it is spent importing the application models, which both images contain."
+  },
+  {
+   "type": "h1",
+   "text": "4. Resource scheduling"
+  },
+  {
+   "type": "h2",
+   "text": "4.1 One job and its CPU limit (strong scaling)"
+  },
+  {
+   "type": "p",
+   "text": "Model first: the monitor showed one job at about 80 % of one core, so more cores should not help. Measured: 22.7 s at 1 CPU, 22.4 s at 2 and 22.3 s at 4 (speed-up 1.02x). The Karp-Flatt serial fraction is 0.97 at 2 CPUs and 0.97 at 4: the job is serial (single-threaded Python and one-thread BLAS), so extra CPUs given to it are wasted."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t7/reports/figures/R1_cpu_limit.png",
+   "caption": "Figure 2 - One training job vs its CPU limit: wall time stays flat (left) because the job never uses more than one core (right).",
+   "width_in": 6.3
+  },
+  {
+   "type": "h2",
+   "text": "4.2 Many jobs side by side (throughput scaling)"
+  },
+  {
+   "type": "p",
+   "text": "The right lever for a serial job is to run more jobs, each with 1 CPU, sharing the database container. Throughput: 147 jobs/hour at K=1, 270 at K=2 (92 % efficiency) and 486 at K=4 (3.3x, 82 %). The Karp-Flatt fraction is 0.07: the loss is the shared database, which every job reads in its first half. Every concurrent job produced the same weights."
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t7/reports/figures/R2_concurrency.png",
+   "caption": "Figure 3 - Jobs per hour vs jobs at once (1 CPU each): near linear, the shared database costs 18 % at K=4.",
+   "width_in": 5.2
+  },
+  {
+   "type": "h2",
+   "text": "4.3 Memory limits"
+  },
+  {
+   "type": "p",
+   "text": "A training run peaks at about 225 MB. With a 256 MB limit it finished (26.8 s, slightly slower under memory pressure); with 160 MB the scheduler killed it after 2.1 s (exit code 137, OOM), before any result was written. A safe request is therefore about 300 MB per job: a 2 GB node fits six jobs."
+  },
+  {
+   "type": "h1",
+   "text": "5. Monitoring"
+  },
+  {
+   "type": "image",
+   "path": "/Users/mayanksanghi/Documents/IIT Bombay/Semester 3/AI-ML in Practice/capstone_guidelines/Project_code/BrandBridge_AI/hpc/t7/reports/figures/R3_monitor.png",
+   "caption": "Figure 4 - One run, sampled once a second: CPU (left) and memory (right), against the memory limits tried.",
+   "width_in": 6.3
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "**Two phases, two bottleneck classes.** For the first ~13 s the job loads the labelled pairs and their features from the database at about 60 % CPU: it is waiting on I/O. The last ~8 s are the fit at 100 % of one core: compute-bound. Faster training would come from loading less data per row (a batched export), not from more cores.",
+    "**Monitoring overhead.** With the 1-second sampler on, 1-CPU runs took 22.7 s; with it off, 21.6 s (5.2 %, 3 runs each). docker stats competes for the same CPU, so sampling every 5 s would cost less."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "6. Experiment tracking and automation"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "**experiment_runs:** 38 rows, one per successful run, each with the run name, variant (the experiment tag), dataset version, model version (scoring-v2@<weights SHA>) and a metrics JSON holding the limits, wall time, CPU and memory, NDCG@5 and every pin. Candidate weights only: nothing is activated.",
+    "**results.csv:** the same row for every run including failed ones (the OOM run has exit code 137 and no weights), so a reader can compare any two runs.",
+    "**Make targets:** env, train, sweep, concurrent, builds, analyze, report, drift.",
+    "**CI (on every push):** one Alembic head and LF-only Python, shell, SQL and pinned config files (hpc/t7/check_drift.py); a planted second head and a planted CRLF file both made it fail, as intended (checked locally). A second job builds the training image twice and fails if the image IDs differ; both run from the next push."
+   ]
+  },
+  {
+   "type": "h1",
+   "text": "7. Course methods and conclusion"
+  },
+  {
+   "type": "table",
+   "head": [
+    "Course concept",
+    "Where it is used"
+   ],
+   "rows": [
+    [
+     "Containers and images (L9)",
+     "pinned bases, multi-stage, slim lock, reproducible builds, CPU and memory limits"
+    ],
+    [
+     "Model first, measure, classify (L7)",
+     "the CPU-limit prediction from the monitor; I/O-bound load phase vs compute-bound fit"
+    ],
+    [
+     "Amdahl / Karp-Flatt (L1)",
+     "serial fraction 0.97 for one job vs 0.07 for concurrent jobs: why scheduling should pack jobs, not cores"
+    ],
+    [
+     "Profiling and monitoring (L4)",
+     "1 s container sampling, import tracing for the slim lock, monitor overhead measured"
+    ],
+    [
+     "Repeats and spread",
+     "3 repeats per setting, CV under 3 %"
+    ]
+   ],
+   "widths": [
+    2.2,
+    4.3
+   ]
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "The training pipeline is reproducible end to end: same data, code, packages and image give the same weights file, metric and image ID; CI checks the image and the migrations from the next push.",
+    "The slim image is 57 % smaller and builds 3.3x faster without changing the model.",
+    "For this serial job the scheduling rule is one CPU and about 300 MB per job, and more jobs in parallel (3.3x throughput at four).",
+    "**Limitations:** one machine (Docker Desktop on an M1); the dump is a local copy, not committed (104 MB; its SHA-256 is recorded); the database container is shared, so K beyond 4 would need a larger database or read replicas."
+   ]
+  },
+  {
+   "type": "note",
+   "text": "Reproduce: hpc/t7/README.md (make -f hpc/t7/Makefile env train sweep concurrent builds report)."
+  }
+ ]
+}

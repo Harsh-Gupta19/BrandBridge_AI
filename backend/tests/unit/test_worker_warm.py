@@ -1,5 +1,6 @@
 """Topic 5 P14 (T5_WORKER_WARM): after a watch tick, the same process refreshes the analysed
-creators' search vectors and clusters; off, the tick is unchanged (SQLite, stub runtimes)."""
+creators' search vectors (their clusters are rebuilt after every run by the queue's after_run);
+off, the tick is unchanged (SQLite, stub runtimes)."""
 
 from app.core.config import settings
 from app.services.content_analysis_runs import ContentAnalysisQueue
@@ -62,3 +63,16 @@ def test_an_empty_tick_refreshes_nothing(db, monkeypatch):  # noqa: F811
     monkeypatch.setattr(cli, "_refresh_creators", lambda ids, deps: called.append(ids))
     report = _tick(db)
     assert report["outcomes"] == {} and called == []
+
+
+def test_the_tick_rebuilds_clusters_after_each_run_and_warm_adds_the_search_refresh(
+        db, monkeypatch):  # noqa: F811
+    _queued(db)
+    monkeypatch.setattr(settings, "t5_worker_warm", True)
+    monkeypatch.setattr(cli, "_refresh_creators",
+                        lambda ids, deps: {"search": {"written": len(ids)}})
+    report = _tick(db)
+    assert report["outcomes"] == {"completed": 1}
+    # the queue's after_run tried the creator's clusters once (too few posts here to build any)
+    assert sum(report["clusters"].values()) == 1
+    assert report["warm"] == {"search": {"written": 1}}

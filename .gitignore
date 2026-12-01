@@ -86,3 +86,5 @@ scripts/.last_deploy.json
 *.cpu.stop
 hpc/t5/reports/data/*_done/
 profiles/pyinstrument/*.html
+# Content-understanding bundles, reference packs and run outputs (private data; never in git)
+data/content_understanding/

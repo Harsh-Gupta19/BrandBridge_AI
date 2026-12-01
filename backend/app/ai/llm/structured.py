@@ -14,7 +14,8 @@ Provider failures become ``ParseFailed`` categories so callers can fall back
 
 Structured output is requested with ``method="json_schema"``. If the endpoint rejects it
 (400 / 422, but not a key or project error), the call is repeated once with ``method="function_calling"``, and the method
-that worked is remembered for the rest of the process.
+that worked is remembered for the rest of the process. O4 (``AI_STRUCTURED_MODE``) can fix
+the method per endpoint instead: then there is no probe call and no switch.
 
 Logged per call: provider, model, endpoint host, method, outcome, attempts, latency and
 token counts. Never the prompt, the document text, the answer or the key.
@@ -34,6 +35,8 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel
 
 from app.ai.llm.provider import get_chat_model, model_info
+from app.core.config import parse_structured_mode, settings
+from app.observability import steps
 
 logger = logging.getLogger(__name__)
 
@@ -109,12 +112,28 @@ class CallStats:
     server_error: bool = False  # the last failure was a transient server error (F6.2)
     finish_reason: str | None = None
     model_version: str | None = None  # as reported by the endpoint, when it reports one
+    retry_after_s: float | None = None  # a rate-limited call's Retry-After header (Task C)
+    # HPC step profiler only (streamed json_schema calls): the last call's time to first chunk
+    # and the rest of the reply. None when profiling is off or the call wasn't streamed.
+    ttft_ms: float | None = None
+    decode_ms: float | None = None
+    calls: int = 0  # provider calls, method switches included (attempts counts repairs only)
 
 
 @dataclass
 class Extraction:
     result: Any  # a schema instance or ParseFailed
     stats: CallStats
+
+
+def fixed_method(info: dict[str, str | None]) -> StructuredMethod | None:
+    """O4: the method ``AI_STRUCTURED_MODE`` fixes for this endpoint (matched on its host,
+    then its provider), or ``None`` for "auto" (json_schema, switching once if rejected)."""
+    default, per_endpoint = parse_structured_mode(settings.ai_structured_mode)
+    for name in (info.get("base_url_host"), info.get("provider")):
+        if name and name.lower() in per_endpoint:
+            return per_endpoint[name.lower()]  # type: ignore[return-value]
+    return default  # type: ignore[return-value]
 
 
 def _failed(category: FailureCategory) -> ParseFailed:
@@ -176,6 +195,26 @@ def describe_failure(exc: BaseException) -> dict[str, Any]:
     return info
 
 
+def retry_after(exc: BaseException) -> float | None:
+    """Seconds from a Retry-After header in the error's HTTP response (cause chain included),
+    or None. Only the delay-seconds form; an HTTP date is ignored."""
+    for current in _chain(exc):
+        headers = getattr(getattr(current, "response", None), "headers", None)
+        if headers is None:
+            continue
+        try:
+            value = headers.get("retry-after") or headers.get("Retry-After")
+        except AttributeError:
+            continue
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            continue
+        if seconds >= 0:
+            return seconds
+    return None
+
+
 def _chain(exc: BaseException) -> list[BaseException]:
     seen: list[BaseException] = []
     current: BaseException | None = exc
@@ -218,9 +257,36 @@ def _schema_rejected(exc: BaseException) -> bool:
     )
 
 
+def _broken_json(exc: BaseException) -> str | None:
+    """O7 (AI_REPAIR_INVALID_JSON): the model's text when ``exc`` is the SDK failing to parse
+    a json_schema reply (pydantic ``ValidationError``: invalid JSON or wrong fields, finding
+    G1), else ``None``. The text is only sent back to the model, never logged."""
+    if not settings.ai_repair_invalid_json:
+        return None
+    for current in _chain(exc):
+        if type(current).__name__ == "ValidationError" and hasattr(current, "errors"):
+            try:
+                inputs = [e.get("input") for e in current.errors()]
+            except Exception:
+                inputs = []
+            return next((i for i in inputs if isinstance(i, str)), "")
+    return None
+
+
+def _broken_tool_call(raw: AIMessage | None) -> str | None:
+    """O7: the arguments of a tool call LangChain couldn't parse (function_calling, finding
+    G2), else ``None``."""
+    if not settings.ai_repair_invalid_json or raw is None:
+        return None
+    broken = getattr(raw, "invalid_tool_calls", None) or []
+    return str(broken[0].get("args") or "") if broken else None
+
+
 def _blocked(raw: AIMessage | None) -> bool:
     if raw is None:
         return True  # no reply at all
+    if _broken_tool_call(raw) is not None:
+        return False  # O7: broken arguments are unusable output, not a content block
     metadata = raw.response_metadata or {}
     if str(metadata.get("finish_reason") or "").lower() in BLOCK_FINISH_REASONS:
         return True
@@ -241,18 +307,69 @@ def _record(stats: CallStats, raw: AIMessage | None) -> None:
     stats.model_version = metadata.get("model_name") or stats.model_version
 
 
-def _invoke(model: Any, schema: type[BaseModel], method: StructuredMethod, messages: list) -> Any:
+def _invoke(model: Any, schema: type[BaseModel], method: StructuredMethod, messages: list,
+            *, step_name: str = "llm.attempt[1]", kind: str = "first",
+            stats: CallStats | None = None) -> Any:
+    if steps.enabled():
+        return _invoke_profiled(model, schema, method, messages, step_name, kind, stats)
     runnable = model.with_structured_output(schema, method=method, include_raw=True)
     return runnable.invoke(messages)
 
 
+def _invoke_profiled(model: Any, schema: type[BaseModel], method: StructuredMethod,
+                     messages: list, step_name: str, kind: str, stats: CallStats | None) -> Any:
+    """``_invoke`` as one ``<prefix>.attempt[n]`` step (HPC profiler): streamed when that is
+    safe (app/observability/llm.py), with provider, method, kind (first / method_switch /
+    repair), TTFT, decode, tokens and the outcome. Same result. Adds ``llm_calls`` and
+    ``total_llm_ms`` to the request totals."""
+    from langchain_core.language_models import BaseChatModel
+
+    from app.observability import llm as hpc_llm
+
+    target = hpc_llm.streaming_variant(model, method)
+    timing = hpc_llm.LLMTiming()
+    who = {"provider": stats.provider, "model": stats.model} if stats is not None else {}
+    started = time.perf_counter()
+    with steps.step(step_name, method=method, kind=kind, streamed=target is not model,
+                    **who) as s:
+        runnable = target.with_structured_output(schema, method=method, include_raw=True)
+        try:
+            if isinstance(model, BaseChatModel):  # real client: callbacks give TTFT / decode
+                output = runnable.invoke(messages, config={"callbacks": [timing]})
+            else:  # a test double
+                output = runnable.invoke(messages)
+        except Exception as exc:
+            outcome = "schema_rejected" if method == "json_schema" and _schema_rejected(exc) \
+                else "invalid_output" if _broken_json(exc) is not None else classify_error(exc)
+            s.set(outcome=outcome, **timing.attrs())
+            _count_call(started)
+            raise
+        raw, parsed = output.get("raw"), output.get("parsed")
+        attrs = {**timing.attrs(), **hpc_llm.usage_attrs(raw)}
+        tpot = hpc_llm.tpot_ms(attrs)
+        if tpot is not None:
+            attrs["tpot_ms"] = tpot
+        s.set(outcome="ok" if isinstance(parsed, schema) else
+              "blocked" if _blocked(raw) else "invalid_output", **attrs)
+        if stats is not None:
+            stats.ttft_ms, stats.decode_ms = attrs.get("ttft_ms"), attrs.get("decode_ms")
+        _count_call(started)
+        return output
+
+
+def _count_call(started: float) -> None:
+    steps.count("llm_calls")
+    steps.count("total_llm_ms", round((time.perf_counter() - started) * 1000, 3))
+
+
 def extract_with_stats[T: BaseModel](
     schema: type[T], messages: list[BaseMessage], *, model: Any = None,
-    info: dict[str, str | None] | None = None,
+    info: dict[str, str | None] | None = None, step_prefix: str = "llm", first_call: int = 1,
 ) -> Extraction:
     """Like ``extract`` but also returns provider, model, method, attempts, latency, tokens.
     ``info`` names another provider's model (the chains' fallback, app/ai/llm/provider.py):
-    stats and the structured-output method cache then belong to that model."""
+    stats and the structured-output method cache then belong to that model.
+    ``step_prefix`` / ``first_call`` only name the profiler steps (``chain.attempt[3]``)."""
     info = info or model_info()
     stats = CallStats(info["provider"], info["model"], info["base_url_host"])
     if model is None:
@@ -262,29 +379,50 @@ def extract_with_stats[T: BaseModel](
         return Extraction(_failed("unconfigured"), stats)
 
     key = (info["provider"], info["model"], info["base_url_host"])
-    method: StructuredMethod = _working_method.get(key, "json_schema")
+    fixed = fixed_method(info)  # O4: None = discover the method ("auto")
+    method: StructuredMethod = fixed or _working_method.get(key, "json_schema")
     conversation = list(messages)
     started = time.perf_counter()
     result: Any = _failed("invalid_output")
     attempt = 0
+    kind = "first"  # profiler only: first, method_switch or repair
     while attempt < 2:  # the first call plus one repair retry
         attempt += 1
+        stats.calls += 1
         stats.attempts, stats.method = attempt, method
         try:
-            output = _invoke(model, schema, method, conversation)
+            output = _invoke(model, schema, method, conversation, stats=stats, kind=kind,
+                             step_name=f"{step_prefix}.attempt[{first_call + stats.calls - 1}]")
         except Exception as exc:  # SDKs raise many types; classify, never leak details
-            if method == "json_schema" and _schema_rejected(exc):
+            if method == "json_schema" and _schema_rejected(exc) and fixed is None:
                 logger.info("llm.structured json_schema rejected (%s); using function_calling",
                             type(exc).__name__)
                 method = "function_calling"
                 attempt -= 1  # a method switch isn't a repair retry
+                kind = "method_switch"
+                continue
+            broken = _broken_json(exc)
+            if broken is not None:  # O7: unusable output, so the repair retry runs
+                if fixed is None:
+                    _working_method[key] = method
+                if attempt == 2:
+                    result = _failed("invalid_output")
+                    break
+                conversation = _repair(conversation, broken, "ValidationError")
+                kind = "repair"
                 continue
             result = _failed(classify_error(exc))
+            if fixed is not None and method == "json_schema" and _schema_rejected(exc):
+                logger.warning("llm.structured json_schema rejected (%s) and AI_STRUCTURED_MODE "
+                               "fixes it for this endpoint: no fallback", type(exc).__name__)
             stats.server_error = is_server_error(exc)
+            if result.category == "rate_limited":
+                stats.retry_after_s = retry_after(exc)
             logger.info("llm.structured call failed category=%s %s", result.category,
                         describe_failure(exc))
             break
-        _working_method[key] = method
+        if fixed is None:
+            _working_method[key] = method
         raw = output.get("raw")
         _record(stats, raw)
         parsed = output.get("parsed")
@@ -300,14 +438,16 @@ def extract_with_stats[T: BaseModel](
         error = output.get("parsing_error")
         reason = type(error).__name__ if error is not None else "no structured output"
         previous = raw.content if isinstance(raw, AIMessage) and isinstance(raw.content, str) else ""
-        conversation = [
-            *conversation,
-            AIMessage(content=previous),
-            HumanMessage(content=REPAIR_PROMPT.format(error=reason)),
-        ]
+        conversation = _repair(conversation, previous or _broken_tool_call(raw) or "", reason)
+        kind = "repair"
     stats.latency_ms = round((time.perf_counter() - started) * 1000)
     _log(stats, "ok" if not isinstance(result, ParseFailed) else result.category)
     return Extraction(result, stats)
+
+
+def _repair(conversation: list, previous: str, reason: str) -> list:
+    return [*conversation, AIMessage(content=previous),
+            HumanMessage(content=REPAIR_PROMPT.format(error=reason))]
 
 
 def _log(stats: CallStats, outcome: str) -> None:

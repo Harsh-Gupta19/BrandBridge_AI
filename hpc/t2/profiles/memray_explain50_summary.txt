@@ -1,0 +1,46 @@
+
+
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃                                                                             ┃                ┃  Total Memory ┃               ┃               ┃    Allocation ┃
+┃ Location                                                                    ┃ <Total Memory> ┃             % ┃    Own Memory ┃  Own Memory % ┃         Count ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ _find_and_load_unlocked at <frozen importlib._bootstrap>                    │      182.385MB │        92.39% │      72.453KB │         0.04% │         68924 │
+│ _find_and_load at <frozen importlib._bootstrap>                             │      182.385MB │        92.39% │        0.000B │         0.00% │         68924 │
+│ exec_module at <frozen importlib._bootstrap_external>                       │      182.381MB │        92.39% │        0.000B │         0.00% │         68922 │
+│ _load_unlocked at <frozen importlib._bootstrap>                             │      182.381MB │        92.39% │     202.688KB │         0.10% │         68922 │
+│ run_path at <frozen runpy>                                                  │      182.349MB │        92.37% │        0.000B │         0.00% │         88005 │
+│ _run_tracker at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise      │      182.349MB │        92.37% │        0.000B │         0.00% │         88005 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/memray/… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      182.333MB │        92.36% │        0.000B │         0.00% │         87986 │
+│ /Project/BrandBridge_AI/hpc/t2/profile_targets.py                           │                │               │               │               │               │
+│ _run_code at <frozen runpy>                                                 │      182.333MB │        92.36% │        0.000B │         0.00% │         87986 │
+│ _run_module_code at <frozen runpy>                                          │      182.333MB │        92.36% │        0.000B │         0.00% │         87986 │
+│ _call_with_frames_removed at <frozen importlib._bootstrap>                  │      182.295MB │        92.34% │       1.714MB │         0.87% │         68846 │
+│ explain50 at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise         │      152.645MB │        77.32% │        0.000B │         0.00% │         72703 │
+│ /Project/BrandBridge_AI/hpc/t2/profile_targets.py                           │                │               │               │               │               │
+│ _handle_fromlist at <frozen importlib._bootstrap>                           │      149.351MB │        75.65% │        0.000B │         0.00% │         56036 │
+│ explain_match at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise     │      144.266MB │        73.08% │        0.000B │         0.00% │         61807 │
+│ /Project/BrandBridge_AI/backend/app/ai/chains/explain_match.py              │                │               │               │               │               │
+│ run_chain at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise         │      144.264MB │        73.08% │        0.000B │         0.00% │         61805 │
+│ /Project/BrandBridge_AI/backend/app/ai/chains/base.py                       │                │               │               │               │               │
+│ get_fallback_chat_model at /Users/harshit/IIT Bombay/Semester 3/AI ML in    │      144.156MB │        73.02% │        0.000B │         0.00% │         61664 │
+│ practise /Project/BrandBridge_AI/backend/app/ai/llm/provider.py             │                │               │               │               │               │
+│ chain_fallback_model at /Users/harshit/IIT Bombay/Semester 3/AI ML in       │      144.156MB │        73.02% │        0.000B │         0.00% │         61664 │
+│ practise /Project/BrandBridge_AI/backend/app/ai/chains/base.py              │                │               │               │               │               │
+│ _gcd_import at <frozen importlib._bootstrap>                                │      132.268MB │        67.00% │        0.000B │         0.00% │         41175 │
+│ import_module at /opt/anaconda3/lib/python3.13/importlib/__init__.py        │      132.268MB │        67.00% │        0.000B │         0.00% │         41175 │
+│ import_attr at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise       │      127.430MB │        64.55% │        0.000B │         0.00% │         40354 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      105.724MB │        53.55% │        0.000B │         0.00% │         27651 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      105.701MB │        53.54% │       2.484KB │         0.00% │         27635 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ __getattr__ at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise       │      105.629MB │        53.51% │      768.000B │         0.00% │         27439 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      105.588MB │        53.49% │       3.188KB │         0.00% │         27412 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      105.381MB │        53.38% │       1.484KB │         0.00% │         26861 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/langcha… │                │               │               │               │               │
+│ <module> at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise          │      102.200MB │        51.77% │      12.000KB │         0.01% │         25243 │
+│ /Project/BrandBridge_AI/backend/.venv/lib/python3.13/site-packages/transfo… │                │               │               │               │               │
+└─────────────────────────────────────────────────────────────────────────────┴────────────────┴───────────────┴───────────────┴───────────────┴───────────────┘

@@ -16,6 +16,7 @@ are not stored answer live with the same code.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -112,6 +113,114 @@ def test_the_batch_caps_each_creator_also_when_only_some_campaigns_rerun(db, mon
         mine = list(db.scalars(select(MatchScore).where(
             MatchScore.creator_id == fit.id, MatchScore.direction == CREATOR_TO_BRAND)))
         assert len(mine) == 1 and mine[0].final_rank == 1
+
+
+# ---- A1: only live campaigns hold a creator's places -----------------------------------------
+
+
+def end(db, campaign) -> None:
+    """The campaign ended yesterday (no longer live under the generate-all rule)."""
+    today = datetime.now(UTC).date()
+    campaign.starts_on, campaign.ends_on = today - timedelta(days=20), today - timedelta(days=1)
+    db.commit()
+
+
+def her_rows(db, creator_id) -> list[MatchScore]:
+    return list(db.scalars(select(MatchScore).where(
+        MatchScore.creator_id == creator_id, MatchScore.direction == CREATOR_TO_BRAND)
+        .order_by(MatchScore.final_rank)))
+
+
+def test_tops_on_an_ended_campaign_give_way_to_live_ones_on_regenerate(db, monkeypatch):
+    limits(monkeypatch, campaign=200, creator=1)
+    campaign, other, fits = batch.two_campaigns(db)
+    assert cli.main(["generate-all", "--apply"], batch.deps(db))["applied"]
+    holder = {her_rows(db, fit.id)[0].campaign_id for fit in fits}
+    assert len(holder) == 1  # with one place, every fit holds the same (best) campaign
+    ended = db.get(type(campaign), holder.pop())
+    live = other if ended.id == campaign.id else campaign
+    brand_side_before = count(db, MatchScore.direction == BRAND_TO_CREATOR,
+                              MatchScore.campaign_id == ended.id)
+    end(db, ended)
+
+    report = cli.main(["generate-all", "--apply"], batch.deps(db))
+    assert report["applied"] and report["campaigns"] == 1
+    assert report["creator_rows"]["not_live_dropped"] == len(fits)
+    for fit in fits:
+        mine = her_rows(db, fit.id)
+        assert [(r.campaign_id, r.final_rank) for r in mine] == [(live.id, 1)]
+    # per-creator rows on the ended campaign are gone, its per-campaign (E01) rows are untouched
+    assert count(db, MatchScore.direction == CREATOR_TO_BRAND,
+                 MatchScore.campaign_id == ended.id) == 0
+    assert count(db, MatchScore.direction == BRAND_TO_CREATOR,
+                 MatchScore.campaign_id == ended.id) == brand_side_before > 0
+    # B11 lists only the live campaign
+    her = d.as_user(db.get(type(fits[0]), fits[0].id).user_id, d.UserRole.CREATOR)
+    feed = DiscoveryService(db).opportunities_for_user(her)
+    listed = {str(item["campaign_id"]) for item in [*feed.recommended, *feed.worth_a_look]}
+    assert listed == {str(live.id)} and feed.total == 1
+
+
+def test_before_the_fix_an_ended_row_would_have_kept_the_place(db, monkeypatch):
+    """The 29 Nov bug: a partial run over the live campaign let her row on the ended campaign
+    compete; now it never does, also in a partial --campaign run."""
+    limits(monkeypatch, campaign=200, creator=1)
+    campaign, other, fits = batch.two_campaigns(db)
+    cli.main(["generate-all", "--apply"], batch.deps(db))
+    ended = db.get(type(campaign), her_rows(db, fits[0].id)[0].campaign_id)
+    live = other if ended.id == campaign.id else campaign
+    end(db, ended)
+    again = cli.main(["generate-all", "--apply", "--campaign", str(live.id)], batch.deps(db))
+    assert again["applied"] and again["campaigns"] == 1
+    for fit in fits:
+        mine = her_rows(db, fit.id)
+        assert len(mine) <= 1 and all(r.campaign_id == live.id for r in mine)
+        assert [r.final_rank for r in mine] == [1]
+
+
+def test_a_partial_run_keeps_every_creator_within_her_live_places(db, monkeypatch):
+    limits(monkeypatch, campaign=200, creator=2)
+    campaign, other, fits = batch.two_campaigns(db)
+    cli.main(["generate-all", "--apply"], batch.deps(db))
+    for fit in fits:
+        assert len(her_rows(db, fit.id)) == 2
+    cli.main(["generate-all", "--apply", "--campaign", str(campaign.id)], batch.deps(db))
+    for fit in fits:
+        mine = her_rows(db, fit.id)
+        assert len(mine) == 2 and [r.final_rank for r in mine] == [1, 2]
+        assert {r.campaign_id for r in mine} == {campaign.id, other.id}
+
+
+def test_a_creator_outside_the_batch_loses_ended_rows_and_is_ranked_again(db, monkeypatch):
+    limits(monkeypatch, campaign=200, creator=2)
+    campaign, other, fits = batch.two_campaigns(db)
+    cli.main(["generate-all", "--apply"], batch.deps(db))
+    first = her_rows(db, fits[0].id)
+    assert [r.final_rank for r in first] == [1, 2]
+    ended = db.get(type(campaign), first[0].campaign_id)  # her rank-1 campaign ends
+    end(db, ended)
+    service = DiscoveryService(db)
+    # a batch in which no creator scored anything (e.g. a run over a campaign nobody fits)
+    result = service.write_creator_tops(service.new_creator_tops(), [], run_id=str(uuid4()))
+    assert result["not_live_dropped"] == len(fits) and result["written"] == 0
+    for fit in fits:
+        mine = her_rows(db, fit.id)
+        assert all(r.campaign_id != ended.id for r in mine)
+        assert [r.final_rank for r in mine] == list(range(1, len(mine) + 1))
+    assert count(db, MatchScore.direction == CREATOR_TO_BRAND,
+                 MatchScore.campaign_id == ended.id) == 0
+
+
+def test_the_dry_run_counts_ended_rows_and_deletes_nothing(db, monkeypatch):
+    limits(monkeypatch, campaign=200, creator=1)
+    campaign, other, fits = batch.two_campaigns(db)
+    cli.main(["generate-all", "--apply"], batch.deps(db))
+    ended = db.get(type(campaign), her_rows(db, fits[0].id)[0].campaign_id)
+    end(db, ended)
+    before = count(db)
+    dry = cli.main(["generate-all"], batch.deps(db))
+    assert dry["creator_rows"]["not_live_dropped"] == len(fits)
+    assert count(db) == before
 
 
 # ---- live answers equal the stored ones ------------------------------------------------------

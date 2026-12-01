@@ -24,6 +24,7 @@ import logging
 import re
 import threading
 import time
+from dataclasses import replace
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
@@ -31,17 +32,19 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.ai.llm.provider import fallback_info, get_fallback_chat_model
+from app.ai.rag import samples
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.ai.routing import DataKind, Placeholders, Route, decide
 from app.core.config import settings
 from app.models.enums import UserRole
 from app.models.user import User
+from app.observability.steps import step
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.chunk_search_repo import ChunkSearchRepository, KnowledgeAccessRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn, KnowledgeCitationOut
 from app.services.knowledge import default_encoder
-from app.services.knowledge_answer import KnowledgeAnswerService
+from app.services.knowledge_answer import PROMPTS, KnowledgeAnswerService
 from app.services.knowledge_limits import LLMGate, RateLimited, UserRateLimiter
 
 logger = logging.getLogger(__name__)
@@ -110,7 +113,9 @@ def _build_chat_model() -> Any:
         return None
     return get_fallback_chat_model(settings.model_copy(update={
         "llm_timeout_seconds": settings.rag_llm_timeout_seconds,
-        "llm_max_retries": settings.rag_llm_max_retries}))
+        "llm_max_retries": settings.rag_llm_max_retries,
+        "llm_max_tokens": settings.max_tokens_for(PROMPTS[settings.rag_answer_prompt][0],
+                                                  settings.llm_max_tokens)}))
 
 
 # Readiness for GET /health/ready (run 3, FIX 3): "off" (RAG disabled), "warming" (the
@@ -167,25 +172,31 @@ class KnowledgeApiService:
     def ask(self, user: User, role: UserRole, body: KnowledgeAskIn) -> KnowledgeAnswerOut:
         started = time.perf_counter()
         try:
-            limiter().check(str(user.id))
+            with step("rag.rate_limit"):
+                limiter().check(str(user.id))
         except RateLimited as limited:
             raise KnowledgeRateLimited(limited.window) from None
-        scope = self._scope(user, role)
-        product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+        with step("rag.scope"):
+            scope = self._scope(user, role)
+            product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+            scope = self._pin_samples(scope, body.campaign_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
         route = ask_route()
-        service = self._answer_service or KnowledgeAnswerService(
-            self._db, self._encoder if self._encoder is not None else default_encoder(),
-            chat_model=self._chat_model if self._chat_model is not None
-            else interactive_chat_model() if settings.rag_llm_enabled else None,
-            llm_gate=llm_gate(), actor_user_id=user.id, llm_route=route,
-            llm_info=fallback_info(), names=self._names(scope))
+        with step("rag.service_init"):  # encoder + chat client: cached after the first call
+            service = self._answer_service or KnowledgeAnswerService(
+                self._db, self._encoder if self._encoder is not None else default_encoder(),
+                chat_model=self._chat_model if self._chat_model is not None
+                else interactive_chat_model() if settings.rag_llm_enabled else None,
+                llm_gate=llm_gate(), actor_user_id=user.id, llm_route=route,
+                llm_info=fallback_info(), names=self._names(scope))
         t = time.perf_counter()
-        result = service.answer(body.question, scope, product_id=product_id)
+        with step("rag.answer"):
+            result = service.answer(body.question, scope, product_id=product_id)
         answer_ms = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
-        public = self._public(result)
+        with step("rag.public"):  # citations with snippets (reads the chunks again)
+            public = self._public(result)
         self.last_stages_ms = {"scope": scope_ms, **result.stages_ms, "answer": answer_ms,
                                "response": round((time.perf_counter() - t) * 1000, 1)}
         return public
@@ -202,15 +213,16 @@ class KnowledgeApiService:
     # ---- who may ask about what ------------------------------------------------------
 
     def _scope(self, user: User, role: UserRole) -> BrandScope | CreatorScope:
+        samples = settings.rag_sample_guidelines_enabled  # off: AI_SAMPLE chunks never retrieved
         if role == UserRole.BRAND:
             brand = self._brands.get_by_user(user.id)
             if brand is None:
                 raise KnowledgeNotFound("brand profile")
-            return BrandScope(brand.id)
+            return BrandScope(brand.id, include_ai_samples=samples)
         creator = self._creators.get_by_user(user.id)
         if creator is None:
             raise KnowledgeNotFound("creator profile")
-        return CreatorScope(creator.id)
+        return CreatorScope(creator.id, include_ai_samples=samples)
 
     def _visible_product(self, scope: BrandScope | CreatorScope, campaign_id: UUID | None,
                          product_id: UUID | None) -> UUID | None:
@@ -236,22 +248,42 @@ class KnowledgeApiService:
             raise KnowledgeNotFound("product")
         return narrowed
 
+    def _pin_samples(self, scope: BrandScope | CreatorScope,
+                     campaign_id: UUID | None) -> BrandScope | CreatorScope:
+        """With sample guidelines on, a question about one campaign may cite only that
+        campaign's brand's sample (even when the campaign has no product). Runs after
+        ``_visible_product``, which has already refused a campaign the caller can't see.
+        Product sheets are not affected."""
+        if not scope.include_ai_samples or campaign_id is None:
+            return scope
+        found = self._access.campaign_brand_and_product(campaign_id)
+        return replace(scope, sample_brand_id=found[0]) if found else scope
+
     # ---- the public answer ---------------------------------------------------------
 
     def _public(self, result) -> KnowledgeAnswerOut:
+        """Every answer path (model, extractive fallback, search-only, cache hit) ends here,
+        so this is where a cited AI sample guideline gets its ``source_kind`` and the answer
+        its ``disclaimer``. An answer with no citation (NOT_COVERED, OUT_OF_SCOPE) has none."""
         rows = self._chunks.chunks([UUID(c["chunk_id"]) for c in result.citations])
         citations = []
+        sample_brands: list[str] = []
         for c in result.citations:
             row = rows.get(UUID(c["chunk_id"]))
             if row is None:
                 continue
+            sample = row.provenance == samples.PROVENANCE
+            if sample:
+                sample_brands.append(row.brand_name or "the brand")
             citations.append(KnowledgeCitationOut(
                 document_id=UUID(c["document_id"]), title=c["title"],
                 section_title=c["section_title"], page_from=c["page_from"],
-                page_to=c["page_to"], snippet=_snippet(row.text)))
+                page_to=c["page_to"], snippet=_snippet(row.text),
+                source_kind=samples.SOURCE_SAMPLE if sample else samples.SOURCE_DOCUMENT))
+        label = samples.disclaimer(sample_brands)
         return KnowledgeAnswerOut(
             status=result.status, answer=result.answer, route=result.route,
             target=TARGETS.get(result.route or ""), fallback=result.fallback,
-            language=result.language, citations=citations, cache_hit=result.cache_hit,
-            prompt_version=result.prompt_version,
+            language=result.language, citations=citations, disclaimer=label,
+            cache_hit=result.cache_hit, prompt_version=result.prompt_version,
             latency_ms=int(result.latency_ms.get("total", 0)))

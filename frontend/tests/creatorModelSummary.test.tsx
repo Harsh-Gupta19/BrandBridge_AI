@@ -97,10 +97,11 @@ describe("creator model summary", () => {
     expect(screen.getByText(/An area needs at least 10% of your posts and 3 posts\. 0 posts/)).toBeInTheDocument();
     expect(screen.getByText("English")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
-    // Posts that are paid: every intent but organic.
-    expect(screen.getByRole("heading", { name: "Posts that are paid" })).toBeInTheDocument();
-    expect(screen.getByText("Brand-sponsored")).toBeInTheDocument();
-    expect(screen.queryByText("Organic")).not.toBeInTheDocument();
+    // Commercial intent: Output02's whole mix, organic included, largest first.
+    expect(screen.getByRole("heading", { name: "Commercial intent of your posts" })).toBeInTheDocument();
+    const organic = screen.getByText("Organic");
+    const sponsored = screen.getByText("Brand-sponsored");
+    expect(organic.compareDocumentPosition(sponsored) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(/From 20 posts · 18 read · 1 too short to tell · updated/)).toBeInTheDocument();
     expect(screen.getByText(/5% of posts look like high-confidence sponsored/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
@@ -251,5 +252,97 @@ describe("creator model summary", () => {
     respond(analysis({ status: "disabled", models: [], summary: null }));
     const { container } = render(<CreatorModelSummary creatorId="fixture" />);
     await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+});
+
+describe("the creator's own edits and top posts", () => {
+  const withTopPosts = (): CreatorContentAnalysis => {
+    const base = analysis();
+    return analysis({
+      summary: { ...base.summary!, top_subject_tags: [{ id: "paneer", share: 0.32 }] },
+      top_posts: [
+        {
+          id: "p1",
+          platform: "YOUTUBE",
+          external_content_id: "x",
+          media_type: null,
+          caption: "My best paneer tikka",
+          published_at: "2026-11-03T10:00:00+00:00",
+          url: "https://youtube.example/watch?v=x",
+          view_count: 12000,
+          like_count: 840,
+          comment_count: 12,
+          share_count: null,
+          organic_or_sponsored: "ORGANIC",
+          data_provenance: "OAUTH_API",
+        } as unknown as NonNullable<CreatorContentAnalysis["top_posts"]>[number],
+      ],
+    });
+  };
+
+  it("shows the top posts with a real date, and no topics section (topics fill the profile)", async () => {
+    respond(withTopPosts());
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByRole("heading", { name: "Your top 3 posts" })).toBeInTheDocument();
+    expect(screen.getByText("My best paneer tikka")).toBeInTheDocument();
+    expect(screen.getByText("12K views · 840 likes · 12 comments · 3 Nov 2026")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open post" })).toHaveAttribute(
+      "href",
+      "https://youtube.example/watch?v=x",
+    );
+    expect(screen.queryByText("Topics in your posts")).not.toBeInTheDocument();
+  });
+
+  it("removing a category saves the edits, shows the answer and tells the page", async () => {
+    respond(withTopPosts());
+    const base = analysis();
+    const save = vi.spyOn(creatorService, "saveAnalysisEdits").mockResolvedValue({
+      data: analysis({
+        summary: {
+          ...base.summary!,
+          category_shares: { food_and_cooking: 1 },
+          content_areas: ["food_and_cooking"],
+        },
+        edits: { added_categories: [], removed_categories: ["health_and_wellness"] },
+      }),
+    } as AxiosResponse<CreatorContentAnalysis>);
+    const changed = vi.fn();
+    render(<CreatorModelSummary creatorId="fixture" onProfileFieldsChanged={changed} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Health & wellness" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture", {
+        added_categories: [],
+        removed_categories: ["health_and_wellness"],
+      }),
+    );
+    expect(await screen.findByRole("button", { name: "Put back Health & wellness" })).toBeInTheDocument();
+    expect(screen.queryByText(/Health & wellness · \d+ posts/)).not.toBeInTheDocument();
+    expect(screen.getByText("100%")).toBeInTheDocument();
+    expect(changed).toHaveBeenCalled();
+  });
+
+  it("shows a category the creator added as added by them", async () => {
+    const base = analysis();
+    respond(
+      analysis({
+        summary: {
+          ...base.summary!,
+          category_shares: { food_and_cooking: 0.665, health_and_wellness: 0.285, travel: 0.05 },
+          content_areas: ["food_and_cooking", "health_and_wellness", "travel"],
+          category_sources: { food_and_cooking: "model", health_and_wellness: "model", travel: "creator" },
+        },
+      }),
+    );
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByText("travel · added by you")).toBeInTheDocument();
+    expect(screen.getByText("5%")).toBeInTheDocument();
+  });
+
+  it("is read-only in the compact card", async () => {
+    respond(withTopPosts());
+    render(<CreatorModelSummary creatorId="fixture" compact />);
+    expect(await screen.findByText(/Food & cooking/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Your top 3 posts")).not.toBeInTheDocument();
   });
 });

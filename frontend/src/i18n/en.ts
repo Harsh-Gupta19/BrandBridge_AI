@@ -37,19 +37,38 @@ export const en = {
       "An area needs at least 10% of your posts and 3 posts. $below posts in other topics are below that.",
     areaRuleOne: "An area needs at least 10% of your posts and 3 posts. 1 post in other topics is below that.",
     languageGroup: "Languages you post in",
-    paidGroup: "Posts that are paid",
+    commercialGroup: "Commercial intent of your posts",
     noLanguages: "No languages predicted yet.",
-    noPaid: "No paid posts found.",
+    noCommercial: "No commercial intent predicted yet.",
     sponsored: "$percent% of posts look like high-confidence sponsored content — not proof of payment.",
-    details: "Other details from your posts",
-    hashtags: "Common hashtags",
-    platformFormats: "Post types",
-    providerLanguages: "Platform language metadata",
-    providerNote: "Reported by the platforms; separate from the predicted language mix above.",
     denominator:
       "Topic shares use analysed posts; unclear, failed and pending posts are left out. Language and commercial shares use every post with a result.",
     refresh: "Refresh insights",
     syncNow: "Sync now",
+    topPosts: "Your top 3 posts",
+    topPostsNote: "By views (likes where the platform doesn't share views).",
+    noTopPosts: "No posts read from your accounts yet.",
+    noCaption: "(no caption)",
+    views: "$count views",
+    likes: "$count likes",
+    comments: "$count comments",
+    openPost: "Open post",
+    edit: {
+      addCategory: "Add category",
+      remove: "Remove $name",
+      removed: "You removed:",
+      putBack: "Put back $name",
+      addedByYou: "$name · added by you",
+      note: "Your changes apply on top of what the models read. A category you add counts as 5% until your posts show it (the rest keep their proportions and still total 100%), and it's added to “What you create about” below.",
+      categoryTitle: "Add a category",
+      categoryDescription:
+        "Pick a category your content is about that the models didn't find. It's also added to “What you create about”.",
+      category: "Category",
+      choose: "Choose…",
+      add: "Add",
+      cancel: "Cancel",
+      failed: "We couldn't save your change. Try again.",
+    },
   },
   opportunities: {
     title: "Opportunities",
@@ -536,6 +555,8 @@ export const en = {
       byRuleHint: "$reasons reasons across $count creators — one creator can fail more than one rule.",
       colCreators: "Creators",
       colChange: "What would change it",
+      suggestionsLoading: "Working out what would change it…",
+      suggestionsUnavailable: "Suggestions unavailable",
       colFlagged: "Flagged",
       noChange: "Nothing to suggest from the stored set.",
       show: "Show",
@@ -652,7 +673,9 @@ export const en = {
   },
   ai: {
     sentence: {
-      title: "In a sentence",
+      // E02 (screens v9/v10) and, for the creator, B12.
+      title: "The short answer",
+      titleCreator: "Why this suits you",
       badge: "AI-generated",
       loading: "Writing the sentence",
       checked: "$count numbers checked",
@@ -660,6 +683,12 @@ export const en = {
       noteTitle: "If a number does not check out",
       noteBody:
         "Had the AI written a number that is not in the evidence, our check would have caught it. You would see only the evidence list, never a sentence with a wrong number, and we note each time it happens.",
+    },
+    // B12: a few plain points above the brief, which stays word for word.
+    briefInShort: {
+      title: "The brief in short",
+      loading: "Reading the brief",
+      hint: "Written by AI from the brief and the terms below, with every number checked. The brief itself is what you'd agree to.",
     },
   },
   // E05 Invite the shortlist (screens v8).
@@ -1668,6 +1697,11 @@ export const en = {
       pages: "p.$from–$to",
       showExcerpt: "Show the excerpt from $source",
       hideExcerpt: "Hide the excerpt from $source",
+      // AI sample guidelines (behind VITE_RAG_SAMPLE_GUIDELINES_ENABLED); the label text itself
+      // comes from the API (`disclaimer`), since it names the brand.
+      sampleBadge: "AI sample",
+      sampleBadgeHint: "A sample guideline written by BrandBridge AI, not issued by the brand",
+      sampleNoteTitle: "Sample guideline",
     },
   },
 
@@ -3371,7 +3405,7 @@ export const en = {
         "Connect an account to get suggestions from your posts. Meanwhile, pick everything by hand.",
       createTitle: "What you create about",
       createDescription:
-        "Categories are the broad label; topics say what you actually make inside them.",
+        "Filled from your posts once we've read them, including categories you add on the graph above. Change anything: your own picks always stay.",
       categories: "Categories · up to $max",
       categoriesUsed: "$count of $max used",
       suggested: "$categories suggested",
@@ -3380,12 +3414,9 @@ export const en = {
       narrow: "$category — narrow it down (optional)",
       categoriesUpdated:
         "We updated your categories to the new shared list. Check them and save.",
-      littleTitle: "Little or none of this in your posts",
-      littleHint:
-        "So you can see what you don't make. You can still pick one — brands will see how few posts back it up.",
       topics: "Topics you actually cover",
       topicsHint:
-        "Your own words, up to $max. “Use these” above adds the suggested topics; it never removes yours.",
+        "Filled from what your posts are about once we've read them. Add your own words or remove any; we never put back a topic you removed.",
       topicPlaceholder: "e.g. millet recipes",
       formatsTitle: "Formats you deliver",
       formatsDescription:
@@ -3405,7 +3436,6 @@ export const en = {
         categoriesRequired: "Pick at least one category",
         tooManyCategories: "Pick at most $max categories",
         formatsRequired: "Tick or add at least one format you deliver",
-        tooManyTopics: "Add at most $max topics",
       },
       rail: {
         suggestTitle: "Suggestion, not autofill",

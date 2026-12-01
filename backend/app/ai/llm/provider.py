@@ -14,7 +14,9 @@ metric. The API key is passed to the client here and is never logged or returned
 
 from __future__ import annotations
 
+import hashlib
 import logging
+import threading
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -26,6 +28,35 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 OPENAI_COMPATIBLE = "openai_compatible"
+
+# HPC P9 O1 (AI_CLIENT_CACHE): built clients, keyed on everything that shapes them. A changed
+# setting or key gives a new entry; the key itself is only kept as a SHA-256 fingerprint.
+_clients: dict[tuple[Any, ...], Any] = {}
+_clients_lock = threading.Lock()
+
+
+def _cached_init(api_key: str, kwargs: dict[str, Any], config: Settings) -> Any:
+    """``init_chat_model(api_key=…, **kwargs)``, reused when ``AI_CLIENT_CACHE`` is on. A
+    LangChain chat model holds no per-call state (and shares one HTTP pool anyway), so one
+    instance can serve every request and thread."""
+    from langchain.chat_models import init_chat_model
+
+    if not config.ai_client_cache:
+        return init_chat_model(api_key=api_key, **kwargs)
+    key = (hashlib.sha256(api_key.encode()).hexdigest(),
+           *sorted((k, repr(v)) for k, v in kwargs.items()))
+    with _clients_lock:
+        found = _clients.get(key)
+    if found is not None:
+        return found
+    model = init_chat_model(api_key=api_key, **kwargs)
+    with _clients_lock:
+        return _clients.setdefault(key, model)
+
+
+def clear_client_cache() -> None:
+    with _clients_lock:
+        _clients.clear()
 
 
 def is_configured(config: Settings | None = None) -> bool:
@@ -78,9 +109,11 @@ def get_chat_model(config: Settings | None = None, **extra: Any) -> BaseChatMode
     from langchain.chat_models import init_chat_model
 
     try:
-        return init_chat_model(
-            api_key=config.llm_api_key.get_secret_value(), **{**model_kwargs(config), **extra}
-        )
+        if extra:  # e.g. an http_client with a request hook: never shared
+            return init_chat_model(
+                api_key=config.llm_api_key.get_secret_value(), **{**model_kwargs(config), **extra}
+            )
+        return _cached_init(config.llm_api_key.get_secret_value(), model_kwargs(config), config)
     except (ValueError, ImportError) as exc:  # unsupported provider or missing package
         logger.warning(
             "llm.provider %s could not be used (%s); the LLM is off",
@@ -114,8 +147,6 @@ def get_fallback_chat_model(config: Settings | None = None) -> BaseChatModel | N
     config = config or settings
     if not fallback_configured(config):
         return None
-    from langchain.chat_models import init_chat_model
-
     common: dict[str, Any] = {
         "temperature": config.llm_temperature, "timeout": config.llm_timeout_seconds,
         "max_tokens": config.llm_max_tokens, "max_retries": config.llm_max_retries,
@@ -127,8 +158,53 @@ def get_fallback_chat_model(config: Settings | None = None) -> BaseChatModel | N
         kwargs = {"model": config.llm_fallback_model,
                   "model_provider": config.llm_fallback_provider, **common}
     try:
-        return init_chat_model(api_key=config.llm_fallback_api_key.get_secret_value(), **kwargs)
+        return _cached_init(config.llm_fallback_api_key.get_secret_value(), kwargs, config)
     except (ValueError, ImportError) as exc:
         logger.warning("llm.provider fallback %s could not be used (%s)",
                        config.llm_fallback_provider, type(exc).__name__)
+        return None
+
+
+# ---- second fallback (LLM_FALLBACK2_*), chains only, AI_PROVIDER_ORDER=groq_first (Task C) ----
+
+def fallback2_configured(config: Settings | None = None) -> bool:
+    config = config or settings
+    return bool(config.llm_fallback2_provider and config.llm_fallback2_model
+                and config.llm_fallback2_api_key is not None
+                and config.llm_fallback2_api_key.get_secret_value().strip())
+
+
+def fallback2_info(config: Settings | None = None) -> dict[str, str | None]:
+    """Provider, model and endpoint host of the second fallback, for logs. Never the key."""
+    config = config or settings
+    base = config.llm_fallback2_base_url
+    host = urlparse(base).hostname if base else None
+    return {"provider": config.llm_fallback2_provider, "model": config.llm_fallback2_model,
+            "base_url_host": host if config.llm_fallback2_provider == OPENAI_COMPATIBLE
+            else None}
+
+
+def get_fallback2_chat_model(config: Settings | None = None) -> BaseChatModel | None:
+    """The second fallback chat model (same temperature, timeout, retries and token budget as
+    ``config``; no reasoning_effort), or ``None``."""
+    config = config or settings
+    if not fallback2_configured(config):
+        return None
+    from langchain.chat_models import init_chat_model
+
+    common: dict[str, Any] = {
+        "temperature": config.llm_temperature, "timeout": config.llm_timeout_seconds,
+        "max_tokens": config.llm_max_tokens, "max_retries": config.llm_max_retries,
+    }
+    if config.llm_fallback2_provider == OPENAI_COMPATIBLE:
+        kwargs = {"model": config.llm_fallback2_model, "model_provider": "openai",
+                  "base_url": config.llm_fallback2_base_url, **common}
+    else:
+        kwargs = {"model": config.llm_fallback2_model,
+                  "model_provider": config.llm_fallback2_provider, **common}
+    try:
+        return init_chat_model(api_key=config.llm_fallback2_api_key.get_secret_value(), **kwargs)
+    except (ValueError, ImportError) as exc:
+        logger.warning("llm.provider fallback2 %s could not be used (%s)",
+                       config.llm_fallback2_provider, type(exc).__name__)
         return None

@@ -274,19 +274,26 @@ def test_user_typed_text_always_counts_as_real(db):
 @pytest.fixture()
 def providers(monkeypatch):
     gemini, groq = FakeLLM(), FakeLLM()
-    monkeypatch.setattr(base, "chain_model", lambda: gemini)
-    monkeypatch.setattr(base, "chain_fallback_model", lambda: groq)
+    monkeypatch.setattr(base, "chain_model", lambda prompt=None, **_kw: gemini)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda prompt=None, **_kw: groq)
     return gemini, groq
 
 
-def test_fallback_route_calls_only_groq_and_never_retries_on_gemini(providers):
+@pytest.fixture()
+def gemini_first(monkeypatch):
+    """AI_PROVIDER_ORDER=gemini_first: the order before Task C (the rollback setting)."""
+    monkeypatch.setattr(settings, "ai_provider_order", "gemini_first")
+
+
+def test_fallback_route_calls_only_groq_and_never_retries_on_gemini(providers, gemini_first):
     gemini, groq = providers
     groq.outputs = [RuntimeError("groq down")]
     run = run_routed(ExplanationOutput, [], FALLBACK)
     assert not run.ok and len(groq.calls) == 1 and gemini.calls == []
 
 
-def test_main_route_keeps_the_gemini_then_groq_retry_for_synthetic_data(providers):
+def test_main_route_keeps_the_gemini_then_groq_retry_for_synthetic_data(providers,
+                                                                         gemini_first):
     gemini, groq = providers
     gemini.outputs, groq.outputs = [RuntimeError("gemini down")], [good_explanation()]
     run = run_routed(ExplanationOutput, [], MAIN)
