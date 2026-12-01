@@ -977,6 +977,233 @@ def _salt_v2() -> bytes:
     return load_or_create_salt()
 
 
+P4_CACHES = ".local/evidence/matching_v2/runs/p4_caches_20261201T143718Z_a4930041"
+P5_ARMS = ("B0", "B1", "V1", "C", "V2a", "V2b")
+
+
+def _arm_rows(name: str) -> list[dict]:
+    """An arm's validation rows and its labelled train rows (the rest of the train pools is not needed in P5)."""
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+
+    t = pq.read_table(REPO_ROOT / P4_CACHES / f"features_{name}.parquet")
+    keep = pc.or_(pc.equal(t["split"], "validation"),
+                  pc.and_(pc.equal(t["split"], "train"), pc.invert(pc.is_null(t["v2_brand"]))))
+    return t.filter(keep).to_pylist()
+
+
+def p5(args) -> dict:
+    """P5: V1 vs B0, then C, V2a, V2b, V3 each vs the winner so far under the v1 rule (v2 sources); B1 as reference;
+    secondary views; S8 / S9 separation; ablations on the final winner; RQ2 part 2; provisional configuration."""
+    import csv
+
+    import pyarrow.parquet as pq
+
+    from app.core.taxonomy.normalise import normalise_categories
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_experiment.timing import stage
+    from app.ml.training.matching_v2 import gate2 as g2
+    from app.ml.training.matching_v2 import p5 as m
+    from app.ml.training.matching_v2.config import P2Config
+
+    config = P2Config()
+    resamples = load_config(None).harness.resamples_validation
+    salt = _salt_v2()
+    weights = json.loads((REPO_ROOT / WEIGHTS_FILE).read_text())
+    if sha256_file(REPO_ROOT / WEIGHTS_FILE) != args.weights_sha256:
+        raise SystemExit("weights file differs from N13")
+    selected = json.loads((REPO_ROOT / SELECTED_WEIGHTS).read_text())
+    hand = {"B0": selected["brand"], "B1": selected["brand"],
+            "V1": weights["brand"]["five_signals"]["weights"], "C": weights["brand"]["five_signals"]["weights"],
+            "V2a": weights["brand"]["six_signals"]["weights"], "V2b": weights["brand"]["six_signals"]["weights"]}
+    signals = {"B0": (), "B1": (), "V1": ("S1", "S5", "S6", "S9", "S10"), "C": ("S1", "S5", "S6", "S9", "S10"),
+               "V2a": ("S1", "S5", "S6", "S8", "S9", "S10"), "V2b": ("S1", "S5", "S6", "S8", "S9", "S10")}
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "p5", config,
+                   inputs=[REPO_ROOT / P4_CACHES / "report.json", REPO_ROOT / WEIGHTS_FILE]) as run:
+        t = run.timings
+        with stage("load", t) as st:
+            val, train, ratings = {}, {}, None
+            for name in P5_ARMS:
+                rows, r = m.with_v2_labels(_arm_rows(name))
+                val[name] = [x for x in rows if x["split"] == "validation"]
+                train[name] = [x for x in rows if x["split"] == "train"]
+                ratings = r if ratings is None else ratings
+            val_ratings = {k: v for k, v in ratings.items() if k[2] in m.SOURCES["combined"]}
+            train_ratings = {k: v for k, v in ratings.items() if k[2] not in m.SOURCES["combined"]}
+            st.items = len(val["B0"])
+        # secondary views (pre-registered): annotated campaigns (N13), specialist / rest (N12), not unsure, consensus
+        annotated = {r["campaign_id"] for f in sorted((REPO_ROOT / config.annotation_run).glob("batch_*_annotations.jsonl"))
+                     for r in (json.loads(x) for x in f.read_text().splitlines() if x.strip())}
+        shares: dict = {}
+        for r in pq.read_table(REPO_ROOT / P2_RUN / "creator_profiles.parquet").to_pylist():
+            if r["window"] == "all" and r["dimension"] == "subcategory":
+                shares.setdefault(r["creator_pid"], {})[r["value"]] = r["share"]
+        spec_of = {pid: m.specialist(s) for pid, s in shares.items()}
+        unsure = {(r["campaign_id"], r["creator_pid"]) for r in val["B0"] if r.get("v2_unsure")}
+        h = load_config(None).harness
+        with (REPO_ROOT / h.labels_file).open(newline="", encoding="utf-8") as handle:
+            v1_lab = {(r["campaign_id"], pseudonymise(r["creator_id"], salt)): (int(r["brand_rating"]),
+                                                                              int(r["creator_rating"]))
+                      for r in csv.DictReader(handle) if r["use"] == "usable"
+                      and r["label_source"] in ("pairs-v4-ai-val", "pairs-v5-ai-val")}
+        consensus = {k for k, v in val_ratings.items() if (k[0], k[1]) in v1_lab
+                     and abs(v1_lab[(k[0], k[1])][0] - v.brand) <= 1 and abs(v1_lab[(k[0], k[1])][1] - v.creator) <= 1}
+        views = {"annotated_only": lambda k: k[0] in annotated,
+                 "specialist": lambda k: spec_of.get(k[1]) is True,
+                 "non_specialist": lambda k: spec_of.get(k[1]) is False,
+                 "not_unsure": lambda k: (k[0], k[1]) not in unsure,
+                 "consensus_v1_v2": lambda k: k in consensus}
+        view_sizes = {v: sum(map(f, val_ratings)) for v, f in views.items()}
+
+        def compare(a_rows, b_rows):
+            full = m.comparison(a_rows, b_rows, val_ratings, resamples)
+            sec = {v: m.headline(m.comparison(a_rows, b_rows, m.filter_ratings(val_ratings, f), resamples))
+                   for v, f in views.items()}
+            return {"headline": m.headline(full), "full": full, "secondary": sec}
+
+        report: dict = {"resamples": resamples, "weights_sha256": args.weights_sha256, "view_sizes": view_sizes,
+                        "labels": {"validation": len(val_ratings), "train": len(train_ratings)}, "steps": []}
+        winner = "B0"
+        winner_rows = val["B0"]
+        with stage("sequence", t):
+            for name in ("V1", "C", "V2a", "V2b"):
+                res = compare(winner_rows, val[name])
+                adopt = bool(res["headline"]["adopt"])
+                report["steps"].append({"step": f"{name} vs {winner}", "adopted": adopt, **res})
+                if adopt:
+                    winner, winner_rows = name, val[name]
+        with stage("v3", t):
+            fit = m.v3(train[winner], train_ratings, val[winner], val_ratings, hand[winner], resamples)
+            v3_rows = m.rescore(val[winner], fit["brand"])
+            res = compare(winner_rows, v3_rows)
+            adopt = bool(res["headline"]["adopt"])
+            report["v3"] = {"base_arm": winner, "fit": fit}
+            report["steps"].append({"step": f"V3 ({winner} signals, learned) vs {winner}", "adopted": adopt, **res})
+            final, final_rows = (f"V3[{winner}]", v3_rows) if adopt else (winner, winner_rows)
+            final_brand = fit["brand"] if adopt else hand[winner]
+        with stage("reference", t):
+            report["b1_vs_b0"] = compare(val["B0"], val["B1"])
+        with stage("separation", t):
+            report["separation"] = {a: {s: m.separation(val[a], val_ratings, s) for s in ("S8", "S9") if s in signals[a]}
+                                    for a in ("V1", "C", "V2a", "V2b")}
+        with stage("ablations", t):
+            sig = signals[winner]
+            abl = {}
+            if sig:
+                groups = {f"without_{s}": (s,) for s in sig}
+                groups["without_label_shares"] = tuple(s for s in ("S1", "S5", "S6", "S10") if s in sig)
+                groups["without_similarity"] = tuple(s for s in ("S8", "S9") if s in sig)
+                for g, miss in groups.items():
+                    if miss:
+                        abl[g] = m.headline(m.comparison(final_rows, m.rescore(final_rows, final_brand, miss),
+                                                         val_ratings, resamples, rule=False))
+            report["ablations"] = {"final": final, "results": abl}
+        with stage("rq2_part2", t):
+            v2 = {(k[0], k[1]): {"brand": int(v.brand), "creator": int(v.creator)} for k, v in val_ratings.items()
+                  if (k[0], k[1]) in v1_lab}
+            v1 = {k: {"brand": v1_lab[k][0], "creator": v1_lab[k][1]} for k in v2}
+            cards = {}
+            for run_dir in (REPO_ROOT / P3B_LABELS, REPO_ROOT / P3A_CARDS):
+                pairs = json.loads((run_dir / "pairs.json").read_text())
+                texts = json.loads((run_dir / "cards.json").read_text())
+                for p in pairs:
+                    cid = p.get("card_id")
+                    if cid in texts:
+                        cards[pseudonymise(p["creator_id"], salt)] = texts[cid]["creator"]
+            disagree = {}
+            for pid in {k[1] for k in v2}:
+                declared = {ref.category_id for ref in normalise_categories(g2.profile_categories(cards.get(pid, "")))}
+                dom = g2.dominant_category(shares.get(pid, {}))
+                disagree[pid] = None if dom is None or not declared else dom not in declared
+            keys = sorted(v2)
+            groups = {"all": keys, "posts_disagree": [k for k in keys if disagree.get(k[1]) is True],
+                      "posts_agree": [k for k in keys if disagree.get(k[1]) is False],
+                      "specialist": [k for k in keys if spec_of.get(k[1]) is True],
+                      "non_specialist": [k for k in keys if spec_of.get(k[1]) is False]}
+            report["rq2_part2"] = {g: {"pairs": len(ks), **(g2.compare(v1, v2, ks) if len(ks) > 2 else {})}
+                                   for g, ks in groups.items()}
+        report["final"] = {"arm": final, "brand_weights": final_brand, "winner_signals": list(signals[winner])}
+        (run.folder / "p5.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+        run.metrics = {"steps": [{"step": s["step"], "adopted": s["adopted"]} for s in report["steps"]],
+                       "final": final}
+        run.outputs = [run.folder / "p5.json"]
+    return {"run": run.folder.name, **run.metrics}
+
+
+GOLD_IMPORT = ".local/evidence/matching_v2/gold/sheets/sheet_gold_briefs_v1/imports/47ca6432fcbd_marks_by_ref.json"
+
+
+def p5b(args) -> dict:
+    """N15 (descriptive): ablations on V2a, V3 on V2a's signals, arm G (gold campaign fields) on V2a."""
+    import pyarrow.parquet as pq
+
+    from app.ml.training.matching_experiment.config import load_config
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_experiment.timing import stage
+    from app.ml.training.matching_v2 import p5 as m
+    from app.ml.training.matching_v2.config import P2Config
+
+    config = P2Config()
+    resamples = load_config(None).harness.resamples_validation
+    if sha256_file(REPO_ROOT / WEIGHTS_FILE) != args.weights_sha256:
+        raise SystemExit("weights file differs from N13")
+    hand = json.loads((REPO_ROOT / WEIGHTS_FILE).read_text())["brand"]["six_signals"]["weights"]
+    sig = ("S1", "S5", "S6", "S8", "S9", "S10")
+    with start_run(REPO_ROOT / config.evidence_dir / "runs", "p5b", config,
+                   inputs=[REPO_ROOT / P4_CACHES / "report.json", REPO_ROOT / WEIGHTS_FILE, REPO_ROOT / GOLD_IMPORT]) as run:
+        t = run.timings
+        with stage("load", t):
+            arms = {}
+            ratings = {}
+            for name in ("B0", "V2a"):
+                rows, r = m.with_v2_labels(_arm_rows(name))
+                arms[name] = rows
+                ratings |= r
+            val = {n: [x for x in rows if x["split"] == "validation"] for n, rows in arms.items()}
+            train = {n: [x for x in rows if x["split"] == "train"] for n, rows in arms.items()}
+            val_ratings = {k: v for k, v in ratings.items() if k[2] in m.SOURCES["combined"]}
+            train_ratings = {k: v for k, v in ratings.items() if k[2] not in m.SOURCES["combined"]}
+        report: dict = {"resamples": resamples}
+        with stage("ablations", t):
+            groups = {f"without_{s}": (s,) for s in sig}
+            groups["without_label_shares"] = ("S1", "S5", "S6", "S10")
+            groups["without_similarity"] = ("S8", "S9")
+            report["ablations_on_V2a"] = {
+                g: m.headline(m.comparison(val["V2a"], m.rescore(val["V2a"], hand, miss), val_ratings, resamples,
+                                           rule=False)) for g, miss in groups.items()}
+        with stage("v3_on_v2a", t):
+            fit = m.v3(train["V2a"], train_ratings, val["V2a"], val_ratings, hand, resamples)
+            v3_rows = m.rescore(val["V2a"], fit["brand"])
+            report["v3_on_v2a"] = {"fit": fit,
+                                   "vs_V2a": m.headline(m.comparison(val["V2a"], v3_rows, val_ratings, resamples)),
+                                   "vs_B0": m.headline(m.comparison(val["B0"], v3_rows, val_ratings, resamples))}
+        with stage("arm_g", t):
+            gold = {cid: m.gold_fields(e["marks"]) for cid, e in json.loads((REPO_ROOT / GOLD_IMPORT).read_text()).items()}
+            profiles: dict = {}
+            for r in pq.read_table(REPO_ROOT / P2_RUN / "creator_profiles.parquet").to_pylist():
+                pr = profiles.setdefault((r["creator_pid"], r["window"], r["dimension"]), {"shares": {}, "n": r["n"]})
+                pr["shares"][r["value"]] = r["share"]
+            rows_v2a = [x for x in arms["V2a"] if x["campaign_id"] in gold]
+            rows_g = m.rescore(m.with_fields(rows_v2a, gold, profiles), hand)
+            sources = sorted({k[2] for k in ratings})
+            gr = {k: v for k, v in ratings.items() if k[0] in gold}
+            per_split = {}
+            for split, srcs in (("train", [s for s in sources if s.endswith("-train")]),
+                                ("validation", list(m.SOURCES["combined"])), ("train_and_validation", sources)):
+                per_split[split] = m.paired_all(rows_v2a, rows_g, gr, srcs, resamples)
+            changed = sum(any(a[f"{s}__value"] != b[f"{s}__value"] for s in m.FIELD_SIGNALS)
+                          for a, b in zip(rows_v2a, rows_g, strict=True) if a["scored"])
+            report["arm_g_on_v2a"] = {"gold_campaigns": len(gold),
+                                      "gold_campaigns_with_labels": len({k[0] for k in gr}),
+                                      "labelled_pairs": len(gr), "scored_rows_with_changed_signals": changed,
+                                      "results": per_split}
+        (run.folder / "p5b.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+        run.outputs = [run.folder / "p5b.json"]
+    return {"run": run.folder.name}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
@@ -1016,8 +1243,12 @@ def main(argv=None) -> None:
     bc.add_argument("--train-pools", action="store_true", help="N13: also build every eligible pair of train campaigns")
     pc = sub.add_parser("p4-caches")
     pc.add_argument("--base", type=Path, default=None, help="the p4-base-cache run folder")
+    q5 = sub.add_parser("p5")
+    q5.add_argument("--weights-sha256", required=True)
+    q5b = sub.add_parser("p5b")
+    q5b.add_argument("--weights-sha256", required=True)
     a = p.parse_args(argv)
-    fn = {"p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
+    fn = {"p5b": p5b, "p5": p5, "p4-caches": p4_caches, "p4-base-cache": p4_base_cache, "p4-parity": p4_parity, "p3b-label-report": p3b_label_report, "p3b-control-report": p3b_control_report, "p3b-label-cards": p3b_label_cards, "p3b-label-import": p3b_label_import, "p3b-control-cards": p3b_control_cards, "p3b-gate2": p3b_gate2, "second-judge-export": second_judge_export, "second-judge-import": second_judge_import,"post-dates": post_dates, "p2": p2, "p3a-cards": p3a_cards, "p3a-sheet": p3a_sheet,
           "p3a-judge": p3a_judge}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
