@@ -1,0 +1,18 @@
+
+  _     ._   __/__   _ _  _  _ _/_   Recorded: 00:48:55  Samples:  1
+ /_//_/// /_\ / //_// / //_'/ //     Duration: 3.340     CPU time: 0.019
+/   _/                      v5.1.1
+
+Profile at /Users/harshit/IIT Bombay/Semester 3/AI ML in practise /Project/BrandBridge_AI/hpc/t2/profile_targets.py:41
+
+3.339 profile  profile_targets.py:38
+└─ 3.339 <lambda>  profile_targets.py:58
+   └─ 3.339 rag  scenarios.py:111
+      └─ 3.339 KnowledgeAnswerService.answer  app/services/knowledge_answer.py:229
+         └─ 3.339 KnowledgeAnswerService._generate  app/services/knowledge_answer.py:297
+            └─ 3.339 KnowledgeAnswerService._generate_call  app/services/knowledge_answer.py:323
+               └─ 3.339 KnowledgeAnswerService._call_model  app/services/knowledge_answer.py:381
+                  └─ 3.339 Future.result  concurrent/futures/_base.py:428
+                     └─ 3.339 Condition.wait  threading.py:327
+                        └─ 3.339 lock.acquire  <built-in>
+

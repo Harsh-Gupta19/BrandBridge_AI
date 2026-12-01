@@ -28,6 +28,7 @@ from app.core.config import settings
 from app.models.ai_execution_log import AIExecutionLog
 from app.models.enums import InitiatedBy
 from app.models.user import User
+from app.observability.steps import current_trace_id, step, timed_step
 from app.repositories.ai_log_repo import AILogRepository
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository
@@ -65,6 +66,7 @@ class _Deps:
     def __init__(self, service: CampaignMatchWorkflow, actor: User) -> None:
         self._s, self._actor, self._details = service, actor, {}
         self.top_n = settings.ai_workflow_top_n
+        self.explain_workers = settings.ai_parallel_explain_workers  # HPC P9 O2
 
     def campaign_brief(self, campaign_id: str) -> tuple[str | None, bool]:
         campaign = self._s.campaigns.get(UUID(campaign_id))
@@ -90,6 +92,14 @@ class _Deps:
         out = self._s.explanations.explain(UUID(campaign_id), UUID(creator_id), self._actor,
                                            correlation_id=self._s.correlation_id)
         return out.model_dump(mode="json")
+
+    def explain_many(self, campaign_id: str, creator_ids: list[str],
+                     workers: int) -> list[dict[str, Any]]:
+        """``explain`` for each creator, model calls overlapped (HPC P9 O2)."""
+        outs = self._s.explanations.explain_many(
+            UUID(campaign_id), [UUID(c) for c in creator_ids], self._actor, workers=workers,
+            correlation_id=self._s.correlation_id, step_name="graph.generate_explanation.item")
+        return [out.model_dump(mode="json") for out in outs]
 
     def guideline_chunk_ids(self, campaign_id: str) -> list[str]:
         if not settings.rag_enabled:
@@ -157,12 +167,14 @@ class CampaignMatchWorkflow:
 
     # ---- public ------------------------------------------------------------------------
 
+    @timed_step("graph.start")
     def start(self, actor: User, campaign_id: UUID, *, creator_ids: list[UUID] | None = None,
               correlation_id: str | None = None) -> CampaignMatchRunOut:
         """Run to the approval stop. With ``creator_ids`` (E05's shortlist) those creators are
         the candidates; without, the campaign's top N stored matches."""
         self.correlation_id = correlation_id
-        self._own_campaign(actor, campaign_id)
+        with step("graph.own_campaign"):
+            self._own_campaign(actor, campaign_id)
         run_id = str(uuid4())
         state: CampaignMatchState = {
             "request_id": run_id, "actor_user_id": str(actor.id), "active_role": "BRAND",
@@ -174,7 +186,8 @@ class CampaignMatchWorkflow:
             self.db.rollback()
             self._log_failure(actor, campaign_id, run_id)
             raise
-        self.db.commit()
+        with step("graph.commit"):
+            self.db.commit()
         return self._out(run_id, final)
 
     def approve(self, actor: User, run_id: UUID, creator_ids: list[UUID], *,
@@ -211,6 +224,7 @@ class CampaignMatchWorkflow:
             raise WorkflowNotFound("Run not found.")
         return rows
 
+    @timed_step("graph.resume")
     def _resume(self, actor: User, run_id: UUID, decision: str, picked: list[str],
                 correlation_id: str | None) -> CampaignMatchRunOut:
         self.correlation_id = correlation_id
@@ -232,14 +246,16 @@ class CampaignMatchWorkflow:
             self.db.rollback()
             self._log_failure(actor, campaign_id, str(run_id))
             raise
-        self.db.commit()
+        with step("graph.commit"):
+            self.db.commit()
         return self._out(str(run_id), final)
 
     def _on_step(self, actor: User):
         def log(node: str, state: CampaignMatchState, changes: dict[str, Any]) -> None:
             merged = {**state, **changes}
             details: dict[str, Any] = {"run_id": merged["request_id"], "node": node,
-                                       "state": merged.get("run_state", "running")}
+                                       "state": merged.get("run_state", "running"),
+                                       "trace_id": current_trace_id()}  # HPC; None when off
             if node in ("search_creators", "combine_reciprocal"):
                 details["candidates"] = [c["creator_id"] for c in merged.get("candidates", [])]
             if node == "human_approval" and merged.get("selected_creator_ids"):

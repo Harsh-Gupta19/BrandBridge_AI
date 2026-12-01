@@ -274,8 +274,8 @@ def test_user_typed_text_always_counts_as_real(db):
 @pytest.fixture()
 def providers(monkeypatch):
     gemini, groq = FakeLLM(), FakeLLM()
-    monkeypatch.setattr(base, "chain_model", lambda **_kw: gemini)
-    monkeypatch.setattr(base, "chain_fallback_model", lambda **_kw: groq)
+    monkeypatch.setattr(base, "chain_model", lambda prompt=None, **_kw: gemini)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda prompt=None, **_kw: groq)
     return gemini, groq
 
 

@@ -168,9 +168,9 @@ def test_calls_are_named_after_the_model_under_test(monkeypatch):
     fake = FakeLLM(*answers(0))
     original = base.extract_with_stats
 
-    def spy(schema, messages, *, model=None, info=None):
+    def spy(schema, messages, *, model=None, info=None, **kwargs):
         seen.append(info["model"])
-        return original(schema, messages, model=model, info=info)
+        return original(schema, messages, model=model, info=info, **kwargs)
 
     monkeypatch.setattr(base, "extract_with_stats", spy)
     info = lambda: {"provider": "openai_compatible", "model": "groq-under-test",  # noqa: E731

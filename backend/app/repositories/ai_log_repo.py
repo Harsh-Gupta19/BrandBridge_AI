@@ -60,6 +60,9 @@ MAX_ATTEMPTS = 4
 NAME_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,80}$")  # a provider or model name, nothing else
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+# The HPC step profiler's request id (32 hex characters), only present while profiling, so a
+# log row can be joined to its step trace (hpc/t2/traces).
+TRACE_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 # Build Manual F12 node names, in order.
 GRAPH_NODES = frozenset({
     "parse_campaign", "validate_requirements", "search_creators", "load_cached_metrics",
@@ -142,6 +145,9 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
         items = details.get(key)
         if isinstance(items, list):
             out[key] = [i for i in (_uuid(x) for x in items[:MAX_IDS]) if i]
+    trace_id = details.get("trace_id")
+    if isinstance(trace_id, str) and TRACE_ID_RE.match(trace_id):
+        out["trace_id"] = trace_id
     return out
 
 

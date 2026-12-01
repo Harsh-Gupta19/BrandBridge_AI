@@ -35,6 +35,7 @@ from app.ai.prompts.campaign_parser_v1 import PROMPT_VERSION, BriefDraftOutput
 from app.ai.routing import Placeholders, Subjects
 from app.core import taxonomy
 from app.models.user import User
+from app.observability.steps import step, timed_step
 from app.repositories.brand_repo import BrandRepository
 from app.repositories.campaign_repo import CampaignRepository
 from app.schemas.ai import BriefDraftOut, BriefSuggestion
@@ -161,11 +162,13 @@ class BriefParseService:
         self._brands = brands or BrandRepository(db)
         self._router = router or DataRouter(db)
 
+    @timed_step("chain.campaign_parser_v1")
     def parse(self, actor: User, campaign_id: UUID, *,
               correlation_id: str | None = None) -> BriefDraftOut:
         started = time.perf_counter()
-        campaign = self._campaigns.get(campaign_id)
-        brand = self._brands.get_by_user(actor.id)
+        with step("chain.build_facts"):
+            campaign = self._campaigns.get(campaign_id)
+            brand = self._brands.get_by_user(actor.id)
         if campaign is None or brand is None or campaign.brand_profile_id != brand.id:
             raise BriefParseNotFound("Campaign not found.")
         brief = (campaign.raw_brief or "").strip()
@@ -181,17 +184,19 @@ class BriefParseService:
             category_ids=sorted(category_ids), route=route, placeholders=names,
             model=self._model)
         suggestions, texts, violations = ([], {}, [])
-        if run.output is not None:
-            suggestions, texts, violations = check_draft(run.output, brief, category_ids)
-        run_id = log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
-                           subject_type="campaign", subject_id=campaign_id,
-                           prompt_version=PROMPT_VERSION, run=run,
-                           fallback_reason=run.failure, violations=violations,
-                           latency_ms=round((time.perf_counter() - started) * 1000),
-                           correlation_id=correlation_id, route=route)
-        if run.output is not None:
-            self._keep_confidence(campaign_id, suggestions, run_id)
-        self._db.commit()
+        with step("chain.parse_validate"):
+            if run.output is not None:
+                suggestions, texts, violations = check_draft(run.output, brief, category_ids)
+        with step("chain.log_write"):
+            run_id = log_chain(self._db, workflow=WORKFLOW, actor_user_id=actor.id,
+                               subject_type="campaign", subject_id=campaign_id,
+                               prompt_version=PROMPT_VERSION, run=run,
+                               fallback_reason=run.failure, violations=violations,
+                               latency_ms=round((time.perf_counter() - started) * 1000),
+                               correlation_id=correlation_id, route=route)
+            if run.output is not None:
+                self._keep_confidence(campaign_id, suggestions, run_id)
+            self._db.commit()
         return BriefDraftOut(
             campaign_id=campaign_id, parser_version=PROMPT_VERSION, suggestions=suggestions,
             target_audience=texts.get("target_audience"),

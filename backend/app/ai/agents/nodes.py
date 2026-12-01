@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 from app.ai.agents.state import CampaignMatchState, Candidate
+from app.observability.steps import step
 
 
 class WorkflowDeps(Protocol):
@@ -30,6 +31,9 @@ class WorkflowDeps(Protocol):
 
     def explain(self, campaign_id: str, creator_id: str) -> dict[str, Any]:
         """PR 1's "Why this match?" for the brand."""
+
+    # Optional (HPC P9 O2): ``explain_workers`` > 1 and ``explain_many(campaign_id,
+    # creator_ids, workers)`` returning the same dicts as ``explain``, in order.
 
     def guideline_chunk_ids(self, campaign_id: str) -> list[str]:
         """Brand-document chunks for the campaign (empty when RAG is off or no documents)."""
@@ -122,9 +126,22 @@ def combine_reciprocal(state: CampaignMatchState, deps: WorkflowDeps) -> dict[st
 
 
 def generate_explanation(state: CampaignMatchState, deps: WorkflowDeps) -> dict[str, Any]:
-    return {"explanation_objects": {
-        c["creator_id"]: deps.explain(state["campaign_id"], c["creator_id"])
-        for c in state.get("candidates", [])}}
+    # One explain call per candidate; each is a profiler step (HPC P4). With
+    # AI_PARALLEL_EXPLAIN_WORKERS > 1 (HPC P9 O2) and a deps that offers ``explain_many``, the
+    # model calls overlap; the outputs and their order are the same.
+    candidates = state.get("candidates", [])
+    workers = getattr(deps, "explain_workers", 0) or 0
+    if workers > 1 and len(candidates) > 1 and hasattr(deps, "explain_many"):
+        ids = [c["creator_id"] for c in candidates]
+        with step("graph.generate_explanation.parallel", workers=min(workers, len(ids)),
+                  items=len(ids)):
+            outs = deps.explain_many(state["campaign_id"], ids, workers)
+        return {"explanation_objects": dict(zip(ids, outs, strict=True))}
+    objects: dict[str, dict[str, Any]] = {}
+    for i, c in enumerate(candidates):
+        with step(f"graph.generate_explanation.item[{i}]", rank=c.get("rank")):
+            objects[c["creator_id"]] = deps.explain(state["campaign_id"], c["creator_id"])
+    return {"explanation_objects": objects}
 
 
 def retrieve_brand_guidelines(state: CampaignMatchState, deps: WorkflowDeps) -> dict[str, Any]:
@@ -148,8 +165,10 @@ def human_approval(state: CampaignMatchState, deps: WorkflowDeps) -> dict[str, A
 
 
 def generate_proposal_draft(state: CampaignMatchState, deps: WorkflowDeps) -> dict[str, Any]:
-    ids = [deps.draft_proposal(state["campaign_id"], creator_id)
-           for creator_id in state.get("selected_creator_ids", [])]
+    ids = []
+    for i, creator_id in enumerate(state.get("selected_creator_ids", [])):
+        with step(f"graph.generate_proposal_draft.item[{i}]"):
+            ids.append(deps.draft_proposal(state["campaign_id"], creator_id))
     return {"proposal_draft_id": [i for i in ids if i], "run_state": "completed"}
 
 

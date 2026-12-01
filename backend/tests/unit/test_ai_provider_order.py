@@ -129,9 +129,9 @@ def test_synthetic_data_reaches_gemini_only_after_both_groq_models():
 def test_real_data_falls_to_the_template_and_never_to_gemini(monkeypatch):
     groq, groq2, gemini = FakeLLM(RateLimitError()), FakeLLM(InternalServerError()), \
         FakeLLM(good_explanation())
-    monkeypatch.setattr(base, "chain_fallback_model", lambda **_kw: groq)
-    monkeypatch.setattr(base, "chain_fallback2_model", lambda **_kw: groq2)
-    monkeypatch.setattr(base, "chain_model", lambda **_kw: gemini)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda prompt=None, **_kw: groq)
+    monkeypatch.setattr(base, "chain_fallback2_model", lambda prompt=None, **_kw: groq2)
+    monkeypatch.setattr(base, "chain_model", lambda prompt=None, **_kw: gemini)
     run = run_routed(ExplanationOutput, [], REAL)
     assert not run.ok and run.failure == "rate_limited"  # the first provider's reason
     assert gemini.calls == [] and len(groq.calls) == len(groq2.calls) == 1
@@ -142,7 +142,7 @@ def test_run_routed_uses_the_order_and_builds_without_sdk_retries(monkeypatch):
     seen = []
     groq = FakeLLM(good_explanation())
     monkeypatch.setattr(base, "chain_fallback_model",
-                        lambda **kw: seen.append(kw) or groq)
+                        lambda prompt=None, **kw: seen.append(kw) or groq)
     run = run_routed(ExplanationOutput, [], MAIN)
     assert run.ok and run.slot == SLOT_GROQ
     assert seen == [{"timeout": 8.0, "retries": 0}]  # AI_CHAIN_TIMEOUT_SECONDS, no SDK retries
@@ -151,8 +151,8 @@ def test_run_routed_uses_the_order_and_builds_without_sdk_retries(monkeypatch):
 def test_gemini_first_keeps_the_old_order(monkeypatch):
     monkeypatch.setattr(settings, "ai_provider_order", "gemini_first")
     gemini, groq = FakeLLM(good_explanation()), FakeLLM()
-    monkeypatch.setattr(base, "chain_model", lambda **_kw: gemini)
-    monkeypatch.setattr(base, "chain_fallback_model", lambda **_kw: groq)
+    monkeypatch.setattr(base, "chain_model", lambda prompt=None, **_kw: gemini)
+    monkeypatch.setattr(base, "chain_fallback_model", lambda prompt=None, **_kw: groq)
     run = run_routed(ExplanationOutput, [], MAIN)
     assert run.ok and len(gemini.calls) == 1 and groq.calls == [] and run.trail == []
 
