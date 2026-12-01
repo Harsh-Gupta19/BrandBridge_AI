@@ -1100,10 +1100,10 @@ class DiscoveryService:
                           if r.reciprocal_score is not None), reverse=True)
         threshold = top[TOP_N - 1] if len(top) >= TOP_N else None
         room = TOP_N - len(top) if threshold is None else TOP_N
+        shadows = self._shadow_rankings(campaign_id, only)
         suggestions = []
         for code, creator_ids in only.items():
-            shadow = self._scoring.score_campaign(campaign_id, creator_ids=creator_ids,
-                                                  relax_rule=code).ranked
+            shadow = shadows[code]
             reaching = [r for r in shadow
                         if threshold is None or (r.reciprocal_score or 0.0) > threshold][:room]
             if not reaching:
@@ -1115,6 +1115,25 @@ class DiscoveryService:
         suggestions.sort(key=lambda s: (-s.recovered_in_top, -s.creators_excluded_only_by_rule,
                                         s.rule))
         return suggestions
+
+    def _shadow_rankings(self, campaign_id: UUID,
+                         only: Mapping[str, list[UUID]]) -> dict[str, list[PairResult]]:
+        """Each rule's creators (those excluded only by it) scored as if it did not exclude,
+        in ranking order. PERF_EXCL_ONCE (Topic 8 E8): one score_campaign call for every rule;
+        the groups are disjoint and a pair scores on its own, so each rule's list is the same
+        as its own call gave, which reloaded the campaign and creator facts once per rule."""
+        if not settings.perf_excl_once:
+            return {code: self._scoring.score_campaign(campaign_id, creator_ids=ids,
+                                                       relax_rule=code).ranked
+                    for code, ids in only.items()}
+        rule_of = {creator_id: code for code, ids in only.items() for creator_id in ids}
+        shadows: dict[str, list[PairResult]] = {code: [] for code in only}
+        if rule_of:
+            ranked = self._scoring.score_campaign(campaign_id, creator_ids=list(rule_of),
+                                                  relax_rule=set(only)).ranked
+            for result in ranked:
+                shadows[rule_of[result.creator_id]].append(result)
+        return shadows
 
     @staticmethod
     def _change_text(code: str, reaching: Sequence[PairResult]) -> str:

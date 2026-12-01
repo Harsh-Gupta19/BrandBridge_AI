@@ -223,6 +223,10 @@ class Settings(BaseSettings):
     # the connection goes back to the pool before the endpoint waits for its own thread (no
     # request then holds a connection without a thread). The user stays loaded and attached.
     perf_release_auth_connection: bool = False
+    # Topic 8 E8: the E03 recovery suggestions score every relaxable rule's creators in one
+    # score_campaign call (each creator fails exactly one rule, so the result is the same)
+    # instead of one call per rule, which reloaded the campaign and creator facts each time.
+    perf_excl_once: bool = False
 
     # Model development (BrandBridge freeze v1). Read-only trainer connection to the frozen image
     # (127.0.0.1:5433) and the writable local work database (brandbridge-work, 127.0.0.1:5435).

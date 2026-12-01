@@ -15,7 +15,7 @@ scored. It writes nothing: storing a set is DiscoveryService's job.
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
@@ -87,16 +87,19 @@ def rank_key(result: PairResult) -> tuple:
             str(result.creator_id), str(result.campaign_id))
 
 
-def relax(run: rules.EligibilityRun, code: str) -> rules.EligibilityRun:
+def relax(run: rules.EligibilityRun, code: str | Collection[str]) -> rules.EligibilityRun:
     """The run as it would be if rule ``code`` did not exclude: a pair whose only FAILs are that
-    rule becomes REVIEW. In memory only, for the recovery suggestion (E03); never stored."""
+    rule becomes REVIEW. In memory only, for the recovery suggestion (E03); never stored.
+    Several codes (Topic 8 E8) relax each pair whose only FAIL is one of them, which for that
+    pair is the same as relaxing its own rule alone."""
+    codes = {code} if isinstance(code, str) else set(code)
     pairs = {}
     for creator_id, result in run.pairs.items():
         fails = {o.code for o in result.outcomes if o.outcome == rules.Outcome.FAIL}
-        if result.status != rules.PairStatus.EXCLUDED or fails != {code}:
+        if result.status != rules.PairStatus.EXCLUDED or len(fails) != 1 or not fails <= codes:
             pairs[creator_id] = result
             continue
-        outcomes = tuple(replace(o, outcome=rules.Outcome.REVIEW) if o.code == code else o
+        outcomes = tuple(replace(o, outcome=rules.Outcome.REVIEW) if o.code in fails else o
                          for o in result.outcomes)
         pairs[creator_id] = replace(result, outcomes=outcomes, status=rules.PairStatus.REVIEW)
     return replace(run, pairs=pairs)
@@ -200,7 +203,8 @@ class PairScoringService:
     # ---- one campaign -> creators -----------------------------------------------------------
 
     def campaign_inputs(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
-                        today: date | None = None, relax_rule: str | None = None,
+                        today: date | None = None,
+                        relax_rule: str | Collection[str] | None = None,
                         require_confirmed: bool = True) -> CampaignInputs:
         """Everything the engine reads for one campaign and the discoverable creators (or
         ``creator_ids``): the rules' run, the shared pool and one PairInput per creator. The
@@ -251,7 +255,7 @@ class PairScoringService:
 
     def score_campaign(self, campaign_id: UUID, *, creator_ids: Sequence[UUID] | None = None,
                        today: date | None = None, run_id: str | None = None,
-                       relax_rule: str | None = None,
+                       relax_rule: str | Collection[str] | None = None,
                        deadline: float | None = None) -> ScoredSet:
         """Score the discoverable creators (or ``creator_ids``). ``relax_rule`` scores the pairs
         that only that rule excludes as if it did not (in memory; the recovery suggestion)."""

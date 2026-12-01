@@ -305,12 +305,16 @@ def build(run_dir: Path, out: Path) -> None:
          "Sign-in check returns its DB connection before the endpoint waits for a thread.",
          "E4c, 40 threads: 64 users 8.6 -&gt; 11.7 req/s, p95 19.5 -&gt; 8.9 s, 5xx 0.2 -&gt; 0 %; "
          "kept. With 15 threads: 5xx 54 -&gt; 1.4 %"),
+        ("perf_excl_once", "false", "false", "false", "false", "false",
+         "Exclusions suggestions: one score_campaign call per campaign, not one per rule.",
+         "E8: identical on 47/47 campaigns; calls 144 -&gt; 47, SQL 54 -&gt; 21; cold p95 at "
+         "1 user 4.58 -&gt; 3.04 s; capacity unchanged (CPU-bound); kept"),
         ("uvicorn workers (CLI)", "1", "1", "1", "1", "1",
          "API processes behind one port. E4a tried 2 and 4.",
          "E4a: peak 11.2 -&gt; 19.7 / 24.5 req/s (1.75x / 2.18x, lower bounds); "
          "2.6 / 3.4 GB RSS, over B1"),
     ]
-    story += [PageBreak(), p("8. Settings changed by the experiments (E0 to E5, E4)", H2), p(
+    story += [PageBreak(), p("8. Settings changed by the experiments (E0 to E5, E4, E8)", H2), p(
         "Each change is new code behind a setting that is off by default, so before and after "
         "run from the same commit and params.py diff shows exactly which setting changed; "
         "(512) = set but unused, the LRU exists only with the shared encoder; (40) = unset, "
@@ -333,7 +337,12 @@ def build(run_dir: Path, out: Path) -> None:
         "code, 1-worker control 11.2 req/s after the merge of main): 2 workers 1.75x, 4 workers "
         "2.18x (lower bounds, peaks at 64 users), weak-scaling efficiency 94-103 %, Karp-Flatt "
         "0.14 -&gt; 0.28; more workers exceed B1's 1.75 GB, so B1 stays at 1 worker and 40 "
-        "threads, with the sign-in connection released (E4c: 64-user throughput +36 %).",
+        "threads, with the sign-in connection released (E4c: 64-user throughput +36 %). E8 "
+        "(one scoring call per campaign for the exclusions suggestions) keeps the output and "
+        "speeds the cold computation at low load, not the capacity. Final, same code, 1 worker: "
+        "no change vs all kept changes, peak 6.5 -&gt; 11.6 req/s (1.78x), peak goodput 1.0 "
+        "-&gt; 4.3 req/s (4.1x), 64-user p95 39.5 -&gt; 9.2 s, 5xx 4.2 -&gt; 0 %; cost per "
+        "million requests on B1 at the goodput peak about $4.79 -&gt; $1.17.",
         NOTE))
 
     story += [p("9. Other application tuning settings (unchanged so far)", H2), table(
@@ -365,15 +374,16 @@ def build(run_dir: Path, out: Path) -> None:
         ["E4 process model (done)", ("uvicorn workers 1 / 2 / 4; PERF_THREADPOOL_LIMIT 15 "
          "(deadlocks, not kept); PERF_RELEASE_AUTH_CONNECTION (E4c, kept)"), "Data, load shape, flags, encoder; 1-worker control re-run "
          "on the same commit"],
+        ["E8 exclusions (done)", ("PERF_EXCL_ONCE; MATCHING_SUGGESTIONS_CACHE_SECONDS=0 only "
+         "in the exclusions ramp"), "Everything else; 47/47 identical suggestions"],
         ["E1/E2 search (done)", ("PERF_SEARCH_CORPUS_CACHE, PERF_SEARCH_CORPUS_TTL_S, "
          "PERF_SHARED_ENCODER, PERF_QUERY_CACHE_SIZE"),
          "Encoder revision, semantic floor; 800/800 identical top 10"],
         ["E5 Opportunities N+1 (done)", ("PERF_OPPORTUNITIES_BATCH; SQL per request "
          "82.7 -&gt; 16.4 in the API"), "Everything else; 200/200 identical responses"],
-        ["E3 ONNX int8", "encoder_backend torch -&gt; onnx_int8, encoder_device -&gt; cpu",
-         "Revision; recall@5 within 0.005"],
-        ["E8 exclusions", "PERF_EXCL_ONCE (new flag)", "Same suggestion counts"],
-        ["E10 generate async", "background job flag", "Same stored rows"],
+        ["E3 ONNX int8 (not done)", "encoder_backend torch -&gt; onnx_int8, encoder_device "
+         "-&gt; cpu", "Revision; recall@5 within 0.005"],
+        ["E10 generate async (not done)", "background job flag", "Same stored rows"],
     ], [W * .22, W * .48, W * .3])]
 
     story += [p("12. Reading a parameter change in the final report", H2), p(

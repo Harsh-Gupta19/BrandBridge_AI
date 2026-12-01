@@ -120,12 +120,12 @@ new Opportunities path, search keyword fallback, scoring on campaign confirm). E
 runs with both. "Off = what Azure runs today" is only **inferred** from the plan, the code default
 and the runbook — not verified on Azure (ask Harshit to check App Service configuration).
 
-## Current state (30 Nov 2026, 20:35 IST — update before reuse)
+## Current state (1 Dec 2026, 15:30 IST — update before reuse)
 
 ### Git
-- Branch `hpc/topic8`, pushed to `origin` (mdsanghi/BrandBridge_AI_MKI). Last commit **dd1cef9**
-  "Topic 8: performance test bed and E0 baseline (Step 0 + Step 1)".
-- **Uncommitted** since dd1cef9: E1/E2 and E5 code, tests, scripts and reports (list below).
+- Branch `hpc/topic8`, pushed to `origin` (mdsanghi/BrandBridge_AI_MKI). Last commit **b38f06d**
+  "Topic 8 E4: worker scaling, threadpool cap and auth connection release" (E0-E5 and E4).
+- **Uncommitted** since b38f06d: E8 code, tests, scripts and reports (list below).
   Commit only when I ask; never add `.env`, `.env_mki_bkp`, `hpc/t8/runs/` or Word lock files
   (`~$*.docx`).
 
@@ -138,7 +138,9 @@ and the runbook — not verified on Azure (ask Harshit to check App Service conf
 | E2 | One shared encoder + query LRU | `PERF_SHARED_ENCODER`, `PERF_QUERY_CACHE_SIZE`=512 | **Done**, kept on |
 | E5 | Opportunities N+1 → one query each | `PERF_OPPORTUNITIES_BATCH` | **Done**, kept on (report chapter 7) |
 | E4 | Workers 1/2/4 (E4a), threads 15 = pool (E4b) | `--workers`, `PERF_THREADPOOL_LIMIT` | **Done** 1 Dec: 2 workers 1.75x, 4 workers 2.18x (lower bounds); 15 threads deadlocks; E4c release kept (+36 % at 64 users) |
-| E3 | ONNX int8 encoder + roofline | new flag | Optional |
+| E8 | Exclusions suggestions: one score_campaign call per campaign | `PERF_EXCL_ONCE` | **Done** 1 Dec, kept: 47/47 identical; cold p95 1.5x faster at 1-8 users; capacity unchanged (CPU) |
+| Final | Every change off vs on, same code | all of the above | **Done** 1 Dec: peak 6.5 -> 11.6 req/s (1.78x), goodput 1.0 -> 4.3 (4.1x) |
+| E3 | ONNX int8 encoder + roofline | new flag | **Skipped** (decision 1 Dec: close HPC by 2 Dec 7 AM) |
 
 ### E0 baseline (done; details in the report chapters 2-5)
 - Mixed load peaks: flag off 7.4 req/s at 32 users, flag on 5.7 req/s; past ~25 users throughput
@@ -234,7 +236,44 @@ and the runbook — not verified on Azure (ask Harshit to check App Service conf
   `runs/20261130T215647Z_E4_w1_v2_true_mixed_r3` (section 8 has E4 rows).
 - pytest: 2063 passed, 1 known failure (`test_worker_job.py::test_a_failed_download...`); ruff clean.
 
-### Uncommitted files since dd1cef9
+### E8 and the final before/after (done, 1 Dec 2026)
+- Evidence: `scripts/probe_exclusions.py` (read-only local snapshot, 30 ms per statement, cache
+  cleared, all 47 fixture campaigns): recovery_suggestions called score_campaign once per relaxable
+  rule (144 calls, 3.1 per campaign), 54 SQL, 5.03 s median; cProfile: 84 % per-call input loading.
+- Change: `PERF_EXCL_ONCE` (config.py, off by default). `pair_scoring.relax` accepts several codes
+  (a pair whose single FAIL is any of them); `DiscoveryService._shadow_rankings` makes one
+  score_campaign call for all rules and splits the ranking by rule (lists disjoint, pairs
+  independent, so identical). Tests `backend/tests/unit/test_perf_excl_once.py` (4).
+- Gate: 47/47 identical suggestions (53 suggestions); calls 144 -> 47, SQL 54 -> 21, 5.03 -> 3.68 s.
+  Files `reports/E8/probe_{before,after}.{json,suggestions.json,profile.txt}`.
+- Batch `scripts/run_e8.sh A B C` (log `e8_progress.log`), 12 runs all VALID: A exclusions ramp with
+  `MATCHING_SUGGESTIONS_CACHE_SECONDS=0`, `x0` (off) vs `x1` (on) r1-r3 interleaved; B `all_v2_true`
+  mixed = E1+E2+E5+E4c+E8 (control: E4 `c40`); C `none_v2_true` mixed = no Topic 8 setting, same code.
+- E8 results: ramp p95 4.58 -> 3.04 s at 1 user, beyond spread at 1-8 users; >= 16 users no change
+  (peak 0.59 -> 0.62 req/s): removed work was mostly I/O wait, capacity is CPU (GIL). Mixed vs c40:
+  exclusions p95 lower at every load (32 users 10.9 -> 7.9 s), whole-app throughput within spread
+  (Amdahl bound 1.007x, exclusions 4.9 % of time). Kept. Target p95 < 300 ms cold not met: needs
+  suggestions stored at generate time (next step).
+- **Final (none vs all, 1 worker, 3 repeats):** peak 6.53 -> 11.60 req/s (1.78x); 64 users 2.6 -> 11.6
+  req/s, p95 39.5 -> 9.2 s, 5xx 4.2 -> 0 %; 32 users p95 8.55 -> 3.71 s; peak goodput 1.04 -> 4.26
+  req/s (4.1x); USL N* 25 -> 51; throughput beats spread at 2-64 users (1 user within spread, p95
+  2.42 -> 2.88 s on ~65 requests). Cost per million requests on B1 (~$13.14/month, East US) at the
+  goodput peak $4.79 -> $1.17.
+- Outputs: `scripts/compare_e8.py` -> `reports/E8/e8_summary.json`, figures L1-L4;
+  `scripts/build_e8_report.py` (reads the E4 report_content.json) then
+  `node docx/render_docx.js reports/E8/report_content.json reports/E8/Topic8_Report_Final.docx`
+  -> **`reports/E8/Topic8_Report_Final.docx`** (latest full report: chapter 9 E8, chapter 10 final,
+  Limitations 11, Next steps 12). Parameters PDF rebuilt from `runs/*_E8_all_v2_true_mixed_r3`.
+- pytest: 2067 passed (+ the known `test_worker_job` failure, deselected); ruff clean.
+
+### Uncommitted files since b38f06d
+- Backend: `app/core/config.py`, `app/services/pair_scoring.py`, `app/services/discovery.py`,
+  `tests/unit/test_perf_excl_once.py`.
+- Test bed: `scripts/{probe_exclusions,compare_e8,build_e8_report}.py`, `run_e8.sh`,
+  `compare_e1e2.py`, `params_pdf.py`, `.gitignore`, `results.csv`, `parameters_ledger.csv`,
+  `reports/E8/`, the parameters PDF, this file.
+
+### Committed earlier (in b38f06d and before)
 - Backend: `app/core/config.py`, `app/services/{search,search_cache,search_refresh,knowledge,discovery}.py`,
   `app/ai/embeddings/search_encoder.py`, `app/api/v1/endpoints/search.py`,
   `app/repositories/brand_repo.py`, `tests/unit/test_search_perf_cache.py`,
@@ -260,14 +299,14 @@ No LibreOffice on this Mac: check a Word report's text with `pandoc -t plain` an
 
 ## Next steps
 
-1. Optional E4 follow-up: end the read transaction before FastAPI serializes the response (the
-   remaining cycle with 15 threads); a run above 64 users to find the real 4-worker peak.
-2. Analysis only (no new runs): cost per million requests on B1 from goodput; profile at 1 and
-   64 users (one short run each) to show the bottleneck moving from waiting to compute.
-3. Optional: E8 exclusions from stored outcomes (score_campaign / recovery_suggestions hotspot),
-   E3 ONNX int8 encoder with recall@5 gate + roofline, cache `get_current_user`.
-4. Phase 4: final runs (all changes off vs all on, 3 repeats), final report, 7-minute deck
-   (flame graphs, p95 before/after, goodput, Amdahl). Results freeze **2 Dec**, presentation **6 Dec**.
+1. Phase 4 deliverables (HPC closes 2 Dec, 7 AM): final report from
+   `reports/E8/Topic8_Report_Final.docx` and the 7-minute deck (presentation 6 Dec): before/after
+   (L3), p95 by group (L4), goodput and cost per million, E5 batching, E4 scaling and the E4b
+   deadlock story, E8 latency vs capacity (classify the bottleneck), Amdahl checks.
+2. Future work (in the report, not done): suggestions stored at generate time (exclusions cold
+   < 300 ms), vectorised pair scoring, per-process pool cache, ending the read transaction before
+   response serialization (safe thread cap), E3 ONNX int8.
+3. Next topic: Topic 7, reproducible and automated AI training pipelines.
 
 Start by telling me the state of the work (latest batch log in `hpc/t8/`, latest report
-`reports/E4/Topic8_Report_E0_to_E4.docx`) and what you propose to do next.
+`reports/E8/Topic8_Report_Final.docx`) and what you propose to do next.
