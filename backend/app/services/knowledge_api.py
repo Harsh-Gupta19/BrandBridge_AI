@@ -44,6 +44,11 @@ from app.repositories.creator_repo import CreatorRepository
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn, KnowledgeCitationOut
 from app.services.knowledge import default_encoder
 from app.services.knowledge_answer import KnowledgeAnswerService
+from app.services.knowledge_conversations import (
+    ConversationNotFound,
+    KnowledgeConversationsService,
+    follow_up_question,
+)
 from app.services.knowledge_limits import LLMGate, RateLimited, UserRateLimiter
 
 logger = logging.getLogger(__name__)
@@ -172,6 +177,20 @@ class KnowledgeApiService:
             limiter().check(str(user.id))
         except RateLimited as limited:
             raise KnowledgeRateLimited(limited.window) from None
+        conversations = thread = None
+        question = body.question
+        if settings.rag_conversations_enabled:  # B4: a saved thread; off, nothing changes
+            conversations = KnowledgeConversationsService(self._db)
+            try:
+                thread = conversations.open(user, role, body.conversation_id)
+            except ConversationNotFound:
+                raise KnowledgeNotFound("conversation") from None
+            # A follow-up keeps the thread's campaign / product unless it names its own (both
+            # are checked below like any other request).
+            body = body.model_copy(update={
+                "campaign_id": body.campaign_id or thread.campaign_id,
+                "product_id": body.product_id or thread.product_id})
+            question = follow_up_question(body.question, thread.previous_questions)
         scope = self._scope(user, role)
         product_id = self._visible_product(scope, body.campaign_id, body.product_id)
         scope = self._pin_samples(scope, body.campaign_id)
@@ -185,10 +204,12 @@ class KnowledgeApiService:
             llm_gate=llm_gate(), actor_user_id=user.id, llm_route=route,
             llm_info=fallback_info(), names=self._names(scope))
         t = time.perf_counter()
-        result = service.answer(body.question, scope, product_id=product_id)
+        result = service.answer(question, scope, product_id=product_id)
         answer_ms = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
         public = self._public(result)
+        if conversations is not None:
+            public.conversation_id = conversations.save(user, role, thread, body, public)
         self.last_stages_ms = {"scope": scope_ms, **result.stages_ms, "answer": answer_ms,
                                "response": round((time.perf_counter() - t) * 1000, 1)}
         return public

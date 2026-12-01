@@ -1697,6 +1697,21 @@ export const en = {
       limit: "You've asked a lot of questions. Wait a minute and try again, or come back tomorrow.",
       error: "We couldn't get an answer right now.",
     },
+    // Saved Ask conversations (behind VITE_RAG_CONVERSATIONS_ENABLED).
+    conversations: {
+      title: "Saved conversations",
+      newConversation: "New conversation",
+      empty: "Your conversations will appear here.",
+      loading: "Loading your conversations…",
+      loadError: "We couldn't load your conversations.",
+      openError: "We couldn't open that conversation.",
+      messages: "$count messages",
+      message: "1 message",
+      open: "Open conversation: $title",
+      delete: "Delete conversation: $title",
+      deleteError: "We couldn't delete that conversation.",
+      keptNote: "Saved for 90 days. Only you can see them.",
+    },
     answer: {
       quoted: "Quoted from the document",
       sources: "Sources",

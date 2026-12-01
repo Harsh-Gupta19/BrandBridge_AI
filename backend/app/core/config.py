@@ -93,6 +93,12 @@ class Settings(BaseSettings):
     # marked provenance AI_SAMPLE, so loading them changes nothing for any user. On: they can be
     # cited, and an answer that cites one carries the "sample guideline" disclaimer.
     rag_sample_guidelines_enabled: bool = False
+    # B4: saved Ask conversations (rag_messages, migration 0023). Off (default): nothing is stored,
+    # the conversation endpoints answer 404 and `ask` ignores `conversation_id`.
+    rag_conversations_enabled: bool = False
+    # Retention (scripts/ops/rag_conversations_retention.py, a dry run unless --apply).
+    rag_conversation_retention_days: int = Field(default=90, ge=1)
+    rag_conversation_max_threads: int = Field(default=50, ge=1)
     rag_llm_concurrency: int = 4
     rag_user_per_minute: int = 10
     rag_user_per_day: int = 100

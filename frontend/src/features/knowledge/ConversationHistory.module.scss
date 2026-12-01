@@ -1,0 +1,41 @@
+// ConversationHistory: "New conversation" and the saved Ask threads.
+
+// The whole panel.
+.root {
+  @apply flex flex-col gap-2 rounded-lg border p-3;
+}
+
+// "Saved conversations" and the new-conversation button.
+.header {
+  @apply flex items-center justify-between gap-2;
+}
+
+// The list of saved threads.
+.threads {
+  @apply flex flex-col gap-1;
+}
+
+// One thread: its open button and its delete button.
+.thread {
+  @apply flex items-center gap-1;
+}
+
+// The button that opens a thread.
+.threadOpen {
+  @apply flex min-w-0 flex-1 flex-col items-start rounded-md px-2 py-1.5 text-left hover:bg-muted;
+}
+
+// The thread currently shown.
+.threadActive {
+  @apply bg-muted;
+}
+
+// A thread's first question.
+.threadTitle {
+  @apply w-full truncate text-sm font-medium;
+}
+
+// A thread's date and message count.
+.threadMeta {
+  @apply text-xs text-muted-foreground;
+}
