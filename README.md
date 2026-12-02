@@ -20,8 +20,7 @@ and test it. Step-by-step setup with every setting is in **[SETUP.md](SETUP.md)*
 5. [Running the application](#5-running-the-application)
 6. [Using the application](#6-using-the-application)
 7. [Testing](#7-testing)
-8. [HPC work (Topics 2, 5, 7, 8)](#8-hpc-work-topics-2-5-7-8)
-9. [Further documentation and contributing](#9-further-documentation-and-contributing)
+8. [Further documentation and contributing](#8-further-documentation-and-contributing)
 
 ---
 
@@ -39,7 +38,6 @@ and test it. Step-by-step setup with every setting is in **[SETUP.md](SETUP.md)*
 | **AI features** (optional) | LangChain chains for match explanations ("In a sentence"), proposal drafts and the brief parser; a LangGraph workflow for drafting; all with a template fallback |
 | **Knowledge (RAG)** | Brands upload guidelines and documents; "ask your documents" answers with citations from pgvector retrieval |
 | **Content intelligence** | Three trained content models label each creator's posts (topic, commercial intent, language) and build content clusters used in matching |
-| **HPC work** | Profiling, LLM serving on our own vLLM, a reproducible containerised training pipeline and API performance engineering (section 8) |
 
 The backend exposes **111 REST endpoints** under `/api/v1` (auth, creators, brands, campaigns,
 matching, recommendations, search, proposals, collaborations, wall, knowledge, AI, AI workflow,
@@ -74,7 +72,6 @@ Design rules (full list in [AGENTS.md](AGENTS.md)):
 BrandBridge_AI/
 ├── backend/            FastAPI modular monolith (Python 3.12)
 ├── frontend/           React + TypeScript single-page app (Vite)
-├── hpc/                HPC capstone work: Topics 2, 5, 7, 8 and the consolidated report
 ├── docs/               Architecture, API, matching, RAG, search, AI, content intelligence, ADRs
 ├── experiments/        Frozen code of the three content models (weights are downloaded, not in git)
 ├── notebooks/          Exploratory analysis and model experiments (kept out of production code)
@@ -105,7 +102,7 @@ BrandBridge_AI/
 | `app/ai/` | `llm/` (providers, structured output), `chains/` (LangChain chains), `agents/` (LangGraph workflow), `rag/`, `embeddings/` (E5 encoder), `prompts/` |
 | `app/adapters/`, `app/integrations/` | Platform adapters (the only writers of the social tables) and social OAuth (encrypted tokens) |
 | `app/ml/`, `app/modeldev/` | Matching models and model-development tooling |
-| `app/observability/` | Step timer and tracing used by the HPC profiling work |
+| `app/observability/` | Step timer and request tracing (where the time of a request goes) |
 | `alembic/versions/` | Database migrations `0001` … `0022` (one head; checked in CI) |
 | `scripts/` | Operator and evaluation scripts, e.g. `discovery.py` (generate matches), `search_index.py`, `content_intelligence.py`, `train_matching_weights.py`, `seed_review_data.py`, `evaluate_matching.py` |
 | `tests/unit/`, `tests/integration/` | 141 unit test modules (in-memory SQLite) and 26 PostgreSQL integration test modules |
@@ -126,16 +123,6 @@ BrandBridge_AI/
 | `tests/`, `src/mocks/` | Vitest tests with mocked API calls |
 | `package.json` | Scripts: `dev`, `build`, `lint`, `test`, `format` |
 
-### HPC work: `hpc/`
-
-| Path | Topic |
-|---|---|
-| `hpc/t2/` | Topic 2, LLM inference and serving: step profiler, mock LLM, load tester (`bench.py`), vLLM notebook for a Kaggle T4, results in `LEARNING_REPORT.md` and `pdf_report/` |
-| `hpc/t5/` | Topic 5, data pipelines: ingest, search rebuild and worker measurements, encoder thread-scaling benchmark (`bench/`), `REPRODUCE.md` |
-| `hpc/t7/` | Topic 7, reproducible containerised training: `Dockerfile.train`, `pipeline.py`, `Makefile`, `README.md`, report |
-| `hpc/t8/` | Topic 8, API performance engineering: Locust test bed, experiments E0–E8, `README.md`, reports |
-| `hpc/final/` | Consolidated report for Topics 2, 7, 8 (`HPC_Consolidated_Report_Topics_2_7_8.docx`) and its builder |
-
 ## 4. Dependencies and environment setup
 
 ### Prerequisites
@@ -146,7 +133,7 @@ BrandBridge_AI/
 | Node.js + npm | **20** (CI), 22 also works | Frontend |
 | Git | recent | |
 | PostgreSQL 16 + pgvector | optional | Fully local database and the backend integration tests |
-| Docker | optional | `docker compose`, the HPC Topic 7 pipeline, the worker image |
+| Docker | optional | `docker compose` and the content-model worker image |
 
 ### Dependency files
 
@@ -349,22 +336,7 @@ throwaway database.
 | Frontend `npm test` | 251 passed (32 files) |
 | Frontend `npm run build` | passed |
 
-## 8. HPC work (Topics 2, 5, 7, 8)
-
-Each topic is self-contained under `hpc/`, follows the course method (model first → measure →
-classify the bottleneck → change one thing → re-measure) and never touches the shared database.
-Every optimisation in the app is a setting that is **off by default**.
-
-| Topic | Start here | Highlights |
-|---|---|---|
-| 2: LLM inference and serving | [hpc/t2/LEARNING_REPORT.md](hpc/t2/LEARNING_REPORT.md) | vLLM on a T4: continuous batching 19 → 102 tokens/s; KV-cache and int4 quantisation measured; app-side O1–O7 (e.g. LangGraph start 9.3 → 1.9 s) |
-| 5: Data pipelines | [hpc/t5/REPRODUCE.md](hpc/t5/REPRODUCE.md) | Ingest, search rebuild and worker speed-ups; encoder thread scaling |
-| 7: Reproducible training pipeline | [hpc/t7/README.md](hpc/t7/README.md) | Pinned training container, byte-identical rebuilds, experiment tracking, CPU/memory scheduling, monitoring; `make -f hpc/t7/Makefile …` |
-| 8: API performance engineering | [hpc/t8/README.md](hpc/t8/README.md) | Locust test bed; caching, batching, workers, a deadlock fix; 1.78x throughput, 4.3x goodput on one worker |
-
-Consolidated report: [hpc/final/HPC_Consolidated_Report_Topics_2_7_8.docx](hpc/final/HPC_Consolidated_Report_Topics_2_7_8.docx).
-
-## 9. Further documentation and contributing
+## 8. Further documentation and contributing
 
 - [SETUP.md](SETUP.md), [backend/SETUP.md](backend/SETUP.md), [frontend/SETUP.md](frontend/SETUP.md): setup and every setting
 - [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md): code layout, adding an endpoint or a page
