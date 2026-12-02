@@ -22,6 +22,14 @@ export interface ContentSummary {
   language_shares: Record<string, number>;
   /** Commercial-intent id -> share of posts with an Output02 result. */
   commercial_shares: Record<string, number>;
+  /**
+   * Editorial format id -> share of analysed posts that carry it (a post can have several, so the
+   * shares need not add up to 1). Absent (null) in a summary stored before this was summarised.
+   */
+  format_shares?: Record<string, number> | null;
+  /** Intent id -> share of the posts with a usable intent ("unclear" left out). Null: not summarised. */
+  intent_shares?: Record<string, number> | null;
+  intent_posts?: number | null;
   /** Share of posts that are high-confidence sponsored candidates; null without Output02. */
   sponsored_share: number | null;
   human_corrected: number;

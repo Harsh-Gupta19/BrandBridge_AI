@@ -49,6 +49,10 @@ class ContentSummaryOut(BaseModel):
     content_areas: list[str]
     subcategory_shares: dict[str, float] = {}
     top_subject_tags: list[SubjectTagShare] = []
+    # Absent (None) in a summary stored before these were summarised; {} when computed but empty.
+    format_shares: dict[str, float] | None = None
+    intent_shares: dict[str, float] | None = None
+    intent_posts: int | None = None
     language_shares: dict[str, float]
     commercial_shares: dict[str, float]
     sponsored_share: float | None

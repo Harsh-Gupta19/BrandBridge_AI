@@ -79,6 +79,8 @@ class InsightPostOut(BaseModel):
     language: str | None
     paid: PostPaid
     fixed: bool
+    intent: str | None = None
+    formats: list[str] = []
 
 
 class FilterCounts(BaseModel):

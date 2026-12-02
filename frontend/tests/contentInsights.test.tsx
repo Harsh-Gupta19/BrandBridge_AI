@@ -28,6 +28,9 @@ const taxonomy: Taxonomy = {
     term("category", "unclear", "Unclear"),
     term("subcategory", "food_and_cooking__recipes", "Recipes", "food_and_cooking"),
     term("language", "english", "English"),
+    term("intent", "teach", "Teach"),
+    term("editorial_format", "tutorial_and_how_to", "Tutorial & how-to"),
+    term("editorial_format", "tips_and_hacks", "Tips & hacks"),
     term("commercial_intent", "organic", "Organic"),
     term("commercial_intent", "brand_sponsored", "Brand-sponsored"),
   ],
@@ -61,6 +64,8 @@ const post = (overrides: Partial<InsightPost> = {}): InsightPost => ({
   language: "english",
   paid: { value: "organic", rule_decided: false },
   fixed: false,
+  intent: "teach",
+  formats: ["tutorial_and_how_to", "tips_and_hacks"],
   ...overrides,
 });
 
@@ -126,6 +131,11 @@ describe("B17 Content insights", () => {
     expect(screen.getByRole("link", { name: "Example post 1" })).toHaveAttribute("href", "#post-p1");
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Can't tell")).toBeInTheDocument();
+    // Intent and editorial formats, per post (several formats are joined; no result shows a dash).
+    expect(within(table).getByRole("columnheader", { name: "Intent" })).toBeInTheDocument();
+    expect(within(table).getByRole("columnheader", { name: "Format" })).toBeInTheDocument();
+    expect(within(table).getAllByText("Teach").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Tutorial & how-to, Tips & hacks").length).toBeGreaterThan(0);
     expect(within(table).getByText("rule")).toBeInTheDocument();
     expect(within(table).getByText("your fix")).toBeInTheDocument();
     expect(within(table).getAllByText("Food & cooking").length).toBeGreaterThan(0);

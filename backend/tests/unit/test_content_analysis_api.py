@@ -71,6 +71,24 @@ def test_owner_gets_the_summary_marked_as_a_candidate_preview(db):
     assert "input_digest" not in summary and summary["computed_at"]
 
 
+def test_the_summary_carries_the_intent_and_editorial_format_mixes(db):
+    models, profile, _, owner = analysed(db)
+    summary = client(db, owner).get(f"/creators/{profile.id}/content-analysis").json()["summary"]
+    assert summary["intent_shares"] == {"teach": 1.0} and summary["intent_posts"] == 4
+    assert summary["format_shares"] == {"tutorial_and_how_to": 1.0}  # every analysed post has it
+    # a summary stored before these were summarised says "absent" (null), not "empty"
+    stored = dict(profile.content_analysis or {})
+    old = {k: v for k, v in stored["output01"].items()
+           if k not in ("format_shares", "intent_shares", "intent_posts")}
+    from sqlalchemy.orm.attributes import flag_modified
+    profile.content_analysis = {**stored, "output01": old}
+    flag_modified(profile, "content_analysis")
+    db.commit()
+    body = client(db, owner).get(f"/creators/{profile.id}/content-analysis").json()["summary"]
+    assert body["format_shares"] is None and body["intent_shares"] is None and body["intent_posts"] is None
+    assert body["subcategory_shares"] and body["top_subject_tags"]  # the rest is untouched
+
+
 def test_other_user_is_refused_and_signed_out_is_401(db):
     _, profile, _, _ = analysed(db)
     stranger = user(db, UserRole.CREATOR)

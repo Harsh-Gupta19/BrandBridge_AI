@@ -48,6 +48,10 @@ export interface InsightPost {
   language: string | null;
   paid: { value: string | null; rule_decided: boolean };
   fixed: boolean;
+  /** What the post is for (taxonomy intent id); null when the post was not read. */
+  intent?: string | null;
+  /** Editorial format ids (a post can have several). */
+  formats?: string[];
 }
 
 // GET /creators/me/content-insights/posts

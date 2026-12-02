@@ -167,6 +167,7 @@ def summarise_creator(
             and i.category not in policy.EXCLUDED_CATEGORIES]
     n = len(done)
     tags = Counter(t for i in done for t in i.subject_tags)
+    formats = Counter(f for i in done for f in i.editorial_formats)
     commercial = [i for i in items if i.commercial_intent]
     categories = Counter(i.category for i in done)
     intents = [i.intent for i in items
@@ -189,6 +190,9 @@ def summarise_creator(
                                       n, 8),
         "top_subject_tags": [{"id": t, "share": round(c / n, 4)}
                              for t, c in tags.most_common(10)],
+        # Editorial formats of the analysed posts: the share of posts that carry each one (a post
+        # can have several, so the shares do not add up to 1).
+        "format_shares": {f: round(c / n, 4) for f, c in formats.most_common(8)},
         "language_shares": _shares(Counter(i.language_group for i in items
                                            if i.language_group), len(items)),
         "commercial_shares": _shares(Counter(i.commercial_intent for i in commercial),
