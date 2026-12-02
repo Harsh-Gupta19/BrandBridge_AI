@@ -250,6 +250,11 @@ the two settings and the size, never the secrets, schedule or `WATCH_ARGS`):
     ... add -Apply [-RunNow]                                 # typed phrase "CHANGE bb-content-job"
     pwsh ./infra/deployment/content_job_model_set.ps1 -Set v1 -Apply     # the way back
 
+Who is answered is `WATCH_ARGS` (today `--split test --max-creators 50`: test creators only; real creators'
+requests wait). To answer everyone, add `-WatchArgs "--max-creators 50"` to the same command (the dry run
+warns; put `--split test` back the same way). Answering real creators before the registry is switched shows
+them a v1.1 summary that matching does not use yet, so do it together with the switch (6a).
+
 Try it with `WATCH_ARGS="--split test"` first. Which models the *product* shows is still the
 registry's active set (section 6a); this setting only chooses which models answer requests.
 
