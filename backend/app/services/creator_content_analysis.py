@@ -118,16 +118,19 @@ class CreatorContentAnalysisService:
 
     def _preview(self, profile: CreatorProfile, edits, run, extras
                  ) -> CreatorContentAnalysisOut | None:
-        """The v1.1 candidates' summary, for creators listed in CONTENT_SHADOW_PREVIEW_EMAILS
-        (testing v1.1 in the app). Computed in memory; never used for matching."""
+        """The v1.1 candidates' summary, for creators listed in CONTENT_SHADOW_PREVIEW_EMAILS or for
+        every creator when CONTENT_SHADOW_PREVIEW_ALL is on (testing v1.1 in the app). Computed in
+        memory; never used for matching."""
         wanted = {e.strip().lower() for e in
                   str(getattr(self.settings, "content_shadow_preview_emails", "") or "").split(",")
                   if e.strip()}
-        if not wanted:
+        everyone = bool(getattr(self.settings, "content_shadow_preview_all", False))
+        if not wanted and not everyone:
             return None
-        owner = self.db.get(User, profile.user_id)
-        if owner is None or (owner.email or "").lower() not in wanted:
-            return None
+        if not everyone:
+            owner = self.db.get(User, profile.user_id)
+            if owner is None or (owner.email or "").lower() not in wanted:
+                return None
         from app.services.content_shadow import shadow_summary
 
         summary, models = shadow_summary(self.db, profile.id)

@@ -620,3 +620,34 @@ def test_preview_creators_see_the_v1_1_summary_on_their_screen(db, tmp_path):
     assert out.status == "ready" and out.usable_for_matching is False
     assert {m.status for m in out.models} == {"candidate"}
     assert out.summary.category_shares == {"food_and_cooking": 1.0}
+
+
+def test_the_preview_all_flag_shows_every_creator_the_v1_1_summary_and_nothing_else_changes(db, tmp_path):
+    from types import SimpleNamespace as NS
+
+    from app.models.user import User
+    from app.services.creator_content_analysis import CreatorContentAnalysisService
+
+    _register(db, tmp_path)
+    scored, _ = _posts(db)
+    unscored, _ = creator(db, ["posted after the last catch-up"])  # no v1.1 row yet
+    CS.ShadowCatchUp(db, FakeRuntime(), only_profile_ids=[scored.id]).run()
+    owner, other = db.get(User, scored.user_id), db.get(User, unscored.user_id)
+
+    def service(**flags):
+        return CreatorContentAnalysisService(db, NS(content_analysis_enabled=True,
+                                                    content_shadow_preview_emails="", **flags))
+
+    off = service(content_shadow_preview_all=False)
+    assert off.read(owner, scored.id).status == "pending"  # flag off: nobody is previewed
+    on = service(content_shadow_preview_all=True)
+    out = on.read(owner, scored.id)  # a creator who is on no list at all
+    assert out.status == "ready" and out.usable_for_matching is False
+    assert {m.status for m in out.models} == {"candidate"} and out.summary.posts.total == 3
+    assert on.read(other, unscored.id).status == "pending"  # no v1.1 rows: the usual answer
+    # the old per-email list keeps working with the flag off
+    listed = CreatorContentAnalysisService(db, NS(content_analysis_enabled=True,
+                                                  content_shadow_preview_emails=owner.email,
+                                                  content_shadow_preview_all=False))
+    assert listed.read(owner, scored.id).status == "ready"
+    assert listed.read(other, unscored.id).status == "pending"
