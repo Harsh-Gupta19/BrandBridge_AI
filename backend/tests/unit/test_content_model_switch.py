@@ -60,23 +60,27 @@ def checks(report):
 
 @pytest.fixture
 def clear(monkeypatch):
-    """Close the gaps that are code, not data, so the data-side guards can be tested alone."""
+    """Kept for the tests that name it: there are no known gaps any more."""
     monkeypatch.setattr(M, "KNOWN_GAPS", ())
 
 
 # ---- the report ------------------------------------------------------------------------------
 
-def test_today_the_report_says_not_ready_for_the_one_gap_and_changes_nothing(world):
+def test_the_report_is_ready_with_the_data_in_place_and_changes_nothing(world):
     before = statuses(world)
     report = service(world).readiness("v1.1")
-    assert report["ready"] is False and report["active_set"] == "v1"
-    failing = {name for name, c in checks(report).items() if not c["ok"]}
-    assert failing == {"on_demand_worker"}
-    assert checks(report)["v1.1_coverage"]["ok"] and checks(report)["registered"]["ok"]
+    assert report["ready"] is True and report["active_set"] == "v1"
+    assert all(c["ok"] for c in report["checks"]) and M.KNOWN_GAPS == ()
     assert [m["promote"].split("@")[0] for m in report["moves"]] == [
         "output01-bundle-v1.1", "commercial_intent-bundle-v1.1", "language-bundle-v1.1"]
     assert all(m["demote"].startswith("old-") for m in report["moves"])
     assert statuses(world) == before
+
+
+def test_a_known_gap_blocks_the_switch_until_it_is_removed(world, monkeypatch):
+    monkeypatch.setattr(M, "KNOWN_GAPS", (("some_gap", "something is not built yet"),))
+    report = service(world).readiness("v1.1")
+    assert report["ready"] is False and checks(report)["some_gap"]["ok"] is False
 
 
 def test_the_matching_window_blocks_a_switch(world, clear):
@@ -163,7 +167,7 @@ def test_a_switch_to_the_set_already_active_is_refused(world, clear):
 def test_nothing_changes_when_it_is_not_ready_or_the_approver_is_unknown(world):
     before = statuses(world)
     with pytest.raises(M.SwitchError, match="Not ready"):
-        service(world).apply("v1.1", approved_by=user(world).id)  # the two gaps are open
+        service(world, now=NIGHT).apply("v1.1", approved_by=user(world).id)  # inside the matching window
     assert statuses(world) == before
 
 

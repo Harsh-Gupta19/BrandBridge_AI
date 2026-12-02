@@ -36,13 +36,10 @@ OUTPUT01, COMMERCIAL = "OUTPUT01", "COMMERCIAL_INTENT"
 # underneath it; a switch is refused from 21:00 to 23:00 UTC.
 MATCHING_WINDOW_UTC = (time(21, 0), time(23, 0))
 
-# Gaps in the code, not in the data. Remove an entry in the change that closes it.
-KNOWN_GAPS = (
-    ("on_demand_worker",
-     "The content worker (bb-content-job) answers creators' analysis requests with the old runtime "
-     "only, so after a switch to v1.1 those requests would still be scored by the old models. "
-     "It needs a v1.1 runtime chosen by one setting."),
-)
+# Gaps in the code, not in the data (each one blocks a switch to v1.1 until it is closed and the entry
+# removed in the change that closes it). None today: the on-demand worker runs v1.1 (CONTENT_MODEL_SET,
+# verified on Azure with a test creator: scored, summary and clusters from the v1.1 rows).
+KNOWN_GAPS: tuple[tuple[str, str], ...] = ()
 
 
 class SwitchError(ValueError):
