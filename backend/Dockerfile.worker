@@ -97,7 +97,7 @@ RUN find /app/backend /app/experiments -type f \
       -exec sed -i 's/\r$//' {} + \
  && chmod +x /app/backend/scripts/worker_job.sh /app/backend/scripts/shadow_job.sh \
  && cd /app/backend && python -m scripts.check_source_pins \
- && python -c "import scripts.content_intelligence, scripts.content_shadow, scripts.fetch_models" \
+ && python -c "import scripts.content_intelligence, scripts.content_shadow, scripts.fetch_models, app.services.content_worker_v11" \
  && python -m compileall -q /app/backend/app /app/backend/scripts /app/experiments
 WORKDIR /app/backend
 

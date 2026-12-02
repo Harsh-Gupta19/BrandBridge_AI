@@ -188,7 +188,8 @@ class ShadowCatchUp:
     def __init__(self, db: Session, runtime, *, batch_size: int = 64,
                  should_stop: Callable[[], bool] = lambda: False,
                  excluded_emails: Sequence[str] = (), excluded_splits: Sequence[str] = (),
-                 only_emails: Sequence[str] | None = None) -> None:
+                 only_emails: Sequence[str] | None = None,
+                 only_profile_ids: Sequence[UUID] | None = None) -> None:
         self.db = db
         self.runtime = runtime
         lookup = ContentShadowRepository(db)
@@ -196,6 +197,8 @@ class ShadowCatchUp:
         only = None if only_emails is None else lookup.profile_ids_for_emails(only_emails)
         if only_emails is not None and not only:
             raise ShadowError("No creator or brand profile has these emails.")
+        if only_profile_ids is not None:  # the on-demand worker: exactly these creators
+            only = list(only_profile_ids)
         self.repo = ContentShadowRepository(db, excluded_profile_ids=excluded,
                                             excluded_splits=excluded_splits,
                                             only_profile_ids=only)

@@ -226,6 +226,25 @@ known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). **It s
 the on-demand worker can run v1.1.** Take a database backup before
 `--apply`. Compare the two sets first (`scripts/ops/compare_all_creators.py`, read only).
 
+### 6b. The on-demand worker on v1.1 (one setting)
+
+`bb-content-job` (the worker that answers creators' "run" requests) runs the current models by
+default. Set `CONTENT_MODEL_SET=v1.1` and it runs v1.1 instead; unset it (or `v1`) and it is back on
+the current models. Same job, same schedule, same queue; nothing else changes.
+
+| Setting | v1 (default) | v1.1 |
+|---|---|---|
+| `CONTENT_MODEL_SET` | unset or `v1` | `v1.1` |
+| release downloaded | `MODEL_RELEASE` | `SHADOW_RELEASE` (e.g. `content_bundles_v1_1_2026-12-02`) |
+| size | 1 vCPU / 2 Gi | **2 vCPU / 4 Gi** (the v1.1 models need about 1.1 GB) |
+
+What a request does on v1.1 (`app/services/content_worker_v11.py`): scores the creator's posts that
+have no v1.1 row yet (and posts whose caption changed), writes the creator's summary from the v1.1
+rows, then the cluster rebuild runs as before (the pinned encoder comes from the same release).
+No exclusions apply to a creator who asked. The 10-minute shadow job keeps scoring everyone else.
+Try it with `WATCH_ARGS="--split test"` first. Which models the *product* shows is still the
+registry's active set (section 6a); this setting only chooses which models answer requests.
+
 ## 7. Who to ask
 
 - Content models, bundles, the reproduction check: **Mohit**.

@@ -85,10 +85,20 @@ def _encoder():
     return PinnedContentEncoder.from_env()
 
 
+def _bundle_runtime():
+    """The content models v1.1 runtime, from CONTENT_SHADOW_BUNDLES_DIR / CONTENT_SHADOW_ENCODER_DIR."""
+    from types import SimpleNamespace
+
+    from scripts.content_shadow import _runtime
+
+    return _runtime(SimpleNamespace(bundles=None, encoder=None))
+
+
 @dataclass
 class Deps:
     session: SessionFactory = connection_session
     runtimes: Callable[[], Any] = _runtimes
+    bundle_runtime: Callable[[], Any] = _bundle_runtime
     encoder: Callable[[], Any] = _encoder
     env: dict[str, str] = field(default_factory=lambda: dict(os.environ))
     input: Callable[[str], str] = input
@@ -152,9 +162,27 @@ def register_models(args, deps: Deps) -> dict[str, Any]:
         return {"models": cm.ContentModelRegistry(session).register(registrations)}
 
 
+def _model_set(args) -> str:
+    chosen = getattr(args, "model_set", None) or "v1"
+    if chosen not in ("v1", "v1.1"):
+        raise SystemExit(f"CONTENT_MODEL_SET / --model-set must be v1 or v1.1, not {chosen!r}.")
+    return chosen
+
+
+def _load_runtimes(args, deps: Deps):
+    """The old models' runtimes, or the v1.1 bundle runtime when --model-set v1.1."""
+    return deps.bundle_runtime() if _model_set(args) == "v1.1" else deps.runtimes()
+
+
 def _content_worker(session, runtimes, args):
     from app.core.config import get_settings
     from app.services.content_worker import ContentWorker
+
+    if _model_set(args) == "v1.1":
+        from app.services.content_worker_v11 import V11ContentWorker
+
+        return V11ContentWorker(session, runtimes, batch_size=args.batch_size,
+                                retry_failed=args.retry_failed)
 
     run_models = ContentWorker(session, runtimes, store_vectors=False,
                                model_ids=args.model_ids).select_models(_Report())
@@ -173,7 +201,7 @@ def worker(args, deps: Deps) -> dict[str, Any]:
         return watch(args, deps)
     if args.split:
         raise SystemExit("--split works with --watch only")
-    runtimes = deps.runtimes()
+    runtimes = _load_runtimes(args, deps)
     try:
         with deps.session() as session:
             return _content_worker(session, runtimes, args).run(args.creator or None)
@@ -193,7 +221,7 @@ def watch(args, deps: Deps) -> dict[str, Any]:
 
     if args.creator:
         raise SystemExit("--watch takes creators from their run requests; drop --creator")
-    runtimes = deps.runtimes()
+    runtimes = _load_runtimes(args, deps)
     loaded: dict[str, Any] = {}  # the cluster encoder, loaded on the first completed run
     totals: Counter = Counter()
     clusters: Counter = Counter()
@@ -399,6 +427,10 @@ def parser() -> argparse.ArgumentParser:
                    help="summaries from the models this run used (default) or the active ones")
     w.add_argument("--store-vectors", dest="store_vectors", action="store_true", default=None)
     w.add_argument("--no-store-vectors", dest="store_vectors", action="store_false")
+    w.add_argument("--model-set", choices=["v1", "v1.1"],
+                   default=os.environ.get("CONTENT_MODEL_SET", "v1"),
+                   help="which models answer: the current set (v1, default) or content models v1.1 "
+                   "(CONTENT_SHADOW_BUNDLES_DIR / _ENCODER_DIR); env CONTENT_MODEL_SET")
     w.add_argument("--watch", action="store_true",
                    help="keep running and answer creators' run requests (POST "
                    "/creators/{id}/content-analysis/run)")
