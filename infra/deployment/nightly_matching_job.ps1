@@ -65,8 +65,12 @@ function Write-Stage { param([string]$Text) Write-Host "`n== $Text" -ForegroundC
 function Invoke-Az {
     param([string[]]$AzArgs, [switch]$Show)
     if ($DryRun) { Write-Host "  [dry run] az $($AzArgs -join ' ')" -ForegroundColor DarkGray; return "" }
-    $out = & az @AzArgs 2>&1
+    $all = & az @AzArgs 2>&1
     if ($LASTEXITCODE -ne 0) { throw "az $($AzArgs[0..2] -join ' ') failed (exit $LASTEXITCODE)" }
+    # stderr lines (the containerapp extension's "behavior of this command has been altered" warning,
+    # for one) come back as ErrorRecords: they must not end up in a value that is read back, such as a
+    # container name or a principal id (that made the container name an invalid DNS label).
+    $out = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
     if ($Show) { $out | ForEach-Object { Write-Host $_ } }
     return ($out -join "`n")
 }
