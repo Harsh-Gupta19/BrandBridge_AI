@@ -1,305 +1,144 @@
 # Backend Guide
 
-The backend is a FastAPI modular monolith.
+The backend is one FastAPI application (a modular monolith, Python 3.12). It serves the REST API
+under `/api/v1` for the BrandBridge AI frontend: accounts, creator and brand setup, social
+connections, campaigns, matching and recommendations, search, proposals, collaborations, the
+wall, notifications, knowledge (RAG) and the AI features.
 
-It owns:
+- **Setup** (Python, the database, migrations, the search model, every environment variable):
+  [SETUP.md](SETUP.md)
+- **Rules** (layers, migrations, tests, secrets): the "Backend rules" in [../AGENTS.md](../AGENTS.md)
+- **API reference:** http://localhost:8000/docs while the backend runs locally, the deployed API's
+  https://brandbridgeai-api-dsf5bwe0bag6a4cq.centralindia-01.azurewebsites.net/docs, and [../docs/api](../docs/api/README.md)
+- **Deployed API (Azure App Service):** https://brandbridgeai-api-dsf5bwe0bag6a4cq.centralindia-01.azurewebsites.net (health: `/api/v1/health`); deployment steps in
+  [../infra/deployment/azure-backend.md](../infra/deployment/azure-backend.md)
 
-- REST API endpoints
-- Database models and sessions
-- Business services
-- Repository/database access code
-- ML modules
-- AI, RAG, and LangGraph modules
-- Social API integration modules
-
-## Current Status
-
-Implemented now:
-
-- FastAPI app in `app/main.py`
-- CORS setup
-- Central settings in `app/core/config.py`
-- Health endpoints:
-  - `GET /health`
-  - `GET /api/v1/health`
-- Auth (`/auth`), creator setup (`/creators`), brand setup (`/brands`), campaigns
-  (`/campaigns`, `/competitors`) and social connections (`/integrations`) — see
-  [docs/api](../docs/api/README.md)
-- Platform adapters for YouTube, Instagram and Bluesky (creator and brand accounts)
-- SQLAlchemy 2 models and Alembic migrations `0001`–`0011` — see
-  [database migrations](../docs/architecture/database-migrations.md)
-- Unit tests in `tests/unit` (in-memory SQLite)
-- `scripts/seed_review_data.py`: brand review accounts for a **local** database
-- Placeholder routers for proposals and recommendations
-
-Not implemented yet:
-
-- Matching and recommendation models
-- Proposals and collaborations
-- LangGraph execution
-- RAG retrieval
-- External social API calls
-
-## Run Locally
+## Run, test and lint
 
 From `backend/`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt -r requirements-ml.txt
+.venv/bin/uvicorn app.main:app --reload --port 8000     # http://localhost:8000/docs
+
+.venv/bin/ruff check .                                  # lint
+.venv/bin/alembic heads                                 # must show exactly one migration head
+.venv/bin/pytest tests/unit                             # unit tests (in-memory SQLite)
+TEST_DATABASE_URL=postgresql+psycopg://… .venv/bin/pytest tests/integration   # local Postgres only
 ```
 
-For embedding and ML work that uses `sentence-transformers`, install its
-optional dependencies separately:
+The backend reads its settings from the **root** `.env` (there is no `backend/.env`); a variable
+set in the shell wins. Unit tests read it too: if your `.env` switches features on, run them with
+the switch off, e.g. `MATCHING_V2_ENABLED=false .venv/bin/pytest tests/unit`.
 
-```bash
-pip install -r requirements-ml.txt
-```
+Health checks: `GET /health`, `GET /health/ready`, `GET /api/v1/health`.
 
-Open:
-
-- `http://localhost:8000/health`
-- `http://localhost:8000/api/v1/health`
-- `http://localhost:8000/docs`
-
-## Use Supabase Postgres
-
-The backend and Alembic both read `DATABASE_URL` from the project root `.env`
-or the shell environment, which takes precedence. Supabase connection strings copied as
-`postgresql://...` or `postgres://...` are normalized to `postgresql+psycopg://...`
-automatically.
-
-1. Create a Supabase project.
-2. In Supabase SQL Editor, enable pgvector:
-
-```sql
-create extension if not exists vector;
-```
-
-3. Copy the Supabase database connection string into the project root `.env`:
-
-```env
-DATABASE_URL=postgresql+psycopg://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require
-```
-
-If the password contains special characters such as `@`, `/`, `#`, `%`, or `:`,
-URL-encode it first:
-
-```bash
-python tests/encrypt_pass.py
-```
-
-4. Apply all Alembic migrations from `backend/`:
-
-```bash
-alembic upgrade head
-alembic current
-```
-
-The expected current revision is `0009_wall`.
-
-## Test and Lint
-
-From `backend/`:
-
-```bash
-pytest
-ruff check .
-```
-
-## Folder Structure
+## How a request flows
 
 ```text
-app/
-|-- main.py
-|-- core/
-|-- api/
-|-- database/
-|-- models/
-|-- schemas/
-|-- repositories/
-|-- services/
-|-- ml/
-|-- ai/
-|-- integrations/
-tests/
-alembic/
+API route (app/api/v1/endpoints) → service (app/services) → repository (app/repositories) → PostgreSQL
 ```
 
-## `app/main.py`
+- **Routes** translate HTTP and call one service method. They map domain errors to HTTP status
+  codes.
+- **Services** hold the business rules and own the transaction (`commit`).
+- **Repositories** hold all SQL (SQLAlchemy 2 style) and never commit.
+- **Schemas** (`app/schemas`) are Pydantic and never import SQLAlchemy models.
 
-This is where the FastAPI application object is created.
-
-It configures:
-
-- Application title
-- Application version
-- CORS middleware
-- Root health endpoint
-- Versioned API router
-
-Beginner note: if the backend server starts, it is because `uvicorn app.main:app --reload` loads the `app` variable from this file.
-
-## `app/core/`
-
-Shared application setup.
-
-- `config.py` reads environment variables.
-- `logging.py` configures logs.
-- `security.py` contains security helpers.
-
-Do not hardcode secrets. Use `.env` locally and `.env.example` as the template.
-
-## `app/api/v1/`
-
-Versioned REST API layer.
-
-- `router.py` combines all v1 endpoint modules.
-- `endpoints/health.py` has the API health endpoint; `auth`, `creators`, `brands`,
-  `campaigns` and `integrations` are implemented ([docs/api](../docs/api/README.md)).
-- `proposals` and `recommendations` are placeholders for future modules.
-
-Route functions should stay thin. They should call services instead of holding business logic directly.
-
-## `app/schemas/`
-
-Pydantic models for API input and output.
-
-Use schemas for:
-
-- Request bodies
-- Response bodies
-- API validation
-
-Do not reuse SQLAlchemy database models directly as API response contracts.
-
-## `app/models/`
-
-SQLAlchemy 2 database models.
-
-Current models:
-
-- `User`
-- `CreatorProfile`
-- `BrandProfile`
-- `Campaign`
-- `Proposal`
-
-These models describe database tables. They are not the same thing as Pydantic schemas.
-
-## `app/database/`
-
-Database configuration.
-
-- `base.py` defines the shared SQLAlchemy base class.
-- `session.py` creates the database engine and session factory.
-
-Future endpoints that need the database should use dependency injection and repository functions.
-
-## `app/repositories/`
-
-Database query layer.
-
-Use repositories for:
-
-- Fetching rows
-- Creating rows
-- Updating rows
-- Query-specific database logic
-
-Keep raw SQLAlchemy queries out of API route functions.
-
-## `app/services/`
-
-Business logic layer.
-
-Services should coordinate:
-
-- Input validation beyond simple schema validation
-- Calls to repositories
-- Calls to ML or AI modules
-- Workflow decisions
-
-Example flow:
+## Folder structure
 
 ```text
-API route -> service function -> repository function -> database
+backend/
+├── app/
+│   ├── main.py            The FastAPI app: lifespan warm-ups, CORS, /health, the /api/v1 router
+│   ├── api/
+│   │   ├── deps.py        Shared dependencies: database session, current user, role checks
+│   │   └── v1/            router.py and endpoints/: auth, creators, brands, campaigns, proposals,
+│   │                      collaborations, recommendations, search, matching, knowledge, ai,
+│   │                      ai_workflow, taxonomy, integrations, social_connect, documents,
+│   │                      wall, notifications, health
+│   ├── core/              config.py (every setting), security.py (JWT, passwords), errors.py,
+│   │                      logging.py, timing.py, content_policy.py (pinned encoder revision),
+│   │                      matching/config/ (versioned, hash-pinned matching rules and weights),
+│   │                      taxonomy/
+│   ├── database/          base.py, session.py (engine and sessions), engine_options.py
+│   ├── models/            SQLAlchemy models (users, profiles, campaigns, proposals, matches,
+│   │                      documents and chunks, social accounts, content intelligence, wall, …)
+│   ├── schemas/           Pydantic request and response models
+│   ├── repositories/      All SQL
+│   ├── services/          Business rules, e.g. discovery.py (matching and recommendations),
+│   │                      pair_scoring.py, search.py, retrieval.py and knowledge_answer.py (RAG),
+│   │                      campaign.py, creator_setup.py, social_connection.py
+│   ├── ai/                llm/ (providers, structured output), chains/ (LangChain chains),
+│   │                      agents/ (LangGraph workflow), rag/, embeddings/ (E5 encoder),
+│   │                      prompts/, tools/, routing.py (which provider sees which data)
+│   ├── adapters/          YouTube, Instagram, Bluesky: the only writers of the social tables
+│   ├── integrations/      social_oauth/ (OAuth flows, encrypted tokens), youtube/, instagram/, bsky/
+│   ├── ml/                Matching models and data: features/, training/, inference/,
+│   │                      evaluation/, labels/, content/, dataset splits
+│   └── modeldev/          Model-development helpers (frozen data checks and loading)
+├── alembic/versions/      Migrations 0001 … 0023 (one head)
+├── scripts/               Operator and evaluation scripts (see below)
+├── tests/unit/            Unit tests: in-memory SQLite (JSONB compiled as JSON), no network
+├── tests/integration/     PostgreSQL + pgvector tests (skipped without TEST_DATABASE_URL)
+├── requirements*.txt      Dependencies (below)
+├── pyproject.toml         Ruff and pytest configuration
+├── Dockerfile             API image
+└── Dockerfile.worker      Content-model worker image
 ```
 
-## `app/ml/`
+## Useful scripts
 
-Machine learning code lives here after it graduates from notebooks.
+Run from `backend/` with `.venv/bin/python -m scripts.<name>`. Most scripts that write show a dry
+run first and need `--apply` (often with a typed confirmation), but not all of them ask: read a
+script's docstring before running it against a shared database.
 
-Subfolders:
+| Script | What it does |
+|---|---|
+| `discovery generate-all` | Scores every live campaign (the nightly matching job) |
+| `search_index status` / `rebuild` / `prune` | The search vectors on the pinned E5 encoder |
+| `content_intelligence worker --watch` | Runs the content models on requested analyses (in the content-model environment, [RUNBOOK](../docs/content_intelligence/RUNBOOK.md)) |
+| `train_matching_weights` | Trains the matching weights (`scoring-v2`) as a candidate |
+| `evaluate_matching`, `eval_retrieval`, `evaluate_ai_chains` | Offline evaluation of matching, retrieval and the AI chains |
+| `seed_review_data` | Brand review accounts for a **local** database only (refuses any other host) |
+| `set_test_password` | Gives imported `@example.com` creators a password you know |
 
-- `features/`: convert raw data into model features
-- `training/`: train Logistic Regression, Random Forest, XGBoost, or other approved models
-- `inference/`: load approved models and calculate scores
-- `evaluation/`: compare model quality
-- `artifacts/`: local model artifacts, ignored by Git except README
+More in [SETUP.md §10](SETUP.md#10-useful-scripts).
 
-Do not call notebooks directly from backend APIs.
+## Database and migrations
 
-## `app/ai/`
+- The shared database is Supabase Postgres (`DATABASE_URL` in the root `.env`, session pooler on
+  port 5432). It is shared by the whole team: don't run migrations or seed scripts against it.
+- Change the schema only with an Alembic migration in `alembic/versions/`, with a working
+  `downgrade`. Test it on a local Postgres first (up, down, up), keep the models and migrations
+  identical, and update `tests/unit/test_migration_contract.py` with the new head.
+- The current head is the newest file in `alembic/versions/` (`0023_rag_messages` at the time of
+  writing). `alembic current` shows the database's revision.
+- `postgresql://` and `postgres://` URLs are normalised to `postgresql+psycopg://`. URL-encode a
+  password with special characters (`python tests/encrypt_pass.py`).
 
-AI, RAG, LangChain, and LangGraph-related code lives here.
+Details: [../docs/architecture/database-migrations.md](../docs/architecture/database-migrations.md).
 
-Subfolders:
+## Adding an endpoint
 
-- `llm/`: LLM provider wrappers and text generation services
-- `embeddings/`: embedding generation and semantic similarity
-- `rag/`: retrieval over unstructured documents using pgvector
-- `agents/`: LangGraph workflows and graph state
-- `tools/`: deterministic tool functions callable by agents
-- `prompts/`: version-controlled prompt templates
+1. Define the request and response schemas in `app/schemas/`.
+2. Add the business logic to a service in `app/services/` (it owns the commit).
+3. Add any SQL to a repository in `app/repositories/`.
+4. Add the route to the area's module in `app/api/v1/endpoints/`; register a new module in
+   `app/api/v1/router.py`.
+5. Add tests in `tests/unit/` (and `tests/integration/` if it needs Postgres features).
+6. Run `ruff check .` and `pytest`.
 
-Phase 1 includes structure and docs only. Real LLM calls and graph execution are future work.
+## Dependencies
 
-## `app/integrations/`
+| File | Contents |
+|---|---|
+| `requirements.txt` | Runtime: FastAPI, Uvicorn, Pydantic and pydantic-settings, SQLAlchemy, Alembic, psycopg, pgvector, PyJWT, bcrypt, cryptography, pandas, numpy, scikit-learn, XGBoost, LangChain, langchain-openai, LangGraph, Google API clients, requests, pypdf, faster-whisper |
+| `requirements-ml.txt` | `requirements.txt` + sentence-transformers (PyTorch) and pyarrow: needed for search, RAG and content intelligence |
+| `requirements-dev.txt` | `requirements.txt` + pytest, pytest-cov, httpx, Ruff, openpyxl |
+| `requirements-worker.txt`, `requirements-output01-ac.txt` | The content-model worker and one model's runtime |
 
-External APIs live here.
-
-Current placeholders:
-
-- `youtube/`
-- `instagram/`
-
-Important rule: the base platform should continue working even if external social APIs are unavailable.
-
-## Alembic
-
-Alembic manages database migrations.
-
-Important files:
-
-- `alembic.ini`
-- `alembic/env.py`
-- `alembic/versions/0001_initial_foundation.py`
-
-The initial migration creates foundation tables and enables `pgvector`.
-
-## Adding A New Endpoint
-
-Example: `GET /api/v1/creators`.
-
-1. Define response schema in `app/schemas/`.
-2. Add service function in `app/services/`.
-3. Add repository function in `app/repositories/` if database access is needed.
-4. Add route in `app/api/v1/endpoints/creators.py`.
-5. Register router in `app/api/v1/router.py` if it is a new endpoint module.
-6. Add tests in `tests/unit/` or `tests/integration/`.
-
-## Dependency Notes
-
-`requirements.txt` includes runtime packages:
-
-- FastAPI and Uvicorn for the API
-- Pydantic and pydantic-settings for typed config
-- SQLAlchemy, Alembic, and psycopg for PostgreSQL
-- pandas, numpy, scikit-learn, and XGBoost for ML
-- sentence-transformers for embeddings
-- LangChain and LangGraph for future AI workflows
-
-`requirements-dev.txt` adds development tools such as pytest, httpx, and Ruff.
+The AI features call Gemini or Groq only when their keys are set; without them they answer with
+template text or the rule-based result. External social APIs are optional: the base application
+works without them.
