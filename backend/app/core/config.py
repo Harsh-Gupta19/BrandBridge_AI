@@ -266,6 +266,9 @@ class Settings(BaseSettings):
     llm_fallback_base_url: str | None = None
     llm_fallback_model: str | None = None
     llm_fallback_api_key: SecretStr | None = None
+    # Groq + Qwen 3.x only (ignored for every other host or model): send reasoning_effort="none"
+    # and reasoning_format="hidden" so the model does not think before answering. Off by default.
+    llm_fallback_disable_thinking: bool = False
     # Task C: a second fallback (e.g. Groq openai/gpt-oss-120b, same key and base URL), tried
     # after LLM_FALLBACK_* when AI_PROVIDER_ORDER=groq_first. Empty: skipped.
     llm_fallback2_provider: str | None = None

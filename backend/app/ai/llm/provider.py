@@ -15,6 +15,7 @@ metric. The API key is passed to the client here and is never logged or returned
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -108,6 +109,21 @@ def fallback_info(config: Settings | None = None) -> dict[str, str | None]:
             else None}
 
 
+GROQ_HOST = "api.groq.com"
+_QWEN3 = re.compile(r"^qwen/qwen3([.\-].*)?$", re.IGNORECASE)
+GROQ_NO_THINKING = {"reasoning_effort": "none", "reasoning_format": "hidden"}
+
+
+def disable_thinking_applies(config: Settings) -> bool:
+    """LLM_FALLBACK_DISABLE_THINKING is on AND the client is Groq AND the model is a Qwen 3.x one
+    (qwen/qwen3...). Groq documents reasoning_effort "none" and reasoning_format "hidden" for these;
+    any other host or model could reject them, so it gets nothing extra."""
+    base = config.llm_fallback_base_url
+    host = (urlparse(base).hostname or "").lower() if base else ""
+    return bool(config.llm_fallback_disable_thinking and host == GROQ_HOST
+                and _QWEN3.match((config.llm_fallback_model or "").strip()))
+
+
 def get_fallback_chat_model(config: Settings | None = None) -> BaseChatModel | None:
     """The fallback chat model with the same temperature, timeout, retries and token budget as
     ``config`` (no reasoning_effort: other providers reject it), or ``None``."""
@@ -123,6 +139,8 @@ def get_fallback_chat_model(config: Settings | None = None) -> BaseChatModel | N
     if config.llm_fallback_provider == OPENAI_COMPATIBLE:
         kwargs = {"model": config.llm_fallback_model, "model_provider": "openai",
                   "base_url": config.llm_fallback_base_url, **common}
+        if disable_thinking_applies(config):
+            kwargs["extra_body"] = dict(GROQ_NO_THINKING)
     else:
         kwargs = {"model": config.llm_fallback_model,
                   "model_provider": config.llm_fallback_provider, **common}
