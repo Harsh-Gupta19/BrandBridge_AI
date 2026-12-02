@@ -79,6 +79,25 @@ function Invoke-Az {
     return ($out -join "`n")
 }
 
+# A brand-new managed identity is not always known to Entra yet: the first role assignment can fail
+# for a short while ("PrincipalNotFound"). Retry, and show Azure's message (a role assignment's
+# output holds no secret).
+function New-RoleAssignment {
+    param([string]$Principal, [string]$Role, [string]$Scope)
+    $roleArgs = @("role", "assignment", "create", "--assignee-object-id", $Principal,
+                  "--assignee-principal-type", "ServicePrincipal", "--role", $Role,
+                  "--scope", $Scope, "-o", "none")
+    if ($DryRun) { Write-Host "  [dry run] az $($roleArgs -join ' ')" -ForegroundColor DarkGray; return }
+    for ($try = 1; $try -le 8; $try++) {
+        $out = & az @roleArgs 2>&1
+        if ($LASTEXITCODE -eq 0) { return }
+        $message = ($out | Where-Object { $_ -notmatch "behavior of this command" }) -join " "
+        if ($try -eq 8) { throw "az role assignment create ($Role) failed after $try tries: $message" }
+        Write-Host "  not ready yet ($try/8), retrying in 20 s: $message" -ForegroundColor Yellow
+        Start-Sleep -Seconds 20
+    }
+}
+
 $ApiVersion = "2024-03-01"
 
 # A temporary file for a request body that may hold a secret: created empty, restricted to the
@@ -196,6 +215,14 @@ if (-not $SkipCreate) {
             if (-not $plain.StartsWith("postgresql+psycopg://")) { throw "The URL must start with postgresql+psycopg://" }
         }
 
+        $exists = $false
+        if (-not $DryRun) {
+            & az containerapp job show -n $JobName -g $ResourceGroup --query name -o tsv 2>&1 | Out-Null
+            $exists = ($LASTEXITCODE -eq 0)
+        }
+        if ($exists) {
+            Write-Stage "$JobName exists already (an earlier run stopped half way): continuing with the roles and the settings"
+        } else {
         Write-Stage "Creating $JobName (placeholder image first; the registry role and the secret come next)"
         Invoke-Az (@("containerapp", "job", "create", "-n", $JobName, "-g", $ResourceGroup,
                      "--environment", $Environment, "--trigger-type", "Schedule",
@@ -204,6 +231,7 @@ if (-not $SkipCreate) {
                      "--image", $Placeholder, "--cpu", $Cpu, "--memory", $Memory,
                      "--mi-system-assigned",
                      "--env-vars") + $plainEnv + @("-o", "none"))
+        }
 
         $mode = (Invoke-Az @("acr", "show", "-n", $Registry, "--query", "roleAssignmentMode", "-o", "tsv")).Trim()
         $PullRole = if ($mode -eq "AbacRepositoryPermissions" -or $DryRun) { "Container Registry Repository Reader" } else { "AcrPull" }
@@ -211,15 +239,11 @@ if (-not $SkipCreate) {
         $principal = (Invoke-Az @("containerapp", "job", "show", "-n", $JobName, "-g", $ResourceGroup,
                                   "--query", "identity.principalId", "-o", "tsv")).Trim()
         $acrId = (Invoke-Az @("acr", "show", "-n", $Registry, "--query", "id", "-o", "tsv")).Trim()
-        Invoke-Az @("role", "assignment", "create", "--assignee-object-id", $principal,
-                    "--assignee-principal-type", "ServicePrincipal", "--role", $PullRole,
-                    "--scope", $acrId, "-o", "none")
+        New-RoleAssignment -Principal $principal -Role $PullRole -Scope $acrId
         Write-Stage "Letting the job's identity read the v1.1 release ($StorageAccount, Storage Blob Data Reader)"
         $storageId = (Invoke-Az @("storage", "account", "show", "-n", $StorageAccount, "-g", $ResourceGroup,
                                   "--query", "id", "-o", "tsv")).Trim()
-        Invoke-Az @("role", "assignment", "create", "--assignee-object-id", $principal,
-                    "--assignee-principal-type", "ServicePrincipal", "--role", "Storage Blob Data Reader",
-                    "--scope", $storageId, "-o", "none")
+        New-RoleAssignment -Principal $principal -Role "Storage Blob Data Reader" -Scope $storageId
         if (-not $DryRun) { Write-Host "  waiting 90 s for the roles to apply"; Start-Sleep -Seconds 90 }
 
         Write-Stage "Switching the job to $Image, with the database secret and the start command"
