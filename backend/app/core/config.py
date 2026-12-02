@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     db_pool_size: int = Field(default=5, ge=1)
     db_max_overflow: int = Field(default=10, ge=0)
     db_pool_timeout_seconds: float = Field(default=30, gt=0)
+    # Calls slower than this are logged (app/core/timing.py). 0 turns the log off.
+    slow_request_ms: int = Field(default=500, ge=0)
     # Transaction-mode poolers (Supabase/Supavisor port 6543, PgBouncer) hand each transaction
     # to any server connection, so psycopg's prepared statements must be off there. "auto" turns
     # them off when DATABASE_URL uses port 6543; "on" / "off" force it. Only the API may use the
