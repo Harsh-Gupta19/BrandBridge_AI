@@ -16,8 +16,16 @@ What -Apply changes, and nothing else (the job is read first and every other fie
          size   2 CPU / 4 Gi by default (the v1.1 models need about 1.1 GB; -Cpu / -Memory override)
   v1     env  - CONTENT_MODEL_SET, SHADOW_RELEASE; size back to 1 CPU / 2 Gi; the image stays unless
          -ImageTag is given (the new image runs the current models by default, so it can stay)
-It never touches the secrets, the registry login, the schedule, the timeout or WATCH_ARGS. WATCH_ARGS decides
-WHO is answered: with "--split test" only the test group, so a first trial can not reach real creators.
+It never touches the secrets, the registry login, the schedule or the timeout. WATCH_ARGS decides WHO is answered
+and is left alone unless you pass -WatchArgs: with "--split test" only the test group (a trial can not reach real
+creators); without --split every creator whose request is waiting.
+
+  ... -WatchArgs "--max-creators 50"                  # answer EVERY creator (drops --split test)
+  ... -WatchArgs "--split test --max-creators 50"     # back to test creators only
+
+Answering real creators with v1.1 before the registry's active set is switched shows them a v1.1 summary that
+matching does not use yet (usable_for_matching is false until the switch); switch the registry first, or do both
+in one maintenance window (docs/ml/content-understanding/SHADOW_RUNBOOK.md, 6a and 6b).
 
 Checks before -Apply (all read only): the image tag is in ACR; for v1.1 the release is in the models container
 (its SHA256SUMS) and the job's identity can read the storage account; WATCH_ARGS is shown, with a warning when
@@ -31,6 +39,7 @@ param(
     [string]$JobName = "bb-content-job",
     [string]$Cpu = "",
     [string]$Memory = "",
+    [string]$WatchArgs,
     [switch]$Apply,
     [switch]$RunNow
 )
@@ -104,6 +113,7 @@ $env = @()
 foreach ($e in $container.env) {
     if ($Managed -contains $e.name) { continue }
     if ($e.secretRef) { $env += @{ name = $e.name; secretRef = $e.secretRef } }   # a reference, never a value
+    elseif ($e.name -eq "WATCH_ARGS" -and $PSBoundParameters.ContainsKey("WatchArgs")) { $env += @{ name = "WATCH_ARGS"; value = $WatchArgs } }
     else { $env += @{ name = $e.name; value = [string]$e.value } }
 }
 if ($Set -eq "v1.1") {
@@ -127,7 +137,15 @@ Write-Host "  image   $($currentImage -replace '^.*/', '')  ->  $($newImage -rep
 Write-Host "  size    $($container.resources.cpu) CPU / $($container.resources.memory)  ->  $newCpu CPU / $newMemory"
 Write-Host "  models  $currentSet  ->  $Set"
 if ($Set -eq "v1.1") { Write-Host "  release $Release (SHADOW_RELEASE)" }
-Write-Host "  unchanged: secrets, registry login, schedule, timeout, WATCH_ARGS, every other setting"
+if ($PSBoundParameters.ContainsKey("WatchArgs")) {
+    Write-Host "  WATCH_ARGS  '$watch'  ->  '$WatchArgs'"
+    if ($WatchArgs -notmatch '--split') {
+        Write-Host "  WARNING: no --split: this job will answer EVERY creator's requests (real creators included)." -ForegroundColor Yellow
+    }
+    Write-Host "  unchanged: secrets, registry login, schedule, timeout, every other setting"
+} else {
+    Write-Host "  unchanged: secrets, registry login, schedule, timeout, WATCH_ARGS, every other setting"
+}
 
 # ---- checks (read only) -----------------------------------------------------------------------------------
 Write-Stage "Checks"
