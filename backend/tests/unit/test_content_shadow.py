@@ -424,6 +424,42 @@ def test_the_script_refuses_catch_up_when_the_flag_is_off(monkeypatch):
     assert "CONTENT_SHADOW_ENABLED" in out["refused"]
 
 
+def _pending(db, monkeypatch, **excluded):
+    """What `content_shadow pending` answers for this database (no model is loaded)."""
+    from contextlib import contextmanager
+
+    from scripts import content_shadow as script
+
+    @contextmanager
+    def session():
+        yield db
+
+    monkeypatch.setattr(script, "_excluded", lambda: {"excluded_emails": [], "excluded_splits": [],
+                                                      **excluded})
+    return script._pending(SimpleNamespace(session=session))
+
+
+def test_pending_is_one_while_a_post_is_unscored_and_zero_after_the_catch_up(db, tmp_path, monkeypatch):
+    _register(db, tmp_path)
+    _posts(db)
+    assert _pending(db, monkeypatch) == {"pending": 1}
+    CS.ShadowCatchUp(db, FakeRuntime(), batch_size=8).run()
+    assert _pending(db, monkeypatch) == {"pending": 0}
+    creator(db, ["A new post since the last pass"])  # a sync brought one more
+    db.commit()
+    assert _pending(db, monkeypatch) == {"pending": 1}
+
+
+def test_pending_ignores_excluded_splits_and_needs_a_registered_candidate(db, tmp_path, monkeypatch):
+    assert "not registered" in _pending(db, monkeypatch)["refused"]
+    _register(db, tmp_path)
+    profile, _ = _posts(db)
+    profile.ml_split, profile.ml_split_assigned_at = "test", datetime.now(UTC)
+    db.commit()
+    assert _pending(db, monkeypatch, excluded_splits=["test"]) == {"pending": 0}
+    assert _pending(db, monkeypatch) == {"pending": 1}
+
+
 # ---- reproduction check --------------------------------------------------------------------
 
 

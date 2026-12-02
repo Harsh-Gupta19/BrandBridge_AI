@@ -161,6 +161,40 @@ stops all shadow scoring; nothing else depends on it.
 
 **Recommended cadence:** run `catch-up --skip-revisions` every 10 minutes (new posts), and the full revision pass (`catch-up` without `--skip-revisions`) once a day, because it reads every scored post's caption.
 
+### 5a. Run it in Azure (no laptop)
+
+Two scheduled Container Apps jobs run the same worker image (`brandbridge-worker`), both through
+`scripts/shadow_job.sh`; the image carries no model. Shadow mode is unchanged: candidate rows only.
+
+| Job | Schedule | `SHADOW_PASS` | What it does |
+|---|---|---|---|
+| `bb-shadow-job` | every 10 min | `new` | asks the database (`content_shadow pending`, no model) whether a post is unscored; if not it ends in seconds, otherwise it downloads the release and runs one `catch-up --skip-revisions` pass |
+| `bb-shadow-revisions` | nightly, e.g. 23:00 UTC (04:30 IST) | `revisions` | one `catch-up` pass including edited captions (reads every scored post); not during the 03:00 IST matching run (21:30 UTC, about 50 min) |
+
+A pass that meets the lock (the other job, or a laptop run) logs `busy` and succeeds. Both exclude
+the same accounts and splits as the laptop run (`CONTENT_SHADOW_EXCLUDED_EMAILS`,
+`CONTENT_SHADOW_EXCLUDED_SPLITS`).
+
+1. **Build the release** (local, nothing uploaded; 63 files, about 530 MB: the three bundles and the
+   pinned base e5):
+   `python -m scripts.ops.build_shadow_release --bundles <bundles_v1_1> --encoder <encoder_dir> --out <dir> --release content_bundles_v1_1_<date>`
+2. **Upload it** to the `models` container of `bbstoarage` (needs *Storage Blob Data Contributor*):
+   `az storage blob upload-batch --account-name bbstoarage --destination models --destination-path <release> --source <dir>/<release> --auth-mode login`
+3. **Build and push the worker image** from a commit that has `scripts/shadow_job.sh`
+   (`docs/content_intelligence/RUNBOOK.md`, "Azure: scheduled job"). The existing `bb-content-job`
+   keeps its own tag until you update it.
+4. **Create the jobs** with `infra/deployment/shadow_catchup_job.ps1` (`-DryRun` first; it asks for the
+   database URL, masked, and gives each job's identity a registry pull role and *Storage Blob Data
+   Reader* on the storage account). `-RunNow -SkipCreate` starts one run.
+5. **Check:** `az containerapp job execution list -n bb-shadow-job -g rg-brandbridgeai-dev -o table`;
+   a run with nothing to score logs `{"outcome":"nothing_to_score"}`; with posts it logs one JSON
+   summary and `{"outcome":"scored"}`. `python -m scripts.content_shadow status` from any machine still
+   reports `output01_missing_or_failed`.
+6. **Then stop the laptop job** (`catch-up --watch`): two runners are safe (the lock) but pointless.
+
+To pause: `shadow_catchup_job.ps1 -Disable` (and `-JobName bb-shadow-revisions -Disable`). The v1.1
+models are not activated by any of this.
+
 ## 6. What success looks like
 
 - `status`: `output01_missing_or_failed` is 0 (or only posts that arrived in the last minutes);

@@ -95,9 +95,9 @@ RUN find /app/backend /app/experiments -type f \
       \( -name '*.py' -o -name '*.json' -o -name '*.txt' -o -name '*.sh' -o -name '*.yaml' \
          -o -name '*.yml' -o -name '*.toml' -o -name '*.md' -o -name '*.cfg' \) \
       -exec sed -i 's/\r$//' {} + \
- && chmod +x /app/backend/scripts/worker_job.sh \
+ && chmod +x /app/backend/scripts/worker_job.sh /app/backend/scripts/shadow_job.sh \
  && cd /app/backend && python -m scripts.check_source_pins \
- && python -c "import scripts.content_intelligence, scripts.fetch_models" \
+ && python -c "import scripts.content_intelligence, scripts.content_shadow, scripts.fetch_models" \
  && python -m compileall -q /app/backend/app /app/backend/scripts /app/experiments
 WORKDIR /app/backend
 
