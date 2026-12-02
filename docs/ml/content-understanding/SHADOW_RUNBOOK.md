@@ -222,8 +222,8 @@ keeps running and the way back stays open.
 validation reports; Output02 reviewed by a person (the database refuses it otherwise); v1.1 uses
 the pinned project encoder (clusters reuse stored post vectors by encoder revision and role, and
 encode any post that has none, so v1.1 stores no vectors); not inside the nightly matching window (21:00-23:00 UTC); and the
-known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). **It says NOT READY until
-the on-demand worker can run v1.1.** Take a database backup before
+known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). It says READY when every check
+is ok; there are no code gaps left (the on-demand worker runs v1.1, section 6b). Take a database backup before
 `--apply`. Compare the two sets first (`scripts/ops/compare_all_creators.py`, read only).
 
 ### 6b. The on-demand worker on v1.1 (one setting)
