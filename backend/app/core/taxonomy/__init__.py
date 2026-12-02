@@ -67,6 +67,23 @@ def iso_codes(language_group: str) -> list[str]:
     raise ValueError("Unknown language group")
 
 
+@cache
+def _iso_to_language_groups() -> dict[str, frozenset[str]]:
+    table: dict[str, set[str]] = {}
+    for t in load()["terms"]:
+        if t["kind"] == "language":
+            for code in t["rules"].get("iso_codes", []):
+                table.setdefault(code.strip().lower(), set()).add(t["id"])
+    return {code: frozenset(groups) for code, groups in table.items()}
+
+
+def language_groups_for_iso(code: str | None) -> frozenset[str]:
+    """The language groups (english, hindi, hinglish, ...) that list this ISO code, from the
+    taxonomy file. Empty for a blank or unlisted code (e.g. "as"). A code can be in two groups:
+    "hi" is in hindi and hinglish, "en" in english and hinglish."""
+    return _iso_to_language_groups().get((code or "").strip().lower(), frozenset())
+
+
 @lru_cache(maxsize=1)
 def term_rows() -> tuple[dict, ...]:
     """Terms in the GET /taxonomy shape, in file order (sort_order = position within a kind)."""
