@@ -42,6 +42,9 @@ Not implemented yet:
 
 ## Run Locally
 
+Full setup, including every environment variable, the database, the search model and the
+tests: [SETUP.md](SETUP.md).
+
 From `backend/`:
 
 ```bash
@@ -98,7 +101,8 @@ alembic upgrade head
 alembic current
 ```
 
-The expected current revision is `0009_wall`.
+The expected current revision is the newest file in `alembic/versions/` (`0022_content_account_index`
+at the time of writing).
 
 ## Test and Lint
 

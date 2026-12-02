@@ -2,249 +2,374 @@
 
 "Connecting creators and brands through intelligent matching, explainable AI, and agentic collaboration."
 
-## Project Overview
+BrandBridge AI is an IIT Bombay AI/Data Science capstone project: a two-sided marketplace where
+**brands** describe campaigns and discover suitable creators, and **creators** connect their
+social accounts, build a profile and find relevant brand opportunities. Matching combines
+structured rules, learned scoring weights and semantic similarity, and every important
+collaboration step needs human approval.
 
-BrandBridge AI is an IIT Bombay AI/Data Science capstone project. It is a two-sided creator-brand collaboration platform where brands can discover creators for campaigns and creators can find relevant collaboration opportunities.
+This README covers what is in the repository, how to set it up, how to run it, and how to use
+and test it. Step-by-step setup with every setting is in **[SETUP.md](SETUP.md)**.
 
-Current Phase: **Phase 1 - Engineering Foundation**
+## Contents
 
-This repository currently provides the production-oriented monorepo foundation. It does not yet implement live marketplace workflows, AI recommendations, RAG, LangGraph agents, or social-media API integrations.
+1. [What the application does](#1-what-the-application-does)
+2. [Architecture](#2-architecture)
+3. [Repository structure](#3-repository-structure)
+4. [Dependencies and environment setup](#4-dependencies-and-environment-setup)
+5. [Running the application](#5-running-the-application)
+6. [Using the application](#6-using-the-application)
+7. [Testing](#7-testing)
+8. [HPC work (Topics 2, 5, 7, 8)](#8-hpc-work-topics-2-5-7-8)
+9. [Further documentation and contributing](#9-further-documentation-and-contributing)
 
-## Problem Statement
+---
 
-Creator-brand collaboration is often manual, fragmented, and difficult to evaluate objectively. Brands need creators who match campaign goals, audience, budget, platform, and content format. Creators need relevant opportunities and clear proposal workflows. BrandBridge AI will evolve toward an explainable matching system that combines structured marketplace data, ML scoring, semantic similarity, and human approval.
+## 1. What the application does
 
-## Key Features
+| Area | What is implemented |
+|---|---|
+| **Accounts** | Register, sign in, forgot password; JWT access and refresh tokens; brand and creator roles |
+| **Creator setup** | Connect YouTube, Instagram (OAuth) or Bluesky (public lookup); the platform adapters import the account, metrics and posts; profile basics, content, rates and values, with completeness computed on the server |
+| **Brand setup** | Company profile, products, connected brand accounts |
+| **Campaigns** | Create a campaign, describe it in free text (the brief parser turns it into structured terms), review, publish |
+| **Matching** | Eligibility rules (exclusions with reasons and "what if" suggestions), pair scoring with learned weights (`scoring-v2`), semantic similarity, reciprocal brand/creator scores, stored rankings and recommendations |
+| **Discovery and search** | Brands discover creators per campaign; creators see opportunities; semantic + keyword search over creators and campaigns (E5 encoder + pgvector) |
+| **Collaboration** | Invitations, proposals, collaborations with status tracking; the creator "wall" |
+| **AI features** (optional) | LangChain chains for match explanations ("In a sentence"), proposal drafts and the brief parser; a LangGraph workflow for drafting; all with a template fallback |
+| **Knowledge (RAG)** | Brands upload guidelines and documents; "ask your documents" answers with citations from pgvector retrieval |
+| **Content intelligence** | Three trained content models label each creator's posts (topic, commercial intent, language) and build content clusters used in matching |
+| **HPC work** | Profiling, LLM serving on our own vLLM, a reproducible containerised training pipeline and API performance engineering (section 8) |
 
-Planned capabilities include:
+The backend exposes **111 REST endpoints** under `/api/v1` (auth, creators, brands, campaigns,
+matching, recommendations, search, proposals, collaborations, wall, knowledge, AI, AI workflow,
+taxonomy, integrations and social sign-in). Interactive API docs are at `/docs` when the backend
+runs.
 
-- Brand and creator registration
-- Brand and creator profile management
-- Campaign creation and discovery
-- Creator search and invitation workflows
-- Creator proposal workflows
-- ML-based matching and ranking
-- Semantic creator-campaign similarity
-- RAG over brand guidelines, briefs, documents, and portfolios
-- LangGraph-based assisted workflows
-- Optional YouTube and Instagram integrations
-- Content intelligence: three content models (Output01 caption labels, Output02 commercial intent,
-  Output03 language) label each creator's posts, giving a creator summary and content clusters for
-  matching ([docs/content_intelligence/](docs/content_intelligence/README.md))
-
-## Architecture
-
-BrandBridge AI uses a monorepo and a modular monolith backend:
-
-```text
-React Frontend
-      |
-      | REST API
-      v
-FastAPI Backend
-      |
-      +-- PostgreSQL with pgvector
-      +-- ML modules
-      +-- AI/RAG/LangGraph modules
-      +-- Social API integration modules
-```
-
-The initial architecture intentionally avoids microservices, Kafka, Kubernetes, Redis, and a separate vector database. PostgreSQL remains the source of truth for structured marketplace data, with pgvector planned for embeddings.
-
-## Technology Stack
-
-- Frontend: React, TypeScript, Vite, React Router, TanStack Query, ESLint, Prettier
-- Backend: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, psycopg, pytest, Ruff
-- Database: PostgreSQL, pgvector
-- ML: pandas, numpy, scikit-learn, XGBoost
-- AI: sentence-transformers, LangChain, LangGraph
-- Infrastructure: Docker, Docker Compose
-- CI: GitHub Actions
-
-## Repository Structure
+## 2. Architecture
 
 ```text
-frontend/       React + TypeScript application
-backend/        FastAPI modular monolith
-notebooks/      Exploratory analysis and experiments
-data/           Development-only sample and synthetic data
-experiments/    Frozen model code the content-model runtimes load (no weights; models are downloaded, see docs/content_intelligence/RUNBOOK.md)
-docs/           Architecture, API, ML, RAG, ADRs, and demo docs
-infra/          Deployment and infrastructure notes
-scripts/        Local development utility scripts
-.github/        CI, pull request template, and issue templates
+Browser ──► Frontend (React + TypeScript + Vite)        http://localhost:5173
+                │  REST calls to /api/v1
+                ▼
+            Backend (FastAPI, Python 3.12, one modular monolith)   http://localhost:8000
+                │
+                ├── PostgreSQL 16 + pgvector   source of truth for all data, including embeddings
+                ├── E5 search model            local files (intfloat/multilingual-e5-small, pinned)
+                ├── LLM providers              Gemini / Groq, optional (template text otherwise)
+                └── Social platforms           YouTube, Instagram, Bluesky, optional
 ```
 
-For a beginner-friendly folder-by-folder explanation, read `docs/project-structure.md`.
+Design rules (full list in [AGENTS.md](AGENTS.md)):
+- **Modular monolith, no microservices.** One FastAPI app with clear layers:
+  routes → services (business rules, transactions) → repositories (all SQL).
+- **PostgreSQL is the source of truth.** No separate vector database: embeddings live in pgvector.
+- **Deterministic code before LLM calls.** Every AI feature has a rule-based or template fallback,
+  and external social APIs are never required for the base application.
+- **Human approval** for important collaboration actions.
 
-## Local Development
+## 3. Repository structure
 
-Copy the example environment file before running services:
+```text
+BrandBridge_AI/
+├── backend/            FastAPI modular monolith (Python 3.12)
+├── frontend/           React + TypeScript single-page app (Vite)
+├── hpc/                HPC capstone work: Topics 2, 5, 7, 8 and the consolidated report
+├── docs/               Architecture, API, matching, RAG, search, AI, content intelligence, ADRs
+├── experiments/        Frozen code of the three content models (weights are downloaded, not in git)
+├── notebooks/          Exploratory analysis and model experiments (kept out of production code)
+├── data/               Development-only samples and synthetic data (no real user data)
+├── infra/              Deployment notes (Azure backend, nightly matching job), Docker notes
+├── scripts/            Repository-level utilities (local search test bed, work DB restore, seeding)
+├── .github/            CI workflow, pull request and issue templates
+├── docker-compose.yml  Local Postgres (pgvector) + backend + frontend
+├── .env.example        Template for the root .env (every backend setting, with defaults)
+├── SETUP.md            Full setup guide (start here)
+├── TESTING.md          Manual test steps (social sign-in, content intelligence)
+├── AGENTS.md           Coding rules for the whole team (and AI assistants)
+└── CONTRIBUTING.md     Branches, pull requests and reviews
+```
+
+### Backend: `backend/`
+
+| Path | What it holds |
+|---|---|
+| `app/main.py` | The FastAPI app: lifespan (warm-ups), middleware, `/health`, the `/api/v1` router |
+| `app/api/v1/router.py`, `app/api/v1/endpoints/` | One module per area (auth, creators, brands, campaigns, matching, search, knowledge, ai, wall, …); routes only translate HTTP and call one service |
+| `app/api/deps.py` | Shared dependencies: database session, current user, role checks |
+| `app/services/` | Business rules and transactions, e.g. `discovery.py` (matching and recommendations), `pair_scoring.py`, `retrieval.py` and `knowledge_answer.py` (RAG), `search.py`, `campaign.py`, `creator_setup.py`, `social_connection.py` |
+| `app/repositories/` | All SQL (SQLAlchemy 2 style); never commit |
+| `app/models/`, `app/schemas/` | SQLAlchemy models; Pydantic request/response schemas |
+| `app/core/config.py` | Every setting, read from the root `.env` (feature switches, AI, RAG, matching, performance flags) |
+| `app/core/matching/config/` | Versioned, hash-pinned matching configurations (rules and scoring weights) |
+| `app/ai/` | `llm/` (providers, structured output), `chains/` (LangChain chains), `agents/` (LangGraph workflow), `rag/`, `embeddings/` (E5 encoder), `prompts/` |
+| `app/adapters/`, `app/integrations/` | Platform adapters (the only writers of the social tables) and social OAuth (encrypted tokens) |
+| `app/ml/`, `app/modeldev/` | Matching models and model-development tooling |
+| `app/observability/` | Step timer and tracing used by the HPC profiling work |
+| `alembic/versions/` | Database migrations `0001` … `0022` (one head; checked in CI) |
+| `scripts/` | Operator and evaluation scripts, e.g. `discovery.py` (generate matches), `search_index.py`, `content_intelligence.py`, `train_matching_weights.py`, `seed_review_data.py`, `evaluate_matching.py` |
+| `tests/unit/`, `tests/integration/` | 141 unit test modules (in-memory SQLite) and 26 PostgreSQL integration test modules |
+| `requirements*.txt`, `pyproject.toml` | Dependencies (section 4) and Ruff/pytest configuration |
+| `Dockerfile`, `Dockerfile.worker` | API image and content-model worker image |
+
+### Frontend: `frontend/`
+
+| Path | What it holds |
+|---|---|
+| `src/app/` | App shell and routing (creator and brand dashboards) |
+| `src/pages/` | Top-level pages: `login`, `register`, `forgot-password`, `dashboard` |
+| `src/features/` | One folder per area: `auth`, `creators`, `brands`, `campaigns`, `matching`, `recommendations`, `proposals`, `knowledge`, `ai`, `taxonomy`, `theme` |
+| `src/services/` | API client (axios) and per-area API calls |
+| `src/components/`, `src/hooks/`, `src/lib/`, `src/utils/` | Shared UI components (SCSS modules), hooks and helpers |
+| `src/config/` | Feature switches (`VITE_*`) and app configuration |
+| `src/i18n/` | Translations |
+| `tests/`, `src/mocks/` | Vitest tests with mocked API calls |
+| `package.json` | Scripts: `dev`, `build`, `lint`, `test`, `format` |
+
+### HPC work: `hpc/`
+
+| Path | Topic |
+|---|---|
+| `hpc/t2/` | Topic 2, LLM inference and serving: step profiler, mock LLM, load tester (`bench.py`), vLLM notebook for a Kaggle T4, results in `LEARNING_REPORT.md` and `pdf_report/` |
+| `hpc/t5/` | Topic 5, data pipelines: ingest, search rebuild and worker measurements, encoder thread-scaling benchmark (`bench/`), `REPRODUCE.md` |
+| `hpc/t7/` | Topic 7, reproducible containerised training: `Dockerfile.train`, `pipeline.py`, `Makefile`, `README.md`, report |
+| `hpc/t8/` | Topic 8, API performance engineering: Locust test bed, experiments E0–E8, `README.md`, reports |
+| `hpc/final/` | Consolidated report for Topics 2, 7, 8 (`HPC_Consolidated_Report_Topics_2_7_8.docx`) and its builder |
+
+## 4. Dependencies and environment setup
+
+### Prerequisites
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Python | **3.12** (3.13 is not supported) | Backend; the Dockerfile and CI use 3.12 |
+| Node.js + npm | **20** (CI), 22 also works | Frontend |
+| Git | recent | |
+| PostgreSQL 16 + pgvector | optional | Fully local database and the backend integration tests |
+| Docker | optional | `docker compose`, the HPC Topic 7 pipeline, the worker image |
+
+### Dependency files
+
+| File | Contents |
+|---|---|
+| `backend/requirements.txt` | API runtime: FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, psycopg, pgvector, LangChain, LangGraph, OpenAI SDK, … |
+| `backend/requirements-dev.txt` | `requirements.txt` + pytest, Ruff and test tools |
+| `backend/requirements-ml.txt` | PyTorch + sentence-transformers (large download; needed for search, RAG and content intelligence) |
+| `backend/requirements-worker.txt`, `requirements-output01-ac.txt` | The content-model worker and one model's runtime |
+| `frontend/package.json` + `package-lock.json` | React, TypeScript, Vite, React Router, TanStack Query, react-hook-form, Vitest, ESLint, Prettier |
+
+### Files you must create (git-ignored, never commit them)
+
+| File | How |
+|---|---|
+| `.env` in the repository root | `cp .env.example .env`, then fill in the values below. The backend reads **only** this file (there is no `backend/.env`). |
+| `frontend/.env.development.local` | Optional: frontend feature switches (`VITE_*`) |
+| E5 model folder | Downloaded once (below); `SEARCH_MODEL_PATH` points at it |
+
+**Settings you have to fill in** (everything else has a working default in `.env.example`):
+
+| Setting | Value |
+|---|---|
+| `DATABASE_URL` | The team database (Supabase **session pooler, port 5432**) or a local Postgres: `postgresql+psycopg://user:pass@host:5432/db` |
+| `JWT_SECRET` | A long random string |
+| `CORS_ORIGINS` | `http://localhost:5173` (every address the frontend runs on) |
+| `SEARCH_MODEL_PATH` | Absolute path of your E5 snapshot (without it, search answers 503) |
+| `SOCIAL_TOKEN_ENCRYPTION_KEY` | The team's shared key (32 random bytes, URL-safe base64) |
+| `LLM_API_KEY`, `LLM_FALLBACK_API_KEY` | Optional Gemini / Groq keys; without them AI features use template text |
+
+**Download the search model once** (pinned revision; the app refuses any other):
 
 ```bash
-cp .env.example .env
+backend/.venv/bin/python -c "
+from huggingface_hub import snapshot_download
+print(snapshot_download('intfloat/multilingual-e5-small',
+      revision='fd1525a9fd15316a2d503bf26ab031a61d056e98',
+      cache_dir='.local/huggingface',
+      allow_patterns=['*.json', '*.safetensors', '*.txt', '*.model', '1_Pooling/*']))"
+# put the printed absolute path in .env as SEARCH_MODEL_PATH=...
 ```
 
-Install backend and frontend dependencies separately while the project is in early foundation mode.
-The backend's optional sentence-transformers dependency is in
-`backend/requirements-ml.txt`; install it only when working on embedding/ML
-features because it can download large PyTorch and CUDA packages.
+**Feature switches** must be set on both sides (backend `.env` and `frontend/.env.development.local`),
+e.g. `MATCHING_V2_ENABLED` / `VITE_MATCHING_V2_ENABLED`, `AI_CHAINS_ENABLED` /
+`VITE_AI_CHAINS_ENABLED`, `RAG_ENABLED` / `VITE_RAG_ENABLED`. Restart both servers after a change.
+The full table is in [SETUP.md §6](SETUP.md#6-feature-switches-keep-both-sides-in-step); every
+backend setting is listed in [backend/SETUP.md §7](backend/SETUP.md#7-environment-variables-reference).
 
-## Docker Setup
+> **The Supabase database is shared by the whole team and the published app.** Don't run
+> migrations or seed scripts against it. Use a local Postgres for experiments; tests never use it.
 
-The intended local Docker workflow is:
+## 5. Running the application
+
+### Option A: run backend and frontend directly (normal development)
+
+Two terminals, from the repository root.
 
 ```bash
-docker compose up --build
+# Terminal 1: backend
+cd backend
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt -r requirements-ml.txt
+.venv/bin/alembic current                       # checks the database connection
+.venv/bin/uvicorn app.main:app --reload --port 8000
 ```
-
-This starts:
-
-- Frontend on `http://localhost:5173`
-- Backend on `http://localhost:8000`
-- PostgreSQL on `localhost:5432`
-
-The PostgreSQL image includes pgvector support.
-
-## Environment Configuration
-
-Configuration is environment-driven. Secrets must never be committed. Use `.env.example` as a template and keep `.env` local.
-
-Important variables include:
-
-- `APP_ENV`
-- `APP_NAME`
-- `API_V1_PREFIX`
-- `DATABASE_URL`
-- `JWT_SECRET`
-- `JWT_ALGORITHM`
-- `CORS_ORIGINS`
-- `LLM_PROVIDER`
-- `LLM_API_KEY`
-- `GOOGLE_CLIENT_ID`
-- `GOOGLE_CLIENT_SECRET`
-- `META_APP_ID`
-- `META_APP_SECRET`
-
-## Backend Development
-
-From `backend/`:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload
+# Terminal 2: frontend
+cd frontend
+npm ci
+npm run dev                                     # http://localhost:5173
 ```
 
-Health endpoints:
-
-- `GET /health`
-- `GET /api/v1/health`
-
-Run tests and linting:
+### Option B: Docker Compose (everything local, including the database)
 
 ```bash
-pytest
-ruff check .
+cp .env.example .env                            # compose reads it; DATABASE_URL is overridden
+docker compose up --build                       # postgres :5432, backend :8000, frontend :5173
+docker compose exec backend alembic upgrade head   # first time: create the schema
 ```
 
-The Build Manual §5.2 database migration chain (`0001` through `0009`) and its
-SQLAlchemy models are implemented. With PostgreSQL/pgvector available and
-`DATABASE_URL` configured, run `alembic upgrade head` from `backend/`.
-See [database migrations](docs/architecture/database-migrations.md) for the revision
-map, existing-data backfills, rollback limits and PostgreSQL integration tests.
-Marketplace APIs and workflows remain planned work.
+The compose database starts empty (register accounts from the UI, or seed it, section 6). The
+backend image installs only `requirements.txt`, so **search and RAG answer 503** in this mode
+unless you add the ML requirements and the model; use option A for those features.
 
-## Frontend Development
-
-From `frontend/`:
+### Check that it runs
 
 ```bash
-npm install
-npm run dev
+curl http://localhost:8000/api/v1/health
+# {"status":"ok","service":"brandbridge-api",...}
 ```
 
-Run linting and build:
+- API docs (Swagger UI): http://localhost:8000/docs
+- The app: http://localhost:5173
+
+To run a second copy on other ports, or when 8000/5173 are taken, see
+[SETUP.md §7](SETUP.md#7-ports-and-running-two-copies).
+
+### Useful operator scripts (from `backend/`)
+
+| Command | What it does |
+|---|---|
+| `.venv/bin/python -m scripts.search_index` | Build or refresh the search index (vectors in pgvector) |
+| `.venv/bin/python -m scripts.discovery generate-all` | Generate and store matches for all live campaigns (the nightly job) |
+| `.venv/bin/python -m scripts.content_intelligence worker --watch` | Run the content models on creators' requested analyses |
+| `.venv/bin/python -m scripts.train_matching_weights` | Train the matching weights (`scoring-v2`) from the labelled split |
+
+More in [backend/SETUP.md §10](backend/SETUP.md#10-useful-scripts).
+
+## 6. Using the application
+
+### Test accounts
+
+- **Register** a new account at http://localhost:5173/register and choose **Creator** or **Brand**.
+- **Local database only:** seed brand review accounts (password `BrandTest2026`):
+  ```bash
+  cd backend
+  DATABASE_URL=postgresql+psycopg://brandbridge:brandbridge@localhost:5432/brandbridge \
+      .venv/bin/python -m scripts.seed_review_data
+  ```
+  This creates `brand.noaccount@example.com` (empty setup), `brand.connected@example.com`
+  (accounts connected) and `brand.live@example.com` (a published brand with products and four
+  campaigns). The script refuses any host other than localhost.
+- To sign in as imported example creators, give them a known password with
+  `python -m scripts.set_test_password --email <creator>@example.com --apply` (only
+  `@example.com` accounts can be changed).
+
+### As a creator
+
+1. **Sign in** → the setup flow starts at **Accounts**. Connect YouTube or Instagram (needs the
+   Google / Meta credentials and a registered redirect address) or **Bluesky** (works anywhere,
+   it is a public lookup). The account, metrics and recent posts are imported.
+2. Complete **Profile → Basics, Content, Rates, Values**. The completeness bar and "next step"
+   come from the server.
+3. Open **Opportunities** to see campaigns ranked for you, with the reasons for each match;
+   **Apply** to send a proposal (an AI draft is offered when AI chains are on).
+4. Track **Proposals** and **Collaborations**; post on the **Wall**.
+5. **What you create** shows the content-model summary of your posts (topics, commercial intent,
+   language).
+
+### As a brand
+
+1. **Sign in** → set up the **Company**, **Products** and connected brand accounts.
+2. **Campaigns → New**: write the brief in your own words; the brief parser fills in the
+   structured terms (budget, platforms, formats, audience) for you to **Review** and confirm.
+3. **Discovery / Results** lists the matching creators with brand-side, creator-side and
+   reciprocal scores and the reasons ("In a sentence" with AI chains on). **Exclusions** shows
+   who was left out by which rule, and how many creators relaxing a rule would add.
+4. **Invite** creators, review incoming **Proposals**, and manage **Collaborations**.
+5. **Knowledge**: upload brand guidelines or documents and ask questions; answers cite the
+   passages they come from (needs `RAG_ENABLED`).
+6. **Search** creators by meaning or keywords.
+
+### Using the API directly
+
+Open http://localhost:8000/docs, call `POST /api/v1/auth/login`, then **Authorize** with the
+returned access token to try any endpoint. Health checks: `GET /health`, `GET /health/ready`,
+`GET /api/v1/health`.
+
+## 7. Testing
+
+Run these before every pull request (the same checks run in CI,
+[.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+**Backend** (from `backend/`):
 
 ```bash
-npm run lint
-npm run build
+.venv/bin/ruff check .                          # lint
+.venv/bin/python ../hpc/t7/check_drift.py       # one Alembic head, no CRLF in pinned files
+.venv/bin/pytest tests/unit                     # unit tests: in-memory SQLite, no network
+TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/bb_test \
+    .venv/bin/pytest tests/integration          # PostgreSQL + pgvector integration tests
 ```
 
-## AI/ML Roadmap
+Unit tests read the root `.env` like the app does. If your `.env` switches features on, a few
+tests that expect the defaults fail with `no such table` errors; run them with the switch off,
+e.g. `MATCHING_V2_ENABLED=false .venv/bin/pytest tests/unit`. Integration tests need a local,
+throwaway database, never Supabase.
 
-The AI/ML modules are placeholders in Phase 1. Planned work includes:
+**Frontend** (from `frontend/`):
 
-- Baseline feature engineering for creator-campaign compatibility
-- Logistic Regression, Random Forest, and XGBoost comparison
-- Embedding generation for semantic similarity
-- RAG over unstructured brand and creator knowledge
-- LangGraph workflows with human approval steps
-- Explainable ranking outputs for marketplace users
+```bash
+npm run lint                                    # zero warnings allowed
+npm test                                        # Vitest; every API call is mocked
+npm run build                                   # type check + production build
+```
 
-Content intelligence (migration `0015_content_intelligence`) runs three trained content models
-(Mohit's, unchanged) as candidates: per-post labels, creator summaries and content clusters are
-stored; matching will use them only after the models are approved. Models:
-[docs/ml/content-models.md](docs/ml/content-models.md); scoring:
-[docs/matching/content-clusters-and-reciprocal-scoring.md](docs/matching/content-clusters-and-reciprocal-scoring.md).
+**Manual and end-to-end checks:** [TESTING.md](TESTING.md) has step-by-step tests for YouTube,
+Instagram and Bluesky sign-in and for content intelligence, including a local end-to-end run on a
+throwaway database.
 
-## Testing
+**Validated on 3 Dec 2026** (Apple M1, Python 3.12, Node 22):
 
-Current test foundation:
+| Check | Result |
+|---|---|
+| Backend `ruff check .` | passed |
+| Drift guards | passed (one head, `0022_content_account_index`) |
+| Backend unit tests | 2,221 passed, 37 skipped (with `MATCHING_V2_ENABLED=false`) |
+| Frontend `npm run lint` | passed, 0 warnings |
+| Frontend `npm test` | 251 passed (32 files) |
+| Frontend `npm run build` | passed |
 
-- Backend pytest tests for health endpoints
-- Frontend Vitest smoke test for the home page
-- CI workflow for linting, building, and tests
-- Content intelligence: unit tests with stubbed model runtimes and PostgreSQL integration tests
-  (`TEST_DATABASE_URL`); commands in [TESTING.md](TESTING.md#content-intelligence), results in
-  [docs/content_intelligence/TEST_REPORT.md](docs/content_intelligence/TEST_REPORT.md)
+## 8. HPC work (Topics 2, 5, 7, 8)
 
-Test scope should grow with implemented behavior.
+Each topic is self-contained under `hpc/`, follows the course method (model first → measure →
+classify the bottleneck → change one thing → re-measure) and never touches the shared database.
+Every optimisation in the app is a setting that is **off by default**.
 
-## Contribution Workflow
+| Topic | Start here | Highlights |
+|---|---|---|
+| 2: LLM inference and serving | [hpc/t2/LEARNING_REPORT.md](hpc/t2/LEARNING_REPORT.md) | vLLM on a T4: continuous batching 19 → 102 tokens/s; KV-cache and int4 quantisation measured; app-side O1–O7 (e.g. LangGraph start 9.3 → 1.9 s) |
+| 5: Data pipelines | [hpc/t5/REPRODUCE.md](hpc/t5/REPRODUCE.md) | Ingest, search rebuild and worker speed-ups; encoder thread scaling |
+| 7: Reproducible training pipeline | [hpc/t7/README.md](hpc/t7/README.md) | Pinned training container, byte-identical rebuilds, experiment tracking, CPU/memory scheduling, monitoring; `make -f hpc/t7/Makefile …` |
+| 8: API performance engineering | [hpc/t8/README.md](hpc/t8/README.md) | Locust test bed; caching, batching, workers, a deadlock fix; 1.78x throughput, 4.3x goodput on one worker |
 
-Use issues, feature branches, pull requests, tests, and teammate review. Do not commit directly to `main`.
+Consolidated report: [hpc/final/HPC_Consolidated_Report_Topics_2_7_8.docx](hpc/final/HPC_Consolidated_Report_Topics_2_7_8.docx).
 
-See `CONTRIBUTING.md` for the full workflow.
+## 9. Further documentation and contributing
 
-## Current Project Status
-
-Phase 1 establishes:
-
-- Monorepo structure
-- FastAPI application shell
-- React application shell
-- PostgreSQL and Alembic setup
-- AI, ML, RAG, agent, and integration module boundaries
-- Docker Compose for local development
-- Documentation and ADRs
-- CI foundation
-
-Content intelligence (branch `Harshit21-11-2026`): migration `0015_content_intelligence`, the
-content-model worker and CLI, the creator content-analysis endpoint and card, the review CSV
-loop and the Output01 → app category crosswalk. The models are registered as candidates; the
-Supabase upgrade, model approval, cluster role choice and search re-index follow
-([docs/content_intelligence/RUNBOOK.md](docs/content_intelligence/RUNBOOK.md)).
-
-## Future Work
-
-- Implement authentication and authorization
-- Build creator and brand profile CRUD
-- Implement campaign and proposal workflows
-- Add real database migrations as schemas mature
-- Build ML recommendation baselines
-- Add embeddings and pgvector retrieval
-- Introduce LangGraph workflows
-- Integrate YouTube and Instagram with optional failure-tolerant behavior
-
-## Current Non-Goals
-
-These are not implemented in Phase 1:
-
-- MCP server or MCP client tools
-- Helix integration
-- Real LangGraph execution
-- Real LangChain LLM calls
-
-The repository already has folders where LangChain, LangGraph, RAG, embeddings, tools, and prompts will live later. See `docs/architecture/ai-agent-workflow.md`.
+- [SETUP.md](SETUP.md), [backend/SETUP.md](backend/SETUP.md), [frontend/SETUP.md](frontend/SETUP.md): setup and every setting
+- [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md): code layout, adding an endpoint or a page
+- [docs/README.md](docs/README.md): architecture, matching, search, RAG, AI chains, content intelligence, ADRs
+- [docs/project-structure.md](docs/project-structure.md): the folders explained for beginners
+- [infra/deployment/azure-backend.md](infra/deployment/azure-backend.md): deploying the API and the nightly matching job
+- [AGENTS.md](AGENTS.md): coding rules (layers, migrations, tests, secrets)
+- [CONTRIBUTING.md](CONTRIBUTING.md): issues, feature branches, pull requests and review. Don't commit to `main` directly, and never commit `.env` or other secrets.

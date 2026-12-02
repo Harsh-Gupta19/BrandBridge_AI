@@ -35,6 +35,8 @@ Not implemented yet:
 
 ## Run Locally
 
+Full setup, including every `VITE_*` setting, tests and deployment: [SETUP.md](SETUP.md).
+
 From `frontend/`:
 
 ```bash
