@@ -99,10 +99,17 @@ Each step is done by the person named. Nothing here runs automatically.
 6. **Check readiness:**
    `python -m scripts.matching_hy_readiness --pools 20 --compare-parser <run folder>`. It must be
    ready, and parser_v2's agreement with the annotations must be judged acceptable.
-7. **Turn on HY:** `MATCHING_HY_ENABLED=true` while scoring-v2 is the active match_ranker. Then run
+7. **Add a per-campaign CA cache (required, not in this PR).** Compute CA in generate and
+   generate-all, and have live scoring read it. Without it, HY adds about 2.8 s to every live
+   single-pair score: measured read-only on bb-local-db over 10 campaigns, the full-pool
+   eligibility pass CA needs took 2.8 s median (3.4 s max), against 0.6 s for today's single-pair
+   score. Live scoring should fall back to scoring-v2 when the cache is missing.
+8. **Turn on HY:** `MATCHING_HY_ENABLED=true` while scoring-v2 is the active match_ranker. Then run
    the nightly matching job. To roll back, set the flag to false; no re-scoring is needed.
 
 ## Not included (separate work)
+
+- **The per-campaign CA cache** (step 7). It must be in place before the flag is turned on.
 
 - **D2**, the unused creator pay cap. It changes every scorer and goes in its own PR.
 - **SALES and the other objectives.** The experiment could not show a gain for SALES.
