@@ -21,6 +21,10 @@ Campaigns (``campaign_requirements.collaboration_model``, 0018, filled only wher
   tracked-link words), else GIFTING (gifting words), else BARTER (barter / no-fee words), else -
   with no budget and no rate - a seeded synthetic GIFTING (35 %) or BARTER (65 %), else
   PAID (a budget or a rate is stated; switch off with ``unknown_may_be_paid=False`` -> BARTER).
+
+Opt-in ``deal-model-remap-v1-supabase-parity`` (``supabase_parity=True`` in ``assign_creator``):
+The Supabase bulk remap assigned AFFILIATE vs BARTER by md5(creator_id) fraction >= 0.495 (inferred; any cut-off between 0.49481 and 0.49596 fits) and never assigned GIFTING. Do not re-run the remap against production.
+The default is still the v1 evidence rule above, with or without a ``creator_id``.
 """
 
 from __future__ import annotations
@@ -31,8 +35,12 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
+from uuid import UUID
 
 RULES_VERSION = "deal-model-remap-v1"
+SUPABASE_PARITY_VERSION = "deal-model-remap-v1-supabase-parity"
+# Inferred: any cut-off in (0.49481, 0.49596] reproduces all 820 live Supabase values.
+SUPABASE_AFFILIATE_FROM = 0.495
 SUPPORTED = ("PAID", "BARTER", "AFFILIATE", "GIFTING")
 LEGACY = "BARTER_PLUS_FEE"
 
@@ -101,8 +109,28 @@ class CreatorEvidence:
             self.sponsored_posts += 1
 
 
-def assign_creator(ev: CreatorEvidence, t: Thresholds | None = None) -> tuple[str, str]:
+def rules_version(supabase_parity: bool = False) -> str:
+    return SUPABASE_PARITY_VERSION if supabase_parity else RULES_VERSION
+
+
+def hash_bucket(creator_id: str | UUID) -> float:
+    """The creator's place in [0, 1): first 8 hex digits of md5(creator id) over 2**32."""
+    return int(hashlib.md5(str(creator_id).lower().encode()).hexdigest()[:8], 16) / 2**32
+
+
+def assign_creator(ev: CreatorEvidence, t: Thresholds | None = None,
+                   creator_id: str | UUID | None = None, *,
+                   supabase_parity: bool = False) -> tuple[str, str]:
+    """The v1 evidence rules. ``creator_id`` is used only with ``supabase_parity=True``, which
+    reproduces the Supabase bulk remap instead. The Supabase bulk remap assigned AFFILIATE vs BARTER by md5(creator_id) fraction >= 0.495 (inferred; any cut-off between 0.49481 and 0.49596 fits) and never assigned GIFTING. Do not re-run the remap against production."""
     t = t or Thresholds()
+    if supabase_parity:
+        if creator_id is None:
+            raise ValueError("supabase_parity needs the creator_id")
+        bucket = hash_bucket(creator_id)
+        if bucket >= SUPABASE_AFFILIATE_FROM:
+            return "AFFILIATE", f"id hash {bucket:.4f} >= {SUPABASE_AFFILIATE_FROM} (Supabase parity)"
+        return "BARTER", f"id hash {bucket:.4f} < {SUPABASE_AFFILIATE_FROM} (Supabase parity)"
     share = ev.affiliate_posts / ev.posts if ev.posts else 0.0
     if ev.affiliate_posts >= t.affiliate_posts and share >= t.affiliate_share:
         return "AFFILIATE", f"{ev.affiliate_posts} code/affiliate posts ({share:.1%})"
