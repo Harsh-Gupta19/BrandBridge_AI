@@ -15,6 +15,9 @@
 #                   (one tick: up to --max-creators requests; one watcher at a time via an
 #                   advisory lock, so overlapping runs never take the same request).
 #
+# CONTENT_MODEL_SET (default v1) chooses the models: v1 = the current set (MODEL_RELEASE), v1.1 =
+# content models v1.1 (SHADOW_RELEASE: bundles/ + encoder/); the same job, one setting.
+#
 # Settings (environment): DATABASE_URL (never printed), MODEL_RELEASE, WATCH_ARGS (e.g.
 # "--split test --max-creators 20"), BRANDBRIDGE_MODELS_ACCOUNT / _CONTAINER (/ _SAS), optional
 # MODEL_CACHE_DIR (default /tmp/models), WORKER_PYTHON, OUTPUT02_PYTHON, OUTPUT03_PYTHON.
@@ -49,6 +52,15 @@ for ((i = 0; i < ${#watch_args[@]}; i++)); do
   esac
 done
 
+# ---- 0. which models ---------------------------------------------------------------------------
+MODEL_SET="${CONTENT_MODEL_SET:-v1}"
+case "$MODEL_SET" in
+  v1) RELEASE_NAME="${MODEL_RELEASE:-}"; RELEASE_VAR=MODEL_RELEASE ;;
+  v1.1) RELEASE_NAME="${SHADOW_RELEASE:-}"; RELEASE_VAR=SHADOW_RELEASE ;;
+  *) fail env "$(now)" "CONTENT_MODEL_SET_must_be_v1_or_v1.1" ;;
+esac
+export CONTENT_MODEL_SET="$MODEL_SET"
+
 # ---- 1. queue_count ----------------------------------------------------------------------------
 t=$(now)
 if ! pending=$("$PYTHON" -m scripts.content_intelligence queue-count "${split_args[@]}"); then
@@ -66,15 +78,25 @@ fi
 # fetch_models prints its own line: {"stage":"download","status","auth","cache","files","bytes",
 # "seconds",...} (errors name the reason, never a URL or token).
 t=$(now)
-[[ -n "${MODEL_RELEASE:-}" ]] || fail download "$t" "MODEL_RELEASE_not_set"
-if ! "$PYTHON" -m scripts.fetch_models "$MODEL_RELEASE"; then
-  log job error "$JOB_STARTED" "\"outcome\":\"models_unavailable\",\"release\":\"$MODEL_RELEASE\""
+[[ -n "$RELEASE_NAME" ]] || fail download "$t" "${RELEASE_VAR}_not_set"
+if ! "$PYTHON" -m scripts.fetch_models "$RELEASE_NAME"; then
+  log job error "$JOB_STARTED" "\"outcome\":\"models_unavailable\",\"release\":\"$RELEASE_NAME\""
   exit 1
 fi
-release="$MODEL_CACHE_DIR/$MODEL_RELEASE"
+release="$MODEL_CACHE_DIR/$RELEASE_NAME"
 
 # ---- 3. env ------------------------------------------------------------------------------------
 t=$(now)
+if [[ "$MODEL_SET" == v1.1 ]]; then
+  # The v1.1 release: bundles/ and the pinned encoder/ (also the cluster encoder).
+  export CONTENT_SHADOW_BUNDLES_DIR="$release/bundles"
+  export CONTENT_SHADOW_ENCODER_DIR="$release/encoder"
+  export OUTPUT01_ENCODER_DIR="$release/encoder"
+  for key in CONTENT_SHADOW_BUNDLES_DIR CONTENT_SHADOW_ENCODER_DIR; do
+    [[ -d "${!key}" ]] || fail env "$t" "${key}_missing"
+  done
+  log env ok "$t" "\"model_set\":\"v1.1\""
+else
 encoder=$(find "$release/output01" -maxdepth 1 -type d -name 'encoder_*' | sort | head -n 1)
 [[ -n "$encoder" ]] || fail env "$t" "output01_encoder_missing"
 export OUTPUT01_BUNDLE_DIR="$release/output01/bundle"
@@ -90,6 +112,7 @@ for key in OUTPUT02_PYTHON OUTPUT03_PYTHON; do
   [[ -x "${!key}" ]] || fail env "$t" "${key}_missing"
 done
 log env ok "$t"
+fi
 
 # ---- 4. worker ---------------------------------------------------------------------------------
 # The worker prints one JSON line per tick ("seconds" = tick time) and one for its result.

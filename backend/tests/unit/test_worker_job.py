@@ -29,11 +29,14 @@ if [[ " $* " == *" scripts.fetch_models "* ]]; then
   if [[ "${FAKE_FETCH:-ok}" == fail ]]; then
     echo '{"stage":"download","status":"error","reason":"Checksum mismatch: output02/x"}'; exit 1
   fi
-  r="$MODEL_CACHE_DIR/$MODEL_RELEASE"
+  r="$MODEL_CACHE_DIR/${@: -1}"   # the release it was asked for (the last argument)
   mkdir -p "$r/output01/bundle" "$r/output01/encoder_abc" "$r/output02/bundle" "$r/output03/bundle"
+  mkdir -p "$r/bundles" "$r/encoder"   # the v1.1 release layout
   echo '{"stage":"download","status":"ok","cache":"miss","bytes":123,"seconds":0.1}'; exit 0
 fi
-printf '{"argv":"%s","o1":"%s","o2py":"%s"}\n' "$*" "$OUTPUT01_ENCODER_DIR" "$OUTPUT02_PYTHON"
+printf '{"argv":"%s","o1":"%s","o2py":"%s","set":"%s","bundles":"%s","encoder":"%s"}\n' "$*" \
+  "$OUTPUT01_ENCODER_DIR" "$OUTPUT02_PYTHON" "${CONTENT_MODEL_SET:-}" \
+  "${CONTENT_SHADOW_BUNDLES_DIR:-}" "${CONTENT_SHADOW_ENCODER_DIR:-}"
 """
 
 
@@ -138,3 +141,38 @@ def test_source_pins_cover_both_selection_files():
             (check_source_pins.SELECTIONS / name).read_text(encoding="utf-8"))))
     assert len(pinned) == 36  # distinct paths; Output02 and Output03 share one file
     assert {key.split("/")[1] for key in pinned} == {"output_01", "output_02", "output_03"}
+
+
+# ---- CONTENT_MODEL_SET: the same job, v1.1 models -------------------------------------------------
+
+@pytestmark_bash
+def test_the_v1_1_set_downloads_the_v1_1_release_and_points_the_worker_at_it(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="1", CONTENT_MODEL_SET="v1.1",
+                                 SHADOW_RELEASE="content_bundles_test", WATCH_ARGS="--split test")
+    assert done.returncode == 0, done.stderr
+    assert "-m scripts.fetch_models content_bundles_test" in calls
+    assert "-m scripts.fetch_models brandbridge_models_test" not in calls  # not the old release
+    release = (tmp_path / "cache" / "content_bundles_test").as_posix()
+    worker = lines[-1]
+    assert worker["set"] == "v1.1" and worker["bundles"] == f"{release}/bundles"
+    assert worker["encoder"] == f"{release}/encoder" and worker["o1"] == f"{release}/encoder"
+    assert "worker --watch --once --split test" in worker["argv"]
+
+
+@pytestmark_bash
+def test_the_default_set_is_unchanged(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="1", WATCH_ARGS="--split test")
+    assert done.returncode == 0, done.stderr
+    assert "-m scripts.fetch_models brandbridge_models_test" in calls
+    assert lines[-1]["set"] == "v1" and lines[-1]["bundles"] == ""
+
+
+@pytestmark_bash
+def test_the_v1_1_set_needs_its_release_and_an_unknown_set_is_refused(tmp_path):
+    done, lines, _ = run_job(tmp_path, FAKE_PENDING="1", CONTENT_MODEL_SET="v1.1", WATCH_ARGS="--split test")
+    assert done.returncode == 1 and lines[-1]["reason"] == "SHADOW_RELEASE_not_set"
+    (tmp_path / "second").mkdir()  # its own calls file
+    done, lines, calls = run_job(tmp_path / "second", FAKE_PENDING="1", CONTENT_MODEL_SET="v2",
+                                 WATCH_ARGS="--split test")
+    assert done.returncode == 1 and lines[-1]["reason"] == "CONTENT_MODEL_SET_must_be_v1_or_v1.1"
+    assert calls == []
