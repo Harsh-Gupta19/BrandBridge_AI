@@ -235,7 +235,7 @@ def watch(args, deps: Deps) -> dict[str, Any]:
             try:
                 with deps.session() as session:
                     report = ContentAnalysisQueue(
-                        session, args.split, after_run=_cluster_rebuilder(session, deps, loaded),
+                        session, args.split, after_run=_cluster_rebuilder(session, deps, loaded, _model_set(args)),
                     ).process(_content_worker(session, runtimes, args), limit=args.max_creators)
             except KeyboardInterrupt:
                 raise
@@ -268,19 +268,29 @@ def watch(args, deps: Deps) -> dict[str, Any]:
     return result
 
 
-def _cluster_rebuilder(session, deps: Deps, loaded: dict[str, Any]) -> Callable[[UUID], str]:
+def _cluster_rebuilder(session, deps: Deps, loaded: dict[str, Any],
+                       model_set: str = "v1") -> Callable[[UUID], str]:
     """After a completed run: rebuild the creator's content clusters from the vectors the run
     just stored. The pinned encoder is checked and kept once per watch; it only encodes a post
-    whose vector is missing."""
+    whose vector is missing. With the v1.1 set the clusters come from the v1.1 rows (the same
+    models as the summary the run wrote), not from whichever set is active."""
     from app.core.config import get_settings
     from app.services.content_clusters import ContentClusterService
 
     role = get_settings().content_cluster_role
 
     def rebuild(creator_id: UUID) -> str:
+        model_ids = None
+        if model_set == "v1.1":
+            from app.repositories.content_shadow_repo import ContentShadowRepository
+
+            model_ids = [v.id for v in ContentShadowRepository(session).shadow_candidates()]
+            if not model_ids:  # an empty list would silently mean "the active models"
+                return "no_models"
         if "encoder" not in loaded:
             loaded["encoder"] = deps.encoder()
-        outcome = ContentClusterService(session, loaded["encoder"], role=role).rebuild(creator_id)
+        outcome = ContentClusterService(session, loaded["encoder"], role=role,
+                                        model_ids=model_ids).rebuild(creator_id)
         return str(outcome["status"])
 
     return rebuild

@@ -138,3 +138,18 @@ def test_the_model_set_follows_the_environment_and_refuses_anything_else(monkeyp
     args.model_set = "v2"
     with pytest.raises(SystemExit, match="v1 or v1.1"):
         cli._model_set(args)
+
+
+def test_the_v1_1_set_builds_clusters_from_the_v1_1_rows_even_while_v1_is_active(db, tmp_path):
+    from datetime import UTC, datetime
+
+    from app.models.creator_content_cluster import CreatorContentCluster
+
+    _register(db, tmp_path)  # v1.1 are candidates; no model is active at all
+    profile, _ = creator(db, ["Weekend pasta recipe", "Sunday meal prep", "Quick dinner idea"] * 4)
+    record_request(profile, datetime(2026, 12, 2, tzinfo=UTC))
+    db.commit()
+    report, _ = watch_v11(db)
+    assert report["outcomes"] == {"completed": 1}
+    assert "too_few_posts" not in report.get("clusters", {})
+    assert db.scalar(select(CreatorContentCluster).where(CreatorContentCluster.creator_id == profile.id)) is not None
