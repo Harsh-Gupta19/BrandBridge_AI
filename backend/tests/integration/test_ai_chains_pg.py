@@ -9,12 +9,16 @@ from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from uuid import uuid4
 
+import pytest
+
 from app.ai.prompts.campaign_parser_v1 import BriefDraftOutput, FieldReading
 from app.ai.prompts.explain_match_v1 import ExplanationOutput
+from app.ai.routing import Route
 from app.models import BrandProfile, Campaign, CreatorProfile, MatchScore, User
 from app.models.campaign_requirement import CampaignRequirement
 from app.models.enums import EligibilityStatus
 from app.schemas.discovery import MatchDetail, MatchTerms
+from app.services.ai_data_router import DataRouter
 from app.services.brief_parse import BriefParseService
 from app.services.knowledge_answer import TTLCache
 from app.services.match_explanation import MatchExplanationService
@@ -24,6 +28,13 @@ from tests.unit.test_ai_chains import FakeDiscovery, FakeLLM
 engine = base.engine
 db = base.db
 count = base.count
+
+
+@pytest.fixture(autouse=True)
+def synthetic_route(monkeypatch):
+    # These tests cover the chains on PostgreSQL; the data route is tested in
+    # tests/unit/test_ai_routing.py (as in tests/unit/test_ai_chains.py).
+    monkeypatch.setattr(DataRouter, "route", lambda self, subjects: Route("main", "all_synthetic"))
 
 
 def _user(db):

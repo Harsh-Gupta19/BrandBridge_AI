@@ -9,6 +9,11 @@ Built CONCURRENTLY so posts can still be written while it builds (Postgres runs 
 transaction, hence the autocommit block). IF NOT EXISTS / IF EXISTS make a re-run after a failed
 concurrent build safe: drop the INVALID index by hand (DROP INDEX CONCURRENTLY
 ix_content_social_account) and upgrade again. No data changes. Downgrade drops the index.
+
+When the caller hands Alembic its own connection (config.attributes["connection"]: the
+PostgreSQL integration tests, which migrate inside one transaction and roll it back), an
+autocommit block is impossible, so the same index is built plainly inside that transaction.
+`alembic upgrade` and the offline SQL still build it CONCURRENTLY.
 """
 
 from alembic import op
@@ -21,7 +26,16 @@ depends_on = None
 INDEX = "ix_content_social_account"
 
 
+def _caller_owns_transaction() -> bool:
+    context = op.get_context()
+    return (not context.as_sql and context.config is not None
+            and context.config.attributes.get("connection") is not None)
+
+
 def upgrade() -> None:
+    if _caller_owns_transaction():
+        op.execute(f"CREATE INDEX IF NOT EXISTS {INDEX} ON creator_content_items (social_account_id)")
+        return
     with op.get_context().autocommit_block():
         op.execute(
             f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {INDEX} "
@@ -30,5 +44,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if _caller_owns_transaction():
+        op.execute(f"DROP INDEX IF EXISTS {INDEX}")
+        return
     with op.get_context().autocommit_block():
         op.execute(f"DROP INDEX CONCURRENTLY IF EXISTS {INDEX}")

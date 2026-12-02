@@ -54,7 +54,8 @@ const results: CampaignResults = {
   campaign_id: "c1",
   title: "Diwali gifting",
   status: "PUBLISHED",
-  ends_on: "2026-11-30",
+  // Still running whenever the test runs: after its end date the title becomes "Campaign closed".
+  ends_on: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
   budget_max: 2250000,
   committed: 40000,
   paid_total: 40000,
