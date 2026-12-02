@@ -11,7 +11,7 @@ from typing import Any
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import exists, select, text, update
+from sqlalchemy import exists, select, text, true, update
 from sqlalchemy.orm import Session
 
 from app.ml.content.signals import Prediction
@@ -47,7 +47,7 @@ class ContentIntelligenceRepository:
     def active_models(self) -> dict[str, ModelVersion]:
         """output_type -> the active model for it (matching reads only these)."""
         rows = self.db.scalars(select(ModelVersion).where(
-            ModelVersion.task.in_(CONTENT_TASKS.values()), ModelVersion.is_active.is_(True)))
+            ModelVersion.task.in_(CONTENT_TASKS.values()), ModelVersion.is_active == true()))
         by_task = {row.task: row for row in rows}
         return {t: by_task[task] for t, task in CONTENT_TASKS.items() if task in by_task}
 
@@ -72,7 +72,7 @@ class ContentIntelligenceRepository:
             return out
         for row in self.db.scalars(select(ContentItemPrediction).where(
             ContentItemPrediction.creator_id == creator_id,
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
             ContentItemPrediction.model_version_id.in_(list(model_ids)),
         )):
             out.setdefault(row.content_item_id, []).append(Prediction(
@@ -89,7 +89,7 @@ class ContentIntelligenceRepository:
         out: dict[UUID, dict[tuple[str, str], Any]] = {}
         for row in self.db.scalars(select(ContentItemHumanLabel).where(
             ContentItemHumanLabel.creator_id == creator_id,
-            ContentItemHumanLabel.is_current.is_(True),
+            ContentItemHumanLabel.is_current == true(),
         )):
             out.setdefault(row.content_item_id, {})[(row.field, row.input_hash)] = row.value
         return out
@@ -101,7 +101,7 @@ class ContentIntelligenceRepository:
             select(ContentItemHumanLabel.content_item_id, ContentItemHumanLabel.field,
                    ContentItemHumanLabel.input_hash, ContentItemHumanLabel.source)
             .where(ContentItemHumanLabel.creator_id == creator_id,
-                   ContentItemHumanLabel.is_current.is_(True))
+                   ContentItemHumanLabel.is_current == true())
         ):
             out.setdefault(item_id, {})[(field, input_hash)] = source
         return out
@@ -115,7 +115,7 @@ class ContentIntelligenceRepository:
         return set(self.db.scalars(
             select(ContentItemPrediction.content_item_id).where(
                 ContentItemPrediction.creator_id == creator_id,
-                ContentItemPrediction.is_current.is_(True),
+                ContentItemPrediction.is_current == true(),
                 ContentItemPrediction.output_type == output_type,
                 ContentItemPrediction.model_version_id.in_(list(model_ids)),
                 ContentItemPrediction.decided_by.in_(("RULE", "MODEL_RULE")),
@@ -134,7 +134,7 @@ class ContentIntelligenceRepository:
             ContentItemPrediction.content_item_id == CreatorContentItem.id,
             ContentItemPrediction.model_version_id == model_version_id,
             ContentItemPrediction.output_type == output_type,
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
         )
         stmt = select(CreatorContentItem).where(~has_row)
         if creator_id is not None:
@@ -152,7 +152,7 @@ class ContentIntelligenceRepository:
             select(ContentItemEmbedding.content_item_id, ContentItemEmbedding.embedding)
             .join(ModelVersion, ModelVersion.id == ContentItemEmbedding.model_version_id)
             .where(ContentItemEmbedding.content_item_id.in_(list(item_ids)),
-                   ContentItemEmbedding.is_current.is_(True),
+                   ContentItemEmbedding.is_current == true(),
                    ContentItemEmbedding.embedding_role == role,
                    ModelVersion.encoder_name == encoder_name,
                    ModelVersion.encoder_revision == encoder_revision)
@@ -162,13 +162,13 @@ class ContentIntelligenceRepository:
     def current_clusters(self, creator_id: UUID) -> list[CreatorContentCluster]:
         return list(self.db.scalars(select(CreatorContentCluster).where(
             CreatorContentCluster.creator_id == creator_id,
-            CreatorContentCluster.is_current.is_(True),
+            CreatorContentCluster.is_current == true(),
         ).order_by(CreatorContentCluster.share.desc(), CreatorContentCluster.label)))
 
     def current_representation_id(self, creator_id: UUID) -> UUID | None:
         return self.db.scalar(select(CreatorRepresentation.id).where(
             CreatorRepresentation.creator_id == creator_id,
-            CreatorRepresentation.is_current.is_(True),
+            CreatorRepresentation.is_current == true(),
             CreatorRepresentation.embedding_role == "passage",
         ))
 
@@ -184,7 +184,7 @@ class ContentIntelligenceRepository:
                        CreatorContentCluster.share, (1 - distance).label("similarity"),
                        CreatorContentCluster.exemplar_item_ids)
                 .where(CreatorContentCluster.creator_id.in_(list(creator_ids)),
-                       CreatorContentCluster.is_current.is_(True),
+                       CreatorContentCluster.is_current == true(),
                        CreatorContentCluster.label_source == "OUTPUT01"))
         if role:
             stmt = stmt.where(CreatorContentCluster.embedding_role == role)
@@ -200,11 +200,11 @@ class ContentIntelligenceRepository:
     ) -> list[ContentItemPrediction]:
         """The review queue as a query: low-confidence current rows nobody has labelled."""
         labelled = select(ContentItemHumanLabel.content_item_id).where(
-            ContentItemHumanLabel.is_current.is_(True))
+            ContentItemHumanLabel.is_current == true())
         return list(self.db.scalars(select(ContentItemPrediction).where(
             ContentItemPrediction.model_version_id == model_version_id,
             ContentItemPrediction.output_type == output_type,
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
             ContentItemPrediction.status == "COMPLETED",
             ContentItemPrediction.label_score < below,
             ContentItemPrediction.content_item_id.not_in(labelled),
@@ -223,7 +223,7 @@ class ContentIntelligenceRepository:
             ContentItemPrediction.content_item_id == item_id,
             ContentItemPrediction.output_type == output_type,
             ContentItemPrediction.model_version_id == model_version_id,
-            ContentItemPrediction.is_current.is_(True)).with_for_update())
+            ContentItemPrediction.is_current == true()).with_for_update())
 
     def retire(self, row: Any) -> None:
         row.is_current = False
@@ -241,7 +241,7 @@ class ContentIntelligenceRepository:
             ContentItemEmbedding.content_item_id == item_id,
             ContentItemEmbedding.model_version_id == model_version_id,
             ContentItemEmbedding.embedding_role == role,
-            ContentItemEmbedding.is_current.is_(True)).with_for_update())
+            ContentItemEmbedding.is_current == true()).with_for_update())
 
     def current_label(
         self, item_id: UUID, field: str, input_hash: str
@@ -250,13 +250,13 @@ class ContentIntelligenceRepository:
             ContentItemHumanLabel.content_item_id == item_id,
             ContentItemHumanLabel.field == field,
             ContentItemHumanLabel.input_hash == input_hash,
-            ContentItemHumanLabel.is_current.is_(True)).with_for_update())
+            ContentItemHumanLabel.is_current == true()).with_for_update())
 
     def swap_clusters(self, creator_id: UUID, rows: Sequence[CreatorContentCluster]) -> None:
         """Retire the current set and insert the new one; the caller holds the creator lock."""
         self.db.execute(update(CreatorContentCluster).where(
             CreatorContentCluster.creator_id == creator_id,
-            CreatorContentCluster.is_current.is_(True)).values(is_current=False))
+            CreatorContentCluster.is_current == true()).values(is_current=False))
         self.db.flush()
         self.db.add_all(rows)
         self.db.flush()

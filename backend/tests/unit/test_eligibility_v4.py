@@ -726,3 +726,62 @@ def test_r3_carousel_and_youtube_live_use_the_rate_card_rows_that_price_them():
     assert live_only.outcome == Outcome.REVIEW and "INSTAGRAM_CAROUSEL" in live_only.reason
     no_live = run(v4.rule_content_type, "R3_CONTENT_TYPE", creator(rates=rates[:1]), wanted)
     assert no_live.outcome == Outcome.PASS and "missing: YOUTUBE_LIVE" in no_live.threshold_snapshot
+
+
+# ---- price of the package: what the creator's own rate card says ---------------------------
+
+ANISHKA_RATES = [Rate("INSTAGRAM", "REEL", Decimal(16500)), Rate("INSTAGRAM", "STORY", Decimal(4300)),
+                 Rate("INSTAGRAM", "POST", Decimal(8000)), Rate("YOUTUBE", "VIDEO", Decimal(15500))]
+
+
+def test_unconfirmed_campaign_prices_one_of_each_type_not_the_cheapest_line():
+    """Anishka: a campaign asking for a Reel and a Story without confirmed counts was priced at
+    4,300 (her Story alone); her card says 16,500 + 4,300 = 20,800."""
+    k = creator(rates=ANISHKA_RATES)
+    c = campaign(platforms=["INSTAGRAM"], content_types=["INSTAGRAM_REEL", "INSTAGRAM_STORY"],
+                 max_rate_inr=Decimal(5000))
+    price, used = v4.package_for(k, c)
+    assert price == Decimal(20800) and {(r.content_type, r.amount) for r in used} == {
+        ("REEL", Decimal(16500)), ("STORY", Decimal(4300))}
+    check, _ = v4.price_check(k, c)
+    assert check.ask == Decimal(20800)
+
+
+def test_confirmed_counts_price_each_line_and_a_covering_bundle_may_be_cheaper():
+    k = creator(rates=ANISHKA_RATES)
+    c = campaign(content_types=["INSTAGRAM_REEL", "INSTAGRAM_STORY"],
+                 deliverables=[("INSTAGRAM_REEL", 1), ("INSTAGRAM_STORY", 2)])
+    assert v4.package_for(k, c)[0] == Decimal(25100)  # 16,500 + 2 x 4,300
+    bundle = Bundle(((("INSTAGRAM", "REEL"), 1), (("INSTAGRAM", "STORY"), 2)), Decimal(22000))
+    assert v4.package_for(replace(k, bundles=[bundle]), c)[0] == Decimal(22000)
+    no_story = creator(rates=ANISHKA_RATES[:1])
+    assert v4.package_for(no_story, c)[0] is None  # never a partial sum
+
+
+def test_without_content_types_the_cheapest_rate_on_the_platform_is_kept():
+    k = creator(rates=ANISHKA_RATES)
+    assert v4.package_for(k, campaign(platforms=["YOUTUBE"]))[0] == Decimal(15500)
+
+
+def test_card_price_matches_the_rate_card_by_platform_and_format():
+    from types import SimpleNamespace as Row
+
+    from app.services.card_price import card_price
+
+    rows = [Row(platform="INSTAGRAM", content_type="REEL", rate_amount=Decimal(16500)),
+            Row(platform="INSTAGRAM", content_type="STORY", rate_amount=Decimal(4300)),
+            Row(platform="BLUESKY", content_type="POST", rate_amount=Decimal(900)),
+            Row(platform="INSTAGRAM", content_type="POST", rate_amount=Decimal(8000)),
+            Row(platform="INSTAGRAM", content_type="REEL", rate_amount=Decimal(9000), currency="USD"),
+            Row(platform="INSTAGRAM", content_type="REEL", rate_amount=Decimal(1000),
+                effective_from=date(2099, 1, 1))]
+    out = card_price([("INSTAGRAM_REEL", 1), ("INSTAGRAM_STORY", 1)], rows, today=TODAY)
+    assert (out.units, out.total) == ([16500.0, 4300.0], 20800.0)
+    # An Instagram post is priced at her Instagram rate, never her (cheaper) Bluesky one.
+    assert card_price([("INSTAGRAM_POST", 2)], rows, today=TODAY).total == 16000.0
+    missing = card_price([("INSTAGRAM_REEL", 1), ("YOUTUBE_VIDEO", 1)], rows, today=TODAY)
+    assert (missing.units, missing.total) == ([16500.0, None], None)
+    bundle = Row(items=[{"rate_key": "INSTAGRAM_REEL", "quantity": 1},
+                        {"rate_key": "INSTAGRAM_STORY", "quantity": 1}], price_inr=Decimal(19000))
+    assert card_price([("INSTAGRAM_REEL", 1), ("INSTAGRAM_STORY", 1)], rows, [bundle],
+                      today=TODAY).total == 19000.0

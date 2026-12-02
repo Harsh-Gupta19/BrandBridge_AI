@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { isRagEnabled } from "@/features/knowledge/flags";
+import { isRagEnabled, isSample } from "@/features/knowledge/flags";
+import { SampleBadge } from "@/features/knowledge/SampleGuideline";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { trans } from "@/i18n";
@@ -40,12 +41,14 @@ function DocumentRow({ document }: { document: CampaignDocument }) {
             pages: document.page_count,
             sections: document.sections,
           });
+  // A sample guideline's file name is an internal id: show its title ("… (AI-written)").
+  const name = isSample(document) ? document.title : document.filename;
   return (
     <li className={styles.document}>
       <FileText aria-hidden className={mergeClassProp(common.icon, common.iconMuted)} />
       <div className={styles.documentText}>
-        <p className={styles.documentName} title={document.filename}>
-          {document.filename}
+        <p className={styles.documentName} title={name}>
+          {name} <SampleBadge item={document} />
         </p>
         <p className={styles.documentMeta}>
           {[trans(`creatorKnowledge.page.documentTypes.${typeOf(document.document_type)}`), size]
@@ -146,6 +149,8 @@ export function CreatorAskPage() {
 
   const item = campaign.data;
   const picker = (all.data?.items ?? []).filter((c) => c.askable);
+  // An open campaign (not applied to) isn't in the creator's own list: keep it selectable.
+  if (!picker.some((c) => c.campaign_id === item.campaign_id)) picker.push(item);
   const blocked = !item.askable
     ? { title: trans("creatorKnowledge.page.reviewTitle"), body: trans("creatorKnowledge.page.reviewBody") }
     : item.documents.ready === 0

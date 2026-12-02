@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { matchingRoutes } from "@/app/matchingRoutes";
+import { useAuthStore } from "@/features/auth/authStore";
 import { isMatchingV2Enabled } from "@/features/matching/flags";
 import { priceLabel } from "@/features/matching/format";
 import { BrandPublicPage } from "@/pages/dashboard/matching/BrandPublicPage";
@@ -238,6 +239,26 @@ describe("E01 recommended creators", () => {
     expect(within(first).getByText("1")).not.toHaveAttribute("title");
   });
 
+  it("a run with nobody eligible says so and points to the reasons, not 'not generated'", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(
+      response(
+        page({
+          total: 0,
+          items: [],
+          totals: { eligible: 0, review: 152, excluded: 1230 },
+          listed: { eligible: 0, review: 0 },
+          staleness: { stale: false, reasons: [], computed_at: "2026-11-30T13:43:03Z" },
+        }),
+      ),
+    );
+    open("/c/c1", "/c/:id", <CampaignRecommendationsPage />);
+    expect(await screen.findByRole("heading", { name: "0 creators, ranked" })).toBeInTheDocument();
+    expect(screen.getByText(/No creator is eligible for this campaign yet\. 152 need your review and 1230 were left out/)).toBeInTheDocument();
+    expect(screen.queryByText("No recommendations yet for this campaign.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No creators match these filters.")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "see who and why" }).length).toBeGreaterThan(0);
+  });
+
   it("hides the Hide flagged filter when no flagged (review) creators are stored", async () => {
     vi.spyOn(matchingService, "recommendations").mockResolvedValue(
       response(page({ listed: { eligible: 2, review: 0 }, items: [row()] })),
@@ -352,6 +373,37 @@ describe("E02 / B12 match detail", () => {
     expect(screen.queryByText("Brand page not published yet")).not.toBeInTheDocument();
   });
 
+  it("creator view (B12) shows the server's card total with her bundle, not a sum of the lines", async () => {
+    // Harish x Taj: Reel 67,000 + Story 25,000 + Video 1,22,000 = 2,14,000; his bundle makes it
+    // 2,02,000, as on C01 / C02 / E05.
+    vi.spyOn(matchingService, "match").mockResolvedValue(
+      response(detail({
+        view: "creator",
+        brand_side_score: null,
+        components: { ...detail().components, brand: [], price: { band: "NO_BUDGET", ask: 202000 } },
+        terms: {
+          ...detail().terms!,
+          budget_per_creator: null,
+          price_lines: [
+            { content_type: "INSTAGRAM_REEL", count: 1, rate: 67000, total: 67000 },
+            { content_type: "INSTAGRAM_STORY", count: 1, rate: 25000, total: 25000 },
+            { content_type: "YOUTUBE_VIDEO", count: 1, rate: 122000, total: 122000 },
+          ],
+          card_total: 202000,
+          price_adjustments: [
+            { kind: "BUNDLE", label: "YouTube + Instagram combo", amount: -12000, covers_lines: false },
+          ],
+        },
+      })),
+    );
+    open("/m/c1/k1", "/m/:campaignId/:creatorId", <MatchPage />);
+    const total = await screen.findByRole("row", { name: /Your card total/ });
+    expect(within(total).getByText("₹2,02,000")).toBeInTheDocument();
+    const bundle = screen.getByRole("row", { name: /Bundle: YouTube \+ Instagram combo/ });
+    expect(within(bundle).getByText("−₹12,000")).toBeInTheDocument();
+    expect(screen.queryByText("₹2,14,000")).not.toBeInTheDocument();
+  });
+
   it("creator view names an unpublished brand without a link to B16", async () => {
     vi.spyOn(matchingService, "match").mockResolvedValue(
       response(detail({
@@ -400,7 +452,10 @@ describe("E03 left out and flagged", () => {
 
   it("shows FAIL and REVIEW counts by rule and the recovery suggestion", async () => {
     vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
-    const call = vi.spyOn(matchingService, "exclusions").mockResolvedValue(response(exclusions));
+    const call = vi.spyOn(matchingService, "exclusions").mockResolvedValue(response({ ...exclusions, suggestion: null }));
+    vi.spyOn(matchingService, "exclusionSuggestions").mockResolvedValue(
+      response({ campaign_id: "c1", suggestions: [exclusions.suggestion!] }),
+    );
     open("/x/c1", "/x/:id", <CampaignExclusionsPage />);
     expect(await screen.findByText(/Allow budget stretch to ₹50,000/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "3 creators were left out" })).toBeInTheDocument();
@@ -414,6 +469,16 @@ describe("E03 left out and flagged", () => {
       expect(call).toHaveBeenLastCalledWith(expect.anything(), "c1", { rule: "BUDGET", outcome: "FAIL" }),
     );
     expect(screen.getByRole("link", { name: "Edit the requirements" })).toBeInTheDocument();
+  });
+
+  it("shows the counts at once and says so when the suggestions are unavailable", async () => {
+    vi.spyOn(matchingService, "recommendations").mockResolvedValue(response(page()));
+    vi.spyOn(matchingService, "exclusions").mockResolvedValue(response({ ...exclusions, suggestion: null }));
+    vi.spyOn(matchingService, "exclusionSuggestions").mockRejectedValue(new Error("boom"));
+    open("/x/c1", "/x/:id", <CampaignExclusionsPage />);
+    expect(await screen.findByRole("heading", { name: "3 creators were left out" })).toBeInTheDocument();
+    expect((await screen.findAllByText("Suggestions unavailable")).length).toBeGreaterThan(0);
+    expect(screen.getByText("Kabir")).toBeInTheDocument();
   });
 
   it("shows the empty state", async () => {
@@ -446,6 +511,25 @@ describe("B11 opportunities sections", () => {
     expect(within(missed).getAllByText("3").length).toBeGreaterThan(0);
     for (const save of screen.getAllByRole("button", { name: /Save/ })) expect(save).toBeDisabled(); // later
     expect(screen.queryByText("For the brand")).not.toBeInTheDocument();
+  });
+
+  it("a price over their cap says so; within the cap the headroom shows (Kabita's Detox tea)", async () => {
+    vi.spyOn(matchingService, "opportunities").mockResolvedValue(
+      response({
+        ...feed,
+        recommended: [
+          { ...row({ price: { band: "OVER_LIMIT", ask: 1344000, overrun_inr: 1290000, overrun_pct: 2388.9 } }),
+            title: "Introducing Detox tea", budget_per_creator: 54000 },
+          { ...row({ campaign_id: "c3", price: { band: "WITHIN_BUDGET", ask: 41000, overrun_inr: 0, overrun_pct: 0 } }),
+            title: "Within cap", budget_per_creator: 54000 },
+        ],
+        worth_a_look: [],
+      }),
+    );
+    open("/o", "/o", <OpportunitiesPage />);
+    expect(await screen.findByText("Your price ₹13,44,000 · over their cap")).toBeInTheDocument();
+    expect(screen.queryByText("₹13,000 headroom")).toBeInTheDocument(); // the within-cap card only
+    expect(screen.getAllByText(/headroom/)).toHaveLength(1);
   });
 
   it("not generated: Refresh works it out", async () => {
@@ -498,6 +582,7 @@ describe("labels", () => {
     expect(priceLabel({ band: "WITHIN_BUDGET" })).toBe("Within budget");
     expect(priceLabel({ band: "ABOVE_BUDGET", overrun_inr: 5000, overrun_pct: 25 })).toBe("Above budget +₹5,000 (25%)");
     expect(priceLabel({ band: "PRICE_UNKNOWN" })).toBe("Price unknown");
+    expect(priceLabel({ band: "NO_BUDGET" })).toBe("No cap set");
     expect(priceLabel(null)).toBe("Price unknown");
   });
 });
@@ -568,7 +653,8 @@ describe("D08 deal terms", () => {
 });
 
 describe("A05 search", () => {
-  it("shows the API's reason and a see-fit link with the flag", async () => {
+  it("without the flag, lists relevance results", async () => {
+    vi.stubEnv("VITE_MATCHING_V2_ENABLED", "false");
     const { SearchPage } = await import("@/pages/dashboard/search/SearchPage");
     vi.spyOn(searchService, "search").mockResolvedValue(
       response({
@@ -583,7 +669,24 @@ describe("A05 search", () => {
         <SearchPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText("Keyword relevance (no current vector for this entry)")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Brand page" })).toHaveAttribute("href", "/dashboard/brands/b1");
+    expect(await screen.findByRole("heading", { name: "Aurum" })).toBeInTheDocument();
+    expect(screen.getByText("Millet snacks")).toBeInTheDocument();
+  });
+
+  it("with the flag, a creator's search is ranked like Opportunities (v10 A05)", async () => {
+    const { SearchPage } = await import("@/pages/dashboard/search/SearchPage");
+    useAuthStore.setState({ activeRole: "CREATOR" });
+    const ranked = vi.spyOn(matchingService, "searchCampaigns").mockResolvedValue(
+      response({ query: "millet", sort: "match", platform: null, brands: [], matched: 0, total: 0, limit: 20,
+        offset: 0, campaigns: [], not_open: 0, not_open_by_rule: {} }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/s?q=millet"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <SearchPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("Nothing open to you matches “millet”.")).toBeInTheDocument();
+    expect(ranked).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ q: "millet", sort: "match" }));
+    useAuthStore.setState({ activeRole: null });
   });
 });

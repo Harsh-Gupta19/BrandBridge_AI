@@ -4,7 +4,9 @@ Seeded (team-written) records come from the seed import, which gives them versio
 UUIDs; every row the app creates gets a version-4 UUID (the models' ``default=uuid4``). So:
 
 - seeded brand: its id and its owner's user id are version 5, and it has no document uploaded
-  through the app (uploads are document_type GUIDELINE / OTHER; the seed loads PRODUCT_SHEET);
+  through the app (uploads are document_type GUIDELINE / OTHER; the seed loads PRODUCT_SHEET;
+  the AI sample guidelines are GUIDELINE documents too, but BrandBridge wrote them, so they do
+  not count as an upload: ``not_uploaded()``);
 - seeded campaign: its id is version 5 and its brand is a seeded brand;
 - synthetic creator: version-5 id, ``data_provenance`` = SYNTHETIC and no uploaded document (the
   1,501 PUBLIC_OBSERVABLE creators are real people; sign-ups are version 4);
@@ -18,9 +20,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
+from app.ai.rag.samples import FILENAME_PREFIX as AI_SAMPLE_PREFIX
 from app.models.brand_profile import BrandProfile
 from app.models.campaign import Campaign
 from app.models.creator_profile import CreatorProfile
@@ -31,6 +34,14 @@ from app.models.pair_label import PairLabel
 GOLD_SPLIT = "test"
 HUMAN_LABELS = "%human%"  # pairs-v1-human, pairs-v2-human-adj
 SEED_DOCUMENT_TYPES = ("PRODUCT_SHEET",)  # loaded by the seed; anything else was uploaded
+
+
+def not_uploaded():
+    """SQL condition: the document was not uploaded through the app. True for the seed's product
+    sheets and for the AI sample guidelines (filename ``ai-sample-guideline-<brand id>.md``, loaded
+    by scripts.guidelines_ai.load); a brand with only those is still a seeded brand."""
+    return and_(Document.document_type.not_in(SEED_DOCUMENT_TYPES),
+                ~Document.filename.like(f"{AI_SAMPLE_PREFIX}%"))
 
 
 def seeded_id(value: UUID | None) -> bool:
@@ -99,7 +110,7 @@ class AIRoutingRepository:
         rows = self._db.execute(
             select(Document.brand_profile_id, Document.owner_id).where(
                 or_(Document.brand_profile_id.in_(owner_ids), Document.owner_id.in_(owner_ids)),
-                Document.document_type.not_in(SEED_DOCUMENT_TYPES))).all()
+                not_uploaded())).all()
         wanted = set(owner_ids)
         return {i for row in rows for i in row if i in wanted}
 

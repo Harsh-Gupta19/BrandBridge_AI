@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session
 
 from app.core.taxonomy import normalise, resolve
@@ -81,7 +81,7 @@ class SearchRepository:
             select(
                 BrandProfile.id, BrandProfile.brand_name, BrandProfile.description,
                 BrandProfile.industry, BrandProfile.vertical,
-            ).where(BrandProfile.is_discoverable.is_(True),
+            ).where(BrandProfile.is_discoverable == true(),
                     scope(SearchKind.BRAND, BrandProfile.id))
         ).all()
         brand_ids = [row.id for row in brands]
@@ -112,8 +112,8 @@ class SearchRepository:
             .outerjoin(BrandProduct, BrandProduct.id == Campaign.product_id)
             .where(
                 Campaign.status == CampaignStatus.PUBLISHED,
-                Campaign.is_discoverable.is_(True),
-                BrandProfile.is_discoverable.is_(True),
+                Campaign.is_discoverable == true(),
+                BrandProfile.is_discoverable == true(),
                 CampaignRequirement.confirmed_at.is_not(None),
                 scope(SearchKind.CAMPAIGN, Campaign.id),
             ).order_by(Campaign.id)
@@ -138,7 +138,7 @@ class SearchRepository:
             ))
 
         profiles = self.db.execute(
-            select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(True),
+            select(CreatorProfile).where(CreatorProfile.is_discoverable == true(),
                                          scope(SearchKind.CREATOR, CreatorProfile.id))
             .order_by(CreatorProfile.id)
         ).scalars().all()
@@ -231,7 +231,7 @@ class SearchRepresentationRepository:
             if not ids:
                 continue
             rows = self.db.scalars(select(model).where(
-                getattr(model, field).in_(ids), model.is_current.is_(True),
+                getattr(model, field).in_(ids), model.is_current == true(),
                 model.embedding_role == role,
             ))
             for row in rows:
@@ -248,7 +248,7 @@ class SearchRepresentationRepository:
         # Serialize rebuilds for this entity before swapping the partial unique current row.
         self.db.execute(select(parent.id).where(parent.id == doc.id).with_for_update())
         old = self.db.scalar(select(model).where(
-            getattr(model, field) == doc.id, model.is_current.is_(True),
+            getattr(model, field) == doc.id, model.is_current == true(),
             model.embedding_role == role,
         ))
         if old and old.representation_version == version:

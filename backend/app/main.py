@@ -9,6 +9,7 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.errors import CORRELATION_HEADER, register_error_handling
 from app.core.logging import configure_logging
+from app.core.timing import RequestTimingMiddleware
 from app.schemas.health import HealthResponse
 from app.services.health import get_health_status
 
@@ -44,6 +45,7 @@ app.add_middleware(
 )
 # Added after CORS, so it is the outer middleware and every response carries the id.
 register_error_handling(app)
+app.add_middleware(RequestTimingMiddleware, slow_ms=settings.slow_request_ms)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["health"])

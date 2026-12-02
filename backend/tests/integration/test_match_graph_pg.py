@@ -6,7 +6,8 @@ regenerating the matches keeps the drafts (their match link is cleared).
 Set TEST_DATABASE_URL to run; each test migrates its own schema and rolls back.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -14,10 +15,12 @@ import pytest
 
 from app.models.ai_execution_log import AIExecutionLog
 from app.models.campaign_requirement import CampaignRequirement
-from app.models.enums import CampaignStatus
+from app.models.enums import CampaignStatus, ContentType, Platform
+from app.models.rate_card_item import RateCardItem
 from app.repositories.ai_log_repo import AILogRepository
 from app.repositories.match_repo import MatchRepository
 from app.schemas.ai import MatchExplanationOut, ProposalDraftOut
+from app.schemas.discovery import PriceLine
 from app.services.campaign_match_workflow import (
     CampaignMatchWorkflow,
     WorkflowConflict,
@@ -77,9 +80,13 @@ def setup(db):
     campaign.status = CampaignStatus.READY  # confirmed: E05 can save drafts
     db.add(CampaignRequirement(campaign_id=campaign.id, confirmed_at=datetime.now(UTC),
                                deliverables=[{"content_type": "INSTAGRAM_REEL", "count": 2}]))
+    # The draft offer is the creator's own card now (card_price), not the stored match's ask.
+    db.add(RateCardItem(creator_id=creator.id, platform=Platform.INSTAGRAM, content_type=ContentType.REEL,
+                        rate_amount=Decimal("20500"), effective_from=date(2026, 1, 1)))
     db.flush()
     detail = pair_setup._detail(campaign, creator, score)
     detail.terms.deliverables = [{"content_type": "INSTAGRAM_REEL", "count": 2}]
+    detail.terms.price_lines = [PriceLine(content_type="INSTAGRAM_REEL", count=2)]
     detail.components["price"] = {"ask": 41000}
     return actor, campaign, creator, score, detail
 

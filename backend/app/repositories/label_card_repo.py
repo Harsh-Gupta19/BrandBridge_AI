@@ -9,7 +9,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -143,7 +143,7 @@ class LabelCardRepository:
         profiles = {
             str(p.id): p
             for p in self.db.scalars(
-                select(CreatorProfile).where(CreatorProfile.is_discoverable.is_(True))
+                select(CreatorProfile).where(CreatorProfile.is_discoverable == true())
             )
             if str(p.id) not in exclude
         }
@@ -151,7 +151,7 @@ class LabelCardRepository:
         rates: dict[str, dict[str, float]] = defaultdict(dict)
         for r in self.db.scalars(
             select(RateCardItem).where(
-                RateCardItem.active.is_(True), RateCardItem.effective_to.is_(None)
+                RateCardItem.active == true(), RateCardItem.effective_to.is_(None)
             )
         ):
             key = f"{_v(r.platform)}_{_v(r.content_type)}"

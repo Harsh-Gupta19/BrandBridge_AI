@@ -46,6 +46,7 @@ from app.schemas.proposal import (
     InviteCreatorOut,
     InvitePageOut,
 )
+from app.services.card_price import card_price
 from app.services.discovery import BRAND_TO_CREATOR, DiscoveryNotFound, DiscoveryService
 from app.services.discovery import _deliverable_lines as deliverable_lines
 from app.services.proposal_draft import WORKFLOW as DRAFT_WORKFLOW
@@ -74,16 +75,6 @@ def _status(value: Any) -> str:
     return str(getattr(value, "value", value))
 
 
-def card_total(price_lines: Sequence[Any], ask: Any = None) -> float | None:
-    """What the creator asks for the campaign's deliverables ("Their card"): the stored match's
-    ask, which prices them from the creator's rate-card bundles as E01 / E04 show it; without
-    one, each deliverable at its card rate added up. None when a deliverable has no rate."""
-    if ask is not None:
-        return float(ask)
-    totals = [line.total for line in price_lines]
-    if not totals or any(t is None for t in totals):
-        return None
-    return float(sum(totals))
 
 
 class InvitationService:
@@ -96,6 +87,21 @@ class InvitationService:
         self._matches = MatchRepository(db)
         self._proposals = ProposalRepository(db)
         self._logs = AILogRepository(db)
+
+    def card_total(self, creator_id: UUID, price_lines: Sequence[Any]) -> float | None:
+        """What the creator asks for the campaign's deliverables ("Their card", E05's pre-filled
+        offer): each line at their own active rate, or a cheaper bundle of theirs covering all of
+        them (app/services/card_price.py). Read from the rate card now, never from a stored
+        match's ask. None when a deliverable has no rate."""
+        if not price_lines:
+            return None
+        prefs = self._creators.get_preferences(creator_id)
+        return card_price(
+            [(str(line.content_type), int(line.count or 1)) for line in price_lines],
+            self._creators.list_active_rates(creator_id),
+            self._matches.active_bundles_for([creator_id]).get(creator_id, []),
+            minimum=prefs.min_rate_inr if prefs else None,
+        ).total
 
     def _own_campaign(self, user: User, campaign_id: UUID):
         campaign = self._campaigns.get(campaign_id)
@@ -126,8 +132,8 @@ class InvitationService:
                 creator_id=creator_id, display_name=detail.creator_name or "—",
                 rank=detail.rank, reciprocal_score=detail.reciprocal_score,
                 match_score_id=detail.match_score_id,
-                card_total=card_total(detail.terms.price_lines if detail.terms else [],
-                                      (detail.components.get("price") or {}).get("ask")),
+                card_total=self.card_total(creator_id,
+                                           detail.terms.price_lines if detail.terms else []),
                 template_message=message, open_proposal=creator_id in open_ids,
                 draft_proposal_id=draft.id if draft else None,
                 draft_amount=_float(draft.commercial_offer) if draft else None,

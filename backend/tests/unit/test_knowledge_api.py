@@ -20,7 +20,7 @@ from app.services.knowledge_api import KnowledgeNotFound, KnowledgeRateLimited
 from app.services.knowledge_limits import LLMGate, RateLimited, UserRateLimiter
 
 PUBLIC = {"status", "answer", "route", "target", "fallback", "language", "citations",
-          "cache_hit", "prompt_version", "latency_ms"}
+          "disclaimer", "conversation_id", "cache_hit", "prompt_version", "latency_ms"}
 
 
 class FakeService:

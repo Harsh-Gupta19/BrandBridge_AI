@@ -20,7 +20,11 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0022_caption_prose_groups"
+    assert head == "0024_caption_prose_groups"
+    # alembic_version.version_num is VARCHAR(32): a longer id runs the migration, then fails to
+    # record it (the 0022 draft did, on a local test database).
+    too_long = [r.revision for r in script.walk_revisions() if len(r.revision) > 32]
+    assert not too_long, f"revision ids longer than 32 characters: {too_long}"
     version_files = list((BACKEND / "alembic" / "versions").glob("[0-9]*.py"))
     assert len(list(script.walk_revisions())) == len(version_files)
     command.upgrade(cfg, "head", sql=True)
@@ -30,7 +34,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "VECTOR(384)" in sql
     assert "CREATE TABLE user_roles" in sql
     assert "CREATE TABLE wall_follows" in sql
-    # 0022_caption_prose_groups: a read-only view for training metadata (owns no data).
+    # 0024_caption_prose_groups: a read-only view for training metadata (owns no data).
     assert "CREATE VIEW content_item_prose_metadata" in sql
     assert "hashtag_removed_exact_v1" in sql
     assert "fk_proposals_match_score_id" in sql
@@ -146,15 +150,35 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     for table in ("users", "creator_profiles", "brand_profiles", "campaigns", "documents"):
         assert f"ALTER TABLE {table}" not in ms
     # 0021_image_url_text: the two image URL columns widen to TEXT (signed CDN URLs pass 500).
-    iu = sql[sql.index("-- Running upgrade 0020_match_storage_slim -> 0021_image_url_text"):]
+    iu = sql[sql.index("-- Running upgrade 0020_match_storage_slim -> 0021_image_url_text"):
+             sql.index("-- Running upgrade 0021_image_url_text -> 0022_content_account_index")]
     iu = iu[:iu.index("UPDATE alembic_version")]
     assert "ALTER TABLE brand_profiles ALTER COLUMN logo_uri TYPE TEXT" in iu
     assert "ALTER TABLE creator_profiles ALTER COLUMN profile_image_url TYPE TEXT" in iu
     assert "CREATE TABLE" not in iu and "DROP" not in iu and "UPDATE" not in iu
+    # 0022_content_account_index: one index, built CONCURRENTLY (outside a transaction).
+    ci = sql[sql.index(
+        "-- Running upgrade 0021_image_url_text -> 0022_content_account_index"):
+        sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages")]
+    ci = ci[:ci.index("UPDATE alembic_version")]
+    assert ("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_content_social_account "
+            "ON creator_content_items (social_account_id)") in ci
+    assert "COMMIT" in ci  # the autocommit block ends the migration transaction first
+    assert "CREATE TABLE" not in ci and "DROP" not in ci and "UPDATE" not in ci
+    assert "ALTER TABLE" not in ci
+    # 0023_rag_messages: one new table (saved Ask conversations), nothing else touched.
+    rm = sql[sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages"):]
+    rm = rm[:rm.index("UPDATE alembic_version")]
+    assert "CREATE TABLE rag_messages" in rm
+    assert "REFERENCES users (id) ON DELETE CASCADE" in rm
+    assert "CREATE INDEX ix_rag_messages_thread ON rag_messages (user_id, conversation_id, created_at)" in rm
+    assert rm.count("CREATE TABLE") == 1 and "ALTER TABLE" not in rm and "DROP" not in rm
     assert "CREATE TABLE campaign_terms" not in sql
     output.truncate(0)
     output.seek(0)
     command.downgrade(cfg, f"{head}:base", sql=True)
     assert "DROP TABLE users" in output.getvalue()
+    assert "DROP INDEX CONCURRENTLY IF EXISTS ix_content_social_account" in output.getvalue()
+    assert "DROP TABLE rag_messages" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()
     assert "DROP VIEW content_item_prose_metadata" in output.getvalue()

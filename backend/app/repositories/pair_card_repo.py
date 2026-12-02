@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.orm import Session
 
 from app.models.brand_product import BrandProduct
@@ -111,7 +111,7 @@ class PairCardRepository:
         for r in self.db.scalars(
             select(RateCardItem).where(
                 RateCardItem.creator_id.in_(ids),
-                RateCardItem.active.is_(True),
+                RateCardItem.active == true(),
                 RateCardItem.effective_to.is_(None),
             )
         ):

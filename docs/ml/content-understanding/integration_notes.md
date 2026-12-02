@@ -42,10 +42,12 @@ How switching between old and new model versions works (and the gaps): [switchin
   reproduction check on the worker image's Python and libraries.
 - [ ] **Full re-score.** Re-score every post with the new bundles (not only new posts), so profiles
   and matching read one model generation.
-- [ ] **Migration 0022 handling for local DBs.** Our view migration is now
-  `0022_caption_prose_groups` (after main's `0021_image_url_text`). A local DB that applied the old
-  `0019_caption_prose_groups`: `alembic downgrade 0018_matching_inputs` with the old code first, then
-  `alembic upgrade head`. Supabase never had the old 0019; it gets 0022 with the integration PR.
+- [ ] **Migration 0024 handling for local DBs.** Our view migration is now
+  `0024_caption_prose_groups` (after main's `0022_content_account_index` and `0023_rag_messages`;
+  earlier names `0019_caption_prose_groups` and `0022_caption_prose_groups`). A local DB stamped with
+  an old name: `alembic downgrade` to the revision before it with the old code first (the view is
+  the migration's only object), then `alembic upgrade head` on this code. Supabase never had our
+  view; it gets 0024 with the integration PR.
 - [ ] **Re-check matching thresholds.** Matching v3.1 reads content labels and profiles; after the
   re-score, re-check its thresholds and gates (eligibility, content fit) on the new distributions.
 - [ ] **Activation coordinated with matching.** Switch the new model versions on together with

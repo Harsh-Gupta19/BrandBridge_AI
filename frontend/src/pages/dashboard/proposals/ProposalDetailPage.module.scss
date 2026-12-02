@@ -44,6 +44,16 @@
   @apply py-1.5 text-xs text-muted-foreground;
 }
 
+// "Bundle: Festive pack −₹12,000" / "Minimum per collaboration +₹3,000" under the lines.
+.lineAdjustment {
+  @apply text-muted-foreground;
+}
+
+// "Card total": the lines and the adjustments added up (= "card for this bundle").
+.lineTotal {
+  @apply font-semibold;
+}
+
 // "They're offering" next to "Your card for this bundle".
 .compare {
   @apply grid gap-3 sm:grid-cols-2;

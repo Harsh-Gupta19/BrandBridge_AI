@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m venv /opt/worker \
  && /opt/worker/bin/pip install --index-url "${TORCH_INDEX}" --no-deps "torch==2.6.0" \
  && /opt/worker/bin/pip install --no-deps -r worker.txt \
- && /opt/worker/bin/python -c "import torch, transformers, xgboost, sqlalchemy, psycopg, azure.identity, azure.storage.blob; assert not torch.version.cuda" \
+ && /opt/worker/bin/python -c "import torch, transformers, sentence_transformers, xgboost, sqlalchemy, psycopg, azure.identity, azure.storage.blob; assert not torch.version.cuda" \
  && ! /opt/worker/bin/pip list 2>/dev/null | grep -i '^nvidia-'
 
 # Output02 / Output03 subprocess interpreters, from the release's own lock files.
@@ -95,9 +95,9 @@ RUN find /app/backend /app/experiments -type f \
       \( -name '*.py' -o -name '*.json' -o -name '*.txt' -o -name '*.sh' -o -name '*.yaml' \
          -o -name '*.yml' -o -name '*.toml' -o -name '*.md' -o -name '*.cfg' \) \
       -exec sed -i 's/\r$//' {} + \
- && chmod +x /app/backend/scripts/worker_job.sh \
+ && chmod +x /app/backend/scripts/worker_job.sh /app/backend/scripts/shadow_job.sh \
  && cd /app/backend && python -m scripts.check_source_pins \
- && python -c "import scripts.content_intelligence, scripts.fetch_models" \
+ && python -c "import scripts.content_intelligence, scripts.content_shadow, scripts.fetch_models, app.services.content_worker_v11" \
  && python -m compileall -q /app/backend/app /app/backend/scripts /app/experiments
 WORKDIR /app/backend
 

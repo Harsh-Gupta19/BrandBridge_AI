@@ -105,6 +105,12 @@ def proposal_facts(detail: MatchDetail, rates: list[Any]) -> ProposalFacts:
         name = f"{line.count} x {label(line.content_type)}"
         if line.rate is not None and line.total is not None:
             priced.append(f"{name} at {inr(line.rate)} = {inr(line.total)}")
+    # Her bundle or minimum, so the lines add up to the ask quoted with them.
+    for adjustment in (terms.price_adjustments if terms else []):
+        what = (f"Bundle {adjustment.label}" if adjustment.kind == "BUNDLE"
+                else "Minimum per collaboration")
+        sign = "-" if adjustment.amount < 0 else "+"
+        priced.append(f"{what}: {sign}{inr(abs(adjustment.amount))}")
     if sender == "brand":
         priced, rates, price = [], [], {}
     why = []

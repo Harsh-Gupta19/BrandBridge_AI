@@ -1,0 +1,162 @@
+# Value pools, vertical rules, style pools and noise rates for AI-written sample collaboration
+# guidelines (Prompt 1; scripts/guidelines_ai/cards.py). Every brand gets one value per field,
+# drawn with a generator seeded by its id, so a rebuild is byte-identical.
+#
+# Rule text holds no numbers: the only numbers a guideline may contain are the card's
+# numbers_allowed (AGENTS rule 14; checked by ungrounded_numbers in Prompt 2).
+# Every must_not item is the ACTION to forbid; the writer always renders it as a full
+# negative sentence ("Creators must not ..." / "Do not ...").
+
+policy_version: guidelines_ai_policy_v1
+
+defaults:
+  approval_working_days: [2, 3, 5]
+  revision_rounds: [1, 2]
+  draft_lead_hours: [24, 48, 72]          # "submit the draft at least N hours before posting"
+  usage_rights_days: [30, 60, 90, 180]
+  usage_scope: [organic_only, organic_and_paid_ads]
+  payment_terms_days: [15, 30, 45]         # ONLY when brand.default_payment_terms_days is null
+  exclusivity_days: [0, 15, 30, 60]        # 0 = no competitor exclusivity
+  posting_window: [weekdays, weekday_evenings, weekends, festive_season, any_time]
+  disclosure_tag: ["#ad", "#collab", "Paid partnership label"]
+  disclosure_rule: "ASCI India influencer guidelines: disclosure visible in the first lines or on the media"
+  contact: "partnerships@{brand_slug}.example"
+
+verticals:
+  beauty:
+    do:
+      - show the product on real, unfiltered skin in natural light
+      - mention the skin or hair type you tested the product on
+      - show how much product you use and how you apply it
+      - share how the product felt over several days of use
+    must_not:
+      - edit skin or results in before-and-after content
+      - say a product cures, heals or treats a skin or medical condition
+      - skip a patch test mention for products with active ingredients
+      - use beauty filters on the product or on the result
+    extra_checks:
+      - "Name the shade or variant you used in the caption."
+  fashion:
+    do:
+      - credit the brand and the outfit pieces you wear in the caption
+      - show the true fit, fabric and colour in natural light
+      - style the pieces your own way
+    must_not:
+      - make sustainability or eco-friendly claims the brand has not backed in writing
+      - edit the colour or fit of the clothes in post-production
+      - tag or show another fashion label's logo next to the products
+    extra_checks:
+      - "Mention the size you wear and your usual size."
+  tech:
+    do:
+      - show the product in real, everyday use
+      - explain features in plain words your audience understands
+      - say what you liked and what could be better
+    must_not:
+      - state performance numbers or specifications you have not verified
+      - stage results with mock screens or edited footage
+      - compare the product unfairly with competitor products
+    extra_checks:
+      - "Show the setup or unboxing only if you also show real use."
+  fitness:
+    do:
+      - show safe form and a warm-up before any exercise
+      - add a line telling viewers to consult a professional before starting a new routine
+      - share realistic, personal experience with the product
+    must_not:
+      - promise guaranteed weight loss or muscle gain
+      - promote extreme diets or unsafe workout routines
+      - show before-and-after body images without the brand's written approval
+    extra_checks:
+      - "Keep supplement mentions to what is printed on the label."
+  entertainment:
+    do:
+      - build excitement with reactions, trailers and behind-the-scenes clips the brand shares
+      - keep content suitable for the show's or film's age rating
+      - credit the title, platform and release information correctly
+    must_not:
+      - share spoilers before the release date
+      - use music or clips you do not have the rights to use
+      - post content that is not age-appropriate for the title's audience
+    extra_checks:
+      - "Use only the assets shared in the campaign kit."
+  travel:
+    do:
+      - ask staff for filming permission on the premises
+      - show the experience honestly, including what a guest would really see
+      - mention location and booking details exactly as the brand provides them
+    must_not:
+      - fly drones without written approval from the property
+      - film other guests without their consent or show their faces
+      - exaggerate amenities or show areas guests cannot access
+    extra_checks:
+      - "Follow local rules for filming in public places."
+  food:
+    do:
+      - show real preparation and real portions
+      - mention ingredients and allergens exactly as printed on the pack
+      - share your honest taste experience
+    must_not:
+      - make health or medical claims about the product
+      - use wording that conflicts with FSSAI labelling rules
+      - show food that has been staged with inedible props as if it were real
+    extra_checks:
+      - "Use the product name exactly as printed on the pack."
+  lifestyle:
+    do:
+      - show honest, everyday use at home or on the go
+      - explain why the product fits your routine
+      - keep the brand's products clearly visible in the content
+    must_not:
+      - create fake scarcity or urgency such as false countdowns
+      - claim results the product has not been shown to give
+      - hide the paid partnership in a long caption
+    extra_checks: []
+  kids:
+    do:
+      - keep child safety first in every shot
+      - get written consent from a parent or guardian before any child appears
+      - show age-appropriate use as described on the product
+    must_not:
+      - show children in paid ads without written parental consent
+      - pressure children or parents to buy the product
+      - show children using the product without adult supervision where the label asks for it
+    extra_checks:
+      - "Keep a child's full name, school and location out of the content."
+  generic:
+    do:
+      - show the product in honest, real use
+      - explain what you liked in your own words
+      - keep the brand's name and products clearly visible
+    must_not:
+      - make claims about the product that the brand has not confirmed
+      - edit footage to show results the product does not give
+      - share confidential campaign details before the content goes live
+    extra_checks: []
+
+style_pools:
+  tone: [formal, friendly, playful, premium, no_nonsense]
+  format: [bullets, short_prose, faq, numbered_checklist, do_dont_table]
+  word_range: [[250, 350], [350, 450], [450, 600]]
+  heading_variants:
+    about: ["About this guideline", "Before you start", "Who this is for"]
+    disclosure: ["Disclosure", "Tagging the partnership", "Being upfront with your audience"]
+    dos: ["Content do's", "What we'd love to see", "Good practice"]
+    must_not: ["Content don'ts", "What to avoid", "Hard limits"]
+    approval: ["Approval and revisions", "Review process", "Getting your draft approved"]
+    usage_rights: ["Usage rights", "How we reuse your content", "Content reuse"]
+    posting: ["Posting and timing", "When to post", "Timing"]
+    payment: ["Payment", "Getting paid", "Fees and invoicing"]
+    exclusivity: ["Exclusivity", "Working with other brands", "Competitor posts"]
+    contact: ["Contact", "Questions?", "Reach us"]
+  optional_sections: [brand_voice, visual_style, music_audio, sustainability_claims,
+                      regional_language_content, festive_campaigns, complaint_handling,
+                      giveaway_rules]
+
+noise_rates:
+  omit_one_section: 0.15        # pick from approval|usage_rights|payment|exclusivity|posting (never disclosure)
+  off_topic_paragraph: 0.20     # brand story / founder note WITHOUT person names
+  last_updated_line: 0.40       # "Last updated: <Month YYYY>", month seeded within 2026-01..2026-11
+  faq_section: 0.30             # if format != faq: an extra FAQ section phrased like real questions
+  devanagari_summary: 0.30      # only for brands whose campaigns require Hindi
+  hinglish_line: 0.25           # only for the 9 regional (non-Hindi) brands; at most one line

@@ -1,0 +1,4 @@
+// A searched word inside a result's title or text.
+.mark {
+  @apply rounded-sm bg-warning/25 px-0.5 font-semibold text-inherit;
+}

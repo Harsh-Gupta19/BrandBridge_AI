@@ -29,6 +29,7 @@ from app.models import (
     UserRole,
     UserRoleRow,
 )
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 BACKEND = Path(__file__).resolve().parents[2]
 FOUNDATION = "0001_initial_foundation"
@@ -89,6 +90,7 @@ EXPECTED_TABLES = {
     "content_item_predictions",
     "content_item_human_labels",
     "wall_follows",
+    "rag_messages",
     "rate_card_bundles",
     "social_connections",
 }
@@ -181,13 +183,13 @@ def seed_foundation(db):
 def populated(db):
     command.upgrade(config(db), FOUNDATION)
     ids = seed_foundation(db)
-    command.upgrade(config(db), "head")
+    upgrade_in_transaction(config(db))
     return db, ids
 
 
 def test_fresh_upgrade_metadata_and_full_round_trip(db):
     cfg = config(db)
-    command.upgrade(cfg, "head")
+    upgrade_in_transaction(cfg)
     assert set(sa.inspect(db).get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
     assert scalar(db, "SELECT version_num FROM alembic_version") == HEAD
     configure_mappers()
@@ -195,9 +197,9 @@ def test_fresh_upgrade_metadata_and_full_round_trip(db):
         db, opts={"compare_type": True, "compare_server_default": True}
     )
     assert compare_metadata(context, Base.metadata) == []
-    command.downgrade(cfg, "base")
+    downgrade_in_transaction(cfg, "base")
     assert sa.inspect(db).get_table_names() == ["alembic_version"]
-    command.upgrade(cfg, "head")
+    upgrade_in_transaction(cfg)
     assert set(sa.inspect(db).get_table_names()) == EXPECTED_TABLES | {"alembic_version"}
 
 
@@ -217,13 +219,13 @@ def test_existing_rows_survive_forward_and_backward_migration(populated):
     assert version["message"] == "Original proposal"
     assert scalar(db, "SELECT count(*) FROM collaborations") == 0
     assert scalar(db, "SELECT count(*) FROM creator_profiles WHERE categories ? 'fitness'") == 1
-    command.downgrade(config(db), FOUNDATION)
+    downgrade_in_transaction(config(db), FOUNDATION)
     assert scalar(db, "SELECT role FROM users WHERE id=:creator_user", **ids) == "CREATOR"
     assert scalar(db, "SELECT is_active FROM users WHERE id=:brand_user", **ids) is False
     assert scalar(db, "SELECT commercial_offer FROM proposals") == 12000
     assert scalar(db, "SELECT brief FROM campaigns") == "Original brief"
     assert scalar(db, "SELECT categories FROM creator_profiles") == ["fitness"]
-    command.upgrade(config(db), "head")
+    upgrade_in_transaction(config(db))
     assert scalar(db, "SELECT count(*) FROM proposal_versions") == 1
 
 
@@ -237,7 +239,7 @@ def test_dual_role_orm_and_lossy_downgrade_guard(populated):
         assert user.creator_profile.display_name == "Creator"
         session.commit()
     with pytest.raises(DBAPIError, match="Cannot downgrade dual-role identity"), db.begin_nested():
-        command.downgrade(config(db), FOUNDATION)
+        downgrade_in_transaction(config(db), FOUNDATION)
     assert scalar(db, "SELECT version_num FROM alembic_version") == HEAD
     assert scalar(db, "SELECT count(*) FROM user_roles WHERE user_id=:creator_user", **ids) == 2
     with pytest.raises(IntegrityError), db.begin_nested():
@@ -255,7 +257,7 @@ def test_new_proposal_statuses_cannot_be_silently_downgraded(populated, status):
     db, _ = populated
     db.execute(sa.text("UPDATE proposals SET status=:status"), {"status": status})
     with pytest.raises(DBAPIError, match="Cannot downgrade proposals"), db.begin_nested():
-        command.downgrade(config(db), "0007_matching_and_labels")
+        downgrade_in_transaction(config(db), "0007_matching_and_labels")
     assert scalar(db, "SELECT status FROM proposals") == status
     assert scalar(db, "SELECT version_num FROM alembic_version") == HEAD
 
@@ -398,7 +400,7 @@ def test_wall_reactions_are_unique_and_children_cascade(populated):
 
 
 def test_existing_models_can_insert_and_read_at_head(db):
-    command.upgrade(config(db), "head")
+    upgrade_in_transaction(config(db))
     with Session(bind=db, join_transaction_mode="create_savepoint") as session:
         user = User(
             email="dual@example.test",

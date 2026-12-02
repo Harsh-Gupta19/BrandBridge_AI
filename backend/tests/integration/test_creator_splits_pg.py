@@ -10,9 +10,9 @@ import sqlalchemy as sa
 from alembic.config import Config
 from sqlalchemy.exc import DBAPIError
 
-from alembic import command
 from scripts import creator_splits as cli
 from tests.integration import test_content_intelligence_cli_pg as base
+from tests.support.migrate import downgrade_in_transaction, upgrade_in_transaction
 
 # Same PostgreSQL fixtures as the content-intelligence CLI test (own schema per test, rolled back).
 engine = base.engine
@@ -55,10 +55,10 @@ def test_split_constraints_cli_and_downgrade_guard(db):
     assert "frozen" in cli.main(["assign", "--apply"], deps)["refused"]
 
     with pytest.raises(DBAPIError, match="export it"), db.begin_nested():
-        command.downgrade(_cfg(db), "0015_content_intelligence")
+        downgrade_in_transaction(_cfg(db), "0015_content_intelligence")
     assert cli.main(["reset", "--apply"], deps)["cleared"] == 20
-    command.downgrade(_cfg(db), "0015_content_intelligence")
+    downgrade_in_transaction(_cfg(db), "0015_content_intelligence")
     assert count(db, "information_schema.columns",
                  "table_name = 'creator_profiles' AND column_name = 'ml_split' "
                  "AND table_schema = current_schema()") == 0
-    command.upgrade(_cfg(db), "head")
+    upgrade_in_transaction(_cfg(db))

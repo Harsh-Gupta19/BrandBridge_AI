@@ -56,7 +56,7 @@ scoring-v3's B0 part (as in v3), or re-check B0 on the new distributions first. 
 
 ## Phase 3: campaign requirements (Manjusha migrates, Harshit codes)
 
-**Migration 0024** (take the next number after main's head) on `campaign_requirements`. Columns only, all additive,
+**Migration 0025** (after `0024_caption_prose_groups`; take the next free number if main has moved on) on `campaign_requirements`. Columns only, all additive,
 with a working `downgrade` that drops them:
 
 | Column | Type | Default |

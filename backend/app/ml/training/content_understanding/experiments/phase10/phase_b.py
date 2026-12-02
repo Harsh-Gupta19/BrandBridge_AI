@@ -409,9 +409,9 @@ SYNTHETIC_CAPTIONS: list[dict[str, Any]] = [
                 "Which one would you pick? Tell me in the comments.\n\n"
                 "Products in this video (affiliate links):\n"
                 "Earbuds A: https://amzn.to/3xYzAb1\nEarbuds B: https://www.flipkart.com/item/p/itm123\n\n"
-                "Follow me on Instagram: https://instagram.com/techwithasha\n"
+                "Follow me on Instagram: https://instagram.com/example_creator_tech\n"
                 "Subscribe for more reviews! Like, share and subscribe.\n"
-                "Business enquiries: hello@techwithasha.in\n\n#earbuds #techreview #budgettech",
+                "Business enquiries: hello@example.com\n\n#earbuds #techreview #budgettech",
      "stored_hashtags": []},
     {"ref": "wt03", "platform": "YOUTUBE", "shows": "the 256-token cut on a long description",
      "caption": " ".join(["Day 3 of our Spiti road trip: we left Kaza at dawn, crossed Kunzum Pass "

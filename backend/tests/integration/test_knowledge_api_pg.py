@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.ai.prompts.knowledge_answer_v1 import AnswerOutput
+from app.ai.routing import Route
 from app.api.deps import get_current_user
 from app.api.v1.endpoints import knowledge as endpoint
 from app.core.config import settings
@@ -88,8 +89,11 @@ def _sheet(db, tmp_path, brand_id, user_id, title, *, visibility, product_id):
 @pytest.fixture()
 def world(db, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "rag_enabled", True)
+    monkeypatch.setattr(settings, "rag_answer_prompt", "v1")  # SteadyLLM answers in the v1 shape
     monkeypatch.setattr(settings, "rag_user_per_minute", 100)
     monkeypatch.setattr(settings, "rag_user_per_day", 1000)
+    # Ask is always real data: with the fake model injected, give it the route Groq ZDR would.
+    monkeypatch.setattr(knowledge_api, "ask_route", lambda: Route("fallback", "real_data_zdr"))
     knowledge_api.reset_limits()
     w = {}
     for name in ("a", "b"):
@@ -205,11 +209,11 @@ def test_busy_slot_and_daily_cap_fall_back_to_extractive(world):
     gate = LLMGate(1, 100, wait_seconds=0.05)
     knowledge_api._gate = gate
     assert gate.acquire() is None  # someone else holds the only slot
-    busy = _ask(world, "a", question="Does the millet bar travel well on commutes?").json()
+    busy = _ask(world, "a", question="Does the millet bar keep well in humid weather and travel well on long commutes?").json()
     gate.release()
     assert busy["fallback"] == "extractive" and busy["citations"]
     knowledge_api._gate = LLMGate(4, 0)
-    capped = _ask(world, "a", question="Is the millet bar fine in humid weather?").json()
+    capped = _ask(world, "a", question="Does the millet bar keep well in humid weather and on long commutes?").json()
     assert capped["fallback"] == "extractive" and capped["status"] == "ANSWERED"
 
 

@@ -11,7 +11,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, true
 from sqlalchemy.orm import Session
 
 from app.models.creator_availability import CreatorAvailability
@@ -57,7 +57,7 @@ class CreatorRepository:
         """Every creator a campaign may be matched with (eligibility stage 1 search space)."""
         stmt = (
             select(CreatorProfile)
-            .where(CreatorProfile.is_discoverable.is_(True))
+            .where(CreatorProfile.is_discoverable == true())
             .order_by(CreatorProfile.created_at)
         )
         return list(self._db.execute(stmt).scalars())
@@ -73,7 +73,7 @@ class CreatorRepository:
         if not creator_ids:
             return rates
         stmt = select(RateCardItem).where(
-            RateCardItem.creator_id.in_(creator_ids), RateCardItem.active.is_(True)
+            RateCardItem.creator_id.in_(creator_ids), RateCardItem.active == true()
         )
         for row in self._db.execute(stmt).scalars():
             rates.setdefault(row.creator_id, []).append(row)
@@ -95,7 +95,7 @@ class CreatorRepository:
     def list_active_rates(self, creator_id: UUID) -> list[RateCardItem]:
         stmt = (
             select(RateCardItem)
-            .where(RateCardItem.creator_id == creator_id, RateCardItem.active.is_(True))
+            .where(RateCardItem.creator_id == creator_id, RateCardItem.active == true())
             .order_by(RateCardItem.created_at)
         )
         return list(self._db.execute(stmt).scalars())

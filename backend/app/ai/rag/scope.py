@@ -16,6 +16,12 @@ after retrieval).
 
 Optional narrowing on every scope: ``product_id`` and ``document_type``. An unknown or
 empty scope retrieves nothing.
+
+``include_ai_samples`` (every scope, default False): chunks marked ``provenance = AI_SAMPLE``
+(app/ai/rag/samples.py) are left out unless it is True; the API sets it from
+RAG_SAMPLE_GUIDELINES_ENABLED. When True, a creator also gets the brand-wide sample guideline
+of each brand they have a linked campaign of; ``sample_brand_id`` (set from the campaign asked
+about) narrows those samples, and only them, to that campaign's brand.
 """
 
 from __future__ import annotations
@@ -29,6 +35,8 @@ class BrandScope:
     brand_profile_id: UUID | None
     product_id: UUID | None = None
     document_type: str | None = None
+    include_ai_samples: bool = False
+    sample_brand_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +44,12 @@ class CreatorScope:
     creator_id: UUID | None
     product_id: UUID | None = None
     document_type: str | None = None
+    include_ai_samples: bool = False
+    sample_brand_id: UUID | None = None
+    # A published, discoverable campaign the creator is NOT linked to: its shared product sheet
+    # (and nothing else of the brand's) may be searched, so a creator can ask about a product
+    # before applying. Set by KnowledgeApiService, never from the request.
+    open_campaign_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -44,6 +58,7 @@ class GlobalScope:
 
     product_id: UUID | None = None
     document_type: str | None = None
+    include_ai_samples: bool = False
 
 
 Scope = BrandScope | CreatorScope | GlobalScope

@@ -47,6 +47,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { adjustmentLabel, coveredByBundle, signedRupees } from "@/features/matching/format";
 import { useApi } from "@/hooks/useApi";
 import { useAppNavigate } from "@/hooks/useAppNavigate";
 import { Trans, trans } from "@/i18n";
@@ -790,9 +791,12 @@ function ProposalDetailView({ id }: { id: string }) {
   );
 }
 
-// "Their offer": each deliverable at the creator's own card, then offer vs card.
+// "Their offer": each deliverable at the creator's own card, then her bundle / minimum as rows of
+// their own and the card total, so the table adds up to "card for this bundle" on both sides.
 function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
   const ctx = p.context;
+  const adjustments = ctx.card_adjustments ?? [];
+  const inBundle = coveredByBundle(adjustments);
   const isBrand = p.my_side === "BRAND";
   const gap = p.amount !== null && ctx.card_total ? p.amount - ctx.card_total : null;
   const roomUnderCap =
@@ -855,7 +859,9 @@ function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
                   <span role="cell" className={mergeClassProp(common.numeric, styles.right)}>
                     {line.line_total !== null
                       ? formatCurrency(line.line_total)
-                      : trans("proposals.detail.notOnCard")}
+                      : inBundle
+                        ? trans("matching.card.inBundle")
+                        : trans("proposals.detail.notOnCard")}
                     {line.quantity > 1 && line.unit_rate !== null ? (
                       <span className={common.hint}>
                         {" "}
@@ -866,6 +872,28 @@ function OfferCard({ p, other }: { p: ProposalDetail; other: string }) {
                 </div>
               );
             })}
+            {adjustments.map((adjustment) => (
+              <div
+                key={`${adjustment.kind}-${adjustment.label ?? ""}`}
+                className={mergeClassProp(styles.line, styles.lineAdjustment)}
+                role="row"
+              >
+                <span role="cell">{adjustmentLabel(adjustment)}</span>
+                <span role="cell" />
+                <span role="cell" className={mergeClassProp(common.numeric, styles.right)}>
+                  {signedRupees(adjustment.amount)}
+                </span>
+              </div>
+            ))}
+            {adjustments.length ? (
+              <div className={mergeClassProp(styles.line, styles.lineTotal)} role="row">
+                <span role="cell">{trans("matching.card.total")}</span>
+                <span role="cell" />
+                <span role="cell" className={mergeClassProp(common.numeric, styles.right)}>
+                  {money(ctx.card_total, p.currency)}
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
         <div className={styles.compare}>

@@ -14,12 +14,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { knowledgeService } from "@/services/Knowledge/knowledgeService";
-import type { KnowledgeAnswer } from "@/services/Knowledge/types";
+import type { KnowledgeAnswer, KnowledgeConversationHistory } from "@/services/Knowledge/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
 
 import { AnswerCard, type KnowledgeAudience } from "./AnswerCard";
+import { ConversationHistory } from "./ConversationHistory";
+import { answerOfMessage } from "./conversations";
+import { isConversationsEnabled } from "./flags";
 
 import styles from "./AskPanel.module.scss";
 
@@ -44,23 +47,48 @@ type AskPanelProps = {
   className?: string;
 };
 
-// "Ask your documents": a question box, the latest answer, and this session's earlier ones
-// (kept in component state only, never stored).
+// "Ask your documents": a question box, the latest answer, and this session's earlier ones.
+// With VITE_RAG_CONVERSATIONS_ENABLED the thread is saved by the API: a conversation id goes
+// with every follow-up, and saved threads can be reopened or deleted. Off, nothing is stored.
 export function AskPanel({ audience, campaignId, className }: AskPanelProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [history, setHistory] = useState<Asked[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const schema = useMemo(createSchema, []);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { question: "" } });
   const fieldId = audience === "creator" ? "knowledge-question-creator" : "knowledge-question";
 
   const ask = useApi((signal, question: string) =>
-    knowledgeService.ask(signal, { question, ...(campaignId ? { campaign_id: campaignId } : {}) }),
+    knowledgeService.ask(signal, {
+      question,
+      ...(campaignId ? { campaign_id: campaignId } : {}),
+      ...(isConversationsEnabled() && conversationId ? { conversation_id: conversationId } : {}),
+    }),
   );
+
+  const startNew = () => {
+    ask.reset();
+    setHistory([]);
+    setConversationId(null);
+    form.reset({ question: "" });
+  };
+
+  // A saved thread's messages, newest first like this session's own list.
+  const openThread = (thread: KnowledgeConversationHistory) => {
+    ask.reset();
+    setConversationId(thread.conversation_id);
+    setHistory(
+      thread.messages
+        .map((m) => ({ id: Date.parse(m.created_at), question: m.question, answer: answerOfMessage(m, thread.conversation_id) }))
+        .reverse(),
+    );
+  };
 
   const submit = form.handleSubmit(
     async ({ question }) => {
       const answer = await ask.execute(question);
       if (answer) {
+        if (answer.conversation_id) setConversationId(answer.conversation_id);
         setHistory((items) => [{ id: Date.now(), question, answer }, ...items]);
         form.reset({ question: "" });
       }
@@ -77,6 +105,16 @@ export function AskPanel({ audience, campaignId, className }: AskPanelProps) {
         {trans(audience === "creator" ? "knowledge.ask.creatorTitle" : "knowledge.ask.brandTitle")}
       </h2>
       {audience === "creator" && <p className={common.hint}>{trans("knowledge.ask.creatorHint")}</p>}
+
+      <ConversationHistory
+        activeId={conversationId}
+        campaignId={campaignId}
+        refreshKey={`${conversationId ?? ""}:${history.length}`}
+        disabled={ask.isLoading}
+        onNew={startNew}
+        onOpen={openThread}
+        onDeleted={(id) => id === conversationId && startNew()}
+      />
 
       <form ref={formRef} onSubmit={submit} noValidate className={common.stackSmall}>
         <Controller

@@ -144,6 +144,11 @@ export interface RecoverySuggestion {
   creators_excluded_only_by_rule: number;
 }
 
+export interface SuggestionsOut {
+  campaign_id: string;
+  suggestions: RecoverySuggestion[];
+}
+
 export interface ExclusionPage {
   campaign_id: string;
   counts: Record<string, { FAIL?: number; REVIEW?: number }>;
@@ -223,6 +228,16 @@ export interface Neighbour {
   deltas: Record<string, number>;
 }
 
+/** A line between the itemised deliverables and the creator's card total, so the table adds up:
+ * her cheaper covering bundle (negative) or the top-up to her minimum (positive). When
+ * `covers_lines`, the bundle also prices deliverables that have no rate of their own. */
+export interface CardAdjustment {
+  kind: "BUNDLE" | "MINIMUM";
+  label: string | null;
+  amount: number;
+  covers_lines: boolean;
+}
+
 export interface MatchTerms {
   campaign_title: string;
   brand_id: string;
@@ -241,6 +256,9 @@ export interface MatchTerms {
   rules?: string[];
   budget_per_creator?: number | null;
   price_lines?: { content_type: string; count: number; rate: number | null; total: number | null }[];
+  /** Her card for the deliverables (lines + price_adjustments), as C01 / C02 / E05 show it. */
+  card_total?: number | null;
+  price_adjustments?: CardAdjustment[];
 }
 
 export interface MatchDetail {
@@ -380,4 +398,102 @@ export interface CreatorBrandView {
   reciprocal_score: number | null;
   review_reasons: ReviewReason[];
   excluded_by: string[];
+}
+
+// ---- Search ranked by the two-way match (v10 A04-A05c; backend/app/schemas/ranked_search.py) ----
+
+export type SearchSort = "match" | "relevance";
+
+/** Why an entry matched the words. */
+export interface SearchReason {
+  matched_by: "meaning" | "words" | "both" | "brand" | "name";
+  semantic_similarity: number | null;
+  lexical_score: number | null;
+  exact_name: boolean;
+  snippet: string | null;
+  /** 1, 2, 3... in the words' order ("Most relevant"). */
+  relevance: number;
+}
+
+/** A05b / A04b: an E01 row plus why the creator matched the words. */
+export interface CreatorSearchRow extends RecommendationRow {
+  search: SearchReason;
+}
+
+export interface CreatorSearchPage {
+  campaign: CampaignSummary | null;
+  query: string;
+  sort: SearchSort;
+  matched: number;
+  passed: number;
+  left_out: number;
+  left_out_by_rule: Record<string, number>;
+  total: number;
+  limit: number;
+  offset: number;
+  items: CreatorSearchRow[];
+  /** Named by the words but left out by a must-have: listed by name with the rules. */
+  named_left_out?: NamedLeftOutRow[];
+}
+
+/** A creator the brand searched for by name who does not meet the campaign's must-haves. */
+export interface NamedLeftOutRow {
+  creator_id: string;
+  creator_name: string | null;
+  name_match: "exact" | "partial";
+  reasons: { rule: string; detail: string | null }[];
+  search: SearchReason;
+}
+
+export interface CreatorSearchQuery {
+  q: string;
+  sort?: SearchSort;
+  platform?: MatchPlatform | null;
+  verified_only?: boolean;
+  hide_flagged?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface BrandSearchHit {
+  id: string;
+  brand_name: string;
+  industry: string | null;
+  city: string | null;
+  open_campaigns: number;
+  name_match: "exact" | "partial" | null;
+  search: SearchReason;
+  collaborations_in_progress: number;
+  collaboration_id: string | null;
+  collaboration_campaign: string | null;
+}
+
+/** A05 / A05c: a B11 card plus why it matched and whether she already works on it. */
+export interface CampaignSearchCard extends OpportunitySection {
+  search: SearchReason;
+  in_collaboration: boolean;
+  collaboration_id: string | null;
+}
+
+export interface CampaignSearchPage {
+  query: string;
+  sort: SearchSort;
+  platform: string | null;
+  brands: BrandSearchHit[];
+  matched: number;
+  total: number;
+  limit: number;
+  offset: number;
+  campaigns: CampaignSearchCard[];
+  /** Matched campaigns her own limits left out: counts only, never names. */
+  not_open: number;
+  not_open_by_rule: Record<string, number>;
+}
+
+export interface CampaignSearchQuery {
+  q: string;
+  sort?: SearchSort;
+  platform?: MatchPlatform | null;
+  limit?: number;
+  offset?: number;
 }

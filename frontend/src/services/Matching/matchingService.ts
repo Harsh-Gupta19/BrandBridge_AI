@@ -1,9 +1,14 @@
 import { api } from "@/services/apiClient";
 
 import type {
+  CampaignSearchPage,
+  CampaignSearchQuery,
   CreatorBrandView,
+  CreatorSearchPage,
+  CreatorSearchQuery,
   BrandPublic,
   ExclusionPage,
+  SuggestionsOut,
   GenerateResult,
   MatchDetail,
   MatchPlatform,
@@ -50,8 +55,17 @@ export const matchingService = {
   ) =>
     api.get<ExclusionPage>(`/campaigns/${campaignId}/exclusions`, {
       signal,
-      params: { rule: query.rule || undefined, outcome: query.outcome, offset: query.offset ?? 0 },
+      params: {
+        rule: query.rule || undefined,
+        outcome: query.outcome,
+        offset: query.offset ?? 0,
+        // counts and list now; the recovery suggestions load separately (A3)
+        suggest: false,
+      },
     }),
+  /** E03: what one relaxed rule would recover (computed once per run, loaded after the page). */
+  exclusionSuggestions: (signal: AbortSignal, campaignId: string) =>
+    api.get<SuggestionsOut>(`/campaigns/${campaignId}/exclusions/suggestions`, { signal }),
   /** E02 (brand) / B12 (creator): the API shapes it for the caller. */
   match: (signal: AbortSignal, campaignId: string, creatorId: string) =>
     api.get<MatchDetail>(`/matches/${campaignId}/${creatorId}`, { signal }),
@@ -76,4 +90,16 @@ export const matchingService = {
   /** B16. */
   brandPublic: (signal: AbortSignal, brandId: string) =>
     api.get<BrandPublic>(`/brands/${brandId}/public`, { signal }),
+  /** A05 / A05c / A04: campaigns open to me that match the words, best for me first. */
+  searchCampaigns: (signal: AbortSignal, query: CampaignSearchQuery) =>
+    api.get<CampaignSearchPage>("/creators/me/search/campaigns", {
+      signal,
+      params: { ...query, platform: query.platform ?? undefined },
+    }),
+  /** A05b / A04b: creators who match the words, ranked for my campaign like Discover. */
+  searchCreators: (signal: AbortSignal, campaignId: string, query: CreatorSearchQuery) =>
+    api.get<CreatorSearchPage>(`/campaigns/${campaignId}/search/creators`, {
+      signal,
+      params: { ...query, platform: query.platform ?? undefined },
+    }),
 };

@@ -17,6 +17,8 @@ import { InfoNotes } from "@/features/matching/InfoNotes";
 import { ShortlistActions } from "@/features/matching/ShortlistActions";
 import { Crumbs, FitBars, InitialsAvatar, MatchPill } from "@/features/matching/MatchParts";
 import {
+  adjustmentLabel,
+  coveredByBundle,
   dateWindow,
   featureName,
   intentName,
@@ -27,6 +29,7 @@ import {
   ruleName,
   score,
   shortDate,
+  signedRupees,
   sourceName,
   toneOf,
   topIntents,
@@ -271,12 +274,15 @@ function CreatorView({ data }: { data: MatchDetail }) {
   const terms = data.terms;
   const brand = terms?.brand_name ?? "—";
   const lines = terms?.price_lines ?? [];
-  const priced = lines.every((line) => line.total != null);
-  const cardTotal = lines.reduce((sum, line) => sum + (line.total ?? 0), 0);
+  // The server's card total (her bundle and minimum included), never a sum made here: the same
+  // number as C01 / C02 / E05. The adjustment rows make the table add up to it.
+  const adjustments = terms?.price_adjustments ?? [];
+  const inBundle = coveredByBundle(adjustments);
+  const cardTotal = terms?.card_total ?? null;
   const cap = terms?.budget_per_creator ?? null;
   const sb = data.brand_side_score;
   const capNote =
-    !priced || cap == null || lines.length === 0
+    cardTotal == null || cap == null || lines.length === 0
       ? null
       : Math.abs(cap - cardTotal) < 1
         ? trans("matching.detail.atCap")
@@ -361,12 +367,24 @@ function CreatorView({ data }: { data: MatchDetail }) {
                       <td>{deliverableLabel(line.content_type as Deliverable)}</td>
                       <td>{line.count}</td>
                       <td>{line.rate != null ? `₹${rupees(line.rate)}` : trans("matching.detail.noRate")}</td>
-                      <td>{line.total != null ? `₹${rupees(line.total)}` : "–"}</td>
+                      <td>
+                        {line.total != null
+                          ? `₹${rupees(line.total)}`
+                          : inBundle
+                            ? trans("matching.card.inBundle")
+                            : "–"}
+                      </td>
+                    </tr>
+                  ))}
+                  {adjustments.map((adjustment) => (
+                    <tr key={`${adjustment.kind}-${adjustment.label ?? ""}`} className={styles.adjustmentRow}>
+                      <td colSpan={3}>{adjustmentLabel(adjustment)}</td>
+                      <td>{signedRupees(adjustment.amount)}</td>
                     </tr>
                   ))}
                   <tr className={styles.totalRow}>
                     <td colSpan={3}>{trans("matching.detail.cardTotal")}</td>
-                    <td>{priced && lines.length ? `₹${rupees(cardTotal)}` : "–"}</td>
+                    <td>{cardTotal != null && lines.length ? `₹${rupees(cardTotal)}` : "–"}</td>
                   </tr>
                   {cap != null && (
                     <tr className={styles.capRow}>
@@ -560,6 +578,7 @@ function PriceBlock({ components, own }: { components: Components; own: boolean 
             {!own && price.budget != null && (
               <p>{trans("matching.match.budget", { amount: rupees(price.budget) })}</p>
             )}
+            {!own && price.band === "NO_BUDGET" && <p className={common.hint}>{trans("matching.match.noCap")}</p>}
             {!own && price.limit != null && price.budget != null && (
               <p>
                 {trans("matching.match.limit", {

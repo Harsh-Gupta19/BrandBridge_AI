@@ -9,6 +9,10 @@ chunks or an INTERNAL document it may not see.
 - ``keyword_candidates``: ``websearch_to_tsquery('simple', …)`` against the generated
   ``tsv`` column (same 'simple' config as migration 0017), ranked with ``ts_rank_cd``.
 
+Both leave out chunks marked ``provenance = AI_SAMPLE`` (app/ai/rag/samples.py) unless the
+scope's ``include_ai_samples`` is True (``_sample_filter``), so with
+RAG_SAMPLE_GUIDELINES_ENABLED off no path can return them.
+
 Layer rule: SQL only; never commits.
 """
 
@@ -21,9 +25,26 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.ai.rag.samples import FILENAME_PREFIX as SAMPLE_FILENAME_PREFIX
+from app.ai.rag.samples import PROVENANCE as SAMPLE_PROVENANCE
 from app.ai.rag.scope import BrandScope, CreatorScope, GlobalScope, is_empty
 
 TS_CONFIG = "simple"  # must match the tsv generation in 0017_rag_documents
+# A chunk that is not an AI sample (no provenance, or another one).
+NOT_A_SAMPLE = f"(c.metadata ->> 'provenance') IS DISTINCT FROM '{SAMPLE_PROVENANCE}'"
+# ``documents d`` is an AI sample guideline: brand-wide GUIDELINE with the loader's filename and
+# AI_SAMPLE chunks (app/ai/rag/samples.py). Needs ``sample_params()``. Also used by
+# knowledge_campaigns_repo for the B15 side card.
+SAMPLE_DOCUMENT = (
+    "(d.document_type = 'GUIDELINE' AND d.product_id IS NULL AND d.campaign_id IS NULL "
+    "AND d.filename LIKE :sample_filename AND EXISTS (SELECT 1 FROM document_chunks k "
+    "WHERE k.document_id = d.id AND k.metadata ->> 'provenance' = :sample_provenance))"
+)
+
+
+def sample_params() -> dict[str, str]:
+    return {"sample_filename": f"{SAMPLE_FILENAME_PREFIX}%",
+            "sample_provenance": SAMPLE_PROVENANCE}
 
 LINKED_CAMPAIGNS = """
     SELECT p.campaign_id FROM proposals p
@@ -36,6 +57,17 @@ LINKED_CAMPAIGNS = """
     UNION
     SELECT m.campaign_id FROM match_scores m
      WHERE m.creator_id = :creator_id AND m.eligibility_status = 'PASS'
+"""
+
+
+# Campaigns any creator may ask about before applying: published, and visible in Opportunities
+# (the campaign and its brand discoverable), with a product. Only that product's shared sheets are
+# opened by this; guidelines, campaign documents and AI sample guidelines stay with LINKED_CAMPAIGNS.
+# (``= true``, not ``IS true``: the partial indexes on the discoverable flags need it.)
+OPEN_CAMPAIGNS = """
+    SELECT oc.id FROM campaigns oc JOIN brand_profiles ob ON ob.id = oc.brand_profile_id
+     WHERE oc.status = 'PUBLISHED' AND oc.is_discoverable = true AND ob.is_discoverable = true
+       AND oc.product_id IS NOT NULL
 """
 
 
@@ -57,28 +89,63 @@ class ChunkRow:
     page_from: int | None
     page_to: int | None
     text: str
+    # Filled by ``chunks`` only (the public answer): the chunk's metadata provenance and the
+    # name of the brand that owns its document.
+    provenance: str | None = None
+    brand_name: str | None = None
+
+
+def _sample_filter(scope: Any) -> str:
+    """The extra WHERE condition on ``document_chunks c`` for this scope ("" = none)."""
+    return "" if getattr(scope, "include_ai_samples", False) else f"AND {NOT_A_SAMPLE}"
 
 
 def _scope_sql(scope: Any) -> tuple[str, dict[str, Any]]:
-    """``scoped_documents`` CTE body and its parameters."""
+    """``scoped_documents`` CTE body and its parameters.
+
+    Without ``include_ai_samples`` this is exactly the rule documented in app/ai/rag/scope.py.
+    With it (RAG_SAMPLE_GUIDELINES_ENABLED), AI sample guidelines (brand-wide, so no product
+    and no campaign) are added, and only they: a creator gets the sample of a brand they have
+    a linked campaign of; a product narrowing keeps that product's brand's sample; and
+    ``sample_brand_id`` (the campaign asked about) pins samples to that one brand. Product
+    sheets and every other document are scoped exactly as without the flag."""
+    samples = bool(getattr(scope, "include_ai_samples", False))
     where = ["d.ingest_status = 'READY'"]
-    params: dict[str, Any] = {}
+    params: dict[str, Any] = sample_params() if samples else {}
     if isinstance(scope, BrandScope):
         where.append("d.brand_profile_id = :brand_id")
         params["brand_id"] = scope.brand_profile_id
     elif isinstance(scope, CreatorScope):
         where.append("d.visibility = 'SHARED_WITH_CREATORS'")
-        where.append(
-            "(d.product_id IN (SELECT cp.product_id FROM campaigns cp "
+        linked = (
+            "d.product_id IN (SELECT cp.product_id FROM campaigns cp "
             f"WHERE cp.product_id IS NOT NULL AND cp.id IN ({LINKED_CAMPAIGNS})) "
-            f"OR d.campaign_id IN ({LINKED_CAMPAIGNS}))"
+            f"OR d.campaign_id IN ({LINKED_CAMPAIGNS})"
         )
+        if samples:
+            linked += (f" OR ({SAMPLE_DOCUMENT} AND d.brand_profile_id IN (SELECT "
+                       f"cs.brand_profile_id FROM campaigns cs WHERE cs.id IN "
+                       f"({LINKED_CAMPAIGNS})))")
+        open_campaign = getattr(scope, "open_campaign_id", None)
+        if open_campaign is not None:
+            linked += (" OR d.product_id IN (SELECT cp.product_id FROM campaigns cp "
+                       f"WHERE cp.id = :open_campaign_id AND cp.id IN ({OPEN_CAMPAIGNS}))")
+            params["open_campaign_id"] = open_campaign
+        where.append(f"({linked})")
         params["creator_id"] = scope.creator_id
     elif not isinstance(scope, GlobalScope):
         raise TypeError(f"unknown scope {type(scope).__name__}")
     if scope.product_id is not None:
-        where.append("d.product_id = :product_id")
+        where.append(f"(d.product_id = :product_id OR {SAMPLE_DOCUMENT})" if samples
+                     else "d.product_id = :product_id")
         params["product_id"] = scope.product_id
+    pin = getattr(scope, "sample_brand_id", None)
+    if samples and (pin is not None or scope.product_id is not None):
+        brand = (":sample_brand_id" if pin is not None
+                 else "(SELECT bp.brand_id FROM brand_products bp WHERE bp.id = :product_id)")
+        where.append(f"(NOT {SAMPLE_DOCUMENT} OR d.brand_profile_id = {brand})")
+        if pin is not None:
+            params["sample_brand_id"] = pin
     if scope.document_type is not None:
         where.append("d.document_type = :document_type")
         params["document_type"] = scope.document_type
@@ -106,6 +173,7 @@ class ChunkSearchRepository:
               FROM document_chunks c
              WHERE c.document_id IN (SELECT id FROM scoped_documents)
                AND c.embedding IS NOT NULL
+               {_sample_filter(scope)}
              ORDER BY distance
              LIMIT :n
         """), {**params, "qvec": _vector_literal(qvec), "n": int(n)}).all()
@@ -125,6 +193,7 @@ class ChunkSearchRepository:
               FROM document_chunks c, q
              WHERE c.tsv @@ q.query
                AND c.document_id IN (SELECT id FROM scoped_documents)
+               {_sample_filter(scope)}
              ORDER BY rank DESC, c.id
              LIMIT :n
         """), {**params, "query": query, "n": int(n)}).all()
@@ -136,12 +205,15 @@ class ChunkSearchRepository:
             return {}
         rows = self._db.execute(text("""
             SELECT c.id, c.document_id, c.chunk_index, d.title, c.section_title,
-                   c.page_from, c.page_to, c.chunk_text
+                   c.page_from, c.page_to, c.chunk_text,
+                   c.metadata ->> 'provenance' AS provenance, b.brand_name
               FROM document_chunks c JOIN documents d ON d.id = c.document_id
+              LEFT JOIN brand_profiles b ON b.id = d.brand_profile_id
              WHERE c.id = ANY(:ids)
         """), {"ids": list(chunk_ids)}).all()
         return {r.id: ChunkRow(r.id, r.document_id, r.chunk_index, r.title, r.section_title,
-                               r.page_from, r.page_to, r.chunk_text) for r in rows}
+                               r.page_from, r.page_to, r.chunk_text, r.provenance,
+                               r.brand_name) for r in rows}
 
     def brand_names(self, document_ids: list[UUID]) -> list[str]:
         """Names of the brands that own these documents (the extractive fallback leaves
@@ -200,6 +272,12 @@ class KnowledgeAccessRepository:
     def linked_campaign_ids(self, creator_id: UUID) -> set[UUID]:
         rows = self._db.execute(text(LINKED_CAMPAIGNS), {"creator_id": creator_id}).all()
         return {r[0] for r in rows}
+
+    def is_open_campaign(self, campaign_id: UUID) -> bool:
+        """A published, discoverable campaign with a product (OPEN_CAMPAIGNS)."""
+        return self._db.execute(
+            text(f"SELECT 1 FROM ({OPEN_CAMPAIGNS}) o WHERE o.id = :c"), {"c": campaign_id}
+        ).first() is not None
 
     def campaign_brand_and_product(self, campaign_id: UUID) -> tuple[UUID, UUID | None] | None:
         row = self._db.execute(text(

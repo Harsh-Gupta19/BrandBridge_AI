@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func, or_, select, text
+from sqlalchemy import and_, exists, func, or_, select, text, true
 from sqlalchemy.orm import Session
 
 from app.models.brand_profile import BrandProfile
@@ -23,6 +23,9 @@ from app.repositories.content_intelligence_repo import WORKER_LOCK_KEY
 # pruning never runs underneath them.
 SHADOW_LOCK_KEY = 7_015_003
 PLATFORMS = (Platform.INSTAGRAM, Platform.YOUTUBE)
+# v1.1 is scored while it is a candidate (shadow) and after it is switched on (active): it is the
+# models a worker may run, never retired ones. Switching must not stop the v1.1 scoring.
+RUNNABLE = ("candidate", "active")
 
 
 class ContentShadowRepository:
@@ -68,13 +71,13 @@ class ContentShadowRepository:
             return []
         return list(self.db.scalars(select(ModelVersion).where(
             ModelVersion.model_version.in_(list(model_versions)),
-            ModelVersion.status == "candidate")))
+            ModelVersion.status.in_(RUNNABLE))))
 
     def shadow_candidates(self) -> list[ModelVersion]:
-        """The registered v1.1 bundle candidates (one per content task when registered)."""
+        """The registered v1.1 bundles, candidate or active (one per content task when registered)."""
         return list(self.db.scalars(select(ModelVersion).where(
             ModelVersion.model_version.like("%-bundle-v1.1@%"),
-            ModelVersion.status == "candidate")))
+            ModelVersion.status.in_(RUNNABLE))))
 
     def add_version(self, **fields) -> ModelVersion:
         row = ModelVersion(**fields)
@@ -98,7 +101,7 @@ class ContentShadowRepository:
             ContentItemPrediction.content_item_id == CreatorContentItem.id,
             ContentItemPrediction.model_version_id == output01_version_id,
             ContentItemPrediction.output_type == "OUTPUT01",
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
         )
         done = exists().where(current, ContentItemPrediction.status != "FAILED") if retry_failed \
             else exists().where(current)
@@ -118,7 +121,7 @@ class ContentShadowRepository:
                     ContentItemPrediction.content_item_id == CreatorContentItem.id,
                     ContentItemPrediction.model_version_id == output01_version_id,
                     ContentItemPrediction.output_type == "OUTPUT01",
-                    ContentItemPrediction.is_current.is_(True),
+                    ContentItemPrediction.is_current == true(),
                     ContentItemPrediction.status != "FAILED"))
                 .where(SocialAccount.platform.in_(PLATFORMS)))
         stmt = self._not_excluded(stmt)
@@ -136,7 +139,7 @@ class ContentShadowRepository:
                 select(ContentItemPrediction.status, func.count())
                 .where(ContentItemPrediction.model_version_id == vid,
                        ContentItemPrediction.output_type == output_type,
-                       ContentItemPrediction.is_current.is_(True))
+                       ContentItemPrediction.is_current == true())
                 .group_by(ContentItemPrediction.status)).all()
             out.update({f"{output_type.lower()}_{status.lower()}": int(n) for status, n in rows})
         return out
@@ -146,7 +149,7 @@ class ContentShadowRepository:
             ContentItemPrediction.content_item_id == CreatorContentItem.id,
             ContentItemPrediction.model_version_id == output01_version_id,
             ContentItemPrediction.output_type == "OUTPUT01",
-            ContentItemPrediction.is_current.is_(True),
+            ContentItemPrediction.is_current == true(),
         )
         stmt = self._eligible().where(or_(~exists().where(current),
                                           exists().where(current, ContentItemPrediction.status == "FAILED")))

@@ -87,7 +87,10 @@ class RateFormat(StrEnum):
     YOUTUBE_SHORTS = "YOUTUBE_SHORTS"
     YOUTUBE_LIVE = "YOUTUBE_LIVE"
     INSTAGRAM_REEL = "INSTAGRAM_REEL"
+    # The Instagram static post (content type POST). The name is kept for stored rows; it no
+    # longer covers Stories, which have their own row (INSTAGRAM_STORY) and price.
     INSTAGRAM_POST_AND_STORY = "INSTAGRAM_POST_AND_STORY"
+    INSTAGRAM_STORY = "INSTAGRAM_STORY"
     INSTAGRAM_CAROUSEL = "INSTAGRAM_CAROUSEL"
     INSTAGRAM_LIVE = "INSTAGRAM_LIVE"
     BLUESKY_POST = "BLUESKY_POST"

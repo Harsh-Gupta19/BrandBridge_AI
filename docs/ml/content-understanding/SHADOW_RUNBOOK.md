@@ -130,7 +130,14 @@ CONTENT_SHADOW_ENABLED=true python -m scripts.content_shadow catch-up
 - **One at a time:** a second catch-up refuses to start while one runs. It runs fine next to the
   normal content worker.
 - **Failures:** a post that fails gets a FAILED OUTPUT01 row (error type only) and the run goes
-  on. Retry them later with `catch-up --retry-failed`.
+  on. Retry them later with `catch-up --retry-failed`. If even the FAILED row cannot be written
+  (the database timed out again), the post is left without a row and the next run scores it.
+- **Slow database (statement timeout, dropped connection):** with `--watch`, the pass stops,
+  logs `the run stopped on a database error; retrying in 600 s` and tries again at the next
+  interval; posts already scored stay saved and the lock stays held. Without `--watch` the run
+  ends with the error; run it again once the database answers normally. If the timeouts keep
+  coming, stop the job and check the database's Disk IO budget before resuming (a long backfill
+  can use it up and slow the live site).
 - **Edited captions:** every run also rescores posts whose caption changed since their candidate
   row (a new current row; the old one stays as history), like the current worker. This pass reads
   every scored post's caption, so for a quick first backfill you may add `--skip-revisions`.
@@ -154,6 +161,40 @@ stops all shadow scoring; nothing else depends on it.
 
 **Recommended cadence:** run `catch-up --skip-revisions` every 10 minutes (new posts), and the full revision pass (`catch-up` without `--skip-revisions`) once a day, because it reads every scored post's caption.
 
+### 5a. Run it in Azure (no laptop)
+
+Two scheduled Container Apps jobs run the same worker image (`brandbridge-worker`), both through
+`scripts/shadow_job.sh`; the image carries no model. Shadow mode is unchanged: candidate rows only.
+
+| Job | Schedule | `SHADOW_PASS` | What it does |
+|---|---|---|---|
+| `bb-shadow-job` | every 10 min | `new` | asks the database (`content_shadow pending`, no model) whether a post is unscored; if not it ends in seconds, otherwise it downloads the release and runs one `catch-up --skip-revisions` pass |
+| `bb-shadow-revisions` | nightly, e.g. 23:00 UTC (04:30 IST) | `revisions` | one `catch-up` pass including edited captions (reads every scored post); not during the 03:00 IST matching run (21:30 UTC, about 50 min) |
+
+A pass that meets the lock (the other job, or a laptop run) logs `busy` and succeeds. Both exclude
+the same accounts and splits as the laptop run (`CONTENT_SHADOW_EXCLUDED_EMAILS`,
+`CONTENT_SHADOW_EXCLUDED_SPLITS`).
+
+1. **Build the release** (local, nothing uploaded; 63 files, about 530 MB: the three bundles and the
+   pinned base e5):
+   `python -m scripts.ops.build_shadow_release --bundles <bundles_v1_1> --encoder <encoder_dir> --out <dir> --release content_bundles_v1_1_<date>`
+2. **Upload it** to the `models` container of `bbstoarage` (needs *Storage Blob Data Contributor*):
+   `az storage blob upload-batch --account-name bbstoarage --destination models --destination-path <release> --source <dir>/<release> --auth-mode login`
+3. **Build and push the worker image** from a commit that has `scripts/shadow_job.sh`
+   (`docs/content_intelligence/RUNBOOK.md`, "Azure: scheduled job"). The existing `bb-content-job`
+   keeps its own tag until you update it.
+4. **Create the jobs** with `infra/deployment/shadow_catchup_job.ps1` (`-DryRun` first; it asks for the
+   database URL, masked, and gives each job's identity a registry pull role and *Storage Blob Data
+   Reader* on the storage account). `-RunNow -SkipCreate` starts one run.
+5. **Check:** `az containerapp job execution list -n bb-shadow-job -g rg-brandbridgeai-dev -o table`;
+   a run with nothing to score logs `{"outcome":"nothing_to_score"}`; with posts it logs one JSON
+   summary and `{"outcome":"scored"}`. `python -m scripts.content_shadow status` from any machine still
+   reports `output01_missing_or_failed`.
+6. **Then stop the laptop job** (`catch-up --watch`): two runners are safe (the lock) but pointless.
+
+To pause: `shadow_catchup_job.ps1 -Disable` (and `-JobName bb-shadow-revisions -Disable`). The v1.1
+models are not activated by any of this.
+
 ## 6. What success looks like
 
 - `status`: `output01_missing_or_failed` is 0 (or only posts that arrived in the last minutes);
@@ -163,6 +204,59 @@ stops all shadow scoring; nothing else depends on it.
   exactly as before.
 - Report to the team: total posts, duration, posts/s, failures (error types), and the counts from
   `status`. The old-vs-new comparison is the next step (separate work).
+
+## 6a. Switching between the current models and v1.1
+
+Both sets stay registered and scored; the switch only changes which one is **active** (every
+reader asks the registry). The set switched away from becomes a *candidate*, never retired, so it
+keeps running and the way back stays open.
+
+    cd backend
+    python -m scripts.ops.switch_content_models report                     # what stands in the way
+    python -m scripts.ops.switch_content_models report --to v1             # the way back
+    python -m scripts.ops.switch_content_models switch --to v1.1 \
+        --approved-by <email> --validation-report <uri>                    # dry run
+    # ... and with --apply: a ready report, a terminal, the backup phrase, the switch phrase
+
+`report` checks: both sets registered; v1.1 has a usable row for every eligible post; the three
+validation reports; Output02 reviewed by a person (the database refuses it otherwise); v1.1 uses
+the pinned project encoder (clusters reuse stored post vectors by encoder revision and role, and
+encode any post that has none, so v1.1 stores no vectors); not inside the nightly matching window (21:00-23:00 UTC); and the
+known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). It says READY when every check
+is ok; there are no code gaps left (the on-demand worker runs v1.1, section 6b). Take a database backup before
+`--apply`. Compare the two sets first (`scripts/ops/compare_all_creators.py`, read only).
+
+### 6b. The on-demand worker on v1.1 (one setting)
+
+`bb-content-job` (the worker that answers creators' "run" requests) runs the current models by
+default. Set `CONTENT_MODEL_SET=v1.1` and it runs v1.1 instead; unset it (or `v1`) and it is back on
+the current models. Same job, same schedule, same queue; nothing else changes.
+
+| Setting | v1 (default) | v1.1 |
+|---|---|---|
+| `CONTENT_MODEL_SET` | unset or `v1` | `v1.1` |
+| release downloaded | `MODEL_RELEASE` | `SHADOW_RELEASE` (e.g. `content_bundles_v1_1_2026-12-02`) |
+| size | 1 vCPU / 2 Gi | **2 vCPU / 4 Gi** (the v1.1 models need about 1.1 GB) |
+
+What a request does on v1.1 (`app/services/content_worker_v11.py`): scores the creator's posts that
+have no v1.1 row yet (and posts whose caption changed), writes the creator's summary from the v1.1
+rows, then the cluster rebuild runs as before (the pinned encoder comes from the same release).
+No exclusions apply to a creator who asked. The 10-minute shadow job keeps scoring everyone else.
+Set it with `infra/deployment/content_job_model_set.ps1` (dry run by default; it changes only the image,
+the two settings and the size, never the secrets, schedule or `WATCH_ARGS`):
+
+    pwsh ./infra/deployment/content_job_model_set.ps1 -Set v1.1 -ImageTag <worker tag> \
+        -Release content_bundles_v1_1_2026-12-02            # dry run: plan, checks, request body
+    ... add -Apply [-RunNow]                                 # typed phrase "CHANGE bb-content-job"
+    pwsh ./infra/deployment/content_job_model_set.ps1 -Set v1 -Apply     # the way back
+
+Who is answered is `WATCH_ARGS` (today `--split test --max-creators 50`: test creators only; real creators'
+requests wait). To answer everyone, add `-WatchArgs "--max-creators 50"` to the same command (the dry run
+warns; put `--split test` back the same way). Answering real creators before the registry is switched shows
+them a v1.1 summary that matching does not use yet, so do it together with the switch (6a).
+
+Try it with `WATCH_ARGS="--split test"` first. Which models the *product* shows is still the
+registry's active set (section 6a); this setting only chooses which models answer requests.
 
 ## 7. Who to ask
 

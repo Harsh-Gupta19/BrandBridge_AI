@@ -27,6 +27,8 @@ export function CampaignExclusionsPage() {
   const outcome = (params.get("outcome") as "FAIL" | "REVIEW" | null) ?? undefined;
   const page = useApi(matchingService.exclusions);
   const list = useApi(matchingService.recommendations);
+  const suggestions = useApi(matchingService.exclusionSuggestions);
+  const loadSuggestions = suggestions.execute;
   const { execute } = page;
   const loadList = list.execute;
   useEffect(() => {
@@ -35,6 +37,10 @@ export function CampaignExclusionsPage() {
   useEffect(() => {
     void loadList(id, { limit: 1 });
   }, [loadList, id]);
+  // The suggestions are slow to compute: they fill in after the page has rendered.
+  useEffect(() => {
+    void loadSuggestions(id);
+  }, [loadSuggestions, id]);
 
   if (page.error) return <ErrorScreen error={page.error} onRetry={() => void execute(id, {})} />;
   if (!page.data || !list.data) return <PageLoader />;
@@ -45,7 +51,14 @@ export function CampaignExclusionsPage() {
   const rules = Object.entries(data.counts).sort((a, b) => (b[1].FAIL ?? 0) - (a[1].FAIL ?? 0));
   const reasons = rules.reduce((sum, [, c]) => sum + (c.FAIL ?? 0), 0);
   const widest = Math.max(1, ...rules.map(([, c]) => c.FAIL ?? 0));
-  const suggestionFor = (code: string) => data.suggestions.find((s) => s.rule === code) ?? (data.suggestion?.rule === code ? data.suggestion : null);
+  const suggestionFor = (code: string) => suggestions.data?.suggestions.find((s) => s.rule === code) ?? null;
+  const suggestionCell = (code: string) => {
+    const found = suggestionFor(code);
+    if (found) return found.change;
+    if (suggestions.error) return trans("matching.exclusions.suggestionsUnavailable");
+    if (!suggestions.data) return trans("matching.exclusions.suggestionsLoading");
+    return "—";
+  };
   const pick = (nextRule?: string, nextOutcome?: string) => {
     const next = new URLSearchParams();
     if (nextRule) next.set("rule", nextRule);
@@ -134,7 +147,6 @@ export function CampaignExclusionsPage() {
                   <tbody>
                     {rules.map(([code, counts]) => {
                       const fails = counts.FAIL ?? 0;
-                      const suggestion = suggestionFor(code);
                       const current = rule === code;
                       return (
                         <tr key={code} className={mergeClassProp(current && styles.current)}>
@@ -149,7 +161,7 @@ export function CampaignExclusionsPage() {
                           </td>
                           <td className={styles.countValue}>{counts.REVIEW ?? 0}</td>
                           <td className={common.mutedText}>
-                            {suggestion ? suggestion.change : "—"}
+                            {suggestionCell(code)}
                           </td>
                           <td className={styles.actionCell}>
                             {current ? (

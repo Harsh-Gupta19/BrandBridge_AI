@@ -19,7 +19,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, insert, or_, select, update
+from sqlalchemy import delete, func, insert, or_, select, true, update
 from sqlalchemy.orm import Session
 
 from app.core.content_types import (
@@ -571,6 +571,15 @@ class MatchRepository:
             stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
         return list(self._db.execute(stmt).scalars())
 
+    def creator_rows_outside(self, campaign_ids: set[UUID]) -> list[tuple[UUID, UUID]]:
+        """(row id, creator id) of every CREATOR_TO_BRAND row on a campaign NOT in
+        ``campaign_ids`` (A1: rows on campaigns that are no longer live)."""
+        stmt = select(MatchScore.id, MatchScore.creator_id).where(
+            MatchScore.direction == CREATOR_TO_BRAND)
+        if campaign_ids:
+            stmt = stmt.where(MatchScore.campaign_id.not_in(list(campaign_ids)))
+        return [(r[0], r[1]) for r in self._db.execute(stmt).all()]
+
     def replace_creator_tops(self, *, campaign_ids: Sequence[UUID], drop_ids: Sequence[UUID],
                              scores: Sequence[MatchScore], ranks: Mapping[UUID, int]) -> int:
         """In one savepoint: delete every CREATOR_TO_BRAND row on ``campaign_ids`` and the rows
@@ -597,6 +606,28 @@ class MatchRepository:
                 self.set_final_ranks(ranks)
         self._db.expire_all()
         return len(rows)
+
+    def purge_ended_campaigns(self, cutoff: date, *, dry_run: bool = False) -> dict[str, int]:
+        """Delete the stored rows (scores, their evidence, the summary) of campaigns that ended
+        before ``cutoff`` (MATCHING_KEEP_ENDED_DAYS). Proposals keep existing: they only lose
+        the link to the score. Never commits."""
+        ended = select(Campaign.id).where(Campaign.ends_on.is_not(None), Campaign.ends_on < cutoff)
+        scores = select(MatchScore.id).where(MatchScore.campaign_id.in_(ended))
+        counts = {"scores": self._db.scalar(select(func.count()).select_from(MatchScore).where(
+                      MatchScore.campaign_id.in_(ended))) or 0,
+                  "summaries": self._db.scalar(select(func.count()).select_from(
+                      MatchCampaignSummary).where(MatchCampaignSummary.campaign_id.in_(ended))) or 0}
+        if dry_run or not (counts["scores"] or counts["summaries"]):
+            return counts
+        with self._db.begin_nested():
+            self._db.execute(delete(MatchEvidence).where(MatchEvidence.match_score_id.in_(scores)))
+            self._db.execute(update(Proposal).where(Proposal.match_score_id.in_(scores))
+                             .values(match_score_id=None))
+            self._db.execute(delete(MatchScore).where(MatchScore.campaign_id.in_(ended)))
+            self._db.execute(delete(MatchCampaignSummary).where(
+                MatchCampaignSummary.campaign_id.in_(ended)))
+        self._db.expire_all()
+        return counts
 
     def exclusions_for(self, *, campaign_id: UUID | None = None,
                        creator_id: UUID | None = None,
@@ -641,7 +672,7 @@ class MatchRepository:
             return self._db.scalar(select(func.max(column)).where(*where))
 
         creators = ([CreatorProfile.id.in_(list(creator_ids))] if creator_ids is not None
-                    else [CreatorProfile.is_discoverable.is_(True)])
+                    else [CreatorProfile.is_discoverable == true()])
         mine = (lambda col: [col.in_(list(creator_ids))]) if creator_ids is not None else (
             lambda col: [col.in_(select(CreatorProfile.id).where(*creators))])
         out = {
@@ -650,14 +681,14 @@ class MatchRepository:
                                           *mine(CreatorPreference.creator_id)),
             "rates": newest(RateCardItem.created_at, *mine(RateCardItem.creator_id)),
             "creator_representation": newest(
-                CreatorRepresentation.created_at, CreatorRepresentation.is_current.is_(True),
+                CreatorRepresentation.created_at, CreatorRepresentation.is_current == true(),
                 *mine(CreatorRepresentation.creator_id)),
         }
         if campaign_ids is not None:
             out["requirements"] = newest(CampaignRequirement.confirmed_at,
                                          CampaignRequirement.campaign_id.in_(list(campaign_ids)))
             out["campaign_representation"] = newest(
-                CampaignRepresentation.created_at, CampaignRepresentation.is_current.is_(True),
+                CampaignRepresentation.created_at, CampaignRepresentation.is_current == true(),
                 CampaignRepresentation.campaign_id.in_(list(campaign_ids)))
         return out
 
@@ -714,7 +745,7 @@ class MatchRepository:
             return bundles
         stmt = (
             select(RateCardBundle)
-            .where(RateCardBundle.creator_id.in_(creator_ids), RateCardBundle.active.is_(True))
+            .where(RateCardBundle.creator_id.in_(creator_ids), RateCardBundle.active == true())
             .order_by(RateCardBundle.creator_id, RateCardBundle.price_inr, RateCardBundle.id)
         )
         for row in self._db.execute(stmt).scalars():
@@ -869,7 +900,7 @@ class MatchRepository:
             return {}
         stmt = select(CreatorRepresentation).where(
             CreatorRepresentation.creator_id.in_(creator_ids),
-            CreatorRepresentation.is_current.is_(True),
+            CreatorRepresentation.is_current == true(),
             CreatorRepresentation.embedding_role == role,
         )
         return {row.creator_id: row for row in self._db.execute(stmt).scalars()}
@@ -881,7 +912,7 @@ class MatchRepository:
             return {}
         stmt = select(CampaignRepresentation).where(
             CampaignRepresentation.campaign_id.in_(campaign_ids),
-            CampaignRepresentation.is_current.is_(True),
+            CampaignRepresentation.is_current == true(),
             CampaignRepresentation.embedding_role == role,
         )
         return {row.campaign_id: row for row in self._db.execute(stmt).scalars()}
@@ -897,7 +928,7 @@ class MatchRepository:
             select(CreatorContentCluster)
             .where(
                 CreatorContentCluster.creator_id.in_(creator_ids),
-                CreatorContentCluster.is_current.is_(True),
+                CreatorContentCluster.is_current == true(),
             )
             .order_by(
                 CreatorContentCluster.creator_id,

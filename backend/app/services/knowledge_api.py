@@ -24,6 +24,7 @@ import logging
 import re
 import threading
 import time
+from dataclasses import replace
 from functools import lru_cache
 from typing import Any
 from uuid import UUID
@@ -31,6 +32,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.ai.llm.provider import fallback_info, get_fallback_chat_model
+from app.ai.rag import samples
 from app.ai.rag.scope import BrandScope, CreatorScope
 from app.ai.routing import DataKind, Placeholders, Route, decide
 from app.core.config import settings
@@ -42,6 +44,11 @@ from app.repositories.creator_repo import CreatorRepository
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn, KnowledgeCitationOut
 from app.services.knowledge import default_encoder
 from app.services.knowledge_answer import KnowledgeAnswerService
+from app.services.knowledge_conversations import (
+    ConversationNotFound,
+    KnowledgeConversationsService,
+    follow_up_question,
+)
 from app.services.knowledge_limits import LLMGate, RateLimited, UserRateLimiter
 
 logger = logging.getLogger(__name__)
@@ -170,8 +177,26 @@ class KnowledgeApiService:
             limiter().check(str(user.id))
         except RateLimited as limited:
             raise KnowledgeRateLimited(limited.window) from None
+        conversations = thread = None
+        question = body.question
+        if settings.rag_conversations_enabled:  # B4: a saved thread; off, nothing changes
+            conversations = KnowledgeConversationsService(self._db)
+            try:
+                thread = conversations.open(user, role, body.conversation_id)
+            except ConversationNotFound:
+                raise KnowledgeNotFound("conversation") from None
+            # A follow-up keeps the thread's campaign / product unless it names its own (both
+            # are checked below like any other request).
+            body = body.model_copy(update={
+                "campaign_id": body.campaign_id or thread.campaign_id,
+                "product_id": body.product_id or thread.product_id})
+            question = follow_up_question(body.question, thread.previous_questions)
         scope = self._scope(user, role)
-        product_id = self._visible_product(scope, body.campaign_id, body.product_id)
+        open_campaign = self._open_campaign(scope, body.campaign_id)
+        product_id = self._visible_product(scope, body.campaign_id, body.product_id, open_campaign)
+        if open_campaign is not None:
+            scope = replace(scope, open_campaign_id=open_campaign)
+        scope = self._pin_samples(scope, body.campaign_id)
         scope_ms = round((time.perf_counter() - started) * 1000, 1)
 
         route = ask_route()
@@ -182,10 +207,12 @@ class KnowledgeApiService:
             llm_gate=llm_gate(), actor_user_id=user.id, llm_route=route,
             llm_info=fallback_info(), names=self._names(scope))
         t = time.perf_counter()
-        result = service.answer(body.question, scope, product_id=product_id)
+        result = service.answer(question, scope, product_id=product_id)
         answer_ms = round((time.perf_counter() - t) * 1000, 1)
         t = time.perf_counter()
         public = self._public(result)
+        if conversations is not None:
+            public.conversation_id = conversations.save(user, role, thread, body, public)
         self.last_stages_ms = {"scope": scope_ms, **result.stages_ms, "answer": answer_ms,
                                "response": round((time.perf_counter() - t) * 1000, 1)}
         return public
@@ -202,18 +229,30 @@ class KnowledgeApiService:
     # ---- who may ask about what ------------------------------------------------------
 
     def _scope(self, user: User, role: UserRole) -> BrandScope | CreatorScope:
+        samples = settings.rag_sample_guidelines_enabled  # off: AI_SAMPLE chunks never retrieved
         if role == UserRole.BRAND:
             brand = self._brands.get_by_user(user.id)
             if brand is None:
                 raise KnowledgeNotFound("brand profile")
-            return BrandScope(brand.id)
+            return BrandScope(brand.id, include_ai_samples=samples)
         creator = self._creators.get_by_user(user.id)
         if creator is None:
             raise KnowledgeNotFound("creator profile")
-        return CreatorScope(creator.id)
+        return CreatorScope(creator.id, include_ai_samples=samples)
+
+    def _open_campaign(self, scope: BrandScope | CreatorScope,
+                       campaign_id: UUID | None) -> UUID | None:
+        """A creator may ask about the product of any published, discoverable campaign before
+        applying (its shared product sheet only: guidelines, campaign documents and AI sample
+        guidelines still need a link). Returns that campaign when it is one, else None."""
+        if not isinstance(scope, CreatorScope) or campaign_id is None:
+            return None
+        if campaign_id in self._access.linked_campaign_ids(scope.creator_id):
+            return None
+        return campaign_id if self._access.is_open_campaign(campaign_id) else None
 
     def _visible_product(self, scope: BrandScope | CreatorScope, campaign_id: UUID | None,
-                         product_id: UUID | None) -> UUID | None:
+                         product_id: UUID | None, open_campaign: UUID | None = None) -> UUID | None:
         """The product to narrow to, after checking the caller may name it."""
         narrowed = product_id
         if isinstance(scope, BrandScope):
@@ -227,31 +266,54 @@ class KnowledgeApiService:
                 raise KnowledgeNotFound("product")
             return narrowed
         linked = self._access.linked_campaign_ids(scope.creator_id)
+        found = None
         if campaign_id is not None:
-            if campaign_id not in linked:
+            if campaign_id not in linked and campaign_id != open_campaign:
                 raise KnowledgeNotFound("campaign")
             found = self._access.campaign_brand_and_product(campaign_id)
             narrowed = narrowed or (found[1] if found else None)
         if product_id is not None and product_id not in self._access.products_of_campaigns(linked):
-            raise KnowledgeNotFound("product")
+            # Not a linked product: only the open campaign's own product may be named.
+            if not (open_campaign is not None and found is not None and product_id == found[1]):
+                raise KnowledgeNotFound("product")
         return narrowed
+
+    def _pin_samples(self, scope: BrandScope | CreatorScope,
+                     campaign_id: UUID | None) -> BrandScope | CreatorScope:
+        """With sample guidelines on, a question about one campaign may cite only that
+        campaign's brand's sample (even when the campaign has no product). Runs after
+        ``_visible_product``, which has already refused a campaign the caller can't see.
+        Product sheets are not affected."""
+        if not scope.include_ai_samples or campaign_id is None:
+            return scope
+        found = self._access.campaign_brand_and_product(campaign_id)
+        return replace(scope, sample_brand_id=found[0]) if found else scope
 
     # ---- the public answer ---------------------------------------------------------
 
     def _public(self, result) -> KnowledgeAnswerOut:
+        """Every answer path (model, extractive fallback, search-only, cache hit) ends here,
+        so this is where a cited AI sample guideline gets its ``source_kind`` and the answer
+        its ``disclaimer``. An answer with no citation (NOT_COVERED, OUT_OF_SCOPE) has none."""
         rows = self._chunks.chunks([UUID(c["chunk_id"]) for c in result.citations])
         citations = []
+        sample_brands: list[str] = []
         for c in result.citations:
             row = rows.get(UUID(c["chunk_id"]))
             if row is None:
                 continue
+            sample = row.provenance == samples.PROVENANCE
+            if sample:
+                sample_brands.append(row.brand_name or "the brand")
             citations.append(KnowledgeCitationOut(
                 document_id=UUID(c["document_id"]), title=c["title"],
                 section_title=c["section_title"], page_from=c["page_from"],
-                page_to=c["page_to"], snippet=_snippet(row.text)))
+                page_to=c["page_to"], snippet=_snippet(row.text),
+                source_kind=samples.SOURCE_SAMPLE if sample else samples.SOURCE_DOCUMENT))
+        label = samples.disclaimer(sample_brands)
         return KnowledgeAnswerOut(
             status=result.status, answer=result.answer, route=result.route,
             target=TARGETS.get(result.route or ""), fallback=result.fallback,
-            language=result.language, citations=citations, cache_hit=result.cache_hit,
-            prompt_version=result.prompt_version,
+            language=result.language, citations=citations, disclaimer=label,
+            cache_hit=result.cache_hit, prompt_version=result.prompt_version,
             latency_ms=int(result.latency_ms.get("total", 0)))

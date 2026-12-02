@@ -80,6 +80,7 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         "campaign_competitor_policies",
         "competitor_registry",
         "match_scores",
+        "model_versions",
         "proposals",
         "collaborations",
     }
@@ -492,3 +493,149 @@ def test_a_bundle_with_a_type_twice_or_a_bad_count_is_refused(client):
             headers=headers,
         )
         assert response.status_code == 422, bundle
+
+
+# ---- D06 row actions and the campaign page: duplicate, close, archive ---------------------
+# A live campaign stays locked; to change its terms the brand duplicates it. The copy's
+# requirements are read but not confirmed, so a person confirms them again on D08.
+
+
+def _published(client, headers) -> dict:
+    """A campaign taken through D07 -> D08 -> D09 and published."""
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    draft = client.post(
+        "/api/v1/campaigns", json={"step": "DESCRIBE", "describe": describe(product_id)},
+        headers=headers,
+    ).json()
+    parsed = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={"step": "DESCRIBE", "describe": describe(product_id), "read_brief": True},
+        headers=headers,
+    ).json()
+    check = check_from(parsed)
+    check["requirements"]["exclusivity_days"] = 30
+    client.put(
+        f"/api/v1/campaigns/{draft['id']}", json={"step": "CHECK_BRIEF", "check": check},
+        headers=headers,
+    )
+    published = client.put(
+        f"/api/v1/campaigns/{draft['id']}",
+        json={"step": "SHORTLIST", "discovery": {"mode": "CONVENTIONAL",
+                                                  "enable_fairness_rerank": False},
+              "publish": True},
+        headers=headers,
+    ).json()
+    assert published["status"] == "PUBLISHED", published
+    return published
+
+
+def test_duplicate_makes_an_unconfirmed_draft_with_the_same_terms(client, session_factory):
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    live = _published(client, headers)
+
+    response = client.post(f"/api/v1/campaigns/{live['id']}/duplicate", headers=headers)
+    assert response.status_code == 201, response.text
+    copy = response.json()
+    assert copy["id"] != live["id"] and copy["title"] == "Diwali ragi chips (copy)"
+    # Read, not confirmed: it opens on D08 for a person to confirm again.
+    assert (copy["status"], copy["step"]) == ("PARSED", "CHECK_BRIEF")
+    assert copy["confirmed_at"] is None and copy["requirements"]["confirmed_at"] is None
+    assert copy["published_at"] is None
+    # The brief, the terms and the settings come across.
+    assert copy["raw_brief"] == live["raw_brief"] and copy["product_id"] == live["product_id"]
+    assert copy["budget_max"] == live["budget_max"]
+    assert copy["requirements"]["max_rate_inr"] == live["requirements"]["max_rate_inr"]
+    assert copy["requirements"]["exclusivity_days"] == 30
+    assert copy["extraction"] == live["extraction"]
+    assert copy["discovery_policy"]["mode"] == "CONVENTIONAL"
+    assert [p["competitor"]["brand"] for p in copy["competitor_policies"]] == [
+        p["competitor"]["brand"] for p in live["competitor_policies"]]
+    # The original is untouched and still live.
+    again = client.get(f"/api/v1/campaigns/{live['id']}", headers=headers).json()
+    assert again["status"] == "PUBLISHED" and again["confirmed_at"] == live["confirmed_at"]
+    with session_factory() as db:
+        rows = db.execute(select(CampaignCompetitorPolicy)).scalars().all()
+        assert {r.campaign_id for r in rows} == {UUID(live["id"]), UUID(copy["id"])}
+
+    # The copy can be edited like any draft, and publishing still needs a confirmation.
+    early = client.put(
+        f"/api/v1/campaigns/{copy['id']}", json={"step": "SHORTLIST", "publish": True},
+        headers=headers,
+    )
+    assert early.status_code == 409 and "Confirm the brief" in early.json()["detail"]
+    check = check_from(copy, budget_max=400_000)
+    confirmed = client.put(
+        f"/api/v1/campaigns/{copy['id']}", json={"step": "CHECK_BRIEF", "check": check},
+        headers=headers,
+    ).json()
+    assert confirmed["status"] == "READY" and confirmed["budget_max"] == 400_000
+
+
+def test_a_draft_without_a_reading_duplicates_as_a_draft(client):
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    draft = client.post(
+        "/api/v1/campaigns", json={"step": "DESCRIBE", "describe": describe(product_id)},
+        headers=headers,
+    ).json()
+    copy = client.post(f"/api/v1/campaigns/{draft['id']}/duplicate", headers=headers).json()
+    assert (copy["status"], copy["step"]) == ("DRAFT", "DESCRIBE")
+    assert copy["raw_brief"] == draft["raw_brief"]
+
+
+def test_close_then_archive_a_live_campaign(client):
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    live = _published(client, headers)
+
+    # Archiving a live campaign is refused: close it first.
+    early = client.post(f"/api/v1/campaigns/{live['id']}/archive", headers=headers)
+    assert early.status_code == 409 and "Close this campaign" in early.json()["detail"]
+
+    closed = client.post(f"/api/v1/campaigns/{live['id']}/close", headers=headers)
+    assert closed.status_code == 200 and closed.json()["status"] == "CLOSED"
+    # Closing again is a no-op; a closed campaign can't be published again.
+    assert client.post(f"/api/v1/campaigns/{live['id']}/close", headers=headers).status_code == 200
+    reopen = client.put(
+        f"/api/v1/campaigns/{live['id']}", json={"step": "SHORTLIST", "publish": True},
+        headers=headers,
+    )
+    assert reopen.status_code == 409
+
+    archived = client.post(f"/api/v1/campaigns/{live['id']}/archive", headers=headers)
+    assert archived.status_code == 200 and archived.json()["status"] == "ARCHIVED"
+    [row] = client.get("/api/v1/campaigns", params={"brand": "me"}, headers=headers).json()
+    assert row["status"] == "ARCHIVED"
+    # An archived campaign can't be closed, and the message says why in plain words.
+    again = client.post(f"/api/v1/campaigns/{live['id']}/close", headers=headers)
+    assert again.status_code == 409
+    assert again.json()["detail"] == "This campaign is already archived."
+
+
+def test_a_draft_can_be_archived_but_not_closed(client):
+    headers = sign_up(client, "aarav@aurumfoods.in")
+    product_id = complete_brand(client, headers)["products"][0]["id"]
+    draft = client.post(
+        "/api/v1/campaigns", json={"step": "DESCRIBE", "describe": describe(product_id)},
+        headers=headers,
+    ).json()
+    refused = client.post(f"/api/v1/campaigns/{draft['id']}/close", headers=headers)
+    assert refused.status_code == 409 and "Only a live campaign" in refused.json()["detail"]
+    archived = client.post(f"/api/v1/campaigns/{draft['id']}/archive", headers=headers)
+    assert archived.status_code == 200 and archived.json()["status"] == "ARCHIVED"
+
+
+def test_only_the_owning_brand_can_act(client):
+    owner = sign_up(client, "aarav@aurumfoods.in")
+    live = _published(client, owner)
+    other = sign_up(client, "neha@sattva.in", name="Sattva Foods")
+    complete_brand(client, other, company=COMPANY | {"brand_name": "Sattva Foods",
+                                                     "contact_name": "Neha Rao",
+                                                     "contact_email": "neha@sattva.in"})
+    for action in ("duplicate", "close", "archive"):
+        response = client.post(f"/api/v1/campaigns/{live['id']}/{action}", headers=other)
+        assert response.status_code == 403, (action, response.text)
+    missing = client.post(
+        "/api/v1/campaigns/00000000-0000-4000-8000-000000000000/close", headers=owner)
+    assert missing.status_code == 404
+    creator = sign_up(client, "priya@example.com", role="CREATOR")
+    assert client.post(f"/api/v1/campaigns/{live['id']}/close", headers=creator).status_code == 403

@@ -16,10 +16,14 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
+import { ConversationHistory } from "@/features/knowledge/ConversationHistory";
+import { answerOfMessage } from "@/features/knowledge/conversations";
+import { isConversationsEnabled } from "@/features/knowledge/flags";
+import { SampleBadge, SampleGuidelineNote } from "@/features/knowledge/SampleGuideline";
 import { useApi } from "@/hooks/useApi";
 import { trans } from "@/i18n";
 import { knowledgeService } from "@/services/Knowledge/knowledgeService";
-import type { KnowledgeAnswer, KnowledgeCitation } from "@/services/Knowledge/types";
+import type { KnowledgeAnswer, KnowledgeCitation, KnowledgeConversationHistory } from "@/services/Knowledge/types";
 import common from "@/common.module.scss";
 import { focusFirstInvalid } from "@/utils/focusFirstInvalid";
 import { mergeClassProp } from "@/utils/mergeClassProp";
@@ -28,7 +32,8 @@ import styles from "./KnowledgeChat.module.scss";
 
 // B15 chat: the creator's questions on the right, BrandBridge's answers on the left, each with
 // the pages it came from. Same API as the knowledge AskPanel (POST /knowledge/ask, scoped to the
-// campaign); the thread lives in this component only and is never stored.
+// campaign). The thread lives in this component; with VITE_RAG_CONVERSATIONS_ENABLED the API also
+// saves it (a conversation id goes with each follow-up) and past threads can be reopened.
 
 function createSchema() {
   return zod.object({
@@ -71,6 +76,7 @@ function Source({ citation, id }: { citation: KnowledgeCitation; id: string }) {
       >
         <Quote className={common.iconSmall} aria-hidden />
         <span>{label}</span>
+        <SampleBadge item={citation} />
       </button>
       {open && (
         <blockquote id={id} className={styles.excerpt}>
@@ -96,9 +102,12 @@ function AnswerBody({ answer, turnId }: { answer: KnowledgeAnswer; turnId: numbe
   return (
     <>
       {answer.status === "ANSWERED" && (
-        <p className={styles.text} lang={answer.language === "hi" ? "hi" : "en"}>
-          {answer.answer}
-        </p>
+        <>
+          <p className={styles.text} lang={answer.language === "hi" ? "hi" : "en"}>
+            {answer.answer}
+          </p>
+          <SampleGuidelineNote answer={answer} />
+        </>
       )}
       {answer.status === "NOT_COVERED" && (
         <p className={styles.text}>{trans("creatorKnowledge.chat.notCovered")}</p>
@@ -173,9 +182,16 @@ export function KnowledgeChat({ campaignId, brandName }: { campaignId: string; b
   const formRef = useRef<HTMLFormElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const schema = useMemo(createSchema, []);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { question: "" } });
-  const ask = useApi((signal, question: string) => knowledgeService.ask(signal, { question, campaign_id: campaignId }));
+  const ask = useApi((signal, question: string) =>
+    knowledgeService.ask(signal, {
+      question,
+      campaign_id: campaignId,
+      ...(isConversationsEnabled() && conversationId ? { conversation_id: conversationId } : {}),
+    }),
+  );
   const limited = ask.error?.status === 429;
 
   // Keep the newest message in view.
@@ -188,7 +204,28 @@ export function KnowledgeChat({ campaignId, brandName }: { campaignId: string; b
     setTurns((items) => [...items, { id, question, askedAt: new Date() }]);
     form.reset({ question: "" });
     const answer = await ask.execute(question);
+    if (answer?.conversation_id) setConversationId(answer.conversation_id);
     setTurns((items) => items.map((t) => (t.id === id ? { ...t, answer, failed: !answer } : t)));
+  };
+
+  const startNew = () => {
+    ask.reset();
+    setTurns([]);
+    setConversationId(null);
+    form.reset({ question: "" });
+  };
+
+  const openThread = (thread: KnowledgeConversationHistory) => {
+    ask.reset();
+    setConversationId(thread.conversation_id);
+    setTurns(
+      thread.messages.map((m, index) => ({
+        id: Date.parse(m.created_at) + index,
+        question: m.question,
+        askedAt: new Date(m.created_at),
+        answer: answerOfMessage(m, thread.conversation_id),
+      })),
+    );
   };
 
   const submit = form.handleSubmit(
@@ -201,6 +238,15 @@ export function KnowledgeChat({ campaignId, brandName }: { campaignId: string; b
       <h2 id="knowledge-chat-title" className={common.srOnly}>
         {trans("creatorKnowledge.chat.title", { brand: brandName })}
       </h2>
+      <ConversationHistory
+        activeId={conversationId}
+        campaignId={campaignId}
+        refreshKey={`${conversationId ?? ""}:${turns.length}`}
+        disabled={ask.isLoading}
+        onNew={startNew}
+        onOpen={openThread}
+        onDeleted={(id) => id === conversationId && startNew()}
+      />
       <ScrollArea className={styles.scroll}>
         <ol className={styles.thread} aria-live="polite">
           <Bubble side="brandbridge" name={trans("creatorKnowledge.chat.brandbridge")}>

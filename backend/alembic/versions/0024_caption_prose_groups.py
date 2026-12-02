@@ -2,8 +2,8 @@
 
 from alembic import op
 
-revision = "0022_caption_prose_groups"
-down_revision = "0021_image_url_text"
+revision = "0024_caption_prose_groups"
+down_revision = "0023_rag_messages"
 branch_labels = None
 depends_on = None
 

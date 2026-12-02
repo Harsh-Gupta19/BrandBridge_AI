@@ -1,5 +1,4 @@
 import { paths } from "@/app/paths";
-import { isMatchingV2Enabled } from "@/features/matching/flags";
 import common from "@/common.module.scss";
 import { trans, type TranslationKey } from "@/i18n";
 import { CampaignStatus, CampaignStep, type CampaignSummary } from "@/services/Campaigns/types";
@@ -40,7 +39,8 @@ export function statusClass(status: CampaignStatus): string | undefined {
   return undefined;
 }
 
-/** The row's button: Continue (draft), Review (brief to check), Open (live), Results (closed). */
+/** The row's button: Continue (draft), Review (brief to check), Open (live → campaign page),
+ * Results (closed → E08). */
 export function campaignAction(campaign: Pick<CampaignSummary, "id" | "status" | "step">) {
   if (campaign.status === CampaignStatus.Parsed) {
     return { label: trans("campaign.list.reviewAction"), path: pathForCampaignStep(CampaignStep.CheckBrief, campaign.id), quiet: false };
@@ -49,13 +49,11 @@ export function campaignAction(campaign: Pick<CampaignSummary, "id" | "status" |
     return { label: trans("campaign.list.continue"), path: pathForCampaignStep(campaign.step, campaign.id), quiet: false };
   }
   if (CLOSED_STATUSES.includes(campaign.status)) {
-    return { label: trans("campaign.list.results"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: true };
+    // D06: "results for closed ones" (E08).
+    return { label: trans("campaign.list.results"), path: paths.dashboard.campaignResults(campaign.id), quiet: true };
   }
-  if (isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status)) {
-    // Matching v3.1: a live campaign opens on its ranked creators (E01).
-    return { label: trans("campaign.list.open"), path: paths.dashboard.campaignRecommendations(campaign.id), quiet: false };
-  }
-  return { label: trans("campaign.list.open"), path: pathForCampaignStep(CampaignStep.Shortlist, campaign.id), quiet: false };
+  // A live campaign opens on its own page; the ranked creators (E01) are one click from there.
+  return { label: trans("campaign.list.open"), path: paths.dashboard.campaignDetail(campaign.id), quiet: false };
 }
 
 /** Text a brand imported on D06 ("Import brief"), picked up once by D07. */

@@ -27,7 +27,7 @@ import uuid
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -35,7 +35,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.content_types import current_content_types, rate_card_key
+from app.core.content_types import current_content_types
 from app.core.matching.config import MatchingConfig
 from app.core.taxonomy.normalise import display_name, normalise_category
 from app.models.enums import CampaignStatus, DataProvenance
@@ -63,6 +63,7 @@ from app.schemas.discovery import (
     MatchTerms,
     Neighbour,
     OpportunitiesV2,
+    PriceAdjustment,
     PriceLine,
     PriceSummary,
     RecommendationPage,
@@ -72,12 +73,14 @@ from app.schemas.discovery import (
     ReviewReason,
     ShortlistCheckOut,
     Staleness,
+    SuggestionsOut,
 )
 from app.schemas.matching import PairResult
 from app.schemas.search import OpportunityDecision, OpportunityHit, OpportunitySideScore
 from app.services import eligibility_v4 as rules
 from app.services import match_storage as storage
 from app.services.budget_policy import shortlist_total
+from app.services.live_price import LivePrices, with_live_budget_reason, with_live_price
 from app.services.matching_config import active_matching_config
 from app.services.pair_engine import EVIDENCE_NAMESPACE
 from app.services.pair_scoring import PairScoringService, ScoringTimeout
@@ -91,8 +94,8 @@ _LIVE: dict[tuple, tuple[float, Any]] = {}
 LIVE_ENTRIES = 512
 
 
-def _live_cached(key: tuple, compute):
-    ttl = settings.matching_live_cache_seconds
+def _live_cached(key: tuple, compute, ttl: int | None = None):
+    ttl = settings.matching_live_cache_seconds if ttl is None else ttl
     now = time.monotonic()
     hit = _LIVE.get(key)
     if ttl > 0 and hit is not None and now - hit[0] < ttl:
@@ -447,7 +450,9 @@ class DiscoveryService:
             raise DiscoveryNotFound("This creator is not in the campaign's list.")
         row = rows[0] if rows else live
         components = (row.components or {}) if row else {}
-        price = components.get("price") or {}
+        fresh = LivePrices(self._db).prices([(campaign_id, creator_id)]).get(
+            (campaign_id, creator_id))
+        price = fresh or components.get("price") or {}
         accounts = self._matches.accounts_for([creator_id], now=datetime.now(UTC)).get(
             creator_id, [])
         prefs = self._creators.preferences_for([creator_id]).get(creator_id)
@@ -504,8 +509,8 @@ class DiscoveryService:
             rank=row.final_rank if row else None,
             status=STATUS[_status(row.eligibility_status)] if row else None,
             reciprocal_score=float(row.reciprocal_score) if row else None,
-            review_reasons=self._review_rows(campaign_id, [creator_id], rows=rows).get(
-                creator_id, []),
+            review_reasons=with_live_budget_reason(self._review_rows(
+                campaign_id, [creator_id], rows=rows).get(creator_id, []), fresh),
             excluded_by=sorted({f.rule_code for f in fails}))
 
     def _campaign_summary(self, campaign) -> CampaignSummary:
@@ -517,22 +522,21 @@ class DiscoveryService:
             budget_max=float(campaign.budget_max) if campaign.budget_max is not None else None,
             confirmed_at=requirements.confirmed_at if requirements else None)
 
-    def _price_lines(self, creator_id: UUID, deliverables: Sequence[Mapping[str, Any]]
-                     ) -> list[PriceLine]:
-        """Each deliverable at the creator's own active rate (the lowest when several)."""
-        rates: dict[tuple[str, str], float] = {}  # (platform, content type) -> lowest rate
-        for item in self._creators.active_rates_for([creator_id]).get(creator_id, []):
-            key = (_status(item.platform).upper(), _status(item.content_type).upper())
-            amount = float(item.rate_amount)
-            rates[key] = min(amount, rates.get(key, amount))
-        lines = []
-        for line in deliverables:
-            kind = str(line.get("content_type", "")).upper()  # e.g. INSTAGRAM_REEL
-            count = int(line.get("count") or 1)
-            rate = rates.get(rate_card_key(kind))
-            lines.append(PriceLine(content_type=kind, count=count, rate=rate,
-                                   total=rate * count if rate is not None else None))
-        return lines
+    def _priced_terms(self, campaign_id: UUID, creator_id: UUID, live: LivePrices
+                      ) -> tuple[list[PriceLine], float | None, list[PriceAdjustment]]:
+        """The campaign's deliverables at her card: each line at her own active rate, the card
+        total (a cheaper covering bundle and her minimum included, card_price) and the lines
+        that take the one to the other, so B12 / E02 add up to the same total as C01 / C02."""
+        deliverables = _deliverable_lines(live.requirements(campaign_id))
+        wanted = [(str(line.get("content_type", "")).upper(), int(line.get("count") or 1))
+                  for line in deliverables]
+        card = live.card(campaign_id, creator_id, wanted)
+        lines = [PriceLine(content_type=kind, count=count, rate=unit,
+                           total=unit * count if unit is not None else None)
+                 for (kind, count), unit in zip(wanted, card.units, strict=True)]
+        adjustments = [PriceAdjustment(kind=a.kind, label=a.label, amount=a.amount,
+                                       covers_lines=a.covers_lines) for a in card.adjustments]
+        return lines, card.total if wanted else None, adjustments
 
     def _names(self, creator_ids: Sequence[UUID]) -> dict[UUID, str]:
         return {i: p.display_name for i, p in self._matches.creators(list(creator_ids)).items()}
@@ -609,12 +613,22 @@ class DiscoveryService:
         return picks, written
 
     def write_creator_tops(self, tops: storage.CreatorTops, campaign_ids: Sequence[UUID], *,
-                           run_id: str, dry_run: bool = False) -> dict[str, int]:
+                           run_id: str, dry_run: bool = False,
+                           today: date | None = None) -> dict[str, int]:
         """Each creator's top campaigns (CREATOR_TO_BRAND, ranks 1..N in Opportunities order)
-        from a batch over ``campaign_ids``. Her stored rows on other campaigns compete for the
-        same places, so she never has more than MATCHING_STORE_PER_CREATOR rows."""
+        from a batch over ``campaign_ids``. Her stored rows on other LIVE campaigns (the
+        generate-all rule as of ``today``) compete for the same places, so she never has more
+        than MATCHING_STORE_PER_CREATOR rows. Rows on campaigns that are no longer live (ended,
+        paused, hidden) never keep a place: they are deleted for every creator, and a creator who
+        loses one has her remaining rows ranked again, so B11 does not empty as campaigns end
+        (A1, 30 Nov 2026). BRAND_TO_CREATOR rows are never touched."""
         computed_at = datetime.now(UTC)
-        existing = self._matches.creator_rows_elsewhere(tops.creators(), campaign_ids)
+        today = today or computed_at.date()
+        live = {c.id for c in self._campaigns.list_opportunity_candidates(today)}
+        stale = self._matches.creator_rows_outside(live | set(campaign_ids))
+        creators = list(dict.fromkeys([*tops.creators(), *(c for _, c in stale)]))
+        existing = [row for row in self._matches.creator_rows_elsewhere(creators, campaign_ids)
+                    if row.campaign_id in live]
         for row in existing:
             tops.add(row.creator_id, ("old", row))
         picks, ranks = [], {}
@@ -625,18 +639,37 @@ class DiscoveryService:
                 else:
                     ranks[item[1].id] = rank
         dropped = [r.id for r in existing if r.id not in ranks]
+        not_live = [row_id for row_id, _ in stale]
         rows = self._stored_rows(picks, computed_at, UUID(str(run_id)))
         if not dry_run:
             try:
                 self._matches.replace_creator_tops(campaign_ids=list(campaign_ids),
-                                                   drop_ids=dropped, scores=rows, ranks=ranks)
+                                                   drop_ids=[*dropped, *not_live], scores=rows,
+                                                   ranks=ranks)
                 self._db.commit()
             except Exception:
                 self._db.rollback()
                 raise
         return {"creator_rows": len(rows) + len(ranks), "written": len(rows),
-                "kept": len(ranks), "dropped": len(dropped),
+                "kept": len(ranks), "dropped": len(dropped), "not_live_dropped": len(not_live),
                 "evidence": sum(len(r.evidence) for r in rows)}
+
+    def purge_ended(self, *, days: int, today: date | None = None,
+                    dry_run: bool = False) -> dict[str, int]:
+        """Remove stored rows of campaigns that ended more than ``days`` days ago
+        (MATCHING_KEEP_ENDED_DAYS; 0 = keep forever, nothing happens)."""
+        if days <= 0:
+            return {"scores": 0, "summaries": 0}
+        today = today or datetime.now(UTC).date()
+        try:
+            counts = self._matches.purge_ended_campaigns(today - timedelta(days=days),
+                                                         dry_run=dry_run)
+            if not dry_run:
+                self._db.commit()
+        except Exception:
+            self._db.rollback()
+            raise
+        return counts
 
     def new_creator_tops(self) -> storage.CreatorTops:
         return storage.CreatorTops(creator_top_key)
@@ -707,7 +740,9 @@ class DiscoveryService:
                    deadline: float | None = None) -> tuple[LivePair, list[Any]] | None:
         """One pair scored on request with the same code as a run (never stored), or None when
         the rules exclude it. Raises ScoringTimeout past ``deadline``."""
-        key = ("pair", campaign_id, creator_id, direction, self._shas())
+        summary = self._summary(campaign_id)
+        key = ("pair", campaign_id, creator_id, direction, self._shas(),
+               summary.run_id if summary is not None else None)
 
         def compute():
             try:
@@ -731,7 +766,7 @@ class DiscoveryService:
                 components=components_for_storage(result, direction),
                 computed_at=datetime.now(UTC))
             return pair, [items[i] for i in order], self._review_of(scored.run, creator_id)
-        found = _live_cached(key, compute)
+        found = _live_cached(key, compute, ttl=settings.matching_pair_cache_seconds)
         return None if found is None else (found[0], found[1])
 
     @staticmethod
@@ -907,15 +942,20 @@ class DiscoveryService:
         return out
 
     def _staleness(self, rows: Sequence[MatchScore],
-                   changes: Mapping[str, datetime | None]) -> Staleness:
-        if not rows:
+                   changes: Mapping[str, datetime | None],
+                   summary: MatchCampaignSummary | None = None) -> Staleness:
+        """Stale or not. ``summary`` is the campaign's run summary: a run that stored no rows
+        (no creator was eligible) is generated, not "not_generated"; its time and versions then
+        come from the summary and its run."""
+        if not rows and summary is None:
             return Staleness(stale=True, reasons=["not_generated"])
-        computed = min(_aware(r.computed_at) for r in rows)
+        computed = (min(_aware(r.computed_at) for r in rows) if rows
+                    else _aware(summary.computed_at))
         reasons = [name for name, when in changes.items()
                    if when is not None and _aware(when) > computed]
-        versions = ((rows[0].components or {}).get("versions")
-                    or self._matches.runs_for([getattr(rows[0], "run_id", None)]).get(
-                        getattr(rows[0], "run_id", None)) or {})
+        run_id = getattr(rows[0], "run_id", None) if rows else summary.run_id
+        versions = ((rows[0].components or {}).get("versions") if rows else None) or (
+            self._matches.runs_for([run_id]).get(run_id) or {})
         if (versions.get("rule_config_sha256") != self._config.files["eligibility"].sha256
                 or versions.get("scoring_config_sha256")
                 != self._config.files["scoring"].sha256):
@@ -926,7 +966,9 @@ class DiscoveryService:
                                rows: Sequence[MatchScore] | None = None) -> Staleness:
         if rows is None:
             rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        return self._staleness(rows, self._matches.latest_changes(campaign_ids=[campaign_id]))
+        summary = None if rows else self._summary(campaign_id)
+        return self._staleness(rows, self._matches.latest_changes(campaign_ids=[campaign_id]),
+                               summary)
 
     def recommendations(self, campaign_id: UUID, actor: User, *, status: str = "all",
                         limit: int = 20, offset: int = 0, price_band: str | None = None,
@@ -937,13 +979,17 @@ class DiscoveryService:
         page = self._matches.page_scores(campaign_id, BRAND_TO_CREATOR, stored, limit=limit,
                                          offset=offset)
         filtered_total = None
+        # Her ask and its band from today's rate card, never the stored row's (live_price).
+        live = LivePrices(self._db)
         if price_band or platform:
             rows = [r for r in self._matches.scores_for(direction=BRAND_TO_CREATOR,
                                                         campaign_id=campaign_id)
                     if stored is None or _status(r.eligibility_status) == stored]
             if price_band:
+                bands = live.prices((campaign_id, r.creator_id) for r in rows)
                 rows = [r for r in rows
-                        if ((r.components or {}).get("price") or {}).get("band") == price_band]
+                        if with_live_price(r.components, bands.get((campaign_id, r.creator_id))
+                                           ).get("price", {}).get("band") == price_band]
             if platform:
                 on = self._matches.creators_on_platform([r.creator_id for r in rows], platform)
                 rows = [r for r in rows if r.creator_id in on]
@@ -965,20 +1011,24 @@ class DiscoveryService:
         snapshots = self._snapshots(ids, campaign.preferred_platforms if campaign else None)
         review = self._review_rows(campaign_id, ids, rows=page.rows)
         evidence = self._matches.evidence_for([r.id for r in page.rows], rows=page.rows)
+        prices = live.prices((campaign_id, r.creator_id) for r in page.rows)
         items = [
             recommendation_row(
                 campaign_id=campaign_id, creator_id=r.creator_id,
                 creator_name=names.get(r.creator_id), rank=r.final_rank,
                 eligibility_status=_status(r.eligibility_status),
                 sb=float(r.brand_side_score), sc=float(r.creator_side_score),
-                sr=float(r.reciprocal_score), components=r.components or {},
-                review=review.get(r.creator_id, []),
+                sr=float(r.reciprocal_score),
+                components=with_live_price(r.components, prices.get((campaign_id, r.creator_id))),
+                review=with_live_budget_reason(review.get(r.creator_id, []),
+                                               prices.get((campaign_id, r.creator_id))),
                 verified=verified_from(evidence.get(r.id, [])),
                 creator=snapshots.get(r.creator_id), position=offset + i + 1)
             for i, r in enumerate(page.rows)
         ]
         all_rows = self._matches.scores_for(direction=BRAND_TO_CREATOR, campaign_id=campaign_id)
-        run_id = _run_id_of(all_rows[0]) if all_rows else None
+        run_id = (_run_id_of(all_rows[0]) if all_rows
+                  else str(summary.run_id) if summary is not None else None)
         return RecommendationPage(
             campaign_id=campaign_id, status=status, price_band=price_band, platform=platform,
             total=(filtered_total if filtered_total is not None
@@ -1015,7 +1065,7 @@ class DiscoveryService:
                                                        offset=offset)
             counts = self._matches.exclusion_counts_by_outcome(campaign_id)
         names = self._names([r.creator_id for r in rows])
-        suggestions = self.recovery_suggestions(campaign_id) if suggest else []
+        suggestions = self.cached_recovery_suggestions(campaign_id) if suggest else []
         return ExclusionPage(
             campaign_id=campaign_id,
             counts=counts,
@@ -1024,6 +1074,24 @@ class DiscoveryService:
                                 rule=r.rule_code, outcome=r.outcome, detail=r.detail)
                    for r in rows],
             suggestion=suggestions[0] if suggestions else None, suggestions=suggestions)
+
+    def suggestions(self, campaign_id: UUID, actor: User) -> SuggestionsOut:
+        """E03's "what would one change recover" panel, split from the page so the counts and
+        the list don't wait for the shadow scoring (A3)."""
+        self._own_campaign(campaign_id, actor)
+        return SuggestionsOut(campaign_id=campaign_id,
+                              suggestions=self.cached_recovery_suggestions(campaign_id))
+
+    def cached_recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
+        """recovery_suggestions, computed once per stored run (MATCHING_SUGGESTIONS_CACHE_SECONDS);
+        a new run (or a new config) has a new key, so an old answer is never reused for it. A
+        campaign without a stored summary is not cached."""
+        summary = self._summary(campaign_id)
+        if summary is None:
+            return self.recovery_suggestions(campaign_id)
+        key = ("suggest", campaign_id, summary.run_id, summary.computed_at, self._shas())
+        return _live_cached(key, lambda: self.recovery_suggestions(campaign_id),
+                            ttl=settings.matching_suggestions_cache_seconds)
 
     def recovery_suggestions(self, campaign_id: UUID) -> list[RecoverySuggestion]:
         """For each hard rule a brand can relax: the creators excluded only by that rule, their
@@ -1117,10 +1185,12 @@ class DiscoveryService:
                 row, evidence = live
         if row is None:
             raise DiscoveryNotFound("No stored match for this pair yet.")
-        components = self._components(row)
-        review = self._review_rows(campaign_id, [creator_id],
-                                   rows=[row] if row.id is not None else None
-                                   ).get(creator_id, [])
+        live = LivePrices(self._db)
+        fresh = live.prices([(campaign_id, creator_id)]).get((campaign_id, creator_id))
+        components = with_live_price(self._components(row), fresh)
+        review = with_live_budget_reason(self._review_rows(
+            campaign_id, [creator_id], rows=[row] if row.id is not None else None
+        ).get(creator_id, []), fresh)
         items = [EvidenceOut(id=e.id, kind=e.kind, label=e.label, value_text=e.value_text,
                              value_numeric=_float(e.value_numeric),
                              source=SOURCE.get(_status(e.provenance or "")),
@@ -1137,6 +1207,7 @@ class DiscoveryService:
         content = components.get("content") or {}
         requirements = self._campaigns.get_requirements(campaign_id)
         owner_brand = self._brands.get(campaign.brand_profile_id)
+        price_lines, card_total, adjustments = self._priced_terms(campaign_id, creator_id, live)
         terms = MatchTerms(
             campaign_title=campaign.title, brand_id=campaign.brand_profile_id,
             brand_name=owner_brand.brand_name if owner_brand else None,
@@ -1154,7 +1225,7 @@ class DiscoveryService:
             if requirements else [],
             budget_per_creator=float(requirements.max_rate_inr)
             if requirements is not None and requirements.max_rate_inr is not None else None,
-            price_lines=self._price_lines(creator_id, _deliverable_lines(requirements)))
+            price_lines=price_lines, card_total=card_total, price_adjustments=adjustments)
         return MatchDetail(
             view=view, campaign_id=campaign_id, creator_id=creator_id, direction=row.direction,
             rank=row.final_rank, status=STATUS[_status(row.eligibility_status)],
@@ -1210,9 +1281,12 @@ class DiscoveryService:
                     components=result.components.model_dump(mode="json"),
                     computed_at=datetime.now(UTC))
         asks, unknown = [], []
+        prices = LivePrices(self._db).prices((campaign_id, c) for c in rows)
         for creator_id in dict.fromkeys(creator_ids):
             row = rows.get(creator_id)
-            ask = ((row.components or {}).get("price") or {}).get("ask") if row else None
+            price = (with_live_price(row.components, prices.get((campaign_id, creator_id)))
+                     .get("price") or {}) if row else {}
+            ask = price.get("ask")
             if ask is None:
                 unknown.append(creator_id)
             asks.append(None if ask is None else Decimal(str(ask)))
@@ -1295,6 +1369,11 @@ class DiscoveryService:
             else:
                 fails[row.campaign_id].append(f"{row.rule_code}: {row.detail}")
         evidence = self._matches.evidence_for([r.id for r in rows], rows=rows)
+        # Her price and its BUDGET flag from today's rate card, not the stored run (live_price).
+        prices = LivePrices(self._db).prices((r.campaign_id, r.creator_id) for r in rows)
+        for row in rows:
+            review[row.campaign_id] = with_live_budget_reason(
+                review.get(row.campaign_id, []), prices.get((row.campaign_id, row.creator_id)))
         recommended = [r for r in rows
                        if ((r.components or {}).get("gate") or {}).get("state") != "BELOW"]
         worth = [r for r in rows if r not in recommended]
@@ -1350,7 +1429,9 @@ class DiscoveryService:
                 campaign_id=row.campaign_id, creator_id=row.creator_id, creator_name=None,
                 rank=row.final_rank, eligibility_status=_status(row.eligibility_status),
                 sb=float(row.brand_side_score), sc=float(row.creator_side_score),
-                sr=float(row.reciprocal_score), components=row.components or {},
+                sr=float(row.reciprocal_score),
+                components=with_live_price(row.components,
+                                           prices.get((row.campaign_id, row.creator_id))),
                 review=review.get(row.campaign_id, []),
                 verified=verified_from(evidence.get(row.id, [])), reason_side="creator",
             ).model_dump(mode="json") | {"title": by_id[row.campaign_id].title} | card(

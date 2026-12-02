@@ -321,6 +321,32 @@ def test_a_failing_batch_is_recorded_and_retried_only_on_request(db, tmp_path):
     assert retry["posts"] == 1 and retry["failed"] == 0
 
 
+def test_a_post_whose_failure_cannot_be_recorded_stays_queued_and_the_run_goes_on(db, tmp_path):
+    """The database timed out on a post and again on marking it FAILED (seen on Supabase): the
+    run keeps the other posts and the post is scored by the next pass."""
+    from sqlalchemy.exc import OperationalError
+
+    _register(db, tmp_path)
+    _, items = _posts(db)
+    stuck = items[0].id
+    job = CS.ShadowCatchUp(db, FakeRuntime(), batch_size=1)
+    real = job.storage.record_prediction
+
+    def slow_db(p):
+        if p.content_item_id == stuck:
+            raise OperationalError("SELECT ... FOR UPDATE", {}, Exception("statement timeout"))
+        return real(p)
+
+    job.storage.record_prediction = slow_db
+    out = job.run()
+    assert out["posts"] == 3 and out["failed"] == 1 and out["rows_written"] == 6
+    assert db.scalar(select(ContentItemPrediction)
+                     .where(ContentItemPrediction.content_item_id == stuck)) is None
+    job.storage.record_prediction = real
+    again = job.run()
+    assert again["posts"] == 1 and again["failed"] == 0
+
+
 def test_stop_request_stops_between_batches(db, tmp_path):
     _register(db, tmp_path)
     _posts(db)
@@ -396,6 +422,42 @@ def test_the_script_refuses_catch_up_when_the_flag_is_off(monkeypatch):
     deps = SimpleNamespace(target=lambda: ("db", 5432, "/x"), session=None)
     out = script.run(script.parser().parse_args(["catch-up"]), deps)
     assert "CONTENT_SHADOW_ENABLED" in out["refused"]
+
+
+def _pending(db, monkeypatch, **excluded):
+    """What `content_shadow pending` answers for this database (no model is loaded)."""
+    from contextlib import contextmanager
+
+    from scripts import content_shadow as script
+
+    @contextmanager
+    def session():
+        yield db
+
+    monkeypatch.setattr(script, "_excluded", lambda: {"excluded_emails": [], "excluded_splits": [],
+                                                      **excluded})
+    return script._pending(SimpleNamespace(session=session))
+
+
+def test_pending_is_one_while_a_post_is_unscored_and_zero_after_the_catch_up(db, tmp_path, monkeypatch):
+    _register(db, tmp_path)
+    _posts(db)
+    assert _pending(db, monkeypatch) == {"pending": 1}
+    CS.ShadowCatchUp(db, FakeRuntime(), batch_size=8).run()
+    assert _pending(db, monkeypatch) == {"pending": 0}
+    creator(db, ["A new post since the last pass"])  # a sync brought one more
+    db.commit()
+    assert _pending(db, monkeypatch) == {"pending": 1}
+
+
+def test_pending_ignores_excluded_splits_and_needs_a_registered_candidate(db, tmp_path, monkeypatch):
+    assert "not registered" in _pending(db, monkeypatch)["refused"]
+    _register(db, tmp_path)
+    profile, _ = _posts(db)
+    profile.ml_split, profile.ml_split_assigned_at = "test", datetime.now(UTC)
+    db.commit()
+    assert _pending(db, monkeypatch, excluded_splits=["test"]) == {"pending": 0}
+    assert _pending(db, monkeypatch) == {"pending": 1}
 
 
 # ---- reproduction check --------------------------------------------------------------------

@@ -5,6 +5,9 @@ POST /api/v1/knowledge/ask   a brand asks about its own documents; a creator abo
                              narrows to one campaign). The scope comes from the signed-in
                              user and the active role (``X-Active-Role`` for dual-role
                              accounts), never from the request.
+GET  /api/v1/knowledge/conversations     B4: your saved Ask threads (RAG_CONVERSATIONS_ENABLED)
+GET  /api/v1/knowledge/conversations/{id}  one thread's history (404 unless it is yours)
+DELETE /api/v1/knowledge/conversations/{id}  delete one of your threads
 GET  /api/v1/knowledge/campaigns         B15a: the campaigns a creator can ask about (creator)
 GET  /api/v1/knowledge/campaigns/{id}    one of them, or 404 if the creator isn't linked to it
 
@@ -25,6 +28,7 @@ from app.core.config import settings
 from app.models.enums import UserRole
 from app.schemas.knowledge import KnowledgeAnswerOut, KnowledgeAskIn
 from app.schemas.knowledge_campaigns import KnowledgeCampaignOut, KnowledgeCampaignsPage
+from app.schemas.knowledge_conversations import ConversationHistoryOut, ConversationsPage
 from app.services.knowledge_api import (
     KnowledgeApiService,
     KnowledgeNotFound,
@@ -33,6 +37,10 @@ from app.services.knowledge_api import (
 from app.services.knowledge_campaigns import (
     KnowledgeCampaignNotFound,
     KnowledgeCampaignsService,
+)
+from app.services.knowledge_conversations import (
+    ConversationNotFound,
+    KnowledgeConversationsService,
 )
 
 LIMIT_MESSAGES = {
@@ -100,6 +108,74 @@ def ask(
     except KnowledgeRateLimited as limited:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             LIMIT_MESSAGES[limited.window]) from limited
+
+
+# ---- B4: saved Ask conversations (404 unless RAG_CONVERSATIONS_ENABLED) -----------------------
+
+
+def conversations_enabled() -> None:
+    if not settings.rag_conversations_enabled:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
+def get_conversations_service(db: DbSession) -> KnowledgeConversationsService:
+    return KnowledgeConversationsService(db)
+
+
+ConversationsDep = Annotated[KnowledgeConversationsService, Depends(get_conversations_service)]
+AskingRole = Annotated[UserRole, Depends(asking_role)]
+
+
+@router.get(
+    "/conversations",
+    response_model=ConversationsPage,
+    dependencies=[Depends(conversations_enabled)],
+    summary="Your saved Ask threads, newest first (for the active role)",
+)
+def list_conversations(
+    user: CurrentUser,
+    role: AskingRole,
+    service: ConversationsDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ConversationsPage:
+    return service.list(user, role, limit, offset)
+
+
+@router.get(
+    "/conversations/{conversation_id}",
+    response_model=ConversationHistoryOut,
+    dependencies=[Depends(conversations_enabled)],
+    summary="One of your saved Ask threads, with every answer as it was shown",
+)
+def get_conversation(
+    conversation_id: UUID,
+    user: CurrentUser,
+    role: AskingRole,
+    service: ConversationsDep,
+) -> ConversationHistoryOut:
+    try:
+        return service.history(user, role, conversation_id)
+    except ConversationNotFound as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.") from error
+
+
+@router.delete(
+    "/conversations/{conversation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(conversations_enabled)],
+    summary="Delete one of your saved Ask threads",
+)
+def delete_conversation(
+    conversation_id: UUID,
+    user: CurrentUser,
+    role: AskingRole,
+    service: ConversationsDep,
+) -> None:
+    try:
+        service.delete(user, role, conversation_id)
+    except ConversationNotFound as error:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found.") from error
 
 
 # ---- B15a: the campaigns a creator can ask about (additive; the ask path above is unchanged) ----

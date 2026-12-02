@@ -40,6 +40,30 @@ def rate_card_key(deliverable: str) -> tuple[str, str]:
     return head, tail
 
 
+# A bundle names its rows by B06's rate format (rateKey() in the frontend: YOUTUBE_LONG_FORM, ...)
+# or, in older and seeded rows, by the deliverable (YOUTUBE_VIDEO, ...). The formats whose name is
+# not PLATFORM_TYPE, as the (platform, content_type) row they are.
+_RATE_FORMAT_KEYS = {
+    "YOUTUBE_LONG_FORM": ("YOUTUBE", "VIDEO"),
+    "YOUTUBE_SHORTS": ("YOUTUBE", "SHORT"),
+    "INSTAGRAM_POST_AND_STORY": ("INSTAGRAM", "POST"),
+    "INSTAGRAM_LIVE": ("INSTAGRAM", "OTHER"),
+}
+
+
+def bundle_item_key(rate_key: str) -> tuple[str, str]:
+    """A bundle line's rate_key as the (platform, content_type) it covers: 'YOUTUBE_LONG_FORM' and
+    'YOUTUBE_VIDEO' -> ('YOUTUBE', 'VIDEO'). A custom line keeps its own key, so it never covers a
+    deliverable."""
+    text = rate_key.upper()
+    if text in _RATE_FORMAT_KEYS:
+        return _RATE_FORMAT_KEYS[text]
+    head, tail = rate_card_key(text)
+    if head in ("INSTAGRAM", "YOUTUBE", "BLUESKY") and tail:
+        return head, tail
+    return "CUSTOM", rate_key
+
+
 def current_content_type(value: object) -> str:
     """A stored content type as a current deliverable. Raises ValueError naming an unknown value."""
     text = str(getattr(value, "value", value)).strip().upper()

@@ -134,6 +134,11 @@ class RecoverySuggestion(BaseModel):
     creators_excluded_only_by_rule: int
 
 
+class SuggestionsOut(BaseModel):
+    campaign_id: UUID
+    suggestions: list[RecoverySuggestion] = []
+
+
 class ExclusionPage(BaseModel):
     campaign_id: UUID
     counts: dict[str, dict[str, int]]  # rule -> FAIL / REVIEW
@@ -171,6 +176,17 @@ class PriceLine(BaseModel):
     total: float | None = None
 
 
+class PriceAdjustment(BaseModel):
+    """A line that takes the itemised deliverables to the creator's card total, so the table adds
+    up: her bundle's saving (negative) or the top-up to her minimum (positive)."""
+
+    kind: Literal["BUNDLE", "MINIMUM"]
+    label: str | None = None  # the bundle's name
+    amount: float
+    # The bundle also prices deliverables that have no rate of their own (shown "in the bundle").
+    covers_lines: bool = False
+
+
 class MatchTerms(BaseModel):
     """The campaign's confirmed terms, for B12 (the creator's view) and E02."""
 
@@ -191,6 +207,10 @@ class MatchTerms(BaseModel):
     rules: list[str] = []  # the brand's content rules, which become agreement clauses
     budget_per_creator: float | None = None
     price_lines: list[PriceLine] = []  # the deliverables priced from the creator's own rates
+    # Her card for them: the lines plus price_adjustments (a cheaper bundle, her minimum); the
+    # same total as C01 / C02 / E05 and the ask in components.price. None: price unknown.
+    card_total: float | None = None
+    price_adjustments: list[PriceAdjustment] = []
 
 
 class MatchDetail(BaseModel):

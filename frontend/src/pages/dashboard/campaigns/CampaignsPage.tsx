@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuthStore } from "@/features/auth/authStore";
+import { campaignAbilities, useCampaignActions } from "@/features/campaigns/CampaignActions";
 import {
   campaignAction,
   campaignWindow,
@@ -77,6 +78,10 @@ const TABS: Record<Tab, CampaignStatus[] | null> = {
   closed: CLOSED_STATUSES,
 };
 
+/** "All" leaves archived campaigns out; they stay under "Closed". */
+const inTab = (tab: Tab, status: CampaignStatus) =>
+  TABS[tab] ? TABS[tab]!.includes(status) : status !== CampaignStatus.Archived;
+
 const ALL_PRODUCTS = "all";
 
 const SORTS: Record<Sort, (a: CampaignSummary, b: CampaignSummary) => number> = {
@@ -107,6 +112,47 @@ function BudgetUsed({ campaign }: { campaign: CampaignSummary }) {
   );
 }
 
+/** A row's "⋯" menu: the campaign page, left out (E03), Duplicate, Close and Archive. */
+function RowMenu({ campaign, onChanged }: { campaign: CampaignSummary; onChanged: () => void }) {
+  const { navigateTo } = useAppNavigate();
+  const actions = useCampaignActions(campaign, onChanged);
+  const can = campaignAbilities(campaign.status);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+          aria-label={trans("campaign.list.menu", { title: campaign.title })}
+          disabled={actions.busy}
+        >
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => navigateTo(paths.dashboard.campaignDetail(campaign.id))}>
+            {trans("campaign.list.viewCampaign")}
+          </DropdownMenuItem>
+          {isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status) && (
+            <DropdownMenuItem onSelect={() => navigateTo(paths.dashboard.campaignExclusions(campaign.id))}>
+              {trans("matching.exclusions.title")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={actions.duplicate}>{trans("campaign.list.duplicate")}</DropdownMenuItem>
+          {can.close || can.archive ? <DropdownMenuSeparator /> : null}
+          {can.close ? (
+            <DropdownMenuItem variant="destructive" onSelect={actions.askClose}>
+              {trans("campaign.list.close")}
+            </DropdownMenuItem>
+          ) : null}
+          {can.archive ? (
+            <DropdownMenuItem onSelect={actions.askArchive}>{trans("campaign.list.archive")}</DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {actions.dialog}
+    </>
+  );
+}
+
 function BrandCampaigns() {
   const { navigateTo } = useAppNavigate();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -126,7 +172,7 @@ function BrandCampaigns() {
     return all
       .filter(
         (campaign) =>
-          (!TABS[tab] || TABS[tab]!.includes(campaign.status)) &&
+          inTab(tab, campaign.status) &&
           (product === ALL_PRODUCTS || campaign.product_name === product) &&
           (!q ||
             campaign.title.toLowerCase().includes(q) ||
@@ -134,9 +180,7 @@ function BrandCampaigns() {
       )
       .sort(SORTS[sort]);
   }, [all, tab, product, query, sort]);
-  const count = (key: Tab) => all.filter((campaign) => !TABS[key] || TABS[key]!.includes(campaign.status)).length;
-
-  const notYet = () => toast.info(trans("campaign.list.notYet"));
+  const count = (key: Tab) => all.filter((campaign) => inTab(key, campaign.status)).length;
 
   const importBrief = async (file: File | undefined) => {
     if (!file) return;
@@ -282,7 +326,10 @@ function BrandCampaigns() {
                       <TableRow key={campaign.id}>
                         <TableCell>
                           <span className={common.textColumn}>
-                            <Link to={action.path} className={styles.title}>
+                            <Link
+                              to={drafted ? action.path : paths.dashboard.campaignDetail(campaign.id)}
+                              className={styles.title}
+                            >
                               {campaign.title || "—"}
                             </Link>
                             {campaign.product_name ? (
@@ -332,26 +379,7 @@ function BrandCampaigns() {
                             >
                               {action.label}
                             </Link>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger
-                                className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-                                aria-label={trans("campaign.list.menu", { title: campaign.title })}
-                              >
-                                <MoreHorizontal />
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => navigateTo(action.path)}>{action.label}</DropdownMenuItem>
-                                {isMatchingV2Enabled() && LIVE_STATUSES.includes(campaign.status) && (
-                                  <DropdownMenuItem onSelect={() => navigateTo(paths.dashboard.campaignExclusions(campaign.id))}>
-                                    {trans("matching.exclusions.title")}
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.duplicate")}</DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.close")}</DropdownMenuItem>
-                                <DropdownMenuItem onSelect={notYet}>{trans("campaign.list.archive")}</DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            <RowMenu campaign={campaign} onChanged={() => void list.execute()} />
                           </span>
                         </TableCell>
                       </TableRow>

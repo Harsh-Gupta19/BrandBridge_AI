@@ -34,6 +34,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.core.content_types import (
+    bundle_item_key,
     current_content_type,
     current_content_types,
     current_objective,
@@ -561,15 +562,20 @@ def package_for(creator: CreatorFacts, campaign: CampaignFacts) -> tuple[Decimal
     """Her price for what the campaign asks, from her own active INR rates, and the rates used.
 
     With confirmed deliverables: the sum of count x rate, or a cheaper bundle that covers all of
-    it. Without them: the cheapest matching rate, as eligibility-v3 does. None: price unknown.
+    it. Without counts but with content types: one of each type, priced the same way (her card
+    for the bundle, never only its cheapest line). With neither: the cheapest rate on the
+    campaign's platforms. None: price unknown.
     """
     rates: dict[tuple[str, str], Rate] = {}
     for r in creator.rates:
         key = (r.platform.upper(), r.content_type.upper())
         if r.currency.upper() == "INR" and (key not in rates or r.amount < rates[key].amount):
             rates[key] = r
-    if campaign.deliverables:
-        wanted = [Deliverable(*rate_key(name), n) for name, n in campaign.deliverables]
+    lines = list(campaign.deliverables) or [
+        (name, 1) for name in dict.fromkeys(campaign.content_types)
+    ]
+    if lines:
+        wanted = [Deliverable(*rate_key(name), n) for name, n in lines]
         price = package_price(
             wanted,
             {key: r.amount for key, r in rates.items()},
@@ -579,9 +585,7 @@ def package_for(creator: CreatorFacts, campaign: CampaignFacts) -> tuple[Decimal
                 if (d.platform, d.content_type) in rates]
         return price, used
     platforms = set(_upper(campaign.platforms))
-    keys = {rate_key(name) for name in campaign.content_types}
-    matching = [r for key, r in rates.items()
-                if (key in keys if keys else not platforms or key[0] in platforms)]
+    matching = [r for key, r in rates.items() if not platforms or key[0] in platforms]
     if not matching:
         return None, []
     cheapest = min(matching, key=lambda r: r.amount)
@@ -614,20 +618,36 @@ def rule_budget(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
                  r.id, value_numeric=r.amount, source="creator")
         for r in used
     ]
-    mode = "strict, no stretch" if check.strict else BUDGET_POLICY_VERSION
-    limits = f"budget {_money(check.budget)}; limit {_money(check.limit)} ({mode})"
+    reason, snapshot = budget_texts(check.band, check.ask, check.budget, check.limit,
+                                    check.overrun_inr, check.overrun_pct, check.strict)
     if check.band == PriceBand.PRICE_UNKNOWN:
-        return _out(code, Outcome.REVIEW, "Price unknown",
-                    f"no active rate for the full package; {limits}", 0.5, evidence)
-    snapshot = f"ask {_money(check.ask)}; {limits}"
+        return _out(code, Outcome.REVIEW, reason, snapshot, 0.5, evidence)
     if check.band == PriceBand.WITHIN_BUDGET:
-        return _out(code, Outcome.PASS, "Within budget", snapshot, evidence=evidence)
-    over = f"{snapshot}; {_money(check.overrun_inr)} ({check.overrun_pct}%) over"
+        return _out(code, Outcome.PASS, reason, snapshot, evidence=evidence)
     if check.band == PriceBand.ABOVE_BUDGET:
         confidence = max(MIN_REVIEW_CONFIDENCE, round(1 - (check.budget_fit or 0.0), 3))
-        return _out(code, Outcome.REVIEW, "Above budget, inside the suggested stretch", over,
-                    confidence, evidence)
-    return _out(code, Outcome.FAIL, "Over the limit", over, evidence=evidence)
+        return _out(code, Outcome.REVIEW, reason, snapshot, confidence, evidence)
+    return _out(code, Outcome.FAIL, reason, snapshot, evidence=evidence)
+
+
+def budget_texts(band: Any, ask: Any, budget: Any, limit: Any, overrun_inr: Any,
+                 overrun_pct: Any, strict: bool) -> tuple[str, str]:
+    """R5's reason and threshold snapshot for a priced pair, e.g. ("Above budget, inside the
+    suggested stretch", "ask ₹41,000; budget ₹24,000; limit ₹47,000 (budget_stretch_v2);
+    ₹17,000 (70.8%) over"). Shared with readers that re-price a stored pair (live_price)."""
+    band = str(getattr(band, "value", band))
+    mode = "strict, no stretch" if strict else BUDGET_POLICY_VERSION
+    limits = f"budget {_money(Decimal(str(budget)))}; limit {_money(Decimal(str(limit)))} ({mode})"
+    if band == PriceBand.PRICE_UNKNOWN.value:
+        return "Price unknown", f"no active rate for the full package; {limits}"
+    snapshot = f"ask {_money(Decimal(str(ask)))}; {limits}"
+    if band == PriceBand.WITHIN_BUDGET.value:
+        return "Within budget", snapshot
+    pct = Decimal(str(overrun_pct)).quantize(Decimal("0.1"))
+    over = f"{snapshot}; {_money(Decimal(str(overrun_inr)))} ({pct}%) over"
+    if band == PriceBand.ABOVE_BUDGET.value:
+        return "Above budget, inside the suggested stretch", over
+    return "Over the limit", over
 
 
 # ---- R6 creator block ---------------------------------------------------------------------
@@ -1213,13 +1233,12 @@ def account_fact(row: Any) -> Account:
 
 
 def _bundle_items(items: Sequence[Mapping[str, Any]] | None) -> tuple:
-    """rate_card_bundles.items ([{rate_key: 'INSTAGRAM_REEL', quantity: 2}]) as rate keys. A custom
-    line ('CUSTOM:...') is kept under its own key, so it never covers a deliverable."""
+    """rate_card_bundles.items ([{rate_key: 'INSTAGRAM_REEL', quantity: 2}]) as rate keys. The key
+    may be the deliverable or B06's rate format ('YOUTUBE_LONG_FORM' covers YOUTUBE / VIDEO); a
+    custom line ('CUSTOM:...') is kept under its own key, so it never covers a deliverable."""
     out: dict[tuple[str, str], int] = {}
     for item in items or ():
-        key = str(item.get("rate_key") or "")
-        head, _, tail = key.upper().partition("_")
-        pair = (head, tail) if head in PLATFORMS and tail else ("CUSTOM", key)
+        pair = bundle_item_key(str(item.get("rate_key") or ""))
         out[pair] = out.get(pair, 0) + int(item.get("quantity") or item.get("count") or 1)
     return tuple(out.items())
 
