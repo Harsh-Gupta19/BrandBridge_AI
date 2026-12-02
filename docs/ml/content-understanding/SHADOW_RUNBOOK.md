@@ -242,6 +242,14 @@ What a request does on v1.1 (`app/services/content_worker_v11.py`): scores the c
 have no v1.1 row yet (and posts whose caption changed), writes the creator's summary from the v1.1
 rows, then the cluster rebuild runs as before (the pinned encoder comes from the same release).
 No exclusions apply to a creator who asked. The 10-minute shadow job keeps scoring everyone else.
+Set it with `infra/deployment/content_job_model_set.ps1` (dry run by default; it changes only the image,
+the two settings and the size, never the secrets, schedule or `WATCH_ARGS`):
+
+    pwsh ./infra/deployment/content_job_model_set.ps1 -Set v1.1 -ImageTag <worker tag> \
+        -Release content_bundles_v1_1_2026-12-02            # dry run: plan, checks, request body
+    ... add -Apply [-RunNow]                                 # typed phrase "CHANGE bb-content-job"
+    pwsh ./infra/deployment/content_job_model_set.ps1 -Set v1 -Apply     # the way back
+
 Try it with `WATCH_ARGS="--split test"` first. Which models the *product* shows is still the
 registry's active set (section 6a); this setting only chooses which models answer requests.
 
