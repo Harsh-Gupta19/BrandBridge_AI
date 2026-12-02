@@ -538,3 +538,63 @@ def test_a_timeout_is_not_retried(db, monkeypatch):
     result = service(db, llm).answer(QUESTION, SCOPE)
     assert (result.fallback, result.error_category) == ("extractive", "timeout")
     assert len(llm.calls) <= 1
+
+# ---- transient Groq generation failures (400 json_validate_failed / tool_use_failed) ----------
+
+
+def _generation_400(code: str, failed_generation: str = "x" * 19):
+    body = {"error": {"message": "Failed to generate JSON", "type": "invalid_request_error",
+                      "code": code, "failed_generation": failed_generation}}
+    request = httpx.Request("POST", "https://example.invalid/chat/completions")
+    response = httpx.Response(400, request=request, json=body)
+    return openai.BadRequestError("error", response=response, body=body)
+
+
+def test_a_transient_generation_400_is_retried_and_logged_without_text(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+    llm = FakeLLM(_generation_400("json_validate_failed", "SECRET-GENERATION-TEXT"), answered())
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.status, result.fallback, result.error_category) == ("ANSWERED", "none", None)
+    assert len(llm.calls) == 2 and result.llm_attempts == 2
+    row = _logs(db)[-1]
+    assert row.details["attempts"] == 2 and row.details["mode_used"] == "function_calling"
+    assert row.details["error_codes"] == ["json_validate_failed"]
+    assert "SECRET-GENERATION-TEXT" not in str(row.details)
+
+
+def test_three_failed_generations_fall_back_to_extractive_inside_the_deadline(db, monkeypatch):
+    import time as _time
+
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 5)
+    llm = FakeLLM(_generation_400("json_validate_failed"), _generation_400("tool_use_failed"),
+                  _generation_400("json_validate_failed"), answered())
+    started = _time.perf_counter()
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert _time.perf_counter() - started < 5
+    assert (result.fallback, result.error_category) == ("extractive", "error")
+    assert len(llm.calls) == 3 and result.llm_attempts == 3  # never a fourth request
+    row = _logs(db)[-1]
+    assert row.details["attempts"] == 3 and "mode_used" not in row.details
+    assert row.details["error_codes"] == [
+        "json_validate_failed", "tool_use_failed", "json_validate_failed"]
+
+
+def test_a_transient_400_with_little_deadline_left_is_not_retried(db, monkeypatch):
+    monkeypatch.setattr(settings, "rag_llm_timeout_seconds", 2)
+    llm = SlowLLM(0.8, _generation_400("json_validate_failed"), answered())  # 1.2 s left < 1.5 s
+    result = service(db, llm).answer(QUESTION, SCOPE)
+    assert (result.fallback, result.error_category) == ("extractive", "error")
+    assert len(llm.calls) == 1 and result.llm_attempts == 1
+
+
+def test_details_whitelist_keeps_only_the_attempt_fields_it_knows():
+    clean = sanitize_details({
+        "attempts": 3, "mode_used": "function_calling",
+        "error_codes": ["json_validate_failed", "tool_use_failed", "some long provider text",
+                        "json_validate_failed", "tool_use_failed"],
+    })
+    assert clean == {"attempts": 3, "mode_used": "function_calling",
+                     "error_codes": ["json_validate_failed", "tool_use_failed",
+                                     "json_validate_failed"]}
+    assert sanitize_details({"attempts": -1, "mode_used": "free text", "error_codes": "x"}) == {}
+    assert sanitize_details({"attempts": True}) == {}

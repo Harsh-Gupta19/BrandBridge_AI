@@ -163,6 +163,8 @@ class KnowledgeAnswer:
     violations: list[str] = field(default_factory=list)
     error_category: str | None = None
     llm_attempts: int = 0  # model calls made for this answer (0 on a cache hit)
+    llm_mode: str | None = None  # structured-output method of the request that answered
+    llm_error_codes: list[str] = field(default_factory=list)  # provider codes of refused tries
     input_tokens: int = 0
     output_tokens: int = 0
     # Run 3: what decided the status (router:<rule>, model, model_scope, evidence,
@@ -399,6 +401,7 @@ class KnowledgeAnswerService:
         if isinstance(outcome.result, ParseFailed):
             result = self._extractive(question, cids, language, outcome.result.category)
             result.llm_attempts = attempts
+            result.llm_error_codes = list(outcome.stats.error_codes)
             result.input_tokens, result.output_tokens = tokens
             result.prompt_version = version
             return result  # transient failures are not cached
@@ -412,6 +415,8 @@ class KnowledgeAnswerService:
         result.model = self._model
         result.prompt_version = version
         result.llm_attempts = attempts
+        result.llm_mode = outcome.stats.mode_used
+        result.llm_error_codes = list(outcome.stats.error_codes)
         result.input_tokens, result.output_tokens = tokens
         self._cache.set(key, self._to_cache(result, cids))
         return result
@@ -466,7 +471,8 @@ class KnowledgeAnswerService:
         first = None
         for attempt in (1, 2):
             future = _llm_pool.submit(extract_with_stats, schema, messages,
-                                      model=self._chat_model, info=self._info)
+                                      model=self._chat_model, info=self._info,
+                                      deadline=deadline)
             try:
                 outcome = future.result(timeout=max(0.0, deadline - time.monotonic()))
             except FutureTimeout:
@@ -475,6 +481,7 @@ class KnowledgeAnswerService:
                 return None
             if first is not None:  # count both requests and their tokens
                 outcome.stats.attempts += first.stats.attempts
+                outcome.stats.error_codes = first.stats.error_codes + outcome.stats.error_codes
                 outcome.stats.input_tokens += first.stats.input_tokens
                 outcome.stats.output_tokens += first.stats.output_tokens
             left = deadline - time.monotonic()
@@ -595,6 +602,11 @@ class KnowledgeAnswerService:
                                 else c.fused_score} for c in chunks],
                     "violations": result.violations,
                     "timings_ms": result.latency_ms,
+                    **({"attempts": result.llm_attempts,
+                        **({"mode_used": result.llm_mode} if result.llm_mode else {}),
+                        **({"error_codes": result.llm_error_codes}
+                           if result.llm_error_codes else {})}
+                       if result.llm_attempts else {}),
                     **({"llm_route": self._route.name, "llm_route_reason": self._route.reason}
                        if self._route is not None else {}),
                 },
