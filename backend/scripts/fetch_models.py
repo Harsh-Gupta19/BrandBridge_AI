@@ -207,7 +207,7 @@ def verify_release(release_dir: Path) -> str | None:
         return f"no {SUMS}"
     sums = _sums((release_dir / SUMS).read_text(encoding="utf-8"))
     present = {p.relative_to(release_dir).as_posix() for p in release_dir.rglob("*")
-               if p.is_file() and p.name != SUMS}
+               if p.is_file() and p != release_dir / SUMS}
     if present != set(sums):
         return (f"files differ from {SUMS}: {len(present - set(sums))} extra, "
                 f"{len(set(sums) - present)} missing")

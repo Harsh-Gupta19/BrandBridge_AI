@@ -6,6 +6,7 @@
     python -m scripts.content_shadow register --report <report.json>            # dry run
     python -m scripts.content_shadow register --report <report.json> --apply    # 'register shadow models'
     python -m scripts.content_shadow status
+    python -m scripts.content_shadow pending                                    # 1 / 0: any post to score?
     python -m scripts.content_shadow catch-up [--limit N] [--retry-failed] [--skip-revisions]
     python -m scripts.content_shadow catch-up --watch [--interval 600]          # scheduled
     python -m scripts.content_shadow catch-up --creator a@x.com --creator b@y.com   # targeted
@@ -54,6 +55,8 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--report", type=Path, required=True)
     r.add_argument("--apply", action="store_true")
     sub.add_parser("status")
+    sub.add_parser("pending", help="1 when at least one post still needs scoring, else 0; "
+                                   "reads the database only (no model is loaded)")
     cmp_ = sub.add_parser("compare", help="old (active) vs v1.1 for some creators; reads only")
     cmp_.add_argument("--creator", action="append", metavar="EMAIL", required=True)
     cmp_.add_argument("--out", type=Path, required=True, help="report file (.json)")
@@ -106,6 +109,26 @@ def _excluded() -> dict[str, list[str]]:
     split = lambda v: [x.strip() for x in v.split(",") if x.strip()]  # noqa: E731
     return {"excluded_emails": split(s.content_shadow_excluded_emails),
             "excluded_splits": split(s.content_shadow_excluded_splits)}
+
+
+def _pending(deps: Deps) -> dict[str, Any]:
+    """Is there a post the candidate OUTPUT01 model has not scored (exclusions applied)? One cheap
+    query, no model: a scheduled job uses it to exit before downloading anything."""
+    from app.repositories.content_intelligence_repo import CONTENT_TASKS
+    from app.repositories.content_shadow_repo import ContentShadowRepository
+
+    excluded = _excluded()
+    with deps.session() as session:
+        lookup = ContentShadowRepository(session)
+        repo = ContentShadowRepository(
+            session, excluded_profile_ids=lookup.profile_ids_for_emails(excluded["excluded_emails"]),
+            excluded_splits=excluded["excluded_splits"])
+        output01 = [v for v in repo.shadow_candidates() if v.task == CONTENT_TASKS["OUTPUT01"]]
+        if not output01:
+            return {"refused": "the v1.1 OUTPUT01 candidate is not registered"}
+        pending = any(repo.queue(v.id, after=None, limit=1) for v in output01)
+        session.rollback()
+    return {"pending": int(pending)}
 
 
 def run(args, deps: Deps) -> dict[str, Any]:
@@ -171,6 +194,9 @@ def run(args, deps: Deps) -> dict[str, Any]:
         return {**report, "creators": len(out), "report": str(args.out),
                 "agreement": {o["email"]: o["agreement"] for o in out}}
 
+    if args.command == "pending":
+        return {**report, **_pending(deps)}
+
     rt = _runtime(args)
     if args.command == "status":
         with deps.session() as session:
@@ -234,7 +260,10 @@ def main(argv: list[str] | None = None, deps: Deps | None = None) -> dict[str, A
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     deps = deps or Deps()
     result = run(parser().parse_args(argv), deps)
-    deps.out(json.dumps(result, indent=2, default=str))
+    if result.get("command") == "pending" and "pending" in result:
+        deps.out(str(result["pending"]))  # a bare 0 / 1, like content_intelligence queue-count
+    else:
+        deps.out(json.dumps(result, indent=2, default=str))
     return result
 
 
