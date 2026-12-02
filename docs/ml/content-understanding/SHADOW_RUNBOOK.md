@@ -205,6 +205,26 @@ models are not activated by any of this.
 - Report to the team: total posts, duration, posts/s, failures (error types), and the counts from
   `status`. The old-vs-new comparison is the next step (separate work).
 
+## 6a. Switching between the current models and v1.1
+
+Both sets stay registered and scored; the switch only changes which one is **active** (every
+reader asks the registry). The set switched away from becomes a *candidate*, never retired, so it
+keeps running and the way back stays open.
+
+    cd backend
+    python -m scripts.ops.switch_content_models report                     # what stands in the way
+    python -m scripts.ops.switch_content_models report --to v1             # the way back
+    python -m scripts.ops.switch_content_models switch --to v1.1 \
+        --approved-by <email> --validation-report <uri>                    # dry run
+    # ... and with --apply: a ready report, a terminal, the backup phrase, the switch phrase
+
+`report` checks: both sets registered; v1.1 has a usable row for every eligible post; the three
+validation reports; Output02 reviewed by a person (the database refuses it otherwise); v1.1 post
+vectors exist for the clusters; not inside the nightly matching window (21:00-23:00 UTC); and the
+known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). **It says NOT READY until
+the on-demand worker can run v1.1 and v1.1 stores post vectors.** Take a database backup before
+`--apply`. Compare the two sets first (`scripts/ops/compare_all_creators.py`, read only).
+
 ## 7. Who to ask
 
 - Content models, bundles, the reproduction check: **Mohit**.

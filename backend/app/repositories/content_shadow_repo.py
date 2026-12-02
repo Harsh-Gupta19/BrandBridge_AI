@@ -23,6 +23,9 @@ from app.repositories.content_intelligence_repo import WORKER_LOCK_KEY
 # pruning never runs underneath them.
 SHADOW_LOCK_KEY = 7_015_003
 PLATFORMS = (Platform.INSTAGRAM, Platform.YOUTUBE)
+# v1.1 is scored while it is a candidate (shadow) and after it is switched on (active): it is the
+# models a worker may run, never retired ones. Switching must not stop the v1.1 scoring.
+RUNNABLE = ("candidate", "active")
 
 
 class ContentShadowRepository:
@@ -68,13 +71,13 @@ class ContentShadowRepository:
             return []
         return list(self.db.scalars(select(ModelVersion).where(
             ModelVersion.model_version.in_(list(model_versions)),
-            ModelVersion.status == "candidate")))
+            ModelVersion.status.in_(RUNNABLE))))
 
     def shadow_candidates(self) -> list[ModelVersion]:
-        """The registered v1.1 bundle candidates (one per content task when registered)."""
+        """The registered v1.1 bundles, candidate or active (one per content task when registered)."""
         return list(self.db.scalars(select(ModelVersion).where(
             ModelVersion.model_version.like("%-bundle-v1.1@%"),
-            ModelVersion.status == "candidate")))
+            ModelVersion.status.in_(RUNNABLE))))
 
     def add_version(self, **fields) -> ModelVersion:
         row = ModelVersion(**fields)
