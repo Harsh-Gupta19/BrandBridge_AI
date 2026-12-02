@@ -22,11 +22,14 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
+from app.core import content_policy
 from app.core.matching.config import MatchingConfig
+from app.repositories.content_alignment_repo import ContentAlignmentRepository
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
 from app.repositories.creator_repo import CreatorRepository
 from app.repositories.match_repo import MatchRepository
 from app.schemas.matching import PairResult
+from app.services import content_alignment as ca
 from app.services import eligibility_v4 as rules
 from app.services.content_signals import usable_for_matching
 from app.services.matching_config import active_matching_config
@@ -116,6 +119,10 @@ class PairScoringService:
         self._content = ContentIntelligenceRepository(db)
         self._engine = PairEngine()
         self._pool_accounts: dict[UUID, list[rules.Account]] | None = None
+        self._alignment_repo = ContentAlignmentRepository(db)
+        # campaign -> (creator -> Alignment, or None; why not): HY's alignment over the campaign's
+        # whole eligible pool, computed once per service (a request or a batch run).
+        self._alignments: dict[UUID, tuple[dict[UUID, ca.Alignment] | None, str | None]] = {}
 
     @property
     def config(self) -> MatchingConfig:
@@ -187,7 +194,11 @@ class PairScoringService:
                       row.representation_version, row.id)
 
     def _scoring(self, creator: rules.CreatorFacts, campaign: rules.CampaignFacts,
-                 creator_row, campaign_row, content) -> ScoringFacts:
+                 creator_row, campaign_row, content,
+                 alignment: tuple[dict[UUID, ca.Alignment] | None, str | None] = (None, None),
+                 ) -> ScoringFacts:
+        aligned, reason = alignment
+        mine = aligned.get(creator.creator_id) if aligned is not None else None
         return ScoringFacts(
             creator_vector=self._vector(creator_row, "overall_embedding"),
             campaign_vector=self._vector(campaign_row, "embedding"),
@@ -195,7 +206,60 @@ class PairScoringService:
             accepted_categories=creator.accepted_categories,
             preferred_categories=campaign.preferred_categories,
             content=content[0], content_reason=content[1],
+            content_alignment=mine,
+            alignment_reason=reason if mine is None and reason else (
+                None if mine is not None else "not in the campaign's eligible pool"),
         )
+
+    # ---- HY: content alignment over the campaign's whole eligible pool ----------------------
+
+    def _hy_applies(self, campaign: rules.CampaignFacts) -> bool:
+        hybrid = self._config.scoring.hybrid
+        return hybrid is not None and PairEngine._objective(
+            campaign.objective, self._config) in hybrid.objectives
+
+    def campaign_alignment(self, campaign: rules.CampaignFacts,
+                           run: rules.EligibilityRun | None = None,
+                           ) -> tuple[dict[UUID, ca.Alignment] | None, str | None]:
+        """creator -> Alignment for every creator of the campaign's eligible pool (or None and the
+        reason). The pool is always the whole one: ``run`` must be the campaign's run over all
+        discoverable creators, else it is evaluated here, so a pair scores the same whichever
+        creators (or direction) a caller asks for."""
+        if campaign.campaign_id in self._alignments:
+            return self._alignments[campaign.campaign_id]
+        result = self._compute_alignment(campaign, run)
+        self._alignments[campaign.campaign_id] = result
+        return result
+
+    def _compute_alignment(self, campaign: rules.CampaignFacts,
+                           run: rules.EligibilityRun | None,
+                           ) -> tuple[dict[UUID, ca.Alignment] | None, str | None]:
+        active = self._content.active_models()
+        models = {t: active.get(t) for t in ca.HY_MODELS}
+        wrong = [t for t, m in models.items()
+                 if m is None or m.model_version != ca.HY_MODELS[t]]
+        if wrong:
+            return None, f"HY needs the active content models {sorted(ca.HY_MODELS.values())}"
+        requirements = self._alignment_repo.requirements(campaign.campaign_id)
+        if requirements is None:
+            return None, "no campaign requirements"
+        fields = ca.requirement_fields(requirements)
+        vector = (list(requirements.requirement_embedding)
+                  if requirements.requirement_embedding is not None
+                  and requirements.requirement_encoder_revision == content_policy.ENCODER_REVISION
+                  else None)
+        if vector is None and not any(fields.values()):
+            return None, "no content requirements yet"
+        if run is None:
+            creators = self._eligibility.creator_facts([campaign])
+            run = rules.evaluate_all(creators, campaign, self._config.eligibility,
+                                     self._config.files["eligibility"].sha256)
+        pool = sorted(run.scorable, key=str)
+        posts = self._alignment_repo.post_values(pool, models["OUTPUT01"].id,
+                                                 models["COMMERCIAL_INTENT"].id)
+        evidence = {p: ca.creator_evidence(posts[p]) if p in posts else None for p in pool}
+        best = self._alignment_repo.best_post_raw(pool, vector, models["OUTPUT01"].id)
+        return ca.pool_alignment(evidence, best, fields), None
 
     # ---- one campaign -> creators -----------------------------------------------------------
 
@@ -218,12 +282,16 @@ class PairScoringService:
         creator_rows = self._matches.creator_representations([c.creator_id for c in scorable])
         campaign_row = self._matches.campaign_representations([campaign_id]).get(campaign_id)
         content = self._content_for(scorable)
+        alignment = (self.campaign_alignment(
+            campaign, run if creator_ids is None and relax_rule is None else None)
+            if self._hy_applies(campaign) else (None, None))
         inputs = {
             creator.creator_id: PairInput(
                 rules.PairFacts(creator, campaign),
                 self._scoring(creator, campaign, creator_rows.get(creator.creator_id),
                               campaign_row,
-                              content.get(creator.creator_id, (None, MODELS_NOT_ACTIVE))))
+                              content.get(creator.creator_id, (None, MODELS_NOT_ACTIVE)),
+                              alignment))
             for creator in creators
         }
         return CampaignInputs(campaign, run, pool, inputs)
@@ -295,10 +363,13 @@ class PairScoringService:
             key = tuple(sorted(campaign.platforms))
             if key not in pools:
                 pools[key] = self.pool_for(campaign.platforms)
+            alignment = (self.campaign_alignment(campaign) if self._hy_applies(campaign)
+                         else (None, None))
             results.append(self._engine.score(
                 PairInput(rules.PairFacts(creator, campaign),
                           self._scoring(creator, campaign, creator_row,
-                                        campaign_rows.get(campaign.campaign_id), content)),
+                                        campaign_rows.get(campaign.campaign_id), content,
+                                        alignment)),
                 self._config, pools[key], run_id=run_id, eligibility=run.pairs[creator_id]))
         scored = sorted((r for r in results if r.scored), key=rank_key)
         return CreatorSet(creator_id, runs, run_id, scored + [r for r in results if not r.scored])

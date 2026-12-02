@@ -39,9 +39,18 @@ EVIDENCE_POSTS = 10
 MIN_POSTS_BEST = 3
 MIN_POOL = 5
 DIMENSIONS = ("subcategory", "editorial_formats", "intent", "subject_tags", "commercial_intent")
-# requirement field -> what it switches on
+# the campaign_requirements fields CA reads
 FIELDS = ("subcategories", "subject_tags", "formats_wanted", "formats_not_wanted", "intents",
           "commercial_intents")
+# HY was validated on the predictions of these content models (Matching v3; bundles v1.1). CA is
+# computed only while they are the active versions; any other generation leaves HY off.
+HY_MODELS = {"OUTPUT01": "output01-bundle-v1.1@29276c590fae",
+             "COMMERCIAL_INTENT": "commercial_intent-bundle-v1.1@02d4c414dd92"}
+
+
+def requirement_fields(row: Any) -> dict[str, list[str]]:
+    """The content requirement fields of a campaign_requirements row."""
+    return {name: list(getattr(row, name, None) or []) for name in FIELDS}
 
 
 @dataclass(frozen=True)
@@ -224,15 +233,15 @@ def combine(parts: Mapping[str, float | None]) -> float | None:
     return math.fsum(WEIGHTS[k] * float(parts[k]) for k in present) / total
 
 
-def pool_alignment(evidence: Mapping[Any, Mapping[str, list]],
-                   post_vectors: Mapping[Any, np.ndarray],
-                   fields: Mapping[str, Sequence[str]],
-                   requirement: np.ndarray | None) -> dict[Any, Alignment]:
-    """CA for every creator of one campaign's eligible pool (keys of ``evidence``), with the
-    best_post percentile and the no-posts rule taken over that pool."""
+def pool_alignment(evidence: Mapping[Any, Mapping[str, list] | None],
+                   best_raw: Mapping[Any, float | None],
+                   fields: Mapping[str, Sequence[str]]) -> dict[Any, Alignment]:
+    """CA for every creator of one campaign's eligible pool (keys of ``evidence``; None = no
+    usable posts), from each one's raw best_post value (``best_post_raw``), with the best_post
+    percentile and the no-posts rule taken over that pool."""
     empty: dict[str, list] = {d: [] for d in DIMENSIONS}
     keys = list(evidence)
-    raw = {k: best_post_raw(post_vectors.get(k), requirement) for k in keys}
+    raw = {k: best_raw.get(k) for k in keys}
     pct = pool_percentiles(raw)
     parts = {k: components(evidence.get(k) or empty, fields, pct[k]) for k in keys}
     values = {k: combine(p) for k, p in parts.items()}

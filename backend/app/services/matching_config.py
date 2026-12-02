@@ -68,11 +68,31 @@ def resolve(row: ModelVersion | None, directory: Path | None = None) -> Resolved
     return Resolved(config, f"active {row.model_version}")
 
 
+HY_BASE = "scoring-v2"  # HY is validated on top of these weights only
+HY_SCORING = "scoring-v3"
+
+
+def with_hybrid(config: MatchingConfig, enabled: bool,
+                directory: Path | None = None) -> MatchingConfig:
+    """MATCHING_HY_ENABLED: scoring-v2 active -> scoring-v3 (scoring-v2 + the HY brand side for
+    its objectives). Any other active scoring file stays as it is (logged): HY was validated on
+    scoring-v2's weights only."""
+    if not enabled:
+        return config
+    if config.scoring.version != HY_BASE:
+        log.warning("MATCHING_HY_ENABLED is on but %s is active, not %s: HY is not applied",
+                    config.scoring.version, HY_BASE)
+        return config
+    return load_matching_config(HY_SCORING, directory)
+
+
 def active_matching_config(db: Session) -> MatchingConfig:
+    from app.core.config import settings
+
     resolved = resolve(MatchRankerRepository(db).active())
     if resolved.reason and resolved.reason != "no active match_ranker":
         log.warning("matching uses %s: %s", resolved.source, resolved.reason)
-    return resolved.config
+    return with_hybrid(resolved.config, settings.matching_hy_enabled)
 
 
 # ---- registering and activating (scripts/match_ranker.py) -----------------------------------

@@ -23,7 +23,7 @@ import math
 import uuid
 from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
@@ -52,6 +52,7 @@ from app.schemas.matching import (
 from app.services import eligibility_v4 as rules
 from app.services.brief_reader import read_intents
 from app.services.budget_policy import BudgetInputError, PriceBand
+from app.services.content_alignment import Alignment
 from app.services.stretch_policy import (
     BUDGET_POLICY_VERSION,
     FOLLOWER_POLICY_VERSION,
@@ -111,6 +112,10 @@ class ScoringFacts:
     values_similarity: float | None = None  # cosine of her values statement with the brand text
     content: ContentSignals | None = None
     content_reason: str = MODELS_NOT_ACTIVE  # why ``content`` is None
+    # HY (scoring-v3): the pair's content alignment, computed over the campaign's whole eligible
+    # pool by the loader (app/services/content_alignment.py); None = not available, and why.
+    content_alignment: Alignment | None = None
+    alignment_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -369,7 +374,13 @@ class PairEngine:
             "brand_pref": _Signal(1.0, raw="not blocked",
                                   note="a blocked brand is excluded by R6 before scoring"),
         }
-        brand = self._features(brand_signals, config.scoring.brand_weights(objective), config)
+        weights = config.scoring.brand_weights(objective)
+        hybrid = config.scoring.hybrid
+        if hybrid is not None and objective in hybrid.objectives:
+            brand = self._hybrid_brand(pair, scoring, config, profile, evidence, intent,
+                                       brand_signals, weights, content_block)
+        else:
+            brand = self._features(brand_signals, weights, config)
         mine = self._features(creator_signals, dict(config.scoring.creator_side), config)
         s_brand = math.fsum(f.contribution for f in brand)
         s_creator = math.fsum(f.contribution for f in mine)
@@ -422,6 +433,43 @@ class PairEngine:
                     1.0 if signal.confidence is None else signal.confidence),
                 evidence_ids=list(signal.evidence_ids), note=signal.note,
             ))
+        return features
+
+    def _hybrid_brand(self, pair: rules.PairFacts, scoring: ScoringFacts, config: MatchingConfig,
+                      profile: _Signal, evidence: _Evidence, intent: dict[str, Any],
+                      signals: Mapping[str, _Signal], weights: Mapping[str, float],
+                      block: dict[str, Any]) -> list[Feature]:
+        """HY (scoring-v3): b0_share x the objective's brand side, its features read with content
+        models off (content_fit = profile similarity; cluster engagement and authenticity take
+        their priors), weights rescaled to sum 1; plus ca_share x content alignment. Without an
+        alignment for the campaign the brand side is the plain one (and the reason is recorded)."""
+        hybrid = config.scoring.hybrid
+        align = scoring.content_alignment
+        if align is None:
+            block["hy"] = {"applied": False, "reason": scoring.alignment_reason or "no alignment"}
+            return self._features(signals, weights, config)
+        off = replace(scoring, content=None)
+        scratch: dict[str, Any] = {}
+        b0_signals = dict(signals)
+        b0_signals["content_fit"] = self._content_fit(pair, off, config, profile, evidence,
+                                                      scratch, intent)
+        b0_signals["cluster_engagement"] = self._cluster_engagement(off, scratch, evidence)
+        b0_signals["authenticity"] = self._authenticity(off)
+        total = math.fsum(weights.values())
+        features = []
+        for f in self._features(b0_signals, weights, config):
+            weight = hybrid.b0_share * f.weight / total
+            features.append(f.model_copy(update={"weight": weight, "contribution": weight * f.value}))
+        value = clamp(float(align.value))
+        features.append(Feature(
+            name="content_alignment", raw=float(align.value), value=value, weight=hybrid.ca_share,
+            contribution=hybrid.ca_share * value, confidence=0.0 if align.no_posts else 1.0,
+            note=align.note))
+        block["hy"] = {"applied": True, "b0_share": hybrid.b0_share, "ca_share": hybrid.ca_share,
+                       "b0_content": hybrid.b0_content}
+        block["alignment"] = {"value": float(align.value), "no_posts": align.no_posts,
+                              "components": dict(align.components),
+                              "best_post_raw": align.best_post_raw, "note": align.note}
         return features
 
     # ---- brand side ---------------------------------------------------------------------

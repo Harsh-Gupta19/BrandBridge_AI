@@ -70,10 +70,10 @@ def test_no_posts_take_the_pool_minimum():
                 "y": {"subcategory": [("b", 1.0)] * 10, "editorial_formats": [], "intent": [],
                       "subject_tags": [], "commercial_intent": []},
                 "z": None}
-    out = ca.pool_alignment(evidence, {}, fields, None)
+    out = ca.pool_alignment(evidence, {}, fields)
     assert out["x"].value == 1.0 and out["y"].value == 0.0
     assert out["z"].no_posts and out["z"].value == 0.0  # the lowest CA with posts, not 0.5
-    alone = ca.pool_alignment({"z": None}, {}, fields, None)
+    alone = ca.pool_alignment({"z": None}, {}, fields)
     assert alone["z"].value == 0.5 and alone["z"].no_posts
 
 

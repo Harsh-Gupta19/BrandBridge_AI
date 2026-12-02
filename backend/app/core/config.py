@@ -146,6 +146,10 @@ class Settings(BaseSettings):
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
     # and generate on D08 confirm. On by default; MATCHING_V2_ENABLED=false restores the earlier behaviour.
     matching_v2_enabled: bool = True
+    # HY matching (docs/matching/hy_matching.md): with scoring-v2 active, score AWARENESS campaigns
+    # with scoring-v3 = 0.65 x B0's brand side (content models off) + 0.35 x content alignment.
+    # Off by default; needs the campaign content requirements and the v1.1 content models.
+    matching_hy_enabled: bool = False
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
