@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node -e \"const f=require('fs');if(!f.existsSync('.env.development.local'))f.copyFileSync('.env.example','.env.development.local')\"",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0",
