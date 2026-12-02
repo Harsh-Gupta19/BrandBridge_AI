@@ -3,6 +3,8 @@
     cd backend
     python -m scripts.ops.redistribute_campaign_dates                        # dry run (default)
     python -m scripts.ops.redistribute_campaign_dates --apply --expect <fingerprint>
+    python -m scripts.ops.redistribute_campaign_dates --first-start 2026-12-15 --last-start 2027-02-14 \
+        --end-cap 2027-02-28                                           # another window (dry run)
     python -m scripts.ops.redistribute_campaign_dates --undo <undo.csv>
 
 What changes, and why: app/services/campaign_date_redistribution.py. Creator availability is
@@ -14,6 +16,10 @@ not changed. Only seeded PUBLISHED campaigns without proposals or collaborations
   phrase "redistribute dates". In ONE transaction it locks the rows, recomputes the plan
   (refuses if it is not the reviewed one), writes the UNDO CSV (every old and new value) and
   updates. Nothing is written when anything differs.
+- --first-start / --last-start / --end-cap (ISO dates, first <= last <= cap) choose the window;
+  the defaults are the 29 Nov run (20 Nov, 17 Dec, 31 Dec 2026). The window is part of the
+  fingerprint when it is not the default, so --apply must be given the same window as the dry
+  run it names (another window is another plan and is refused).
 - --undo <csv> restores the old values, only if every campaign still holds the values that file
   wrote (all or nothing); typed phrase "undo redistribute dates".
 - --yes-local replaces the typed phrase for a database on 127.0.0.1 / localhost only (tests on a
@@ -31,11 +37,12 @@ import csv
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import app.models  # noqa: F401  (registers every mapper)
+from app.services.campaign_date_redistribution import END_CAP, FIRST_START, LAST_START, Window
 from scripts.content_intelligence import connection_session
 from scripts.discovery import LOCAL_COPY, LOCAL_HOSTS, database_target
 
@@ -98,11 +105,29 @@ def read_undo(path: Path) -> list[dict[str, str]]:
     return rows
 
 
+def _report_weeks(window) -> tuple[date, int]:
+    """The Mondays the 'running per week' table shows: the original 7 weeks for the default
+    window, else from the Monday on or before the first start to the week of the end cap."""
+    if window.is_default:
+        return REPORT_FROM, REPORT_WEEKS
+    first = window.first_start - timedelta(days=window.first_start.weekday())
+    return first, (window.end_cap - first).days // 7 + 1
+
+
+def _window_args(window) -> str:
+    """The command-line words that select a non-default window (empty for the default)."""
+    if window.is_default:
+        return ""
+    return (f" --first-start {window.first_start} --last-start {window.last_start}"
+            f" --end-cap {window.end_cap}")
+
+
 def _report(deps: Deps, plan, windows, today: date, verbose: bool) -> None:
     from app.services.campaign_date_redistribution import running_per_week
 
     out = deps.out
     changes = plan.changes
+    out(f"window: {plan.window.describe()}" + (" (default)" if plan.window.is_default else ""))
     out(f"\nseeded PUBLISHED campaigns to move: {len(changes)}  |  left alone: "
         f"{len(plan.skipped)}")
     for cid, why in plan.skipped:
@@ -129,8 +154,9 @@ def _report(deps: Deps, plan, windows, today: date, verbose: bool) -> None:
     after = [moved.get(i, (s, e)) for i, s, e in windows]
     out("\npublished, visible, confirmed campaigns running per week (Monday):")
     out("  week         before  after")
-    for (wk, b), (_, a) in zip(running_per_week(before, REPORT_FROM, REPORT_WEEKS),
-                               running_per_week(after, REPORT_FROM, REPORT_WEEKS), strict=True):
+    first_week, weeks = _report_weeks(plan.window)
+    for (wk, b), (_, a) in zip(running_per_week(before, first_week, weeks),
+                               running_per_week(after, first_week, weeks), strict=True):
         out(f"  {wk}   {b:>6}  {a:>5}")
     out(f"live today ({today}): before {sum(1 for _, e in before if e >= today)}, after "
         f"{sum(1 for _, e in after if e >= today)}")
@@ -173,14 +199,14 @@ def run(args, deps: Deps) -> int:
 
     with deps.session() as session:
         service = CampaignDateRedistribution(session)
-        plan = service.compute()
+        plan = service.compute(window=args.window)
         _report(deps, plan, service.repo.published_windows(), deps.today(), args.verbose)
         session.rollback()  # the dry run ends its read transaction
     deps.out(f"\nFINGERPRINT {plan.fingerprint}")
     if not args.apply:
         deps.out("dry run: nothing written. To apply this exact plan:\n  python -m "
-                 "scripts.ops.redistribute_campaign_dates --apply --expect "
-                 f"{plan.fingerprint}")
+                 f"scripts.ops.redistribute_campaign_dates{_window_args(args.window)} --apply "
+                 f"--expect {plan.fingerprint}")
         return 0
     if args.expect != plan.fingerprint:
         deps.out(f"REFUSED: --expect {args.expect!r} is not this plan ({plan.fingerprint}); "
@@ -195,7 +221,8 @@ def run(args, deps: Deps) -> int:
     with deps.session() as session:
         try:
             applied = CampaignDateRedistribution(session).apply(
-                plan.fingerprint, before_write=lambda p: write_undo(undo_path, p.changes))
+                plan.fingerprint, before_write=lambda p: write_undo(undo_path, p.changes),
+                window=args.window)
         except PlanChangedError as exc:
             deps.out(f"REFUSED (rolled back, nothing written): {exc}")
             return 3
@@ -203,6 +230,13 @@ def run(args, deps: Deps) -> int:
              f"{undo_path}\nNext: python -m scripts.search_index rebuild --apply, then "
              "python -m scripts.discovery generate-all --apply")
     return 0
+
+
+def _iso_date(text: str) -> date:
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not an ISO date (YYYY-MM-DD)") from None
 
 
 def parser() -> argparse.ArgumentParser:
@@ -214,6 +248,12 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--expect", help="the dry run's FINGERPRINT (required with --apply)")
     p.add_argument("--yes-local", action="store_true",
                    help="skip the typed phrase on a 127.0.0.1/localhost database only")
+    p.add_argument("--first-start", type=_iso_date, metavar="YYYY-MM-DD",
+                   help=f"first new start date (default {FIRST_START})")
+    p.add_argument("--last-start", type=_iso_date, metavar="YYYY-MM-DD",
+                   help=f"last new start date (default {LAST_START})")
+    p.add_argument("--end-cap", type=_iso_date, metavar="YYYY-MM-DD",
+                   help=f"latest end date (default {END_CAP})")
     p.add_argument("--backup-dir", default=str(BACKUP_DIR), help="where the undo CSV is written")
     p.add_argument("--verbose", action="store_true", help="list every campaign")
     return p
@@ -223,6 +263,11 @@ def main(argv: list[str] | None = None, deps: Deps | None = None) -> int:
     args = parser().parse_args(argv)
     if args.apply and not args.expect:
         parser().error("--apply needs --expect <fingerprint from the dry run>")
+    try:
+        args.window = Window(args.first_start or FIRST_START, args.last_start or LAST_START,
+                             args.end_cap or END_CAP).validate()
+    except ValueError as exc:
+        parser().error(str(exc))
     return run(args, deps or Deps())
 
 

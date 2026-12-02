@@ -391,3 +391,145 @@ def test_an_ai_sample_guideline_does_not_hide_a_seeded_campaign(db):
                     storage_uri="x/s.md", uploaded_by=brand.user_id, title="Sample guideline"))
     db.commit()
     assert sampled.id in {r.id for r in CampaignDatesRepository(db).seeded_published()}
+
+
+# ---- a window chosen on the command line --------------------------------------------------------
+# (--first-start / --last-start / --end-cap; the defaults stay 20 Nov, 17 Dec, 31 Dec 2026)
+
+from app.services import campaign_date_redistribution as redistribution  # noqa: E402
+
+JAN = ("--first-start", "2026-12-15", "--last-start", "2027-02-14", "--end-cap", "2027-02-28")
+
+
+def _window(first=date(2026, 12, 15), last=date(2027, 2, 14), cap=date(2027, 2, 28)):
+    assert hasattr(redistribution, "Window"), "the service has no Window yet"
+    return redistribution.Window(first, last, cap)
+
+
+def _main(argv, deps) -> int:
+    try:
+        return script.main(argv, deps)
+    except SystemExit as exc:  # argparse usage errors
+        return int(exc.code or 0)
+
+
+def test_the_default_window_is_the_original_one_and_changes_no_fingerprint():
+    default = _window(FIRST_START, LAST_START, END_CAP)
+    campaigns = [_c(date(2026, 7, 1) + timedelta(days=9 * i), 30) for i in range(5)]
+    assert redistribution.Window() == default
+    assert plan(campaigns, window=default).fingerprint == plan(campaigns).fingerprint
+    assert plan(campaigns).window == default
+
+
+def test_a_different_window_gives_a_different_fingerprint_and_new_dates():
+    campaigns = [_c(date(2026, 7, 1) + timedelta(days=9 * i), 30) for i in range(5)]
+    january = plan(campaigns, window=_window())
+    assert january.fingerprint != plan(campaigns).fingerprint
+    assert january.window == _window()
+    assert min(c.new_starts_on for c in january.changes) == date(2026, 12, 15)
+    assert max(c.new_starts_on for c in january.changes) == date(2027, 2, 14)
+    assert max(c.new_ends_on for c in january.changes) <= date(2027, 2, 28)
+    # the window is a fingerprint input: the same dates under another window still differ
+    other = _window(cap=date(2027, 3, 31))
+    assert plan(campaigns, window=other).fingerprint != january.fingerprint
+
+
+@pytest.mark.parametrize(("first", "last", "cap"), [
+    (date(2026, 12, 20), date(2026, 12, 15), date(2027, 2, 28)),  # first after last
+    (date(2026, 12, 15), date(2027, 3, 1), date(2027, 2, 28)),    # last after the cap
+    (date(2026, 12, 15), date(2026, 12, 14), date(2026, 12, 13)),  # all three out of order
+])
+def test_a_window_must_have_first_le_last_le_cap(first, last, cap):
+    assert hasattr(redistribution, "Window")
+    with pytest.raises(ValueError, match="first.*last.*cap"):
+        redistribution.Window(first, last, cap).validate()
+    redistribution.Window(first, first, first).validate()  # equal dates are allowed
+
+
+def test_the_dry_run_header_shows_the_default_window(db, world):
+    deps, out = _deps(db)
+    assert _main([], deps) == 0
+    text = "\n".join(out)
+    assert "window: first start 2026-11-20, last start 2026-12-17, end cap 2026-12-31" in text
+    assert "(default)" in text
+
+
+def test_the_dry_run_header_shows_a_custom_window_and_writes_nothing(db, world):
+    before = _snapshot(db)
+    deps, out = _deps(db)
+    assert _main(list(JAN), deps) == 0
+    text = "\n".join(out)
+    assert "window: first start 2026-12-15, last start 2027-02-14, end cap 2027-02-28" in text
+    assert "(default)" not in text
+    assert "--first-start 2026-12-15" in text and "--end-cap 2027-02-28" in text  # the apply hint
+    db.expire_all()
+    assert _snapshot(db) == before
+    default_deps, default_out = _deps(db)
+    _main([], default_deps)
+    assert _fingerprint(out) != _fingerprint(default_out)
+
+
+def test_the_running_per_week_table_follows_a_custom_window(db, world):
+    deps, out = _deps(db)
+    assert _main(list(JAN), deps) == 0
+    text = "\n".join(out)
+    assert "2026-12-14" in text and "2027-02-22" in text  # Mondays around the window
+    assert "2026-11-16" not in text
+
+
+@pytest.mark.parametrize("argv", [
+    ["--first-start", "2026-12-20", "--last-start", "2026-12-15"],
+    ["--first-start", "2026-12-15", "--last-start", "2027-03-01", "--end-cap", "2027-02-28"],
+    ["--end-cap", "2026-12-10"],  # the default last start (17 Dec) would be after this cap
+    ["--first-start", "15/12/2026"],
+    ["--first-start", "not-a-date"],
+])
+def test_an_invalid_window_is_refused_before_anything_is_read(db, world, argv):
+    before = _snapshot(db)
+    deps, out = _deps(db)
+    assert _main(argv, deps) == 2
+    db.expire_all()
+    assert _snapshot(db) == before
+
+
+def test_apply_with_a_window_applies_exactly_that_window(db, world, tmp_path):
+    deps, out = _deps(db, typed=script.PHRASE)
+    assert _main(list(JAN), deps) == 0
+    fp = _fingerprint(out)
+    assert _main([*JAN, "--apply", "--expect", fp, "--backup-dir", str(tmp_path)], deps) == 0
+    db.expire_all()
+    starts = sorted(_snapshot(db)[c.id][0] for c in world["moving"])
+    assert starts[0] == date(2026, 12, 15) and starts[-1] == date(2027, 2, 14)
+
+
+def test_apply_refuses_when_the_window_differs_from_the_reviewed_one(db, world, tmp_path):
+    before = _snapshot(db)
+    deps, out = _deps(db, typed=script.PHRASE)
+    assert _main(list(JAN), deps) == 0
+    january_fp = _fingerprint(out)
+    # the fingerprint was reviewed for the January window; applying with the default window
+    default_deps, default_out = _deps(db, typed=script.PHRASE)
+    assert _main(["--apply", "--expect", january_fp, "--backup-dir", str(tmp_path)],
+                 default_deps) == 2
+    assert any("is not this plan" in line for line in default_out)
+    # ... or with another window
+    other, other_out = _deps(db, typed=script.PHRASE)
+    changed = ["--first-start", "2026-12-16", "--last-start", "2027-02-14",
+               "--end-cap", "2027-02-28"]
+    assert _main([*changed, "--apply", "--expect", january_fp, "--backup-dir", str(tmp_path)],
+                 other) == 2
+    assert not list(tmp_path.iterdir())
+    db.expire_all()
+    assert _snapshot(db) == before
+
+
+def test_the_service_refuses_a_plan_reviewed_under_another_window(db, world):
+    before = _snapshot(db)
+    service = CampaignDateRedistribution(db)
+    reviewed = service.compute(window=_window())
+    with pytest.raises(PlanChangedError, match="window"):
+        service.apply(reviewed.fingerprint)  # default window: not the reviewed plan
+    db.expire_all()
+    assert _snapshot(db) == before
+    applied = service.apply(reviewed.fingerprint, window=_window())
+    assert applied.window == _window()
