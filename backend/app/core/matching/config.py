@@ -238,11 +238,24 @@ class ScoringConfig(_Model):
     rules_fit: RulesFit
     values_fit: ValuesFit
     intent: IntentSettings
-    creator_hard_boundary_cap: float = Field(ge=0, le=1)
+    # Pay below the creator's minimum does not cap Sc. Measured 2 Dec 2026: capping would lower
+    # 33,854 of 242,295 pairs (14%), move 11,205 out of the top 200, 303 of 534 campaigns.
+    # Product decision pending.
     combine: Literal["harmonic"]
     # scoring-v2 and later (Phase 9): where learned weights came from (dataset hash, n, date,
     # metrics, status). Hand-weighted files have none.
     learned_from: dict[str, Any] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_retired_cap(cls, data: Any) -> Any:
+        """``creator_hard_boundary_cap`` (0.2) is still written in scoring-v1.yaml and
+        scoring-v2.yaml but nothing reads it any more. It is dropped here, not deleted from the
+        files: a file's sha256 is the identity of the registered model version (scoring-v2@<sha>),
+        so editing the file would orphan the active weights row."""
+        if isinstance(data, dict) and "creator_hard_boundary_cap" in data:
+            return {k: v for k, v in data.items() if k != "creator_hard_boundary_cap"}
+        return data
 
     @field_validator("brand_side")
     @classmethod

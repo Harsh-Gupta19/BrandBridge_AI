@@ -20,8 +20,7 @@ the eligibility rules that run first: [README.md](README.md).
 categories. Sb blends ml, semantic, reach, engagement and budget by campaign objective
 (`SCORING_PROFILES`; without an active ranker the ml weight is redistributed) and multiplies by an
 authenticity factor from `sponsored_share` (1.0 up to 35 % sponsored, down to 0.7). Sc combines
-category fit, pay fit, model match, values fit, workload fit and brand fit; a creator's hard boundary
-caps it at 0.2. Sr is the harmonic mean; a campaign with Sc below 0.5 is not shown to the creator.
+category fit, pay fit, model match, values fit, workload fit and brand fit. Pay below the creator's minimum does not cap Sc. Measured 2 Dec 2026: capping would lower 33,854 of 242,295 pairs (14%), move 11,205 out of the top 200, 303 of 534 campaigns. Product decision pending. Sr is the harmonic mean; a campaign with Sc below 0.5 is not shown to the creator.
 **Every weight is a hypothesis to validate on `pair_labels`.**
 
 ## Pair engine (Matching v3.1)

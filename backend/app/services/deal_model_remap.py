@@ -31,6 +31,7 @@ class DealModelConflictError(RuntimeError):
 @dataclass
 class DealPlan:
     thresholds: dm.Thresholds
+    supabase_parity: bool = False  # opt-in rule set deal-model-remap-v1-supabase-parity
     creators: list[dict[str, Any]] = field(default_factory=list)
     campaigns: list[dict[str, Any]] = field(default_factory=list)
     evidence: list[dm.CreatorEvidence] = field(default_factory=list)
@@ -57,7 +58,7 @@ class DealPlan:
             bands[f"{row['assigned']} · {band}"] += 1
         ev = self.evidence
         return {
-            "rules_version": dm.RULES_VERSION,
+            "rules_version": dm.rules_version(self.supabase_parity),
             "thresholds": dm.thresholds_dict(self.thresholds),
             "creators": {
                 "with_barter_plus_fee": len(self.creators),
@@ -94,10 +95,11 @@ class DealModelService:
         self,
         sources: Mapping[str, Mapping[str, Any]] | None = None,
         thresholds: dm.Thresholds | None = None,
+        supabase_parity: bool = False,
     ) -> DealPlan:
         thresholds = thresholds or dm.Thresholds()
         sources = sources or {}
-        p = DealPlan(thresholds)
+        p = DealPlan(thresholds, supabase_parity=supabase_parity)
         # creators
         legacy = self.repo.legacy_creators()
         evidence = {cid: dm.CreatorEvidence() for cid in legacy}
@@ -107,7 +109,7 @@ class DealModelService:
             evidence[cid].reach = reach
         for cid in sorted(legacy):
             ev = evidence[cid]
-            assigned, reason = dm.assign_creator(ev, thresholds)
+            assigned, reason = dm.assign_creator(ev, thresholds, creator_id=cid, supabase_parity=supabase_parity)
             p.creators.append(
                 {
                     "creator_id": cid,
@@ -183,7 +185,7 @@ class DealModelService:
             self.db.rollback()
             raise
         return {
-            "rules_version": dm.RULES_VERSION,
+            "rules_version": dm.rules_version(p.supabase_parity),
             "thresholds": dm.thresholds_dict(p.thresholds),
             "applied_at": (now or datetime.now(UTC)).isoformat(),
             "written": written,
