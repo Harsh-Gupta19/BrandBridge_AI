@@ -258,6 +258,15 @@ them a v1.1 summary that matching does not use yet, so do it together with the s
 Try it with `WATCH_ARGS="--split test"` first. Which models the *product* shows is still the
 registry's active set (section 6a); this setting only chooses which models answer requests.
 
+### 6c. Let every creator see v1.1 before the switch (a flag)
+
+`CONTENT_SHADOW_PREVIEW_EMAILS` shows the v1.1 summary on named creators' screens; `CONTENT_SHADOW_PREVIEW_ALL=true`
+does it for **every** creator, with the same safeguards: it is computed in memory from the stored v1.1 rows,
+nothing is saved, matching and every other reader keep using the active models (`usable_for_matching` is false
+for a preview), and a creator with no v1.1 rows yet sees the usual answer. It is an App Service setting, so no
+deploy beyond the API version that has it: set it to `true` to turn it on, `false` or remove it to turn it off.
+This is different from the registry switch (6a), which changes what matching uses for everyone.
+
 ## 7. Who to ask
 
 - Content models, bundles, the reproduction check: **Mohit**.

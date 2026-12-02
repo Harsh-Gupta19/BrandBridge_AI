@@ -133,6 +133,11 @@ class Settings(BaseSettings):
     # (marked Preview) instead of the active models'. Matching and every other creator
     # are unaffected; nothing is stored. For testing v1.1 in the app (D206).
     content_shadow_preview_emails: str = ""
+    # True: EVERY creator's profile screen shows the v1.1 summary (marked Preview), not only the
+    # emails above. The same safeguards: matching and everything else keep using the active models,
+    # nothing is stored, and a creator with no v1.1 rows yet sees the active models' summary as before.
+    # A flag in App Service (CONTENT_SHADOW_PREVIEW_ALL), no deploy; false (default) turns it off.
+    content_shadow_preview_all: bool = False
     # Creators in an ml_split group (the imported evaluation creators) keep their stated
     # categories and topics as imported, except these comma-separated emails (test accounts),
     # which the posts fill like any real creator (app/services/profile_autofill.py).
