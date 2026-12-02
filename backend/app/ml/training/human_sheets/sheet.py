@@ -68,6 +68,17 @@ def normalised_field(field: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _block(block: Mapping[str, Any], field_names: set[str]) -> dict[str, str]:
+    """A text block; `after` (rule-h-4) hides it until that field is marked. Absent in older sheets, so their hash is
+    unchanged."""
+    out = {"label": str(block.get("label", "")), "text": str(block.get("text", ""))}
+    if block.get("after"):
+        if block["after"] not in field_names:
+            raise SheetError(f"block 'after' names an unknown field {block['after']!r}")
+        out["after"] = str(block["after"])
+    return out
+
+
 def build(spec: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     """(sheet, key -> ref) from a spec {sheet_id, title, how_to, seed, fields, items: [{ref, blocks}]}.
     Items are put in a seeded order and given opaque keys; refs never enter the sheet."""
@@ -80,14 +91,14 @@ def build(spec: Mapping[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
     refs = [str(i["ref"]) for i in spec["items"]]
     if len(set(refs)) != len(refs):
         raise SheetError("item refs repeat")
+    names = {f["name"] for f in fields}
     ordered = sorted(spec["items"], key=lambda i: order_key(str(spec["seed"]), str(i["ref"])))
     width = len(str(len(ordered)))
     items, key_map = [], {}
     for n, item in enumerate(ordered, 1):
         key = f"i{n:0{width}d}"
         key_map[key] = str(item["ref"])
-        entry = {"key": key, "blocks": [{"label": str(b.get("label", "")), "text": str(b.get("text", ""))}
-                                        for b in item.get("blocks", [])]}
+        entry = {"key": key, "blocks": [_block(b, names) for b in item.get("blocks", [])]}
         if item.get("group_first"):  # per field: option groups shown first for this item
             entry["group_first"] = {str(f): [str(g) for g in gs] for f, gs in item["group_first"].items()}
         items.append(entry)

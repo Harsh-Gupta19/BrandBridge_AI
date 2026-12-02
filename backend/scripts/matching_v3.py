@@ -8,6 +8,13 @@
     python -m scripts.matching_v3 p0-parity
     python -m scripts.matching_v3 p2-db --splits-file <v1 splits_v1.json> --sample-run <run>   (read-only, local DB)
     python -m scripts.matching_v3 p2 --sample-run <run> --requirements-run <run> --db-run <run> --eligibility-run <run>
+    python -m scripts.matching_v3 p3a-cards   (read-only, local DB)
+    python -m scripts.matching_v3 p3a-judge --set dev|check --pass content|full [--batch N] --file <answer>
+    python -m scripts.matching_v3 p3a-seal
+    python -m scripts.matching_v3 p3a-chatgpt-export
+    python -m scripts.matching_v3 p3a-chatgpt-import --content-file <path> --full-file <path> --model "<name>"
+    python -m scripts.matching_v3 p3a-sheet
+    python -m scripts.matching_v3 p3a-sheet-import --export <path>
 
 Database access is read-only and local only; outputs go to private run folders under .local/evidence/matching_v3.
 """
@@ -271,6 +278,828 @@ def p2(args) -> dict:
         run.metrics = {"gate_2": report["gate_2"], "pairs": report["pairs"]}
         run.outputs = files
     return {"run": folder.name, **run.metrics}
+
+
+P2_RUN = ".local/evidence/matching_v3/runs/p2_20261201T191347Z_a2203134"  # R03
+P0_SAMPLE = ".local/evidence/matching_v3/runs/p0_sample_20261201T182607Z_a2203134"
+P0_ELIGIBILITY = ".local/evidence/matching_v3/runs/features_cache_20261201T172005Z_204371ad"
+JUDGE_DIR = ".local/evidence/matching_v3/judge"
+LABEL_SEED = "20261202"
+CHECK_BATCH = 25
+
+
+def _outside_pools(c, sample_ids: set[str], ann: dict) -> dict[str, list[tuple[str, int]]]:
+    """Eligible pools with warm B0 ranks for the annotated campaigns outside the sample that pass Gate 1 and have an
+    eligible pool >= 15 (P0 content-off features, budget filter as in P2). Files only."""
+    import pyarrow.parquet as pq
+
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.matching_v3 import arms
+    from app.ml.training.matching_v3 import eligibility as el
+    from app.ml.training.matching_v3 import p2 as p2m
+    from app.ml.training.matching_v3 import requirements as rq
+
+    elig = REPO_ROOT / P0_ELIGIBILITY
+    budget = json.loads((elig / "budget_inputs.json").read_text())
+    offers = {cid: el.offer(o["max_rate_inr"], o["budget_max"]) for cid, o in budget["offers"].items()}
+    weights = arms.production_weights(load_matching_config("scoring-v2"))
+    keep = sorted(cid for cid, v in ann.items() if cid not in sample_ids
+                  and rq.gate_1(rq.fields(v["record"], v["inputs"].get("declared_category_ids") or [])) is None)
+    rows = pq.read_table(elig / "features_off.parquet", filters=[("campaign_id", "in", keep)]).to_pylist()
+    by: dict[str, list] = {}
+    for r in rows:
+        by.setdefault(r["campaign_id"], []).append(r)
+    out = {}
+    for cid, rs in by.items():
+        pool = p2m.pool(rs, budget["floors_by_pid"], offers.get(cid))
+        if len(pool) < c.min_pool:
+            continue
+        ranked = p2m.ranked([{**r, **arms.score_b0(r, weights)} for r in pool])
+        out[cid] = [(r["creator_pid"], n + 1) for n, r in enumerate(ranked)]
+    return out
+
+
+def p3a_cards(args) -> dict:
+    """Candidate pools (spec section 9) from P2's ranked lists, the check set, judge development and worked-example
+    pairs (campaigns outside the sample), and every card (reduced and full) from one READ ONLY pass. No labels."""
+    from collections import Counter
+
+    import pyarrow.parquet as pq
+    from sqlalchemy import text
+
+    import app.models  # noqa: F401  (registers every mapper)
+    from app.ml.training.content_understanding.pseudonym import pseudonymise
+    from app.ml.training.content_understanding.taxonomy import load_taxonomy
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_v2.p2 import verify
+    from app.ml.training.matching_v3 import cards as cd
+    from app.ml.training.matching_v3 import labels as lb
+    from app.ml.training.matching_v3 import requirements as rq
+    from app.repositories.pair_card_repo import PairCardRepository
+    from scripts.matching_experiment import _salt
+    from scripts.matching_v2 import _read_only_local
+
+    c = _config()
+    ann = _annotations(c)
+    p2_run, sample_run = REPO_ROOT / P2_RUN, REPO_ROOT / P0_SAMPLE
+    verify(p2_run / "ranked_lists.parquet")
+    verify(sample_run / "sample_split.json")
+    sample = {e["campaign_id"]: e for e in json.loads((sample_run / "sample_split.json").read_text())["campaigns"]}
+    lists: dict[str, dict[tuple[str, str], list[str]]] = {}
+    for r in pq.read_table(p2_run / "ranked_lists.parquet",
+                           columns=["condition", "campaign_id", "arm", "rank", "creator_pid"]).to_pylist():
+        lists.setdefault(r["campaign_id"], {}).setdefault((r["arm"], r["condition"]), []).append((r["rank"], r["creator_pid"]))
+    lists = {cid: {k: [p for _, p in sorted(v)] for k, v in per.items()} for cid, per in lists.items()}
+    pools, pool_pairs = {}, []
+    for cid in sorted(sample):
+        per = lists[cid]
+        b0_rank = {p: n + 1 for n, p in enumerate(per[("B0", "warm")])}
+        pools[cid] = lb.candidate_pool(per, per[("B0", "warm")], LABEL_SEED, cid)
+        pool_pairs += [{"campaign_id": cid, "creator_pid": x["creator_pid"], "split": sample[cid]["split"],
+                        "gold": sample[cid]["gold"], "sources": x["sources"], "b0_rank": b0_rank[x["creator_pid"]]}
+                       for x in pools[cid]]
+    check = lb.check_set([p for p in pool_pairs if p["split"] == "validation"], f"{LABEL_SEED}-check")
+    lb.rng(LABEL_SEED, "check-order").shuffle(check)
+    outside = lb.outside_pairs(_outside_pools(c, set(sample), ann), f"{LABEL_SEED}-outside", 26)
+    sets = {"check": [{**p, "pair_key": f"k{n:03d}"} for n, p in enumerate(check, 1)],
+            "dev": [{**p, "pair_key": f"d{n:03d}"} for n, p in enumerate(outside[:20], 1)],
+            "examples": [{**p, "pair_key": f"e{n:03d}"} for n, p in enumerate(outside[20:], 1)]}
+
+    pairs = {(p["campaign_id"], p["creator_pid"]) for p in pool_pairs} | {
+        (p["campaign_id"], p["creator_pid"]) for p in outside}
+    campaign_ids = sorted({cid for cid, _ in pairs})
+    wanted_pids = {pid for _, pid in pairs}
+    salt = _salt()
+    with _read_only_local() as db:
+        all_ids = [str(r[0]) for r in db.execute(text("SELECT id::text FROM creator_profiles"))]
+        id_of = {pseudonymise(cid, salt): cid for cid in all_ids}
+        if not wanted_pids <= set(id_of):
+            raise SystemExit("some pool creators have no profile")
+        creator_ids = sorted(id_of[p] for p in wanted_pids)
+        repo = PairCardRepository(db)
+        campaigns, creators = repo.campaigns(campaign_ids), repo.creators(creator_ids)
+        posts: dict[str, list[dict]] = {}
+        for r in db.execute(text(
+                "SELECT ci.id, ci.creator_id, ci.caption, ci.published_at, ci.media_type, sa.platform "
+                "FROM creator_content_items ci LEFT JOIN social_accounts sa ON sa.id = ci.social_account_id "
+                "WHERE ci.creator_id = ANY(CAST(:ids AS uuid[]))"), {"ids": creator_ids}).mappings():
+            posts.setdefault(str(r["creator_id"]), []).append(
+                {"post_id": str(r["id"]), "caption": r["caption"], "published_at": r["published_at"],
+                 "format": r["media_type"], "platform": r["platform"]})
+    missing = [p for p in pairs if p[0] not in campaigns or id_of[p[1]] not in creators]
+    if missing:
+        raise SystemExit(f"{len(missing)} pairs have no card facts")
+    names = {t["id"]: t["name"] for t in load_taxonomy()["terms"]}
+    reqs = {cid: rq.fields(ann[cid]["record"], ann[cid]["inputs"].get("declared_category_ids") or [])
+            for cid in campaign_ids}
+    cards = {f"{cid}|{pid}": cd.cards(campaigns[cid], creators[id_of[pid]], posts.get(id_of[pid], []), reqs[cid], names)
+             for cid, pid in sorted(pairs)}
+
+    with start_run(REPO_ROOT / c.evidence_dir / "runs", "p3a_cards", c,
+                   inputs=[p2_run / "ranked_lists.parquet", sample_run / "sample_split.json"]) as run:
+        folder = run.folder
+        (folder / "pools.json").write_text(json.dumps(pool_pairs, indent=0) + "\n")
+        (folder / "sets.json").write_text(json.dumps(sets, indent=1) + "\n")
+        (folder / "cards.json").write_text(json.dumps(cards, indent=0, ensure_ascii=False) + "\n")
+        files = [folder / "pools.json", folder / "sets.json", folder / "cards.json"]
+        for name in ("dev", "examples", "check"):
+            chunks = [sets[name]] if name != "check" else [sets[name][i:i + CHECK_BATCH]
+                                                          for i in range(0, len(sets[name]), CHECK_BATCH)]
+            for n, chunk in enumerate(chunks, 1):
+                for kind, label in (("content", "reduced"), ("full", "full")):
+                    path = folder / (f"judge_{name}_{kind}" + (f"_{n}.txt" if name == "check" else ".txt"))
+                    path.write_text("\n".join(cd.card_text(p["pair_key"],
+                                                            cards[f"{p['campaign_id']}|{p['creator_pid']}"][label])
+                                              for p in chunk), encoding="utf-8")
+                    files.append(path)
+        (folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
+        recent = Counter(sum(1 for line in v["full"]["creator"].splitlines() if line.startswith("- [")) for v in cards.values())
+        per_campaign = Counter(p["campaign_id"] for p in pool_pairs)
+        run.metrics = {
+            "pool_pairs_by_split": dict(Counter(p["split"] for p in pool_pairs)),
+            "pool_size_per_campaign": {s: dict(sorted(Counter(per_campaign[cid] for cid in sample
+                                                              if sample[cid]["split"] == s).items()))
+                                       for s in ("validation", "test")},
+            "fill_pairs": sum(p["sources"] == ["fill"] for p in pool_pairs),
+            "capped_campaigns": sum(1 for cid in sample if len({x for k, v in lists[cid].items()
+                                                                 if k[0] in lb.POOL_ARMS for x in v[:lb.TOP]}) > lb.CAP),
+            "check_bands": dict(sorted(Counter(p["band"] for p in check).items())),
+            "check_campaigns": len({p["campaign_id"] for p in check}),
+            "check_creators": len({p["creator_pid"] for p in check}),
+            "outside_bands": dict(sorted(Counter(p["band"] for p in outside).items())),
+            "cards": len(cards), "recent_posts_per_card": dict(sorted(recent.items())),
+            "card_chars_median": {k: sorted(len(v[k]["campaign"]) + len(v[k]["creator"]) for v in cards.values())[
+                len(cards) // 2] for k in ("reduced", "full")}}
+        run.outputs = files
+    return {"run": folder.name, **run.metrics}
+
+
+P3A_RUN = ".local/evidence/matching_v3/runs/p3a_cards_20261201T192516Z_a2203134"
+JUDGE_PROMPT = "docs/ml/matching-v3/JUDGE_PROMPT_v3.md"
+JUDGE_EXAMPLES = f"{JUDGE_DIR}/JUDGE_EXAMPLES_v3.md"
+CHATGPT_BATCH = "chk1"
+SHEET_ID = "v3_check_v1"
+
+
+def _sets() -> dict:
+    from app.ml.training.matching_v2.p2 import verify
+
+    verify(REPO_ROOT / P3A_RUN / "sets.json")
+    return json.loads((REPO_ROOT / P3A_RUN / "sets.json").read_text())
+
+
+def _batch_keys(sets: dict, name: str, batch: int | None) -> set[str]:
+    keys = [p["pair_key"] for p in sets[name]]
+    if batch is None:
+        return set(keys)
+    return set(keys[(batch - 1) * CHECK_BATCH: batch * CHECK_BATCH])
+
+
+def p3a_judge(args) -> dict:
+    """Validate one Judge A answer (one pass, one batch; all or nothing) and store it with its SHA-256. Check-set
+    answers go to the sealed folder and only counts are reported."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v3 import labels as lb
+
+    sets = _sets()
+    keys = _batch_keys(sets, args.set, args.batch)
+    raw = Path(args.file).read_bytes()
+    items = json.loads(raw.decode("utf-8"))
+    errors = lb.answer_problems(items, args.pass_name, keys)
+    if errors:
+        raise SystemExit("refused: " + "; ".join(errors[:20]))
+    out_dir = REPO_ROOT / JUDGE_DIR / ("sealed" if args.set == "check" else args.set)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tag = f"{args.set}_{args.pass_name}" + (f"_{args.batch}" if args.batch else "")
+    if list(out_dir.glob(f"judgeA_{tag}_*.json")):
+        raise SystemExit(f"{tag} is already stored; a stored answer is never replaced")
+    sha = hashlib.sha256(raw).hexdigest()
+    target = out_dir / f"judgeA_{tag}_{sha[:12]}.json"
+    target.write_bytes(raw)
+    record = {"set": args.set, "pass": args.pass_name, "batch": args.batch, "file": target.name, "sha256": sha,
+              "items": len(items), "model": "claude-opus-5-5", "stored_at": datetime.now(UTC).isoformat()}
+    with (out_dir / "STORED.jsonl").open("a", encoding="utf-8") as h:
+        h.write(json.dumps(record) + "\n")
+    return {k: v for k, v in record.items()}
+
+
+def p3a_seal(args) -> dict:
+    """Merge Judge A's stored check-set answers (both passes, every batch) into one file and seal it: its SHA-256 is
+    the seal. Only counts are reported, never ratings."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v3 import labels as lb
+
+    sets = _sets()
+    keys = _batch_keys(sets, "check", None)
+    sealed = REPO_ROOT / JUDGE_DIR / "sealed"
+    if (sealed / "SEAL.json").exists():
+        raise SystemExit("Judge A's check set is already sealed")
+    passes = {}
+    for name in lb.PASSES:
+        files = sorted(sealed.glob(f"judgeA_check_{name}_*.json"))
+        items = [x for f in files for x in json.loads(f.read_text())]
+        errors = lb.answer_problems(items, name, keys)
+        if errors:
+            raise SystemExit(f"{name}: " + "; ".join(errors[:10]))
+        passes[name] = (items, [f.name for f in files])
+    merged = lb.merge(passes["content"][0], passes["full"][0])
+    body = json.dumps(merged, indent=1, ensure_ascii=False).encode("utf-8")
+    sha = hashlib.sha256(body).hexdigest()
+    (sealed / f"judgeA_check_merged_{sha[:12]}.json").write_bytes(body)
+    seal = {"seal_sha256": sha, "file": f"judgeA_check_merged_{sha[:12]}.json", "pairs": len(merged),
+            "model": "claude-opus-5-5", "sources": {k: v[1] for k, v in passes.items()},
+            "prompt_sha256": _file_sha(REPO_ROOT / JUDGE_PROMPT),
+            "examples_sha256": _file_sha(REPO_ROOT / JUDGE_EXAMPLES),
+            "sealed_at": datetime.now(UTC).isoformat()}
+    (sealed / "SEAL.json").write_text(json.dumps(seal, indent=1) + "\n")
+    return {k: v for k, v in seal.items() if k != "sources"}
+
+
+def _file_sha(path: Path) -> str:
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    return sha256_file(path)
+
+
+def _check_cards() -> list[tuple[str, dict]]:
+    """(pair_key, {reduced, full}) of the check set, in its order, exactly as Judge A saw them."""
+    from app.ml.training.matching_v2.p2 import verify
+
+    verify(REPO_ROOT / P3A_RUN / "cards.json")
+    cards = json.loads((REPO_ROOT / P3A_RUN / "cards.json").read_text())
+    return [(p["pair_key"], cards[f"{p['campaign_id']}|{p['creator_pid']}"]) for p in _sets()["check"]]
+
+
+CHATGPT_README = """# Matching v3 check set: ChatGPT (Judge B) files
+
+Batch `{batch}` = the 100 check-set pairs, in two passes. Do pass 1 and pass 2 in two separate new chats.
+
+## Pass 1 (content_fit)
+
+1. Open a new chat with the model you want to use; note its exact name (e.g. "ChatGPT-6.2 Astra").
+2. Upload (or paste) `{batch}_prompt.txt` and `{batch}_content_cards.jsonl`.
+3. Send this message:
+
+   > Follow the instructions in {batch}_prompt.txt. This is PASS 1. Each line of {batch}_content_cards.jsonl is one
+   > content card. Rate every card and answer with one JSON list only, one object per card, keys exactly
+   > pair_key, content_fit (integer 1-5), reason (one line, at most 300 characters). All 100 cards, each once.
+
+4. Save the JSON list it returns as `{batch}_content_answer.json` (if it splits the answer, ask it to continue, and
+   join the parts into one list).
+
+## Pass 2 (brand_overall, creator_accept)
+
+1. Open a second new chat with the same model.
+2. Upload (or paste) `{batch}_prompt.txt` and `{batch}_full_cards.jsonl`.
+3. Send this message:
+
+   > Follow the instructions in {batch}_prompt.txt. This is PASS 2. Each line of {batch}_full_cards.jsonl is one
+   > full card. Rate every card and answer with one JSON list only, one object per card, keys exactly
+   > pair_key, brand_overall (integer 1-5), creator_accept (integer 1-5), reason (one line, at most 300
+   > characters). All 100 cards, each once.
+
+4. Save the JSON list as `{batch}_full_answer.json`.
+
+## Shapes
+
+- Pass 1 answer: `[{{"pair_key": "k001", "content_fit": 4, "reason": "..."}}, ...]`
+- Pass 2 answer: `[{{"pair_key": "k001", "brand_overall": 3, "creator_accept": 4, "reason": "..."}}, ...]`
+
+The importer checks both, rejects missing, unknown or repeated pairs and any value outside 1-5, and merges them into
+one record per pair: `{{"pair_key": ..., "content_fit": 1-5, "brand_overall": 1-5, "creator_accept": 1-5,
+"reason": "..."}}`.
+
+## Import
+
+Tell Claude Code where you saved the two files and the model name; it runs:
+
+    cd backend
+    python -m scripts.matching_v3 p3a-chatgpt-import --content-file <path> --full-file <path> --model "<model name>"
+
+Files in this folder (SHA-256 in EXPORT_SHA256SUMS):
+- `{batch}_prompt.txt`: the judge prompt `JUDGE_PROMPT_v3.md` verbatim, followed by its worked examples
+  `JUDGE_EXAMPLES_v3.md` verbatim (the same instructions Judge A had)
+- `{batch}_content_cards.jsonl`: 100 lines `{{"pair_key", "pass": "content", "card"}}`
+- `{batch}_full_cards.jsonl`: 100 lines `{{"pair_key", "pass": "full", "card"}}`
+"""
+
+
+def p3a_chatgpt_export(args) -> dict:
+    """Judge B (ChatGPT) files for the check set: prompt (verbatim), content and full card JSONL (pair keys only),
+    README. Private folder."""
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    out = REPO_ROOT / JUDGE_DIR / "chatgpt"
+    out.mkdir(parents=True, exist_ok=True)
+    b = CHATGPT_BATCH
+    if (out / f"{b}_prompt.txt").exists():
+        raise SystemExit(f"batch {b} was already exported")
+    prompt = (REPO_ROOT / JUDGE_PROMPT).read_text(encoding="utf-8")
+    examples = (REPO_ROOT / JUDGE_EXAMPLES).read_text(encoding="utf-8")
+    (out / f"{b}_prompt.txt").write_text(prompt + "\n\n" + examples, encoding="utf-8")
+    items = _check_cards()
+    for kind, label in (("content", "reduced"), ("full", "full")):
+        (out / f"{b}_{kind}_cards.jsonl").write_text("".join(json.dumps(
+            {"pair_key": k, "pass": kind, "card": f"CAMPAIGN\n{c[label]['campaign']}\n\nCREATOR\n{c[label]['creator']}"},
+            ensure_ascii=False) + "\n" for k, c in items), encoding="utf-8")
+    (out / "README.md").write_text(CHATGPT_README.format(batch=b), encoding="utf-8")
+    files = [out / f"{b}_prompt.txt", out / f"{b}_content_cards.jsonl", out / f"{b}_full_cards.jsonl",
+             out / "README.md"]
+    sums = {f.name: sha256_file(f) for f in files}
+    (out / "EXPORT_SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sums.items()))
+    return {"folder": JUDGE_DIR + "/chatgpt", "pairs": len(items), "files": sums}
+
+
+def p3a_chatgpt_import(args) -> dict:
+    """Validate Judge B's two answers against the check set (all or nothing), merge them per pair, and store the
+    merged file with its SHA-256 and the model name given. Only counts are reported."""
+    return _chatgpt_import(CHATGPT_BATCH, _batch_keys(_sets(), "check", None), REPO_ROOT / JUDGE_DIR / "chatgpt",
+                           args.content_file, args.full_file, args.model)
+
+
+def _chatgpt_import(batch: str, keys: set[str], folder: Path, content_file: str, full_file: str, model: str) -> dict:
+    """Validate a batch's two answers (all or nothing), merge them, store with SHA-256 and the model name."""
+    import hashlib
+    import re
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v3 import labels as lb
+
+    answers = {}
+    raws = {}
+    for name, path in (("content", content_file), ("full", full_file)):
+        raw = Path(path).read_bytes()  # read only; the original file is never changed
+        try:
+            items = lb.parse_answer(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise SystemExit(f"{name}: not a JSON list ({exc})") from exc
+        errors = lb.answer_problems(items, name, keys)
+        if errors:
+            raise SystemExit(f"{name} refused: " + "; ".join(errors[:20]))
+        answers[name], raws[name] = items, raw
+    if not model.strip():
+        raise SystemExit("give the model name")
+    merged = lb.merge(answers["content"], answers["full"])
+    out = folder / "imports"
+    out.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", model.lower()).strip("-")
+    if list(out.glob(f"{batch}_{slug}_merged_*.json")):
+        raise SystemExit(f"batch {batch} is already imported for {model}")
+    body = json.dumps(merged, indent=1, ensure_ascii=False).encode("utf-8")
+    sha = hashlib.sha256(body).hexdigest()
+    for name, raw in raws.items():
+        (out / f"{batch}_{slug}_{name}_{hashlib.sha256(raw).hexdigest()[:12]}.json").write_bytes(raw)
+    (out / f"{batch}_{slug}_merged_{sha[:12]}.json").write_bytes(body)
+    record = {"batch": batch, "model": model, "pairs": len(merged), "merged_sha256": sha,
+              "answer_sha256": {k: hashlib.sha256(v).hexdigest() for k, v in raws.items()},
+              "imported_at": datetime.now(UTC).isoformat()}
+    with (out / "IMPORTS.jsonl").open("a", encoding="utf-8") as h:
+        h.write(json.dumps(record) + "\n")
+    return record
+
+
+P3B_DIR = f"{JUDGE_DIR}/p3b"
+
+
+def _latest_import(batch: str) -> tuple[dict, list]:
+    """The one stored ChatGPT import of a batch (its record and merged answers, SHA-256 checked)."""
+    folder = REPO_ROOT / JUDGE_DIR / "chatgpt" / "imports"
+    records = [json.loads(line) for line in (folder / "IMPORTS.jsonl").read_text().splitlines() if line.strip()]
+    records = [r for r in records if r["batch"] == batch]
+    if len(records) != 1:
+        raise SystemExit(f"expected one import of {batch}, found {len(records)}")
+    rec = records[0]
+    path = next(folder.glob(f"{batch}_*_merged_{rec['merged_sha256'][:12]}.json"))
+    if _file_sha(path) != rec["merged_sha256"]:
+        raise SystemExit(f"{path.name} does not match its recorded SHA-256")
+    return rec, json.loads(path.read_text())
+
+
+def p3b_gate3(args) -> dict:
+    """Verify Judge A's seal (the stored merged file and a fresh merge of the batch answers), record the unsealing,
+    and compute Gate 3 (Judge A vs Judge B per question). Aggregates only; the largest content_fit disagreements are
+    written to the private folder."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v3 import labels as lb
+    from app.ml.training.matching_v3 import p3b
+
+    sealed = REPO_ROOT / JUDGE_DIR / "sealed"
+    seal = json.loads((sealed / "SEAL.json").read_text())
+    passes = {name: [x for f in seal["sources"][name] for x in json.loads((sealed / f).read_text())]
+              for name in lb.PASSES}
+    remerged = json.dumps(lb.merge(passes["content"], passes["full"]), indent=1, ensure_ascii=False).encode("utf-8")
+    problems = p3b.seal_problems(seal, _file_sha(sealed / seal["file"]), hashlib.sha256(remerged).hexdigest())
+    if problems:
+        raise SystemExit("seal broken: " + "; ".join(problems))
+    unsealed = sealed / "UNSEALED.json"
+    if not unsealed.exists():
+        unsealed.write_text(json.dumps({"seal_sha256": seal["seal_sha256"], "verified": True,
+                                        "unsealed_at": datetime.now(UTC).isoformat()}, indent=1) + "\n")
+    a = p3b.by_key(json.loads((sealed / seal["file"]).read_text()))
+    rec, b_items = _latest_import(CHATGPT_BATCH)
+    b = p3b.by_key(b_items)
+    keys = sorted(_batch_keys(_sets(), "check", None))
+    gate = p3b.gate_3(a, b, keys)
+    out = REPO_ROOT / P3B_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    result = {"seal_sha256": seal["seal_sha256"], "seal_verified": True, "judge_b_model": rec["model"],
+              "judge_b_merged_sha256": rec["merged_sha256"], **gate}
+    (out / "gate3.json").write_text(json.dumps(result, indent=1) + "\n")
+    (out / "gate3_disagreements.json").write_text(json.dumps(
+        [{**d, "reason_a": a[d["pair_key"]]["reason"], "reason_b": b[d["pair_key"]]["reason"]}
+         for d in p3b.largest_disagreements(a, b)], indent=1, ensure_ascii=False) + "\n")
+    return result
+
+
+def p3b_budget_cards(args) -> dict:
+    """Budget-blindness check, step 1: 20 check-set pairs whose brief states a rupee amount (otherwise the content
+    card cannot change), spread over the B0 rank bands; every amount x10 or x0.1 (alternating); writes the changed
+    content cards as one Judge A batch. No ratings are read."""
+    import re as _re
+
+    from app.ml.training.matching_v3 import cards as cd
+    from app.ml.training.matching_v3 import p3b
+
+    cards = dict(_check_cards())
+    check = _sets()["check"]
+    structured = sum(bool(_re.search(r"(max rate|budget) ₹", v["reduced"]["campaign"].split("Brief:", 1)[0]))
+                     for v in cards.values())
+    stated = [p for p in check if p3b.has_brief_amount(cards[p["pair_key"]]["reduced"]["campaign"])]
+    keys = p3b.budget_sample(stated, f"{LABEL_SEED}-budget")
+    factors = p3b.budget_factors(keys)
+    changed = {k: p3b.budget_cards(cards[k]["reduced"], cards[k]["full"], factors[k]) for k in keys}
+    out = REPO_ROOT / P3B_DIR / "budget"
+    out.mkdir(parents=True, exist_ok=True)
+    batch = out / "judge_budget_content.txt"
+    batch.write_text("\n".join(cd.card_text(k, changed[k]["reduced"]) for k in keys), encoding="utf-8")
+    meta = {"keys": keys, "factors": factors, "batch_sha256": _file_sha(batch),
+            "amounts_changed": {k: v["amounts_changed"] for k, v in changed.items()}}
+    (out / "budget_plan.json").write_text(json.dumps(meta, indent=1) + "\n")
+    return {"check_pairs": len(check), "content_cards_with_a_budget_or_rate_line": structured,
+            "check_pairs_whose_brief_states_an_amount": len(stated), "sample": len(keys),
+            "sample_bands": dict(sorted(__import__("collections").Counter(
+                p["band"] for p in check if p["pair_key"] in keys).items())),
+            "amounts_changed_on_content_cards": sum(v["amounts_changed"]["reduced"] for v in changed.values()),
+            "batch": str(batch.relative_to(REPO_ROOT)), "batch_sha256": meta["batch_sha256"]}
+
+
+def p3b_budget_import(args) -> dict:
+    """Budget-blindness check, step 2: validate Judge A's content_fit on the changed cards, store it with its SHA-256,
+    and compare with Judge A's sealed content_fit (mean absolute change < 0.2)."""
+    import hashlib
+
+    from app.ml.training.matching_v3 import labels as lb
+    from app.ml.training.matching_v3 import p3b
+
+    out = REPO_ROOT / P3B_DIR / "budget"
+    plan = json.loads((out / "budget_plan.json").read_text())
+    raw = Path(args.file).read_bytes()
+    items = json.loads(raw.decode("utf-8"))
+    errors = lb.answer_problems(items, "content", set(plan["keys"]))
+    if errors:
+        raise SystemExit("refused: " + "; ".join(errors[:20]))
+    sha = hashlib.sha256(raw).hexdigest()
+    if list(out.glob("judgeA_budget_content_*.json")):
+        raise SystemExit("the budget answer is already stored")
+    (out / f"judgeA_budget_content_{sha[:12]}.json").write_bytes(raw)
+    seal = json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / "SEAL.json").read_text())
+    a = p3b.by_key(json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / seal["file"]).read_text()))
+    after = {it["pair_key"]: it["content_fit"] for it in items}
+    before = {k: a[k]["content_fit"] for k in after}
+    up = [k for k in after if plan["factors"][k] > 1]
+    down = [k for k in after if plan["factors"][k] < 1]
+    result = {"answer_sha256": sha, "all": p3b.shift(before, after),
+              "budget_x10": p3b.shift(before, {k: after[k] for k in up}),
+              "budget_x0.1": p3b.shift(before, {k: after[k] for k in down})}
+    (out / "budget_result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result
+
+
+VAL_DIR = f"{JUDGE_DIR}/validation"
+VAL_SESSION = 27  # cards per Judge A session, as close to the check set's 25 as the batches allow
+CHATGPT_VAL_BATCH = 100
+
+
+def _val_plan() -> dict:
+    return json.loads((REPO_ROOT / VAL_DIR / "val_plan.json").read_text())
+
+
+def _parts(batch: list[str]) -> list[list[str]]:
+    n = -(-len(batch) // VAL_SESSION)
+    return [batch[i::n] for i in range(n)]
+
+
+def p3b_val_batches(args) -> dict:
+    """Judge A batches for every validation pool pair: seeded keys v001..; batches of about 100 (5 % of the pairs
+    repeated once in a different batch), each rated in sessions of at most 27 cards, both passes. No labels read."""
+    from collections import Counter
+
+    from app.ml.training.matching_v2.p2 import verify
+    from app.ml.training.matching_v3 import cards as cd
+    from app.ml.training.matching_v3 import labels as lb
+    from app.ml.training.matching_v3 import p3b
+
+    out = REPO_ROOT / VAL_DIR
+    if (out / "val_plan.json").exists():
+        raise SystemExit("the validation batches already exist")
+    verify(REPO_ROOT / P3A_RUN / "pools.json")
+    verify(REPO_ROOT / P3A_RUN / "cards.json")
+    pool = [p for p in json.loads((REPO_ROOT / P3A_RUN / "pools.json").read_text()) if p["split"] == "validation"]
+    cards = json.loads((REPO_ROOT / P3A_RUN / "cards.json").read_text())
+    order = sorted((p["campaign_id"], p["creator_pid"]) for p in pool)
+    lb.rng(LABEL_SEED, "val-keys").shuffle(order)
+    pairs = {f"v{n:03d}": {"campaign_id": c, "creator_pid": k} for n, (c, k) in enumerate(order, 1)}
+    batches, repeats = p3b.label_batches(list(pairs), f"{LABEL_SEED}-val")
+    where: dict[str, list[int]] = {}
+    for i, b in enumerate(batches):
+        for k in b:
+            where.setdefault(k, []).append(i)
+    plan_batches = []
+    out.mkdir(parents=True, exist_ok=True)
+    for i, b in enumerate(batches, 1):
+        parts = _parts(b)
+        plan_batches.append(parts)
+        for j, part in enumerate(parts, 1):
+            for kind, label in (("content", "reduced"), ("full", "full")):
+                (out / f"judge_val_{kind}_{i}_{j}.txt").write_text("\n".join(
+                    cd.card_text(k, cards[f"{pairs[k]['campaign_id']}|{pairs[k]['creator_pid']}"][label])
+                    for k in part), encoding="utf-8")
+    repeat_in = {k: [i + 1 for i in where[k]] for k in repeats}  # the earlier batch gives the label
+    plan = {"pairs": pairs, "batches": plan_batches, "repeats": repeats, "repeat_batches": repeat_in,
+            "seed": f"{LABEL_SEED}-val", "session_max": VAL_SESSION}
+    (out / "val_plan.json").write_text(json.dumps(plan, indent=1) + "\n")
+    return {"validation_pairs": len(pairs), "batches": len(batches),
+            "batch_sizes": [sum(len(x) for x in b) for b in plan_batches],
+            "sessions_per_pass": sum(len(b) for b in plan_batches),
+            "session_sizes": dict(sorted(Counter(len(x) for b in plan_batches for x in b).items())),
+            "repeats": len(repeats), "campaigns": len({v["campaign_id"] for v in pairs.values()})}
+
+
+def p3b_val_judge(args) -> dict:
+    """Validate one Judge A validation session answer (one pass; all or nothing) and store it with its SHA-256."""
+    import hashlib
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_v3 import labels as lb
+
+    plan = _val_plan()
+    keys = set(plan["batches"][args.batch - 1][args.part - 1])
+    raw = Path(args.file).read_bytes()
+    items = json.loads(raw.decode("utf-8"))
+    errors = lb.answer_problems(items, args.pass_name, keys)
+    if errors:
+        raise SystemExit("refused: " + "; ".join(errors[:20]))
+    out = REPO_ROOT / VAL_DIR / "answers"
+    out.mkdir(parents=True, exist_ok=True)
+    tag = f"val_{args.pass_name}_{args.batch}_{args.part}"
+    if list(out.glob(f"judgeA_{tag}_*.json")):
+        raise SystemExit(f"{tag} is already stored; a stored answer is never replaced")
+    sha = hashlib.sha256(raw).hexdigest()
+    (out / f"judgeA_{tag}_{sha[:12]}.json").write_bytes(raw)
+    record = {"pass": args.pass_name, "batch": args.batch, "part": args.part, "sha256": sha, "items": len(items),
+              "model": "claude-opus-5-5", "stored_at": datetime.now(UTC).isoformat()}
+    with (out / "STORED.jsonl").open("a", encoding="utf-8") as h:
+        h.write(json.dumps(record) + "\n")
+    return record
+
+
+def p3b_val_merge(args) -> dict:
+    """Merge Judge A's validation answers: the first rating of each pair is the label, the repeat measures drift
+    (exact agreement and kappa per question). Also Judge A's check-set seal vs its validation label for the same
+    pairs (a second retest). Aggregates only."""
+    import hashlib
+
+    from app.ml.training.matching_v3 import labels as lb
+    from app.ml.training.matching_v3 import p3b
+
+    plan = _val_plan()
+    folder = REPO_ROOT / VAL_DIR / "answers"
+    if list((REPO_ROOT / VAL_DIR).glob("judgeA_validation_merged_*.json")):
+        raise SystemExit("the validation labels are already merged")
+    first: dict[str, dict] = {}
+    second: dict[str, dict] = {}
+    for name in lb.PASSES:
+        seen: dict[str, int] = {}
+        for b, parts in enumerate(plan["batches"], 1):
+            for j, part in enumerate(parts, 1):
+                files = list(folder.glob(f"judgeA_val_{name}_{b}_{j}_*.json"))
+                if len(files) != 1:
+                    raise SystemExit(f"missing answer: {name} batch {b} part {j}")
+                items = json.loads(files[0].read_text())
+                if lb.answer_problems(items, name, set(part)):
+                    raise SystemExit(f"{files[0].name} no longer validates")
+                for it in items:
+                    k = it["pair_key"]
+                    # the repeat is the copy in the second of the key's two batches
+                    target = second if k in plan["repeat_batches"] and seen.get(k) else first
+                    target.setdefault(name, {})[k] = it
+                    seen[k] = seen.get(k, 0) + 1
+    keys = set(plan["pairs"])
+    for name in lb.PASSES:
+        if set(first[name]) != keys or set(second.get(name, {})) != set(plan["repeats"]):
+            raise SystemExit(f"{name}: first ratings or repeats incomplete")
+    merged = lb.merge(list(first["content"].values()), list(first["full"].values()))
+    rep = lb.merge(list(second["content"].values()), list(second["full"].values()))
+    body = json.dumps(merged, indent=1, ensure_ascii=False).encode("utf-8")
+    sha = hashlib.sha256(body).hexdigest()
+    (REPO_ROOT / VAL_DIR / f"judgeA_validation_merged_{sha[:12]}.json").write_bytes(body)
+    labels = p3b.by_key(merged)
+    seal = json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / "SEAL.json").read_text())
+    sealed = p3b.by_key(json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / seal["file"]).read_text()))
+    v_of = {(v["campaign_id"], v["creator_pid"]): k for k, v in plan["pairs"].items()}
+    check = {p["pair_key"]: v_of[(p["campaign_id"], p["creator_pid"])] for p in _sets()["check"]}
+    result = {"labels_sha256": sha, "pairs": len(merged), "repeats": len(rep),
+              "drift_repeats": p3b.drift(labels, p3b.by_key(rep)),
+              "retest_check_set": p3b.drift({check[k]: v for k, v in sealed.items()},
+                                            {check[k]: labels[check[k]] for k in sealed}),
+              "distribution_judge_a_validation": p3b.distributions(labels)}
+    (REPO_ROOT / VAL_DIR / "val_result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result
+
+
+CHATGPT_VAL_README = """# Matching v3 validation pool: ChatGPT (Judge B) files
+
+{n_pairs} validation pairs in {n_batches} batches (`val01` ... `val{last}`), each in two passes, exactly as for the
+check set (`chk1`). For every batch, do pass 1 and pass 2 in two separate new chats with the same model, and keep
+using the model you used for `chk1` (chatgpt sol 6.2 astra) if you can.
+
+## Pass 1 (content_fit), for batch <b>
+
+1. New chat. Upload (or paste) `prompt.txt` and `<b>_content_cards.jsonl`.
+2. Send:
+
+   > Follow the instructions in prompt.txt. This is PASS 1. Each line of <b>_content_cards.jsonl is one content
+   > card. Rate every card and answer with one JSON list only, one object per card, keys exactly pair_key,
+   > content_fit (integer 1-5), reason (one line, at most 300 characters). All N cards, each once.
+
+   (N = the number of lines in the file; see the table below.)
+3. Save the JSON list as `<b>_content_answer.json` (if it splits the answer, ask it to continue and join the parts).
+
+## Pass 2 (brand_overall, creator_accept), for batch <b>
+
+1. Second new chat, same model. Upload (or paste) `prompt.txt` and `<b>_full_cards.jsonl`.
+2. Send:
+
+   > Follow the instructions in prompt.txt. This is PASS 2. Each line of <b>_full_cards.jsonl is one full card.
+   > Rate every card and answer with one JSON list only, one object per card, keys exactly pair_key,
+   > brand_overall (integer 1-5), creator_accept (integer 1-5), reason (one line, at most 300 characters).
+   > All N cards, each once.
+
+3. Save the JSON list as `<b>_full_answer.json`.
+
+## Shapes
+
+- Pass 1: `[{{"pair_key": "v001", "content_fit": 4, "reason": "..."}}, ...]`
+- Pass 2: `[{{"pair_key": "v001", "brand_overall": 3, "creator_accept": 4, "reason": "..."}}, ...]`
+
+The importer checks each batch, rejects missing, unknown or repeated pairs and any value outside 1-5, and merges the
+two passes into `{{"pair_key": ..., "content_fit": 1-5, "brand_overall": 1-5, "creator_accept": 1-5, "reason":
+"..."}}`, stored with its SHA-256 and the model name.
+
+## Import (one batch at a time, any order)
+
+Tell Claude Code the batch, the two file paths and the model name; it runs:
+
+    cd backend
+    python -m scripts.matching_v3 p3b-chatgpt-import --batch <b> --content-file <path> --full-file <path> --model "<model name>"
+
+## Batches
+
+{table}
+
+Files (SHA-256 in EXPORT_SHA256SUMS): `prompt.txt` = `JUDGE_PROMPT_v3.md` verbatim followed by `JUDGE_EXAMPLES_v3.md`
+verbatim (the same as `chk1_prompt.txt`); per batch `<b>_content_cards.jsonl` and `<b>_full_cards.jsonl`, one line
+`{{"pair_key", "pass", "card"}}` per pair.
+"""
+
+
+def _chatgpt_val_batches() -> dict[str, list[str]]:
+    keys = sorted(_val_plan()["pairs"])
+    n = -(-len(keys) // CHATGPT_VAL_BATCH)
+    size = -(-len(keys) // n)
+    return {f"val{i + 1:02d}": keys[i * size:(i + 1) * size] for i in range(n)}
+
+
+def p3b_chatgpt_export(args) -> dict:
+    """Judge B files for every validation pair, in batches of at most 100 (prompt verbatim, card JSONL with pair keys
+    only, README). Private folder."""
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    out = REPO_ROOT / VAL_DIR / "chatgpt"
+    if (out / "prompt.txt").exists():
+        raise SystemExit("the validation ChatGPT files were already exported")
+    out.mkdir(parents=True, exist_ok=True)
+    plan = _val_plan()
+    cards = json.loads((REPO_ROOT / P3A_RUN / "cards.json").read_text())
+    prompt = (REPO_ROOT / JUDGE_PROMPT).read_text(encoding="utf-8")
+    examples = (REPO_ROOT / JUDGE_EXAMPLES).read_text(encoding="utf-8")
+    (out / "prompt.txt").write_text(prompt + "\n\n" + examples, encoding="utf-8")
+    files = [out / "prompt.txt"]
+    batches = _chatgpt_val_batches()
+    for b, keys in batches.items():
+        for kind, label in (("content", "reduced"), ("full", "full")):
+            path = out / f"{b}_{kind}_cards.jsonl"
+            path.write_text("".join(json.dumps(
+                {"pair_key": k, "pass": kind, "card": "CAMPAIGN\n{campaign}\n\nCREATOR\n{creator}".format(
+                    **cards[f"{plan['pairs'][k]['campaign_id']}|{plan['pairs'][k]['creator_pid']}"][label])},
+                ensure_ascii=False) + "\n" for k in keys), encoding="utf-8")
+            files.append(path)
+    table = "\n".join(f"- `{b}`: {len(k)} pairs ({k[0]}-{k[-1]})" for b, k in batches.items())
+    (out / "README.md").write_text(CHATGPT_VAL_README.format(
+        n_pairs=len(plan["pairs"]), n_batches=len(batches), last=f"{len(batches):02d}", table=table),
+        encoding="utf-8")
+    files.append(out / "README.md")
+    sums = {f.name: sha256_file(f) for f in files}
+    (out / "EXPORT_SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sums.items()))
+    return {"folder": VAL_DIR + "/chatgpt", "pairs": len(plan["pairs"]),
+            "batches": {b: len(k) for b, k in batches.items()}, "readme_sha256": sums["README.md"],
+            "prompt_sha256": sums["prompt.txt"]}
+
+
+def p3b_chatgpt_import(args) -> dict:
+    """Import one validation batch of Judge B (same checks as the check set)."""
+    batches = _chatgpt_val_batches()
+    if args.batch not in batches:
+        raise SystemExit(f"unknown batch {args.batch}")
+    return _chatgpt_import(args.batch, set(batches[args.batch]), REPO_ROOT / VAL_DIR / "chatgpt",
+                           args.content_file, args.full_file, args.model)
+
+
+RUBRIC_V3 = [
+    'content_fit (content cards only): "Looking only at the creator\'s posts and the brand\'s requirements, how well '
+    'does the creator\'s content match what the brand wants?" 1 No match, 2 Weak, 3 Partial, 4 Good, 5 Excellent.',
+    'brand_overall (full cards): "Would this brand want to work with this creator for this campaign?" 1 Definitely '
+    'not, 2 Unlikely, 3 Maybe, 4 Likely, 5 Definitely.',
+    'creator_accept (full cards): "Would this creator likely accept this campaign?" 1 Would refuse, 2 Unlikely, '
+    '3 Maybe, 4 Likely, 5 Would jump at it.',
+    "Read the whole card and weigh everything it shows, as a person in that role would. No single fact decides a "
+    "rating on its own.",
+    "Answer each question on its own. Rate only what the card shows; do not guess facts that are not on it.",
+    "Use the whole scale. Tick unsure when the card does not give enough to rate with confidence (still rate).",
+]
+HOW_TO_V3 = [
+    "Use Chrome or Firefox, and always open this page from the same file location: the saved marks belong to this "
+    "file's place on disk.",
+    "Each item is one campaign and one creator. First read the two content cards (top) and give content_fit.",
+    "The full cards (with budget, rates, followers and location) then appear below; give brand_overall and "
+    "creator_accept from them.",
+    "Ratings 1-5 (keys 1-5); the rubric is in the panel below. Unsure and the note are optional.",
+    "Press Export at the end of every session and keep the downloaded file.",
+]
+
+
+def p3a_sheet(args) -> dict:
+    """The human mini-set page (Rule H) for the 100 check pairs: content cards, then the full cards revealed after
+    content_fit; blind, seeded order."""
+    from app.ml.training.human_sheets.files import build_folder
+
+    items = [{"ref": k, "blocks": [
+        {"label": "Campaign (content card)", "text": c["reduced"]["campaign"]},
+        {"label": "Creator (content card)", "text": c["reduced"]["creator"]},
+        {"label": "Campaign (full card)", "text": c["full"]["campaign"], "after": "content_fit"},
+        {"label": "Creator (full card)", "text": c["full"]["creator"], "after": "content_fit"}]}
+        for k, c in _check_cards()]
+    scale = [1, 2, 3, 4, 5]
+    spec = {"sheet_id": SHEET_ID, "title": "Matching v3 · check set (human mini set)", "seed": f"{SHEET_ID}-order",
+            "how_to": HOW_TO_V3, "panels": [{"title": "Rubric", "lines": RUBRIC_V3}], "block_columns": 2,
+            "fields": [
+                {"name": "content_fit", "label": "content_fit: how well does the content match? (content cards)",
+                 "kind": "rating", "options": scale,
+                 "option_labels": {"1": "No match", "2": "Weak", "3": "Partial", "4": "Good", "5": "Excellent"}},
+                {"name": "brand_overall", "label": "brand_overall: would this brand want this creator? (full cards)",
+                 "kind": "rating", "options": scale,
+                 "option_labels": {"1": "Definitely not", "2": "Unlikely", "3": "Maybe", "4": "Likely",
+                                   "5": "Definitely"}},
+                {"name": "creator_accept", "label": "creator_accept: would this creator accept? (full cards)",
+                 "kind": "rating", "options": scale,
+                 "option_labels": {"1": "Would refuse", "2": "Unlikely", "3": "Maybe", "4": "Likely",
+                                   "5": "Would jump at it"}},
+                {"name": "unsure", "label": "Unsure", "kind": "multi", "required": False, "max": 1,
+                 "options": [{"value": "unsure", "label": "The card does not give enough to be sure"}]},
+                {"name": "note", "label": "Note", "kind": "text", "required": False, "max_len": 300,
+                 "help": "Optional."}],
+            "items": items}
+    out = build_folder(REPO_ROOT / JUDGE_DIR / "sheets", spec)
+    manifest = json.loads((out / "manifest.json").read_text())
+    return {"page": str((out / manifest["page_file"]).relative_to(REPO_ROOT)), **manifest}
+
+
+def p3a_sheet_import(args) -> dict:
+    """Import a human mini-set page export (Rule H): sheet hash verified, every mark validated, stored with its
+    SHA-256; counts reported."""
+    from app.ml.training.human_sheets.files import import_export
+    from app.ml.training.human_sheets.sheet import SheetError
+
+    try:
+        return import_export(REPO_ROOT / JUDGE_DIR / "sheets" / f"sheet_{SHEET_ID}", Path(args.export))
+    except SheetError as exc:
+        raise SystemExit(str(exc)) from exc
 
 
 GOLD_SAMPLE = ".local/evidence/matching_v2/campaign_annotation/runs/gold_sample_20261201T074808Z_2b772fd8/gold_sample.json"
@@ -560,6 +1389,38 @@ def main(argv=None) -> None:
     pd.add_argument("--splits-file", required=True)
     pd.add_argument("--sample-run", required=True)
     pd.add_argument("--limit-campaigns", type=int, default=None)
+    sub.add_parser("p3a-cards")
+    jd = sub.add_parser("p3a-judge")
+    jd.add_argument("--set", choices=("dev", "check"), required=True)
+    jd.add_argument("--pass", dest="pass_name", choices=("content", "full"), required=True)
+    jd.add_argument("--batch", type=int, default=None)
+    jd.add_argument("--file", required=True)
+    sub.add_parser("p3a-seal")
+    sub.add_parser("p3a-chatgpt-export")
+    ci = sub.add_parser("p3a-chatgpt-import")
+    ci.add_argument("--content-file", required=True)
+    ci.add_argument("--full-file", required=True)
+    ci.add_argument("--model", required=True)
+    sub.add_parser("p3a-sheet")
+    si = sub.add_parser("p3a-sheet-import")
+    si.add_argument("--export", required=True)
+    sub.add_parser("p3b-gate3")
+    sub.add_parser("p3b-budget-cards")
+    bi = sub.add_parser("p3b-budget-import")
+    bi.add_argument("--file", required=True)
+    sub.add_parser("p3b-val-batches")
+    vj = sub.add_parser("p3b-val-judge")
+    vj.add_argument("--pass", dest="pass_name", choices=("content", "full"), required=True)
+    vj.add_argument("--batch", type=int, required=True)
+    vj.add_argument("--part", type=int, required=True)
+    vj.add_argument("--file", required=True)
+    sub.add_parser("p3b-val-merge")
+    sub.add_parser("p3b-chatgpt-export")
+    vi = sub.add_parser("p3b-chatgpt-import")
+    vi.add_argument("--batch", required=True)
+    vi.add_argument("--content-file", required=True)
+    vi.add_argument("--full-file", required=True)
+    vi.add_argument("--model", required=True)
     p2p = sub.add_parser("p2")
     for name in ("--sample-run", "--requirements-run", "--db-run", "--eligibility-run"):
         p2p.add_argument(name, required=True)
@@ -569,7 +1430,13 @@ def main(argv=None) -> None:
     pr.add_argument("--requirements-run", type=Path, required=True)
     a = p.parse_args(argv)
     fn = {"p0-eligibility": p0_eligibility, "p0-sample": p0_sample, "p0-requirements": p0_requirements,
-          "p0-parity": p0_parity, "p2-db": p2_db, "p2": p2,
+          "p0-parity": p0_parity, "p2-db": p2_db, "p2": p2, "p3a-cards": p3a_cards, "p3a-judge": p3a_judge,
+          "p3a-seal": p3a_seal, "p3a-chatgpt-export": p3a_chatgpt_export, "p3a-chatgpt-import": p3a_chatgpt_import,
+          "p3a-sheet": p3a_sheet, "p3a-sheet-import": p3a_sheet_import,
+          "p3b-gate3": p3b_gate3, "p3b-budget-cards": p3b_budget_cards,
+          "p3b-budget-import": p3b_budget_import, "p3b-val-batches": p3b_val_batches,
+          "p3b-val-judge": p3b_val_judge, "p3b-val-merge": p3b_val_merge, "p3b-chatgpt-export": p3b_chatgpt_export,
+          "p3b-chatgpt-import": p3b_chatgpt_import,
           "p0-preregistration": p0_preregistration}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 

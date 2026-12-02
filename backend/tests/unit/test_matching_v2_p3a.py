@@ -121,7 +121,7 @@ def test_block_columns_reach_the_sheet_and_page_but_not_older_sheets():
     assert "block_columns" not in plain
     wide, _ = sh.build({**spec, "block_columns": 2})
     assert wide["block_columns"] == 2
-    assert pg.PAGE_VERSION == "rule-h-3" and "blockcols" in pg.render(wide, sh.sheet_hash(wide))
+    assert pg.PAGE_VERSION == "rule-h-4" and "blockcols" in pg.render(wide, sh.sheet_hash(wide))
 
 
 def test_without_posts_removes_only_the_posts_section():

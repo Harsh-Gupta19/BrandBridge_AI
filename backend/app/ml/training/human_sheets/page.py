@@ -7,7 +7,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
-PAGE_VERSION = "rule-h-3"
+PAGE_VERSION = "rule-h-4"  # rule-h-4: blocks revealed after a field is marked ("after"); any key scale
 
 TEMPLATE = """<!doctype html>
 <html lang="en">
@@ -46,6 +46,7 @@ TEMPLATE = """<!doctype html>
   .block { margin-bottom: 12px; }
   .block h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
   .block p { margin: 0; white-space: pre-wrap; }
+  .block.hidden p { color: var(--muted); font-style: italic; }
   .field { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
   .field.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(26, 95, 180, .15); }
   .field .label { font-weight: 600; }
@@ -93,7 +94,7 @@ TEMPLATE = """<!doctype html>
     <ul id="howto"></ul>
     <ul>
       <li>Every mark is saved in this browser automatically (see "saved" at the top). Closing and reopening this file loses nothing, as long as you use the same browser and the same file.</li>
-      <li><kbd>0</kbd>&ndash;<kbd>3</kbd> set the highlighted rating, then move to the next rating; click a box to highlight it. <kbd>N</kbd> / <kbd>P</kbd> next / previous item, <kbd>U</kbd> first unfinished item (not while typing in a text box).</li>
+      <li>The number keys (the numbers on the rating buttons) set the highlighted rating, then move to the next rating; click a box to highlight it. <kbd>N</kbd> / <kbd>P</kbd> next / previous item, <kbd>U</kbd> first unfinished item (not while typing in a text box).</li>
       <li>Press <b>Export</b> now and then: it downloads a JSON backup of everything marked so far. <b>Import backup</b> loads such a file, e.g. to continue in another browser.</li>
     </ul>
   </details>
@@ -181,10 +182,16 @@ function renderItem() {
     holder.style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
     box.append(holder);
   }
+  const marks = (state.items[item.key] || { marks: {} }).marks;
   for (const b of item.blocks) {
-    const d = el("div", { class: "block" });
+    const shown = !b.after || marked(marks[b.after]);
+    const d = el("div", { class: "block" + (shown ? "" : " hidden") });
     if (b.label) d.append(el("h3", {}, b.label));
-    d.append(el("p", {}, b.text));
+    if (shown) d.append(el("p", {}, b.text));
+    else {
+      const f = SHEET.fields.find((x) => x.name === b.after);
+      d.append(el("p", {}, "Shown after you give \u201c" + (f ? f.label : b.after) + "\u201d."));
+    }
     holder.append(d);
   }
   renderForm();
