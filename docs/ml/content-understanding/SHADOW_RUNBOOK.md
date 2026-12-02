@@ -219,10 +219,11 @@ keeps running and the way back stays open.
     # ... and with --apply: a ready report, a terminal, the backup phrase, the switch phrase
 
 `report` checks: both sets registered; v1.1 has a usable row for every eligible post; the three
-validation reports; Output02 reviewed by a person (the database refuses it otherwise); v1.1 post
-vectors exist for the clusters; not inside the nightly matching window (21:00-23:00 UTC); and the
+validation reports; Output02 reviewed by a person (the database refuses it otherwise); v1.1 uses
+the pinned project encoder (clusters reuse stored post vectors by encoder revision and role, and
+encode any post that has none, so v1.1 stores no vectors); not inside the nightly matching window (21:00-23:00 UTC); and the
 known code gaps (`KNOWN_GAPS` in `app/services/content_model_switch.py`). **It says NOT READY until
-the on-demand worker can run v1.1 and v1.1 stores post vectors.** Take a database backup before
+the on-demand worker can run v1.1.** Take a database backup before
 `--apply`. Compare the two sets first (`scripts/ops/compare_all_creators.py`, read only).
 
 ## 7. Who to ask
