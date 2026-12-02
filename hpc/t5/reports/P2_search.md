@@ -439,8 +439,10 @@ Tables: `data/p2_smoke_tables.md`; summary: `data/p2_smoke_summary.json`.
 | `hpc/t5/baseline/run_baseline.sh` | step `p2` |
 | `hpc/t5/p2/sweep.sh`, `write_smoke.sh`, `gate.sh`, `incremental.sh`, `make_p2_report.py` | smokes, tables, figures, rows |
 | `hpc/t5/p2/p2a_p2c_batched_encode.patch` | the reverted batched encoder and thread setting |
+| `hpc/t5/bench/encode_threads.py`, `export_lengths.py`, `make_two_laptops.py` | the portable thread benchmark, its length histogram, the two-laptop figure (§13) |
+| `hpc/t5/bench/results/297fc6be7b/` | the teammate's M1 quick and full results (§13.5) |
 
-## 13. Thread scaling on other hardware (to be filled when results arrive)
+## 13. Thread scaling on other hardware
 
 Our laptop has only 2 physical cores, so it can't show how the encoder scales on a CPU with more
 cores. `hpc/t5/bench/encode_threads.py` is a portable benchmark a teammate can run on their own
@@ -514,8 +516,7 @@ records transformers and numpy too. Model: `intfloat/multilingual-e5-small` at
 | Laptop | cores (physical / logical) | run | best `batch16` texts/s (threads) | speed-up at physical cores | speed-up at logical | min cosine vs t1 | source |
 |---|---|---|---|---|---|---|---|
 | ours: Intel i5-6300U, Windows 10 | 2 / 4 | `--quick`, **smoke** (background CPU 26.3 %) | 1.80 (2) | per_doc 1.42×, batch16 1.27× | per_doc 1.40×, batch16 1.02× | 0.99999982 | `hpc/t5/bench/bench_out/2882f54af7_*`; results.csv `encode_threads` |
-| teammate 1 | | | | | | | |
-| teammate 2 | | | | | | | |
+| teammate: Apple M1, macOS | 4P + 4E / 8 (no SMT) | full, **LOADED** (background CPU 22.7 %) | 9.74 (4) | at 4 P-cores: per_doc 1.52× (best 1.81× at 3), batch16 **2.07×** | at 8: per_doc 1.48×, batch16 1.83× | 0.99999976 | `hpc/t5/bench/results/297fc6be7b/`; results.csv `encode_threads` (48 rows) |
 
 **This laptop, `--quick` reference run (2026-12-01).** It is marked **smoke**: VS Code was open
 and background CPU was 26.3 % at the start, so the timings are not idle.
@@ -554,5 +555,78 @@ Core-seconds = wall × mean system CPU % × 4 logical threads, background includ
   ≥ 0.99999982 in every setting. Even the reference compared with itself shows a cosine of
   0.99999982: float32 rounding in the dot product, with an abs diff of exactly 0.
 - **Repeats vary by up to +17 % around the median** (for example batch16 t2: 155.7–194.8 s around 166.7 s), because of the
-  background load. An idle rerun would tighten it. The teammates' laptops will show whether more
-  physical cores keep scaling.
+  background load. An idle rerun would tighten it.
+
+### 13.5 Teammate's laptop: Apple M1, full run (2026-12-01)
+
+**Hardware and software.**
+- **CPU:** Apple M1, 4 performance (P) + 4 efficiency (E) cores, no SMT (8 logical = 8 physical).
+- **Memory and OS:** 16 GiB, macOS (Darwin 27.3.0, arm64), plugged in, Low Power Mode off.
+- **Software:** torch 2.6.0, sentence-transformers 3.4.1, transformers 4.48.3, numpy 2.2.6,
+  Python 3.12.3; E5 at `fd1525a9`. The benchmark script and the length histogram are byte-identical
+  to ours (`bench:e99b37be75be`, `lengths:73aeeb7caf71f8e6`).
+- **Workload:** 1,924 synthetic texts (4,240 pieces, 1,344,047 tokens), 1 warm-up + 3 repeats per
+  setting, 245 min in all.
+- **Files:** `hpc/t5/bench/results/297fc6be7b/full/` (and `quick/`, kept there only). The 48 full-run
+  rows are in `hpc/t5/results.csv`. The files hold a hashed host code, no user or host name.
+
+**This is a LOADED run.** Background CPU was 22.7 % at the start, mostly macOS `mediaanalysisd`
+(13.4 %), well above the 5 % warning. The timings are therefore slower and noisier than idle.
+The spread of the 3 repeats ((max − min) / p50) is 0.5–9 % for most settings, but 18–24 % at 8
+threads, where the encoder competes with the background work for every core.
+
+S(p) is against 1 thread of the same mode. Efficiency = S(p) / p. Karp-Flatt
+e = (1/S − 1/p) / (1 − 1/p), the measured serial fraction. Process CPU is the median of 3 repeats.
+Min cosine is against the per_doc 1-thread vectors.
+
+| mode | threads | p50 wall (s) | repeat spread (%) | texts/s | S(p) (×) | vs per_doc t1 (×) | efficiency | Karp-Flatt e | mean system CPU (%) | process CPU (s) | peak RSS (MB) | min cosine |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| per_doc | 1 | 524.7 | 2.7 | 3.67 | 1.00 | 1.00 | 1.00 | – | 37.3 | 525 | 1,158 | 0.99999976 |
+| per_doc | 2 | 347.1 | 0.5 | 5.54 | 1.51 | 1.51 | 0.76 | 0.32 | 50.5 | 694 | 1,177 | 0.99999976 |
+| per_doc | **3** | **290.7** | 1.3 | **6.62** | **1.81** | 1.81 | 0.60 | 0.33 | 67.1 | 869 | 1,156 | 0.99999976 |
+| per_doc | 4 | 344.3 | 7.3 | 5.59 | 1.52 | 1.52 | 0.38 | 0.54 | 84.5 | 1,282 | 1,136 | 0.99999976 |
+| per_doc | 5 | 343.7 | 8.9 | 5.60 | 1.53 | 1.53 | 0.31 | 0.57 | 81.6 | 1,639 | 1,075 | 0.99999982 |
+| per_doc | 6 | 344.2 | 4.0 | 5.59 | 1.52 | 1.52 | 0.25 | 0.59 | 88.6 | 1,834 | 1,190 | 0.99999976 |
+| per_doc | 7 | 358.6 | 4.5 | 5.37 | 1.46 | 1.46 | 0.21 | 0.63 | 90.6 | 2,028 | 1,186 | 0.99999982 |
+| per_doc | 8 | 355.7 | 24.1 | 5.41 | 1.48 | 1.48 | 0.18 | 0.63 | 91.9 | 2,163 | 1,203 | 0.99999976 |
+| batch16 | 1 | 409.7 | 0.6 | 4.70 | 1.00 | 1.28 | 1.00 | – | 40.3 | 410 | 1,370 | 0.99999982 |
+| batch16 | 2 | 265.1 | 1.1 | 7.26 | 1.55 | 1.98 | 0.77 | 0.29 | 51.0 | 530 | 1,375 | 0.99999982 |
+| batch16 | 3 | 211.8 | 7.9 | 9.08 | 1.93 | 2.48 | 0.64 | 0.28 | 53.9 | 634 | 1,374 | 0.99999982 |
+| batch16 | **4** | **197.5** | 4.7 | **9.74** | **2.07** | **2.66** | 0.52 | 0.31 | 68.0 | 787 | 1,384 | 0.99999982 |
+| batch16 | 5 | 221.6 | 0.9 | 8.68 | 1.85 | 2.37 | 0.37 | 0.43 | 79.8 | 1,070 | 1,396 | 0.99999982 |
+| batch16 | 6 | 213.8 | 3.3 | 9.00 | 1.92 | 2.45 | 0.32 | 0.43 | 87.2 | 1,176 | 1,418 | 0.99999982 |
+| batch16 | 7 | 214.2 | 1.2 | 8.98 | 1.91 | 2.45 | 0.27 | 0.44 | 91.2 | 1,265 | 1,380 | 0.99999982 |
+| batch16 | 8 | 223.6 | 18.3 | 8.60 | 1.83 | 2.35 | 0.23 | 0.48 | 93.0 | 1,343 | 1,364 | 0.99999982 |
+
+Padding waste: per_doc 17.9 %, batch16 0.2 %. Max abs diff vs per_doc t1: 0 to 1.1e-7.
+
+![two laptops](../figures/encode_threads_two_laptops.png)
+
+The teammate's own plots are in `hpc/t5/bench/results/297fc6be7b/full/297fc6be7b_*.png`.
+
+**Findings.**
+- **per_doc is fastest at 3 threads (1.81×), batch16 at 4 (2.07×).** batch16 at 4 threads is
+  2.66× per_doc with 1 thread.
+- **The efficiency cores add CPU but not speed.** From 5 to 8 threads the mean system CPU rises to
+  93 %, while S(p) stays flat or falls (batch16 1.83–1.92×, per_doc 1.46–1.53×). An E-core is
+  slower, so the P-cores wait for it at every layer's barrier, and the extra threads also
+  compete with the background load.
+- **Batching helps at 1 thread by 1.28×** (4.70 vs 3.67 texts/s), because padding waste falls
+  from 17.9 % to 0.2 %. On our laptop the same change gained 1.16× in the encode stage (§4).
+- **Karp-Flatt shows where scaling stops.** For batch16, e stays about 0.28–0.31 up to 4 threads,
+  a steady serial share. For per_doc it jumps to 0.54 at 4 threads, and both modes climb to
+  0.43–0.63 beyond 4: the growth is overhead (E-core waits, synchronisation), not a fixed serial
+  part. per_doc calls are small (one document), so its overhead shows earlier.
+- **The app's default `cpu_count − 1` = 7 threads** gives 1.91× for batch16, slower than 4 threads,
+  and costs 61 % more process CPU (1,265 vs 787 s).
+- **The vectors change with the thread count by about 1e-7** (min cosine 0.9999998). This is
+  consistent with §13.2 and with the tolerance rule for rebuilt indexes (§5).
+
+**Comparison with our laptop.** On both machines the speed-up stops at the number of real cores:
+2 physical cores on the i5 (P2c, §6: 4 torch threads were 11 % faster for 60 % more CPU; the
+quick run here shows no gain at all past 2), and 4 performance cores on the M1. Extra logical
+threads (Hyper-Threading) or slower cores (E-cores) add CPU time, not throughput.
+
+**Recommendation.** Set torch threads to the number of physical performance cores, not
+`cpu_count − 1`: 2 on the i5, 4 on the M1. This would be a deployment setting for a multi-core
+host, not a change in this branch. Production (1 vCPU, 1 thread) is unaffected.

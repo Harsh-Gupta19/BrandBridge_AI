@@ -68,3 +68,13 @@ Two slides. Every number is from `REPORT_T5.md`, and all are idle runs.
    thread here. Our spans (about 70 µs each) plus py-spy, pyinstrument and cProfile gave
    consistent stage times. Windows `process_time` ticks every 15.6 ms, so short CPU spans are
    flagged as low precision.
+9. **Why not use all cores?**
+   Because the speed-up stops at the real cores.
+   - **Our i5:** 2 physical cores. Hyper-Threads share a core's execution units, so 4 threads were
+     only 11 % faster for 60 % more CPU.
+   - **A teammate's M1:** 4 performance cores. batch16 peaks at 4 threads (2.07×); the slower
+     efficiency cores add CPU, up to 93 %, but no speed. 7 threads (`cpu_count − 1`) give 1.91×
+     for 61 % more CPU.
+
+   So torch threads should equal the physical performance cores. Production has 1 vCPU, so it is
+   unaffected.

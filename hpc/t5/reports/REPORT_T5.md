@@ -160,6 +160,21 @@ p = 3 is the laptop setting. Production (one vCPU) stays at p = 1. The same effe
 torch threads were rejected: +11 % speed for +60 % CPU. [M2_parallel.md §3.4, §3.6; P2_search.md
 §6]
 
+**Thread scaling on a second laptop.** A teammate ran the portable encoder benchmark on an
+Apple M1 (4 performance + 4 efficiency cores, no SMT). It was a loaded run, with 22.7 % background
+CPU.
+- **Best settings:** batch16 peaks at 4 threads, **2.07×** over 1 thread (2.66× over per_doc with
+  1 thread); per_doc peaks at 3 threads (1.81×).
+- **Past 4 threads:** the efficiency cores push CPU up to 93 % without more speed. Karp-Flatt rises
+  from about 0.3 to 0.43–0.63.
+- **Same shape on both laptops:** the speed-up stops at the number of real (performance) cores. So
+  torch threads should equal physical performance cores, not `cpu_count − 1`: on the M1, 7 threads
+  give 1.91× for 61 % more CPU than 4. Production (1 vCPU) is unaffected.
+
+[P2_search.md §13.5]
+
+![encoder speed-up vs threads, two laptops](../figures/encode_threads_two_laptops.png)
+
 ### 3.4 Pipelines
 
 | Pipeline (idle) | Before | After | Speed-up |
