@@ -1,0 +1,168 @@
+# Matching v3 · scoring-v2 CANDIDATE: learned weights (non-negative L2 logistic regression on
+# pairs-v4-ai-train, L2 tuned on pairs-v4-ai-val). Not adopted unless it beats scoring-v1 on
+# validation (agreement with the AI rater) and Harshit approves. Rules and gate unchanged.
+version: scoring-v2
+feature_version: feat-v2
+similarity_rescale:
+  low: 0.7
+  high: 0.92
+missing_value_policy:
+  default_prior: 0.5
+  reach_and_engagement_prior: pool_median
+  confidence_when_missing: 0.0
+  reweight: never
+content_fit:
+  best_cluster: 0.55
+  profile_sim: 0.2
+  category_share: 0.15
+  intent_fit: 0.1
+  only_when_models_active: true
+brand_side:
+  AWARENESS:
+    content_fit: 0.0501
+    category_fit: 0.2903
+    reach_fit: 0.0
+    engagement: 0.0849
+    cluster_engagement: 0.0
+    authenticity: 0.0
+    budget_fit: 0.5747
+  LAUNCH:
+    content_fit: 0.35
+    category_fit: 0.1
+    reach_fit: 0.15
+    engagement: 0.12
+    cluster_engagement: 0.08
+    authenticity: 0.05
+    budget_fit: 0.15
+  SALES:
+    content_fit: 0.1445
+    category_fit: 0.1734
+    reach_fit: 0.0
+    engagement: 0.033
+    cluster_engagement: 0.0
+    authenticity: 0.0
+    budget_fit: 0.6491
+  CONTENT:
+    content_fit: 0.45
+    category_fit: 0.1
+    reach_fit: 0.0
+    engagement: 0.05
+    cluster_engagement: 0.05
+    authenticity: 0.1
+    budget_fit: 0.25
+creator_side:
+  category_pref: 0.0985
+  pay_fit: 0.3912
+  deal_model_fit: 0.5103
+  rules_fit: 0.0
+  values_fit: 0.0
+  workload_fit: 0.0
+  brand_pref: 0.0
+category_relatedness:
+  same_category: 1.0
+  same_subcategory: 1.0
+  sibling_subcategories: 0.7
+  otherwise: 0.0
+rules_fit:
+  r11_pass: 1.0
+  r11_review: 0.5
+  r11_skipped: missing
+values_fit:
+  available: false
+  note: not available
+intent:
+  min_posts: 3
+  word_boost: 0.3
+  unknown_objective: AWARENESS
+  objectives:
+    SALES:
+      inform: 0.4
+      teach: 0.3
+      share_experience: 0.3
+    AWARENESS:
+      entertain: 0.35
+      share_experience: 0.25
+      inspire: 0.2
+      engage: 0.2
+    LAUNCH:
+      inform: 0.4
+      entertain: 0.3
+      share_experience: 0.3
+    CONTENT:
+      share_experience: 0.4
+      teach: 0.3
+      inform: 0.3
+  brief_words:
+    teach:
+    - tutorial
+    - how-to
+    - how to
+    - recipe
+    - recipes
+    inform:
+    - review
+    - reviews
+    - unboxing
+    - specs
+    - comparison
+    share_experience:
+    - vlog
+    - vlogs
+    - day in the life
+    entertain:
+    - skit
+    - skits
+    - comedy
+    inspire:
+    - motivation
+    - motivational
+    engage:
+    - poll
+    - polls
+    - giveaway
+    - giveaways
+    - contest
+    - contests
+creator_hard_boundary_cap: 0.2
+combine: harmonic
+learned_from:
+  status: candidate
+  dataset_sha: 9cdaeca3fb9d2779c8a58174ebe45eb0
+  trained_on: pairs-v4-ai-train
+  tuned_on: pairs-v4-ai-val (agreement with the AI rater, not with people)
+  n_brand: 926
+  n_creator: 926
+  positives_brand: 431
+  positives_creator: 377
+  excluded_train_pairs_left_out: 530
+  l2: 0.01
+  brand_mode: per_objective
+  objectives_kept_hand:
+  - CONTENT
+  - LAUNCH
+  date: '2026-12-01'
+  validation:
+    ndcg5_brand:
+      mean: 0.9226
+      ci95:
+      - 0.8925
+      - 0.9499
+      n: 78
+    ndcg5_creator:
+      mean: 0.8952
+      ci95:
+      - 0.8541
+      - 0.9357
+      n: 68
+    ndcg5_mutual:
+      mean: 0.9194
+      ci95:
+      - 0.8836
+      - 0.9525
+      n: 64
+    mismatch5:
+      mean: 0.1282
+      ci95:
+      - 0.0897
+      - 0.1731
+      n: 78
