@@ -22,7 +22,6 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.orm import Session
 
-from app.core import content_policy
 from app.core.matching.config import MatchingConfig
 from app.repositories.content_alignment_repo import ContentAlignmentRepository
 from app.repositories.content_intelligence_repo import CONTENT_TASKS, ContentIntelligenceRepository
@@ -31,6 +30,7 @@ from app.repositories.match_repo import MatchRepository
 from app.schemas.matching import PairResult
 from app.services import content_alignment as ca
 from app.services import eligibility_v4 as rules
+from app.services.campaign_content_requirements import usable_for_hy
 from app.services.content_signals import usable_for_matching
 from app.services.matching_config import active_matching_config
 from app.services.pair_engine import (
@@ -241,15 +241,11 @@ class PairScoringService:
         if wrong:
             return None, f"HY needs the active content models {sorted(ca.HY_MODELS.values())}"
         requirements = self._alignment_repo.requirements(campaign.campaign_id)
-        if requirements is None:
-            return None, "no campaign requirements"
+        reason = usable_for_hy(requirements)
+        if reason is not None:
+            return None, reason
         fields = ca.requirement_fields(requirements)
-        vector = (list(requirements.requirement_embedding)
-                  if requirements.requirement_embedding is not None
-                  and requirements.requirement_encoder_revision == content_policy.ENCODER_REVISION
-                  else None)
-        if vector is None and not any(fields.values()):
-            return None, "no content requirements yet"
+        vector = list(requirements.requirement_embedding)
         if run is None:
             creators = self._eligibility.creator_facts([campaign])
             run = rules.evaluate_all(creators, campaign, self._config.eligibility,

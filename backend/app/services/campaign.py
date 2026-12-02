@@ -227,9 +227,12 @@ class CampaignService:
 
         try:
             requirements = self._requirements(campaign.id)
-            outcome = CampaignContentRequirements(self._db).derive(
-                campaign, requirements, profile, actor_user_id=user.id)
+            reader = CampaignContentRequirements(self._db)
+            outcome = reader.derive(
+                campaign, requirements, profile, actor_user_id=user.id,
+                timeout=settings.campaign_content_requirements_timeout_seconds)
             self._db.commit()
+            reader.saved()  # a background finish writes only after this commit
             logger.info("content requirements for campaign %s: %s", campaign.id, outcome)
         except Exception:  # noqa: BLE001 - the confirmation stands
             self._db.rollback()

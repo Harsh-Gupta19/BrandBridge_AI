@@ -154,6 +154,9 @@ class Settings(BaseSettings):
     # campaign_parser_v2 (needs the AI chains) and store the seven content fields and the
     # requirement vector HY matching reads. Off by default; never blocks a confirmation.
     campaign_content_requirements_enabled: bool = False
+    # Seconds the D08 confirmation waits for that read and the vector; past it the work finishes
+    # in the background and the confirmation's match generation scores as scoring-v2.
+    campaign_content_requirements_timeout_seconds: float = Field(default=8.0, gt=0)
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0

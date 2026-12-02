@@ -163,8 +163,9 @@ def test_confirming_d08_derives_content_requirements_only_with_the_flag(monkeypa
     monkeypatch.setattr(service, "_save", lambda *a, **k: Out(), raising=False)
     monkeypatch.setattr(service, "_requirements", lambda cid: _requirements(), raising=False)
     monkeypatch.setattr(ccr.CampaignContentRequirements, "derive",
-                        lambda self, campaign, req, brand, actor_user_id=None: calls.append(campaign.id)
-                        or "derived")
+                        lambda self, campaign, req, brand, actor_user_id=None, timeout=None:
+                        calls.append((campaign.id, timeout)) or "derived")
+    monkeypatch.setattr(settings, "campaign_content_requirements_timeout_seconds", 8.0)
     monkeypatch.setattr(settings, "matching_v2_enabled", False)
     body = type("Body", (), {"check": object()})()
     campaign_id = uuid4()
@@ -174,7 +175,7 @@ def test_confirming_d08_derives_content_requirements_only_with_the_flag(monkeypa
     assert calls == []
     monkeypatch.setattr(settings, "campaign_content_requirements_enabled", True)
     service.update(user, campaign_id, body)
-    assert calls == [campaign_id]
+    assert calls == [(campaign_id, 8.0)]
 
     def boom(*a, **k):
         raise RuntimeError("model down")
@@ -187,3 +188,105 @@ def test_confirming_d08_derives_content_requirements_only_with_the_flag(monkeypa
                                           (["", None], [])])
 def test_required_groups(codes, groups):
     assert ccr.required_groups(codes) == groups
+
+
+# ---- the confirmation's deadline -------------------------------------------------------------
+
+
+def _timeout_world():
+    from sqlalchemy.orm import sessionmaker
+
+    from app.database.base import Base
+    from tests.unit import test_eligibility_service as v3
+    from tests.unit import test_match_repo as repo_tests
+
+    engine = repo_tests.make_engine()
+    Base.metadata.create_all(engine, tables=[Base.metadata.tables["ai_execution_logs"]])
+    db = sessionmaker(bind=engine)()
+    campaign = v3.campaign(db)
+    campaign.raw_brief = "A long enough brief about makeup reviews for the launch."
+    db.commit()
+    return engine, db, campaign
+
+
+def test_a_slow_read_marks_pending_then_finishes_in_the_background(monkeypatch):
+    import threading
+
+    sub = [i for i, _ in ccr.vocabulary()["subcategories"]][0]
+    release = threading.Event()
+
+    def slow_parse(brief, **kw):
+        release.wait(5)
+        return SimpleNamespace(output=ContentDraftOutput(
+            subcategories=[ContentValue(id=sub, confidence=0.9)]), failure=None, stats=None)
+
+    monkeypatch.setattr(ccr, "parse_campaign_content", slow_parse)
+    engine, db, campaign = _timeout_world()
+    row = db.get(CampaignRequirement, campaign.id)
+    row.intents = ["teach"]  # from an older brief: must not be used meanwhile
+    service = ccr.CampaignContentRequirements(db, router=SimpleNamespace(route=lambda s: None),
+                                              encoder=FakeEncoder())
+    brand = SimpleNamespace(id=uuid4(), brand_name="B", contact_name=None)
+    outcome = service.derive(campaign, row, brand, timeout=0.05)
+    assert outcome.startswith("timed out reading the brief")
+    assert row.intents == [] and row.extraction_confidence["content"]["source"] == "pending"
+    assert ccr.usable_for_hy(row) == "content requirements are still being read"
+    db.commit()  # the confirmation is saved; matches would score as scoring-v2 now
+    service.saved()
+    release.set()
+    service.background.join(5)
+    db.expire_all()
+    row = db.get(CampaignRequirement, campaign.id)
+    assert row.subcategories == [sub] and row.extraction_confidence["content"]["source"] == SOURCE
+    assert ccr.usable_for_hy(row) is None  # the next generate-all uses HY
+    db.close()
+    engine.dispose()
+
+
+def test_a_slow_encoder_keeps_the_fields_and_finishes_the_vector_later(monkeypatch):
+    import threading
+
+    release = threading.Event()
+
+    class SlowEncoder(FakeEncoder):
+        def query(self, text):
+            release.wait(5)
+            return super().query(text)
+
+    engine, db, campaign = _timeout_world()
+    row = db.get(CampaignRequirement, campaign.id)
+    ccr.store(row, {"subcategories": ["beauty_and_personal_care__makeup"]}, {},
+              source=ccr.SOURCE_ANNOTATION, brief_sha256=None)
+    service = ccr.CampaignContentRequirements(db, encoder=SlowEncoder())
+    outcome = service.derive(campaign, row, SimpleNamespace(id=uuid4()), timeout=0.05)
+    assert outcome == "kept the imported annotation; vector timed out, finishing in the background"
+    assert ccr.usable_for_hy(row) == "requirement vector is missing or not current"
+    db.commit()
+    service.saved()
+    release.set()
+    service.background.join(5)
+    db.expire_all()
+    assert ccr.usable_for_hy(db.get(CampaignRequirement, campaign.id)) is None
+    db.close()
+    engine.dispose()
+
+
+SOURCE = ccr.SOURCE_PARSER
+
+
+def test_a_background_finish_never_writes_before_the_confirmation_is_committed(monkeypatch):
+    monkeypatch.setattr(ccr, "COMMIT_WAIT_SECONDS", 0.05)
+    engine, db, campaign = _timeout_world()
+    row = db.get(CampaignRequirement, campaign.id)
+    ccr.store(row, {"subcategories": ["beauty_and_personal_care__makeup"]}, {},
+              source=ccr.SOURCE_ANNOTATION, brief_sha256=None)
+    service = ccr.CampaignContentRequirements(db, encoder=FakeEncoder())
+    monkeypatch.setattr(ccr._Deadline, "run", lambda self, fn, *a, **k: (_ for _ in ()).throw(
+        ccr.DerivationTimeout(None)))
+    service.derive(campaign, row, SimpleNamespace(id=uuid4()), timeout=0.01)
+    db.rollback()  # the confirmation failed: saved() is never called
+    service.background.join(5)
+    db.expire_all()
+    assert db.get(CampaignRequirement, campaign.id).requirement_embedding is None
+    db.close()
+    engine.dispose()

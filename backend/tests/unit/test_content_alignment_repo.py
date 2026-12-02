@@ -9,8 +9,11 @@ from uuid import uuid4
 import numpy as np
 import pytest
 
+from app.core import content_policy
+from app.models.campaign_requirement import CampaignRequirement
 from app.models.content_intelligence import ContentItemEmbedding, ContentItemPrediction
 from app.repositories.content_alignment_repo import ContentAlignmentRepository
+from app.services import campaign_content_requirements as ccr
 from app.services import content_alignment as ca
 from app.services.pair_scoring import PairScoringService
 from tests.support.content_db import creator, register
@@ -107,9 +110,9 @@ def test_campaign_alignment_uses_the_whole_pool_and_the_pinned_models(monkeypatc
     run = SimpleNamespace(scorable=pool)
     monkeypatch.setattr(ps.rules, "evaluate_all", lambda *a, **k: run)
     good = {t: SimpleNamespace(id=uuid4(), model_version=v) for t, v in ca.HY_MODELS.items()}
-    req = SimpleNamespace(subcategories=["s1"], subject_tags=[], formats_wanted=[],
-                          formats_not_wanted=[], intents=[], commercial_intents=[],
-                          requirement_embedding=None, requirement_encoder_revision=None)
+    req = _requirements(subcategories=["s1"])
+    ccr.store(req, ca.requirement_fields(req), {}, source=ccr.SOURCE_ANNOTATION, brief_sha256=None)
+    ccr.refresh_vector(req, FakeEncoder())
     campaign = SimpleNamespace(campaign_id=uuid4())
     s, calls, _ = _service(good, req, pool)
     aligned, reason = s.campaign_alignment(campaign)  # no run given: the full run is evaluated
@@ -121,6 +124,28 @@ def test_campaign_alignment_uses_the_whole_pool_and_the_pinned_models(monkeypatc
     old = {t: SimpleNamespace(id=uuid4(), model_version="old") for t in ca.HY_MODELS}
     s2, _, _ = _service(old, req, pool)
     assert s2.campaign_alignment(campaign)[0] is None
-    empty = SimpleNamespace(**{**vars(req), "subcategories": []})
-    s3, _, _ = _service(good, empty, pool)
-    assert s3.campaign_alignment(campaign) == (None, "no content requirements yet")
+    for row, why in ((_requirements(), "no content requirements yet"),
+                     (None, "no campaign requirements")):
+        s3, _, _ = _service(good, row, pool)
+        assert s3.campaign_alignment(campaign) == (None, why)
+    pending = _requirements()
+    ccr.CampaignContentRequirements._mark_pending(pending, "sha", "timed out")
+    assert _service(good, pending, pool)[0].campaign_alignment(campaign) == (
+        None, "content requirements are still being read")
+    req.intents = ["teach"]  # the text changed, the vector did not
+    assert _service(good, req, pool)[0].campaign_alignment(campaign) == (
+        None, "requirement vector is missing or not current")
+
+
+class FakeEncoder:
+    revision = content_policy.ENCODER_REVISION
+
+    def query(self, text):
+        return np.full(384, 0.05, dtype=np.float32)
+
+
+def _requirements(**kw):
+    base = dict(campaign_id=uuid4(), platforms=["INSTAGRAM"], content_types=["INSTAGRAM_REEL"],
+                preferred_categories=[], extraction_confidence={},
+                **{f: [] for f in ccr.FIELDS})
+    return CampaignRequirement(**{**base, **kw})
