@@ -137,8 +137,8 @@ class Settings(BaseSettings):
     content_autofill_split_emails: str = ""
     # Matching v3.1 (Phase 7): DiscoveryService, the recommendations / exclusions / matches /
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
-    # and generate on D08 confirm. Off: everything behaves as before.
-    matching_v2_enabled: bool = False
+    # and generate on D08 confirm. On by default; MATCHING_V2_ENABLED=false restores the earlier behaviour.
+    matching_v2_enabled: bool = True
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0
