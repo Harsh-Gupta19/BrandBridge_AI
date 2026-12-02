@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 import sqlalchemy as sa
+from pgvector.sqlalchemy import Vector
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PostgresUUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -63,6 +64,33 @@ class CampaignRequirement(Base):
     strict_budget: Mapped[bool] = mapped_column(
         sa.Boolean(), nullable=False, server_default=sa.text("false"), default=False
     )
+    # 0024_campaign_content_reqs: content requirements (taxonomy ids; empty = not stated) and the
+    # requirement text / vector HY matching reads (docs/matching/hy_matching.md).
+    subcategories: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    subject_tags: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    intents: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    commercial_intents: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    language_groups: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    formats_wanted: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    formats_not_wanted: Mapped[list[str]] = mapped_column(
+        JSONB(), nullable=False, server_default=sa.text("'[]'"), default=list
+    )
+    requirement_text: Mapped[str | None] = mapped_column(sa.Text(), nullable=True)
+    requirement_text_hash: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
+    requirement_embedding: Mapped[list[float] | None] = mapped_column(Vector(384), nullable=True)
+    requirement_encoder_revision: Mapped[str | None] = mapped_column(sa.String(64), nullable=True)
     extraction_confidence: Mapped[dict[str, Any]] = mapped_column(
         JSONB(), nullable=False, server_default=sa.text("'{}'"), default=dict
     )
