@@ -21,6 +21,15 @@ BASH = shutil.which("bash")
 # OUTPUT0x_* paths it was given as one JSON line. Every call is recorded in $FAKE_CALLS.
 FAKE_PYTHON = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_CALLS"
+echo "${DB_APPLICATION_NAME:-}" > "$FAKE_CALLS.app"
+if [[ -n "${FAKE_CONN_FAILS:-}" && " $* " == *" queue-count "* ]]; then
+  n=$(cat "$FAKE_CALLS.n" 2>/dev/null || echo 0)
+  if (( n < FAKE_CONN_FAILS )); then
+    echo $((n + 1)) > "$FAKE_CALLS.n"
+    echo "${FAKE_CONN_MSG:-OperationalError: EMAXCONNSESSION max clients reached in session mode}" >&2
+    exit 1
+  fi
+fi
 if [[ " $* " == *" queue-count "* ]]; then
   [[ "${FAKE_FAIL:-0}" == 1 ]] && exit 3
   echo "${FAKE_PENDING:-0}"; exit 0
@@ -176,3 +185,79 @@ def test_the_v1_1_set_needs_its_release_and_an_unknown_set_is_refused(tmp_path):
                                  WATCH_ARGS="--split test")
     assert done.returncode == 1 and lines[-1]["reason"] == "CONTENT_MODEL_SET_must_be_v1_or_v1.1"
     assert calls == []
+
+
+# ---- connection errors: the queue count is retried up to 3 times, logic errors never -----------
+
+
+def count_calls(calls: list[str]) -> int:
+    return sum("queue-count" in call for call in calls)
+
+
+@pytestmark_bash
+def test_a_full_pooler_is_retried_on_the_queue_count(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="0", FAKE_CONN_FAILS="2",
+                                 DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 0
+    assert count_calls(calls) == 3
+    assert lines[-1]["outcome"] == "empty_queue"
+    assert done.stderr.count('"stage":"db_retry"') == 2
+
+
+@pytestmark_bash
+def test_the_queue_count_retries_stop_after_three(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="5", FAKE_CONN_FAILS="99",
+                                 DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 1
+    assert count_calls(calls) == 4  # the first try and three retries
+    assert lines[-1]["reason"] == "queue_count_failed"
+
+
+@pytestmark_bash
+def test_a_logic_error_on_the_queue_count_is_not_retried(tmp_path):
+    done, _lines, calls = run_job(tmp_path, FAKE_PENDING="5", FAKE_CONN_FAILS="99",
+                                  FAKE_CONN_MSG="ValueError: bad value", DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 1
+    assert count_calls(calls) == 1
+
+
+@pytestmark_bash
+def test_the_worker_itself_is_not_retried(tmp_path):
+    done, _lines, calls = run_job(tmp_path, FAKE_PENDING="2", FAKE_CONN_FAILS="1",
+                                  DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 0
+    assert count_calls(calls) == 2 and sum("worker --watch" in c for c in calls) == 1
+
+
+@pytestmark_bash
+def test_the_application_name_defaults_to_bb_worker(tmp_path):
+    run_job(tmp_path, FAKE_PENDING="0")
+    assert (tmp_path / "calls.txt.app").read_text().strip() == "bb-worker"
+    run_job(tmp_path, FAKE_PENDING="0", DB_APPLICATION_NAME="bb-custom")
+    assert (tmp_path / "calls.txt.app").read_text().strip() == "bb-custom"
+
+
+# ---- connection_session builds a job engine ----------------------------------------------------
+
+
+def test_connection_session_uses_the_job_engine_with_the_worker_name(monkeypatch):
+    from contextlib import contextmanager
+
+    from app.database import job_engine
+    from scripts import content_intelligence
+
+    seen = []
+
+    @contextmanager
+    def fake(application_name, isolation_level=None):
+        seen.append((application_name, isolation_level))
+        yield "session"
+
+    monkeypatch.setattr(job_engine, "job_connection_session", fake)
+    monkeypatch.delenv("DB_APPLICATION_NAME", raising=False)
+    with content_intelligence.connection_session() as session:
+        assert session == "session"
+    monkeypatch.setenv("DB_APPLICATION_NAME", "bb-custom")
+    with content_intelligence.connection_session("AUTOCOMMIT"):
+        pass
+    assert seen == [("bb-worker", None), ("bb-custom", "AUTOCOMMIT")]

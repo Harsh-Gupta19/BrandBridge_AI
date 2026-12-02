@@ -266,26 +266,22 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: Iterable[str] | None = None) -> dict[str, Any]:
     args = parser().parse_args(None if argv is None else list(argv))
-    from sqlalchemy.exc import OperationalError
-
     import app.models  # noqa: F401  (registers every mapper)
-    from scripts.content_intelligence import connection_session
+    from app.database.job_engine import job_connection_session, retry_connection_errors
 
     def log(text: str) -> None:
         print(text, file=sys.stderr, flush=True)
 
-    for attempt in range(1, 7):  # a full connection pool is temporary; a re-run resumes where it stopped
-        try:
-            result = run(connection_session, args.out, excluded_emails=args.exclude_email,
-                         excluded_splits=args.exclude_split if args.exclude_split is not None else ["test"],
-                         limit=args.limit, log=log)
-            break
-        except OperationalError as error:
-            if attempt == 6:
-                raise SystemExit(f"The database stayed unavailable ({type(error.orig).__name__}); "
-                                 "run it again later, it resumes.") from None
-            log(f"database busy or unreachable (try {attempt}/6); waiting 30 s")
-            time.sleep(30)
+    def session():
+        return job_connection_session("bb-shadow")  # DB_APPLICATION_NAME, if set, wins
+
+    # A full pooler is temporary: up to 3 retries, 20 s apart, only for connection errors (any
+    # other error stops the run). A re-run resumes where it stopped.
+    result = retry_connection_errors(
+        lambda: run(session, args.out, excluded_emails=args.exclude_email,
+                    excluded_splits=args.exclude_split if args.exclude_split is not None else ["test"],
+                    limit=args.limit, log=log),
+        log=log)
     print(json.dumps(result, indent=2))
     return result
 
