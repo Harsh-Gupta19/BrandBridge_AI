@@ -150,6 +150,10 @@ class Settings(BaseSettings):
     # with scoring-v3 = 0.65 x B0's brand side (content models off) + 0.35 x content alignment.
     # Off by default; needs the campaign content requirements and the v1.1 content models.
     matching_hy_enabled: bool = False
+    # Campaign content requirements (migration 0024): on D08 confirmation, read the brief with
+    # campaign_parser_v2 (needs the AI chains) and store the seven content fields and the
+    # requirement vector HY matching reads. Off by default; never blocks a confirmation.
+    campaign_content_requirements_enabled: bool = False
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0

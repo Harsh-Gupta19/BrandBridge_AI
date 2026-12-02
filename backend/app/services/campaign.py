@@ -17,6 +17,7 @@ imports.
 
 from __future__ import annotations
 
+import logging
 from copy import deepcopy
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -97,6 +98,8 @@ _STEP_ORDER = [CampaignStep.DESCRIBE, CampaignStep.CHECK_BRIEF, CampaignStep.SHO
 # A duplicate's requirements are read, never confirmed: these are not copied.
 _NOT_COPIED = {"campaign_id", "confirmed_by_user_id", "confirmed_at", "created_at", "updated_at"}
 
+
+logger = logging.getLogger(__name__)
 
 class CampaignError(Exception):
     """Base class for campaign errors."""
@@ -205,6 +208,9 @@ class CampaignService:
         profile = self._brands.get(campaign.brand_profile_id)
         assert profile is not None  # campaigns.brand_profile_id is a foreign key
         out = self._save(user, profile, campaign, body, new=False)
+        if (body.check is not None and out.confirmed_at is not None
+                and settings.campaign_content_requirements_enabled):
+            self._content_requirements(user, campaign, profile)
         if body.check is not None and out.confirmed_at is not None and settings.matching_v2_enabled:
             # Matching v3.1: confirming D08 generates the campaign's matches. A failure there is
             # logged and never undoes the confirmation.
@@ -212,6 +218,23 @@ class CampaignService:
 
             generate_after_confirm(self._db, campaign_id, user)
         return out
+
+    def _content_requirements(self, user: User, campaign: Campaign,
+                              profile: BrandProfile) -> None:
+        """HY matching: the confirmed campaign's content requirements (campaign_parser_v2) and
+        requirement vector, before matches are generated. Logged; never undoes the confirmation."""
+        from app.services.campaign_content_requirements import CampaignContentRequirements
+
+        try:
+            requirements = self._requirements(campaign.id)
+            outcome = CampaignContentRequirements(self._db).derive(
+                campaign, requirements, profile, actor_user_id=user.id)
+            self._db.commit()
+            logger.info("content requirements for campaign %s: %s", campaign.id, outcome)
+        except Exception:  # noqa: BLE001 - the confirmation stands
+            self._db.rollback()
+            logger.warning("content requirements failed for campaign %s", campaign.id,
+                           exc_info=True)
 
     # ---- D06 row actions: duplicate, close, archive ----------------------------------
 
