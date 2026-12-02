@@ -17,6 +17,7 @@
     python -m scripts.matching_v3 p3a-sheet-import --export <path>
     python -m scripts.matching_v3 p45-evaluate   (validation labels only)
     python -m scripts.matching_v3 p45-select --run <p45 run>
+    python -m scripts.matching_v3 p7a-batches | p7a-judge ... | p7a-merge | p7a-chatgpt-export | p7a-chatgpt-import ...
 
 Database access is read-only and local only; outputs go to private run folders under .local/evidence/matching_v3.
 """
@@ -785,12 +786,26 @@ def p3b_budget_import(args) -> dict:
 
 
 VAL_DIR = f"{JUDGE_DIR}/validation"
+TEST_DIR = f"{JUDGE_DIR}/test"
 VAL_SESSION = 27  # cards per Judge A session, as close to the check set's 25 as the batches allow
 CHATGPT_VAL_BATCH = 100
+# Per split: folder, plan file, key prefix and width, Judge A file tag, merged-label name, result file, ChatGPT batch
+# prefix and importer command. Validation keeps its P3-B names; test (P7-A) gets its own.
+SPLITS = {
+    "validation": {"dir": VAL_DIR, "plan": "val_plan.json", "key": "v{:03d}", "tag": "val", "merged": "validation",
+                   "result": "val_result.json", "chatgpt": "val", "import_cmd": "p3b-chatgpt-import"},
+    "test": {"dir": TEST_DIR, "plan": "test_plan.json", "key": "t{:04d}", "tag": "test", "merged": "test",
+             "result": "test_label_result.json", "chatgpt": "test", "import_cmd": "p7a-chatgpt-import"},
+}
+
+
+def _plan(split: str = "validation") -> dict:
+    s = SPLITS[split]
+    return json.loads((REPO_ROOT / s["dir"] / s["plan"]).read_text())
 
 
 def _val_plan() -> dict:
-    return json.loads((REPO_ROOT / VAL_DIR / "val_plan.json").read_text())
+    return _plan("validation")
 
 
 def _parts(batch: list[str]) -> list[list[str]]:
@@ -798,9 +813,9 @@ def _parts(batch: list[str]) -> list[list[str]]:
     return [batch[i::n] for i in range(n)]
 
 
-def p3b_val_batches(args) -> dict:
-    """Judge A batches for every validation pool pair: seeded keys v001..; batches of about 100 (5 % of the pairs
-    repeated once in a different batch), each rated in sessions of at most 27 cards, both passes. No labels read."""
+def _label_batches(split: str, extra: dict | None = None) -> dict:
+    """Judge A batches for every pool pair of the split: seeded keys; batches of about 100 (5 % of the pairs repeated
+    once in a different batch), each rated in sessions of at most 27 cards, both passes. No labels read."""
     from collections import Counter
 
     from app.ml.training.matching_v2.p2 import verify
@@ -808,17 +823,18 @@ def p3b_val_batches(args) -> dict:
     from app.ml.training.matching_v3 import labels as lb
     from app.ml.training.matching_v3 import p3b
 
-    out = REPO_ROOT / VAL_DIR
-    if (out / "val_plan.json").exists():
-        raise SystemExit("the validation batches already exist")
+    s = SPLITS[split]
+    out = REPO_ROOT / s["dir"]
+    if (out / s["plan"]).exists():
+        raise SystemExit(f"the {split} batches already exist")
     verify(REPO_ROOT / P3A_RUN / "pools.json")
     verify(REPO_ROOT / P3A_RUN / "cards.json")
-    pool = [p for p in json.loads((REPO_ROOT / P3A_RUN / "pools.json").read_text()) if p["split"] == "validation"]
+    pool = [p for p in json.loads((REPO_ROOT / P3A_RUN / "pools.json").read_text()) if p["split"] == split]
     cards = json.loads((REPO_ROOT / P3A_RUN / "cards.json").read_text())
     order = sorted((p["campaign_id"], p["creator_pid"]) for p in pool)
-    lb.rng(LABEL_SEED, "val-keys").shuffle(order)
-    pairs = {f"v{n:03d}": {"campaign_id": c, "creator_pid": k} for n, (c, k) in enumerate(order, 1)}
-    batches, repeats = p3b.label_batches(list(pairs), f"{LABEL_SEED}-val")
+    lb.rng(LABEL_SEED, f"{s['tag']}-keys").shuffle(order)
+    pairs = {s["key"].format(n): {"campaign_id": c, "creator_pid": k} for n, (c, k) in enumerate(order, 1)}
+    batches, repeats = p3b.label_batches(list(pairs), f"{LABEL_SEED}-{s['tag']}")
     where: dict[str, list[int]] = {}
     for i, b in enumerate(batches):
         for k in b:
@@ -830,68 +846,76 @@ def p3b_val_batches(args) -> dict:
         plan_batches.append(parts)
         for j, part in enumerate(parts, 1):
             for kind, label in (("content", "reduced"), ("full", "full")):
-                (out / f"judge_val_{kind}_{i}_{j}.txt").write_text("\n".join(
+                (out / f"judge_{s['tag']}_{kind}_{i}_{j}.txt").write_text("\n".join(
                     cd.card_text(k, cards[f"{pairs[k]['campaign_id']}|{pairs[k]['creator_pid']}"][label])
                     for k in part), encoding="utf-8")
     repeat_in = {k: [i + 1 for i in where[k]] for k in repeats}  # the earlier batch gives the label
     plan = {"pairs": pairs, "batches": plan_batches, "repeats": repeats, "repeat_batches": repeat_in,
-            "seed": f"{LABEL_SEED}-val", "session_max": VAL_SESSION}
-    (out / "val_plan.json").write_text(json.dumps(plan, indent=1) + "\n")
-    return {"validation_pairs": len(pairs), "batches": len(batches),
+            "seed": f"{LABEL_SEED}-{s['tag']}", "session_max": VAL_SESSION, **(extra or {})}
+    (out / s["plan"]).write_text(json.dumps(plan, indent=1) + "\n")
+    return {f"{split}_pairs": len(pairs), "batches": len(batches),
             "batch_sizes": [sum(len(x) for x in b) for b in plan_batches],
             "sessions_per_pass": sum(len(b) for b in plan_batches),
             "session_sizes": dict(sorted(Counter(len(x) for b in plan_batches for x in b).items())),
             "repeats": len(repeats), "campaigns": len({v["campaign_id"] for v in pairs.values()})}
 
 
-def p3b_val_judge(args) -> dict:
-    """Validate one Judge A validation session answer (one pass; all or nothing) and store it with its SHA-256."""
+def p3b_val_batches(args) -> dict:
+    return _label_batches("validation")
+
+
+def _store_judge(split: str, pass_name: str, batch: int, part: int, file: str) -> dict:
+    """Validate one Judge A session answer (one pass; all or nothing) and store it with its SHA-256."""
     import hashlib
     from datetime import UTC, datetime
 
     from app.ml.training.matching_v3 import labels as lb
 
-    plan = _val_plan()
-    keys = set(plan["batches"][args.batch - 1][args.part - 1])
-    raw = Path(args.file).read_bytes()
+    s = SPLITS[split]
+    plan = _plan(split)
+    keys = set(plan["batches"][batch - 1][part - 1])
+    raw = Path(file).read_bytes()
     items = json.loads(raw.decode("utf-8"))
-    errors = lb.answer_problems(items, args.pass_name, keys)
+    errors = lb.answer_problems(items, pass_name, keys)
     if errors:
         raise SystemExit("refused: " + "; ".join(errors[:20]))
-    out = REPO_ROOT / VAL_DIR / "answers"
+    out = REPO_ROOT / s["dir"] / "answers"
     out.mkdir(parents=True, exist_ok=True)
-    tag = f"val_{args.pass_name}_{args.batch}_{args.part}"
+    tag = f"{s['tag']}_{pass_name}_{batch}_{part}"
     if list(out.glob(f"judgeA_{tag}_*.json")):
         raise SystemExit(f"{tag} is already stored; a stored answer is never replaced")
     sha = hashlib.sha256(raw).hexdigest()
     (out / f"judgeA_{tag}_{sha[:12]}.json").write_bytes(raw)
-    record = {"pass": args.pass_name, "batch": args.batch, "part": args.part, "sha256": sha, "items": len(items),
+    record = {"pass": pass_name, "batch": batch, "part": part, "sha256": sha, "items": len(items),
               "model": "claude-opus-5-5", "stored_at": datetime.now(UTC).isoformat()}
     with (out / "STORED.jsonl").open("a", encoding="utf-8") as h:
         h.write(json.dumps(record) + "\n")
     return record
 
 
-def p3b_val_merge(args) -> dict:
-    """Merge Judge A's validation answers: the first rating of each pair is the label, the repeat measures drift
-    (exact agreement and kappa per question). Also Judge A's check-set seal vs its validation label for the same
-    pairs (a second retest). Aggregates only."""
+def p3b_val_judge(args) -> dict:
+    return _store_judge("validation", args.pass_name, args.batch, args.part, args.file)
+
+
+def _merge_first(split: str) -> tuple[list, list, str]:
+    """(merged first ratings, merged repeats, SHA-256 of the stored merged file): the first rating of each pair is
+    the label, the copy in the second of a repeated key's two batches is the repeat."""
     import hashlib
 
     from app.ml.training.matching_v3 import labels as lb
-    from app.ml.training.matching_v3 import p3b
 
-    plan = _val_plan()
-    folder = REPO_ROOT / VAL_DIR / "answers"
-    if list((REPO_ROOT / VAL_DIR).glob("judgeA_validation_merged_*.json")):
-        raise SystemExit("the validation labels are already merged")
+    s = SPLITS[split]
+    plan = _plan(split)
+    folder = REPO_ROOT / s["dir"] / "answers"
+    if list((REPO_ROOT / s["dir"]).glob(f"judgeA_{s['merged']}_merged_*.json")):
+        raise SystemExit(f"the {split} labels are already merged")
     first: dict[str, dict] = {}
     second: dict[str, dict] = {}
     for name in lb.PASSES:
         seen: dict[str, int] = {}
         for b, parts in enumerate(plan["batches"], 1):
             for j, part in enumerate(parts, 1):
-                files = list(folder.glob(f"judgeA_val_{name}_{b}_{j}_*.json"))
+                files = list(folder.glob(f"judgeA_{s['tag']}_{name}_{b}_{j}_*.json"))
                 if len(files) != 1:
                     raise SystemExit(f"missing answer: {name} batch {b} part {j}")
                 items = json.loads(files[0].read_text())
@@ -899,7 +923,6 @@ def p3b_val_merge(args) -> dict:
                     raise SystemExit(f"{files[0].name} no longer validates")
                 for it in items:
                     k = it["pair_key"]
-                    # the repeat is the copy in the second of the key's two batches
                     target = second if k in plan["repeat_batches"] and seen.get(k) else first
                     target.setdefault(name, {})[k] = it
                     seen[k] = seen.get(k, 0) + 1
@@ -911,7 +934,17 @@ def p3b_val_merge(args) -> dict:
     rep = lb.merge(list(second["content"].values()), list(second["full"].values()))
     body = json.dumps(merged, indent=1, ensure_ascii=False).encode("utf-8")
     sha = hashlib.sha256(body).hexdigest()
-    (REPO_ROOT / VAL_DIR / f"judgeA_validation_merged_{sha[:12]}.json").write_bytes(body)
+    (REPO_ROOT / s["dir"] / f"judgeA_{s['merged']}_merged_{sha[:12]}.json").write_bytes(body)
+    return merged, rep, sha
+
+
+def p3b_val_merge(args) -> dict:
+    """Merge Judge A's validation answers; drift on the repeats; Judge A's check-set seal vs its validation label for
+    the same pairs (a second retest). Aggregates only."""
+    from app.ml.training.matching_v3 import p3b
+
+    plan = _val_plan()
+    merged, rep, sha = _merge_first("validation")
     labels = p3b.by_key(merged)
     seal = json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / "SEAL.json").read_text())
     sealed = p3b.by_key(json.loads((REPO_ROOT / JUDGE_DIR / "sealed" / seal["file"]).read_text()))
@@ -926,9 +959,9 @@ def p3b_val_merge(args) -> dict:
     return result
 
 
-CHATGPT_VAL_README = """# Matching v3 validation pool: ChatGPT (Judge B) files
+CHATGPT_VAL_README = """# Matching v3 {split} pool: ChatGPT (Judge B) files
 
-{n_pairs} validation pairs in {n_batches} batches (`val01` ... `val{last}`), each in two passes, exactly as for the
+{n_pairs} {split} pairs in {n_batches} batches (`{prefix}01` ... `{prefix}{last}`), each in two passes, exactly as for the
 check set (`chk1`). For every batch, do pass 1 and pass 2 in two separate new chats with the same model, and keep
 using the model you used for `chk1` (chatgpt sol 6.2 astra) if you can.
 
@@ -958,8 +991,8 @@ using the model you used for `chk1` (chatgpt sol 6.2 astra) if you can.
 
 ## Shapes
 
-- Pass 1: `[{{"pair_key": "v001", "content_fit": 4, "reason": "..."}}, ...]`
-- Pass 2: `[{{"pair_key": "v001", "brand_overall": 3, "creator_accept": 4, "reason": "..."}}, ...]`
+- Pass 1: `[{{"pair_key": "{example}", "content_fit": 4, "reason": "..."}}, ...]`
+- Pass 2: `[{{"pair_key": "{example}", "brand_overall": 3, "creator_accept": 4, "reason": "..."}}, ...]`
 
 The importer checks each batch, rejects missing, unknown or repeated pairs and any value outside 1-5, and merges the
 two passes into `{{"pair_key": ..., "content_fit": 1-5, "brand_overall": 1-5, "creator_accept": 1-5, "reason":
@@ -970,7 +1003,7 @@ two passes into `{{"pair_key": ..., "content_fit": 1-5, "brand_overall": 1-5, "c
 Tell Claude Code the batch, the two file paths and the model name; it runs:
 
     cd backend
-    python -m scripts.matching_v3 p3b-chatgpt-import --batch <b> --content-file <path> --full-file <path> --model "<model name>"
+    python -m scripts.matching_v3 {import_cmd} --batch <b> --content-file <path> --full-file <path> --model "<model name>"
 
 ## Batches
 
@@ -982,29 +1015,34 @@ verbatim (the same as `chk1_prompt.txt`); per batch `<b>_content_cards.jsonl` an
 """
 
 
-def _chatgpt_val_batches() -> dict[str, list[str]]:
-    keys = sorted(_val_plan()["pairs"])
+def _chatgpt_batches(split: str) -> dict[str, list[str]]:
+    keys = sorted(_plan(split)["pairs"])
     n = -(-len(keys) // CHATGPT_VAL_BATCH)
     size = -(-len(keys) // n)
-    return {f"val{i + 1:02d}": keys[i * size:(i + 1) * size] for i in range(n)}
+    return {f"{SPLITS[split]['chatgpt']}{i + 1:02d}": keys[i * size:(i + 1) * size] for i in range(n)}
 
 
-def p3b_chatgpt_export(args) -> dict:
-    """Judge B files for every validation pair, in batches of at most 100 (prompt verbatim, card JSONL with pair keys
-    only, README). Private folder."""
+def _chatgpt_val_batches() -> dict[str, list[str]]:
+    return _chatgpt_batches("validation")
+
+
+def _chatgpt_export(split: str) -> dict:
+    """Judge B files for every pair of the split, in batches of at most 100 (prompt verbatim, card JSONL with pair
+    keys only, README). Private folder."""
     from app.ml.training.matching_experiment.runs import sha256_file
 
-    out = REPO_ROOT / VAL_DIR / "chatgpt"
+    s = SPLITS[split]
+    out = REPO_ROOT / s["dir"] / "chatgpt"
     if (out / "prompt.txt").exists():
-        raise SystemExit("the validation ChatGPT files were already exported")
+        raise SystemExit(f"the {split} ChatGPT files were already exported")
     out.mkdir(parents=True, exist_ok=True)
-    plan = _val_plan()
+    plan = _plan(split)
     cards = json.loads((REPO_ROOT / P3A_RUN / "cards.json").read_text())
     prompt = (REPO_ROOT / JUDGE_PROMPT).read_text(encoding="utf-8")
     examples = (REPO_ROOT / JUDGE_EXAMPLES).read_text(encoding="utf-8")
     (out / "prompt.txt").write_text(prompt + "\n\n" + examples, encoding="utf-8")
     files = [out / "prompt.txt"]
-    batches = _chatgpt_val_batches()
+    batches = _chatgpt_batches(split)
     for b, keys in batches.items():
         for kind, label in (("content", "reduced"), ("full", "full")):
             path = out / f"{b}_{kind}_cards.jsonl"
@@ -1015,23 +1053,85 @@ def p3b_chatgpt_export(args) -> dict:
             files.append(path)
     table = "\n".join(f"- `{b}`: {len(k)} pairs ({k[0]}-{k[-1]})" for b, k in batches.items())
     (out / "README.md").write_text(CHATGPT_VAL_README.format(
-        n_pairs=len(plan["pairs"]), n_batches=len(batches), last=f"{len(batches):02d}", table=table),
+        split=split, n_pairs=len(plan["pairs"]), n_batches=len(batches), prefix=s["chatgpt"],
+        last=f"{len(batches):02d}", example=s["key"].format(1), import_cmd=s["import_cmd"], table=table),
         encoding="utf-8")
     files.append(out / "README.md")
     sums = {f.name: sha256_file(f) for f in files}
     (out / "EXPORT_SHA256SUMS").write_text("".join(f"{d}  {n}\n" for n, d in sums.items()))
-    return {"folder": VAL_DIR + "/chatgpt", "pairs": len(plan["pairs"]),
+    return {"folder": s["dir"] + "/chatgpt", "pairs": len(plan["pairs"]),
             "batches": {b: len(k) for b, k in batches.items()}, "readme_sha256": sums["README.md"],
             "prompt_sha256": sums["prompt.txt"]}
 
 
-def p3b_chatgpt_import(args) -> dict:
-    """Import one validation batch of Judge B (same checks as the check set)."""
-    batches = _chatgpt_val_batches()
+def p3b_chatgpt_export(args) -> dict:
+    return _chatgpt_export("validation")
+
+
+def _chatgpt_split_import(split: str, args) -> dict:
+    batches = _chatgpt_batches(split)
     if args.batch not in batches:
         raise SystemExit(f"unknown batch {args.batch}")
-    return _chatgpt_import(args.batch, set(batches[args.batch]), REPO_ROOT / VAL_DIR / "chatgpt",
+    return _chatgpt_import(args.batch, set(batches[args.batch]), REPO_ROOT / SPLITS[split]["dir"] / "chatgpt",
                            args.content_file, args.full_file, args.model)
+
+
+def p3b_chatgpt_import(args) -> dict:
+    """Import one validation batch of Judge B (same checks as the check set)."""
+    return _chatgpt_split_import("validation", args)
+
+
+# ---- P7-A: test labels (no metric is computed) ---------------------------------------------------------------------
+SELECTION_RECORD_SHA256 = "293159b999df10b16ec084eeb8871bff65d83fa25773e89ad611f9e5a74fa1fc"  # R06
+DECISIONS_FILE = "docs/ml/matching-v3/DECISIONS_matching_v3.md"
+
+
+def _check_selection_record() -> str:
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    sha = sha256_file(REPO_ROOT / "config/matching_v3_selection_record.json")
+    if sha != SELECTION_RECORD_SHA256:
+        raise SystemExit("the selection record differs from R06; stop")
+    return sha
+
+
+def p7a_batches(args) -> dict:
+    """Test pool batches for Judge A (as validation). Verifies the selection record first and records it and the
+    decision log's SHA-256 (with R07) in the plan, so the plan shows both preceded every test label."""
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    if "| R07 |" not in (REPO_ROOT / DECISIONS_FILE).read_text():
+        raise SystemExit("R07 must be recorded before any test label")
+    extra = {"selection_record_sha256": _check_selection_record(),
+             "decisions_sha256_at_plan": sha256_file(REPO_ROOT / DECISIONS_FILE)}
+    return _label_batches("test", extra) | extra
+
+
+def p7a_judge(args) -> dict:
+    return _store_judge("test", args.pass_name, args.batch, args.part, args.file)
+
+
+def p7a_merge(args) -> dict:
+    """Merge Judge A's test answers and measure drift on the repeats. Counts and drift only: no metric, no
+    distribution."""
+    from app.ml.training.matching_v3 import p3b
+
+    _check_selection_record()
+    merged, rep, sha = _merge_first("test")
+    result = {"labels_sha256": sha, "pairs": len(merged), "repeats": len(rep),
+              "drift_repeats": p3b.drift(p3b.by_key(merged), p3b.by_key(rep))}
+    (REPO_ROOT / TEST_DIR / "test_label_result.json").write_text(json.dumps(result, indent=1) + "\n")
+    return result
+
+
+def p7a_chatgpt_export(args) -> dict:
+    _check_selection_record()
+    return _chatgpt_export("test")
+
+
+def p7a_chatgpt_import(args) -> dict:
+    """Import one test batch of Judge B (same checks as validation)."""
+    return _chatgpt_split_import("test", args)
 
 
 SELECTION_RECORD = "config/matching_v3_selection_record.json"
@@ -1637,6 +1737,17 @@ def main(argv=None) -> None:
     sub.add_parser("p45-evaluate")
     ps = sub.add_parser("p45-select")
     ps.add_argument("--run", required=True)
+    sub.add_parser("p7a-batches")
+    tj = sub.add_parser("p7a-judge")
+    tj.add_argument("--pass", dest="pass_name", choices=("content", "full"), required=True)
+    tj.add_argument("--batch", type=int, required=True)
+    tj.add_argument("--part", type=int, required=True)
+    tj.add_argument("--file", required=True)
+    sub.add_parser("p7a-merge")
+    sub.add_parser("p7a-chatgpt-export")
+    ti = sub.add_parser("p7a-chatgpt-import")
+    for name in ("--batch", "--content-file", "--full-file", "--model"):
+        ti.add_argument(name, required=True)
     p2p = sub.add_parser("p2")
     for name in ("--sample-run", "--requirements-run", "--db-run", "--eligibility-run"):
         p2p.add_argument(name, required=True)
@@ -1653,6 +1764,8 @@ def main(argv=None) -> None:
           "p3b-budget-import": p3b_budget_import, "p3b-val-batches": p3b_val_batches,
           "p3b-val-judge": p3b_val_judge, "p3b-val-merge": p3b_val_merge, "p3b-chatgpt-export": p3b_chatgpt_export,
           "p3b-chatgpt-import": p3b_chatgpt_import, "p45-evaluate": p45_evaluate, "p45-select": p45_select,
+          "p7a-batches": p7a_batches, "p7a-judge": p7a_judge, "p7a-merge": p7a_merge,
+          "p7a-chatgpt-export": p7a_chatgpt_export, "p7a-chatgpt-import": p7a_chatgpt_import,
           "p0-preregistration": p0_preregistration}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
