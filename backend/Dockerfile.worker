@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     python -m venv /opt/worker \
  && /opt/worker/bin/pip install --index-url "${TORCH_INDEX}" --no-deps "torch==2.6.0" \
  && /opt/worker/bin/pip install --no-deps -r worker.txt \
- && /opt/worker/bin/python -c "import torch, transformers, xgboost, sqlalchemy, psycopg, azure.identity, azure.storage.blob; assert not torch.version.cuda" \
+ && /opt/worker/bin/python -c "import torch, transformers, sentence_transformers, xgboost, sqlalchemy, psycopg, azure.identity, azure.storage.blob; assert not torch.version.cuda" \
  && ! /opt/worker/bin/pip list 2>/dev/null | grep -i '^nvidia-'
 
 # Output02 / Output03 subprocess interpreters, from the release's own lock files.
