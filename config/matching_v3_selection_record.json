@@ -1,0 +1,473 @@
+{
+ "campaigns": 40,
+ "kind": "matching_v3_selection_record",
+ "labels": {
+  "judge_a_labels_sha256": "32e7920b6633d0b2d0480a558d3287a609bcc368144b5c3152014a6a00963fa3",
+  "judge_b_batches_merged_sha256": {
+   "val01": "2123fb11d44f8717eaaaa007aab099ec5fa5fa24695b1fac375693719a2f8e6b",
+   "val02": "482158721b39f6741c16b00f4e987651b729e814c32ac797f8ef93ea9c57e685",
+   "val03": "f2ea7a9a66f4e94ef084f689bbaa1ab17abb7e5453dd07b576c188c9afd78935",
+   "val04": "0449b44013a81e7b93aab67834638c17e4d6b60d709bb712b77d5f786688870f",
+   "val05": "8fabd25c32ce5dac1b1a35a86a8d60843b2ad0d11688f519818e0d9b616864b7",
+   "val06": "2f48840b249447940cdb2bfe62602076e551e2f07f74f74d0c1c7b78c445fa02",
+   "val07": "9c803a5e0abd4243291ea9d2877133ef4b88a60889157dc8af69d300dbf41e19",
+   "val08": "12ea37dd9c5b4b843d8f11c37678a1556a858e113d2170b359b4f177c2804711",
+   "val09": "290c448b68d464d26df452d8a36084bdb89ecec8005996160ffd9eebb266fab1",
+   "val10": "1c5083b4555c8950744d700daff6e5fce0f42ca4ddc20c6fb37961acbfb9d0f3"
+  },
+  "judge_b_model": "chatgpt sol 6.2 astra"
+ },
+ "p45_result_sha256": "19f1e159a3a5bf05c9ff39253a6c814a10460b36751398aef821620e524e29fc",
+ "p45_run": "p45_20261202T051233Z_a2203134",
+ "pairs": 912,
+ "preregistration": {
+  "file": "config/matching_v3_preregistration.json",
+  "sha256": "9517262139f57c4e6eec9add4537cf8d01ee57a645cb4462c198b1fd569e8e72"
+ },
+ "rules": {
+  "CF1": {
+   "descriptive_only": false,
+   "judge_A": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0648,
+      0.1748
+     ],
+     "mean": 0.1194,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1723,
+      0.3108
+     ],
+     "mean": 0.2409,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1426,
+      0.2666
+     ],
+     "mean": 0.2039,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0597,
+      0.0747
+     ],
+     "mean": 0.0059,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "judge_B": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0334,
+      0.1609
+     ],
+     "mean": 0.0974,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1582,
+      0.2846
+     ],
+     "mean": 0.2202,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1489,
+      0.2546
+     ],
+     "mean": 0.1998,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0701,
+      0.0855
+     ],
+     "mean": 0.0046,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "passed": true,
+   "rule4": true,
+   "rule5": true
+  },
+  "CF1-FI": {
+   "descriptive_only": true,
+   "judge_A": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0771,
+      0.1917
+     ],
+     "mean": 0.1342,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1968,
+      0.3427
+     ],
+     "mean": 0.2689,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1596,
+      0.2876
+     ],
+     "mean": 0.2241,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0394,
+      0.0833
+     ],
+     "mean": 0.0228,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "judge_B": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0589,
+      0.1725
+     ],
+     "mean": 0.1171,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1765,
+      0.3038
+     ],
+     "mean": 0.237,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1565,
+      0.271
+     ],
+     "mean": 0.2127,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0465,
+      0.0952
+     ],
+     "mean": 0.0222,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "passed": true,
+   "rule4": true,
+   "rule5": true
+  },
+  "CF1-NC": {
+   "descriptive_only": true,
+   "judge_A": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.072,
+      0.177
+     ],
+     "mean": 0.124,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1777,
+      0.3129
+     ],
+     "mean": 0.2458,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1552,
+      0.2771
+     ],
+     "mean": 0.2155,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0504,
+      0.0846
+     ],
+     "mean": 0.0156,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "judge_B": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0398,
+      0.1664
+     ],
+     "mean": 0.1038,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1643,
+      0.2842
+     ],
+     "mean": 0.2229,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1566,
+      0.2614
+     ],
+     "mean": 0.2055,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.055,
+      0.1052
+     ],
+     "mean": 0.0216,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "passed": true,
+   "rule4": true,
+   "rule5": true
+  },
+  "CF2": {
+   "descriptive_only": false,
+   "judge_A": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0639,
+      0.1764
+     ],
+     "mean": 0.1198,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1678,
+      0.316
+     ],
+     "mean": 0.2415,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1502,
+      0.2756
+     ],
+     "mean": 0.2136,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0695,
+      0.0742
+     ],
+     "mean": 0.0013,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "judge_B": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0274,
+      0.1562
+     ],
+     "mean": 0.0927,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1509,
+      0.2866
+     ],
+     "mean": 0.217,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1612,
+      0.2668
+     ],
+     "mean": 0.2115,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      -0.0784,
+      0.0816
+     ],
+     "mean": -0.0019,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "passed": true,
+   "rule4": true,
+   "rule5": true
+  },
+  "HY": {
+   "descriptive_only": false,
+   "judge_A": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0537,
+      0.1494
+     ],
+     "mean": 0.1019,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1553,
+      0.275
+     ],
+     "mean": 0.2146,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1201,
+      0.235
+     ],
+     "mean": 0.1752,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      0.0502,
+      0.1537
+     ],
+     "mean": 0.0999,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "judge_B": {
+    "brand_overall_gain": {
+     "ci95": [
+      0.0513,
+      0.1595
+     ],
+     "mean": 0.1059,
+     "n": 40
+    },
+    "cold_content_fit_gain": {
+     "ci95": [
+      0.1451,
+      0.2558
+     ],
+     "mean": 0.2007,
+     "n": 40
+    },
+    "content_fit_gain": {
+     "ci95": [
+      0.1292,
+      0.2224
+     ],
+     "mean": 0.1734,
+     "n": 40
+    },
+    "creator_accept_gain": {
+     "ci95": [
+      0.0278,
+      0.1562
+     ],
+     "mean": 0.0905,
+     "n": 40
+    },
+    "rule1": true,
+    "rule2": true,
+    "rule3": true,
+    "rule5": true,
+    "significant_source_drops": []
+   },
+   "passed": true,
+   "rule4": true,
+   "rule5": true
+  }
+ },
+ "selected": "CF2",
+ "selection": {
+  "judge_a_content_fit_gain": {
+   "CF1": 0.2039,
+   "CF2": 0.2136,
+   "HY": 0.1752
+  },
+  "passing": [
+   "CF1",
+   "CF2",
+   "HY"
+  ],
+  "reason": "largest Judge A content_fit gain",
+  "selected": "CF2",
+  "tied_within": [
+   "CF2"
+  ]
+ },
+ "source_definition": "campaign gold flag (gold / non-gold), owner's choice (R06)",
+ "spec_sha256": "a21bdcf7b037c07db9b87226b17fc67d9f498aa563bd7c6afc57fca9d1d7faa9",
+ "split": "validation",
+ "test_labels_read": false,
+ "test_plan": "P7 once: selected arm (or CF1 if B0) vs B0, both conditions, both judges",
+ "version": 1
+}

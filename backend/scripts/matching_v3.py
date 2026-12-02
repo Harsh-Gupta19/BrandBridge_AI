@@ -15,6 +15,8 @@
     python -m scripts.matching_v3 p3a-chatgpt-import --content-file <path> --full-file <path> --model "<name>"
     python -m scripts.matching_v3 p3a-sheet
     python -m scripts.matching_v3 p3a-sheet-import --export <path>
+    python -m scripts.matching_v3 p45-evaluate   (validation labels only)
+    python -m scripts.matching_v3 p45-select --run <p45 run>
 
 Database access is read-only and local only; outputs go to private run folders under .local/evidence/matching_v3.
 """
@@ -665,9 +667,10 @@ def _chatgpt_import(batch: str, keys: set[str], folder: Path, content_file: str,
 P3B_DIR = f"{JUDGE_DIR}/p3b"
 
 
-def _latest_import(batch: str) -> tuple[dict, list]:
-    """The one stored ChatGPT import of a batch (its record and merged answers, SHA-256 checked)."""
-    folder = REPO_ROOT / JUDGE_DIR / "chatgpt" / "imports"
+def _latest_import(batch: str, judge_dir: str = JUDGE_DIR) -> tuple[dict, list]:
+    """The one stored ChatGPT import of a batch (its record and merged answers, SHA-256 checked); `judge_dir` holds
+    the `chatgpt/imports` folder (the check set's, or the validation folder)."""
+    folder = REPO_ROOT / judge_dir / "chatgpt" / "imports"
     records = [json.loads(line) for line in (folder / "IMPORTS.jsonl").read_text().splitlines() if line.strip()]
     records = [r for r in records if r["batch"] == batch]
     if len(records) != 1:
@@ -1029,6 +1032,216 @@ def p3b_chatgpt_import(args) -> dict:
         raise SystemExit(f"unknown batch {args.batch}")
     return _chatgpt_import(args.batch, set(batches[args.batch]), REPO_ROOT / VAL_DIR / "chatgpt",
                            args.content_file, args.full_file, args.model)
+
+
+SELECTION_RECORD = "config/matching_v3_selection_record.json"
+
+
+def _validation_labels() -> tuple[dict, dict, dict]:
+    """(labels by judge {(campaign, creator): ratings}, hashes, validation campaigns {id: sample row}). Validation
+    pairs only: every key must be a validation pool pair; no test label exists or is read."""
+    plan = _val_plan()
+    sample = {c["campaign_id"]: c for c in json.loads(
+        (REPO_ROOT / P0_SAMPLE / "sample_split.json").read_text())["campaigns"]}
+    if any(sample[v["campaign_id"]]["split"] != "validation" for v in plan["pairs"].values()):
+        raise SystemExit("a labelled pair is not on a validation campaign")
+    a_files = list((REPO_ROOT / VAL_DIR).glob("judgeA_validation_merged_*.json"))
+    if len(a_files) != 1:
+        raise SystemExit("expected one Judge A validation label file")
+    a_sha = _file_sha(a_files[0])
+    if a_sha != json.loads((REPO_ROOT / VAL_DIR / "val_result.json").read_text())["labels_sha256"]:
+        raise SystemExit("Judge A's validation labels differ from R05")
+    judge = {"A": {it["pair_key"]: it for it in json.loads(a_files[0].read_text())}, "B": {}}
+    b_sha = {}
+    for batch in sorted(_chatgpt_val_batches()):
+        rec, items = _latest_import(batch, VAL_DIR)
+        b_sha[batch] = rec["merged_sha256"]
+        judge["B"].update({it["pair_key"]: it for it in items})
+    for j, items in judge.items():
+        if set(items) != set(plan["pairs"]):
+            raise SystemExit(f"Judge {j}: labels do not cover the validation pool exactly")
+    pair = {k: (v["campaign_id"], v["creator_pid"]) for k, v in plan["pairs"].items()}
+    labels = {j: {pair[k]: it for k, it in items.items()} for j, items in judge.items()}
+    hashes = {"judge_a_labels_sha256": a_sha, "judge_b_batches_merged_sha256": b_sha,
+              "judge_b_model": "chatgpt sol 6.2 astra"}
+    val = {cid: row for cid, row in sample.items() if row["split"] == "validation"}
+    return labels, hashes, val
+
+
+def p45_evaluate(args) -> dict:
+    """P4 + P5 on validation: every arm in both conditions with both judges, the selection rule, RQ2-RQ4, the
+    commercial ablation, the gold check and worked-example candidates. Files only."""
+    import pyarrow.parquet as pq
+
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_v3 import arms, p3b
+    from app.ml.training.matching_v3 import p45 as ev
+
+    c = _config()
+    labels, hashes, val = _validation_labels()
+    keys = sorted(labels["A"])
+    kappa = {q: p3b.agreement([labels["A"][k][q] for k in keys], [labels["B"][k][q] for k in keys])
+             for q in p3b.QUESTIONS}
+
+    p2_run = REPO_ROOT / P2_RUN
+    ranked = [r for r in pq.read_table(p2_run / "ranked_lists.parquet").to_pylist() if r["campaign_id"] in val]
+    ca_rows = [r for r in pq.read_table(p2_run / "pairs_ca.parquet").to_pylist() if r["campaign_id"] in val]
+    objective = {r["campaign_id"]: r["objective"] for r in ca_rows}
+    rows: dict[tuple[str, str], dict[str, list]] = {}
+    for r in sorted(ranked, key=lambda r: r["rank"]):
+        rows.setdefault((r["arm"], r["condition"]), {}).setdefault(r["campaign_id"], []).append(r)
+    orders = {ac: {cid: [r["creator_pid"] for r in rs] for cid, rs in by.items()} for ac, by in rows.items()}
+    if set(orders) != {(a, cnd) for a in ev.ARMS for cnd in ev.CONDITIONS}:
+        raise SystemExit("ranked lists do not hold every arm in both conditions")
+    per = {j: {ac: ev.per_campaign(o, labels[j]) for ac, o in orders.items()} for j in ev.JUDGES}
+
+    sources = {"gold": sorted(cid for cid, r in val.items() if r["gold"]),
+               "non_gold": sorted(cid for cid, r in val.items() if not r["gold"])}
+    objectives = {o: sorted(cid for cid in val if objective[cid] == o) for o in sorted(set(objective.values()))}
+
+    def table(j: str, arm: str, cond: str, campaigns=None) -> dict:
+        p, b = per[j][(arm, cond)], per[j][("B0", cond)]
+        return {q: {m: {"value": ev.summary(p, q, m, campaigns),
+                        **({"vs_b0": ev.diff(b, p, q, m, campaigns)} if arm != "B0" else {})}
+                    for m in ev.METRICS} for q in p3b.QUESTIONS}
+
+    main = {j: {a: {cnd: table(j, a, cnd) for cnd in ev.CONDITIONS} for a in ev.ARMS} for j in ev.JUDGES}
+    by_source = {j: {a: {cnd: {s: table(j, a, cnd, cs) for s, cs in sources.items()} for cnd in ev.CONDITIONS}
+                     for a in ev.ARMS} for j in ev.JUDGES}
+    by_objective = {j: {a: {cnd: {o: table(j, a, cnd, cs) for o, cs in objectives.items()} for cnd in ev.CONDITIONS}
+                        for a in ev.ARMS} for j in ev.JUDGES}
+    rules = {a: ev.arm_rules(per, a, sources) for a in ev.ARMS if a != "B0"}
+    selection = ev.select(rules)
+
+    def versus(a: str, b: str, qs=p3b.QUESTIONS) -> dict:  # a - b
+        return {j: {cnd: {q: {m: ev.diff(per[j][(b, cnd)], per[j][(a, cnd)], q, m) for m in ev.METRICS}
+                          for q in qs} for cnd in ev.CONDITIONS} for j in ev.JUDGES}
+
+    rq4 = {j: {q: {"normal_gain": main[j]["CF1"]["warm"][q]["ndcg10"]["vs_b0"],
+                   "cold_gain": main[j]["CF1"]["cold"][q]["ndcg10"]["vs_b0"],
+                   "cold_minus_normal": ev.gain_of_gains(per[j], "CF1", "B0", q)} for q in p3b.QUESTIONS}
+           for j in ev.JUDGES}
+
+    # gold check: CF1 with gold CA vs derived CA on the gold validation campaigns (normal condition)
+    ca = {(r["campaign_id"], r["creator_pid"]): r for r in ca_rows}
+    cf1 = rows[("CF1", "warm")]
+    gold_orders, overlaps = {}, {}
+    for cid in sources["gold"]:
+        derived = {r["creator_pid"]: ca[(cid, r["creator_pid"])]["ca"] for r in cf1[cid]}
+        gold = {r["creator_pid"]: ca[(cid, r["creator_pid"])]["ca_gold"] for r in cf1[cid]
+                if ca[(cid, r["creator_pid"])]["ca_gold"] is not None}
+        if ev.gold_order(cf1[cid], derived, derived, arms.CF1_BRAND["CA"]) != orders[("CF1", "warm")][cid]:
+            raise SystemExit("re-scoring CF1 does not reproduce its ranked list")
+        gold_orders[cid] = ev.gold_order(cf1[cid], derived, gold, arms.CF1_BRAND["CA"])
+        pool = [p for p in orders[("CF1", "warm")][cid] if (cid, p) in labels["A"]]
+        gpool = [p for p in gold_orders[cid] if (cid, p) in labels["A"]]
+        overlaps[cid] = {"full_list": ev.overlap(orders[("CF1", "warm")][cid], gold_orders[cid]),
+                         "labelled_pool": ev.overlap(pool, gpool)}
+    gper = {j: ev.per_campaign(gold_orders, labels[j]) for j in ev.JUDGES}
+    dper = {j: {cid: v for cid, v in per[j][("CF1", "warm")].items() if cid in gold_orders} for j in ev.JUDGES}
+    gold_check = {
+        "campaigns": len(gold_orders),
+        "gold_ca_missing_pairs": sum(ca[(cid, r["creator_pid"])]["ca_gold"] is None
+                                     for cid in gold_orders for r in cf1[cid]),
+        "ndcg10_gold_minus_derived": {j: {q: ev.diff(dper[j], gper[j], q, "ndcg10") for q in p3b.QUESTIONS}
+                                      for j in ev.JUDGES},
+        "top10_overlap": {f"{w}_{m}": round(sum(o[w][m] for o in overlaps.values()) / len(overlaps), 3)
+                          for w in ("full_list", "labelled_pool") for m in ("shared", "jaccard")},
+        "top10_identical_full_list": sum(o["full_list"]["shared"] == 10 for o in overlaps.values())}
+
+    # worked-example candidates (private): CF1 vs B0 rank moves within the labelled pool, normal condition
+    moves = ev.rank_moves(orders[("B0", "warm")], orders[("CF1", "warm")])
+    pools = {cid: [p for p in orders[("CF1", "warm")][cid] if (cid, p) in labels["A"]] for cid in val}
+    cand = []
+    for (cid, pid), (rb, rc) in moves.items():
+        if (cid, pid) not in labels["A"]:
+            continue
+        la, lb_ = labels["A"][(cid, pid)], labels["B"][(cid, pid)]
+        cand.append({"campaign_id": cid, "creator_pid": pid, "b0_rank": rb, "cf1_rank": rc,
+                     "cf2_rank": orders[("CF2", "warm")][cid].index(pid) + 1,
+                     "objective": objective[cid], "ca": ca[(cid, pid)]["ca"], "da": ca[(cid, pid)]["da"],
+                     "A": {q: la[q] for q in p3b.QUESTIONS}, "B": {q: lb_[q] for q in p3b.QUESTIONS},
+                     "pool_size": len(pools[cid])})
+
+    with start_run(REPO_ROOT / c.evidence_dir / "runs", "p45", c,
+                   inputs=[p2_run / "ranked_lists.parquet", p2_run / "pairs_ca.parquet",
+                           REPO_ROOT / VAL_DIR / "val_plan.json"]) as run:
+        folder = run.folder
+        result = {"labels": hashes, "pairs": len(keys), "campaigns": len(val),
+                  "sources": {s: len(cs) for s, cs in sources.items()},
+                  "objectives": {o: len(cs) for o, cs in objectives.items()},
+                  "kappa_a_vs_b_validation": kappa,
+                  "distributions": {j: p3b.distributions({k: v for k, v in labels[j].items()}) for j in ev.JUDGES},
+                  "main": main, "by_source": by_source, "by_objective": by_objective,
+                  "rules": rules, "selection": selection,
+                  "rq2_cf1_minus_cf1fi": versus("CF1", "CF1-FI"),
+                  "rq3_cf2_minus_cf1": versus("CF2", "CF1", ("brand_overall", "creator_accept")),
+                  "rq4": rq4, "commercial_cf1_minus_cf1nc": versus("CF1", "CF1-NC"),
+                  "gold_check": gold_check,
+                  "constants": {"k": ev.K, "p_k": ev.P_K, "top": ev.TOP, "positive": ev.POSITIVE,
+                                "resamples": ev.RESAMPLES, "seed": ev.SEED, "tie": ev.TIE,
+                                "source_drop": ev.SOURCE_DROP}}
+        (folder / "p45_result.json").write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
+        (folder / "example_candidates.json").write_text(json.dumps(cand, indent=1) + "\n")
+        files = [folder / "p45_result.json", folder / "example_candidates.json"]
+        (folder / "manifest.json").write_text(json.dumps({"kind": "matching_v3_p45", "inputs": {
+            "ranked_lists.parquet": sha256_file(p2_run / "ranked_lists.parquet"),
+            "pairs_ca.parquet": sha256_file(p2_run / "pairs_ca.parquet"),
+            "val_plan.json": sha256_file(REPO_ROOT / VAL_DIR / "val_plan.json"), **hashes},
+            "files": [f.name for f in files]}, indent=2) + "\n")
+        files.append(folder / "manifest.json")
+        (folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
+        run.metrics = {"selection": selection["selected"]}
+        run.outputs = files
+    return {"run": folder.name, "selection": selection,
+            "kappa": {q: {k: kappa[q][k] for k in ("quadratic_kappa", "kappa_ci95", "exact", "within_1")}
+                      for q in kappa}}
+
+
+def p45_select(args) -> dict:
+    """Write the selection record (aggregates and hashes only) from a p45 run, before any test label is read."""
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    run = Path(args.run)
+    if not run.is_absolute():
+        run = REPO_ROOT / run
+    for line in (run / "SHA256SUMS").read_text().splitlines():
+        sha, name = line.split("  ", 1)
+        if sha256_file(run / name) != sha:
+            raise SystemExit(f"{name} does not match the run's SHA256SUMS")
+    res = json.loads((run / "p45_result.json").read_text())
+
+    def brief(d):
+        return {"mean": d["mean"], "ci95": d["ci95"], "n": d["n"]}
+
+    rule_table = {}
+    for arm, r in res["rules"].items():
+        rule_table[arm] = {
+            "descriptive_only": arm in ("CF1-FI", "CF1-NC"),
+            **{f"judge_{j}": {
+                "rule1": v["rule1"], "rule2": v["rule2"], "rule3": v["rule3"], "rule5": v["rule5"],
+                "content_fit_gain": brief(v["gains"]["content_fit"]),
+                "brand_overall_gain": brief(v["gains"]["brand_overall"]),
+                "creator_accept_gain": brief(v["gains"]["creator_accept"]),
+                "cold_content_fit_gain": brief(v["cold_content_fit_gain"]),
+                "significant_source_drops": sorted(k for k, x in v["per_source"].items() if x["significant_drop"])}
+                for j, v in r["judges"].items()},
+            "rule4": r["rule4"], "rule5": r["rule5"], "passed": r["passed"]}
+    prereg = REPO_ROOT / PREREG_FILE
+    doc = {"kind": "matching_v3_selection_record", "version": 1, "split": "validation",
+           "selected": res["selection"]["selected"], "selection": res["selection"], "rules": rule_table,
+           "source_definition": "campaign gold flag (gold / non-gold), owner's choice (R06)",
+           "labels": res["labels"], "pairs": res["pairs"], "campaigns": res["campaigns"],
+           "preregistration": {"file": PREREG_FILE, "sha256": sha256_file(prereg)},
+           "spec_sha256": _config().spec_sha256, "p45_run": run.name,
+           "p45_result_sha256": sha256_file(run / "p45_result.json"),
+           "test_labels_read": False,
+           "test_plan": "P7 once: selected arm (or CF1 if B0) vs B0, both conditions, both judges"}
+    path = REPO_ROOT / SELECTION_RECORD
+    if path.exists():
+        raise SystemExit(f"{SELECTION_RECORD} already exists")
+    path.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
+    return {"file": SELECTION_RECORD, "sha256": sha256_file(path), "selected": doc["selected"]}
 
 
 RUBRIC_V3 = [
@@ -1421,6 +1634,9 @@ def main(argv=None) -> None:
     vi.add_argument("--content-file", required=True)
     vi.add_argument("--full-file", required=True)
     vi.add_argument("--model", required=True)
+    sub.add_parser("p45-evaluate")
+    ps = sub.add_parser("p45-select")
+    ps.add_argument("--run", required=True)
     p2p = sub.add_parser("p2")
     for name in ("--sample-run", "--requirements-run", "--db-run", "--eligibility-run"):
         p2p.add_argument(name, required=True)
@@ -1436,7 +1652,7 @@ def main(argv=None) -> None:
           "p3b-gate3": p3b_gate3, "p3b-budget-cards": p3b_budget_cards,
           "p3b-budget-import": p3b_budget_import, "p3b-val-batches": p3b_val_batches,
           "p3b-val-judge": p3b_val_judge, "p3b-val-merge": p3b_val_merge, "p3b-chatgpt-export": p3b_chatgpt_export,
-          "p3b-chatgpt-import": p3b_chatgpt_import,
+          "p3b-chatgpt-import": p3b_chatgpt_import, "p45-evaluate": p45_evaluate, "p45-select": p45_select,
           "p0-preregistration": p0_preregistration}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
