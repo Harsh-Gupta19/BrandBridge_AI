@@ -1245,6 +1245,268 @@ def _p7_compute(labels: dict, campaigns: dict) -> dict:
                           "resamples": ev.RESAMPLES, "seed": ev.SEED, "source_drop": ev.SOURCE_DROP}}
 
 
+P2_DB_RUN = ".local/evidence/matching_v3/runs/p2_db_20261201T184945Z_a2203134"  # R02
+
+
+def p8_dimensions(args) -> dict:
+    """P8 (descriptive, VALIDATION only): which terms matter in CF2. Drop-one variants of every CA component and of
+    category_fit and RQ (NDCG@10 change vs CF2 for both judges, top-10 overlap with CF2), and each term's share of
+    the within-campaign variance of Sb, with B0's for comparison. Normal (warm) condition. Files only."""
+    import math
+
+    import pyarrow.parquet as pq
+
+    from app.core.matching.config import load_matching_config
+    from app.ml.training.matching_experiment.runs import sha256_file, start_run
+    from app.ml.training.matching_v3 import arms, p3b
+    from app.ml.training.matching_v3 import p8 as pe
+    from app.ml.training.matching_v3 import p45 as ev
+
+    labels, hashes, val = _validation_labels()
+    if any(r["split"] != "validation" for r in val.values()):
+        raise SystemExit("validation campaigns only")
+    p2_run, db_run = REPO_ROOT / P2_RUN, REPO_ROOT / P2_DB_RUN
+    ranked = [r for r in pq.read_table(p2_run / "ranked_lists.parquet").to_pylist()
+              if r["campaign_id"] in val and r["condition"] == "warm" and r["arm"] in ("B0", "CF2")]
+    ca = {(r["campaign_id"], r["creator_pid"]): r for r in pq.read_table(p2_run / "pairs_ca.parquet").to_pylist()
+          if r["campaign_id"] in val}
+    feats = {(r["campaign_id"], r["creator_pid"]): r for r in pq.read_table(db_run / "features_warm.parquet").to_pylist()
+             if r["campaign_id"] in val}
+    weights = arms.production_weights(load_matching_config("scoring-v2"))
+    rows: dict[str, dict[str, list]] = {"B0": {}, "CF2": {}}
+    for r in sorted(ranked, key=lambda r: r["rank"]):
+        rows[r["arm"]].setdefault(r["campaign_id"], []).append(r)
+
+    joined: dict[str, list[dict]] = {}
+    for cid, rs in rows["CF2"].items():
+        out = []
+        for r in rs:
+            key = (cid, r["creator_pid"])
+            f = feats[key]
+            row = {**{f"c_{k}": ca[key][f"c_{k}"] for k in pe.COMPONENTS}, "creator_pid": r["creator_pid"],
+                   "category_fit": f["category_fit__value"], "rq": arms.mean_of(f, arms.RQ),
+                   "sc": r["sc"], "gate_pass": r["gate_pass"]}
+            if abs(pe.variant_sb(row, None) - r["sb"]) > 1e-9:
+                raise SystemExit("re-scoring CF2's Sb does not reproduce P2")
+            out.append(row)
+        if pe.order(out, None) != [r["creator_pid"] for r in rs]:
+            raise SystemExit("re-ranking CF2 does not reproduce its P2 list")
+        joined[cid] = out
+    for cid, rs in rows["B0"].items():
+        for r in rs:
+            f = feats[(cid, r["creator_pid"])]
+            if abs(math.fsum(pe.b0_terms(f, weights["brand"][f["objective"]]).values()) - r["sb"]) > 1e-9:
+                raise SystemExit("B0's brand terms do not add up to P2's Sb")
+
+    orders = {"CF2": {cid: [r["creator_pid"] for r in rs] for cid, rs in joined.items()}}
+    for v in pe.VARIANTS:
+        orders[v] = {cid: pe.order(rs, v) for cid, rs in joined.items()}
+    per = {j: {v: ev.per_campaign(o, labels[j]) for v, o in orders.items()} for j in ev.JUDGES}
+    drop = {}
+    for v in pe.VARIANTS:
+        ov = [ev.overlap(orders["CF2"][c], orders[v][c]) for c in joined]
+        drop[v] = {"ndcg10_vs_cf2": {j: {q: ev.diff(per[j]["CF2"], per[j][v], q, "ndcg10") for q in p3b.QUESTIONS}
+                                     for j in ev.JUDGES},
+                   "top10_shared_with_cf2": round(math.fsum(o["shared"] for o in ov) / len(ov), 2),
+                   "top10_jaccard_with_cf2": round(math.fsum(o["jaccard"] for o in ov) / len(ov), 3),
+                   "top10_labelled_share": round(sum((c, p) in labels["A"] for c in joined
+                                                     for p in orders[v][c][:ev.K]) / (ev.K * len(joined)), 3)}
+    shares_cf2 = pe.mean_shares([pe.variance_shares([pe.cf2_terms(r) for r in rs]) for rs in joined.values()])
+    b0_by_obj: dict[str, list] = {}
+    for cid, rs in rows["B0"].items():
+        terms = []
+        for r in rs:
+            f = feats[(cid, r["creator_pid"])]
+            terms.append(pe.b0_terms(f, weights["brand"][f["objective"]]))
+        b0_by_obj.setdefault(ca[(cid, rs[0]["creator_pid"])]["objective"], []).append(pe.variance_shares(terms))
+    objectives_b0 = sorted({feats[(cid, rs[0]["creator_pid"])]["objective"] for cid, rs in rows["B0"].items()})
+    result = {"split": "validation", "condition": "warm", "campaigns": len(joined), "labels": hashes,
+              "cf2_weights": {"brand": arms.CF2_BRAND, "ca_components": dict(pe.WEIGHTS)},
+              "b0_brand_weights": {o: weights["brand"][o] for o in objectives_b0},
+              "drop_one": drop,
+              "variance_share_cf2": shares_cf2,
+              "variance_share_b0": {o: pe.mean_shares(s) for o, s in sorted(b0_by_obj.items())},
+              "variance_share_b0_all": pe.mean_shares([s for v in b0_by_obj.values() for s in v])}
+    with start_run(REPO_ROOT / _config().evidence_dir / "runs", "p8_dimensions", _config(),
+                   inputs=[p2_run / "ranked_lists.parquet", p2_run / "pairs_ca.parquet",
+                           db_run / "features_warm.parquet"]) as run:
+        folder = run.folder
+        (folder / "p8_dimensions.json").write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
+        files = [folder / "p8_dimensions.json"]
+        (folder / "SHA256SUMS").write_text("".join(f"{sha256_file(f)}  {f.name}\n" for f in files))
+        run.metrics = {"campaigns": len(joined)}
+        run.outputs = files
+    return {"run": folder.name}
+
+
+P7B_RUN = ".local/evidence/matching_v3/runs/p7b_20261202T132450Z_a2203134"  # R09
+P8_DIM_RUN = ".local/evidence/matching_v3/runs/p8_dimensions_20261202T133407Z_a2203134"  # R10
+SNAPSHOT_FILE = "docs/ml/matching-v3/monastery_matching_snapshot_v3.json"
+DEVIATIONS_V3 = [
+    {"id": "R01", "what": "3 gold campaigns replaced by the spec's own rules (2 without a declared category, 1 with a "
+                          "pool < 15): 47 gold, not 50; test gold 27, not 30"},
+    {"id": "R03", "what": "pre-registration amendment before any label: best_post = mean of the top-3 post cosines "
+                          "(the spec's 'max' contradicted its own v2 S8 recipe); CF1-NC added as descriptive"},
+    {"id": "R04", "what": "two judge passes (content_fit on reduced cards in its own session), owner's choice"},
+    {"id": "R06", "what": "rule 3 'source' = the campaign's gold flag (v2's label sets do not exist for v3), owner's "
+                          "choice before validation results"},
+    {"id": "R07", "what": "descriptive test comparisons declared before test labels: HY, CF2-NP (new), CF1"},
+    {"id": "R05", "what": "human mini set not given; no human comparison"},
+]
+
+
+def p8_snapshot(args) -> dict:
+    """Write monastery_matching_snapshot_v3.json (aggregates only; v2's shape plus content_fit) from the decision log
+    and the private result files of P2, P4+P5, P7 and P8."""
+    import re
+    import subprocess
+    from datetime import UTC, datetime
+
+    from app.ml.training.matching_experiment.runs import sha256_file
+
+    def brief(d: dict) -> dict:
+        return {"mean": None if d.get("mean") is None else round(d["mean"], 4),
+                "ci95": [None if x is None else round(x, 4) for x in d.get("ci95", [None, None])], "n": d.get("n")}
+
+    val = json.loads((REPO_ROOT / P45_RUN / "p45_result.json").read_text())
+    test = json.loads((REPO_ROOT / P7B_RUN / "p7b_result.json").read_text())
+    dim = json.loads((REPO_ROOT / P8_DIM_RUN / "p8_dimensions.json").read_text())
+    questions = ("content_fit", "brand_overall", "creator_accept")
+    metrics = ("ndcg10", "p5", "top3", "best_rank")
+
+    def table(t: dict, gain_key: str) -> dict:
+        return {q: {m: {"value": brief(t[q][m]["value"]), **({"gain": brief(t[q][m][gain_key])}
+                                                              if gain_key in t[q][m] else {})}
+                    for m in metrics} for q in questions}
+
+    val_main = {j: {a: {c: table(val["main"][j][a][c], "vs_b0") for c in ("warm", "cold")} for a in val["main"][j]}
+                for j in ("A", "B")}
+    val_groups = {j: {a: {c: {**{f"source:{s}": table(val["by_source"][j][a][c][s], "vs_b0")
+                                 for s in val["by_source"][j][a][c]},
+                              **{f"objective:{o}": table(val["by_objective"][j][a][c][o], "vs_b0")
+                                 for o in val["by_objective"][j][a][c]}}
+                          for c in ("warm", "cold")} for a in ("CF1", "CF2", "HY")} for j in ("A", "B")}
+    test_res = {arm: {j: {c: {part: table(t, "vs_cf2" if arm == "CF2-NP_vs_CF2" else "vs_b0")
+                              for part, t in test["results"][arm][j][c].items()} for c in ("warm", "cold")}
+                      for j in ("A", "B")} for arm in test["results"]}
+
+    def rules_brief(rules: dict) -> dict:
+        return {a: {"passed": r["passed"], "rule4": r["rule4"], "rule5": r["rule5"],
+                    "judges": {j: {k: v[k] for k in ("rule1", "rule2", "rule3", "rule5")}
+                               | {"significant_source_drops": sorted(k for k, x in v["per_source"].items()
+                                                                     if x["significant_drop"])}
+                               for j, v in r["judges"].items()}} for a, r in rules.items()}
+
+    def kappa(k: dict) -> dict:
+        return {q: {"quadratic_kappa": round(v["quadratic_kappa"], 4), "ci95": [round(x, 4) for x in v["kappa_ci95"]],
+                    "exact": round(v["exact"], 4), "within_1": round(v["within_1"], 4)} for q, v in k.items()}
+
+    log = (REPO_ROOT / DECISIONS_FILE).read_text()
+    decisions = [{"id": m.group(1), "date": m.group(2), "decision": m.group(3).strip()}
+                 for m in re.finditer(r"^\| (R\d\d) \| (\d{4}-\d\d-\d\d) \| (.*) \|$", log, re.M)]
+
+    def git(*a: str) -> str:
+        return subprocess.run(["git", *a], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    side = test["cf2_validation_vs_test_ndcg10_gain"]
+    doc = {
+        "name": "monastery_matching_snapshot_v3", "schema": "monastery_matching_snapshot/3", "phase": 8,
+        "generated_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+        "notes": ["Aggregates only: no ids, names, handles, captions or brief text.",
+                  "All labels are AI judges (A = claude-opus-5-5, B = ChatGPT 'chatgpt sol 6.2 astra'); no humans.",
+                  "NDCG@10 gain = arm - B0 (paired bootstrap over campaigns, 2,000 resamples, seed 20261202).",
+                  "Condition 'warm' = normal, 'cold' = creator's declared categories blanked.",
+                  "v3 adds a third question, content_fit (rated on reduced cards), to v2's brand / creator views."],
+        "meta": {"branch": git("rev-parse", "--abbrev-ref", "HEAD"), "head": git("rev-parse", "--short", "HEAD"),
+                 "record_commit": "6ea9d75", "test_results_commit": "9a03da1",
+                 "spec_sha256": _config().spec_sha256,
+                 "preregistration_sha256": sha256_file(REPO_ROOT / PREREG_FILE),
+                 "runs": {"p2": Path(P2_RUN).name, "p45": Path(P45_RUN).name, "p7b": Path(P7B_RUN).name,
+                          "p8_dimensions": Path(P8_DIM_RUN).name},
+                 "test_run_date": "2026-12-02", "record_sha256": SELECTION_RECORD_SHA256,
+                 "p7b_result_sha256": sha256_file(REPO_ROOT / P7B_RUN / "p7b_result.json")},
+        "selection": {"selected": {"arm": "CF2", "configuration": {"brand": {"CA": 0.75, "category_fit": 0.15,
+                                                                             "RQ": 0.10},
+                                                                   "creator": {"DA": 0.45, "AFF": 0.35,
+                                                                               "OTHER": 0.20}},
+                                   "decided_by": "P4+P5 rules 1-5, largest Judge A content_fit gain (R06)",
+                                   "judge_a_content_fit_gain": val["selection"]["judge_a_content_fit_gain"]},
+                      "replicated_on_test": test["verdict"]["replicated_judge_a"],
+                      "judge_b_rules_1_2_on_test": test["verdict"]["rules_1_2_judge_b"],
+                      "rule3_on_test": {a: {j: r["judges"][j]["rule3"] for j in ("A", "B")}
+                                        for a, r in test["rules"].items()},
+                      "deployment_candidate": {"arm": "HY + no-posts fix", "objectives_first": ["AWARENESS"],
+                                               "evidence": "HY passes rules 1-5 on validation and test with both "
+                                                           "judges (descriptive on test); no-posts fix from CF2-NP "
+                                                           "(descriptive); the combination was never scored"}},
+        "baselines": {"b0_parity_r01": {"exact": True, "mutual_ndcg5_v2_validation": 0.7299},
+                      "b0_validation_ndcg10": {j: {c: {q: brief(val["main"][j]["B0"][c][q]["ndcg10"]["value"])
+                                                       for q in questions} for c in ("warm", "cold")}
+                                               for j in ("A", "B")},
+                      "b0_test_ndcg10": {j: {c: {q: brief(test["results"]["B0"][j][c]["all"][q]["ndcg10"]["value"])
+                                                 for q in questions} for c in ("warm", "cold")} for j in ("A", "B")}},
+        "questions": {
+            "RQ1_CF1_vs_B0": {"validation": {j: val_main[j]["CF1"] for j in ("A", "B")}},
+            "RQ2_CF1_minus_CF1FI": {j: {c: {q: brief(val["rq2_cf1_minus_cf1fi"][j][c][q]["ndcg10"]) for q in questions}
+                                        for c in ("warm", "cold")} for j in ("A", "B")},
+            "RQ3_CF2_minus_CF1": {j: {c: {q: brief(val["rq3_cf2_minus_cf1"][j][c][q]["ndcg10"])
+                                          for q in val["rq3_cf2_minus_cf1"][j][c]} for c in ("warm", "cold")}
+                                  for j in ("A", "B")},
+            "RQ4_cold_vs_normal": {j: {q: {k: brief(v) for k, v in val["rq4"][j][q].items()} for q in questions}
+                                   for j in ("A", "B")},
+            "RQ8_kappa": {"check_set": {"content_fit": {"quadratic_kappa": 0.861, "ci95": [0.804, 0.904]},
+                                        "brand_overall": {"quadratic_kappa": 0.716, "ci95": [0.618, 0.790]},
+                                        "creator_accept": {"quadratic_kappa": 0.876, "ci95": [0.825, 0.915]}},
+                          "validation": kappa(val["kappa_a_vs_b_validation"]), "test": kappa(test["kappa_a_vs_b"])},
+            "commercial_CF1_minus_CF1NC": {j: {c: {q: brief(val["commercial_cf1_minus_cf1nc"][j][c][q]["ndcg10"])
+                                                   for q in questions} for c in ("warm", "cold")}
+                                           for j in ("A", "B")},
+            "gold_check": {k: v for k, v in val["gold_check"].items() if k != "ndcg10_gold_minus_derived"}
+            | {"ndcg10_gold_minus_derived": {j: {q: brief(val["gold_check"]["ndcg10_gold_minus_derived"][j][q])
+                                                 for q in questions} for j in ("A", "B")}},
+            "dimensions_validation": {"drop_one": {v: {"ndcg10_vs_cf2": {j: {q: brief(d["ndcg10_vs_cf2"][j][q])
+                                                                             for q in questions} for j in ("A", "B")},
+                                                       "top10_shared_with_cf2": d["top10_shared_with_cf2"],
+                                                       "top10_labelled_share": d["top10_labelled_share"]}
+                                                   for v, d in dim["drop_one"].items()},
+                                      "variance_share_cf2": dim["variance_share_cf2"],
+                                      "variance_share_b0": dim["variance_share_b0"],
+                                      "b0_brand_weights": dim["b0_brand_weights"]}},
+        "gates": {"gate_1": {"rule": ">= 1 declared category and >= 1 derived subcategory", "sampled_pass": 100,
+                             "all_529_fail": 29},
+                  "gate_2": {"rule": "sub and best_post coverage >= 0.80", "sub": 0.979, "best_post": 0.979,
+                             "passed": True},
+                  "gate_3": {"rule": "content_fit kappa A vs B >= 0.6 on the check set", "kappa": 0.861,
+                             "passed": True},
+                  "budget_blindness": {"mean_abs_change": 0.10, "threshold": 0.2, "passed": True}},
+        "judge_labels": {"pairs": {"check_set": 100, "validation": val["pairs"], "test": test["pairs"]},
+                         "campaigns": {"validation": val["campaigns"], "test": test["campaigns"]},
+                         "sources": {"validation": val["sources"], "test": test["sources"]},
+                         "objectives": {"validation": val["objectives"], "test": test["objectives"]},
+                         "drift": {"validation": {"repeats": 46, "kappa": {"content_fit": 0.964,
+                                                                           "brand_overall": 0.906,
+                                                                           "creator_accept": 0.889}},
+                                   "test": {"repeats": 69, "kappa": {"content_fit": 0.909, "brand_overall": 0.887,
+                                                                     "creator_accept": 0.912}}},
+                         "distribution": {"validation": val["distributions"], "test": test["distributions"]}},
+        "coverage_p2": {"pool_pairs": 46428, "sub": 0.979, "best_post": 0.979, "commercial": 0.979, "format": 0.807,
+                        "intent": 0.807, "tags": 0.461, "none_present": 0.021,
+                        "ca": {"median": 0.194, "p10": 0.059, "p90": 0.400, "share_ge_0_5": 0.050}},
+        "validation": {"main": val_main, "groups": val_groups, "rules": rules_brief(val["rules"])},
+        "phase7_test": {"model_b": test["labels"]["judge_b_model"], "pairs": test["pairs"],
+                        "results": test_res, "rules": rules_brief(test["rules"]), "cf2_np": test["cf2_np"],
+                        "verdict": test["verdict"],
+                        "cf2_validation_vs_test_ndcg10_gain": {j: {c: {q: {k: brief(v) for k, v in x.items()}
+                                                                       for q, x in side[j][c].items()}
+                                                                   for c in side[j]} for j in side}},
+        "decisions": decisions,
+        "deviations": DEVIATIONS_V3,
+    }
+    path = REPO_ROOT / SNAPSHOT_FILE
+    path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
+    return {"file": SNAPSHOT_FILE, "sha256": sha256_file(path), "decisions": len(decisions)}
+
+
 def p7b_evaluate(args) -> dict:
     """P7 once (R07): verify the selection record and the labels, compute every pre-declared test result, and write
     one run. Refuses if a p7b run already exists. Files only."""
@@ -1898,6 +2160,8 @@ def main(argv=None) -> None:
     for name in ("--batch", "--content-file", "--full-file", "--model"):
         ti.add_argument(name, required=True)
     sub.add_parser("p7b-evaluate")
+    sub.add_parser("p8-dimensions")
+    sub.add_parser("p8-snapshot")
     p2p = sub.add_parser("p2")
     for name in ("--sample-run", "--requirements-run", "--db-run", "--eligibility-run"):
         p2p.add_argument(name, required=True)
@@ -1916,7 +2180,8 @@ def main(argv=None) -> None:
           "p3b-chatgpt-import": p3b_chatgpt_import, "p45-evaluate": p45_evaluate, "p45-select": p45_select,
           "p7a-batches": p7a_batches, "p7a-judge": p7a_judge, "p7a-merge": p7a_merge,
           "p7a-chatgpt-export": p7a_chatgpt_export, "p7a-chatgpt-import": p7a_chatgpt_import,
-          "p7b-evaluate": p7b_evaluate,
+          "p7b-evaluate": p7b_evaluate, "p8-dimensions": p8_dimensions,
+          "p8-snapshot": p8_snapshot,
           "p0-preregistration": p0_preregistration}[a.command]
     print(json.dumps(fn(a), indent=1, default=str))
 
