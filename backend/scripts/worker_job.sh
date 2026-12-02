@@ -51,7 +51,7 @@ done
 
 # ---- 1. queue_count ----------------------------------------------------------------------------
 t=$(now)
-if ! pending=$("$PYTHON" -m scripts.content_intelligence queue-count "${split_args[@]}"); then
+if ! pending=$("$PYTHON" -m scripts.content_intelligence queue-count ${split_args[@]+"${split_args[@]}"}); then
   fail queue_count "$t" "queue_count_failed"
 fi
 pending=$(printf '%s' "$pending" | tail -n 1 | tr -d '[:space:]')

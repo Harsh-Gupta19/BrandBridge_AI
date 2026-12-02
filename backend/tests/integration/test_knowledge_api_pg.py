@@ -15,6 +15,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.ai.prompts.knowledge_answer_v1 import AnswerOutput
+from app.ai.routing import Route
 from app.api.deps import get_current_user
 from app.api.v1.endpoints import knowledge as endpoint
 from app.core.config import settings
@@ -88,6 +89,10 @@ def _sheet(db, tmp_path, brand_id, user_id, title, *, visibility, product_id):
 @pytest.fixture()
 def world(db, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "rag_enabled", True)
+    # SteadyLLM answers in v1's shape and the quotes are tuned for the f61 extractive (run 3,
+    # b8a2c93, made v2 / run3 the defaults; those are tested in tests/unit/test_knowledge_*).
+    monkeypatch.setattr(settings, "rag_answer_prompt", "v1")
+    monkeypatch.setattr(settings, "rag_extractive", "f61")
     monkeypatch.setattr(settings, "rag_user_per_minute", 100)
     monkeypatch.setattr(settings, "rag_user_per_day", 1000)
     knowledge_api.reset_limits()
@@ -130,6 +135,9 @@ def world(db, tmp_path, monkeypatch):
     app.dependency_overrides[endpoint.get_knowledge_service] = lambda: KnowledgeApiService(
         db, chat_model=llm, encoder=QueryEncoder())
     monkeypatch.setattr("app.services.knowledge_answer.default_cache", lambda: TTLCache(60))
+    # Ask text is always real data; these tests cover the answer path, not the ZDR route
+    # (tests/unit/test_knowledge_ask_routing.py), so the route is the one ZDR allows.
+    monkeypatch.setattr(knowledge_api, "ask_route", lambda: Route("fallback", "real_data_zdr"))
     w.update(client=TestClient(app), as_user=lambda who: current.update(user=w[who]["user"]),
              llm=llm)
     yield w
