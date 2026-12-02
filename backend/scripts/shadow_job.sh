@@ -20,12 +20,21 @@
 # BRANDBRIDGE_MODELS_ACCOUNT / _CONTAINER (/ _SAS), optional MODEL_CACHE_DIR
 # (default /tmp/models), WORKER_PYTHON, and the exclusions the job passes on to the catch-up:
 # CONTENT_SHADOW_EXCLUDED_EMAILS, CONTENT_SHADOW_EXCLUDED_SPLITS.
+# DB_RETRIES (default 3) / DB_RETRY_WAIT_SECONDS (default 20): the two database steps (pending,
+# catch-up) are run again, only when the error says the pooler is full or unreachable
+# (EMAXCONNSESSION, "could not connect", ...), never for a logic error. DB_APPLICATION_NAME
+# defaults to bb-shadow. This job stays on the session pooler (port 5432): it takes advisory locks.
 # Every stage logs one JSON line: {"stage", "status", "seconds", ...}; never a secret or a caption.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."  # backend/
 PYTHON="${WORKER_PYTHON:-python}"
 export MODEL_CACHE_DIR="${MODEL_CACHE_DIR:-/tmp/models}"
+export DB_APPLICATION_NAME="${DB_APPLICATION_NAME:-bb-shadow}"
+DB_RETRIES="${DB_RETRIES:-3}"
+DB_RETRY_WAIT_SECONDS="${DB_RETRY_WAIT_SECONDS:-20}"
+# Keep in step with CONNECTION_ERROR_PATTERN in app/database/job_engine.py.
+CONNECTION_ERROR_RE='EMAXCONNSESSION|max clients reached|too many clients|could not connect|connection refused|connection timeout expired|server closed the connection unexpectedly|terminating connection|timeout expired'
 JOB_STARTED=$(date +%s%N)
 
 now() { date +%s%N; }
@@ -37,6 +46,29 @@ log() {
 fail() {  # fail <stage> <started_ns> <reason>: one line, then a non-zero exit (the run fails)
   log "$1" "error" "$2" "\"reason\":\"$3\""
   exit 1
+}
+
+# db_retry <command...>: runs the command; its stdout is passed on, its stderr is shown. When it
+# fails and its stderr names a connection error, wait and run it again (at most DB_RETRIES more
+# times). Any other failure, or the last one, returns the command's own exit code.
+db_retry() {
+  local attempt=0 err out code
+  err=$(mktemp)
+  while :; do
+    set +e
+    out=$("$@" 2>"$err")
+    code=$?
+    set -e
+    cat "$err" >&2
+    if [[ "$code" -eq 0 ]] || (( attempt >= DB_RETRIES )) || ! grep -Eiq "$CONNECTION_ERROR_RE" "$err"; then
+      rm -f "$err"
+      printf '%s\n' "$out"
+      return "$code"
+    fi
+    attempt=$((attempt + 1))
+    printf '{"stage":"db_retry","status":"waiting","attempt":%s,"of":%s}\n' "$attempt" "$DB_RETRIES" >&2
+    sleep "$DB_RETRY_WAIT_SECONDS"
+  done
 }
 
 # ---- 0. which pass ------------------------------------------------------------------------------
@@ -52,7 +84,7 @@ esac
 # row, so "nothing unscored" says nothing about it.
 if [[ "${SHADOW_PASS:-new}" == new ]]; then
   t=$(now)
-  if ! pending=$("$PYTHON" -m scripts.content_shadow pending); then
+  if ! pending=$(db_retry "$PYTHON" -m scripts.content_shadow pending); then
     fail pending "$t" "pending_check_failed"
   fi
   pending=$(printf '%s' "$pending" | tail -n 1 | tr -d '[:space:]')
@@ -92,7 +124,7 @@ t=$(now)
 log catch_up start "$t" "\"pass\":\"${SHADOW_PASS:-new}\""
 set +e
 # shellcheck disable=SC2086  # SHADOW_ARGS is a list of options
-result=$("$PYTHON" -m scripts.content_shadow catch-up $SHADOW_ARGS)
+result=$(db_retry "$PYTHON" -m scripts.content_shadow catch-up $SHADOW_ARGS)
 code=$?
 set -e
 printf '%s\n' "$result"

@@ -21,10 +21,11 @@ def prepared_statements_enabled(settings: Settings) -> bool:
     return make_url(settings.database_url).port != TRANSACTION_POOLER_PORT
 
 
-def engine_options(settings: Settings) -> dict[str, Any]:
+def engine_options(settings: Settings, application_name: str | None = None) -> dict[str, Any]:
     """Keyword arguments for create_engine(settings.database_url, ...). Only a Postgres URL gets
     the pool options: SQLite (tests, tools) uses a pool that refuses them, so it keeps the call
-    made before these settings existed."""
+    made before these settings existed. ``application_name`` (else DB_APPLICATION_NAME) is the
+    name the connection shows in pg_stat_activity."""
     if make_url(settings.database_url).get_backend_name() != "postgresql":
         return {"pool_pre_ping": True}
     options: dict[str, Any] = {
@@ -33,7 +34,13 @@ def engine_options(settings: Settings) -> dict[str, Any]:
         "max_overflow": settings.db_max_overflow,
         "pool_timeout": settings.db_pool_timeout_seconds,
     }
+    connect_args: dict[str, Any] = {}
     if not prepared_statements_enabled(settings):
         # psycopg 3: never prepare server-side (None = off, the documented PgBouncer setting).
-        options["connect_args"] = {"prepare_threshold": None}
+        connect_args["prepare_threshold"] = None
+    name = settings.db_application_name or application_name
+    if name:
+        connect_args["application_name"] = name
+    if connect_args:
+        options["connect_args"] = connect_args
     return options

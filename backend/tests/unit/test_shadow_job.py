@@ -19,6 +19,15 @@ BASH = shutil.which("bash")
 # paths and the enabled flag it was given. Every call goes to $FAKE_CALLS.
 FAKE_PYTHON = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_CALLS"
+echo "${DB_APPLICATION_NAME:-}" > "$FAKE_CALLS.app"
+if [[ -n "${FAKE_CONN_FAILS:-}" && " $* " == *"content_shadow "* ]]; then
+  n=$(cat "$FAKE_CALLS.n" 2>/dev/null || echo 0)
+  if (( n < FAKE_CONN_FAILS )); then
+    echo $((n + 1)) > "$FAKE_CALLS.n"
+    echo "${FAKE_CONN_MSG:-OperationalError: EMAXCONNSESSION max clients reached in session mode}" >&2
+    exit 1
+  fi
+fi
 if [[ " $* " == *"content_shadow pending "* ]]; then
   [[ "${FAKE_FAIL:-0}" == 1 ]] && exit 3
   echo "${FAKE_PENDING:-0}"; exit 0
@@ -128,3 +137,49 @@ def test_missing_release_name_and_a_failing_pending_check_are_reported(tmp_path)
     assert done.returncode == 1 and lines[-1]["reason"] == "SHADOW_RELEASE_not_set"
     done, lines, _ = run_job(tmp_path, FAKE_FAIL="1")
     assert done.returncode == 1 and lines[-1]["reason"] == "pending_check_failed"
+
+
+# ---- connection errors: retried up to 3 times, logic errors never ----------------------------
+
+def pending_calls(calls: list[str]) -> int:
+    return sum("content_shadow pending" in call for call in calls)
+
+
+def test_a_full_pooler_is_retried_and_the_run_then_succeeds(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="0", FAKE_CONN_FAILS="2",
+                                 DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 0
+    assert pending_calls(calls) == 3
+    assert lines[-1]["outcome"] == "nothing_to_score"
+    assert done.stderr.count('"stage":"db_retry"') == 2
+
+
+def test_retries_stop_after_three(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="1", FAKE_CONN_FAILS="99",
+                                 DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 1
+    assert pending_calls(calls) == 4  # the first try and three retries
+    assert lines[-1]["reason"] == "pending_check_failed"
+
+
+def test_a_logic_error_is_not_retried(tmp_path):
+    done, _lines, calls = run_job(tmp_path, FAKE_PENDING="1", FAKE_CONN_FAILS="99",
+                                  FAKE_CONN_MSG="ValueError: bad value", DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 1
+    assert pending_calls(calls) == 1
+
+
+def test_catch_up_is_retried_too(tmp_path):
+    done, lines, calls = run_job(tmp_path, FAKE_PENDING="1", FAKE_CONN_FAILS="1",
+                                 DB_RETRY_WAIT_SECONDS="0")
+    assert done.returncode == 0
+    # pending fails once and is retried (2 calls); catch-up then succeeds on its first call
+    assert pending_calls(calls) == 2
+    assert lines[-1]["outcome"] == "scored"
+
+
+def test_the_application_name_defaults_to_bb_shadow(tmp_path):
+    run_job(tmp_path, FAKE_PENDING="0")
+    assert (tmp_path / "calls.txt.app").read_text().strip() == "bb-shadow"
+    run_job(tmp_path, FAKE_PENDING="0", DB_APPLICATION_NAME="bb-custom")
+    assert (tmp_path / "calls.txt.app").read_text().strip() == "bb-custom"

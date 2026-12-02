@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     db_pool_size: int = Field(default=5, ge=1)
     db_max_overflow: int = Field(default=10, ge=0)
     db_pool_timeout_seconds: float = Field(default=30, gt=0)
+    # Name this client shows in pg_stat_activity (bb-api, bb-worker, bb-shadow, bb-nightly), so a
+    # full pooler can be traced to its holder. Empty: the API's "bb-api", a job's own default.
+    db_application_name: str | None = None
     # Calls slower than this are logged (app/core/timing.py). 0 turns the log off.
     slow_request_ms: int = Field(default=500, ge=0)
     # Transaction-mode poolers (Supabase/Supavisor port 6543, PgBouncer) hand each transaction
@@ -358,6 +361,13 @@ class Settings(BaseSettings):
     @classmethod
     def auto_embed_threads(cls, value: object) -> object:
         if isinstance(value, str) and value.strip().lower() in ("", "auto"):
+            return None
+        return value
+
+    @field_validator("db_application_name", mode="before")
+    @classmethod
+    def blank_application_name_is_unset(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
             return None
         return value
 
