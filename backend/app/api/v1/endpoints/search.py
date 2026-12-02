@@ -5,7 +5,7 @@ from functools import lru_cache
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from app.ai.embeddings.search_encoder import E5SearchEncoder, EncoderUnavailable
 from app.api.deps import ActiveRole, CurrentUser, DbSession, require_role
@@ -20,6 +20,7 @@ from app.schemas.ranked_search import (
     SearchSort,
 )
 from app.schemas.search import OpportunityResponse, SearchKind, SearchRequest, SearchResponse
+from app.services import search_refresh
 from app.services.discovery import DiscoveryNotFound, DiscoveryRejected, DiscoveryService
 from app.services.opportunity import (
     OpportunityCreatorNotFound,
@@ -41,7 +42,8 @@ def get_search_encoder() -> E5SearchEncoder:
 def search_service(db: DbSession) -> SearchService:
     try:
         return SearchService(db, get_search_encoder(), semantic_floor=settings.search_semantic_floor,
-                             keyword_fallback=settings.matching_v2_enabled)
+                             keyword_fallback=settings.search_keyword_fallback
+                             or settings.matching_v2_enabled)
     except EncoderUnavailable as exc:
         logger.exception("Search encoder unavailable")
         raise HTTPException(503, "Search is being prepared. Please try again later.") from exc
@@ -66,6 +68,8 @@ def opportunity_service(db: DbSession) -> OpportunityService | None:
 @router.get("/search", response_model=SearchResponse)
 def search(
     user: CurrentUser,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
     service: Annotated[SearchService, Depends(search_service)],
     q: Annotated[str, Query(min_length=2, max_length=500, pattern=r".*\S.*")],
     kind: SearchKind | None = None,
@@ -75,13 +79,19 @@ def search(
 ) -> SearchResponse:
     # No caller-provided creator_id can change visibility or impersonate another account.
     try:
-        return service.search(
+        response = service.search(
             SearchRequest(q=q, kind=kind, limit=limit, offset=offset),
             actor_kind=actor,
         )
     except (EncoderUnavailable, SearchIndexUnavailable) as exc:
         logger.exception("Search encoding failed for authenticated user %s", user.id)
         raise HTTPException(503, "Search is temporarily unavailable. Please try again.") from exc
+    if service.missing_entities:
+        # Self-heal after the response: encode the entries that had no current vector.
+        background_tasks.add_task(
+            search_refresh.refresh_missing, db.get_bind(), set(service.missing_entities)
+        )
+    return response
 
 
 def discovery_service(db: DbSession) -> DiscoveryService:

@@ -148,6 +148,9 @@ class SearchService:
         # Matching v3.1 (MATCHING_V2_ENABLED): an entity without a current vector is matched by
         # keyword only instead of making the whole search unavailable.
         self.keyword_fallback = keyword_fallback
+        # Entities the last search found without a current vector (keyword fallback only): the
+        # route hands them to search_refresh.refresh_missing so the index heals itself.
+        self.missing_entities: set[tuple[SearchKind, UUID]] = set()
 
     def search(
         self, request: SearchRequest, *, actor_kind: SearchKind | None = None
@@ -162,6 +165,7 @@ class SearchService:
         missing: set[int] = set()
         if self.keyword_fallback:
             matrix, missing, version = self.index.read_partial(docs)
+            self.missing_entities = {(docs[i].kind, docs[i].id) for i in missing}
         else:
             matrix, version = self.index.read(docs)
         vector = self.encoder.query(query)

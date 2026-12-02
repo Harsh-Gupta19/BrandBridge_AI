@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     search_model_path: Path = Path(__file__).resolve().parents[3] / ".local/search/model"
     # Re-encode a brand's / campaign's search vectors after it is saved (search_refresh.py).
     search_refresh_on_save: bool = True
+    # Global search: an entity without a current vector is matched by keyword only (instead of a
+    # 503 for every search) and its vector is encoded in the background, so the index heals
+    # itself. False: the old strict behaviour (unless MATCHING_V2_ENABLED, which always falls back).
+    search_keyword_fallback: bool = True
     # Torch CPU threads for the E5 encoder. EMBED_THREADS=auto (or empty) uses
     # os.cpu_count() - 1, leaving one core for the API.
     embed_threads: int | None = None

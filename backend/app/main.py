@@ -1,3 +1,4 @@
+import logging
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,13 +11,19 @@ from app.core.config import settings
 from app.core.errors import CORRELATION_HEADER, register_error_handling
 from app.core.logging import configure_logging
 from app.schemas.health import HealthResponse
-from app.services.health import get_health_status
+from app.services.health import get_health_status, search_encoder_available
 
 configure_logging()
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    if not search_encoder_available():
+        # Without it, entries saved through this backend get no search vector (search falls back
+        # to keywords for them until a backend with the model encodes them).
+        logger.warning("Search model missing at SEARCH_MODEL_PATH: search, Opportunities and "
+                       "search vector refresh are unavailable on this backend")
     # Ask-your-documents: load the encoder and build the chat client once in the
     # background, so startup isn't held up and the first question doesn't pay for them
     # (docs/rag/README.md §16).

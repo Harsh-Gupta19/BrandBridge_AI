@@ -13,6 +13,7 @@ failure is logged and never fails the save: ``python -m scripts.search_index reb
 from __future__ import annotations
 
 import logging
+import threading
 from functools import lru_cache
 from uuid import UUID
 
@@ -49,13 +50,39 @@ def refresh_creator(bind: Engine, creator_id: UUID) -> None:
     _refresh(bind, creator_id=creator_id)
 
 
+_in_flight: set[tuple[SearchKind, UUID]] = set()
+_in_flight_lock = threading.Lock()
+
+
+def refresh_missing(bind: Engine, ids: set[tuple[SearchKind, UUID]]) -> None:
+    """Self-heal: encode the entities a search found without a current vector (saved through a
+    backend without the model, or by a script). Entities already being encoded in this process
+    are skipped, so concurrent searches do not encode the same rows twice."""
+    from app.core.config import settings
+
+    if not settings.search_refresh_on_save:
+        return
+    with _in_flight_lock:
+        todo = ids - _in_flight
+        _in_flight.update(todo)
+    if not todo:
+        return
+    try:
+        db = Session(bind=bind)
+        try:
+            _index(db, todo)
+        finally:
+            db.close()
+    finally:
+        with _in_flight_lock:
+            _in_flight.difference_update(todo)
+
+
 def _refresh(
     bind: Engine, *, brand_id: UUID | None = None, campaign_id: UUID | None = None,
     creator_id: UUID | None = None,
 ) -> None:
-    from app.ai.embeddings.search_encoder import EncoderUnavailable
     from app.core.config import settings
-    from app.services.search import SearchIndexService
 
     if not settings.search_refresh_on_save:
         return
@@ -74,9 +101,24 @@ def _refresh(
             ids.add((SearchKind.CAMPAIGN, campaign_id))
         if creator_id is not None:
             ids.add((SearchKind.CREATOR, creator_id))
+    except Exception:
+        db.close()
+        logger.exception("Search vector refresh failed")
+        return
+    try:
+        _index(db, ids)
+    finally:
+        db.close()
+
+
+def _index(db: Session, ids: set[tuple[SearchKind, UUID]]) -> None:
+    """Encode these entities' changed vectors. Never raises: a failure is logged."""
+    from app.ai.embeddings.search_encoder import EncoderUnavailable
+    from app.services.search import SearchIndexService
+
+    try:
         # Only public brands, published campaigns and discoverable creators have vectors: nothing
-        # to encode otherwise,
-        # and the model is not loaded.
+        # to encode otherwise, and the model is not loaded.
         docs = SearchIndexService.documents_for(db, ids)
         if not docs:
             return
@@ -88,5 +130,3 @@ def _refresh(
     except Exception:
         db.rollback()
         logger.exception("Search vector refresh failed")
-    finally:
-        db.close()

@@ -4,15 +4,17 @@ from pydantic import SecretStr
 
 from app.database import work_session
 from app.main import app
+from app.services import health as health_service
 
 client = TestClient(app)
 
 
 @pytest.fixture
 def databases(monkeypatch):
-    state = {"work": True, "freeze": True}
+    state = {"work": True, "freeze": True, "encoder": True}
     monkeypatch.setattr(work_session, "ping_work_db", lambda: state["work"])
     monkeypatch.setattr(work_session, "ping_freeze_db", lambda: state["freeze"])
+    monkeypatch.setattr(health_service, "search_encoder_available", lambda: state["encoder"])
     return state
 
 
@@ -26,7 +28,22 @@ def test_health_reports_both_databases(databases, path) -> None:
         "service": "brandbridge-api",
         "work_db": "ok",
         "freeze_db": "ok",
+        "search_encoder": "ok",
     }
+
+
+def test_health_reports_a_missing_search_model_and_stays_200(databases) -> None:
+    databases.update(encoder=False)
+
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["search_encoder"] == "down"
+
+
+def test_search_encoder_check_needs_the_pinned_snapshot(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(health_service.settings, "search_model_path", tmp_path / "missing")
+    assert health_service.search_encoder_available() is False
 
 
 @pytest.mark.parametrize(("work", "freeze"), [(False, True), (True, False), (False, False)])
