@@ -34,6 +34,11 @@ const taxonomy: Taxonomy = {
     term("language", "hindi", "Hindi"),
     term("commercial_intent", "organic", "Organic"),
     term("commercial_intent", "brand_sponsored", "Brand-sponsored"),
+    term("subcategory", "food_and_cooking__recipes", "Recipes"),
+    term("subject_tag", "paneer", "Paneer"),
+    term("editorial_format", "tutorial_and_how_to", "Tutorial & how-to"),
+    term("intent", "teach", "Teach"),
+    term("intent", "inform", "Inform"),
   ],
 };
 const model = (output_type: ContentModel["output_type"], status: ContentModel["status"]) => ({
@@ -106,6 +111,49 @@ describe("creator model summary", () => {
     expect(screen.getByText(/5% of posts look like high-confidence sponsored/)).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith(expect.any(AbortSignal), "fixture");
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("shows the subcategory, topic, format and intent mixes next to category, language and commercial intent", async () => {
+    const base = analysis();
+    respond({
+      ...base,
+      summary: {
+        ...base.summary!,
+        subcategory_shares: { food_and_cooking__recipes: 0.5 },
+        top_subject_tags: [{ id: "paneer", share: 0.3182 }],
+        format_shares: { tutorial_and_how_to: 0.6, unboxing_and_setup: 0.1 },
+        intent_shares: { teach: 0.7, inform: 0.3 },
+        intent_posts: 15,
+      },
+    });
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByRole("heading", { name: "Subcategories in your posts" })).toBeInTheDocument();
+    expect(screen.getByText("Recipes")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Topics in your posts" })).toBeInTheDocument();
+    expect(screen.getByText("Paneer")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Content formats you use" })).toBeInTheDocument();
+    expect(screen.getByText("Tutorial & how-to")).toBeInTheDocument();
+    expect(screen.getByText("unboxing and setup")).toBeInTheDocument(); // no taxonomy name: the id, readably
+    expect(screen.getByRole("heading", { name: "What your posts are for" })).toBeInTheDocument();
+    expect(screen.getByText("Teach")).toBeInTheDocument();
+    expect(screen.getByText("Inform")).toBeInTheDocument();
+  });
+
+  it("hides the format and intent groups for a summary stored before they were summarised", async () => {
+    respond(analysis()); // no format_shares, intent_shares: the older stored shape
+    render(<CreatorModelSummary creatorId="fixture" />);
+    expect(await screen.findByRole("heading", { name: "Topics in your posts" })).toBeInTheDocument();
+    expect(screen.getByText("No topics predicted yet.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Content formats you use" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "What your posts are for" })).not.toBeInTheDocument();
+  });
+
+  it("is not added to the compact card", async () => {
+    const base = analysis();
+    respond({ ...base, summary: { ...base.summary!, format_shares: { tutorial_and_how_to: 1 } } });
+    render(<CreatorModelSummary creatorId="fixture" compact />);
+    await screen.findByText("Food & cooking · 13 posts");
+    expect(screen.queryByRole("heading", { name: "Content formats you use" })).not.toBeInTheDocument();
   });
 
   it("marks a summary from candidate models as a preview, and not when all are active", async () => {
@@ -280,7 +328,7 @@ describe("the creator's own edits and top posts", () => {
     });
   };
 
-  it("shows the top posts with a real date, and no topics section (topics fill the profile)", async () => {
+  it("shows the top posts with a real date, under the topics group", async () => {
     respond(withTopPosts());
     render(<CreatorModelSummary creatorId="fixture" />);
     expect(await screen.findByRole("heading", { name: "Your top 3 posts" })).toBeInTheDocument();
@@ -290,7 +338,8 @@ describe("the creator's own edits and top posts", () => {
       "href",
       "https://youtube.example/watch?v=x",
     );
-    expect(screen.queryByText("Topics in your posts")).not.toBeInTheDocument();
+    // Topics are on the card now (they also still fill the profile); this fixture has none.
+    expect(screen.getByRole("heading", { name: "Topics in your posts" })).toBeInTheDocument();
   });
 
   it("removing a category saves the edits, shows the answer and tells the page", async () => {

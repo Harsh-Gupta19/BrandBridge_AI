@@ -270,6 +270,8 @@ export function ContentInsightsPage() {
                     <th>{trans("contentInsights.columns.score")}</th>
                     <th>{trans("contentInsights.columns.language")}</th>
                     <th>{trans("contentInsights.columns.paid")}</th>
+                    <th>{trans("contentInsights.columns.intent")}</th>
+                    <th>{trans("contentInsights.columns.format")}</th>
                     <th aria-hidden />
                   </tr>
                 </thead>
@@ -341,6 +343,14 @@ export function ContentInsightsPage() {
                               <Badge variant="outline">{trans("contentInsights.rule")}</Badge>
                             )}
                           </span>
+                        </td>
+                        <td>
+                          {post.intent ? name("intent", post.intent) : trans("contentInsights.notRead")}
+                        </td>
+                        <td>
+                          {post.formats?.length
+                            ? post.formats.map((id) => name("editorial_format", id)).join(", ")
+                            : trans("contentInsights.notRead")}
                         </td>
                         <td>
                           <Button

@@ -28,6 +28,7 @@ from app.core import taxonomy
 from app.core.config import Settings, get_settings
 from app.core.content_policy import EXCLUDED_CATEGORIES
 from app.core.output01_inputs import source_input_hash
+from app.ml.content.signals import resolve_item
 from app.models.creator_content_item import CreatorContentItem
 from app.models.creator_profile import CreatorProfile
 from app.models.user import User
@@ -76,6 +77,8 @@ class _Row:
     language: str | None
     paid: PostPaid
     fixed: bool
+    intent: str | None = None
+    formats: tuple[str, ...] = ()
 
     @property
     def cant_tell(self) -> bool:
@@ -177,6 +180,8 @@ class ContentInsightsService:
                 return labels[(field, row.input_hash)]
             return row.label if row.status == "COMPLETED" else None
 
+        # Intent and editorial formats resolve like everywhere else (a person's fix wins).
+        signals = resolve_item(item.id, by_type.values(), labels)
         return _Row(
             item=item,
             platform=platform,
@@ -185,6 +190,8 @@ class ContentInsightsService:
             paid=PostPaid(value=resolved("COMMERCIAL_INTENT", "COMMERCIAL_INTENT"),
                           rule_decided=rule_decided),
             fixed=fixed,
+            intent=signals.intent if out01.status == "COMPLETED" else None,
+            formats=signals.editorial_formats if out01.status == "COMPLETED" else (),
         )
 
     @staticmethod
@@ -199,6 +206,8 @@ class ContentInsightsService:
             language=row.language,
             paid=row.paid,
             fixed=row.fixed,
+            intent=row.intent,
+            formats=list(row.formats),
         )
 
     # ---- reads --------------------------------------------------------------------------------

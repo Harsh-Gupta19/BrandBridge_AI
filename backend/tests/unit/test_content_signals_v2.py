@@ -149,3 +149,17 @@ def test_summary_intent_shares_leave_unclear_out_and_renormalise():
     none = summarise_creator([replace(i, intent=None) for i in done], computed_at=NOW,
                              model_versions={"OUTPUT01": None}, digest="d")
     assert (none["intent_shares"], none["intent_posts"]) == ({}, 0)
+
+
+def test_summary_format_shares_count_the_posts_that_carry_each_format():
+    from dataclasses import replace
+
+    items = [i for i in corpus(food=7, fit=3, gated=2) if i.status == "COMPLETED"]  # 10 posts
+    formats = [("review",)] * 4 + [("review", "unboxing_and_setup")] * 2 + [("skit",)] * 3 + [()]
+    tagged = [replace(i, editorial_formats=f) for i, f in zip(items, formats, strict=True)]
+    summary = summarise_creator(tagged, computed_at=NOW, model_versions={"OUTPUT01": None}, digest="d")
+    # a post can carry several formats: the shares are per post and need not add up to 1
+    assert summary["format_shares"] == {"review": 0.6, "skit": 0.3, "unboxing_and_setup": 0.2}
+    none = summarise_creator([replace(i, editorial_formats=()) for i in items], computed_at=NOW,
+                             model_versions={"OUTPUT01": None}, digest="d")
+    assert none["format_shares"] == {}

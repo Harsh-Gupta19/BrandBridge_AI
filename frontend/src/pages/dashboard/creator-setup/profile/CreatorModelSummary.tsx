@@ -211,6 +211,20 @@ export function CreatorModelSummary({
         .sort(([, a], [, b]) => b - a)
         .map(([id, share]) => ({ id, share, label: label("language", id) }))
     : [];
+  // Largest first; a mix the summary does not have (null: stored before it was summarised) is hidden.
+  const mixRows = (shares: Record<string, number> | null | undefined, kind: TaxonomyKind) =>
+    shares
+      ? Object.entries(shares)
+          .filter(([, share]) => share > 0)
+          .sort(([, a], [, b]) => b - a)
+          .map(([id, share]) => ({ id, share, label: label(kind, id) }))
+      : null;
+  const subcategoryRows = summary ? mixRows(summary.subcategory_shares, "subcategory") : null;
+  const topicRows = summary
+    ? summary.top_subject_tags.map(({ id, share }) => ({ id, share, label: label("subject_tag", id) }))
+    : [];
+  const formatRows = summary ? mixRows(summary.format_shares, "editorial_format") : null;
+  const intentRows = summary ? mixRows(summary.intent_shares, "intent") : null;
   const shownAreas = new Set(summary?.content_areas ?? []);
   // Output02's whole mix, organic included, largest first.
   const commercialRows = summary
@@ -387,6 +401,40 @@ export function CreatorModelSummary({
                     )}
                   </div>
                 </div>
+                {!compact && (
+                  <div className={styles.mixes}>
+                    <div className={styles.stackedMixes}>
+                      {subcategoryRows && (
+                        <Shares
+                          title="creatorModelSummary.subcategoryGroup"
+                          empty="creatorModelSummary.noSubcategories"
+                          rows={subcategoryRows}
+                        />
+                      )}
+                      <Shares
+                        title="creatorModelSummary.topicGroup"
+                        empty="creatorModelSummary.noTopics"
+                        rows={topicRows}
+                      />
+                    </div>
+                    <div className={styles.stackedMixes}>
+                      {formatRows && (
+                        <Shares
+                          title="creatorModelSummary.formatGroup"
+                          empty="creatorModelSummary.noFormats"
+                          rows={formatRows}
+                        />
+                      )}
+                      {intentRows && (
+                        <Shares
+                          title="creatorModelSummary.intentGroup"
+                          empty="creatorModelSummary.noIntents"
+                          rows={intentRows}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
                 {!compact && summary.sponsored_share != null && (
                   <p className={mergeClassProp(styles.note, styles.sponsored)}>
                     {trans("creatorModelSummary.sponsored", {

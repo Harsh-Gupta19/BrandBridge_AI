@@ -109,7 +109,9 @@ def test_posts_rows_filters_and_hidden_counts(db):
     assert food["language"] == "english" and food["paid"] == {"value": "organic",
                                                                "rule_decided": False}
     assert food["caption_excerpt"] == "Paneer tikka at home" and food["fixed"] is False
+    assert food["intent"] == "teach" and food["formats"] == ["tutorial_and_how_to"]
     gated = rows[str(items[4].id)]
+    assert gated["intent"] is None and gated["formats"] == []  # nothing is shown for a gated post
     assert gated["topic"]["source"] == "GATED" and gated["topic"]["category"] is None
     assert [r["item_id"] for r in posts(api, "cant_tell")["items"]] == [str(items[4].id)]
     assert [r["item_id"] for r in posts(api, "paid")["items"]] == [str(items[3].id)]
