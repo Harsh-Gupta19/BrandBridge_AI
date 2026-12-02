@@ -21,17 +21,17 @@ from datetime import UTC, datetime, time
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, true
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ContentItemEmbedding, ContentItemPrediction, ModelVersion, User
+from app.core import content_policy as policy
+from app.models import ModelVersion, User
 from app.repositories.content_intelligence_repo import CONTENT_TASKS
 from app.repositories.content_shadow_repo import ContentShadowRepository
 
 V11_LIKE = "%-bundle-v1.1@%"
 TARGETS = ("v1.1", "v1")
 OUTPUT01, COMMERCIAL = "OUTPUT01", "COMMERCIAL_INTENT"
-MIN_VECTOR_COVERAGE = 0.99
 # The nightly matching job starts at 03:00 IST (21:30 UTC) and must not see the models change
 # underneath it; a switch is refused from 21:00 to 23:00 UTC.
 MATCHING_WINDOW_UTC = (time(21, 0), time(23, 0))
@@ -180,18 +180,13 @@ class ContentModelSwitch:
         checks.append(Check("commercial_intent_reviewed", status != "not_human_reviewed",
                             f"validation_status = {status or '(none)'}; the database refuses to activate "
                             "Output02 while it is 'not_human_reviewed'"))
-        completed = int(self.db.scalar(
-            select(func.count()).where(ContentItemPrediction.model_version_id == out01.id,
-                                       ContentItemPrediction.output_type == OUTPUT01,
-                                       ContentItemPrediction.status == "COMPLETED",
-                                       ContentItemPrediction.is_current == true())) or 0)
-        vectors = int(self.db.scalar(
-            select(func.count()).where(ContentItemEmbedding.model_version_id == out01.id,
-                                       ContentItemEmbedding.is_current == true())) or 0)
-        ratio = vectors / completed if completed else 0.0
-        checks.append(Check("post_vectors", completed > 0 and ratio >= MIN_VECTOR_COVERAGE,
-                            f"{vectors:,} v1.1 post vectors for {completed:,} completed posts "
-                            f"({ratio:.0%}; the clusters need them, the shadow job stores none)"))
+        # Clusters take post vectors by encoder name + revision + role, whichever model produced them,
+        # and encode a post that has none; so v1.1 needs no stored vectors, only the pinned encoder.
+        wrong = [r.task for r in by_type.values()
+                 if (r.encoder_name, r.encoder_revision) != (policy.ENCODER_NAME, policy.ENCODER_REVISION)]
+        checks.append(Check("encoder_pinned", not wrong,
+                            "all three v1.1 rows use the pinned project encoder" if not wrong
+                            else "not the pinned encoder: " + ", ".join(wrong)))
         return checks
 
     # ---- the change -----------------------------------------------------------------------------

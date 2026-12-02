@@ -62,17 +62,16 @@ def checks(report):
 def clear(monkeypatch):
     """Close the gaps that are code, not data, so the data-side guards can be tested alone."""
     monkeypatch.setattr(M, "KNOWN_GAPS", ())
-    monkeypatch.setattr(M, "MIN_VECTOR_COVERAGE", 0.0)
 
 
 # ---- the report ------------------------------------------------------------------------------
 
-def test_today_the_report_says_not_ready_for_the_two_gaps_and_changes_nothing(world):
+def test_today_the_report_says_not_ready_for_the_one_gap_and_changes_nothing(world):
     before = statuses(world)
     report = service(world).readiness("v1.1")
     assert report["ready"] is False and report["active_set"] == "v1"
     failing = {name for name, c in checks(report).items() if not c["ok"]}
-    assert failing == {"post_vectors", "on_demand_worker"}
+    assert failing == {"on_demand_worker"}
     assert checks(report)["v1.1_coverage"]["ok"] and checks(report)["registered"]["ok"]
     assert [m["promote"].split("@")[0] for m in report["moves"]] == [
         "output01-bundle-v1.1", "commercial_intent-bundle-v1.1", "language-bundle-v1.1"]
@@ -97,6 +96,15 @@ def test_output02_must_have_been_reviewed_by_a_person(world, clear):
     row.metrics = {**row.metrics, "validation_status": "not_human_reviewed"}
     world.commit()
     assert checks(service(world).readiness("v1.1"))["commercial_intent_reviewed"]["ok"] is False
+
+
+def test_v1_1_must_use_the_pinned_encoder(world, clear):
+    assert checks(service(world).readiness("v1.1"))["encoder_pinned"]["ok"] is True
+    row = world.scalar(select(ModelVersion).where(ModelVersion.model_version.like("language%v1.1%")))
+    row.encoder_revision = "some-other-revision"
+    world.commit()
+    blocked = checks(service(world).readiness("v1.1"))["encoder_pinned"]
+    assert blocked["ok"] is False and "output03_language" in blocked["detail"]
 
 
 def test_the_way_back_needs_an_earlier_active_model(db, tmp_path):
