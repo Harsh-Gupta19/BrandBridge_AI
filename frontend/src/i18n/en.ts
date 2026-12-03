@@ -2802,7 +2802,7 @@ export const en = {
       websiteUnverified: "We couldn't reach this website yet. It still saves.",
       description: "What you make",
       descriptionPlaceholder: "Millet-first Indian snacks — ragi, jowar and bajra, no palm oil.",
-      descriptionHint: "One or two lines on your brand page and in creator search.",
+      descriptionHint: "A short brief about your brand, shown on your brand page and in creator search.",
       counter: "$count / $max",
       country: "Country",
       city: "City",

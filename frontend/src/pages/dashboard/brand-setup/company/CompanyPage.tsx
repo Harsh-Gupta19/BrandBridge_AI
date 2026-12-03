@@ -618,7 +618,7 @@ export function CompanyPage() {
                       value={field.value}
                       onChange={field.onChange}
                       onBlur={field.onBlur}
-                      rows={3}
+                      rows={6}
                       placeholder={trans("brandSetup.company.descriptionPlaceholder")}
                       aria-invalid={fieldState.invalid || undefined}
                       aria-describedby="description-hint description-error"
