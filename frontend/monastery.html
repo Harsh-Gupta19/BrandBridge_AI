@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Monastery — BrandBridge AI</title>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Apply the saved theme before the viewer loads (same key as the app: brandbridge.theme).
+      try {
+        var choice = localStorage.getItem("brandbridge.theme") || "system";
+        var dark =
+          choice === "dark" ||
+          (choice === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", dark);
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/features/monastery/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,105 @@
+// ---- A matching experiment page: story line, question, five steps ----
+
+// The page.
+.root {
+  @apply flex max-w-4xl flex-col gap-6 text-foreground;
+}
+
+// Title and question.
+.header {
+  @apply flex flex-col gap-1;
+}
+
+// The experiment's title.
+.title {
+  @apply font-heading text-2xl leading-8 font-semibold;
+}
+
+// The experiment's question, in plain words.
+.question {
+  @apply text-base leading-7 text-muted-foreground;
+}
+
+// ---- Step indicator ----
+
+// The five steps.
+.steps {
+  @apply border-b pb-4;
+}
+
+// The steps in one line.
+.stepList {
+  @apply flex flex-wrap gap-2;
+}
+
+// One step.
+.stepItem {
+  @apply flex;
+}
+
+// A step's link.
+.step {
+  @apply flex items-center gap-2 rounded-full border px-3 py-1 text-sm text-muted-foreground transition-colors;
+
+  &:hover {
+    @apply border-primary/50 text-foreground;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// A step already read.
+.stepDone {
+  @apply text-foreground;
+}
+
+// The step on screen.
+.stepCurrent {
+  @apply border-primary bg-primary/10 font-medium text-primary;
+}
+
+// The step's number in a small circle.
+.stepNumber {
+  @apply flex size-5 items-center justify-center rounded-full bg-muted text-xs tabular-nums;
+
+  .stepCurrent & {
+    @apply bg-primary text-primary-foreground;
+  }
+}
+
+// ---- Step content and pager ----
+
+// The step's content.
+.body {
+  @apply flex flex-col gap-6;
+}
+
+// Previous / step count / next.
+.pager {
+  @apply flex items-center justify-between gap-4 border-t pt-4;
+}
+
+// "← Previous" or "Next →".
+.pagerLink {
+  @apply flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-primary;
+
+  &:hover {
+    @apply bg-primary/10;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The pager's arrow.
+.pagerIcon {
+  @apply size-4;
+}
+
+// "Step 2 of 5".
+.pagerCount {
+  @apply text-xs text-muted-foreground tabular-nums;
+}

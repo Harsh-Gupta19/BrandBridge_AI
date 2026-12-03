@@ -1,0 +1,65 @@
+// ---- A simple Monastery page: an experiment still to be built, or a dataset ----
+
+// The page.
+.root {
+  @apply flex max-w-3xl flex-col gap-6 text-foreground;
+}
+
+// Title, question and verdict.
+.header {
+  @apply flex flex-col gap-2;
+}
+
+// The page's title.
+.title {
+  @apply font-heading text-2xl leading-8 font-semibold;
+}
+
+// The question (or the dataset's one line), in plain words.
+.question {
+  @apply text-base leading-7 text-muted-foreground;
+}
+
+// The verdict (or the dataset's numbers).
+.verdict {
+  @apply text-base leading-7 font-medium tabular-nums;
+}
+
+// The boxed note: what comes next, or what stays private.
+.notice {
+  @apply flex items-start gap-3 rounded-xl border border-dashed bg-muted/40 p-5;
+}
+
+// The note's icon.
+.noticeIcon {
+  @apply mt-0.5 size-5 shrink-0 text-muted-foreground;
+}
+
+// The note's text.
+.noticeText {
+  @apply flex flex-col gap-2;
+}
+
+// The note's first line.
+.noticeTitle {
+  @apply font-medium;
+}
+
+// The note's body.
+.noticeBody {
+  @apply text-sm leading-6 text-muted-foreground;
+}
+
+// A link to the next place.
+.action {
+  @apply flex w-fit items-center gap-1 text-sm font-medium text-primary underline-offset-4;
+
+  &:hover {
+    @apply underline;
+  }
+}
+
+// The link's arrow.
+.actionIcon {
+  @apply size-4;
+}

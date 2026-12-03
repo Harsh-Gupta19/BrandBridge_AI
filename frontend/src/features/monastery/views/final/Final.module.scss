@@ -1,0 +1,192 @@
+// ---- The Final choice page and Try a campaign ----
+
+// The page.
+.root {
+  @apply flex max-w-4xl flex-col gap-6 text-foreground;
+}
+
+// The wide page (Try a campaign: three lists side by side).
+.rootWide {
+  @apply flex flex-col gap-6 text-foreground;
+}
+
+// Title and question.
+.header {
+  @apply flex flex-col gap-1;
+}
+
+// The page's title.
+.title {
+  @apply font-heading text-2xl leading-8 font-semibold;
+}
+
+// The page's question, in plain words.
+.question {
+  @apply text-base leading-7 text-muted-foreground;
+}
+
+// A formula line.
+.formula {
+  @apply rounded-lg bg-muted px-3 py-2 font-mono text-sm leading-6;
+}
+
+// ---- Try a campaign ----
+
+// The command that creates the pack.
+.command {
+  @apply block w-fit rounded-md bg-muted px-3 py-2 font-mono text-xs;
+}
+
+// Campaign picker row.
+.picker {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// A native select (campaign, add a value).
+.select {
+  @apply h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground;
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The three lists.
+.lists {
+  @apply grid gap-4 lg:grid-cols-3;
+}
+
+// One list.
+.list {
+  @apply flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4 text-card-foreground;
+}
+
+// A list's title.
+.listTitle {
+  @apply font-heading text-sm leading-5 font-semibold;
+}
+
+// One creator.
+.creator {
+  @apply rounded-lg border px-3 py-2 text-sm;
+
+  &[open] {
+    @apply bg-muted/40;
+  }
+}
+
+// The creator's one-line summary.
+.creatorSummary {
+  @apply flex cursor-pointer list-none items-start gap-2;
+
+  &::-webkit-details-marker {
+    @apply hidden;
+  }
+}
+
+// The creator's rank.
+.rank {
+  @apply w-6 shrink-0 text-right font-medium tabular-nums text-muted-foreground;
+}
+
+// Name, marks and numbers.
+.creatorMain {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+// The creator's name.
+.creatorName {
+  @apply truncate font-medium;
+}
+
+// Small marks (overlap, no posts, gate).
+.marks {
+  @apply flex flex-wrap gap-1;
+}
+
+// A mark.
+.mark {
+  @apply rounded-full bg-primary/10 px-1.5 text-xs text-primary;
+}
+
+// A warning mark (no posts, below gate).
+.markWarn {
+  @apply rounded-full bg-warning/15 px-1.5 text-xs text-warning;
+}
+
+// Numbers under the name.
+.creatorNumbers {
+  @apply text-xs tabular-nums text-muted-foreground;
+}
+
+// The opened creator's detail.
+.creatorDetail {
+  @apply mt-2 flex flex-col gap-2 border-t pt-2 text-xs;
+}
+
+// CA components in a row.
+.components {
+  @apply grid grid-cols-3 gap-x-3 gap-y-1 tabular-nums;
+}
+
+// Recent captions.
+.captions {
+  @apply flex list-disc flex-col gap-1 pl-4 text-muted-foreground;
+}
+
+// ---- Editor ----
+
+// The editor's fields.
+.fields {
+  @apply grid gap-4 md:grid-cols-2;
+}
+
+// One field.
+.field {
+  @apply flex flex-col gap-2;
+}
+
+// The field's label.
+.fieldLabel {
+  @apply text-sm font-medium;
+}
+
+// The field's values.
+.chips {
+  @apply flex flex-wrap gap-1.5;
+}
+
+// One value, removable.
+.chip {
+  @apply flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-xs;
+}
+
+// The chip's remove button.
+.chipRemove {
+  @apply rounded-full text-muted-foreground;
+
+  &:hover {
+    @apply text-destructive;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The chip's remove icon.
+.chipIcon {
+  @apply size-3;
+}
+
+// Editor actions.
+.actions {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// ---- What moved ----
+
+// Entered / left, side by side.
+.moved {
+  @apply grid gap-4 md:grid-cols-2;
+}

@@ -1,0 +1,43 @@
+// ---- A node's details below the diagram ----
+
+// The details card, full width under the map.
+.root {
+  @apply flex scroll-mt-4 flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground;
+}
+
+// Title row with the close button.
+.header {
+  @apply flex items-start justify-between gap-3;
+}
+
+// The node's name.
+.title {
+  @apply font-heading text-xl leading-7 font-semibold;
+}
+
+// One tab's content.
+.tab {
+  @apply pt-3;
+}
+
+// ---- How it works ----
+
+// Summary lines, the step diagram and "More".
+.how {
+  @apply flex flex-col gap-4 text-sm leading-6;
+}
+
+// Presentation mode: larger type.
+.howLarge {
+  @apply gap-6 text-xl leading-9;
+}
+
+// The 3–5 plain lines.
+.summary {
+  @apply ml-5 flex max-w-4xl list-disc flex-col gap-1;
+}
+
+// The deeper explanation.
+.more {
+  @apply flex max-w-4xl flex-col items-start gap-2 text-muted-foreground;
+}

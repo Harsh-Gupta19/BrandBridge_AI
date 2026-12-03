@@ -1,0 +1,69 @@
+// ---- The content-understanding experiment page ----
+
+// The page.
+.root {
+  @apply flex flex-col gap-4 text-foreground;
+}
+
+// Section bar on the left, snapshot picker on the right.
+.toolbar {
+  @apply flex items-start justify-between gap-4 border-b pb-4;
+}
+
+// The section bar: three small groups (Explore, Results, Record).
+.sectionBar {
+  @apply flex min-w-0 flex-1 flex-wrap gap-x-6 gap-y-3;
+}
+
+// One group of sections.
+.group {
+  @apply flex flex-col gap-1.5;
+}
+
+// The group's small label.
+.groupLabel {
+  @apply text-[0.6875rem] font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+// The group's section links.
+.groupLinks {
+  @apply flex flex-wrap gap-1;
+}
+
+// One section link.
+.sectionLink {
+  @apply rounded-md px-2.5 py-1 text-sm text-muted-foreground transition-colors;
+
+  &:hover {
+    @apply bg-accent text-foreground;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The section on screen.
+.sectionLinkCurrent {
+  @apply bg-primary/10 font-medium text-primary;
+}
+
+// The snapshot picker (shows "v12"; the list says what each version is).
+.versionSelect {
+  @apply w-24 shrink-0;
+}
+
+// The note when an older snapshot (record v1) is on screen.
+.superseded {
+  @apply flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm leading-5;
+}
+
+// The note's icon.
+.supersededIcon {
+  @apply mt-0.5 size-4 shrink-0 text-warning;
+}
+
+// The section's own content.
+.content {
+  @apply flex flex-col gap-4;
+}

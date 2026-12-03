@@ -1,0 +1,50 @@
+// ---- Monastery shell ----
+
+// The whole viewer page.
+.root {
+  @apply mx-auto flex min-h-screen max-w-7xl flex-col gap-6 bg-background p-4 text-foreground md:p-8;
+}
+
+// Name on the left, theme menu on the right.
+.header {
+  @apply flex items-start justify-between gap-4;
+}
+
+// The name and subtitle; a link back home.
+.brand {
+  @apply flex flex-col gap-1 rounded-md;
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The viewer's name.
+.title {
+  @apply font-heading text-3xl leading-9 font-semibold;
+}
+
+// What the viewer is.
+.subtitle {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// The page under the breadcrumb.
+.main {
+  @apply flex flex-col gap-4;
+}
+
+// An experiment's title and question above its sections.
+.experimentHead {
+  @apply flex flex-col gap-1;
+}
+
+// The experiment's title.
+.experimentTitle {
+  @apply font-heading text-2xl leading-8 font-semibold;
+}
+
+// The experiment's question, in plain words.
+.experimentQuestion {
+  @apply text-base leading-7 text-muted-foreground;
+}

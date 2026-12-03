@@ -1,0 +1,79 @@
+// ---- Gain chart: signed gains with 95% intervals around zero ----
+
+// The figure: legend above the chart.
+.root {
+  @apply flex flex-col gap-2 text-foreground;
+}
+
+// The legend line.
+.legend {
+  @apply flex flex-wrap gap-4 text-sm text-muted-foreground;
+}
+
+// One legend entry.
+.legendItem {
+  @apply flex items-center gap-2;
+}
+
+// The legend's colour dot.
+.swatch {
+  @apply size-2.5 rounded-full;
+}
+
+// The legend dot for the AI-label series.
+.swatchMuted {
+  @apply bg-muted-foreground;
+}
+
+// The legend dot for the human-test series.
+.swatchPrimary {
+  @apply bg-primary;
+}
+
+// The chart, scaled to its box.
+.svg {
+  @apply h-auto w-full;
+}
+
+// The zero line.
+.zero {
+  @apply stroke-border;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+// Axis numbers under the chart.
+.axisLabel {
+  @apply fill-muted-foreground text-[11px] tabular-nums;
+}
+
+// An arm's name on the left.
+.rowLabel {
+  @apply fill-foreground text-[13px];
+}
+
+// The row's gains as numbers on the right.
+.rowValue {
+  @apply fill-muted-foreground text-[12px] tabular-nums;
+}
+
+// A 95% interval.
+.whisker {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+// The point estimate.
+.dot {
+  stroke-width: 0;
+}
+
+// The AI-label series.
+.markMuted {
+  @apply fill-muted-foreground stroke-muted-foreground;
+}
+
+// The human-test series.
+.markPrimary {
+  @apply fill-primary stroke-primary;
+}

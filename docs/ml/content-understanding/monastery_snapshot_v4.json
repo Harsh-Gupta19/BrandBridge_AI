@@ -1,0 +1,66 @@
+{
+ "name": "monastery_snapshot_v4",
+ "phase": 7,
+ "generated_at": "2026-11-27T16:38:18.776500+00:00",
+ "split": "validation (the test file is never read)",
+ "notes": [
+  "Reference profiles use the same (noisy) annotated labels as the predictions' targets.",
+  "Primary: primary-niche top-1 agreement; key secondary: content-area Jaccard.",
+  "No creator ids or captions: aggregate rates only."
+ ],
+ "provisional_c": false,
+ "systems": {
+  "A": {
+   "chosen_method": "M1",
+   "half_life_days": null,
+   "top1": 0.9781659388646288,
+   "jaccard": 0.9213973799126638,
+   "r4_kappa": 0.9195626558693076,
+   "stability_top1_random": {
+    "5": 0.9476190476190476,
+    "10": 0.9687074829931973,
+    "20": 0.9768707482993197,
+    "50": 0.992517006802721
+   }
+  },
+  "B": {
+   "chosen_method": "M1",
+   "half_life_days": null,
+   "top1": 0.9650655021834061,
+   "jaccard": 0.9144832605531297,
+   "r4_kappa": 0.8997658683482975,
+   "stability_top1_random": {
+    "5": 0.9486394557823129,
+    "10": 0.9670068027210884,
+    "20": 0.972108843537415,
+    "50": 0.9823129251700681
+   }
+  },
+  "B+": {
+   "chosen_method": "M1",
+   "half_life_days": null,
+   "top1": 0.9737991266375546,
+   "jaccard": 0.9090247452692867,
+   "r4_kappa": 0.9105769583255633,
+   "stability_top1_random": {
+    "5": 0.9421768707482994,
+    "10": 0.9683673469387755,
+    "20": 0.9724489795918367,
+    "50": 0.9901360544217687
+   }
+  },
+  "C": {
+   "chosen_method": "M1",
+   "half_life_days": null,
+   "top1": 0.9868995633187773,
+   "jaccard": 0.9294032023289666,
+   "r4_kappa": 0.9215267185305964,
+   "stability_top1_random": {
+    "5": 0.9571428571428572,
+    "10": 0.9741496598639455,
+    "20": 0.9846938775510204,
+    "50": 0.9948979591836735
+   }
+  }
+ }
+}

@@ -1,0 +1,155 @@
+{
+ "name": "monastery_snapshot_v3",
+ "phase": 5,
+ "generated_at": "2026-11-27T02:53:07.101917+00:00",
+ "split": "validation (the test file is never read)",
+ "notes": [
+  "Rules frozen on train before validation; kept if validation precision >= 0.90.",
+  "Calibration and abstain thresholds are cross-fitted by creator on validation.",
+  "Examples: synthetic posts only (D105); cleaned body text."
+ ],
+ "summary": {
+  "rules_kept": {
+   "commercial": [
+    "C1_disclosure"
+   ],
+   "language": [
+    "L_other_indic"
+   ]
+  },
+  "commercial_modes": {
+   "A": {
+    "M1": 0.7482,
+    "M2": 0.7318,
+    "M3": 0.7486,
+    "M4": 0.7425
+   },
+   "B": {
+    "M1": 0.6684,
+    "M2": 0.6603,
+    "M3": 0.7041,
+    "M4": 0.6818
+   },
+   "B+": {
+    "M1": 0.7139,
+    "M2": 0.7032,
+    "M3": 0.718,
+    "M4": 0.7116
+   }
+  },
+  "language_hinglish_f1": {
+   "char_lr (model only)": 0.8516581827185349,
+   "char_lr + script rules": 0.8516581827185349,
+   "e5_probe (model only)": 0.833007489529964,
+   "e5_probe + script rules": 0.833007489529964,
+   "Phase 3 A tfidf-lr": 0.8382694886666021,
+   "Phase 3 B mlp": 0.8095665679307656,
+   "Phase 3 B+ mlp": 0.819298154590372,
+   "Phase 3 REF production_today": 0.7408998264978022
+  },
+  "ece_after": {
+   "category": {
+    "A": 0.015375188142906934,
+    "B": 0.005633235997669358,
+    "B+": 0.010657583490690632
+   },
+   "subcategory": {
+    "A": 0.030433962457990342,
+    "B": 0.047577963340932734,
+    "B+": 0.03291347356622851
+   },
+   "intent": {
+    "A": 0.014506780169979142,
+    "B": 0.010272814985310586,
+    "B+": 0.008633778575133491
+   },
+   "commercial_intent": {
+    "A": 0.0033681775299277093,
+    "B": 0.006804544132731666,
+    "B+": 0.007110860569768833
+   },
+   "language": {
+    "A": 0.014437993871010371,
+    "B": 0.011927855167005145,
+    "B+": 0.009815144917159428
+   }
+  },
+  "abstain_coverage": {
+   "category": {
+    "A": 0.9000360102912031,
+    "B": 0.9008839205566669,
+    "B+": 0.8988619842282379
+   },
+   "subcategory": {
+    "A": 0.8991977323578509,
+    "B": 0.9002537642778743,
+    "B+": 0.8980208529501594
+   },
+   "intent": {
+    "A": 0.8942584370471184,
+    "B": 0.8997998054269126,
+    "B+": 0.8995381138647811
+   },
+   "commercial_intent": {
+    "A": 0.8982077262284566,
+    "B": 0.9009604712613253,
+    "B+": 0.8991341810411455
+   },
+   "language": {
+    "A": 0.8959789604816942,
+    "B": 0.8988280619189334,
+    "B+": 0.8963653770733845
+   }
+  }
+ },
+ "examples": [
+  {
+   "ref": "ex01",
+   "text": "rehearsal day 🎸 Practising scales for 20 minutes a day changed everything. Agla gaana aap batao! Tag a friend who'd love this",
+   "commercial_gold": "organic",
+   "commercial_pred": "organic",
+   "decided_by": "MODEL",
+   "system": "A tfidf-lr M4"
+  },
+  {
+   "ref": "ex02",
+   "text": "Wedding guest checklist for Navratri nights 💍 Comfortable fabric (mul cotton), one statement accessory (block heels), one colour pop (rust). Save for later!",
+   "commercial_gold": "organic",
+   "commercial_pred": "organic",
+   "decided_by": "MODEL",
+   "system": "A tfidf-lr M4"
+  },
+  {
+   "ref": "ex03",
+   "text": "Unboxing the new noise-cancelling headphones 📦 First impressions in 30 seconds. Full review this week! Paisa vasool hai ya nahi? Comment karo! Follow for more!",
+   "commercial_gold": "organic",
+   "commercial_pred": "organic",
+   "decided_by": "MODEL",
+   "system": "A tfidf-lr M4"
+  },
+  {
+   "ref": "ex04",
+   "text": "Styled @user 's new powder blue chinos for office parties ✨ Breathable linen, fits true to size. ad Shaadi season ke liye perfect!",
+   "commercial_gold": "brand_sponsored",
+   "commercial_pred": "brand_sponsored",
+   "decided_by": "RULE",
+   "system": "A tfidf-lr M4"
+  },
+  {
+   "ref": "ex05",
+   "text": "Spent a month with the @user budget 5G phone 📱 call quality genuinely impressed me. Full review in the video. ad Paisa vasool hai ya nahi? Comment karo!",
+   "commercial_gold": "brand_sponsored",
+   "commercial_pred": "brand_sponsored",
+   "decided_by": "RULE",
+   "system": "A tfidf-lr M4"
+  },
+  {
+   "ref": "ex06",
+   "text": "When someone says 'just 5 minutes' but you've got @user 😎 Problem solved.",
+   "commercial_gold": "brand_sponsored",
+   "commercial_pred": "brand_sponsored",
+   "decided_by": "RULE",
+   "system": "A tfidf-lr M4"
+  }
+ ]
+}

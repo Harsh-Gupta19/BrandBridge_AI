@@ -1,0 +1,122 @@
+// ---- The campaign header in Try a campaign ----
+
+// The card.
+.root {
+  @apply flex flex-col gap-4 rounded-xl border bg-card p-5 text-card-foreground;
+}
+
+// Title and chips.
+.head {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The campaign's title.
+.title {
+  @apply mr-2 font-heading text-lg leading-7 font-semibold;
+}
+
+// Objective / category chip.
+.chip {
+  @apply rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground;
+}
+
+// Facts on the left, requirements on the right.
+.columns {
+  @apply grid gap-4 lg:grid-cols-2;
+}
+
+// ---- Facts ----
+
+// The facts list.
+.facts {
+  @apply grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[max-content_1fr];
+}
+
+// One fact (its two cells join the grid).
+.fact {
+  @apply contents;
+}
+
+// The fact's name.
+.factKey {
+  @apply text-muted-foreground;
+}
+
+// The fact's value.
+.factValue {
+  @apply min-w-0 break-words;
+}
+
+// ---- Brand's requirements ----
+
+// The requirements box.
+.box {
+  @apply flex flex-col gap-2 rounded-lg border bg-muted/40 p-3;
+}
+
+// The box's title.
+.boxTitle {
+  @apply text-sm font-medium;
+}
+
+// The box's lines.
+.boxList {
+  @apply flex flex-col gap-1 text-sm leading-6;
+}
+
+// One line.
+.boxRow {
+  @apply break-words;
+}
+
+// The line's label.
+.boxLabel {
+  @apply text-muted-foreground;
+}
+
+// The original value of an edited line.
+.struck {
+  @apply text-muted-foreground;
+}
+
+// The edited value.
+.editedValue {
+  @apply font-medium text-primary;
+}
+
+// The "edited" chip.
+.editedChip {
+  @apply rounded-full bg-primary/10 px-1.5 text-xs text-primary;
+}
+
+// Where the box comes from.
+.boxNote {
+  @apply text-xs text-muted-foreground;
+}
+
+// ---- Brief ----
+
+// The brief.
+.brief {
+  @apply flex flex-col gap-1;
+}
+
+// The brief's title.
+.briefTitle {
+  @apply text-sm font-medium;
+}
+
+// The brief's text, line breaks kept.
+.briefText {
+  @apply text-sm leading-6 whitespace-pre-line;
+}
+
+// Collapsed: three lines.
+.briefClamped {
+  @apply line-clamp-3;
+}
+
+// Show full brief / Show less.
+.briefToggle {
+  @apply h-auto w-fit p-0;
+}

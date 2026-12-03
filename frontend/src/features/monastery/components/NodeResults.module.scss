@@ -1,0 +1,113 @@
+// ---- One map node's results ----
+
+// The column of description, table, chart and link.
+.results {
+  @apply flex flex-col gap-3;
+}
+
+// Table and chart: stacked in the panel, side by side in presentation mode.
+.data {
+  @apply flex flex-col gap-3;
+}
+
+// Below the map: table and chart side by side on wide screens.
+.resultsWide .data {
+  @apply grid items-start gap-6 lg:grid-cols-2;
+}
+
+// Presentation mode: everything larger.
+.resultsLarge {
+  @apply gap-5;
+
+  .data {
+    @apply grid items-start gap-8 lg:grid-cols-2;
+  }
+
+  .table td,
+  .table th {
+    @apply py-1.5;
+  }
+
+  .description {
+    @apply text-2xl leading-9;
+  }
+
+  .chosen,
+  .note {
+    @apply text-lg leading-7;
+  }
+
+  .table {
+    @apply text-lg;
+  }
+
+  .chartTitle {
+    @apply text-base leading-6;
+  }
+
+  .barLabel {
+    @apply text-base leading-6;
+  }
+}
+
+// The 2–3 line plain-English description.
+.description {
+  @apply text-sm leading-6;
+}
+
+// "Selected: A" under a dimension.
+.chosen {
+  @apply text-sm leading-5 font-semibold text-primary;
+}
+
+// A one-line note above the table (hand check, not evaluated).
+.note {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// The table scrolls sideways when narrow.
+.tableWrap {
+  @apply overflow-x-auto;
+}
+
+// The results table.
+.table {
+  @apply text-sm;
+}
+
+// A label cell (first column).
+.labelCell {
+  @apply whitespace-normal;
+}
+
+// A numeric cell.
+.numberCell {
+  @apply text-right tabular-nums;
+}
+
+// ---- Chart ----
+
+// The one chart: a bar per row.
+.chart {
+  @apply flex flex-col gap-1.5;
+}
+
+// The chart's title.
+.chartTitle {
+  @apply text-xs leading-4 font-semibold text-muted-foreground;
+}
+
+// One bar with its label.
+.barRow {
+  @apply grid grid-cols-[8.5rem_1fr] items-center gap-2;
+}
+
+// The bar's label.
+.barLabel {
+  @apply truncate text-xs leading-4;
+}
+
+// The links to the detail views (the main one first).
+.links {
+  @apply flex flex-wrap gap-2;
+}

@@ -1,0 +1,43 @@
+// ---- Map view ----
+
+// The diagram card, then the details area below it.
+.root {
+  @apply flex flex-col gap-4;
+}
+
+// Title and hint on the left; zoom, follow and presentation buttons on the right.
+.header {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+// The buttons.
+.tools {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+// The area below the diagram (node details or the caption's walk); scrolled into view.
+.details {
+  @apply scroll-mt-4;
+}
+
+// ---- Follow one caption ----
+
+// The caption walk's hint and stepper, above the tabs.
+.followBox {
+  @apply flex flex-col gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3;
+}
+
+// "A fictional YouTube caption …".
+.followHint {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// Previous · step n of N · next.
+.stepper {
+  @apply flex flex-wrap items-center justify-between gap-3;
+}
+
+// "Step 3 of 15: A".
+.stepLabel {
+  @apply font-heading text-base leading-6 font-semibold tabular-nums;
+}

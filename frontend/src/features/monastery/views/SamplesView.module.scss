@@ -1,0 +1,118 @@
+// ---- Sample data ----
+
+// The view: banner, filters, then the list and the selected post.
+.root {
+  @apply flex flex-col gap-4;
+}
+
+// "Not an accuracy estimate" (and, for the pack, "local only, real captions").
+.banner {
+  @apply flex items-start gap-3 rounded-xl border border-warning/60 bg-warning/10 p-3 text-sm leading-6 font-medium;
+}
+
+// The banner's icon.
+.bannerIcon {
+  @apply mt-0.5 size-5 shrink-0 text-warning;
+}
+
+// Source, dimension, label, platform and outcome filters.
+.filters {
+  @apply flex flex-wrap items-center gap-3;
+}
+
+// A dimension or label picker.
+.select {
+  @apply w-52;
+}
+
+// List on the left, the selected post on the right.
+.split {
+  @apply grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)];
+}
+
+// The list card scrolls on its own.
+.listCard {
+  @apply lg:sticky lg:top-4;
+}
+
+// The posts.
+.list {
+  @apply flex max-h-[70vh] flex-col gap-2 overflow-y-auto;
+}
+
+// One post in the list.
+.item {
+  @apply flex flex-col gap-1 rounded-lg border bg-card p-2 text-left hover:bg-accent;
+}
+
+// The post being shown.
+.itemSelected {
+  @apply border-primary bg-primary/10;
+}
+
+// Platform, provenance and the wrong-count badges.
+.itemMeta {
+  @apply flex flex-wrap gap-1;
+}
+
+// The first line of the caption.
+.snippet {
+  @apply truncate text-sm leading-5 text-muted-foreground;
+}
+
+// ---- The selected post ----
+
+// Padding for the detail card.
+.detailWrap {
+  @apply pt-5;
+}
+
+// Caption, model input and results.
+.detail {
+  @apply flex flex-col gap-4;
+}
+
+// One block of the detail.
+.block {
+  @apply flex flex-col gap-1.5;
+}
+
+// The block's title.
+.blockTitle {
+  @apply text-xs leading-4 font-semibold tracking-wide text-muted-foreground uppercase;
+}
+
+// The caption text.
+.caption {
+  @apply max-h-72 overflow-y-auto rounded-lg bg-muted p-3 font-sans text-sm leading-6 whitespace-pre-wrap;
+}
+
+// The model input.
+.mono {
+  @apply rounded-lg bg-muted p-3 font-mono text-xs leading-5 break-words whitespace-pre-wrap;
+}
+
+// The dimension column.
+.dimCell {
+  @apply align-top whitespace-nowrap;
+}
+
+// Prediction / gold cells (labels may wrap).
+.labelCell {
+  @apply align-top whitespace-normal;
+}
+
+// The system (A / C1) before a prediction.
+.system {
+  @apply mr-1.5 rounded border px-1 font-mono text-xs;
+}
+
+// The confidence after a prediction.
+.conf {
+  @apply text-muted-foreground tabular-nums;
+}
+
+// A wrong cell's icon.
+.wrongIcon {
+  @apply size-4 text-destructive;
+}

@@ -1,0 +1,133 @@
+// ---- Monastery home: datasets and experiments ----
+
+// The whole home page.
+.root {
+  @apply flex flex-col gap-10 text-foreground;
+}
+
+// The one-line introduction under the title.
+.intro {
+  @apply max-w-3xl text-base leading-7 text-muted-foreground;
+}
+
+// A group of cards (Datasets, Experiments).
+.section {
+  @apply flex flex-col gap-4;
+}
+
+// The group's small heading.
+.sectionTitle {
+  @apply text-xs font-semibold tracking-wider text-muted-foreground uppercase;
+}
+
+// ---- Cards ----
+
+// Two dataset cards side by side.
+.datasetGrid {
+  @apply grid gap-4 md:grid-cols-2;
+}
+
+// Five experiment cards in story order.
+.experimentGrid {
+  @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-5;
+}
+
+// One experiment card's list item.
+.experimentItem {
+  @apply flex;
+}
+
+// A clickable card: the whole card is the link.
+.card {
+  @apply flex w-full flex-col gap-2 rounded-xl border bg-card p-5 text-card-foreground shadow-xs transition-colors;
+
+  &:hover {
+    @apply border-primary/50 bg-accent/40;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// An experiment card keeps its "Open" line at the bottom.
+.experimentCard {
+  @apply h-full;
+}
+
+// Step number and status chip.
+.cardTop {
+  @apply flex items-center justify-between gap-2;
+}
+
+// "Step 1".
+.step {
+  @apply text-xs font-medium text-muted-foreground tabular-nums;
+}
+
+// Icon and title.
+.cardHead {
+  @apply flex items-center gap-2;
+}
+
+// The card's icon.
+.cardIcon {
+  @apply size-4 shrink-0 text-primary;
+}
+
+// The card's title.
+.cardTitle {
+  @apply font-heading text-base leading-6 font-semibold;
+}
+
+// A dataset's one-line description.
+.cardLine {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// A dataset's numbers.
+.facts {
+  @apply text-sm leading-5 font-medium tabular-nums;
+}
+
+// The experiment's question.
+.question {
+  @apply text-sm leading-5 text-muted-foreground;
+}
+
+// The experiment's verdict.
+.verdict {
+  @apply text-sm leading-5 font-medium;
+}
+
+// "Open →", pushed to the bottom of the card.
+.open {
+  @apply mt-auto flex items-center gap-1 pt-2 text-sm font-medium text-primary;
+}
+
+// The arrow after "Open".
+.openIcon {
+  @apply size-4;
+}
+
+// ---- Status chips ----
+
+// A status chip.
+.chip {
+  @apply rounded-full px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap;
+}
+
+// Selected / replicated.
+.chipSuccess {
+  @apply bg-success/15 text-success;
+}
+
+// Baseline kept.
+.chipMuted {
+  @apply bg-muted text-muted-foreground;
+}
+
+// In review.
+.chipWarning {
+  @apply bg-warning/15 text-warning;
+}

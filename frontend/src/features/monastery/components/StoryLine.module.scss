@@ -1,0 +1,48 @@
+// ---- Story line: v1 → v2 → v3 → Final choice ----
+
+// The line across the top of a matching page.
+.root {
+  @apply text-foreground;
+}
+
+// The steps, joined by a thin rule.
+.list {
+  @apply flex flex-wrap items-center gap-x-1 gap-y-2;
+}
+
+// One step, with a short rule before every step but the first.
+.item {
+  @apply flex items-center;
+
+  & + &::before {
+    @apply mx-2 h-px w-6 bg-border content-[''];
+  }
+}
+
+// A step's link.
+.step {
+  @apply flex items-center gap-2 rounded-full px-3 py-1 text-sm text-muted-foreground transition-colors;
+
+  &:hover {
+    @apply bg-accent text-foreground;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The step the reader is on.
+.stepCurrent {
+  @apply bg-primary/10 font-medium text-primary;
+}
+
+// The small dot before a step's name.
+.dot {
+  @apply size-2 rounded-full bg-border;
+}
+
+// The current step's dot.
+.dotCurrent {
+  @apply bg-primary;
+}

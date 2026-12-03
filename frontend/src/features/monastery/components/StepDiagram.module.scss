@@ -1,0 +1,30 @@
+// ---- A node's steps as boxes and arrows ----
+
+// The drawing; shrinks with its container, never wider than its design.
+.diagram {
+  @apply block h-auto w-full;
+}
+
+// One step's box.
+.box {
+  @apply fill-muted stroke-border;
+  stroke-width: 1.25;
+}
+
+// The step's name.
+.text {
+  @apply fill-foreground text-[14px] font-medium;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+// The arrow between two steps.
+.arrow {
+  @apply fill-none stroke-primary;
+  stroke-width: 2;
+}
+
+// Its head.
+.arrowHead {
+  @apply fill-primary;
+}

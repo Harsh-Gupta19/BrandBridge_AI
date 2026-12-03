@@ -1,0 +1,44 @@
+// ---- Breadcrumb: Home › experiment › section ----
+
+// The breadcrumb bar.
+.root {
+  @apply text-sm text-foreground;
+}
+
+// The crumbs in one line.
+.list {
+  @apply flex flex-wrap items-center gap-1;
+}
+
+// One crumb.
+.item {
+  @apply flex items-center;
+}
+
+// A crumb that leads back up.
+.link {
+  @apply rounded-sm text-muted-foreground underline-offset-4;
+
+  &:hover {
+    @apply text-foreground underline;
+  }
+
+  &:focus-visible {
+    @apply ring-2 ring-ring outline-none;
+  }
+}
+
+// The page the reader is on.
+.current {
+  @apply font-medium;
+}
+
+// The chevron between crumbs.
+.separator {
+  @apply flex items-center text-muted-foreground;
+}
+
+// The chevron's size.
+.separatorIcon {
+  @apply size-3.5;
+}

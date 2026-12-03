@@ -1,0 +1,61 @@
+// ---- A small line chart ----
+
+// The drawing; shrinks with its card.
+.chart {
+  @apply block h-auto w-full max-w-[560px];
+}
+
+// Horizontal grid line.
+.grid {
+  @apply stroke-border;
+  stroke-width: 1;
+}
+
+// y-axis value.
+.yTick {
+  @apply fill-muted-foreground text-[11px] tabular-nums;
+  text-anchor: end;
+  dominant-baseline: central;
+}
+
+// x-axis label.
+.xTick {
+  @apply fill-muted-foreground text-[11px];
+  text-anchor: middle;
+}
+
+// A series line.
+.line {
+  @apply fill-none stroke-muted-foreground;
+  stroke-width: 1.75;
+}
+
+// The main series.
+.lineEmphasis {
+  @apply stroke-primary;
+  stroke-width: 2.5;
+}
+
+// A reference series.
+.lineDashed {
+  stroke-dasharray: 5 4;
+}
+
+// A point.
+.dot {
+  @apply fill-muted-foreground;
+}
+
+.dotEmphasis {
+  @apply fill-primary;
+}
+
+// The series name at the end of its line.
+.endLabel {
+  @apply fill-muted-foreground text-[11px];
+  dominant-baseline: central;
+}
+
+.endLabelEmphasis {
+  @apply fill-foreground font-semibold;
+}
