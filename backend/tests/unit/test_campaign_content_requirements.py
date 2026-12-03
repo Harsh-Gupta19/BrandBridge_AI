@@ -290,3 +290,30 @@ def test_a_background_finish_never_writes_before_the_confirmation_is_committed(m
     assert db.get(CampaignRequirement, campaign.id).requirement_embedding is None
     db.close()
     engine.dispose()
+
+
+def test_parser_v2_uses_the_data_route_and_hides_names(monkeypatch):
+    """Real or gold data -> the router's "fallback" route (Groq only, never Gemini: run_routed,
+    tested in the routing tests); brand and contact names never reach the provider."""
+    from app.ai.chains import campaign_content
+    from app.ai.routing import Route
+
+    seen = {}
+
+    def fake_run_routed(schema, messages, route, *, model):
+        seen.update(route=route, text="\n".join(str(m.content) for m in messages))
+        return SimpleNamespace(output=None, failure="unconfigured", stats=None)
+
+    monkeypatch.setattr(campaign_content, "run_routed", fake_run_routed)
+    monkeypatch.setattr(ccr, "log_chain", lambda *a, **k: None)
+    real = Route("fallback", "real_data_zdr")
+    asked = []
+    router = SimpleNamespace(route=lambda subjects: asked.append(subjects) or real)
+    brand = SimpleNamespace(id=uuid4(), brand_name="Aurum Snacks", contact_name="Priya Sharma")
+    campaign = SimpleNamespace(id=uuid4(), objective="AWARENESS", brief=None,
+                               raw_brief="Aurum Snacks wants honest reviews. Contact Priya Sharma.")
+    service = ccr.CampaignContentRequirements(None, router=router, encoder=FakeEncoder())
+    out = service.derive(campaign, _requirements(subcategories=[]), brand)
+    assert out.startswith("parser not available")
+    assert seen["route"] is real and len(asked) == 1
+    assert "Aurum Snacks" not in seen["text"] and "Priya Sharma" not in seen["text"]
