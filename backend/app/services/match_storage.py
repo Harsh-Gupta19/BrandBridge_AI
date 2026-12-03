@@ -1,7 +1,8 @@
 """What a matching run stores, and the compact format (0020_match_storage_slim).
 
 - Per campaign: its top ``MATCHING_STORE_PER_CAMPAIGN`` (200) ELIGIBLE creators in rank order,
-  each with the rank it has in the full ranking (E01 order and scores unchanged).
+  each with the rank it has in the full ranking (E01 order and scores unchanged), and, when
+  ``MATCHING_STORE_REVIEW_PER_CAMPAIGN`` is above 0 (default 0), that many REVIEW creators too.
 - Per creator: her top ``MATCHING_STORE_PER_CREATOR`` (3) campaigns in Opportunities order (B11).
 - Only those pairs get a row. Every other pair is scored live when E02 / E04 ask for it, and is
   never listed on E01.
@@ -41,6 +42,10 @@ def per_campaign() -> int:
     return max(0, int(settings.matching_store_per_campaign))
 
 
+def review_per_campaign() -> int:
+    return max(0, int(settings.matching_store_review_per_campaign))
+
+
 def per_creator() -> int:
     return max(0, int(settings.matching_store_per_creator))
 
@@ -52,14 +57,19 @@ def _status(value: Any) -> str:
 # ---- selection ----------------------------------------------------------------------------
 
 
-def campaign_selection(ranked: Sequence[Any], limit: int | None = None) -> list[tuple[int, Any]]:
-    """(rank in the full ranking, result) of the top ``limit`` ELIGIBLE pairs, in rank order."""
-    limit = per_campaign() if limit is None else limit
+def campaign_selection(ranked: Sequence[Any], limit: int | None = None,
+                       review_limit: int | None = None) -> list[tuple[int, Any]]:
+    """(rank in the full ranking, result) of the top ``limit`` ELIGIBLE pairs and the top
+    ``review_limit`` REVIEW pairs, together in rank order."""
+    room = {"PASS": per_campaign() if limit is None else limit,
+            "REVIEW_REQUIRED": review_per_campaign() if review_limit is None else review_limit}
     out = []
     for rank, result in enumerate(ranked, 1):
-        if len(out) >= limit:
+        if not any(left > 0 for left in room.values()):
             break
-        if _status(result.eligibility_status) == "PASS":
+        status = _status(result.eligibility_status)
+        if room.get(status, 0) > 0:
+            room[status] -= 1
             out.append((rank, result))
     return out
 

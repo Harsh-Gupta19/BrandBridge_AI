@@ -73,6 +73,14 @@ def test_a_creator_keeps_her_best_campaigns_in_order():
     assert tops.top("her") == [0.9, 0.8] and tops.top("nobody") == []
 
 
+def test_review_creators_have_their_own_places_and_never_take_an_eligible_one():
+    ranked = [SimpleNamespace(eligibility_status=s, creator_id=i) for i, s in enumerate(
+        ["REVIEW_REQUIRED", "REVIEW_REQUIRED", "PASS", "REVIEW_REQUIRED", "PASS"])]
+    picks = storage.campaign_selection(ranked, limit=2, review_limit=2)
+    assert [(rank, r.creator_id) for rank, r in picks] == [(1, 0), (2, 1), (3, 2), (5, 4)]
+    assert [r.creator_id for _, r in storage.campaign_selection(ranked, 2, 0)] == [2, 4]
+
+
 # ---- every write path follows the rule -------------------------------------------------------
 
 

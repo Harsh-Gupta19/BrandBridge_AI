@@ -196,6 +196,9 @@ class Settings(BaseSettings):
     # scored live when a screen asks (E02 / E04), never listed on E01.
     matching_store_per_campaign: int = 200
     matching_store_per_creator: int = 3
+    # Also store the top creators who need a human check (REVIEW), so E01 lists them with their
+    # flags. Counted separately: they never take an eligible creator's place. 0 = not stored.
+    matching_store_review_per_campaign: int = 0
     # generate-all removes the stored rows of campaigns that ended more than this many days ago
     # (0 = keep them for ever, the default).
     matching_keep_ended_days: int = 0
