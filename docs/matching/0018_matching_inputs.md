@@ -88,6 +88,8 @@ python -m scripts.deal_models show
 python -m scripts.deal_models revert  --manifest .local/deal_models/<file>.json --apply
 ```
 
+**Supabase parity (opt-in, `deal-model-remap-v1-supabase-parity`).** The Supabase bulk remap assigned AFFILIATE vs BARTER by md5(creator_id) fraction >= 0.495 (inferred; any cut-off between 0.49481 and 0.49596 fits) and never assigned GIFTING. Do not re-run the remap against production. The committed v1 evidence rule agrees with those live values for only 368 of 820 creators; `assign_creator(..., supabase_parity=True)` reproduces all 820 and is off by default.
+
 ## 3. Labels per split: `pair_labels.ml_split`, human test labels, AI train / validation labels
 
 **The column.** `pair_labels.ml_split VARCHAR(16)` (`ck_pair_label_ml_split`: train / validation / test; partial index `ix_pair_label_ml_split (ml_split, label_source)`). It is the split of the label's campaign, i.e. its brand's split, stored on the label so every query can filter labels by split directly.

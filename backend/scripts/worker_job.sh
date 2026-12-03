@@ -21,12 +21,22 @@
 # Settings (environment): DATABASE_URL (never printed), MODEL_RELEASE, WATCH_ARGS (e.g.
 # "--split test --max-creators 20"), BRANDBRIDGE_MODELS_ACCOUNT / _CONTAINER (/ _SAS), optional
 # MODEL_CACHE_DIR (default /tmp/models), WORKER_PYTHON, OUTPUT02_PYTHON, OUTPUT03_PYTHON.
+# DB_RETRIES (default 3) / DB_RETRY_WAIT_SECONDS (default 20): the queue count is run again, only
+# when the error says the pooler is full or unreachable (EMAXCONNSESSION, "could not connect",
+# ...), never for a logic error. The worker itself is not retried (it streams its log lines and
+# the 5-minute schedule is its retry). DB_APPLICATION_NAME defaults to bb-worker. The job stays
+# on the session pooler (port 5432): the watcher takes an advisory lock.
 # Every stage logs one JSON line: {"stage", "status", "seconds", ...}; no value of a secret.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."  # backend/
 PYTHON="${WORKER_PYTHON:-python}"
 export MODEL_CACHE_DIR="${MODEL_CACHE_DIR:-/tmp/models}"
+export DB_APPLICATION_NAME="${DB_APPLICATION_NAME:-bb-worker}"
+DB_RETRIES="${DB_RETRIES:-3}"
+DB_RETRY_WAIT_SECONDS="${DB_RETRY_WAIT_SECONDS:-20}"
+# Keep in step with CONNECTION_ERROR_PATTERN in app/database/job_engine.py.
+CONNECTION_ERROR_RE='EMAXCONNSESSION|max clients reached|too many clients|could not connect|connection refused|connection timeout expired|server closed the connection unexpectedly|terminating connection|timeout expired'
 WATCH_ARGS="${WATCH_ARGS:-}"
 JOB_STARTED=$(date +%s%N)
 
@@ -39,6 +49,29 @@ log() {
 fail() {  # fail <stage> <started_ns> <reason>: one line, then a non-zero exit (job run failed)
   log "$1" "error" "$2" "\"reason\":\"$3\""
   exit 1
+}
+
+# db_retry <command...>: runs the command; its stdout is passed on, its stderr is shown. When it
+# fails and its stderr names a connection error, wait and run it again (at most DB_RETRIES more
+# times). Any other failure, or the last one, returns the command's own exit code.
+db_retry() {
+  local attempt=0 err out code
+  err=$(mktemp)
+  while :; do
+    set +e
+    out=$("$@" 2>"$err")
+    code=$?
+    set -e
+    cat "$err" >&2
+    if [[ "$code" -eq 0 ]] || (( attempt >= DB_RETRIES )) || ! grep -Eiq "$CONNECTION_ERROR_RE" "$err"; then
+      rm -f "$err"
+      printf '%s\n' "$out"
+      return "$code"
+    fi
+    attempt=$((attempt + 1))
+    printf '{"stage":"db_retry","status":"waiting","attempt":%s,"of":%s}\n' "$attempt" "$DB_RETRIES" >&2
+    sleep "$DB_RETRY_WAIT_SECONDS"
+  done
 }
 
 # --split values from WATCH_ARGS, so the count covers exactly what the watch would take.
@@ -63,7 +96,7 @@ export CONTENT_MODEL_SET="$MODEL_SET"
 
 # ---- 1. queue_count ----------------------------------------------------------------------------
 t=$(now)
-if ! pending=$("$PYTHON" -m scripts.content_intelligence queue-count "${split_args[@]}"); then
+if ! pending=$(db_retry "$PYTHON" -m scripts.content_intelligence queue-count "${split_args[@]}"); then
   fail queue_count "$t" "queue_count_failed"
 fi
 pending=$(printf '%s' "$pending" | tail -n 1 | tr -d '[:space:]')

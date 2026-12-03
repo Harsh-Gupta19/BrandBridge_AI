@@ -51,7 +51,6 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers every mapper)
@@ -61,16 +60,15 @@ SessionFactory = Callable[..., Any]
 
 @contextmanager
 def connection_session(isolation_level: str | None = None) -> Iterator[Session]:
-    """One session bound to one connection, so a session-level advisory lock stays with it."""
-    from app.core.config import get_settings
+    """One session bound to one connection, so a session-level advisory lock stays with it.
+    The engine is a job engine (app/database/job_engine.py): pool 1 + 1 overflow unless
+    DB_POOL_SIZE / DB_MAX_OVERFLOW are set, and application_name DB_APPLICATION_NAME (default
+    bb-worker). Jobs stay on the session pooler (port 5432): the advisory lock needs it."""
+    from app.database.job_engine import job_connection_session
 
-    options = {"isolation_level": isolation_level} if isolation_level else {}
-    engine = create_engine(get_settings().database_url, hide_parameters=True, **options)
-    try:
-        with engine.connect() as connection, Session(bind=connection) as session:
-            yield session
-    finally:
-        engine.dispose()
+    with job_connection_session(os.environ.get("DB_APPLICATION_NAME", "bb-worker"),
+                                isolation_level) as session:
+        yield session
 
 
 def _runtimes():

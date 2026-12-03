@@ -57,6 +57,11 @@ LLM_SLOTS = frozenset({"groq_primary", "groq_secondary", "gemini"})
 ATTEMPT_OUTCOMES = PROVIDER_FAILURES | {"ok", "blocked", "cooldown", "token_budget",
                                         "time_budget"}
 MAX_ATTEMPTS = 4
+# RAG_ASK: model requests for one answer, the structured-output method that answered, and the
+# provider codes of requests whose generation was refused (identifiers only, never the text).
+STRUCTURED_MODES = frozenset({"json_schema", "function_calling"})
+GENERATION_ERROR_CODES = frozenset({"json_validate_failed", "tool_use_failed"})
+MAX_REQUEST_ATTEMPTS = 10
 NAME_RE = re.compile(r"^[A-Za-z0-9._:/-]{1,80}$")  # a provider or model name, nothing else
 MAX_CHUNKS = 20
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -113,6 +118,17 @@ def sanitize_details(details: dict[str, Any] | None) -> dict[str, Any]:
     if isinstance(timings, dict):
         out["timings_ms"] = {k: round(n, 1) for k, v in timings.items()
                              if k in TIMING_KEYS and (n := _number(v)) is not None}
+    attempts_made = details.get("attempts")
+    if (isinstance(attempts_made, int) and not isinstance(attempts_made, bool)
+            and 0 <= attempts_made <= MAX_REQUEST_ATTEMPTS):
+        out["attempts"] = attempts_made
+    if details.get("mode_used") in STRUCTURED_MODES:
+        out["mode_used"] = details["mode_used"]
+    codes = details.get("error_codes")
+    if isinstance(codes, list):
+        kept_codes = [c for c in codes if c in GENERATION_ERROR_CODES][:3]
+        if kept_codes:
+            out["error_codes"] = kept_codes
     if details.get("provider_fallback") in PROVIDER_FAILURES:
         out["provider_fallback"] = details["provider_fallback"]
     if details.get("llm_route") in LLM_ROUTES:

@@ -16,6 +16,13 @@ Structured output is requested with ``method="json_schema"``. If the endpoint re
 (400 / 422, but not a key or project error), the call is repeated once with ``method="function_calling"``, and the method
 that worked is remembered for the rest of the process.
 
+A 400 whose provider code is ``json_validate_failed`` or ``tool_use_failed`` (Groq refusing the
+model's own output) is different: the request format was fine, the generation was not. It is a
+transient failure, so the two methods are alternated for up to ``MAX_ATTEMPTS`` requests while
+``deadline`` (a ``time.monotonic()`` value) leaves at least ``MIN_SECONDS_TO_RETRY``. A method is
+remembered only after a call that had no transient failure, so a bad moment never locks the
+process into ``function_calling``.
+
 Logged per call: provider, model, endpoint host, method, outcome, attempts, latency and
 token counts. Never the prompt, the document text, the answer or the key.
 
@@ -27,7 +34,7 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
@@ -50,6 +57,10 @@ TIMEOUT_ERROR_NAMES = {"APITimeoutError", "ReadTimeout", "ConnectTimeout", "Time
 RATE_LIMIT_ERROR_NAMES = {"RateLimitError", "ResourceExhausted", "TooManyRequests"}
 AUTH_ERROR_NAMES = {"AuthenticationError", "PermissionDeniedError"}
 SCHEMA_REJECTED_ERROR_NAMES = {"BadRequestError", "UnprocessableEntityError"}
+# Groq's 400 codes for "the model produced output the schema / tool call does not accept".
+TRANSIENT_GENERATION_CODES = frozenset({"json_validate_failed", "tool_use_failed"})
+MAX_ATTEMPTS = 3  # model requests for one call when generations keep failing
+MIN_SECONDS_TO_RETRY = 1.5  # the least deadline left for one more request
 # Gemini answers a bad key with 400 (not 401) and a project without API access with 403.
 INVALID_KEY_MARKERS = ("api key not valid", "valid api key", "api_key_invalid")
 UNAVAILABLE_MARKERS = ("free tier is not available",)
@@ -110,6 +121,8 @@ class CallStats:
     finish_reason: str | None = None
     model_version: str | None = None  # as reported by the endpoint, when it reports one
     retry_after_s: float | None = None  # a rate-limited call's Retry-After header (Task C)
+    mode_used: StructuredMethod | None = None  # the method of the request that returned
+    error_codes: list[str] = field(default_factory=list)  # provider codes of failed attempts
 
 
 @dataclass
@@ -230,6 +243,21 @@ def classify_error(exc: BaseException) -> FailureCategory:
     return "error"
 
 
+def transient_generation_code(exc: BaseException) -> str | None:
+    """The provider code (json_validate_failed / tool_use_failed) of a 400 that refused the
+    model's own output, else None. The failed generation itself is never read."""
+    for current in _chain(exc):
+        if _status(current) == 400:
+            code = _provider_error(current).get("provider_code")
+            if code in TRANSIENT_GENERATION_CODES:
+                return code
+    return None
+
+
+def _time_left(deadline: float | None) -> float:
+    return float("inf") if deadline is None else deadline - time.monotonic()
+
+
 def _schema_rejected(exc: BaseException) -> bool:
     if classify_error(exc) in ("auth", "unavailable"):
         return False  # a key or project problem, not the request format
@@ -269,7 +297,7 @@ def _invoke(model: Any, schema: type[BaseModel], method: StructuredMethod, messa
 
 def extract_with_stats[T: BaseModel](
     schema: type[T], messages: list[BaseMessage], *, model: Any = None,
-    info: dict[str, str | None] | None = None,
+    info: dict[str, str | None] | None = None, deadline: float | None = None,
 ) -> Extraction:
     """Like ``extract`` but also returns provider, model, method, attempts, latency, tokens.
     ``info`` names another provider's model (the chains' fallback, app/ai/llm/provider.py):
@@ -287,14 +315,25 @@ def extract_with_stats[T: BaseModel](
     conversation = list(messages)
     started = time.perf_counter()
     result: Any = _failed("invalid_output")
-    attempt = 0
-    while attempt < 2:  # the first call plus one repair retry
+    attempt = 0  # the first call plus one repair retry
+    transient = 0  # requests whose generation the provider refused (json_validate_failed ...)
+    while attempt < 2:
         attempt += 1
-        stats.attempts, stats.method = attempt, method
+        stats.attempts, stats.method = attempt + transient, method
         try:
             output = _invoke(model, schema, method, conversation)
         except Exception as exc:  # SDKs raise many types; classify, never leak details
-            if method == "json_schema" and _schema_rejected(exc):
+            code = transient_generation_code(exc)
+            if code is not None:
+                stats.error_codes.append(code)
+                if stats.attempts < MAX_ATTEMPTS and _time_left(deadline) >= MIN_SECONDS_TO_RETRY:
+                    logger.info("llm.structured generation refused (%s); retrying in the other "
+                                "method", code)
+                    method = "function_calling" if method == "json_schema" else "json_schema"
+                    attempt -= 1  # not a repair retry
+                    transient += 1
+                    continue
+            elif method == "json_schema" and not stats.error_codes and _schema_rejected(exc):
                 logger.info("llm.structured json_schema rejected (%s); using function_calling",
                             type(exc).__name__)
                 method = "function_calling"
@@ -307,7 +346,9 @@ def extract_with_stats[T: BaseModel](
             logger.info("llm.structured call failed category=%s %s", result.category,
                         describe_failure(exc))
             break
-        _working_method[key] = method
+        if not stats.error_codes:  # a call with a transient failure proves nothing about a method
+            _working_method[key] = method
+        stats.mode_used = method
         raw = output.get("raw")
         _record(stats, raw)
         parsed = output.get("parsed")
@@ -336,9 +377,10 @@ def extract_with_stats[T: BaseModel](
 def _log(stats: CallStats, outcome: str) -> None:
     logger.info(
         "llm.extract provider=%s model=%s host=%s method=%s outcome=%s attempts=%d "
-        "latency_ms=%d input_tokens=%d output_tokens=%d finish_reason=%s",
+        "latency_ms=%d input_tokens=%d output_tokens=%d finish_reason=%s error_codes=%s",
         stats.provider, stats.model, stats.base_url_host, stats.method, outcome, stats.attempts,
         stats.latency_ms, stats.input_tokens, stats.output_tokens, stats.finish_reason,
+        ",".join(stats.error_codes) or "-",
     )
 
 
