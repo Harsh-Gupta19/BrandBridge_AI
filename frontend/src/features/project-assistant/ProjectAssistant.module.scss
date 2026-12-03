@@ -87,7 +87,21 @@
 }
 
 .errorBubble {
-  @apply max-w-[92%] self-start rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive;
+  @apply flex max-w-[92%] flex-col items-start gap-2 self-start rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive;
+}
+
+// "Try again" under an error message.
+.retry {
+  @apply rounded-md border border-destructive/40 px-2 py-1 text-xs font-medium transition-colors hover:bg-destructive/10 disabled:opacity-50;
+}
+
+// When nothing in the documents answers the question: a plain message, then suggestions.
+.notFoundTitle {
+  @apply font-medium;
+}
+
+.notFound {
+  @apply flex flex-col gap-2 text-muted-foreground;
 }
 
 // Model text: paragraphs and "- " lists.

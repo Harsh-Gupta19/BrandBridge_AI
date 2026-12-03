@@ -91,6 +91,54 @@ describe("ProjectAssistant", () => {
     vi.unstubAllGlobals();
   });
 
+  it("says plainly when the documents do not cover the question and offers suggestions", async () => {
+    vi.mocked(projectAssistantService.ask).mockResolvedValue({
+      data: {
+        status: "NOT_COVERED",
+        answer: "I couldn't find this in the project report right now.",
+        fallback: "extractive",
+        language: "en",
+        citations: [],
+        cache_hit: false,
+        latency_ms: 300,
+      },
+    } as never);
+    render(<ProjectAssistant />);
+    await userEvent.click(screen.getByRole("button", { name: /ask about this project/i }));
+    await userEvent.click(await screen.findByText(meta.suggestions[0]));
+    expect(
+      await screen.findByText(/couldn't find that in the project report or FAQ/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Try rephrasing with specific words/i)).toBeInTheDocument();
+    // The generic server wording is not shown; the suggestions can be asked with one click.
+    expect(screen.queryByText(/report right now/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText(meta.suggestions[0]).length).toBeGreaterThan(0);
+  });
+
+  it("explains a failed request and retries the same question", async () => {
+    vi.mocked(projectAssistantService.ask).mockReset();
+    vi.mocked(projectAssistantService.ask)
+      .mockRejectedValueOnce({ isAxiosError: true, message: "Network Error" })
+      .mockResolvedValueOnce({
+        data: {
+          status: "ANSWERED",
+          answer: "Each pair is scored from both sides.",
+          fallback: "none",
+          language: "en",
+          citations: [],
+          cache_hit: false,
+          latency_ms: 500,
+        },
+      } as never);
+    render(<ProjectAssistant />);
+    await userEvent.click(screen.getByRole("button", { name: /ask about this project/i }));
+    await userEvent.click(await screen.findByText(meta.suggestions[0]));
+    expect(await screen.findByText(/can't reach the assistant right now/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(await screen.findByText(/scored from both sides/i)).toBeInTheDocument();
+    expect(projectAssistantService.ask).toHaveBeenCalledTimes(2);
+  });
+
   it("hides itself when the server says the feature is off (404)", async () => {
     vi.mocked(projectAssistantService.meta).mockRejectedValue({
       isAxiosError: true,

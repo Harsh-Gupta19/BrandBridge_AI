@@ -31,7 +31,7 @@ const FALLBACK_SUGGESTION_KEYS = [
 type Message =
   | { id: number; role: "user"; text: string }
   | { id: number; role: "assistant"; answer: ProjectAnswer; typing: boolean }
-  | { id: number; role: "error"; text: string };
+  | { id: number; role: "error"; text: string; retry?: string };
 
 // The answer is checked on the server (numbers and sources) before it is sent, so it arrives
 // whole; it is then revealed a few words at a time so it reads like a streamed reply.
@@ -152,6 +152,19 @@ function AnswerText({ text, typing = false }: { text: string; typing?: boolean }
   );
 }
 
+// A message for a failed request: the server's own wording for a too-fast / too-many visitor
+// (429), otherwise what went wrong in plain words.
+function errorText(error: unknown): string {
+  if (!isAxiosError(error)) return trans("projectAssistant.error");
+  const status = error.response?.status;
+  const detail = error.response?.data?.detail;
+  if (status === 429 && typeof detail === "string") return detail;
+  if (!error.response || error.code === "ECONNABORTED")
+    return trans("projectAssistant.errorOffline");
+  if (status === 404) return trans("projectAssistant.errorOff");
+  return trans("projectAssistant.errorServer");
+}
+
 function dedupeCitations(citations: ProjectCitation[]): ProjectCitation[] {
   const seen = new Set<string>();
   return citations.filter((c) => {
@@ -167,20 +180,43 @@ function BotAnswer({
   typing,
   onDone,
   onTick,
+  suggestions,
+  onAsk,
 }: {
   answer: ProjectAnswer;
   typing: boolean;
   onDone: () => void;
   onTick: () => void;
+  suggestions: string[];
+  onAsk: (question: string) => void;
 }) {
-  const text = useTypewriter(answer.answer, typing, onDone, onTick);
+  const notFound = answer.status === "NOT_COVERED" || !answer.answer.trim();
+  // A generic "not found" from the server is replaced by our own message; a model-written
+  // NOT_COVERED answer (it names what the report does describe) is kept and gets the hint too.
+  const showServerText = !notFound || (answer.fallback === "none" && !!answer.answer.trim());
+  const text = useTypewriter(showServerText ? answer.answer : "", typing, onDone, onTick);
   const citations = dedupeCitations(answer.citations);
   return (
     <div className={styles.messageBot}>
       <span className={styles.author}>{trans("projectAssistant.authorBot")}</span>
       <div className={styles.botBubble}>
-        <AnswerText text={text} typing={typing} />
-        {!typing && answer.fallback === "extractive" && (
+        {notFound && !showServerText && (
+          <p className={styles.notFoundTitle}>{trans("projectAssistant.notFoundTitle")}</p>
+        )}
+        {showServerText && <AnswerText text={text} typing={typing} />}
+        {!typing && notFound && (
+          <div className={styles.notFound}>
+            <p>{trans("projectAssistant.notFoundHint")}</p>
+            <div className={styles.suggestions}>
+              {suggestions.slice(0, 3).map((s) => (
+                <button key={s} type="button" className={styles.chip} onClick={() => onAsk(s)}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!typing && !notFound && answer.fallback === "extractive" && (
           <p className={styles.quoted}>{trans("projectAssistant.quoted")}</p>
         )}
         {!typing && citations.length > 0 && (
@@ -274,11 +310,10 @@ export function ProjectAssistant() {
         { id: nextId.current++, role: "assistant", answer: data, typing: true },
       ]);
     } catch (error: unknown) {
-      const detail =
-        isAxiosError(error) && typeof error.response?.data?.detail === "string"
-          ? (error.response.data.detail as string)
-          : trans("projectAssistant.error");
-      setMessages((m) => [...m, { id: nextId.current++, role: "error", text: detail }]);
+      setMessages((m) => [
+        ...m,
+        { id: nextId.current++, role: "error", text: errorText(error), retry: q },
+      ]);
     } finally {
       setBusy(false);
     }
@@ -376,7 +411,17 @@ export function ProjectAssistant() {
               if (m.role === "error")
                 return (
                   <div key={m.id} className={styles.errorBubble} role="alert">
-                    {m.text}
+                    <span>{m.text}</span>
+                    {m.retry && (
+                      <button
+                        type="button"
+                        className={styles.retry}
+                        disabled={busy}
+                        onClick={() => void ask(m.retry ?? "")}
+                      >
+                        {trans("projectAssistant.retry")}
+                      </button>
+                    )}
                   </div>
                 );
               return (
@@ -386,6 +431,8 @@ export function ProjectAssistant() {
                   typing={m.typing}
                   onDone={() => finishTyping(m.id)}
                   onTick={() => scrollToEnd(false)}
+                  suggestions={suggestions}
+                  onAsk={(s) => void ask(s)}
                 />
               );
             })}

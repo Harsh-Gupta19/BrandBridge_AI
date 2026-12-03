@@ -1989,6 +1989,14 @@ export const en = {
     sources: "Sources",
     quoted: "Quoted from the report",
     error: "Something went wrong. Please try again.",
+    errorOffline:
+      "I can't reach the assistant right now. Please check your connection and try again.",
+    errorServer: "The assistant ran into a problem or took too long. Please try again in a moment.",
+    errorOff: "The project assistant is switched off at the moment. Please check back later.",
+    retry: "Try again",
+    notFoundTitle: "I couldn't find that in the project report or FAQ.",
+    notFoundHint:
+      "Try rephrasing with specific words (a model, a screen code like B12, a chapter or a result), or pick one of these:",
     tooLong: "Please keep the question under 500 characters.",
     sourceFaq: "Project FAQ",
     sourceReport: "Report",
