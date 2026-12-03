@@ -1,5 +1,5 @@
 import { BadgeCheck, BarChart3, Check, Download, Fingerprint, Flag, RefreshCw, Scale, Search, Send, TriangleAlert, UserX } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { paths } from "@/app/paths";
@@ -196,6 +196,17 @@ export function CampaignRecommendationsPage() {
   useEffect(() => {
     void execute(id, { status, price_band: band, platform, limit: PAGE, offset });
   }, [execute, id, status, band, platform, offset]);
+
+  // Out-of-date results are recalculated when the page is opened: once per campaign per visit, so
+  // a failed or still-stale run never loops. The Refresh button stays for trying again.
+  const autoRefreshed = useRef<string>();
+  const outOfDate = page.data?.campaign_id === id && page.data.staleness.stale;
+  const { execute: recalculate } = generate;
+  useEffect(() => {
+    if (!outOfDate || autoRefreshed.current === id) return;
+    autoRefreshed.current = id;
+    void recalculate(id);
+  }, [outOfDate, id, recalculate]);
 
   const setParam = (key: string, value: string | null) => {
     const next = new URLSearchParams(params);
