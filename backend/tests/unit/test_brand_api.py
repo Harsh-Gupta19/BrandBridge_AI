@@ -277,6 +277,9 @@ def test_products_retire_and_publish_threshold(client):
     assert with_product["setup_step"] == "COMPLETE"
     product = with_product["products"][0]
     assert product["status"] == "ACTIVE" and product["price_inr"] == 99
+    # Reaching 60 % publishes the brand by itself: no separate publish call is needed.
+    assert with_product["status"] == "PUBLISHED" and with_product["is_discoverable"] is True
+    assert with_product["published_at"]
 
     duplicate = client.put(
         f"/api/v1/brands/{brand_id}",

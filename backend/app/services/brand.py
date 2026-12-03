@@ -549,6 +549,13 @@ class BrandService:
     def _refresh(self, profile: BrandProfile) -> brand_setup.BrandCompleteness:
         completeness = brand_setup.compute_completeness(self._facts(profile))
         profile.completeness_score = Decimal(str(completeness.score))
+        # A brand that reaches the publish threshold is visible to creators without a separate
+        # "publish" step; there is no unpublish, so a later dip below 60 % never hides it again.
+        if completeness.can_publish and (
+                not profile.is_discoverable or profile.status != BrandProfileStatus.PUBLISHED.value):
+            profile.status = BrandProfileStatus.PUBLISHED.value
+            profile.is_discoverable = True
+            profile.published_at = profile.published_at or _now()
         return completeness
 
     def _facts(self, profile: BrandProfile) -> brand_setup.BrandFacts:
