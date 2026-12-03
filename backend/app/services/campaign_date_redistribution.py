@@ -34,6 +34,32 @@ LAST_START = date(2026, 12, 17)
 END_CAP = date(2026, 12, 31)
 MIN_WINDOW_DAYS = 14
 
+
+@dataclass(frozen=True)
+class Window:
+    """The date window of a run: starts are spread from ``first_start`` to ``last_start`` and an
+    end is capped at ``end_cap``. The defaults are the 29 Nov 2026 run (20 Nov - 31 Dec 2026)."""
+
+    first_start: date = FIRST_START
+    last_start: date = LAST_START
+    end_cap: date = END_CAP
+
+    @property
+    def is_default(self) -> bool:
+        return (self.first_start, self.last_start, self.end_cap) == (
+            FIRST_START, LAST_START, END_CAP)
+
+    def validate(self) -> Window:
+        if not self.first_start <= self.last_start <= self.end_cap:
+            raise ValueError(
+                "a window needs first start <= last start <= end cap (got "
+                f"{self.first_start}, {self.last_start}, {self.end_cap})")
+        return self
+
+    def describe(self) -> str:
+        return (f"first start {self.first_start}, last start {self.last_start}, "
+                f"end cap {self.end_cap}")
+
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _MON = "|".join(MONTHS)
 
@@ -79,10 +105,11 @@ class Change:
 class Plan:
     changes: list[Change] = field(default_factory=list)
     skipped: list[tuple[UUID, str]] = field(default_factory=list)
+    window: Window = field(default_factory=Window)
 
     @property
     def fingerprint(self) -> str:
-        return fingerprint(self.changes)
+        return fingerprint(self.changes, self.window)
 
 
 def fmt(day: date) -> str:
@@ -125,9 +152,12 @@ def shift_text(text: str | None, offset: timedelta, new_start: date,
 
 def plan(campaigns: Iterable[CampaignDates], *, first_start: date = FIRST_START,
          last_start: date = LAST_START, end_cap: date = END_CAP,
-         min_window_days: int = MIN_WINDOW_DAYS) -> Plan:
-    """Scheme B: deterministic for the same input."""
-    result = Plan()
+         min_window_days: int = MIN_WINDOW_DAYS, window: Window | None = None) -> Plan:
+    """Scheme B: deterministic for the same input. ``window`` (when given) replaces
+    first_start, last_start and end_cap."""
+    if window is not None:
+        first_start, last_start, end_cap = window.first_start, window.last_start, window.end_cap
+    result = Plan(window=Window(first_start, last_start, end_cap))
     movable = []
     for c in campaigns:
         if c.has_activity:
@@ -159,10 +189,14 @@ def _sha(text: str | None) -> str:
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
 
 
-def fingerprint(changes: Sequence[Change]) -> str:
+def fingerprint(changes: Sequence[Change], window: Window | None = None) -> str:
     """Short hash of every before/after value: --apply must name the dry run's fingerprint, so
-    it writes exactly what the person reviewed (any change in the data in between refuses)."""
+    it writes exactly what the person reviewed (any change in the data in between refuses). A
+    window other than the default is part of the hash, so a plan reviewed under one window is
+    never applied under another; the default window leaves the hash as it always was."""
     h = hashlib.sha256()
+    if window is not None and not window.is_default:
+        h.update(f"window|{window.first_start}|{window.last_start}|{window.end_cap}\n".encode())
     for c in sorted(changes, key=lambda c: str(c.id)):
         h.update("|".join((str(c.id), c.old_starts_on.isoformat(), c.old_ends_on.isoformat(),
                            c.new_starts_on.isoformat(), c.new_ends_on.isoformat(),
@@ -202,19 +236,21 @@ class CampaignDateRedistribution:
         self.db = db
         self.repo = CampaignDatesRepository(db)
 
-    def compute(self, *, lock: bool = False) -> Plan:
-        return plan(self.repo.seeded_published(lock=lock))
+    def compute(self, *, lock: bool = False, window: Window | None = None) -> Plan:
+        return plan(self.repo.seeded_published(lock=lock), window=window)
 
-    def apply(self, expected_fingerprint: str, before_write=None) -> Plan:
+    def apply(self, expected_fingerprint: str, before_write=None,
+              window: Window | None = None) -> Plan:
         """Recompute the plan with the rows locked; refuse unless it is the reviewed one.
         ``before_write(plan)`` runs before the first UPDATE (the script writes the undo file
         there); any exception rolls everything back."""
         try:
-            current = self.compute(lock=True)
+            current = self.compute(lock=True, window=window)
             if current.fingerprint != expected_fingerprint:
                 raise PlanChangedError(
-                    f"the plan is now {current.fingerprint}, not {expected_fingerprint}: run "
-                    "the dry run again and review it")
+                    f"the plan is now {current.fingerprint} (window: {current.window.describe()}), "
+                    f"not {expected_fingerprint}: run the dry run again with the same window and "
+                    "review it")
             if before_write is not None:
                 before_write(current)
             updated = self.repo.write(

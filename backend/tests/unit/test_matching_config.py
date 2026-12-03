@@ -84,7 +84,7 @@ def test_objectives_are_the_campaign_enum_and_every_side_sums_to_one():
         pytest.approx(1.0, abs=1e-9))
     assert s.brand_weights("CONTENT")["reach_fit"] == 0.0
     assert s.similarity_rescale.low == 0.70 and s.similarity_rescale.high == 0.92
-    assert s.combine == "harmonic" and s.creator_hard_boundary_cap == 0.2
+    assert s.combine == "harmonic" and not hasattr(s, "creator_hard_boundary_cap")
     assert s.feature_version == "feat-v2"
     r = s.category_relatedness
     assert (r.same_category, r.same_subcategory, r.sibling_subcategories, r.otherwise) == (

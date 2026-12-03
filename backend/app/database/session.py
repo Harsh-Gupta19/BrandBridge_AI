@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.config import settings
 from app.database.engine_options import engine_options
 
-engine = create_engine(settings.database_url, **engine_options(settings))
+engine = create_engine(settings.database_url, **engine_options(settings, application_name="bb-api"))
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 

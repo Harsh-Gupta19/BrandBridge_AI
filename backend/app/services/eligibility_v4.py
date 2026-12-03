@@ -41,7 +41,7 @@ from app.core.content_types import (
     rate_card_key,
 )
 from app.core.matching.config import EligibilityConfig, RuleConfig, load_matching_config
-from app.core.taxonomy import brief_words
+from app.core.taxonomy import brief_words, language_groups_for_iso
 from app.core.taxonomy.normalise import TaxonomyRef, display_name, normalise_category
 from app.ml.content.human_edits import effective_summary
 from app.models.eligibility_exclusion import EligibilityExclusion
@@ -546,9 +546,14 @@ def rule_language(pair: PairFacts, cfg: RuleConfig) -> RuleOutcome:
     shares = creator.language_shares
     use_shares = campaign.content_models_active or not cfg.settings.get(
         "output03_only_when_active", True)
-    if use_shares and shares:
+    # The shares are keyed by language group (english, hindi, hinglish, ...), the profile and the
+    # campaign hold ISO codes: compare through the taxonomy. A code no group lists cannot be
+    # measured, so the share check is skipped rather than counted as 0%.
+    groups = {g for code in wanted for g in language_groups_for_iso(code)}
+    measurable = all(language_groups_for_iso(code) for code in wanted)
+    if use_shares and shares and measurable:
         minimum = float(cfg.settings.get("output03_min_post_share", 0.10))
-        share = sum(float(v) for k, v in shares.items() if _norm(k) in wanted)
+        share = sum(float(v) for k, v in shares.items() if _norm(k) in wanted or _norm(k) in groups)
         if share < minimum:
             return _out(code, Outcome.REVIEW, "Few posts in a required language",
                         f"{snapshot}; {share:.0%} of posts, minimum {minimum:.0%}", 0.5)
