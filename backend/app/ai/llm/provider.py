@@ -49,13 +49,17 @@ def model_kwargs(config: Settings) -> dict[str, Any]:
     }
     if config.llm_provider == OPENAI_COMPATIBLE:
         # reasoning_effort only: never together with a thinking_level / thinking_budget.
-        return {
+        kwargs: dict[str, Any] = {
             "model": config.llm_model,
             "model_provider": "openai",
             "base_url": config.llm_base_url,
-            "reasoning_effort": config.llm_reasoning_effort,
             **common,
         }
+        # "none" = send no reasoning_effort at all (models that reject the parameter, e.g. a
+        # Groq Qwen model used by the project assistant).
+        if config.llm_reasoning_effort != "none":
+            kwargs["reasoning_effort"] = config.llm_reasoning_effort
+        return kwargs
     return {"model": config.llm_model, "model_provider": config.llm_provider, **common}
 
 

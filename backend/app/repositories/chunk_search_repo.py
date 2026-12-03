@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.rag.samples import FILENAME_PREFIX as SAMPLE_FILENAME_PREFIX
 from app.ai.rag.samples import PROVENANCE as SAMPLE_PROVENANCE
-from app.ai.rag.scope import BrandScope, CreatorScope, GlobalScope, is_empty
+from app.ai.rag.scope import BrandScope, CreatorScope, GlobalScope, ProjectScope, is_empty
 
 TS_CONFIG = "simple"  # must match the tsv generation in 0017_rag_documents
 # A chunk that is not an AI sample (no provenance, or another one).
@@ -133,7 +133,15 @@ def _scope_sql(scope: Any) -> tuple[str, dict[str, Any]]:
             params["open_campaign_id"] = open_campaign
         where.append(f"({linked})")
         params["creator_id"] = scope.creator_id
-    elif not isinstance(scope, GlobalScope):
+    elif isinstance(scope, ProjectScope):
+        where.append("d.id = ANY(:project_doc_ids)")
+        where.append("d.owner_type = 'PROJECT'")
+        where.append("d.brand_profile_id IS NULL")
+        params["project_doc_ids"] = list(scope.document_ids)
+    elif isinstance(scope, GlobalScope):
+        # Project report / FAQ rows are only for ProjectScope: keep offline evaluations as were.
+        where.append("d.owner_type <> 'PROJECT'")
+    else:
         raise TypeError(f"unknown scope {type(scope).__name__}")
     if scope.product_id is not None:
         where.append(f"(d.product_id = :product_id OR {SAMPLE_DOCUMENT})" if samples

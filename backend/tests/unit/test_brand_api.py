@@ -660,3 +660,20 @@ def test_product_description_is_saved_kept_and_cleared(client):
         headers=headers,
     )
     assert too_long.status_code == 422
+
+
+def test_brand_description_allows_up_to_1500_characters(client):
+    headers = sign_up_brand(client, "brief@aurumfoods.in", "Aurum Foods")
+    brand_id = start(client, headers)["id"]
+
+    def save(text: str):
+        return client.put(
+            f"/api/v1/brands/{brand_id}",
+            json={"setup_step": "COMPANY", "draft": True, "profile": {"description": text}},
+            headers=headers,
+        )
+
+    saved = save("b" * 1500)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["description"] == "b" * 1500
+    assert save("b" * 1501).status_code == 422

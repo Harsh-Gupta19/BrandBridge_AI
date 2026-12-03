@@ -7,7 +7,7 @@ import { Platform } from "@/services/Creators/types";
 /** Brand setup (D01) offers Instagram, YouTube and Bluesky; brands don't connect Facebook. */
 export const BRAND_PLATFORMS = PLATFORMS.filter((info) => info.platform !== Platform.FACEBOOK);
 
-export const BRAND_DESCRIPTION_MAX = 280;
+export const BRAND_DESCRIPTION_MAX = 1500;
 export const LOGO_MIN_PX = 200;
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024;
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;

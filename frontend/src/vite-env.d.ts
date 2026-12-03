@@ -21,4 +21,6 @@ interface ImportMetaEnv {
   readonly VITE_AI_CHAINS_ENABLED?: string;
   /** "true": E05 drafts through the LangGraph flow. Needs AI_WORKFLOW_ENABLED. */
   readonly VITE_AI_WORKFLOW_ENABLED?: string;
+  /** "true" shows the floating "Ask about this project" assistant on every page. */
+  readonly VITE_PROJECT_ASSISTANT_ENABLED?: string;
 }

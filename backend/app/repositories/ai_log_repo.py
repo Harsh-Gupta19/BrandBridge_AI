@@ -39,9 +39,10 @@ from sqlalchemy.orm import Session
 
 from app.models.ai_execution_log import AIExecutionLog
 
-ROUTES = frozenset({"DOCUMENT", "SEARCH", "OPPORTUNITIES", "OUT_OF_SCOPE"})
+ROUTES = frozenset({"DOCUMENT", "SEARCH", "OPPORTUNITIES", "OUT_OF_SCOPE",
+                    "PROJECT", "GREETING", "REFUSE"})
 # "template": a LangChain chain's plain-code text was used (docs/ai/langchain-chains.md).
-FALLBACKS = frozenset({"none", "extractive", "search_only", "template"})
+FALLBACKS = frozenset({"none", "extractive", "search_only", "template", "canned"})
 VIOLATION_CODES = frozenset({"UNKNOWN_CITATION", "NO_CITATION", "NUMBER_NOT_IN_CITED",
                              "NUMBER_NOT_IN_FACTS"})
 TIMING_KEYS = frozenset({"retrieve", "llm", "total"})

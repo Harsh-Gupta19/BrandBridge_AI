@@ -158,7 +158,7 @@ class BrandProfileFields(BaseModel):
     # brand_profiles.vertical is VARCHAR(32) with ck_brand_vertical: a category id only.
     vertical: str | None = Field(default=None, max_length=32)
     website_url: str | None = Field(default=None, max_length=500)
-    description: str | None = Field(default=None, max_length=280)
+    description: str | None = Field(default=None, max_length=1500)
     logo_uri: str | None = Field(default=None, max_length=3_000_000)
     city: str | None = Field(default=None, max_length=120)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
