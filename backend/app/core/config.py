@@ -2,6 +2,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from pydantic import AliasChoices, Field, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -105,6 +106,44 @@ class Settings(BaseSettings):
     rag_user_per_minute: int = 10
     rag_user_per_day: int = 100
     rag_daily_llm_limit: int = 400
+
+    # Public project assistant (docs/project_assistant/README.md). Off by default.
+    project_assistant_enabled: bool = False
+    # Comma-separated documents.id of the project report and FAQ (printed by
+    # scripts/load_project_docs.py). Empty = the assistant is off.
+    project_doc_ids: str = ""
+    project_faq_title: str = "BrandBridge AI — Project FAQ"
+    project_report_url: str = ""
+    project_top_k: int = 12
+    project_wide_top_k: int = 16
+    project_max_answer_words: int = 1000
+    project_total_timeout_seconds: float = 40
+    project_llm_timeout_seconds: float = 35
+    project_llm_max_tokens: int = 3000
+    project_llm_concurrency: int = 4
+    project_daily_llm_limit: int = 600
+    project_ip_per_minute: int = 8
+    project_ip_per_day: int = 80
+    project_cache_ttl_seconds: int = 86400
+    # Optional separate model for the assistant (e.g. Groq through its OpenAI-compatible
+    # endpoint). Empty PROJECT_LLM_MODEL = use the LLM_* settings.
+    project_llm_provider: str = "openai_compatible"
+    project_llm_base_url: str = "https://api.groq.com/openai/v1"
+    project_llm_model: str = ""
+    project_llm_api_key: SecretStr | None = None
+    project_llm_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] = "low"
+
+    @property
+    def project_doc_id_list(self) -> list[UUID]:
+        ids: list[UUID] = []
+        for part in self.project_doc_ids.split(","):
+            part = part.strip()
+            if part:
+                try:
+                    ids.append(UUID(part))
+                except ValueError:
+                    continue
+        return ids
     search_semantic_floor: float = Field(default=0.75, ge=-1, le=1)
 
     # Content intelligence worker: also store each post's Output01 query vector
@@ -361,7 +400,8 @@ class Settings(BaseSettings):
             return None
         return value
 
-    @field_validator("llm_api_key", "llm_fallback_api_key", "llm_fallback_provider",
+    @field_validator("llm_api_key", "llm_fallback_api_key", "project_llm_api_key",
+                     "llm_fallback_provider",
                      "llm_fallback_base_url", "llm_fallback_model", mode="before")
     @classmethod
     def blank_llm_key_is_unset(cls, value: object) -> object:

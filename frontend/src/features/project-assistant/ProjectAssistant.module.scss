@@ -1,0 +1,194 @@
+// ProjectAssistant: the floating "Ask about this project" chat (bottom-right, every page).
+
+// Fixed corner container. Sits above page content, below dialogs and toasts.
+.root {
+  @apply fixed right-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6;
+}
+
+// The round launcher button: brand coral, white icon.
+.launcher {
+  @apply flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none;
+}
+
+// The chat panel. Full width on phones, 480px on larger screens.
+.panel {
+  @apply flex w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border bg-card text-card-foreground shadow-2xl sm:w-[480px];
+  height: min(720px, calc(100vh - 7rem));
+}
+
+// Maximized: as wide and tall as the window allows (kept below the launcher).
+.panelExpanded {
+  @apply sm:w-[min(960px,calc(100vw-3rem))];
+  height: calc(100vh - 7rem);
+}
+
+.header {
+  @apply flex items-center gap-3 border-b bg-panel px-4 py-3 text-panel-foreground;
+}
+
+.headerIcon {
+  @apply flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground;
+}
+
+.headerText {
+  @apply min-w-0 flex-1;
+}
+
+.title {
+  @apply font-heading text-sm font-semibold;
+}
+
+.subtitle {
+  @apply text-xs text-panel-muted-foreground;
+}
+
+// Scrolling message list.
+.messages {
+  @apply flex flex-1 flex-col gap-3 overflow-y-auto p-4;
+}
+
+.welcome {
+  @apply flex flex-col gap-3 text-sm text-muted-foreground;
+}
+
+.tryLabel {
+  @apply text-xs font-semibold tracking-wide text-foreground uppercase;
+}
+
+.suggestions {
+  @apply flex flex-col gap-2;
+}
+
+// A suggested question.
+.chip {
+  @apply rounded-lg border bg-background px-3 py-2 text-left text-sm text-foreground transition-colors hover:border-primary hover:bg-accent;
+}
+
+// One message: who wrote it, then the bubble.
+.messageUser {
+  @apply flex max-w-[85%] flex-col items-end gap-1 self-end;
+}
+
+.messageBot {
+  @apply flex max-w-[92%] flex-col items-start gap-1 self-start;
+}
+
+// "You" / "BrandBridge AI" label above a bubble.
+.author {
+  @apply px-1 text-xs font-semibold text-muted-foreground;
+}
+
+.userBubble {
+  @apply rounded-2xl rounded-br-sm bg-primary px-3 py-2 text-sm break-words text-primary-foreground;
+}
+
+.botBubble {
+  @apply flex flex-col gap-2 rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-sm text-foreground;
+}
+
+.errorBubble {
+  @apply max-w-[92%] self-start rounded-lg border border-destructive/40 px-3 py-2 text-sm text-destructive;
+}
+
+// Model text: paragraphs and "- " lists.
+.answerText {
+  @apply flex flex-col gap-2 leading-6 break-words;
+
+  ul {
+    @apply list-disc pl-5;
+  }
+
+  li + li {
+    @apply mt-1;
+  }
+}
+
+.quoted {
+  @apply text-xs text-muted-foreground italic;
+}
+
+// Sources appear once the answer has finished typing.
+.sources {
+  @apply flex flex-wrap items-center gap-1.5 border-t pt-2;
+  animation: pa-fade-in 200ms ease-out;
+}
+
+.sourcesLabel {
+  @apply text-xs font-semibold text-muted-foreground;
+}
+
+// One source: "Report · p. 58 · 11.6 Evaluation".
+.source {
+  @apply inline-flex max-w-full items-center gap-1 truncate rounded-full border bg-background px-2 py-0.5 text-xs text-muted-foreground;
+}
+
+// "Searching the report…" with three pulsing dots, while the server works.
+.thinking {
+  @apply flex items-center gap-2 self-start rounded-2xl rounded-bl-sm bg-muted px-3 py-2 text-xs text-muted-foreground;
+}
+
+.dots {
+  @apply inline-flex items-center gap-1;
+
+  span {
+    @apply size-1.5 rounded-full bg-primary;
+    animation: pa-dot 1.2s ease-in-out infinite;
+  }
+
+  span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+// Blinking cursor at the end of an answer that is still typing.
+.caret {
+  @apply ml-0.5 inline-block h-4 w-[2px] translate-y-[3px] bg-primary;
+  animation: pa-blink 0.9s steps(1) infinite;
+}
+
+@keyframes pa-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes pa-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes pa-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span,
+  .caret,
+  .sources {
+    animation: none;
+  }
+}
+
+.form {
+  @apply flex items-end gap-2 border-t p-3;
+}
+
+.input {
+  @apply max-h-32 min-h-10 flex-1 resize-none text-sm;
+}

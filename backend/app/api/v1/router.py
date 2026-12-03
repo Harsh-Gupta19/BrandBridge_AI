@@ -13,6 +13,7 @@ from app.api.v1.endpoints import (
     knowledge,
     matching,
     notifications,
+    project_assistant,
     proposals,
     recommendations,
     search,
@@ -39,4 +40,5 @@ api_router.include_router(taxonomy.router)
 api_router.include_router(integrations.router)
 api_router.include_router(wall.router)
 api_router.include_router(notifications.router)
+api_router.include_router(project_assistant.router)
 api_router.include_router(social_oauth_router, prefix="/integrations", tags=["social-oauth"])

@@ -1969,6 +1969,37 @@ export const en = {
     required: "required",
   },
 
+  // Public "Ask about this project" assistant (src/features/project-assistant).
+  projectAssistant: {
+    open: "Ask about this project",
+    close: "Close the project assistant",
+    title: "Ask about BrandBridge AI",
+    subtitle: "Answers from our final project report",
+    placeholder: "Ask about the data, models, results, deployment…",
+    send: "Send",
+    maximize: "Maximize the chat",
+    restore: "Restore the chat size",
+    authorUser: "You",
+    authorBot: "BrandBridge AI",
+    // Shown in turn while the server works; the answer itself then appears word by word.
+    thinkingSearching: "Searching the report…",
+    thinkingReading: "Reading the relevant pages…",
+    thinkingWriting: "Writing the answer…",
+    tryAsking: "Try asking",
+    sources: "Sources",
+    quoted: "Quoted from the report",
+    error: "Something went wrong. Please try again.",
+    tooLong: "Please keep the question under 500 characters.",
+    sourceFaq: "Project FAQ",
+    sourceReport: "Report",
+    pageOne: "p. $page",
+    pageRange: "pp. $from–$to",
+    suggestionWhat: "What is BrandBridge AI and what problem does it solve?",
+    suggestionMatching: "How does the two-sided matching model work?",
+    suggestionResults: "What were the final test results?",
+    suggestionDeploy: "How is the project deployed on Azure?",
+  },
+
   theme: {
     label: "Theme",
     light: "Light",
