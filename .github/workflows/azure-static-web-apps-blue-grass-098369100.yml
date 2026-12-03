@@ -33,6 +33,9 @@ jobs:
           VITE_MATCHING_V2_ENABLED: ${{ vars.VITE_MATCHING_V2_ENABLED || 'false' }}
           VITE_AI_CHAINS_ENABLED: ${{ vars.VITE_AI_CHAINS_ENABLED || 'false' }}
           VITE_AI_WORKFLOW_ENABLED: ${{ vars.VITE_AI_WORKFLOW_ENABLED || 'false' }}
+          # Public "Ask about this project" chat bubble. Hidden again by the API (404) when
+          # PROJECT_ASSISTANT_ENABLED=false, so no rebuild is needed to switch it off.
+          VITE_PROJECT_ASSISTANT_ENABLED: ${{ vars.VITE_PROJECT_ASSISTANT_ENABLED || 'true' }}
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_BLUE_GRASS_098369100 }}
           repo_token: ${{ secrets.GITHUB_TOKEN }} # Used for Github integrations (i.e. PR comments)
