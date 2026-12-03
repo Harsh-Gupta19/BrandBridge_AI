@@ -368,7 +368,7 @@ function prefill(
     source && source !== "BRAND" ? PREFILL_ORDER.indexOf(source as Platform) : -1;
   const values: Partial<Record<BrandPrefillField, string | null>> = {
     brand_name: data.display_name || nameFromHandle(data.profile_url.split("/").pop() ?? ""),
-    description: data.bio ? data.bio.slice(0, 280) : null,
+    description: data.bio ? data.bio.slice(0, 1500) : null,
     logo_uri: null,
     website_url: data.website,
     country_code: data.country,

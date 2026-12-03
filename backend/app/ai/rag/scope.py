@@ -14,6 +14,9 @@ after retrieval).
 - ``GlobalScope``: every READY document. Offline evaluation only (the global stress test);
   never built from an API request.
 
+- ``ProjectScope``: the project report and FAQ for the public project assistant (document ids
+  from settings, owner_type PROJECT, no brand).
+
 Optional narrowing on every scope: ``product_id`` and ``document_type``. An unknown or
 empty scope retrieves nothing.
 
@@ -61,7 +64,17 @@ class GlobalScope:
     include_ai_samples: bool = False
 
 
-Scope = BrandScope | CreatorScope | GlobalScope
+@dataclass(frozen=True)
+class ProjectScope:
+    """The public project assistant: only these READY project documents (owner_type PROJECT,
+    no brand). Built only from settings.PROJECT_DOC_IDS, never from a request."""
+
+    document_ids: tuple[UUID, ...] = ()
+    product_id: UUID | None = None
+    document_type: str | None = None
+
+
+Scope = BrandScope | CreatorScope | GlobalScope | ProjectScope
 
 
 def is_empty(scope: object) -> bool:
@@ -70,4 +83,6 @@ def is_empty(scope: object) -> bool:
         return scope.brand_profile_id is None
     if isinstance(scope, CreatorScope):
         return scope.creator_id is None
+    if isinstance(scope, ProjectScope):
+        return not scope.document_ids
     return not isinstance(scope, GlobalScope)

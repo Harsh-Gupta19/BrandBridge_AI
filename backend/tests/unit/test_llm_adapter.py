@@ -151,6 +151,16 @@ def test_other_providers_pass_straight_to_init_chat_model(monkeypatch):
     assert "base_url" not in kwargs and "reasoning_effort" not in kwargs
 
 
+def test_reasoning_effort_none_sends_no_reasoning_effort():
+    config = settings.model_copy(update={"llm_provider": "openai_compatible",
+                                         "llm_reasoning_effort": "none"})
+    kwargs = provider.model_kwargs(config)
+    assert "reasoning_effort" not in kwargs and kwargs["model_provider"] == "openai"
+    low = settings.model_copy(update={"llm_provider": "openai_compatible",
+                                      "llm_reasoning_effort": "low"})
+    assert provider.model_kwargs(low)["reasoning_effort"] == "low"
+
+
 def test_unsupported_provider_is_none_with_a_warning(caplog):
     config = settings.model_copy(update={"llm_provider": "not_a_provider"})
     with caplog.at_level(logging.WARNING, logger="app.ai.llm.provider"):

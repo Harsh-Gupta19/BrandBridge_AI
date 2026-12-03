@@ -9,6 +9,8 @@ import { router } from "@/app/navigation";
 import { queryClient } from "@/app/queryClient";
 import { PageLoader } from "@/components/PageLoader";
 import { Toaster } from "@/components/ui/sonner";
+import { ProjectAssistant } from "@/features/project-assistant/ProjectAssistant";
+import { isProjectAssistantEnabled } from "@/features/project-assistant/flags";
 import { ThemeProvider } from "@/features/theme/ThemeProvider";
 
 export function App() {
@@ -21,6 +23,7 @@ export function App() {
         ) : (
           <RouterProvider router={router} fallbackElement={<PageLoader fullPage />} />
         )}
+        {!callback && isProjectAssistantEnabled() && <ProjectAssistant />}
         <Toaster position="bottom-right" richColors closeButton />
       </QueryClientProvider>
     </ThemeProvider>
