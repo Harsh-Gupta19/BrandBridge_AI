@@ -854,7 +854,8 @@ class DiscoveryService:
                 campaign_id=campaign_id, status="all", total=len(picks),
                 totals={"eligible": status["ELIGIBLE"], "review": status["REVIEW"],
                         "excluded": status["EXCLUDED"]},
-                listed={"eligible": len(picks), "review": 0},
+                listed={name: sum(1 for _, r in picks if r.eligibility_status == status)
+                        for name, status in STORED.items()},
                 limit=TOP_N, offset=0, items=items,
                 staleness=Staleness(stale=dry_run, reasons=["dry_run"] if dry_run else [],
                                     computed_at=None if dry_run else computed_at),

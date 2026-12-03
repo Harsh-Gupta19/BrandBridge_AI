@@ -90,7 +90,7 @@ class RecommendationPage(BaseModel):
     platform: str | None = None
     total: int  # rows of this filter, over the full set
     totals: dict[str, int]  # eligible / review / excluded, over the full set
-    listed: dict[str, int] = {}  # eligible / review rows stored for the list (0020: review = 0)
+    listed: dict[str, int] = {}  # eligible / review rows stored for the list
     limit: int
     offset: int
     items: list[RecommendationRow]

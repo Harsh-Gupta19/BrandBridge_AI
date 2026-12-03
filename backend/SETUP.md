@@ -235,6 +235,7 @@ booleans are `true` / `false`.
 | `MATCHING_V2_ENABLED` | `false` | Matching v3.1: eligibility v4, the pair engine, stored matches and their endpoints. Off: the older matching. |
 | `MATCHING_GENERATE_TIMEOUT_SECONDS` | `10` | How long confirming a campaign (D08) waits for match generation |
 | `MATCHING_STORE_PER_CAMPAIGN` / `_PER_CREATOR` | `200` / `3` | How many matches a run stores per campaign (E01) and per creator (B11) |
+| `MATCHING_STORE_REVIEW_PER_CAMPAIGN` | `0` | Also store this many REVIEW creators per campaign so E01 lists them with their flags (0 = off) |
 | `MATCHING_LIVE_CACHE_SECONDS` | `120` | Reuse of a live "why not eligible" answer |
 | `MATCHING_PAIR_CACHE_SECONDS` | `3600` | Reuse of a pair scored on request (E02 / E04) |
 | `MATCHING_SUGGESTIONS_CACHE_SECONDS` | `21600` | Reuse of E03 recovery suggestions (0 = off) |

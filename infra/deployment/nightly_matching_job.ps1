@@ -18,6 +18,9 @@ creator's top campaigns, and removes creator tops on campaigns that are no longe
 -Cpu/-Memory  default 1 / 2Gi: a local dry run over 216 live campaigns took 12.4 min, one core,
               peak 620 MB; the real run (writes, remote database) took ~31 min on 29 Nov.
 -TimeoutSeconds  replica timeout, default 7200 (room for a slow night; a run is ~30-50 min).
+-ReviewPerCampaign  how many creators who need a human check (REVIEW) the run stores per campaign
+              (MATCHING_STORE_REVIEW_PER_CAMPAIGN), default 50, 0 = eligible only. Give the API's
+              App Service setting the same value, or a regenerate and the night run disagree.
 -RunNow       after creating or updating, start one execution and print its name.
 -Update       the job exists already: change its image (and settings) instead of creating it.
 
@@ -40,6 +43,7 @@ param(
     [string]$Cpu = "1",
     [string]$Memory = "2Gi",
     [int]$TimeoutSeconds = 7200,
+    [int]$ReviewPerCampaign = 50,
     [string]$Cron = "30 21 * * *",
     [switch]$RunNow,
     [switch]$Update,
@@ -138,7 +142,8 @@ function New-JobContainer {
             @{ name = "DATABASE_URL"; secretRef = "database-url" },
             @{ name = "MATCHING_SCHEDULED_RUN"; value = "true" },
             @{ name = "MATCHING_V2_ENABLED"; value = "true" },
-            @{ name = "PYTHONUNBUFFERED"; value = "1" })
+            @{ name = "PYTHONUNBUFFERED"; value = "1" },
+            @{ name = "MATCHING_STORE_REVIEW_PER_CAMPAIGN"; value = "$ReviewPerCampaign" })
     }
 }
 
@@ -169,7 +174,8 @@ if (-not $SkipCreate) {
 
     # Settings that hold no secret can safely go on the az command line; the command, the arguments
     # and the secret-backed variable go through the PATCH (see the header).
-    $plainEnv = @("MATCHING_SCHEDULED_RUN=true", "MATCHING_V2_ENABLED=true", "PYTHONUNBUFFERED=1")
+    $plainEnv = @("MATCHING_SCHEDULED_RUN=true", "MATCHING_V2_ENABLED=true", "PYTHONUNBUFFERED=1",
+                  "MATCHING_STORE_REVIEW_PER_CAMPAIGN=$ReviewPerCampaign")
 
     if ($Update) {
         Write-Stage "Updating $JobName to $ImageTag"

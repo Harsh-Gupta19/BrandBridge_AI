@@ -621,6 +621,22 @@ def test_provenance_of_stored_account_evidence(db):
     assert ("ACCOUNT", DataProvenance.PUBLIC_OBSERVABLE) in kinds
 
 
+def test_review_creators_are_listed_with_their_flags_when_switched_on(db, monkeypatch):
+    monkeypatch.setattr(settings, "matching_store_review_per_campaign", 5)
+    campaign, _, fits, *_ = world(db, rates=(7000, 7000, 7000, 20000))
+    service = DiscoveryService(db)
+    user = owner(db, campaign)
+    result = service.generate_for_campaign(campaign.id, user)
+    assert result.first_page.listed == {"eligible": 3, "review": 1}
+    page = service.recommendations(campaign.id, user, limit=10)
+    assert page.total == 4 and page.listed == {"eligible": 3, "review": 1}
+    assert [r.rank for r in page.items] == [1, 2, 3, 4]
+    review = service.recommendations(campaign.id, user, status="review")
+    assert [r.creator_id for r in review.items] == [fits[3].id]
+    assert review.items[0].review_reasons[0].rule == "BUDGET"
+    assert service.recommendations(campaign.id, user, status="eligible").total == 3
+
+
 def test_recommendations_filter_by_price_band_and_platform(db):
     campaign, _, fits, *_ = world(db, rates=(7000, 7000, 20000))
     service = DiscoveryService(db)

@@ -40,7 +40,9 @@ rater; only the human test labels measure agreement with people.
 | Every live campaign | `python -m scripts.discovery generate-all` (dry run: counts), then `generate-all --apply` (phrase `write matches`); `--campaign <id>` for some. Refuses the LOCAL COPY (127.0.0.1:55440/brandbridge): use a throwaway copy locally, where `--apply --yes-local` replaces the typed phrase (refused for any host but 127.0.0.1 / localhost) |
 
 **What is stored (0020_match_storage_slim).** Per campaign its top `MATCHING_STORE_PER_CAMPAIGN`
-(200) ELIGIBLE creators with their full-ranking ranks (E01), per creator her top
+(200) ELIGIBLE creators with their full-ranking ranks (E01), plus its top
+`MATCHING_STORE_REVIEW_PER_CAMPAIGN` REVIEW creators (0 by default; 50 on Azure, set on both the
+App Service and the nightly job) listed with their flags, per creator her top
 `MATCHING_STORE_PER_CREATOR` (3) campaigns (B11), one compact evidence JSONB per stored row, the
 versions once per run (`match_runs`) and one summary row per campaign
 (`match_campaign_summaries`: the full run's counts by status and rule, the best scores and the
