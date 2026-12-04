@@ -86,6 +86,3 @@ scripts/.last_deploy.json
 *.cpu.stop
 hpc/t5/reports/data/*_done/
 profiles/pyinstrument/*.html
-
-# Topic 5 flow-run worker logs
-profiles/flows/
