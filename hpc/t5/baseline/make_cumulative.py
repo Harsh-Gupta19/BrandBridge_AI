@@ -70,6 +70,14 @@ def build() -> dict:
          "proj_basis": "target S(2) ≥ 1.6 on the measured after_m1c wall",
          "run_ids": [r["run_id"] for r in m2row["runs"]]},
     ]
+    if (DATA / "final_summary.json").is_file():
+        fin = measured_tag("final")
+        steps.append({"step": "final\n(all flags)", "tag": "final",
+                      "measured_s": fin["wall_s"], "proj_lo_s": m2row["wall_s"],
+                      "proj_hi_s": m2row["wall_s"],
+                      "proj_basis": "sum of parts: the after_m2 wall (the same matching flags; "
+                                    "the search, ingest and worker flags don't run in "
+                                    "generate-all)", "run_ids": fin["run_ids"]})
     b = base["wall_s"]
     prev = None
     for s in steps:
@@ -94,7 +102,7 @@ def table(steps: list[dict]) -> str:
             pw = f"{s['proj_lo_s']:.2f}–{s['proj_hi_s']:.2f}"
             pc = f"{s['proj_cum_lo']:.2f}–{s['proj_cum_hi']:.2f}×"
         st = f"{s['step_speedup']:.2f}×" if s["step_speedup"] else "–"
-        lines.append(f"| {s['step']} | **{s['measured_s']:.2f}** | {st} | "
+        lines.append(f"| {s['step'].replace(chr(10), ' ')} | **{s['measured_s']:.2f}** | {st} | "
                      f"**{s['cum_speedup']:.2f}×** | {pw} | {pc} | {s['proj_basis']} |")
     return "\n".join(lines)
 
@@ -107,7 +115,7 @@ def figure(steps: list[dict]) -> None:
 
     xs = list(range(len(steps)))
     labels = [s["step"] for s in steps]
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4), dpi=150)
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(12, 4.4), dpi=150)
     for ax, key, pk_lo, pk_hi, ylab, title in (
             (a1, "measured_s", "proj_lo_s", "proj_hi_s", "generate-all wall, p50 (s)",
              "Wall time per step (log scale)"),
@@ -146,8 +154,10 @@ def figure(steps: list[dict]) -> None:
     a1.set_xlim(-0.75, len(steps) - 0.7)
     a2.set_ylim(0, 10)
     fig.text(0.01, 0.01, f"{HW} · 46 campaigns × 1,382 creators · discovery.generate_all span, "
-             "p50 of 3 idle runs · M2 at p = 3 (laptop setting)", fontsize=6.5, color=MUTED)
-    fig.tight_layout(rect=(0, 0.04, 1, 1))
+             "p50 of 3 idle runs · M2 and final at p = 3\nfinal = t5-final (4299bae8), every "
+             "flag on; pre-flight 6.67 % (> 5 %, short burst before the run)", fontsize=6.5,
+             color=MUTED)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(FIG / "t5_cumulative.png")
     plt.close(fig)
 
@@ -184,7 +194,7 @@ def add_rows(out: dict) -> int:
         item = f"t5_cumulative_{x['tag']}_wall"
         if f"{item}," in existing:
             continue
-        rows.append([item, (f"generate-all dry run, 46 campaigns, {x['step']}: wall p50 (s); "
+        rows.append([item, (f"generate-all dry run, 46 campaigns, {x['step'].replace(chr(10), ' ')}: wall p50 (s); "
                       f"cumulative {x['cum_speedup']:.4f}x vs baseline"), len(x["run_ids"]),
                      f"{x['measured_s']:.6f}", "", "", f"{x['measured_s']:.6f}", "", "", MAN, "",
                      "", CPU, 2, LIM,

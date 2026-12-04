@@ -105,10 +105,19 @@ fail, for every check) [P3_checks.md]:
 | M1 (M1a + M1b) | 166.59 | 2.21× | 2.21× | 2.12× (Amdahl) |
 | M1c | 71.18 | 2.34× | **5.18×** | 3.92–4.53× |
 | M2, p = 3 | 50.98 | 1.40× | **7.23×** | 8.28× (if S(2) ≥ 1.6) |
-| **combined** | | | **7.23×** | **~6×** (scope projection, SCOPE_ESTIMATES.md) |
+| **final run, all flags together** (`t5-final`) | **49.94** | 1.02× | **7.38×** | 7.23× (sum of the parts) |
+| **combined** | | | **7.38×** | **~6×** (scope projection, SCOPE_ESTIMATES.md) |
 
-[compare_after_m1c.md §7; results.csv `t5_cumulative_*`; the `discovery.generate_all` span, p50 of
-3 idle runs; the scope estimates per item are in SCOPE_ESTIMATES.md, items 1–4]
+[compare_after_m1c.md §7; FINAL.md §1, §4; results.csv `t5_cumulative_*`; the
+`discovery.generate_all` span, p50 of 3 idle runs; the scope estimates per item are in
+SCOPE_ESTIMATES.md, items 1–4]
+
+**The final run** turned every flag on at once, at `t5-final` (4299bae8) on the frozen base
+9ec2b6d. generate-all took 49.94 s, the same as after_m2 within the run's 3.9 % CV, so combining
+the flags lost nothing here. Its pre-flight warned (background 6.67 % > 5 %, a short burst before
+the run); the run is accepted and flagged [FINAL.md §6].
+
+![cumulative speed-up](../figures/t5_cumulative.png)
 
 ### 3.2 Per-campaign latency and the 10 s confirm deadline
 
@@ -177,14 +186,27 @@ CPU.
 
 ### 3.4 Pipelines
 
-| Pipeline (idle) | Before | After | Speed-up |
-|---|---:|---:|---:|
-| search-index rebuild, 1,924 documents (P2a + P2b) | 1,227.7 s | 1,017.4 s | **1.21×** |
-| ingestion, 200 PDFs (B1 + B2 + B4) | 216.8 s | 134.0 s | **1.62×** |
-| flow B new creator, fully matchable (like-for-like, section 5.4) | 63.6 s | 37.4 s deployable today / 7.35 s with a long-lived worker | **1.7× / 8.7×** |
-| flow C new brand, fully matchable (operator uses the warm worker) | 37.0 s | 3.17 s | **11.7×** |
+| Pipeline (idle) | Before | After (this change alone) | Speed-up | Final run (all flags) | Speed-up |
+|---|---:|---:|---:|---:|---:|
+| search-index rebuild, 1,924 documents (P2a + P2b) | 1,227.7 s | 1,017.4 s | **1.21×** | 1,078.4 s | 1.14× |
+| ingestion, 200 PDFs (B1 + B2 + B4) | 216.8 s | 134.0 s | **1.62×** | 158.8 s | 1.37× |
+| flow B new creator, fully matchable (like-for-like, section 5.4) | 63.6 s | 37.4 s deployable today / 7.35 s with a long-lived worker | **1.7× / 8.7×** | 36.9 s / 8.26 s | 1.7× / 7.7× |
+| flow C new brand, fully matchable (operator uses the warm worker) | 37.0 s | 3.17 s | **11.7×** | 3.30 s | 11.2× |
 
-[t5_pipelines.png; compare_after_p2a.md; compare_after_ingest.md; compare_after_worker.md]
+[t5_pipelines.png; compare_after_p2a.md; compare_after_ingest.md; compare_after_worker.md;
+FINAL.md §3, §4]
+
+**Why the final run's search and ingestion are slower than their own after-runs.** Neither step
+can interact with the other flags: each runs alone, and only its own flags touch its code.
+- **Search:** a cold first torch import (+37 s) explains about a third of the step gap.
+- **The rest of search, and ingestion:** the same work took 5–7 % (search) and 18–25 %
+  (ingestion) more CPU-seconds, with no visible background load. The spans can't tell whether
+  the clock, thermal state or memory caused it.
+
+Flow B's warm-worker gap (+0.9 s, in `match.score`) may be the matching flags in the
+per-creator path; the spans can't separate that from the same slowdown [FINAL.md §4].
+
+![pipelines](../figures/t5_pipelines.png)
 
 ## 4. Results that did not meet the target, and why
 

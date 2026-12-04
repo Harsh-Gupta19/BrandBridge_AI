@@ -1,18 +1,19 @@
 # Topic 5 slides: plan for the 7-minute group talk (Topic 5 share about 1.5–2 minutes)
 
-Two slides. Every number is from `REPORT_T5.md`, and all are idle runs.
+Two slides. Every number is from `REPORT_T5.md` and `FINAL.md`, and all are idle runs.
 
-## Slide 1: "Matching 7.2× faster, results bit-identical" (about 50 s)
+## Slide 1: "Matching 7.4× faster, results bit-identical" (about 50 s)
 
 **Figure:** `hpc/t5/figures/t5_cumulative.png`, both panels.
 **Inset:** `hpc/t5/figures/compare_after_m1c_per_campaign.png`, the per-campaign 10 s deadline chart.
 
 - **Measure, profile, change one thing behind a flag, check, re-measure.** Every change passes
   bit-identity checks on all 63,572 creator–campaign pairs.
-- **generate-all: 368 → 167 → 71 → 51 s (7.23×).**
+- **generate-all: 368 → 167 → 71 → 51 s; final run with every flag on: 49.9 s (7.38×).**
   - Cache campaign-independent facts and the brief once (M1, 2.21×; L1, L4).
   - Vectorise the rules with NumPy and build evidence lazily (M1c, 2.34×; L5).
   - Score campaigns in 3 processes (M2, 1.40×; L3).
+  - All flags together equal the sum of the parts (7.23× → 7.38×, within the 3.9 % CV).
 - **Confirm request:** campaigns over the 10 s deadline went from **6 / 138 to 0 / 138**; p50
   7.79 → 1.29 s.
 - **Hardware:** a 2-core / 4-thread laptop.
@@ -26,11 +27,12 @@ Two slides. Every number is from `REPORT_T5.md`, and all are idle runs.
   1.57. Karp-Flatt e rises 0.53 → 0.61, so overhead grows with p, and p = 4 on Hyper-Threading is
   slower than p = 3 (L7).
 - **Batched encoding on CPU: search 1.21×, ingestion 1.62×, not the 5–10× and 3× expected.**
-  Batching removed padding and call overhead, but real tokens cost the same on a CPU (L8).
-- **New creator fully matchable:** 63.6 s → ≈ 37 s deployable today → ≈ 7 s with a long-lived warm
-  worker (needs a deployment change; 1.5 GB resident).
-- **Correctness:** exact everywhere, except a 1e-5 tolerance on batch-rebuilt search indexes,
-  where float summation order changes.
+  Batching removed padding and call overhead, but real tokens cost the same on a CPU (L8). The
+  final run measured 1.14× and 1.37×: the same work took more CPU-seconds that day (FINAL.md §4).
+- **New creator fully matchable:** 63.6 s → ≈ 37 s deployable today → ≈ 7–8 s with a long-lived
+  warm worker (final run 8.26 s; needs a deployment change; 1.5 GB resident).
+- **Correctness:** 18 of 18 checks pass in the final run: exact everywhere, except a 1e-5
+  tolerance on batch-rebuilt search indexes, where float summation order changes.
 
 ## Likely viva questions, short answers
 

@@ -56,12 +56,16 @@ if [[ $COLLECT == 1 ]]; then
   copy() {  # copy <relative path>: clone -> this folder
     mkdir -p "$SRC/$(dirname "$1")" && cp -f "$DIR/$1" "$SRC/$1" && n=$((n + 1))
   }
-  while IFS= read -r f; do copy "${f#"$DIR"/}"; done < <(
+  # every file the run created in the clone (untracked, not ignored: data, flow results and
+  # their spans, profiles), plus the ignored outputs named below
+  while IFS= read -r f; do copy "${f#"$DIR"/}"; done < <({
+    git -C "$DIR" ls-files --others --exclude-standard | sed "s|^|$DIR/|"
     find "$DIR/hpc/t5/reports/data" -maxdepth 1 -type f -name "${TAG}_*"
     find "$DIR/profiles/pyspy" "$DIR/profiles/pyinstrument" "$DIR/profiles/cprofile" -maxdepth 1 \
       -type f -name '*_after.*' 2>/dev/null
     find "$DIR/profiles/spans" -maxdepth 1 -type f -name "${TAG//_/-}-*" 2>/dev/null
-    find "$DIR/hpc/t5/checks/ref/predictions" -maxdepth 1 -type f -name "${TAG}_*" 2>/dev/null)
+    find "$DIR/hpc/t5/checks/ref/predictions" -maxdepth 1 -type f -name "${TAG}_*" 2>/dev/null
+  } | sort -u)
   say "collected $n files from $DIR into $SRC (tag $TAG); nothing committed"
   exit 0
 fi
