@@ -1,3 +1,0 @@
-2026-12-04 01:59:35,055 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
-2026-12-04 01:59:35,055 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\bb_t5_final\4299bae8c375\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
-2026-12-04 01:59:35,055 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\bb_t5_final\4299bae8c375\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
