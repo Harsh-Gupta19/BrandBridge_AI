@@ -1,0 +1,2005 @@
+{
+ "hardware": "i5-6300U, 2 physical / 4 logical, 15.9 GiB, Windows 10",
+ "steps": {
+  "e2et_off_r1_dry": {
+   "rc": 0,
+   "step_s": 397.6,
+   "cpu_mean_pct": 34.32,
+   "core_s": 545.82528,
+   "peak_rss_mb": 0.0
+  },
+  "e2et_off_r1_apply": {
+   "rc": 0,
+   "step_s": 403.9,
+   "cpu_mean_pct": 33.62,
+   "core_s": 543.16472,
+   "peak_rss_mb": 577.1
+  },
+  "e2et_off_r1_search": {
+   "rc": 0,
+   "step_s": 1265.7,
+   "cpu_mean_pct": 74.55,
+   "core_s": 3774.3174,
+   "peak_rss_mb": 1086.0
+  },
+  "e2et_off_r1_ingest": {
+   "rc": 0,
+   "step_s": 250.9,
+   "cpu_mean_pct": 70.76,
+   "core_s": 710.14736,
+   "peak_rss_mb": 1127.9
+  },
+  "e2et_off_r1_flow_campaign": {
+   "rc": 0,
+   "step_s": 86.0,
+   "cpu_mean_pct": 33.83,
+   "core_s": 116.37519999999999,
+   "peak_rss_mb": 0.0
+  },
+  "e2et_off_r1_flow_creator": {
+   "rc": 0,
+   "step_s": 416.5,
+   "cpu_mean_pct": 29.65,
+   "core_s": 493.96899999999994,
+   "peak_rss_mb": 1488.2
+  },
+  "e2et_off_r1_flow_brand": {
+   "rc": 0,
+   "step_s": 237.3,
+   "cpu_mean_pct": 30.08,
+   "core_s": 285.51936,
+   "peak_rss_mb": 1122.2
+  },
+  "e2et_on_r1_dry": {
+   "rc": 0,
+   "step_s": 54.1,
+   "cpu_mean_pct": 63.56,
+   "core_s": 137.54384,
+   "peak_rss_mb": 1108.1
+  },
+  "e2et_on_r1_apply": {
+   "rc": 0,
+   "step_s": 67.9,
+   "cpu_mean_pct": 60.11,
+   "core_s": 163.25876000000002,
+   "peak_rss_mb": 1583.1
+  },
+  "e2et_on_r1_search": {
+   "rc": 0,
+   "step_s": 1031.5,
+   "cpu_mean_pct": 77.1,
+   "core_s": 3181.1459999999997,
+   "peak_rss_mb": 1184.2
+  },
+  "e2et_on_r1_ingest": {
+   "rc": 0,
+   "step_s": 171.4,
+   "cpu_mean_pct": 64.15,
+   "core_s": 439.8124,
+   "peak_rss_mb": 1194.1
+  },
+  "e2et_on_r1_flow_campaign": {
+   "rc": 0,
+   "step_s": 78.2,
+   "cpu_mean_pct": 34.54,
+   "core_s": 108.04112,
+   "peak_rss_mb": 0.0
+  },
+  "e2et_on_r1_flow_creator": {
+   "rc": 0,
+   "step_s": 92.9,
+   "cpu_mean_pct": 38.06,
+   "core_s": 141.43096000000003,
+   "peak_rss_mb": 1816.9
+  },
+  "e2et_on_r1_flow_brand": {
+   "rc": 0,
+   "step_s": 55.8,
+   "cpu_mean_pct": 38.47,
+   "core_s": 85.86504,
+   "peak_rss_mb": 1410.2
+  },
+  "e2et_on_r2_dry": {
+   "rc": 0,
+   "step_s": 57.4,
+   "cpu_mean_pct": 64.78,
+   "core_s": 148.73488,
+   "peak_rss_mb": 1099.6
+  },
+  "e2et_on_r2_apply": {
+   "rc": 0,
+   "step_s": 70.3,
+   "cpu_mean_pct": 63.49,
+   "core_s": 178.53387999999998,
+   "peak_rss_mb": 1544.4
+  },
+  "e2et_on_r2_search": {
+   "rc": 0,
+   "step_s": 1045.7,
+   "cpu_mean_pct": 76.39,
+   "core_s": 3195.24092,
+   "peak_rss_mb": 1183.7
+  },
+  "e2et_on_r2_ingest": {
+   "rc": 0,
+   "step_s": 174.5,
+   "cpu_mean_pct": 63.3,
+   "core_s": 441.834,
+   "peak_rss_mb": 1191.8
+  },
+  "e2et_on_r2_flow_campaign": {
+   "rc": 0,
+   "step_s": 78.9,
+   "cpu_mean_pct": 36.09,
+   "core_s": 113.90004000000003,
+   "peak_rss_mb": 0.0
+  },
+  "e2et_on_r2_flow_creator": {
+   "rc": 0,
+   "step_s": 93.3,
+   "cpu_mean_pct": 37.82,
+   "core_s": 141.14424,
+   "peak_rss_mb": 1816.5
+  },
+  "e2et_on_r2_flow_brand": {
+   "rc": 0,
+   "step_s": 57.1,
+   "cpu_mean_pct": 35.85,
+   "core_s": 81.8814,
+   "peak_rss_mb": 1407.9
+  },
+  "e2et_on_r3_dry": {
+   "rc": 0,
+   "step_s": 58.3,
+   "cpu_mean_pct": 64.71,
+   "core_s": 150.90371999999996,
+   "peak_rss_mb": 1079.9
+  },
+  "e2et_on_r3_apply": {
+   "rc": 0,
+   "step_s": 70.1,
+   "cpu_mean_pct": 62.52,
+   "core_s": 175.30608,
+   "peak_rss_mb": 1552.8
+  },
+  "e2et_on_r3_search": {
+   "rc": 0,
+   "step_s": 1054.5,
+   "cpu_mean_pct": 76.44,
+   "core_s": 3224.2392,
+   "peak_rss_mb": 1188.3
+  },
+  "e2et_on_r3_ingest": {
+   "rc": 0,
+   "step_s": 171.1,
+   "cpu_mean_pct": 64.2,
+   "core_s": 439.38480000000004,
+   "peak_rss_mb": 1190.6
+  },
+  "e2et_on_r3_flow_campaign": {
+   "rc": 0,
+   "step_s": 77.5,
+   "cpu_mean_pct": 34.08,
+   "core_s": 105.648,
+   "peak_rss_mb": 0.0
+  },
+  "e2et_on_r3_flow_creator": {
+   "rc": 0,
+   "step_s": 93.9,
+   "cpu_mean_pct": 36.99,
+   "core_s": 138.93444000000002,
+   "peak_rss_mb": 1819.1
+  },
+  "e2et_on_r3_flow_brand": {
+   "rc": 0,
+   "step_s": 57.5,
+   "cpu_mean_pct": 34.96,
+   "core_s": 80.408,
+   "peak_rss_mb": 1410.3
+  }
+ },
+ "generate_dry": {
+  "off_r1": {
+   "work_s": 389.564348,
+   "run_id": "e2et-off-r1-dry-20261204T095656Z-8671",
+   "stages": {
+    "match.load_facts": 165.671223,
+    "match.rules": 90.213169,
+    "match.features": 35.315168,
+    "match.score": 84.482642,
+    "match.write": 5.757827,
+    "match.write_creator_tops": 4.681541,
+    "other (generate_all self + glue)": 3.4427780000000325
+   },
+   "sql_n": 739,
+   "per_campaign": [
+    8.659355,
+    5.785585,
+    8.132357,
+    9.077623,
+    8.56992,
+    9.035646,
+    7.567304,
+    8.502849,
+    6.849168,
+    10.059096,
+    9.756795,
+    7.839777,
+    8.205543,
+    7.870495,
+    7.841733,
+    8.252984,
+    7.965954,
+    8.626528,
+    7.518889,
+    7.918315,
+    8.112325,
+    7.302511,
+    11.368448,
+    7.758798,
+    8.602298,
+    10.681563,
+    8.68868,
+    7.225699,
+    10.315652,
+    7.644419,
+    6.264317,
+    7.994279,
+    6.71161,
+    9.784013,
+    7.079719,
+    7.612791,
+    9.125995,
+    8.842069,
+    7.724712,
+    7.274471,
+    8.284017,
+    8.912617,
+    9.510522,
+    10.31218,
+    8.729536,
+    8.457079
+   ],
+   "pc_p50": 8.2292635,
+   "pc_p95": 10.314784,
+   "pc_p99": 11.059349749999999,
+   "deadline_misses": 5,
+   "campaigns": 46
+  },
+  "on_r1": {
+   "work_s": 49.359657,
+   "run_id": "e2et-on-r1-dry-20261204T104758Z-6d7a",
+   "stages": {
+    "match.load_facts": 3.330328,
+    "match.rules": 29.655104,
+    "match.features": 32.729462,
+    "match.score": 9.755771,
+    "match.write": 5.545192,
+    "match.write_creator_tops": 5.132049,
+    "other (generate_all self + glue)": 21.40741
+   },
+   "sql_n": 49,
+   "per_campaign": [
+    2.884623,
+    2.325365,
+    1.900938,
+    1.805333,
+    2.302789,
+    1.52414,
+    2.298945,
+    1.56386,
+    1.125996,
+    1.950864,
+    1.649074,
+    1.332877,
+    1.423304,
+    1.795326,
+    1.128119,
+    2.474096,
+    2.184138,
+    2.044222,
+    2.64918,
+    1.62983,
+    1.693274,
+    1.962841,
+    2.101663,
+    1.263676,
+    1.846032,
+    1.628784,
+    1.609252,
+    1.389599,
+    1.670757,
+    1.166693,
+    2.567006,
+    2.191584,
+    2.005633,
+    2.572691,
+    2.170506,
+    1.741844,
+    2.016177,
+    1.523638,
+    1.617113,
+    1.668459,
+    1.170265,
+    1.38478,
+    1.200552,
+    1.606422,
+    1.328267,
+    0.930569
+   ],
+   "pc_p50": 1.6820154999999999,
+   "pc_p95": 2.57126975,
+   "pc_p99": 2.778673649999999,
+   "deadline_misses": 0,
+   "campaigns": 46
+  },
+  "on_r2": {
+   "work_s": 52.561047,
+   "run_id": "e2et-on-r2-dry-20261204T111357Z-895d",
+   "stages": {
+    "match.load_facts": 2.2829639999999998,
+    "match.rules": 32.896643,
+    "match.features": 35.861164,
+    "match.score": 10.264682,
+    "match.write": 5.8430159999999995,
+    "match.write_creator_tops": 4.774498,
+    "other (generate_all self + glue)": 22.633971000000003
+   },
+   "sql_n": 49,
+   "per_campaign": [
+    2.935754,
+    2.013785,
+    2.20266,
+    2.767947,
+    2.397935,
+    1.83581,
+    2.490166,
+    1.432636,
+    1.382749,
+    1.252702,
+    1.675628,
+    1.485355,
+    1.648702,
+    1.545187,
+    1.887535,
+    0.941479,
+    3.134593,
+    2.639965,
+    2.398561,
+    2.125589,
+    1.918229,
+    2.342933,
+    1.897921,
+    1.788106,
+    2.219853,
+    1.4405,
+    1.781118,
+    1.649631,
+    1.927182,
+    1.223016,
+    1.244403,
+    2.611632,
+    2.410309,
+    2.191255,
+    2.825735,
+    2.2719,
+    1.46732,
+    1.906595,
+    2.179552,
+    1.339118,
+    2.249602,
+    1.570186,
+    1.56699,
+    1.347481,
+    1.707097,
+    1.078714
+   ],
+   "pc_p50": 1.892728,
+   "pc_p95": 2.811288,
+   "pc_p99": 3.0451154499999995,
+   "deadline_misses": 0,
+   "campaigns": 46
+  },
+  "on_r3": {
+   "work_s": 53.488561,
+   "run_id": "e2et-on-r3-dry-20261204T114020Z-76b6",
+   "stages": {
+    "match.load_facts": 1.592867,
+    "match.rules": 34.293019,
+    "match.features": 36.339893,
+    "match.score": 10.438197,
+    "match.write": 5.770531,
+    "match.write_creator_tops": 4.679902,
+    "other (generate_all self + glue)": 23.472341999999998
+   },
+   "sql_n": 49,
+   "per_campaign": [
+    2.70772,
+    2.31302,
+    2.311225,
+    2.922277,
+    1.995568,
+    2.473832,
+    2.104627,
+    1.855184,
+    1.532389,
+    1.593226,
+    1.474731,
+    1.684394,
+    1.918512,
+    1.179382,
+    1.326181,
+    0.945112,
+    3.038582,
+    2.279233,
+    2.194473,
+    2.680515,
+    2.25986,
+    1.627662,
+    2.071543,
+    2.107967,
+    2.063265,
+    1.721552,
+    1.734868,
+    1.468486,
+    1.51931,
+    1.8621,
+    1.30329,
+    3.085117,
+    2.478976,
+    2.280496,
+    2.083696,
+    2.593993,
+    1.727795,
+    2.431941,
+    1.71619,
+    1.495423,
+    1.990186,
+    1.860061,
+    1.494344,
+    1.499418,
+    1.693671,
+    1.266153
+   ],
+   "pc_p50": 1.890306,
+   "pc_p95": 2.86863775,
+   "pc_p99": 3.0641762499999996,
+   "deadline_misses": 0,
+   "campaigns": 46
+  }
+ },
+ "generate_apply": {
+  "off_r1": {
+   "work_s": 389.953345,
+   "run_id": "e2et-off-r1-apply-20261204T100341Z-03a7",
+   "stages": {
+    "match.load_facts": 162.046414,
+    "match.rules": 89.01509,
+    "match.features": 31.137135,
+    "match.score": 84.93405,
+    "match.write": 10.557106,
+    "match.write_creator_tops": 7.038309,
+    "other (generate_all self + glue)": 5.2252410000000395
+   },
+   "sql_n": 1204,
+   "per_campaign": [
+    9.688832,
+    5.894998,
+    9.699467,
+    8.177729,
+    8.78397,
+    8.093689,
+    7.767771,
+    8.346916,
+    6.826551,
+    9.914537,
+    9.656071,
+    7.960913,
+    8.79486,
+    7.763966,
+    7.911079,
+    8.437668,
+    7.845652,
+    8.602113,
+    7.444252,
+    8.055325,
+    8.042787,
+    7.312223,
+    10.260912,
+    7.842377,
+    8.458094,
+    10.515586,
+    8.999064,
+    7.557857,
+    10.315366,
+    7.730474,
+    6.371523,
+    8.042828,
+    6.703436,
+    9.888231,
+    7.079649,
+    7.798203,
+    8.794675,
+    9.335883,
+    8.07287,
+    6.680537,
+    9.077482,
+    8.473451,
+    8.182111,
+    8.550164,
+    7.884915,
+    8.795154
+   ],
+   "pc_p50": 8.135708999999999,
+   "pc_p95": 10.174318249999999,
+   "pc_p99": 10.425486999999999,
+   "deadline_misses": 3,
+   "campaigns": 46
+  },
+  "on_r1": {
+   "work_s": 60.002776,
+   "run_id": "e2et-on-r1-apply-20261204T104856Z-2a91",
+   "stages": {
+    "match.load_facts": 2.026266,
+    "match.rules": 32.333443,
+    "match.features": 34.130711,
+    "match.score": 9.849563,
+    "match.write": 13.528007,
+    "match.write_creator_tops": 6.817099,
+    "other (generate_all self + glue)": 24.21273399999999
+   },
+   "sql_n": 514,
+   "per_campaign": [
+    2.856071,
+    2.208029,
+    1.9792,
+    2.584392,
+    2.326471,
+    2.299874,
+    2.145721,
+    1.64229,
+    1.797263,
+    1.452003,
+    1.537595,
+    1.486556,
+    1.83446,
+    1.371453,
+    1.07309,
+    3.53688,
+    2.43531,
+    2.206547,
+    2.139831,
+    1.882675,
+    1.856755,
+    2.249133,
+    1.718811,
+    0.98487,
+    1.834325,
+    1.258286,
+    1.406717,
+    1.623854,
+    1.67324,
+    1.323892,
+    0.814544,
+    3.167973,
+    2.328196,
+    2.085433,
+    2.503082,
+    2.120705,
+    1.406217,
+    1.731609,
+    2.00655,
+    1.876945,
+    1.829602,
+    1.732237,
+    1.410056,
+    1.51951,
+    1.712479,
+    1.083826
+   ],
+   "pc_p50": 1.8319635,
+   "pc_p95": 2.78815125,
+   "pc_p99": 3.370871849999999,
+   "deadline_misses": 0,
+   "campaigns": 46
+  },
+  "on_r2": {
+   "work_s": 62.100067,
+   "run_id": "e2et-on-r2-apply-20261204T111458Z-e69f",
+   "stages": {
+    "match.load_facts": 2.176712,
+    "match.rules": 33.7928,
+    "match.features": 37.885191999999996,
+    "match.score": 10.304357,
+    "match.write": 11.971643,
+    "match.write_creator_tops": 7.550748,
+    "other (generate_all self + glue)": 25.823867000000007
+   },
+   "sql_n": 514,
+   "per_campaign": [
+    3.224646,
+    2.751391,
+    2.211394,
+    2.270827,
+    2.503735,
+    1.962242,
+    2.463388,
+    1.532487,
+    1.953155,
+    1.890566,
+    1.684494,
+    1.437777,
+    1.630586,
+    1.944826,
+    1.381302,
+    2.937474,
+    2.3064,
+    2.390416,
+    2.876778,
+    2.354525,
+    1.649351,
+    2.027727,
+    1.93563,
+    1.935323,
+    1.42606,
+    1.703274,
+    1.716981,
+    2.089636,
+    1.249351,
+    1.23901,
+    2.90662,
+    2.53462,
+    2.303334,
+    2.802477,
+    1.960301,
+    2.064291,
+    2.005893,
+    2.349238,
+    1.396024,
+    2.263384,
+    1.46895,
+    1.645427,
+    1.553218,
+    1.911221,
+    1.346802,
+    0.793483
+   ],
+   "pc_p50": 1.956728,
+   "pc_p95": 2.8991595,
+   "pc_p99": 3.095418599999999,
+   "deadline_misses": 0,
+   "campaigns": 46
+  },
+  "on_r3": {
+   "work_s": 61.590882,
+   "run_id": "e2et-on-r3-apply-20261204T114122Z-ec62",
+   "stages": {
+    "match.load_facts": 1.851825,
+    "match.rules": 34.515657,
+    "match.features": 37.15016,
+    "match.score": 10.357118,
+    "match.write": 11.358815,
+    "match.write_creator_tops": 7.3522,
+    "other (generate_all self + glue)": 26.345835
+   },
+   "sql_n": 514,
+   "per_campaign": [
+    2.717635,
+    2.341457,
+    2.442952,
+    2.822266,
+    2.465936,
+    1.440354,
+    1.994312,
+    2.264941,
+    2.068157,
+    1.830691,
+    1.770718,
+    1.549532,
+    1.644028,
+    1.95979,
+    1.349237,
+    3.03031,
+    2.481832,
+    2.158178,
+    2.816699,
+    2.388783,
+    1.996697,
+    2.404197,
+    1.739973,
+    1.449116,
+    2.073199,
+    1.886669,
+    1.612732,
+    1.595693,
+    1.776872,
+    1.257433,
+    3.117446,
+    2.690126,
+    2.240241,
+    2.238738,
+    1.99976,
+    2.543892,
+    2.09533,
+    1.990736,
+    1.681891,
+    1.476512,
+    1.290944,
+    1.577264,
+    2.259268,
+    1.264032,
+    1.3228,
+    1.181402
+   ],
+   "pc_p50": 1.9955045,
+   "pc_p95": 2.82087425,
+   "pc_p99": 3.0782347999999997,
+   "deadline_misses": 0,
+   "campaigns": 46
+  }
+ },
+ "baseline_dry": {
+  "work_s": [
+   368.457237,
+   366.935322,
+   370.232597
+  ],
+  "p50_run": "a_dry_r1",
+  "stages": {
+   "match.load_facts": 157.59084,
+   "match.rules": 84.432796,
+   "match.features": 29.024958,
+   "match.score": 84.12167,
+   "match.write": 5.371901,
+   "match.write_creator_tops": 4.664558,
+   "other (generate_all self + glue)": 3.2505140000000665
+  },
+  "sql_n": 737
+ },
+ "search": {
+  "off_r1": {
+   "work_s": 1209.664921,
+   "encode_s": 1155.564,
+   "write_s": 51.208999999999996,
+   "commits": 1924,
+   "import_s": 43.906,
+   "texts_per_s": 1.665,
+   "process_cpu_s": 3524.266,
+   "peak_rss_proc_mb": 1082.7,
+   "documents": 1924
+  },
+  "on_r1": {
+   "work_s": 1008.16823,
+   "encode_s": 998.454,
+   "write_s": 7.259,
+   "commits": 11,
+   "import_s": 15.506,
+   "texts_per_s": 1.927,
+   "process_cpu_s": 2910.672,
+   "peak_rss_proc_mb": 1182.5,
+   "documents": 1924
+  },
+  "on_r2": {
+   "work_s": 1021.00854,
+   "encode_s": 1012.302,
+   "write_s": 6.125,
+   "commits": 11,
+   "import_s": 15.677,
+   "texts_per_s": 1.901,
+   "process_cpu_s": 2987.141,
+   "peak_rss_proc_mb": 1187.4,
+   "documents": 1924
+  },
+  "on_r3": {
+   "work_s": 1028.321718,
+   "encode_s": 1019.432,
+   "write_s": 6.3500000000000005,
+   "commits": 11,
+   "import_s": 15.729,
+   "texts_per_s": 1.887,
+   "process_cpu_s": 2999.109,
+   "peak_rss_proc_mb": 1188.3,
+   "documents": 1924
+  }
+ },
+ "ingest": {
+  "off_r1": {
+   "work_s": 226.805,
+   "stages": {
+    "extract": 15.682,
+    "chunk": 12.842,
+    "embed": 179.884,
+    "write": 5.682,
+    "other": 9.561
+   },
+   "commits": 201,
+   "encode_calls": 200,
+   "process_cpu_s": 633.75,
+   "peak_rss_proc_mb": 1124.5,
+   "chunks": 926
+  },
+  "on_r1": {
+   "work_s": 149.535,
+   "stages": {
+    "extract": 11.171,
+    "chunk": 3.803,
+    "embed": 124.883,
+    "write": 2.621,
+    "other": 4.431
+   },
+   "commits": 5,
+   "encode_calls": 60,
+   "process_cpu_s": 385.953,
+   "peak_rss_proc_mb": 1193.2,
+   "chunks": 926
+  },
+  "on_r2": {
+   "work_s": 148.891,
+   "stages": {
+    "extract": 10.01,
+    "chunk": 3.711,
+    "embed": 125.452,
+    "write": 2.631,
+    "other": 4.483
+   },
+   "commits": 5,
+   "encode_calls": 60,
+   "process_cpu_s": 385.906,
+   "peak_rss_proc_mb": 1193.0,
+   "chunks": 926
+  },
+  "on_r3": {
+   "work_s": 149.353,
+   "stages": {
+    "extract": 10.615,
+    "chunk": 3.709,
+    "embed": 125.523,
+    "write": 2.542,
+    "other": 4.504
+   },
+   "commits": 5,
+   "encode_calls": 60,
+   "process_cpu_s": 388.547,
+   "peak_rss_proc_mb": 1191.5,
+   "chunks": 926
+  }
+ },
+ "flows": {
+  "campaign": {
+   "off_r1": {
+    "run_id": "flow-campaign-20261204T103541Z-7b90",
+    "total_s": 75.071,
+    "fully": [
+     6.348219156494141,
+     6.6982401494598385,
+     6.681862028076175,
+     6.065839042907712,
+     5.986193937118529
+    ],
+    "user_waits": [
+     24.212065000000003,
+     11.941159,
+     11.175148000000004,
+     12.476833999999998,
+     12.748245
+    ],
+    "steps": {
+     "A1": {
+      "label": "POST /campaigns: create + rules brief parse",
+      "kind": "in_request",
+      "p50_s": 0.124575
+     },
+     "A2": {
+      "label": "PUT /campaigns/{id}: save describe step",
+      "kind": "in_request",
+      "p50_s": 0.090896
+     },
+     "A3": {
+      "label": "PUT confirm: check + generate in request (10 s deadline)",
+      "kind": "in_request",
+      "p50_s": 6.020365
+     },
+     "A5": {
+      "label": "GET recommendations + exclusions (first view)",
+      "kind": "in_request",
+      "p50_s": 5.168329
+     },
+     "A6.production": {
+      "label": "POST explain (production mode)",
+      "kind": "in_request",
+      "p50_s": 0.608588
+     },
+     "A6.llm": {
+      "label": "POST explain (llm mode)",
+      "kind": "in_request",
+      "p50_s": 0.595594
+     }
+    },
+    "warm": false
+   },
+   "on_r1": {
+    "run_id": "flow-campaign-20261204T111013Z-ece5",
+    "total_s": 67.13,
+    "fully": [
+     5.418686166534424,
+     5.914390036315918,
+     5.591305882919315,
+     5.917884161636351,
+     5.129311882858275
+    ],
+    "user_waits": [
+     21.797818999999997,
+     10.119383000000001,
+     9.628331999999997,
+     11.624379000000001,
+     11.189231000000001
+    ],
+    "steps": {
+     "A1": {
+      "label": "POST /campaigns: create + rules brief parse",
+      "kind": "in_request",
+      "p50_s": 0.116776
+     },
+     "A2": {
+      "label": "PUT /campaigns/{id}: save describe step",
+      "kind": "in_request",
+      "p50_s": 0.085373
+     },
+     "A3": {
+      "label": "PUT confirm: check + generate in request (10 s deadline)",
+      "kind": "in_request",
+      "p50_s": 5.372888
+     },
+     "A5": {
+      "label": "GET recommendations + exclusions (first view)",
+      "kind": "in_request",
+      "p50_s": 4.856907
+     },
+     "A6.production": {
+      "label": "POST explain (production mode)",
+      "kind": "in_request",
+      "p50_s": 0.479694
+     },
+     "A6.llm": {
+      "label": "POST explain (llm mode)",
+      "kind": "in_request",
+      "p50_s": 0.519326
+     }
+    },
+    "warm": false
+   },
+   "on_r2": {
+    "run_id": "flow-campaign-20261204T113633Z-4196",
+    "total_s": 68.562,
+    "fully": [
+     5.424015906143189,
+     5.929346861724852,
+     5.906939017883303,
+     5.561052169036863,
+     5.525878880508422
+    ],
+    "user_waits": [
+     21.997763000000003,
+     10.00881,
+     9.930694,
+     11.719942000000001,
+     12.110430000000001
+    ],
+    "steps": {
+     "A1": {
+      "label": "POST /campaigns: create + rules brief parse",
+      "kind": "in_request",
+      "p50_s": 0.127627
+     },
+     "A2": {
+      "label": "PUT /campaigns/{id}: save describe step",
+      "kind": "in_request",
+      "p50_s": 0.089264
+     },
+     "A3": {
+      "label": "PUT confirm: check + generate in request (10 s deadline)",
+      "kind": "in_request",
+      "p50_s": 5.371075
+     },
+     "A5": {
+      "label": "GET recommendations + exclusions (first view)",
+      "kind": "in_request",
+      "p50_s": 4.906292
+     },
+     "A6.production": {
+      "label": "POST explain (production mode)",
+      "kind": "in_request",
+      "p50_s": 0.49806
+     },
+     "A6.llm": {
+      "label": "POST explain (llm mode)",
+      "kind": "in_request",
+      "p50_s": 0.483279
+     }
+    },
+    "warm": false
+   },
+   "on_r3": {
+    "run_id": "flow-campaign-20261204T120303Z-7d63",
+    "total_s": 67.4,
+    "fully": [
+     5.512540072219848,
+     6.802827190155028,
+     5.511381005935668,
+     5.191840011413575,
+     5.164116046432497
+    ],
+    "user_waits": [
+     22.001770999999998,
+     10.934650999999999,
+     9.530244,
+     10.924556,
+     11.232815
+    ],
+    "steps": {
+     "A1": {
+      "label": "POST /campaigns: create + rules brief parse",
+      "kind": "in_request",
+      "p50_s": 0.113336
+     },
+     "A2": {
+      "label": "PUT /campaigns/{id}: save describe step",
+      "kind": "in_request",
+      "p50_s": 0.086933
+     },
+     "A3": {
+      "label": "PUT confirm: check + generate in request (10 s deadline)",
+      "kind": "in_request",
+      "p50_s": 5.176918
+     },
+     "A5": {
+      "label": "GET recommendations + exclusions (first view)",
+      "kind": "in_request",
+      "p50_s": 4.883592
+     },
+     "A6.production": {
+      "label": "POST explain (production mode)",
+      "kind": "in_request",
+      "p50_s": 0.474699
+     },
+     "A6.llm": {
+      "label": "POST explain (llm mode)",
+      "kind": "in_request",
+      "p50_s": 0.450518
+     }
+    },
+    "warm": false
+   }
+  },
+  "creator": {
+   "off_r1": {
+    "run_id": "flow-creator-20261204T103708Z-c296",
+    "total_s": 406.464,
+    "fully": [
+     101.83903700361633,
+     75.94891612867738,
+     74.29449408178712,
+     76.86559591864011,
+     76.66983601675418
+    ],
+    "user_waits": [
+     4.065028,
+     3.4262360000000003,
+     3.400157,
+     3.627101,
+     3.5468779999999995
+    ],
+    "steps": {
+     "B1": {
+      "label": "POST /auth/register (creator)",
+      "kind": "in_request",
+      "p50_s": 0.277701
+     },
+     "B2a": {
+      "label": "POST youtube connection (OAuth start)",
+      "kind": "in_request",
+      "p50_s": 0.043387
+     },
+     "B2a'": {
+      "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+      "kind": "in_request",
+      "p50_s": 0.195127
+     },
+     "B2c": {
+      "label": "POST /creators: import account + posts",
+      "kind": "in_request",
+      "p50_s": 0.28887
+     },
+     "B2d": {
+      "label": "PUT /creators: basics, content, rates + publish",
+      "kind": "in_request",
+      "p50_s": 0.354584
+     },
+     "B3": {
+      "label": "POST content-analysis/run (open request)",
+      "kind": "in_request",
+      "p50_s": 0.039843
+     },
+     "B5": {
+      "label": "POST opportunities/refresh (before analysis)",
+      "kind": "in_request",
+      "p50_s": 1.270025
+     },
+     "B4": {
+      "label": "worker tick (cron */5): models, Output01/02/03, summary",
+      "kind": "batch",
+      "p50_s": 35.106906
+     },
+     "B6": {
+      "label": "search vector for this creator (operator; scoped rebuild)",
+      "kind": "operator",
+      "p50_s": 18.154116
+     },
+     "B7": {
+      "label": "build-clusters for this creator (operator)",
+      "kind": "operator",
+      "p50_s": 19.593568
+     },
+     "B5b": {
+      "label": "POST opportunities/refresh (fully matchable)",
+      "kind": "in_request",
+      "p50_s": 1.260804
+     }
+    },
+    "warm": false
+   },
+   "on_r1": {
+    "run_id": "flow-creator-20261204T111132Z-f110",
+    "total_s": 82.69,
+    "fully": [
+     26.384358801757813,
+     9.213770161590574,
+     8.069277962097168,
+     10.41765298945618,
+     9.552865042816165
+    ],
+    "user_waits": [
+     4.469134,
+     3.886663,
+     4.01321,
+     4.174153,
+     3.9793719999999997
+    ],
+    "steps": {
+     "B1": {
+      "label": "POST /auth/register (creator)",
+      "kind": "in_request",
+      "p50_s": 0.285033
+     },
+     "B2a": {
+      "label": "POST youtube connection (OAuth start)",
+      "kind": "in_request",
+      "p50_s": 0.043666
+     },
+     "B2a'": {
+      "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+      "kind": "in_request",
+      "p50_s": 0.190335
+     },
+     "B2c": {
+      "label": "POST /creators: import account + posts",
+      "kind": "in_request",
+      "p50_s": 0.272848
+     },
+     "B2d": {
+      "label": "PUT /creators: basics, content, rates + publish",
+      "kind": "in_request",
+      "p50_s": 0.325876
+     },
+     "B3": {
+      "label": "POST content-analysis/run (open request)",
+      "kind": "in_request",
+      "p50_s": 0.038578
+     },
+     "B5": {
+      "label": "POST opportunities/refresh (before analysis)",
+      "kind": "in_request",
+      "p50_s": 1.518498
+     },
+     "B4": {
+      "label": "worker tick (cron */5): models, Output01/02/03, summary",
+      "kind": "batch",
+      "p50_s": 5.363465
+     },
+     "B6": {
+      "label": "search vector for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 8e-06
+     },
+     "B7": {
+      "label": "build-clusters for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 7e-06
+     },
+     "B5b": {
+      "label": "POST opportunities/refresh (fully matchable)",
+      "kind": "in_request",
+      "p50_s": 1.518047
+     }
+    },
+    "warm": true
+   },
+   "on_r2": {
+    "run_id": "flow-creator-20261204T113753Z-7586",
+    "total_s": 83.035,
+    "fully": [
+     26.8280930619812,
+     9.38508099487305,
+     8.088542882064822,
+     10.429647018386838,
+     9.674409073089606
+    ],
+    "user_waits": [
+     4.551961,
+     4.0043690000000005,
+     3.930995,
+     4.114915,
+     4.069082999999999
+    ],
+    "steps": {
+     "B1": {
+      "label": "POST /auth/register (creator)",
+      "kind": "in_request",
+      "p50_s": 0.303507
+     },
+     "B2a": {
+      "label": "POST youtube connection (OAuth start)",
+      "kind": "in_request",
+      "p50_s": 0.044688
+     },
+     "B2a'": {
+      "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+      "kind": "in_request",
+      "p50_s": 0.195866
+     },
+     "B2c": {
+      "label": "POST /creators: import account + posts",
+      "kind": "in_request",
+      "p50_s": 0.278674
+     },
+     "B2d": {
+      "label": "PUT /creators: basics, content, rates + publish",
+      "kind": "in_request",
+      "p50_s": 0.331168
+     },
+     "B3": {
+      "label": "POST content-analysis/run (open request)",
+      "kind": "in_request",
+      "p50_s": 0.041285
+     },
+     "B5": {
+      "label": "POST opportunities/refresh (before analysis)",
+      "kind": "in_request",
+      "p50_s": 1.565887
+     },
+     "B4": {
+      "label": "worker tick (cron */5): models, Output01/02/03, summary",
+      "kind": "batch",
+      "p50_s": 5.394084
+     },
+     "B6": {
+      "label": "search vector for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 9e-06
+     },
+     "B7": {
+      "label": "build-clusters for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 7e-06
+     },
+     "B5b": {
+      "label": "POST opportunities/refresh (fully matchable)",
+      "kind": "in_request",
+      "p50_s": 1.529177
+     }
+    },
+    "warm": true
+   },
+   "on_r3": {
+    "run_id": "flow-creator-20261204T120422Z-fe1c",
+    "total_s": 83.859,
+    "fully": [
+     27.400155029190064,
+     9.438848848419191,
+     7.975619925155641,
+     10.319755989562985,
+     9.640680174224855
+    ],
+    "user_waits": [
+     4.534732,
+     4.039314,
+     3.897153,
+     4.2797920000000005,
+     4.069224
+    ],
+    "steps": {
+     "B1": {
+      "label": "POST /auth/register (creator)",
+      "kind": "in_request",
+      "p50_s": 0.29291
+     },
+     "B2a": {
+      "label": "POST youtube connection (OAuth start)",
+      "kind": "in_request",
+      "p50_s": 0.043954
+     },
+     "B2a'": {
+      "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+      "kind": "in_request",
+      "p50_s": 0.205116
+     },
+     "B2c": {
+      "label": "POST /creators: import account + posts",
+      "kind": "in_request",
+      "p50_s": 0.277536
+     },
+     "B2d": {
+      "label": "PUT /creators: basics, content, rates + publish",
+      "kind": "in_request",
+      "p50_s": 0.329026
+     },
+     "B3": {
+      "label": "POST content-analysis/run (open request)",
+      "kind": "in_request",
+      "p50_s": 0.039976
+     },
+     "B5": {
+      "label": "POST opportunities/refresh (before analysis)",
+      "kind": "in_request",
+      "p50_s": 1.531301
+     },
+     "B4": {
+      "label": "worker tick (cron */5): models, Output01/02/03, summary",
+      "kind": "batch",
+      "p50_s": 5.358306
+     },
+     "B6": {
+      "label": "search vector for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 8e-06
+     },
+     "B7": {
+      "label": "build-clusters for this creator (in the warm B4 tick)",
+      "kind": "operator",
+      "p50_s": 7e-06
+     },
+     "B5b": {
+      "label": "POST opportunities/refresh (fully matchable)",
+      "kind": "in_request",
+      "p50_s": 1.550487
+     }
+    },
+    "warm": true
+   }
+  },
+  "brand": {
+   "off_r1": {
+    "run_id": "flow-brand-20261204T104404Z-72c4",
+    "total_s": 227.891,
+    "fully": [
+     48.190096926849364,
+     44.65467680064393,
+     44.63296618959046,
+     44.712491873809824,
+     44.818969091583256
+    ],
+    "user_waits": [
+     1.016246,
+     0.5243450000000001,
+     0.558894,
+     0.531212,
+     0.53571
+    ],
+    "steps": {
+     "C1": {
+      "label": "POST /auth/register (brand)",
+      "kind": "in_request",
+      "p50_s": 0.300872
+     },
+     "C2": {
+      "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+      "kind": "in_request",
+      "p50_s": 0.197469
+     },
+     "C3a": {
+      "label": "POST guideline PDF (+ BackgroundTask ingest)",
+      "kind": "in_request",
+      "p50_s": 0.141336
+     },
+     "C3b": {
+      "label": "embed pending guideline chunks (operator; no caller in the app)",
+      "kind": "operator",
+      "p50_s": 21.761395
+     },
+     "C4": {
+      "label": "search vector via the script path (operator; whole corpus)",
+      "kind": "operator",
+      "p50_s": 22.369887
+     }
+    },
+    "warm": false
+   },
+   "on_r1": {
+    "run_id": "flow-brand-20261204T111307Z-7e79",
+    "total_s": 44.785,
+    "fully": [
+     13.096353054962158,
+     3.495739130569458,
+     3.338893940994261,
+     3.2943929331054704,
+     3.102646064239501
+    ],
+    "user_waits": [
+     0.888474,
+     0.804479,
+     0.586642,
+     0.6306229999999999,
+     0.584315
+    ],
+    "steps": {
+     "C1": {
+      "label": "POST /auth/register (brand)",
+      "kind": "in_request",
+      "p50_s": 0.373671
+     },
+     "C2": {
+      "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+      "kind": "in_request",
+      "p50_s": 0.198433
+     },
+     "C3a": {
+      "label": "POST guideline PDF (+ BackgroundTask ingest)",
+      "kind": "in_request",
+      "p50_s": 0.13507
+     },
+     "C3b": {
+      "label": "embed pending guideline chunks (operator; no caller in the app)",
+      "kind": "operator",
+      "p50_s": 0.156992
+     },
+     "C4": {
+      "label": "search vector via the script path (operator; whole corpus)",
+      "kind": "operator",
+      "p50_s": 2.468501
+     }
+    },
+    "warm": true
+   },
+   "on_r2": {
+    "run_id": "flow-brand-20261204T113929Z-779f",
+    "total_s": 44.299,
+    "fully": [
+     12.786897105026245,
+     3.2737509244689953,
+     3.2603208554840073,
+     3.301037040542603,
+     3.100641891937258
+    ],
+    "user_waits": [
+     0.900571,
+     0.589794,
+     0.605772,
+     0.606422,
+     0.6344839999999999
+    ],
+    "steps": {
+     "C1": {
+      "label": "POST /auth/register (brand)",
+      "kind": "in_request",
+      "p50_s": 0.370811
+     },
+     "C2": {
+      "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+      "kind": "in_request",
+      "p50_s": 0.193498
+     },
+     "C3a": {
+      "label": "POST guideline PDF (+ BackgroundTask ingest)",
+      "kind": "in_request",
+      "p50_s": 0.135506
+     },
+     "C3b": {
+      "label": "embed pending guideline chunks (operator; no caller in the app)",
+      "kind": "operator",
+      "p50_s": 0.142012
+     },
+     "C4": {
+      "label": "search vector via the script path (operator; whole corpus)",
+      "kind": "operator",
+      "p50_s": 2.456274
+     }
+    },
+    "warm": true
+   },
+   "on_r3": {
+    "run_id": "flow-brand-20261204T120556Z-2179",
+    "total_s": 48.028,
+    "fully": [
+     16.725778073165895,
+     3.2630359369659416,
+     3.2535030689086923,
+     3.3155251214904773,
+     3.0371388762664786
+    ],
+    "user_waits": [
+     0.894707,
+     0.595689,
+     0.5808599999999999,
+     0.614222,
+     0.577612
+    ],
+    "steps": {
+     "C1": {
+      "label": "POST /auth/register (brand)",
+      "kind": "in_request",
+      "p50_s": 0.358354
+     },
+     "C2": {
+      "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+      "kind": "in_request",
+      "p50_s": 0.191784
+     },
+     "C3a": {
+      "label": "POST guideline PDF (+ BackgroundTask ingest)",
+      "kind": "in_request",
+      "p50_s": 0.13843
+     },
+     "C3b": {
+      "label": "embed pending guideline chunks (operator; no caller in the app)",
+      "kind": "operator",
+      "p50_s": 0.151354
+     },
+     "C4": {
+      "label": "search vector via the script path (operator; whole corpus)",
+      "kind": "operator",
+      "p50_s": 2.439934
+     }
+    },
+    "warm": true
+   }
+  }
+ },
+ "preflight": {
+  "cpu_load": {
+   "seconds": 30,
+   "mean_pct": 2.91,
+   "max_pct": 21.8,
+   "samples": [
+    4.9,
+    0.8,
+    0.4,
+    0.0,
+    1.2,
+    4.6,
+    0.8,
+    3.8,
+    1.9,
+    0.8,
+    6.5,
+    3.1,
+    2.3,
+    1.6,
+    0.8,
+    2.0,
+    3.5,
+    6.2,
+    0.8,
+    1.2,
+    2.0,
+    1.2,
+    0.0,
+    0.0,
+    21.8,
+    8.5,
+    1.2,
+    3.8,
+    0.0,
+    1.6
+   ]
+  },
+  "power": {
+   "source": "battery present: AC (plugged in)",
+   "battery_pct": 53,
+   "windows_power_scheme": "High performance"
+  },
+  "git": {
+   "head": "9e22158ca7bc7b226746c8f577b10f58f4b3ec19",
+   "branch": "Manjusha-e2e-integration",
+   "clean": true,
+   "tracked_changes": [],
+   "stray_untracked": [],
+   "baseline_tooling": [],
+   "baseline_tooling_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "untracked_outputs": 64
+  },
+  "profile": {
+   "name": "idle",
+   "cpu_gate_pct": 20.0,
+   "cpu_mean_pct": 2.91,
+   "cpu_max_pct": 21.8,
+   "description": "idle profile: e2e idle profile: apps closed, Docker Desktop running, background CPU ~3%, gate <=20%"
+  },
+  "top_processes": [
+   {
+    "name": "python.exe",
+    "cpu_pct": 1.2
+   },
+   {
+    "name": "vmmem",
+    "cpu_pct": 0.4
+   },
+   {
+    "name": "ShellExperienceHost.exe",
+    "cpu_pct": 0.2
+   },
+   {
+    "name": "dwm.exe",
+    "cpu_pct": 0.2
+   },
+   {
+    "name": "System",
+    "cpu_pct": 0.1
+   }
+  ]
+ },
+ "flow_b": {
+  "like_for_like_before_s": 65.86878300000001,
+  "deployable_today_s": 39.686524909090906,
+  "warm_p50_s": 9.639825,
+  "warm_p95_s": 26.998827600000002,
+  "warm_p99_s": 27.31913192
+ },
+ "rows": [
+  {
+   "pipeline": "generate-all dry, 46 campaigns",
+   "kind": "dry",
+   "measure": "discovery.generate_all span",
+   "off_s": 389.564348,
+   "on_p50_s": 52.561047,
+   "on_runs_s": [
+    49.359657,
+    52.561047,
+    53.488561
+   ],
+   "on_cv": 0.0418178915935641,
+   "speedup": 7.411655022777609,
+   "step_off_s": 397.6,
+   "step_on_p50_s": 57.4,
+   "core_s_off": 545.82528,
+   "core_s_on_p50": 148.73488,
+   "cpu_off_pct": 34.32,
+   "cpu_on_pct": 64.71,
+   "rss_off_mb": null,
+   "rss_on_mb": 1099.6,
+   "final_s": 49.94,
+   "baseline_s": 368.46,
+   "pc_p50_off": 8.2292635,
+   "pc_p50_on": 1.890306,
+   "pc_p95_off": 10.314784,
+   "pc_p95_on": 2.811288,
+   "pc_p99_off": 11.059349749999999,
+   "pc_p99_on": 3.0451154499999995,
+   "miss_off": "5/46",
+   "miss_on": "0/138"
+  },
+  {
+   "pipeline": "generate-all --apply, 46 campaigns",
+   "kind": "apply",
+   "measure": "discovery.generate_all span",
+   "off_s": 389.953345,
+   "on_p50_s": 61.590882,
+   "on_runs_s": [
+    60.002776,
+    62.100067,
+    61.590882
+   ],
+   "on_cv": 0.017865406928495003,
+   "speedup": 6.3313486077371,
+   "step_off_s": 403.9,
+   "step_on_p50_s": 70.1,
+   "core_s_off": 543.16472,
+   "core_s_on_p50": 175.30608,
+   "cpu_off_pct": 33.62,
+   "cpu_on_pct": 62.52,
+   "rss_off_mb": null,
+   "rss_on_mb": 1552.8,
+   "final_s": 58.94,
+   "baseline_s": 380.7,
+   "pc_p50_off": 8.135708999999999,
+   "pc_p50_on": 1.956728,
+   "pc_p95_off": 10.174318249999999,
+   "pc_p95_on": 2.82087425,
+   "pc_p99_off": 10.425486999999999,
+   "pc_p99_on": 3.095418599999999,
+   "miss_off": "3/46",
+   "miss_on": "0/138"
+  },
+  {
+   "pipeline": "search rebuild, 1,924 documents",
+   "kind": "search",
+   "measure": "search.rebuild span",
+   "off_s": 1209.664921,
+   "on_p50_s": 1021.00854,
+   "on_runs_s": [
+    1008.16823,
+    1021.00854,
+    1028.321718
+   ],
+   "on_cv": 0.010010419558510885,
+   "speedup": 1.1847745377330536,
+   "step_off_s": 1265.7,
+   "step_on_p50_s": 1045.7,
+   "core_s_off": 3774.3174,
+   "core_s_on_p50": 3195.24092,
+   "cpu_off_pct": 74.55,
+   "cpu_on_pct": 76.44,
+   "rss_off_mb": 1082.7,
+   "rss_on_mb": 1187.4,
+   "final_s": 1078.4,
+   "baseline_s": 1227.7
+  },
+  {
+   "pipeline": "ingestion, 200 PDFs",
+   "kind": "ingest",
+   "measure": "ingest work (spans)",
+   "off_s": 226.805,
+   "on_p50_s": 149.353,
+   "on_runs_s": [
+    149.535,
+    148.891,
+    149.353
+   ],
+   "on_cv": 0.0022242442791257054,
+   "speedup": 1.5185834901207207,
+   "step_off_s": 250.9,
+   "step_on_p50_s": 171.4,
+   "core_s_off": 710.14736,
+   "core_s_on_p50": 439.8124,
+   "cpu_off_pct": 70.76,
+   "cpu_on_pct": 64.15,
+   "rss_off_mb": 1124.5,
+   "rss_on_mb": 1193.0,
+   "final_s": 158.8,
+   "baseline_s": 216.8
+  },
+  {
+   "pipeline": "flow A, new campaign (fully matchable p50)",
+   "kind": "flow_campaign",
+   "measure": "flow spans",
+   "off_s": 6.348219156494141,
+   "on_p50_s": 5.561052169036863,
+   "on_runs_s": [
+    5.591305882919315,
+    5.561052169036863,
+    5.511381005935668
+   ],
+   "on_cv": 0.007264931347794038,
+   "speedup": 1.1415500095180027,
+   "step_off_s": 86.0,
+   "step_on_p50_s": 78.2,
+   "core_s_off": 116.37519999999999,
+   "core_s_on_p50": 108.04112,
+   "cpu_off_pct": 33.83,
+   "cpu_on_pct": 34.54,
+   "rss_off_mb": null,
+   "rss_on_mb": null,
+   "final_s": 5.35,
+   "baseline_s": 6.17
+  },
+  {
+   "pipeline": "flow B, new creator (fully matchable p50)",
+   "kind": "flow_creator",
+   "measure": "flow spans, like-for-like",
+   "off_s": 65.86983601675418,
+   "on_p50_s": 9.640680174224855,
+   "on_runs_s": [
+    9.552865042816165,
+    9.674409073089606,
+    9.640680174224855
+   ],
+   "on_cv": 0.006520617946100841,
+   "speedup": 6.832488457905964,
+   "step_off_s": 416.5,
+   "step_on_p50_s": 93.3,
+   "core_s_off": 493.96899999999994,
+   "core_s_on_p50": 141.14424,
+   "cpu_off_pct": 29.65,
+   "cpu_on_pct": 37.82,
+   "rss_off_mb": 1488.2,
+   "rss_on_mb": 1816.9,
+   "final_s": 8.26,
+   "baseline_s": 63.6
+  },
+  {
+   "pipeline": "flow C, new brand (fully matchable p50)",
+   "kind": "flow_brand",
+   "measure": "flow spans, like-for-like",
+   "off_s": 37.51249187380982,
+   "on_p50_s": 3.2737509244689953,
+   "on_runs_s": [
+    3.338893940994261,
+    3.2737509244689953,
+    3.2630359369659416
+   ],
+   "on_cv": 0.012471410942899152,
+   "speedup": 11.458566256042944,
+   "step_off_s": 237.3,
+   "step_on_p50_s": 57.1,
+   "core_s_off": 285.51936,
+   "core_s_on_p50": 81.8814,
+   "cpu_off_pct": 30.08,
+   "cpu_on_pct": 35.85,
+   "rss_off_mb": 1122.2,
+   "rss_on_mb": 1410.2,
+   "final_s": 3.3,
+   "baseline_s": 37.0
+  }
+ ],
+ "flow_steps": {
+  "campaign": [
+   {
+    "step": "A1",
+    "label": "POST /campaigns: create + rules brief parse",
+    "kind": "in_request",
+    "off_p50_s": 0.124575,
+    "on_p50_s": 0.116776
+   },
+   {
+    "step": "A2",
+    "label": "PUT /campaigns/{id}: save describe step",
+    "kind": "in_request",
+    "off_p50_s": 0.090896,
+    "on_p50_s": 0.086933
+   },
+   {
+    "step": "A3",
+    "label": "PUT confirm: check + generate in request (10 s deadline)",
+    "kind": "in_request",
+    "off_p50_s": 6.020365,
+    "on_p50_s": 5.371075
+   },
+   {
+    "step": "A5",
+    "label": "GET recommendations + exclusions (first view)",
+    "kind": "in_request",
+    "off_p50_s": 5.168329,
+    "on_p50_s": 4.883592
+   },
+   {
+    "step": "A6.production",
+    "label": "POST explain (production mode)",
+    "kind": "in_request",
+    "off_p50_s": 0.608588,
+    "on_p50_s": 0.479694
+   },
+   {
+    "step": "A6.llm",
+    "label": "POST explain (llm mode)",
+    "kind": "in_request",
+    "off_p50_s": 0.595594,
+    "on_p50_s": 0.483279
+   }
+  ],
+  "creator": [
+   {
+    "step": "B1",
+    "label": "POST /auth/register (creator)",
+    "kind": "in_request",
+    "off_p50_s": 0.277701,
+    "on_p50_s": 0.29291
+   },
+   {
+    "step": "B2a",
+    "label": "POST youtube connection (OAuth start)",
+    "kind": "in_request",
+    "off_p50_s": 0.043387,
+    "on_p50_s": 0.043954
+   },
+   {
+    "step": "B2a'",
+    "label": "POST oauth/complete (+ BackgroundTask read: recorded posts)",
+    "kind": "in_request",
+    "off_p50_s": 0.195127,
+    "on_p50_s": 0.195866
+   },
+   {
+    "step": "B2c",
+    "label": "POST /creators: import account + posts",
+    "kind": "in_request",
+    "off_p50_s": 0.28887,
+    "on_p50_s": 0.277536
+   },
+   {
+    "step": "B2d",
+    "label": "PUT /creators: basics, content, rates + publish",
+    "kind": "in_request",
+    "off_p50_s": 0.354584,
+    "on_p50_s": 0.329026
+   },
+   {
+    "step": "B3",
+    "label": "POST content-analysis/run (open request)",
+    "kind": "in_request",
+    "off_p50_s": 0.039843,
+    "on_p50_s": 0.039976
+   },
+   {
+    "step": "B5",
+    "label": "POST opportunities/refresh (before analysis)",
+    "kind": "in_request",
+    "off_p50_s": 1.270025,
+    "on_p50_s": 1.531301
+   },
+   {
+    "step": "B4",
+    "label": "worker tick (cron */5): models, Output01/02/03, summary",
+    "kind": "batch",
+    "off_p50_s": 35.106906,
+    "on_p50_s": 5.363465
+   },
+   {
+    "step": "B6",
+    "label": "search vector for this creator (operator; scoped rebuild)",
+    "kind": "operator",
+    "off_p50_s": 18.154116,
+    "on_p50_s": 8e-06
+   },
+   {
+    "step": "B7",
+    "label": "build-clusters for this creator (operator)",
+    "kind": "operator",
+    "off_p50_s": 19.593568,
+    "on_p50_s": 7e-06
+   },
+   {
+    "step": "B5b",
+    "label": "POST opportunities/refresh (fully matchable)",
+    "kind": "in_request",
+    "off_p50_s": 1.260804,
+    "on_p50_s": 1.529177
+   }
+  ],
+  "brand": [
+   {
+    "step": "C1",
+    "label": "POST /auth/register (brand)",
+    "kind": "in_request",
+    "off_p50_s": 0.300872,
+    "on_p50_s": 0.370811
+   },
+   {
+    "step": "C2",
+    "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+    "kind": "in_request",
+    "off_p50_s": 0.197469,
+    "on_p50_s": 0.193498
+   },
+   {
+    "step": "C3a",
+    "label": "POST guideline PDF (+ BackgroundTask ingest)",
+    "kind": "in_request",
+    "off_p50_s": 0.141336,
+    "on_p50_s": 0.135506
+   },
+   {
+    "step": "C3b",
+    "label": "embed pending guideline chunks (operator; no caller in the app)",
+    "kind": "operator",
+    "off_p50_s": 21.761395,
+    "on_p50_s": 0.151354
+   },
+   {
+    "step": "C4",
+    "label": "search vector via the script path (operator; whole corpus)",
+    "kind": "operator",
+    "off_p50_s": 22.369887,
+    "on_p50_s": 2.456274
+   }
+  ]
+ }
+}
