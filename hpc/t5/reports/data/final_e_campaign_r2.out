@@ -1,0 +1,156 @@
+flow campaign: clone bb_t5_flow_campaign_1203202254; other jobs: none
+clone created in 1.7 s
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\langgraph\checkpoint\base\__init__.py:17: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+2026-11-28 17:30:00,521 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/e2cc84dd-aed4-5837-b2e6-a2891e6d2179 "HTTP/1.1 200 OK"
+2026-11-28 17:30:00,607 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:00,690 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/e2cc84dd-aed4-5837-b2e6-a2891e6d2179 "HTTP/1.1 200 OK"
+2026-11-28 17:30:00,723 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:00,926 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/campaigns "HTTP/1.1 201 Created"
+2026-11-28 17:30:01,024 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/7be9ef62-d75c-43e4-afd7-82e539198628 "HTTP/1.1 200 OK"
+2026-11-28 17:30:06,053 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/7be9ef62-d75c-43e4-afd7-82e539198628 "HTTP/1.1 200 OK"
+2026-11-28 17:30:06,326 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/7be9ef62-d75c-43e4-afd7-82e539198628/recommendations?status=all&limit=20 "HTTP/1.1 200 OK"
+2026-11-28 17:30:10,931 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/7be9ef62-d75c-43e4-afd7-82e539198628/exclusions?limit=50 "HTTP/1.1 200 OK"
+2026-11-28 17:30:11,118 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/acd77488-7ab8-5173-990f-821fb9edce63/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:11,272 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/81966a5c-9e72-5d75-ac9f-34e878f5ab07/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:11,418 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/b33f47ef-837b-5537-9864-a870af5e3f0b/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:18,408 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:18,424 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1937 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:18,434 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/acd77488-7ab8-5173-990f-821fb9edce63/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:20,440 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:20,445 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1867 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:20,463 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/81966a5c-9e72-5d75-ac9f-34e878f5ab07/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:22,469 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:22,474 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1864 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:22,485 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7be9ef62-d75c-43e4-afd7-82e539198628/b33f47ef-837b-5537-9864-a870af5e3f0b/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:22,583 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/c25f8e09-b94b-5461-8ff3-def830ce1261 "HTTP/1.1 200 OK"
+2026-11-28 17:30:22,622 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:22,703 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/c25f8e09-b94b-5461-8ff3-def830ce1261 "HTTP/1.1 200 OK"
+2026-11-28 17:30:22,740 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:22,839 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/campaigns "HTTP/1.1 201 Created"
+2026-11-28 17:30:22,934 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/3173fb14-b265-4713-8af3-d3783e05b4d2 "HTTP/1.1 200 OK"
+2026-11-28 17:30:28,700 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/3173fb14-b265-4713-8af3-d3783e05b4d2 "HTTP/1.1 200 OK"
+2026-11-28 17:30:28,917 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/3173fb14-b265-4713-8af3-d3783e05b4d2/recommendations?status=all&limit=20 "HTTP/1.1 200 OK"
+2026-11-28 17:30:32,021 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/3173fb14-b265-4713-8af3-d3783e05b4d2/exclusions?limit=50 "HTTP/1.1 200 OK"
+2026-11-28 17:30:32,217 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:32,379 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/c001a793-bfaa-5cde-addb-7102e47e33e7/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:32,531 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/f24db4b3-459e-50ca-aa72-31f5af688192/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:34,540 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:34,545 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1866 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:35,396 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:37,414 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:37,419 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1883 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:37,431 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/c001a793-bfaa-5cde-addb-7102e47e33e7/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:39,445 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:39,450 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1866 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:39,461 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/3173fb14-b265-4713-8af3-d3783e05b4d2/f24db4b3-459e-50ca-aa72-31f5af688192/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:39,553 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/1f433a96-88af-5d87-9b89-02e685dc653f "HTTP/1.1 200 OK"
+2026-11-28 17:30:39,592 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:39,669 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/1f433a96-88af-5d87-9b89-02e685dc653f "HTTP/1.1 200 OK"
+2026-11-28 17:30:39,706 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:39,805 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/campaigns "HTTP/1.1 201 Created"
+2026-11-28 17:30:39,900 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44 "HTTP/1.1 200 OK"
+2026-11-28 17:30:45,328 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44 "HTTP/1.1 200 OK"
+2026-11-28 17:30:45,546 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/recommendations?status=all&limit=20 "HTTP/1.1 200 OK"
+2026-11-28 17:30:48,481 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/exclusions?limit=50 "HTTP/1.1 200 OK"
+2026-11-28 17:30:48,644 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/444f05a9-e569-5944-b2cd-f39147690944/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:48,801 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/0eae2038-ed79-5cb2-a97b-7f2359f327bc/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:48,948 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/6b613e01-b699-5e16-8d2c-bc171406587e/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:51,114 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:51,119 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1866 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:51,136 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/444f05a9-e569-5944-b2cd-f39147690944/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:53,141 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:53,146 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1866 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:53,157 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/0eae2038-ed79-5cb2-a97b-7f2359f327bc/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:55,169 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:30:55,174 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1865 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:30:55,193 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/7cfe0c28-cf7b-4c85-af40-31bb5c14cf44/6b613e01-b699-5e16-8d2c-bc171406587e/explain "HTTP/1.1 200 OK"
+2026-11-28 17:30:55,291 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/1511623c-acba-513a-82b0-3d1a69a0d438 "HTTP/1.1 200 OK"
+2026-11-28 17:30:55,328 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:55,411 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/1511623c-acba-513a-82b0-3d1a69a0d438 "HTTP/1.1 200 OK"
+2026-11-28 17:30:55,447 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:30:55,546 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/campaigns "HTTP/1.1 201 Created"
+2026-11-28 17:30:55,643 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/eea9b17d-d82e-4c8f-920d-226181e29a0f "HTTP/1.1 200 OK"
+2026-11-28 17:31:00,348 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/eea9b17d-d82e-4c8f-920d-226181e29a0f "HTTP/1.1 200 OK"
+2026-11-28 17:31:00,554 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/eea9b17d-d82e-4c8f-920d-226181e29a0f/recommendations?status=all&limit=20 "HTTP/1.1 200 OK"
+2026-11-28 17:31:05,227 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/eea9b17d-d82e-4c8f-920d-226181e29a0f/exclusions?limit=50 "HTTP/1.1 200 OK"
+2026-11-28 17:31:05,390 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/f3dc6d24-4410-5e0e-9ac2-5027410ce8fc/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:05,537 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:05,672 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/cd8d02c2-9418-52ce-a1ae-026257fe9c38/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:07,668 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:07,674 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1865 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:07,684 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/f3dc6d24-4410-5e0e-9ac2-5027410ce8fc/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:09,691 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:09,696 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1866 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:09,707 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:11,711 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:11,716 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1867 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:11,738 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/eea9b17d-d82e-4c8f-920d-226181e29a0f/cd8d02c2-9418-52ce-a1ae-026257fe9c38/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:11,838 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/88b112e0-1044-5d79-97f5-1b1df4a653bd "HTTP/1.1 200 OK"
+2026-11-28 17:31:11,878 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:31:11,961 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/brands/88b112e0-1044-5d79-97f5-1b1df4a653bd "HTTP/1.1 200 OK"
+2026-11-28 17:31:11,999 WARNING [app.services.search_refresh] Search model unavailable; vectors not refreshed (run a rebuild later)
+2026-11-28 17:31:12,099 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/campaigns "HTTP/1.1 201 Created"
+2026-11-28 17:31:12,194 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/721f2654-ab38-41f9-b2f9-6834caadf497 "HTTP/1.1 200 OK"
+2026-11-28 17:31:16,972 INFO [httpx2] HTTP Request: PUT http://testserver/api/v1/campaigns/721f2654-ab38-41f9-b2f9-6834caadf497 "HTTP/1.1 200 OK"
+2026-11-28 17:31:17,161 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/721f2654-ab38-41f9-b2f9-6834caadf497/recommendations?status=all&limit=20 "HTTP/1.1 200 OK"
+2026-11-28 17:31:21,917 INFO [httpx2] HTTP Request: GET http://testserver/api/v1/campaigns/721f2654-ab38-41f9-b2f9-6834caadf497/exclusions?limit=50 "HTTP/1.1 200 OK"
+2026-11-28 17:31:22,078 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:22,221 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/04384c83-5e76-512e-905d-84b1da7f868c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:22,369 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/9bcab9d4-36e8-543b-bddf-08654145726a/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:24,363 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:24,368 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1864 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:24,379 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/3f18d3f8-0ab3-5b3a-817e-dc76c8f0524c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:26,382 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:26,387 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1865 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:26,404 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/04384c83-5e76-512e-905d-84b1da7f868c/explain "HTTP/1.1 200 OK"
+2026-11-28 17:31:28,407 INFO [httpx] HTTP Request: POST http://127.0.0.1:60359/v1/chat/completions "HTTP/1.0 200 OK"
+C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\pydantic\main.py:520: UserWarning: Pydantic serializer warnings:
+  PydanticSerializationUnexpectedValue(Expected `none` - serialized value may not be as expected [field_name='parsed', input_value=ExplanationOutput(summary...with no blocking rule.'), input_type=ExplanationOutput])
+  return self.__pydantic_serializer__.to_python(
+2026-11-28 17:31:28,412 INFO [app.ai.llm.structured] llm.extract provider=openai_compatible model=fake-llm host=127.0.0.1 method=json_schema outcome=ok attempts=1 latency_ms=1865 input_tokens=0 output_tokens=0 finish_reason=stop
+2026-11-28 17:31:28,423 INFO [httpx2] HTTP Request: POST http://testserver/api/v1/matches/721f2654-ab38-41f9-b2f9-6834caadf497/9bcab9d4-36e8-543b-bddf-08654145726a/explain "HTTP/1.1 200 OK"
+run flow-campaign-20261203T202301Z-4c23: ok, 55 steps, 89.226 s -> hpc\t5\reports\data\flows_campaign_flow-campaign-20261203T202301Z-4c23.json
+clone bb_t5_flow_campaign_1203202254 dropped

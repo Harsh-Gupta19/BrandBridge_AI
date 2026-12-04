@@ -1,0 +1,41 @@
+{
+ "label": "final_c_cprofile",
+ "run_id": "final-c-cprofile-20261203T195302Z-cb91",
+ "target": "127.0.0.1:56450/bb_t5_throwaway",
+ "database": "bb_t5_throwaway",
+ "apply": false,
+ "campaigns": 1,
+ "as_of_date": "2026-11-28",
+ "wall_s": 12.295,
+ "wrapped": 62,
+ "missing": [],
+ "profile_span": null,
+ "workers": 1,
+ "worker_fetch": "prefetch",
+ "order_hint": "lpt_after_m1c.json",
+ "run": {
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "applied": false,
+  "dry_run": true,
+  "live_campaigns": 46,
+  "campaigns": 1,
+  "not_live": [],
+  "skipped": [],
+  "totals": {
+   "candidates": 1382,
+   "eligible": 169,
+   "review": 440,
+   "excluded": 773,
+   "scores": 778,
+   "evidence": 10346,
+   "exclusions": 0,
+   "creator_scores": 609
+  },
+  "seconds": 11.2,
+  "parallel": null,
+  "parallel_refused": null,
+  "per_campaign_seconds": {
+   "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 9.06
+  }
+ }
+}

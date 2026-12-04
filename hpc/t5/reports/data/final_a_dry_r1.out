@@ -1,0 +1,1 @@
+{"label": "final_a_dry_r1", "run_id": "final-a-dry-r1-20261203T194707Z-9acc", "target": "127.0.0.1:56450/bb_t5_throwaway", "database": "bb_t5_throwaway", "apply": false, "campaigns": 46, "as_of_date": "2026-11-28", "wall_s": 54.369, "wrapped": 62, "missing": [], "profile_span": null, "workers": 3, "worker_fetch": "prefetch", "order_hint": "lpt_after_m1c.json"}

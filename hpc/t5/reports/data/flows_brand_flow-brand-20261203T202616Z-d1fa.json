@@ -1,0 +1,327 @@
+{
+ "run_id": "flow-brand-20261203T202616Z-d1fa",
+ "flow": "brand",
+ "n": 5,
+ "repeats": 1,
+ "git_sha": "4299bae8c375f737271e19f0d73a7d228cd335c5+dirty",
+ "manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+ "ts_utc": "20261203T202616Z",
+ "mode": "cold",
+ "as_of": "2026-11-28",
+ "clone": "bb_t5_flow_brand_1203202608",
+ "clone_create_s": 2.617,
+ "total_s": 44.545,
+ "template": "bb_t5_throwaway_e5",
+ "label": "final_e_brand_r2",
+ "other_jobs": [],
+ "contended": false,
+ "status": "ok",
+ "wrapped": 62,
+ "missing": [],
+ "win_compat": true,
+ "fake_llm": {
+  "delay_s": 1.85,
+  "ok": 0,
+  "errors": 0,
+  "seconds": 0.0
+ },
+ "youtube_stub_calls": {},
+ "youtube_channels": [],
+ "steps": [
+  {
+   "event": 0,
+   "step": "C1",
+   "label": "POST /auth/register (brand)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.411526
+  },
+  {
+   "event": 0,
+   "step": "C2",
+   "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.302442
+  },
+  {
+   "event": 0,
+   "step": "C3a",
+   "label": "POST guideline PDF (+ BackgroundTask ingest)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "READY",
+   "pdf_bytes": 991,
+   "wall_s": 0.327729
+  },
+  {
+   "event": 0,
+   "step": "C3b",
+   "label": "embed pending guideline chunks (operator; no caller in the app)",
+   "kind": "operator",
+   "outcome": "{\"embedded\": 17}",
+   "wall_s": 7.696552
+  },
+  {
+   "event": 0,
+   "step": "C4",
+   "label": "search vector via the script path (operator; whole corpus)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1925, \"written\": 1, \"unchanged\": 1924}",
+   "wall_s": 4.080089
+  },
+  {
+   "event": 1,
+   "step": "C1",
+   "label": "POST /auth/register (brand)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.334932
+  },
+  {
+   "event": 1,
+   "step": "C2",
+   "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.197935
+  },
+  {
+   "event": 1,
+   "step": "C3a",
+   "label": "POST guideline PDF (+ BackgroundTask ingest)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "READY",
+   "pdf_bytes": 970,
+   "wall_s": 0.132751
+  },
+  {
+   "event": 1,
+   "step": "C3b",
+   "label": "embed pending guideline chunks (operator; no caller in the app)",
+   "kind": "operator",
+   "outcome": "{\"embedded\": 1}",
+   "wall_s": 0.144932
+  },
+  {
+   "event": 1,
+   "step": "C4",
+   "label": "search vector via the script path (operator; whole corpus)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1926, \"written\": 1, \"unchanged\": 1925}",
+   "wall_s": 2.272401
+  },
+  {
+   "event": 2,
+   "step": "C1",
+   "label": "POST /auth/register (brand)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.34959
+  },
+  {
+   "event": 2,
+   "step": "C2",
+   "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.190266
+  },
+  {
+   "event": 2,
+   "step": "C3a",
+   "label": "POST guideline PDF (+ BackgroundTask ingest)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "READY",
+   "pdf_bytes": 951,
+   "wall_s": 0.134826
+  },
+  {
+   "event": 2,
+   "step": "C3b",
+   "label": "embed pending guideline chunks (operator; no caller in the app)",
+   "kind": "operator",
+   "outcome": "{\"embedded\": 1}",
+   "wall_s": 0.149547
+  },
+  {
+   "event": 2,
+   "step": "C4",
+   "label": "search vector via the script path (operator; whole corpus)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1927, \"written\": 1, \"unchanged\": 1926}",
+   "wall_s": 2.466312
+  },
+  {
+   "event": 3,
+   "step": "C1",
+   "label": "POST /auth/register (brand)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.369266
+  },
+  {
+   "event": 3,
+   "step": "C2",
+   "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.168335
+  },
+  {
+   "event": 3,
+   "step": "C3a",
+   "label": "POST guideline PDF (+ BackgroundTask ingest)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "READY",
+   "pdf_bytes": 934,
+   "wall_s": 0.114781
+  },
+  {
+   "event": 3,
+   "step": "C3b",
+   "label": "embed pending guideline chunks (operator; no caller in the app)",
+   "kind": "operator",
+   "outcome": "{\"embedded\": 1}",
+   "wall_s": 0.219092
+  },
+  {
+   "event": 3,
+   "step": "C4",
+   "label": "search vector via the script path (operator; whole corpus)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1928, \"written\": 1, \"unchanged\": 1927}",
+   "wall_s": 2.512842
+  },
+  {
+   "event": 4,
+   "step": "C1",
+   "label": "POST /auth/register (brand)",
+   "kind": "in_request",
+   "status": 201,
+   "wall_s": 0.375464
+  },
+  {
+   "event": 4,
+   "step": "C2",
+   "label": "POST/PUT /brands: company, products + publish (+ BackgroundTask search refresh)",
+   "kind": "in_request",
+   "status": 200,
+   "wall_s": 0.188033
+  },
+  {
+   "event": 4,
+   "step": "C3a",
+   "label": "POST guideline PDF (+ BackgroundTask ingest)",
+   "kind": "in_request",
+   "status": 200,
+   "outcome": "READY",
+   "pdf_bytes": 957,
+   "wall_s": 0.133215
+  },
+  {
+   "event": 4,
+   "step": "C3b",
+   "label": "embed pending guideline chunks (operator; no caller in the app)",
+   "kind": "operator",
+   "outcome": "{\"embedded\": 1}",
+   "wall_s": 0.145631
+  },
+  {
+   "event": 4,
+   "step": "C4",
+   "label": "search vector via the script path (operator; whole corpus)",
+   "kind": "operator",
+   "outcome": "{\"total\": 1929, \"written\": 1, \"unchanged\": 1928}",
+   "wall_s": 2.277879
+  }
+ ],
+ "worker_warm": {
+  "start": {
+   "ready": true,
+   "import_s": 15.643,
+   "interpreter_start_s": 0.116,
+   "start_s": 16.342,
+   "pid": 6704
+  },
+  "ready": true,
+  "import_s": 15.643,
+  "interpreter_start_s": 0.116,
+  "start_s": 16.342,
+  "pid": 6704,
+  "requests": [
+   {
+    "step": "embed_pending",
+    "seconds": 7.69,
+    "round_trip_s": 7.696
+   },
+   {
+    "step": "search_rebuild",
+    "seconds": 4.072,
+    "round_trip_s": 4.08
+   },
+   {
+    "step": "embed_pending",
+    "seconds": 0.138,
+    "round_trip_s": 0.145
+   },
+   {
+    "step": "search_rebuild",
+    "seconds": 2.266,
+    "round_trip_s": 2.272
+   },
+   {
+    "step": "embed_pending",
+    "seconds": 0.141,
+    "round_trip_s": 0.149
+   },
+   {
+    "step": "search_rebuild",
+    "seconds": 2.458,
+    "round_trip_s": 2.466
+   },
+   {
+    "step": "embed_pending",
+    "seconds": 0.21,
+    "round_trip_s": 0.219
+   },
+   {
+    "step": "search_rebuild",
+    "seconds": 2.505,
+    "round_trip_s": 2.513
+   },
+   {
+    "step": "embed_pending",
+    "seconds": 0.137,
+    "round_trip_s": 0.145
+   },
+   {
+    "step": "search_rebuild",
+    "seconds": 2.27,
+    "round_trip_s": 2.278
+   }
+  ],
+  "peak_rss_tree_mb": 1410.9,
+  "peak_rss_process_mb": 1407.9
+ },
+ "flags": {
+  "T5_BRIEF_ONCE": "1",
+  "T5_EVIDENCE_LAZY": "1",
+  "T5_FACTS_ONCE": "1",
+  "T5_INGEST_BATCH": "1",
+  "T5_INGEST_BULKWRITE": "1",
+  "T5_INGEST_LINEAR_CHUNK": "1",
+  "T5_INPUTS_ONCE": "1",
+  "T5_KEYWORD_ONCE": "1",
+  "T5_ORDER_HINT": "C:/bb_t5_final/4299bae8c375/hpc/t5/m2/lpt_after_m1c.json",
+  "T5_PREDICTIONS_DUMP": "1",
+  "T5_RULES_VEC": "1",
+  "T5_SEARCH_BATCH": "1",
+  "T5_SEARCH_BULKWRITE": "1",
+  "T5_WORKERS": "3",
+  "T5_WORKER_WARM": "1"
+ }
+}

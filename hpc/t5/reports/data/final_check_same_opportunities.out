@@ -1,0 +1,26 @@
+{
+  "check": "same_opportunities",
+  "rows_ref": 230,
+  "rows_new": 230,
+  "tol": 5e-06,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {
+    "sb": 0.0,
+    "sc": 0.0,
+    "sr": 0.0
+  },
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\t5\\checks\\ref\\same_opportunities.parquet",
+  "ref_git_sha": "7608f7ef4d45126df7d372ef9964ef761d13e054",
+  "new_git_sha": "4299bae8c375f737271e19f0d73a7d228cd335c5",
+  "ref_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "new_manifest": "49291dadb51f00aba4f0c7016ee0b04e5f67f6599615c24e976127b1a251786c",
+  "tampered": null,
+  "build_s": 7.043,
+  "pipeline_timers": null
+}
+same_opportunities: PASS

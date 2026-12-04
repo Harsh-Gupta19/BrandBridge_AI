@@ -1,0 +1,50 @@
+{
+ "label": "final_g_ingest",
+ "run_id": "final-g-ingest-20261203T201516Z-d157",
+ "database": "bb_t5_base_ingest",
+ "exit": 0,
+ "manifest_entries": 200,
+ "pdfs_found": 200,
+ "pdf_mb": 9.3,
+ "deleted_first": 200,
+ "wall_s": 158.809,
+ "status_counts": {
+  "READY": 200
+ },
+ "chunks": 926,
+ "chunks_embedded": 926,
+ "docs_per_s": 1.259,
+ "chunks_per_s": 5.831,
+ "stages": {
+  "document": 156.17,
+  "extract": 11.31,
+  "chunk": 3.991,
+  "embed": 133.872,
+  "write": 2.531,
+  "other": 4.465,
+  "encode_calls": 60,
+  "encode_texts": 926,
+  "texts_per_call": 15.433
+ },
+ "process_cpu_s": 417.484,
+ "peak_rss_mb": 1186.2,
+ "batching": {
+  "batches": 60,
+  "slots": 960,
+  "pieces": 926,
+  "real_tokens": 173413,
+  "padded_tokens": 180962,
+  "batch_fill_pct": 96.46,
+  "padding_waste_pct": 4.17
+ },
+ "commits": 5,
+ "flags": {
+  "T5_INGEST_LINEAR_CHUNK": "1",
+  "T5_INGEST_BATCH": "1",
+  "T5_INGEST_BATCH_SIZE": null,
+  "T5_INGEST_GROUP": null,
+  "T5_INGEST_BULKWRITE": "1",
+  "T5_INGEST_WRITE_MODE": null,
+  "EMBED_THREADS": null
+ }
+}

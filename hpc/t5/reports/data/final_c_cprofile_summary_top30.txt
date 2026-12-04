@@ -1,0 +1,41 @@
+Fri Dec  4 01:23:15 2026    C:\bb_t5_final\4299bae8c375\profiles\cprofile\final_c_cprofile.prof
+
+         12780067 function calls (12703592 primitive calls) in 16.809 seconds
+
+   Ordered by: cumulative time
+   List reduced from 10559 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   1644/1    0.154    0.000   17.083   17.083 {built-in method builtins.exec}
+        1    0.000    0.000   17.083   17.083 C:/bb_t5_final/4299bae8c375/hpc/t5/baseline/run_generate.py:1(<module>)
+        1    0.000    0.000   16.343   16.343 C:/bb_t5_final/4299bae8c375/hpc/t5/baseline/run_generate.py:71(main)
+        1    0.000    0.000   12.295   12.295 C:\bb_t5_final\4299bae8c375\hpc\t5\checks\capture.py:76(run_generate_all)
+        1    0.000    0.000   11.746   11.746 C:\bb_t5_final\4299bae8c375\backend\scripts\discovery.py:188(main)
+      4/1    0.053    0.013   11.744   11.744 C:\bb_t5_final\4299bae8c375\hpc\t5\instrument.py:291(body)
+        1    0.000    0.000   11.241   11.241 C:\bb_t5_final\4299bae8c375\backend\scripts\discovery.py:81(generate_all)
+        1    0.003    0.003    9.050    9.050 C:\bb_t5_final\4299bae8c375\backend\app\services\discovery.py:863(generate_both)
+        1    0.008    0.008    7.600    7.600 C:\bb_t5_final\4299bae8c375\backend\app\services\pair_scoring.py:427(score_campaign)
+        1    0.000    0.000    7.149    7.149 C:\bb_t5_final\4299bae8c375\backend\app\services\pair_scoring.py:327(campaign_inputs)
+ 1383/209    0.013    0.000    5.219    0.025 <frozen importlib._bootstrap>:1349(_find_and_load)
+  1205/61    0.009    0.000    5.215    0.085 <frozen importlib._bootstrap>:1304(_find_and_load_unlocked)
+  1180/72    0.007    0.000    5.175    0.072 <frozen importlib._bootstrap>:911(_load_unlocked)
+  1103/71    0.006    0.000    5.171    0.073 <frozen importlib._bootstrap_external>:1020(exec_module)
+ 2737/129    0.004    0.000    5.090    0.039 <frozen importlib._bootstrap>:480(_call_with_frames_removed)
+  240/186    0.000    0.000    4.161    0.022 ~\AppData\Local\Programs\Python\Python313\Lib\importlib\__init__.py:71(import_module)
+  250/186    0.001    0.000    4.161    0.022 <frozen importlib._bootstrap>:1375(_gcd_import)
+        1    0.089    0.089    4.066    4.066 C:\bb_t5_final\4299bae8c375\backend\app\services\eligibility_v4.py:1592(creator_facts)
+        1    0.000    0.000    4.041    4.041 C:\bb_t5_final\4299bae8c375\hpc\t5\instrument.py:339(apply)
+        1    0.058    0.058    3.691    3.691 C:\bb_t5_final\4299bae8c375\backend\app\services\eligibility_v4.py:1439(build_facts_cache)
+  701/117    0.002    0.000    3.144    0.027 {built-in method builtins.__import__}
+       62    0.000    0.000    3.100    0.050 C:\bb_t5_final\4299bae8c375\hpc\t5\instrument.py:318(_resolve)
+3302/1883    0.006    0.000    2.749    0.001 <frozen importlib._bootstrap>:1390(_handle_fromlist)
+       35    0.046    0.001    2.380    0.068 C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:216(chunks)
+        1    0.029    0.029    1.929    1.929 C:\bb_t5_final\4299bae8c375\backend\app\services\pair_scoring.py:374(_inputs_from_run)
+        2    0.028    0.014    1.921    0.960 C:\bb_t5_final\4299bae8c375\backend\app\services\discovery.py:572(_stored_rows)
+       21    0.000    0.000    1.770    0.084 C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py:2283(_execute_internal)
+       21    0.000    0.000    1.763    0.084 C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1450(execute)
+       21    0.000    0.000    1.762    0.084 C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py:525(_execute_on_connection)
+       21    0.000    0.000    1.762    0.084 C:\bb_t5_final\4299bae8c375\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py:1664(_execute_clauseelement)
+
+
+

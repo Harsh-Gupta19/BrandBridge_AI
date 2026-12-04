@@ -1,0 +1,7 @@
+py-spy> Sampling process 250 times a second. Press Control-C to exit.
+
+{"label": "final_c_pyspy", "run_id": "final-c-pyspy-20261203T195133Z-dd8c", "target": "127.0.0.1:56450/bb_t5_throwaway", "database": "bb_t5_throwaway", "apply": false, "campaigns": 10, "as_of_date": "2026-11-28", "wall_s": 36.757, "wrapped": 62, "missing": [], "profile_span": null, "workers": 1, "worker_fetch": "prefetch", "order_hint": "lpt_after_m1c.json"}
+
+py-spy> Stopped sampling because process exited
+py-spy> Wrote flamegraph data to 'C:/bb_t5_final/4299bae8c375/profiles/pyspy/final_c_pyspy.svg'. Samples: 10652 Errors: 0
+after-profile: c_pyspy_after.svg

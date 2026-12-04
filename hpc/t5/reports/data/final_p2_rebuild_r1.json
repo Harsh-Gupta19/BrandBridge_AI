@@ -1,0 +1,79 @@
+{
+ "label": "final_p2_rebuild_r1",
+ "run_id": "final-p2-rebuild-r1-20261203T195417Z-d2f0",
+ "database": "bb_t5_base_p2",
+ "result": {
+  "total": 1924,
+  "written": 1924,
+  "unchanged": 0
+ },
+ "wall_s": 1079.705,
+ "import_s": 52.104,
+ "model_load_s": 2.307,
+ "documents_encoded": 1924,
+ "encode_s": 1069.817,
+ "texts_per_s": 1.798,
+ "docs_per_s": 1.782,
+ "commits": 11,
+ "save_s": 6.055,
+ "commit_s": 0.075,
+ "encoder_revision": "fd1525a9fd15316a2d503bf26ab031a61d056e98",
+ "per_kind": {
+  "brand": {
+   "encode_s": 53.592,
+   "documents": 326.0,
+   "chars": 284153.0,
+   "save_s": 0.936,
+   "commits": 2.0,
+   "commit_s": 0.012,
+   "s_per_document": 0.1673,
+   "texts_per_s": 6.083
+  },
+  "campaign": {
+   "encode_s": 102.52,
+   "documents": 216.0,
+   "chars": 514476.0,
+   "save_s": 0.632,
+   "commits": 2.0,
+   "commit_s": 0.012,
+   "s_per_document": 0.4776,
+   "texts_per_s": 2.107
+  },
+  "creator": {
+   "encode_s": 913.706,
+   "documents": 1382.0,
+   "chars": 3860733.0,
+   "save_s": 4.487,
+   "commits": 7.0,
+   "commit_s": 0.051,
+   "s_per_document": 0.6644,
+   "texts_per_s": 1.513
+  }
+ },
+ "torch_threads": 3,
+ "process_cpu_s": 3162.422,
+ "peak_rss_mb": 1182.5,
+ "batching": {
+  "batches": 268,
+  "slots": 4288,
+  "real_tokens": 1343770,
+  "padded_tokens": 1371945,
+  "pieces": 4242,
+  "documents": 1924,
+  "encode_calls": 268,
+  "batch_fill_pct": 98.93,
+  "padding_waste_pct": 2.05,
+  "pieces_per_s": 3.965
+ },
+ "flags": {
+  "T5_SEARCH_BATCH": "1",
+  "T5_SEARCH_BATCH_SIZE": null,
+  "T5_SEARCH_GROUP": null,
+  "T5_SEARCH_BULKWRITE": "1",
+  "T5_SEARCH_WRITE_MODE": null,
+  "T5_SEARCH_THREADS": null,
+  "EMBED_THREADS": null
+ },
+ "mode": "rebuild",
+ "subset": null
+}
