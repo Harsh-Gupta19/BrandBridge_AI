@@ -59,12 +59,14 @@ preflight() {
     log "pre-flight attempt $a failed: $(grep -o 'cpu mean.*' "$OUT/preflight.out")"
     "$BPY" -c "import json; d=json.load(open(r'$OUTW/preflight.json')); print('  failed checks:', [k for k,v in d['checks'].items() if not v])" 2>&1 | tee -a "$LOG"
     grep 'top cpu:' "$OUT/preflight.out" | while read -r l; do log "  $l"; done
+    [[ $DRY == 1 ]] && { log "dry run: continuing without a passed pre-flight"; return 0; }
     (( a < 3 )) && sleep 120
   done
   log "STOPPED: pre-flight failed 3 times"; exit 1
 }
 : > "$TSV"
 log "=== e2e timings at $(git rev-parse --short HEAD)$([[ $DRY == 1 ]] && echo ' DRY RUN')"
+db $ORIG
 for g in direct harness; do (cd backend && "$BPY" ../hpc/e2e/llm_guard.py $g >> "$LOG" 2>&1) || { log "STOPPED: LLM guard ($g)"; exit 3; }; done
 preflight
 for run in off_r1 on_r1 on_r2 on_r3; do
