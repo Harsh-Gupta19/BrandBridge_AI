@@ -296,6 +296,7 @@ REASON_PHRASES: dict[str, dict[str, str]] = {
         "cluster_engagement": "strong engagement on matching posts",
         "authenticity": "mostly organic posts",
         "budget_fit": "rate within your budget",
+        "content_alignment": "posts match your content requirements",
     },
     "creator": {
         "category_pref": "in a category you prefer",

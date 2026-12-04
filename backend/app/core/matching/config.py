@@ -226,6 +226,26 @@ class ValuesFit(_Model):
     note: str
 
 
+class HybridSettings(_Model):
+    """HY (scoring-v3; docs/matching/hy_matching.md): for these objectives the brand side is
+    ``b0_share`` x the objective's brand side (weights rescaled to sum 1, read with content models
+    off: content_fit = profile similarity) + ``ca_share`` x content alignment."""
+
+    b0_share: float = Field(ge=0, le=1)
+    ca_share: float = Field(ge=0, le=1)
+    objectives: tuple[str, ...]
+    b0_content: Literal["profile_only"]
+
+    @model_validator(mode="after")
+    def _check(self) -> HybridSettings:
+        if abs(self.b0_share + self.ca_share - 1.0) > SUM_TOLERANCE:
+            raise ValueError("hybrid: b0_share + ca_share must be 1")
+        unknown = set(self.objectives) - set(OBJECTIVES)
+        if not self.objectives or unknown:
+            raise ValueError(f"hybrid.objectives: unknown or empty {sorted(unknown)}")
+        return self
+
+
 class ScoringConfig(_Model):
     version: str
     feature_version: str
@@ -245,6 +265,8 @@ class ScoringConfig(_Model):
     # scoring-v2 and later (Phase 9): where learned weights came from (dataset hash, n, date,
     # metrics, status). Hand-weighted files have none.
     learned_from: dict[str, Any] | None = None
+    # scoring-v3 (HY): the hybrid brand side for some objectives; None = plain weighted sums.
+    hybrid: HybridSettings | None = None
 
     @model_validator(mode="before")
     @classmethod

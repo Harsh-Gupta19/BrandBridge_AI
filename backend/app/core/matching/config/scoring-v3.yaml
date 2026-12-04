@@ -1,0 +1,193 @@
+# Matching · scoring-v3 = HY (docs/matching/hy_matching.md): scoring-v2 with a hybrid brand side for
+# AWARENESS campaigns. For those, Sb = 0.65 x scoring-v2's brand side (weights rescaled to sum 1,
+# features read with content models off: content_fit = profile similarity) + 0.35 x content
+# alignment (CA: the creator's posts against the campaign's content requirements). The creator
+# side, rules, R5, the harmonic combination and the gate are scoring-v2's. Other objectives score
+# exactly as scoring-v2. Used only with MATCHING_HY_ENABLED and scoring-v2 active
+# (app/services/matching_config.py). Validated in Matching v3 (R06-R09; HY + no-posts on
+# validation: all pre-registered rules passed with both AI judges; descriptive).
+# Everything below `version` is scoring-v2.yaml byte for byte, then the `hybrid` block
+# (tests/unit/test_hy_scoring.py checks this).
+version: scoring-v3
+feature_version: feat-v2
+similarity_rescale:
+  low: 0.7
+  high: 0.92
+missing_value_policy:
+  default_prior: 0.5
+  reach_and_engagement_prior: pool_median
+  confidence_when_missing: 0.0
+  reweight: never
+content_fit:
+  best_cluster: 0.55
+  profile_sim: 0.2
+  category_share: 0.15
+  intent_fit: 0.1
+  only_when_models_active: true
+brand_side:
+  AWARENESS:
+    content_fit: 0.0501
+    category_fit: 0.2903
+    reach_fit: 0.0
+    engagement: 0.085
+    cluster_engagement: 0.0001
+    authenticity: 0.0001
+    budget_fit: 0.5744
+  LAUNCH:
+    content_fit: 0.35
+    category_fit: 0.1
+    reach_fit: 0.15
+    engagement: 0.12
+    cluster_engagement: 0.08
+    authenticity: 0.05
+    budget_fit: 0.15
+  SALES:
+    content_fit: 0.1445
+    category_fit: 0.1735
+    reach_fit: 0.0
+    engagement: 0.033
+    cluster_engagement: 0.0
+    authenticity: 0.0
+    budget_fit: 0.649
+  CONTENT:
+    content_fit: 0.45
+    category_fit: 0.1
+    reach_fit: 0.0
+    engagement: 0.05
+    cluster_engagement: 0.05
+    authenticity: 0.1
+    budget_fit: 0.25
+creator_side:
+  category_pref: 0.3
+  pay_fit: 0.3
+  deal_model_fit: 0.15
+  rules_fit: 0.05
+  values_fit: 0.05
+  workload_fit: 0.1
+  brand_pref: 0.05
+category_relatedness:
+  same_category: 1.0
+  same_subcategory: 1.0
+  sibling_subcategories: 0.7
+  otherwise: 0.0
+rules_fit:
+  r11_pass: 1.0
+  r11_review: 0.5
+  r11_skipped: missing
+values_fit:
+  available: false
+  note: not available
+intent:
+  min_posts: 3
+  word_boost: 0.3
+  unknown_objective: AWARENESS
+  objectives:
+    SALES:
+      inform: 0.4
+      teach: 0.3
+      share_experience: 0.3
+    AWARENESS:
+      entertain: 0.35
+      share_experience: 0.25
+      inspire: 0.2
+      engage: 0.2
+    LAUNCH:
+      inform: 0.4
+      entertain: 0.3
+      share_experience: 0.3
+    CONTENT:
+      share_experience: 0.4
+      teach: 0.3
+      inform: 0.3
+  brief_words:
+    teach:
+    - tutorial
+    - how-to
+    - how to
+    - recipe
+    - recipes
+    inform:
+    - review
+    - reviews
+    - unboxing
+    - specs
+    - comparison
+    share_experience:
+    - vlog
+    - vlogs
+    - day in the life
+    entertain:
+    - skit
+    - skits
+    - comedy
+    inspire:
+    - motivation
+    - motivational
+    engage:
+    - poll
+    - polls
+    - giveaway
+    - giveaways
+    - contest
+    - contests
+creator_hard_boundary_cap: 0.2
+combine: harmonic
+learned_from:
+  status: 'adopted (final test, plan rule): E5b-brand'
+  brand_side: 'learned: non-negative L2 logistic regression on pairs-v4-ai-train,
+    L2 tuned on pairs-v4-ai-val'
+  creator_side: hand weights of scoring-v1 (the learned creator side was not adopted)
+  candidate_file: scoring-v2-full (not adopted), sha256 357ddee470144ea313da0fa4274598e91974f928117f6cf7fa7cd53695bab511
+  training_dataset_sha: 9cdaeca3fb9d2779c8a58174ebe45eb0
+  n_brand: 926
+  positives_brand: 431
+  l2: 0.01
+  brand_mode: per_objective
+  objectives_kept_hand:
+  - CONTENT
+  - LAUNCH
+  trained_on_date: '2026-11-25'
+  final_test_date: '2026-11-25'
+  adopted_on: '2026-11-26'
+  final_test_plan: docs/matching/final_test_plan.md, sha256 61f24fabc6d0f5b53f0b56e4b6524808cb0bf0a63e660270c015e85b5fe238f9
+  final_test_result: final_test.json, sha256 a5368f5ce8a4214a9b3166d36b02767d5294c22b979ee4145521fa07ec43e66d
+  final_test:
+    labels: human test labels (pairs-v1-human averaged, pairs-v2-human-adj overriding),
+      596 pairs, 50 campaigns
+    ndcg5_mutual:
+      mean: 0.6496
+      ci95:
+      - 0.5769
+      - 0.7205
+      n: 50
+    ndcg5_brand:
+      mean: 0.6683
+      ci95:
+      - 0.604
+      - 0.7336
+      n: 50
+    ndcg5_creator:
+      mean: 0.6524
+      ci95:
+      - 0.594
+      - 0.7093
+      n: 50
+    e5_ndcg5_mutual:
+      mean: 0.6236
+      ci95:
+      - 0.5536
+      - 0.6963
+      n: 50
+    difference_vs_e5_ndcg5_mutual:
+      mean: 0.026
+      ci95:
+      - 0.0001
+      - 0.051
+      n: 50
+    decision: 'adopted: CI of the difference above 0 (borderline, lower end +0.0001)'
+hybrid:
+  b0_share: 0.65
+  ca_share: 0.35
+  objectives:
+  - AWARENESS
+  b0_content: profile_only

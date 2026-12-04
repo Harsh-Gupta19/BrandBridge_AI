@@ -188,6 +188,17 @@ class Settings(BaseSettings):
     # shortlist / public-brand endpoints, Opportunities from stored scores, search keyword fallback
     # and generate on D08 confirm. On by default; MATCHING_V2_ENABLED=false restores the earlier behaviour.
     matching_v2_enabled: bool = True
+    # HY matching (docs/matching/hy_matching.md): with scoring-v2 active, score AWARENESS campaigns
+    # with scoring-v3 = 0.65 x B0's brand side (content models off) + 0.35 x content alignment.
+    # Off by default; needs the campaign content requirements and the v1.1 content models.
+    matching_hy_enabled: bool = False
+    # Campaign content requirements (migration 0024): on D08 confirmation, read the brief with
+    # campaign_parser_v2 (needs the AI chains) and store the seven content fields and the
+    # requirement vector HY matching reads. Off by default; never blocks a confirmation.
+    campaign_content_requirements_enabled: bool = False
+    # Seconds the D08 confirmation waits for that read and the vector; past it the work finishes
+    # in the background and the confirmation's match generation scores as scoring-v2.
+    campaign_content_requirements_timeout_seconds: float = Field(default=8.0, gt=0)
     # Generate on D08 confirm runs in the request; past this many seconds it stops, the
     # confirmation stands and the campaign's set is cleared ("not_generated").
     matching_generate_timeout_seconds: float = 10.0

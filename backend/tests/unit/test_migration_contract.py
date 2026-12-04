@@ -20,7 +20,7 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     heads = script.get_heads()
     assert len(heads) == 1, f"migration graph has several heads: {heads}"
     head = heads[0]
-    assert head == "0023_rag_messages"
+    assert head == "0024_campaign_content_reqs"
     # alembic_version.version_num is VARCHAR(32): a longer id runs the migration, then fails to
     # record it (the 0022 draft did, on a local test database).
     too_long = [r.revision for r in script.walk_revisions() if len(r.revision) > 32]
@@ -164,12 +164,22 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "CREATE TABLE" not in ci and "DROP" not in ci and "UPDATE" not in ci
     assert "ALTER TABLE" not in ci
     # 0023_rag_messages: one new table (saved Ask conversations), nothing else touched.
-    rm = sql[sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages"):]
+    rm = sql[sql.index("-- Running upgrade 0022_content_account_index -> 0023_rag_messages"):
+             sql.index("-- Running upgrade 0023_rag_messages -> 0024_campaign_content_reqs")]
     rm = rm[:rm.index("UPDATE alembic_version")]
     assert "CREATE TABLE rag_messages" in rm
     assert "REFERENCES users (id) ON DELETE CASCADE" in rm
     assert "CREATE INDEX ix_rag_messages_thread ON rag_messages (user_id, conversation_id, created_at)" in rm
     assert rm.count("CREATE TABLE") == 1 and "ALTER TABLE" not in rm and "DROP" not in rm
+    # 0024_campaign_content_reqs: eleven columns added to campaign_requirements, nothing else.
+    cr = sql[sql.index("-- Running upgrade 0023_rag_messages -> 0024_campaign_content_reqs"):]
+    cr = cr[:cr.index("UPDATE alembic_version")]
+    for column in ("subcategories JSONB DEFAULT '[]' NOT NULL", "formats_not_wanted JSONB",
+                   "requirement_text TEXT", "requirement_text_hash VARCHAR(64)",
+                   "requirement_embedding VECTOR(384)", "requirement_encoder_revision VARCHAR(64)"):
+        assert f"ALTER TABLE campaign_requirements ADD COLUMN {column}" in cr
+    assert cr.count("ADD COLUMN") == 11
+    assert "CREATE TABLE" not in cr and "DROP" not in cr and "UPDATE" not in cr
     assert "CREATE TABLE campaign_terms" not in sql
     output.truncate(0)
     output.seek(0)
@@ -177,4 +187,5 @@ def test_linear_migration_chain_and_offline_sql(monkeypatch):
     assert "DROP TABLE users" in output.getvalue()
     assert "DROP INDEX CONCURRENTLY IF EXISTS ix_content_social_account" in output.getvalue()
     assert "DROP TABLE rag_messages" in output.getvalue()
+    assert "ALTER TABLE campaign_requirements DROP COLUMN requirement_embedding" in output.getvalue()
     assert "DROP EXTENSION" not in output.getvalue()
