@@ -54,10 +54,36 @@ Topics 2, 7 and 8 are also combined in one document:
 (content in [`report_content.json`](hpc/final/report_content.json), built by
 [`build_main_report.py`](hpc/final/build_main_report.py)).
 
-**Hardware.** Topics 2 (app side), 7 and 8: Apple M1, 8 cores, 16 GB. Topic 2 GPU work: Kaggle,
-Tesla T4 (16 GB, 320 GB/s). Topic 5: Intel i5-6300U, 2 cores / 4 threads, 16 GB, Windows 10.
-Production runs on Azure B1 (1 vCPU, 1.75 GB), so the reports compare *relative* change on fixed
-hardware.
+### Hardware and test bed
+
+**Topics 7 and 8, and the app-side half of Topic 2, were run on one Apple Silicon Mac:**
+
+| Item | Value |
+|---|---|
+| Machine | MacBook Pro 13-inch, M1 (`MacBookPro17,1`) |
+| Chip | Apple M1, 8 CPU cores: **4 performance + 4 efficiency** |
+| Memory | 16 GB unified memory |
+| Operating system | macOS (native arm64 Python 3.12 virtual environments) |
+| Database | PostgreSQL 16 + pgvector, local (Unix socket in `/tmp`) |
+| Containers (Topic 7) | Docker Desktop with all 8 CPUs; `python:3.12.16-slim-bookworm` and `pgvector:pg16` images, both pinned by digest |
+| Topic 8 data | local snapshot (525 MB; 1,382 creators, 216 campaigns), cloned per run; Locust load generator on the same machine |
+| Topic 7 data | `pg_dump` of the local snapshot (104 MB, SHA-256 recorded) and a pinned split file |
+| Run discipline | on AC power; runs that span a sleep are rejected (`hpc/t8/scripts/check_run.py`, `caffeinate`); the same machine for every before/after pair |
+
+Every Topic 8 run records the CPU (`Apple M1`) and core count (8) in
+[`hpc/t8/parameters_ledger.csv`](hpc/t8/parameters_ledger.csv), and every Topic 7 run records the
+host CPU, cores and Docker CPU count in [`hpc/t7/results.csv`](hpc/t7/results.csv).
+
+**The other test beds:**
+
+| Topic | Hardware |
+|---|---|
+| 2, GPU work | Kaggle, 2× NVIDIA Tesla T4 (16 GB, 320 GB/s, compute capability 7.5; one used); vLLM 0.9.2, torch 2.7.0 |
+| 5 | Intel i5-6300U, 2 physical cores / 4 threads, 16 GB, Windows 10; PostgreSQL 16 in Docker (4 vCPU VM) |
+| Production (reference only) | Azure App Service B1: 1 vCPU, 1.75 GB |
+
+The M1 is much faster than the production B1, so the reports compare *relative* change on fixed
+hardware rather than absolute numbers.
 
 **Course concepts applied** (full mapping in §1 of the consolidated report): timing discipline
 (warm-up, repeats, spread), sampling and instrumenting profilers, bottleneck classification,
