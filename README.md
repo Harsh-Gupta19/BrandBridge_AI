@@ -494,9 +494,13 @@ Secrets are never committed; `.env` stays local. The settings you need first:
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate              # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt    # runtime + test + lint
-pip install -r requirements-ml.txt     # optional: sentence-transformers / torch (large download)
+pip install -r requirements-dev.txt -c requirements-lock.txt   # runtime + test + lint, tested versions
+pip install -r requirements-ml.txt -c requirements-lock.txt    # optional: sentence-transformers / torch (large download)
 ```
+
+Always pass `-c requirements-lock.txt`. The requirements files are not pinned, and a fresh
+install without the lock picks up newer releases (FastAPI, Starlette, Pydantic, httpx) that break
+about 275 unit tests. The lock only fixes versions; it does not install anything extra.
 
 ### 4. Database
 
