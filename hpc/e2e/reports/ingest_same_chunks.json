@@ -1,0 +1,45 @@
+{
+  "check": "same_chunks",
+  "rows_ref": 5997,
+  "rows_new": 5997,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {},
+  "examples": [],
+  "ok": true,
+  "vectors": {
+    "documents_ref": 4911,
+    "documents_new": 4911,
+    "missing": 0,
+    "extra": 0,
+    "compared": 4911,
+    "threshold": 0.9999,
+    "min_cosine": 0.9999998807907104,
+    "mean_cosine": 1.000000045598585,
+    "below_threshold": 0,
+    "max_abs_diff": 7.450580596923828e-08,
+    "bit_identical": 4077,
+    "revision_mismatch": 0,
+    "version_mismatch": 0,
+    "per_kind": {
+      "chunk": {
+        "documents": 4911,
+        "min_cosine": 0.9999998807907104,
+        "bit_identical": 4077
+      }
+    },
+    "ok": true,
+    "exact_required": false
+  },
+  "ref": "hpc\\e2e\\ref\\ingest_same_chunks.parquet",
+  "ref_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "new_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "ref_manifest": "e2e-copy-0022",
+  "new_manifest": "e2e-copy-0022",
+  "tampered": null,
+  "build_s": 2.893,
+  "pipeline_timers": null
+}

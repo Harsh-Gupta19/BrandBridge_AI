@@ -1,0 +1,6 @@
+logs/
+ref/
+reports/t8/*.suggestions.json
+reports/t8/*.responses.json
+reports/t8/*.profile.txt
+timings/

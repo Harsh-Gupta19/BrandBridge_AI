@@ -1,0 +1,21 @@
+{
+  "check": "same_exclusions",
+  "rows_ref": 827556,
+  "rows_new": 827556,
+  "tol": 0.0,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {},
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\e2e\\ref\\orig_same_exclusions.parquet",
+  "ref_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "new_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "ref_manifest": "e2e-copy-0022",
+  "new_manifest": "e2e-copy-0022",
+  "tampered": null,
+  "build_s": 150.374,
+  "pipeline_timers": null
+}

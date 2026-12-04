@@ -1,0 +1,337 @@
+{
+  "excl_once": false,
+  "db_delay_ms": 0.0,
+  "campaigns": 46,
+  "repeats": 1,
+  "with_suggestions": 46,
+  "ms_median": 20268.5,
+  "ms_p95_over_campaigns": 34656.0,
+  "ms_max": 44356.3,
+  "ms_total_median": 980172.8,
+  "statements_mean": 51.0,
+  "score_campaign_calls_total": 141,
+  "per_campaign": {
+    "03a99c1b-82f8-5fcb-b80a-c329d1769006": {
+      "ms": [
+        31192.3
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "05c31cfe-ddf1-5ce6-adf9-56b06713080f": {
+      "ms": [
+        31549.8
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "09c6fabd-ce1e-5b25-b559-df17d9f43f33": {
+      "ms": [
+        22949.3
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "15c3031e-b2af-5d51-92cd-7fda93b128ad": {
+      "ms": [
+        25416.7
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "179f0c91-673f-5953-bbca-c541fa2c530e": {
+      "ms": [
+        14760.7
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "1a287d98-b2b1-573f-a455-2ccccebc00a0": {
+      "ms": [
+        39219.5
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "202eb9a8-b70a-588d-a873-de69478dd709": {
+      "ms": [
+        36559.4
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "233e39d1-1fe1-57eb-adb7-b5def80baf19": {
+      "ms": [
+        30972.3
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "26390e5c-5921-5bd6-876b-b8a139a58d94": {
+      "ms": [
+        22872.3
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "2ba37c46-a0cc-5459-8e2e-d496cc626c14": {
+      "ms": [
+        33954.4
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "365b2ec3-92ad-504d-95d4-f4cfbca14a2a": {
+      "ms": [
+        18771.6
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "460e586a-df54-599a-b343-3d3834a434b8": {
+      "ms": [
+        33569.2
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "4613b3be-783c-5ff5-bbb6-a4a0798cf216": {
+      "ms": [
+        26123.0
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "4d561510-c2ac-570d-ba5b-162e8bafe776": {
+      "ms": [
+        26793.7
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "4deffe7e-1ab0-5425-b907-f16f4973de43": {
+      "ms": [
+        11091.5
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "5c163e45-533f-56b7-8593-4976c17524fc": {
+      "ms": [
+        19143.3
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "6057d02d-929c-59cf-a77a-efb53776b950": {
+      "ms": [
+        9439.8
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "618a9467-ea9d-5278-acec-c6a37e77e5b8": {
+      "ms": [
+        9049.9
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "6bffee43-8280-5cc4-a3a9-556a279c3acc": {
+      "ms": [
+        21384.2
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "6e59c369-3619-5e70-a13d-8cdecc9475d2": {
+      "ms": [
+        34656.0
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "713b890a-9682-5789-b825-8c3d3bf9051c": {
+      "ms": [
+        44356.3
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "7d02277e-f9a0-5b7d-980c-c2adcf758e21": {
+      "ms": [
+        17516.7
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "808ef61b-0672-5c91-b91f-8431fdc107c7": {
+      "ms": [
+        17168.0
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "833590cf-2c1b-5753-a664-7b177ec0399c": {
+      "ms": [
+        12761.2
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "876d1834-61cf-5084-9e6b-0d1113604de8": {
+      "ms": [
+        20255.9
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "9751f07c-d152-5f93-bbe9-b880e6af0a8e": {
+      "ms": [
+        29616.5
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "989dad82-a92e-5ed4-8189-4004b8de7ecc": {
+      "ms": [
+        14394.5
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "99c13c2c-de12-5330-8538-8b4967c0d49e": {
+      "ms": [
+        24014.0
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "9a2756e0-d0ad-5331-aa59-8a99a162cb74": {
+      "ms": [
+        9817.8
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "9a4b0b95-81ba-5e0c-99cd-cee823fd5f37": {
+      "ms": [
+        8993.5
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "a7d275bb-350d-5c95-a511-5ffb34d458ed": {
+      "ms": [
+        11218.8
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "a8c5bd45-cc43-584c-962b-38b68fdcf577": {
+      "ms": [
+        21127.7
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "b0f3e5b6-eba0-5096-9411-6ce50c0753fc": {
+      "ms": [
+        22805.5
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "b5257be0-0f39-5813-b7a1-a8af03f4d666": {
+      "ms": [
+        9168.4
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "b5a07379-d23f-502b-a90a-98e6e5db1da0": {
+      "ms": [
+        18643.5
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": {
+      "ms": [
+        17790.4
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "b9e2413f-5ad8-51de-97d9-38fcec97e082": {
+      "ms": [
+        19528.6
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "ba6ba4c1-fa64-50ba-8fa4-2362661f82c0": {
+      "ms": [
+        10134.6
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "cbd23baf-078f-5fb4-a316-776cff50e050": {
+      "ms": [
+        29041.4
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "ddb0c1b8-953e-5e17-bc59-11ed5fa08f5a": {
+      "ms": [
+        27277.4
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "ddfba8ed-191d-56a7-9886-1c4425bbd1b8": {
+      "ms": [
+        15070.9
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "e2747bea-55fa-549d-afd9-5dd6a7cc9f86": {
+      "ms": [
+        16517.9
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "ea428377-6b64-5f50-9b84-0a9ad05d2d85": {
+      "ms": [
+        20281.0
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    },
+    "f3a00600-b46e-574f-b08c-efcc85760575": {
+      "ms": [
+        22926.8
+      ],
+      "statements": 35,
+      "score_campaign_calls": 2
+    },
+    "fab1add7-5aa3-5955-ad50-b6f148d06137": {
+      "ms": [
+        7568.2
+      ],
+      "statements": 50,
+      "score_campaign_calls": 3
+    },
+    "fba22555-1761-5e74-8fb6-7dab7e771b7a": {
+      "ms": [
+        12708.4
+      ],
+      "statements": 65,
+      "score_campaign_calls": 4
+    }
+  }
+}

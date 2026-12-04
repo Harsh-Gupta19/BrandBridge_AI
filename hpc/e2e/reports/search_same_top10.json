@@ -1,0 +1,18 @@
+{
+  "check": "same_top10",
+  "target_db": "bb_t5_base_e2e_search_on",
+  "ref_db": "bb_t5_base_e2e_search_off",
+  "queries": 200,
+  "top": 10,
+  "documents_ref": 1924,
+  "documents_new": 1924,
+  "same": 200,
+  "tie-order": 0,
+  "different": 0,
+  "tie_tolerance": 1e-09,
+  "examples": [],
+  "tampered": null,
+  "seconds": 58.2,
+  "git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "ok": true
+}

@@ -1,0 +1,25 @@
+{
+  "check": "same_opportunities",
+  "rows_ref": 230,
+  "rows_new": 230,
+  "tol": 5e-06,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {
+    "sb": 0.0,
+    "sc": 0.0,
+    "sr": 0.0
+  },
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\e2e\\ref\\orig_same_opportunities.parquet",
+  "ref_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "new_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "ref_manifest": "e2e-copy-0022",
+  "new_manifest": "e2e-copy-0022",
+  "tampered": null,
+  "build_s": 15.069,
+  "pipeline_timers": null
+}

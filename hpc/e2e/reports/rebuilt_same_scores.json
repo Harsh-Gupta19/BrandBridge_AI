@@ -1,0 +1,24 @@
+{
+  "check": "same_scores",
+  "rows_ref": 8292,
+  "rows_new": 8292,
+  "tol": 1e-05,
+  "missing": 0,
+  "extra": 0,
+  "duplicates": 0,
+  "mismatches": {},
+  "max_abs_diff": {
+    "sb": 1.0000000000065512e-05,
+    "sr": 0.0
+  },
+  "examples": [],
+  "ok": true,
+  "ref": "hpc\\e2e\\ref\\rebuilt_same_scores.parquet",
+  "ref_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "new_git_sha": "9319ddad969e25907e21b1a316e54db04922b062",
+  "ref_manifest": "e2e-copy-0022",
+  "new_manifest": "e2e-copy-0022",
+  "tampered": null,
+  "build_s": 27.347,
+  "pipeline_timers": null
+}

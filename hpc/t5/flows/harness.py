@@ -41,10 +41,10 @@ for p in (str(BACKEND), str(REPO)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-TEMPLATE = "bb_t5_throwaway"
+TEMPLATE = os.environ.get("T5_TEMPLATE") or "bb_t5_throwaway"  # e2e: other copies
 # Templates a run may clone from: the original copy, and the same data with the search index
 # rebuilt on E5 fd1525a9 (baseline item d). Neither is ever written by a flow run.
-TEMPLATES = (TEMPLATE, "bb_t5_throwaway_e5")
+TEMPLATES = (TEMPLATE, TEMPLATE + "_e5")
 CLONE_PREFIXES = ("bb_t5_flow_", "bb_t5_base_")
 CONTAINER = "bb-t5-throwaway"
 MODELS = REPO / ".local" / "models" / "brandbridge_models_2026-11-21"
@@ -184,7 +184,8 @@ def prepare_env(database_url: str, run_dir: Path, llm_url: str) -> Env:
     import base64
 
     for key in list(os.environ):
-        if any(h in key.upper() for h in SECRET_HINTS):
+        # AI_MAX_TOKENS_BY_PROMPT is a Topic 2 flag (output token limits), not a secret
+        if key != "AI_MAX_TOKENS_BY_PROMPT" and any(h in key.upper() for h in SECRET_HINTS):
             os.environ.pop(key)
     env = Env(database_url, run_dir, llm_url)
     env.removed_keys = []  # names only were checked; nothing printed
