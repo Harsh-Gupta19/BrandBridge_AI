@@ -67,6 +67,23 @@
    "step_speedup": 1.3964406012189683,
    "proj_cum_lo": 8.281811553658798,
    "proj_cum_hi": 8.281811553658798
+  },
+  {
+   "step": "final\n(all flags)",
+   "tag": "final",
+   "measured_s": 49.940304,
+   "proj_lo_s": 50.975238,
+   "proj_hi_s": 50.975238,
+   "proj_basis": "sum of parts: the after_m2 wall (the same matching flags; the search, ingest and worker flags don't run in generate-all)",
+   "run_ids": [
+    "final-a-dry-r1-20261203T194707Z-9acc",
+    "final-a-dry-r2-20261203T194811Z-0dba",
+    "final-a-dry-r3-20261203T194915Z-7dac"
+   ],
+   "cum_speedup": 7.377953426154555,
+   "step_speedup": 1.0207234221081234,
+   "proj_cum_lo": 7.228161190733431,
+   "proj_cum_hi": 7.228161190733431
   }
  ]
 }

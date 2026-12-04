@@ -1,0 +1,22 @@
+2026-12-04 01:42:57,421 INFO [sentence_transformers.SentenceTransformer] Use pytorch device_name: cpu
+2026-12-04 01:42:57,421 INFO [sentence_transformers.SentenceTransformer] Load pretrained SentenceTransformer: C:\bb_t5_final\4299bae8c375\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98
+2026-12-04 01:42:57,421 WARNING [sentence_transformers.SentenceTransformer] No sentence-transformers model found with name C:\bb_t5_final\4299bae8c375\.local\models\brandbridge_models_2026-11-21\output01\encoder_fd1525a9fd15316a2d503bf26ab031a61d056e98. Creating a new one with mean pooling.
+{
+  "check": "same_top10",
+  "target_db": "bb_t5_base_p2",
+  "ref_db": "bb_t5_throwaway_e5",
+  "queries": 200,
+  "top": 10,
+  "documents_ref": 1924,
+  "documents_new": 1924,
+  "same": 200,
+  "tie-order": 0,
+  "different": 0,
+  "tie_tolerance": 1e-09,
+  "examples": [],
+  "tampered": null,
+  "seconds": 44.6,
+  "git_sha": "4299bae8c375f737271e19f0d73a7d228cd335c5",
+  "ok": true
+}
+same_top10: PASS (200 same, 0 tie-order, 0 different)

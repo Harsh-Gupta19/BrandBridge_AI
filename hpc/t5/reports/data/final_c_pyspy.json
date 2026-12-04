@@ -1,0 +1,50 @@
+{
+ "label": "final_c_pyspy",
+ "run_id": "final-c-pyspy-20261203T195133Z-dd8c",
+ "target": "127.0.0.1:56450/bb_t5_throwaway",
+ "database": "bb_t5_throwaway",
+ "apply": false,
+ "campaigns": 10,
+ "as_of_date": "2026-11-28",
+ "wall_s": 36.757,
+ "wrapped": 62,
+ "missing": [],
+ "profile_span": null,
+ "workers": 1,
+ "worker_fetch": "prefetch",
+ "order_hint": "lpt_after_m1c.json",
+ "run": {
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "applied": false,
+  "dry_run": true,
+  "live_campaigns": 46,
+  "campaigns": 10,
+  "not_live": [],
+  "skipped": [],
+  "totals": {
+   "candidates": 13820,
+   "eligible": 1506,
+   "review": 4183,
+   "excluded": 8131,
+   "scores": 4748,
+   "evidence": 54119,
+   "exclusions": 0,
+   "creator_scores": 3425
+  },
+  "seconds": 33.4,
+  "parallel": null,
+  "parallel_refused": null,
+  "per_campaign_seconds": {
+   "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 6.46,
+   "03a99c1b-82f8-5fcb-b80a-c329d1769006": 2.42,
+   "460e586a-df54-599a-b343-3d3834a434b8": 1.06,
+   "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 2.53,
+   "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 2.3,
+   "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 3.38,
+   "179f0c91-673f-5953-bbca-c541fa2c530e": 2.33,
+   "a8c5bd45-cc43-584c-962b-38b68fdcf577": 3.41,
+   "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.76,
+   "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 2.4
+  }
+ }
+}

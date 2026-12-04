@@ -1,0 +1,118 @@
+{
+ "label": "final_c_pyinstrument",
+ "run_id": "final-c-pyinstrument-20261203T195221Z-8d56",
+ "target": "127.0.0.1:56450/bb_t5_throwaway",
+ "database": "bb_t5_throwaway",
+ "apply": false,
+ "campaigns": 10,
+ "as_of_date": "2026-11-28",
+ "wall_s": 30.717,
+ "wrapped": 62,
+ "missing": [],
+ "profile_span": "match.score",
+ "workers": 1,
+ "worker_fetch": "prefetch",
+ "order_hint": "lpt_after_m1c.json",
+ "run": {
+  "target": "127.0.0.1:56450/bb_t5_throwaway",
+  "applied": false,
+  "dry_run": true,
+  "live_campaigns": 46,
+  "campaigns": 10,
+  "not_live": [],
+  "skipped": [],
+  "totals": {
+   "candidates": 13820,
+   "eligible": 1506,
+   "review": 4183,
+   "excluded": 8131,
+   "scores": 4748,
+   "evidence": 54119,
+   "exclusions": 0,
+   "creator_scores": 3425
+  },
+  "seconds": 29.6,
+  "parallel": null,
+  "parallel_refused": null,
+  "per_campaign_seconds": {
+   "7d02277e-f9a0-5b7d-980c-c2adcf758e21": 5.45,
+   "03a99c1b-82f8-5fcb-b80a-c329d1769006": 2.25,
+   "460e586a-df54-599a-b343-3d3834a434b8": 0.87,
+   "05c31cfe-ddf1-5ce6-adf9-56b06713080f": 2.48,
+   "b5a28cad-ecad-50ac-adaf-4b43ed11ef1e": 1.94,
+   "ea428377-6b64-5f50-9b84-0a9ad05d2d85": 3.04,
+   "179f0c91-673f-5953-bbca-c541fa2c530e": 2.58,
+   "a8c5bd45-cc43-584c-962b-38b68fdcf577": 2.81,
+   "989dad82-a92e-5ed4-8189-4004b8de7ecc": 1.64,
+   "9a2756e0-d0ad-5331-aa59-8a99a162cb74": 2.41
+  }
+ },
+ "pyinstrument": {
+  "html": "profiles\\pyinstrument\\final_c_pyinstrument.html",
+  "spans_profiled": 10,
+  "duration_s": 4.084,
+  "sample_count": 4065,
+  "top_self": [
+   {
+    "function": "score",
+    "where": "pair_engine.py:345",
+    "self_s": 0.384,
+    "share": 0.094
+   },
+   {
+    "function": "__init__",
+    "where": "<string>:2",
+    "self_s": 0.358,
+    "share": 0.0875
+   },
+   {
+    "function": "normalise_category",
+    "where": "normalise.py:182",
+    "self_s": 0.238,
+    "share": 0.0583
+   },
+   {
+    "function": "_from_id",
+    "where": "normalise.py:158",
+    "self_s": 0.155,
+    "share": 0.038
+   },
+   {
+    "function": "_feature_parts",
+    "where": "pair_engine.py:507",
+    "self_s": 0.128,
+    "share": 0.0314
+   },
+   {
+    "function": "related",
+    "where": "normalise.py:239",
+    "self_s": 0.108,
+    "share": 0.0264
+   },
+   {
+    "function": "dict.get",
+    "where": "<built-in>:0",
+    "self_s": 0.098,
+    "share": 0.024
+   },
+   {
+    "function": "package_for",
+    "where": "eligibility_v4.py:618",
+    "self_s": 0.098,
+    "share": 0.024
+   },
+   {
+    "function": "score_campaign",
+    "where": "pair_scoring.py:427",
+    "self_s": 0.097,
+    "share": 0.0238
+   },
+   {
+    "function": "Pattern.sub",
+    "where": "<built-in>:0",
+    "self_s": 0.096,
+    "share": 0.0235
+   }
+  ]
+ }
+}

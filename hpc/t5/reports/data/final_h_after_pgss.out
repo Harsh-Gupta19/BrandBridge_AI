@@ -1,0 +1,5 @@
+after-profile: final_a_dry_r1_pgss_after.json
+after-profile: final_b_apply_pgss_after.json
+after-profile: final_p2_rebuild_r1_pgss_after.json
+after-profile: final_g_ingest_pgss_after.json
+4 pg_stat_statements dumps kept

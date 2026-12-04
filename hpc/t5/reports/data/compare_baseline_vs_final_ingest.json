@@ -1,0 +1,114 @@
+{
+ "base": {
+  "label": "baseline",
+  "run_id": "baseline-g-ingest-20261128T175002Z-98cd",
+  "work_s": 216.844,
+  "stages": {
+   "document": 213.681,
+   "extract": 14.08,
+   "chunk": 12.395,
+   "embed": 172.597,
+   "write": 5.298,
+   "other": 9.31,
+   "encode_calls": 200,
+   "encode_texts": 926,
+   "texts_per_call": 4.63
+  },
+  "docs_per_s": 0.9223220379627751,
+  "chunks_per_s": 4.270351035767649,
+  "commits": 201,
+  "encode_calls": 200,
+  "texts_per_call": 4.63,
+  "batch_fill_pct": 7.23,
+  "padding_waste_pct": null,
+  "process_cpu_s": null,
+  "peak_rss_mb": null,
+  "documents": 200,
+  "chunks": 926,
+  "step_s": 245.0,
+  "step_cpu_mean_pct": 70.9,
+  "core_s": 694.82,
+  "core_s_per_1000_pdfs": 3474.1000000000004
+ },
+ "after": [
+  {
+   "label": "r1",
+   "run_id": "final-g-ingest-20261203T201516Z-d157",
+   "work_s": 158.809,
+   "stages": {
+    "document": 156.17,
+    "extract": 11.31,
+    "chunk": 3.991,
+    "embed": 133.872,
+    "write": 2.531,
+    "other": 4.465,
+    "encode_calls": 60,
+    "encode_texts": 926,
+    "texts_per_call": 15.433
+   },
+   "docs_per_s": 1.2593744687013961,
+   "chunks_per_s": 5.830903790087464,
+   "commits": 5,
+   "encode_calls": 60,
+   "texts_per_call": 15.433,
+   "batch_fill_pct": 96.46,
+   "padding_waste_pct": 4.17,
+   "process_cpu_s": 417.484,
+   "peak_rss_mb": 1186.2,
+   "documents": 200,
+   "chunks": 926,
+   "step_s": 185.0,
+   "step_cpu_mean_pct": 64.7,
+   "core_s": 478.78,
+   "core_s_per_1000_pdfs": 2393.9
+  }
+ ],
+ "preflight": {
+  "baseline": {
+   "mean_pct": 1.66,
+   "max_pct": 4.2,
+   "warning": null,
+   "top_processes": []
+  },
+  "final": {
+   "mean_pct": 6.67,
+   "max_pct": 31.4,
+   "warning": "background CPU mean 6.67 % > 5 %: timings may be slowed by contention",
+   "top_processes": [
+    {
+     "name": "python.exe",
+     "cpu_pct": 1.2
+    },
+    {
+     "name": "vmmem",
+     "cpu_pct": 0.2
+    },
+    {
+     "name": "com.docker.backend.exe",
+     "cpu_pct": 0.1
+    },
+    {
+     "name": "System",
+     "cpu_pct": 0.0
+    },
+    {
+     "name": "?",
+     "cpu_pct": 0.0
+    }
+   ]
+  }
+ },
+ "measured_speedup_work": 1.3654389864554275,
+ "measured_speedup_per_run": [
+  1.3654389864554275
+ ],
+ "smoke_speedup": 1.6769862973633027,
+ "estimated_speedup": {
+  "before_building": "1.4-1.6x",
+  "amdahl_from_smokes": 1.61
+ },
+ "cv_work": null,
+ "checks": {
+  "same_chunks": "PASS"
+ }
+}

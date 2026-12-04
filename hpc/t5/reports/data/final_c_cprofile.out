@@ -1,0 +1,3 @@
+{"label": "final_c_cprofile", "run_id": "final-c-cprofile-20261203T195302Z-cb91", "target": "127.0.0.1:56450/bb_t5_throwaway", "database": "bb_t5_throwaway", "apply": false, "campaigns": 1, "as_of_date": "2026-11-28", "wall_s": 12.295, "wrapped": 62, "missing": [], "profile_span": null, "workers": 1, "worker_fetch": "prefetch", "order_hint": "lpt_after_m1c.json"}
+{"label": "final_c_cprofile_summary", "prof": "C:/bb_t5_final/4299bae8c375/profiles/cprofile/final_c_cprofile.prof", "total_s": 16.809, "pairs": {"scored": 609, "excluded": 773, "match_score_spans": 1, "rules_n": 1382}, "call_counts": {"pair_engine.score": 2160, "pair_scoring.score_campaign": 1}}
+after-profile: c_cprofile_after.prof

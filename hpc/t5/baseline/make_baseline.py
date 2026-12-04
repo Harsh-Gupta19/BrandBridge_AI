@@ -104,7 +104,11 @@ def pyinstrument_top(html: Path, top: int = 10) -> dict:
 
 
 def spans_of(run_id: str) -> list[dict]:
-    return [s for s in load_spans(run_id) if s.get("type") == "span"]
+    """The run's spans, plus those of T5_WORKERS pool workers (<run_id>-w<pid>.jsonl, M2)."""
+    out = load_spans(run_id)
+    for path in sorted((REPO / "profiles" / "spans").glob(f"{run_id}-w*.jsonl")):
+        out += [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [s for s in out if s.get("type") == "span"]
 
 
 def import_packages(path: Path, top: int = 10) -> list[dict]:
@@ -154,10 +158,23 @@ def generate(labels: list[str]) -> dict:
                            "sql_n": sum(s["sql_n"] for s in sel),
                            "sql_ms": sum(s["sql_ms"] for s in sel),
                            "rows": sum(s["rows"] for s in sel), "n": len(sel)}
+        pool = [s for s in sp if s["span"] == "m2.task"]
+        if pool:  # T5_WORKERS > 1 (M2): stages are work summed over the pool workers, so they
+            # can add up to more than the run wall; "other" is the main process's own work
+            # (broadcast, prefetch, final tops, glue) plus the pool's task overhead, never the
+            # time the main process waits for the workers (m2.wait)
+            wait = sum(s["wall_s"] for s in sp if s["span"] == "m2.wait")
+            overhead = sum(s["self_s"] for s in pool) + sum(
+                s["wall_s"] for s in sp if s["span"] == "m2.materialize")
+            other = total - wait - stage["match.write"]["wall_s"] + overhead
+        else:
+            other = total - sum(v["wall_s"] for v in stage.values())
         stage["other (generate_all self + glue)"] = {
-            "wall_s": total - sum(v["wall_s"] for v in stage.values()), "sql_n": 0,
-            "sql_ms": 0.0, "rows": 0, "n": 1}
-        per_campaign = [s["wall_s"] for s in sp if s["span"] == "match.generate"]
+            "wall_s": other, "sql_n": 0, "sql_ms": 0.0, "rows": 0, "n": 1}
+        # per campaign: match.generate (serial); in the pool, m2.task (scoring one campaign in a
+        # worker, under contention from the other workers)
+        per_campaign = [s["wall_s"] for s in sp if s["span"] == "match.generate"] or \
+            [s["wall_s"] for s in pool]
         split = defaultdict(float)
         for s in sp:
             if s["span"] == "match.score":
@@ -375,7 +392,10 @@ def csv_rows(summary: dict, pre: dict, steps: dict) -> list[list]:
     base = (f"{TAG};profile=idle;cpu_gate<={prof.get('cpu_gate_pct', 'unknown')}%;"
             f"preflight_cpu_mean={pre['cpu_load']['mean_pct']}%;"
             f"preflight_cpu_max={pre['cpu_load']['max_pct']}%;"
-            f"power={pre['power']['windows_power_scheme']};frozen_date=2026-11-28")
+            f"power={pre['power']['windows_power_scheme']};frozen_date=2026-11-28;"
+            f"bg_cpu={pre['cpu_load']['mean_pct']}")
+    if prof.get("warning"):
+        base += f";preflight_warning={prof['warning'].replace(';', ',')}"
     env_file = DATA / f"{TAG}_run_env.json"
     env = json.loads(env_file.read_text(encoding="utf-8")).get("env", []) if env_file.is_file() else []
     base += ";env=" + ("+".join(env) if env else "none")
@@ -396,7 +416,10 @@ def csv_rows(summary: dict, pre: dict, steps: dict) -> list[list]:
             step_names=a_steps)
     pc = [x for r in summary["generate"]["runs"] for x in r["per_campaign_s"]]
     hits = sum(r["deadline_hits"] for r in summary["generate"]["runs"])
-    add(f"{TAG}_generate_per_campaign", "match.generate per campaign (46 x 3)", 3,
+    pooled = summary.get("pooled")
+    add(f"{TAG}_generate_per_campaign",
+        "m2.task per campaign in the T5_WORKERS pool (46 x 3)" if pooled
+        else "match.generate per campaign (46 x 3)", 3,
         statistics.mean(pc), pct(pc, 50), pct(pc, 95), "", f"deadline_hits={hits}",
         step_names=a_steps)
     if summary.get("apply"):
@@ -451,6 +474,7 @@ def main() -> int:
     gen = generate(["a_dry_r1", "a_dry_r2", "a_dry_r3"])
     summary["generate"] = gen
     summary["generate_stage_table"] = stage_table(gen)
+    summary["pooled"] = any(s["span"] == "m2.task" for s in spans_of(gen["runs"][0]["run_id"]))
     split = {k: statistics.median(r["score_split"].get(k, 0.0) for r in gen["runs"])
              for k in gen["runs"][0]["score_split"]}
     summary["score_split"] = split

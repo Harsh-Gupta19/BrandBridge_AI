@@ -380,7 +380,7 @@ def _fig_flows(out: dict, after: str) -> None:
 # ---------------------------------------------------------------- pipelines summary chart
 
 PIPE_COLORS = {"before": BASE_C, "after": AFTER_C, "deployable": "#9fc5f8",
-               "deploy_change": "#2a9d8f"}
+               "deploy_change": "#2a9d8f", "final": "#7b61ff"}
 
 
 def pipelines(groups: list[dict]) -> None:
@@ -426,9 +426,11 @@ def pipelines(groups: list[dict]) -> None:
                        Patch(color=PIPE_COLORS["deployable"],
                              label="deployable today (derived from spans)"),
                        Patch(color=PIPE_COLORS["deploy_change"],
-                             label="needs a deployment change / operator uses the warm worker")],
+                             label="needs a deployment change / operator uses the warm worker")]
+              + ([Patch(color=PIPE_COLORS["final"], label="final run, all flags (t5-final)")]
+                 if any(k == "final" for g in groups for _l, _v, k, _s in g["bars"]) else []),
               frameon=False, fontsize=6.8, loc="upper center", bbox_to_anchor=(0.5, -0.075),
-              ncol=4)
+              ncol=3)
     _style(ax)
     fig.text(0.01, 0.035, "smoke = busy machine; all values idle unless marked; flows: p50 of "
              "3 runs x 5 events", fontsize=7, color=INK)

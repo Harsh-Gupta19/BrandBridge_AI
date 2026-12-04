@@ -1,0 +1,543 @@
+{
+ "tag": "final",
+ "parameters": {
+  "hardware": "Intel i5-6300U, 2 physical cores / 4 logical threads (Hyper-Threading), 15.9 GiB RAM, Windows 10, plugged in, High performance",
+  "process_cpu_low_precision": true,
+  "run_env": {
+   "tag": "final",
+   "steps": "all",
+   "env": [
+    "T5_BRIEF_ONCE=1",
+    "T5_FACTS_ONCE=1",
+    "T5_KEYWORD_ONCE=1",
+    "T5_EVIDENCE_LAZY=1",
+    "T5_INPUTS_ONCE=1",
+    "T5_RULES_VEC=1",
+    "T5_WORKERS=3",
+    "T5_SEARCH_BATCH=1",
+    "T5_SEARCH_BULKWRITE=1",
+    "T5_INGEST_LINEAR_CHUNK=1",
+    "T5_INGEST_BATCH=1",
+    "T5_INGEST_BULKWRITE=1",
+    "T5_WORKER_WARM=1"
+   ],
+   "cpu_gate_pct": 20.0,
+   "profile": "idle",
+   "preflight": {
+    "cpu_mean_pct": 6.67,
+    "cpu_max_pct": 31.4,
+    "warning": "background CPU mean 6.67 % > 5 %: timings may be slowed by contention",
+    "top_processes": [
+     {
+      "name": "python.exe",
+      "cpu_pct": 1.2
+     },
+     {
+      "name": "vmmem",
+      "cpu_pct": 0.2
+     },
+     {
+      "name": "com.docker.backend.exe",
+      "cpu_pct": 0.1
+     },
+     {
+      "name": "System",
+      "cpu_pct": 0.0
+     },
+     {
+      "name": "?",
+      "cpu_pct": 0.0
+     }
+    ]
+   }
+  },
+  "flow_a_confirm_deadline": {
+   "confirms": 15,
+   "misses": 0
+  },
+  "peak_rss_mb": {
+   "generate_dry": 602.8,
+   "generate_stage": {
+    "match.load_facts": "not recorded",
+    "match.rules": "not recorded",
+    "match.features": "not recorded",
+    "match.score": "not recorded",
+    "match.write": 443.0,
+    "match.write_creator_tops": 507.9
+   },
+   "generate_apply": 602.0,
+   "ingestion_b0": "not recorded",
+   "flow_api_process": {
+    "campaign": 352.129,
+    "creator": 231.34,
+    "brand": 172.082
+   },
+   "flow_worker_processes": "not recorded (worker venv has no psutil)"
+  },
+  "sql_per_flow_event": {
+   "campaign": {
+    "span_statements_mean": 319.0,
+    "span_ms_mean": 3091.3849400000004,
+    "pgss_calls_mean": "not recorded",
+    "pgss_exec_ms_mean": "not recorded"
+   },
+   "creator": {
+    "span_statements_mean": 214.0,
+    "span_ms_mean": 1771.4418866666667,
+    "pgss_calls_mean": "not recorded",
+    "pgss_exec_ms_mean": "not recorded"
+   },
+   "brand": {
+    "span_statements_mean": 71.0,
+    "span_ms_mean": 173.81874666666667,
+    "pgss_calls_mean": "not recorded",
+    "pgss_exec_ms_mean": "not recorded"
+   }
+  },
+  "encoder": {
+   "ingestion_b0": {
+    "calls": 60,
+    "texts": 926,
+    "texts_per_call": 15.433333333333334,
+    "batch_size": 32,
+    "batch_fill_pct": 48.229166666666664
+   },
+   "flows": {
+    "campaign": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    },
+    "creator": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    },
+    "brand": {
+     "calls_per_event": 0.0,
+     "texts_per_event": 0.0
+    }
+   }
+  },
+  "commits_per_run": {
+   "search_rebuild": "not run",
+   "generate_apply": "not recorded",
+   "ingestion_b0": "not recorded",
+   "flows": "not recorded",
+   "note": "pg_stat_statements kept the top 25 statements only; COMMIT counts were not saved"
+  }
+ },
+ "cost": {
+  "generate_dry_run_46": {
+   "wall_s": 50.825866,
+   "process_cpu_s": 19.65625,
+   "core_s": 131.3674809226667,
+   "core_h": 0.03649096692296297,
+   "sql_statements": 334.0,
+   "sql_ms": 5603.5252666666665,
+   "rows": 0.0,
+   "mb": 0.0,
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 602.8
+  },
+  "generate_dry_per_campaign": {
+   "wall_s": 1.1049101304347826,
+   "process_cpu_s": 0.4273097826086957,
+   "core_s": 2.855814802666667,
+   "core_h": 0.0007932818896296297,
+   "sql_statements": 7.260869565217392,
+   "sql_ms": 121.81576666666666,
+   "rows": 0.0,
+   "mb": 0.0,
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 602.8
+  },
+  "generate_apply_run_46": {
+   "wall_s": 58.942761,
+   "process_cpu_s": 24.609375,
+   "core_s": 144.52764997199998,
+   "core_h": 0.04014656943666666,
+   "sql_statements": 799.0,
+   "sql_ms": 11756.1607,
+   "rows": 8331.0,
+   "mb": 37.11,
+   "wal_mb": 37.69,
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 602.0
+  },
+  "generate_apply_per_campaign": {
+   "wall_s": 1.2813643695652173,
+   "process_cpu_s": 0.5349864130434783,
+   "core_s": 3.1419054341739128,
+   "core_h": 0.0008727515094927535,
+   "sql_statements": 17.369565217391305,
+   "sql_ms": 255.56871086956522,
+   "rows": 181.1086956521739,
+   "mb": 0.8067391304347826,
+   "wal_mb": 0.8193478260869564,
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 602.0
+  },
+  "ingestion_b0_run_200": {
+   "wall_s": 157.726574,
+   "process_cpu_s": 416.53125,
+   "core_s": 408.196373512,
+   "core_h": 0.11338788153111111,
+   "sql_statements": 835.0,
+   "sql_ms": 3134.4513,
+   "rows": 1126.0,
+   "mb": "36 MB document_chunks table after (delta not recorded)",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 926.0,
+   "peak_rss_mb": "not recorded"
+  },
+  "ingestion_b0_per_1000_pdfs": {
+   "wall_s": 788.6328699999999,
+   "process_cpu_s": 2082.65625,
+   "core_s": 2040.9818675599997,
+   "core_h": 0.5669394076555555,
+   "sql_statements": 4175.0,
+   "sql_ms": 15672.2565,
+   "rows": 5630.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 4630.0,
+   "peak_rss_mb": "not recorded"
+  },
+  "flow_campaign_per_event": {
+   "wall_s": 17.370207266666664,
+   "process_cpu_s": 8.6625,
+   "core_s": 19.2445498088,
+   "core_h": 0.0053457082802222215,
+   "sql_statements": 319.0,
+   "sql_ms": 3091.3849400000004,
+   "rows": 202.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 3.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 352.129
+  },
+  "flow_campaign_per_100_events": {
+   "wall_s": 1737.0207266666664,
+   "process_cpu_s": 866.25,
+   "core_s": 1924.4549808799998,
+   "core_h": 0.5345708280222221,
+   "sql_statements": 31900.0,
+   "sql_ms": 309138.494,
+   "rows": 20200.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 300.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 352.129
+  },
+  "flow_creator_per_event": {
+   "wall_s": 12.622319733333335,
+   "process_cpu_s": 2.784375,
+   "core_s": 18.97005332586667,
+   "core_h": 0.005269459257185186,
+   "sql_statements": 214.0,
+   "sql_ms": 1771.4418866666667,
+   "rows": 0.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 231.34
+  },
+  "flow_creator_per_100_events": {
+   "wall_s": 1262.2319733333334,
+   "process_cpu_s": 278.4375,
+   "core_s": 1897.0053325866668,
+   "core_h": 0.5269459257185185,
+   "sql_statements": 21400.0,
+   "sql_ms": 177144.18866666668,
+   "rows": 0.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 231.34
+  },
+  "flow_brand_per_event": {
+   "wall_s": 5.156579333333333,
+   "process_cpu_s": 0.5197916666666667,
+   "core_s": 7.721928168,
+   "core_h": 0.0021449800466666665,
+   "sql_statements": 71.0,
+   "sql_ms": 173.81874666666667,
+   "rows": 2.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 172.082
+  },
+  "flow_brand_per_100_events": {
+   "wall_s": 515.6579333333333,
+   "process_cpu_s": 51.979166666666664,
+   "core_s": 772.1928168,
+   "core_h": 0.21449800466666666,
+   "sql_statements": 7100.0,
+   "sql_ms": 17381.874666666667,
+   "rows": 200.0,
+   "mb": "not recorded",
+   "wal_mb": "not recorded",
+   "llm_calls": 0.0,
+   "encoder_texts": 0.0,
+   "peak_rss_mb": 172.082
+  }
+ },
+ "flows": {
+  "campaign": {
+   "events": 15,
+   "wall_s": {
+    "mean": 17.370207266666664,
+    "p50": 16.341618999999998,
+    "p95": 22.283297899999994
+   },
+   "process_cpu_s": {
+    "mean": 8.6625,
+    "p50": 8.015625,
+    "p95": 12.4
+   },
+   "core_s": {
+    "mean": 19.2445498088,
+    "p50": 18.16953684,
+    "p95": 24.698913245999996
+   },
+   "sql_n": {
+    "mean": 319.0,
+    "p50": 313.0,
+    "p95": 328.0
+   },
+   "sql_ms": {
+    "mean": 3091.3849400000004,
+    "p50": 3078.2315999999996,
+    "p95": 3321.96421
+   },
+   "llm_n": {
+    "mean": 3.0,
+    "p50": 3.0,
+    "p95": 3.0
+   },
+   "enc_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_texts": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "rows": {
+    "mean": 202.0,
+    "p50": 202.0,
+    "p95": 202.0
+   },
+   "pgss_calls_per_event": "not recorded",
+   "pgss_ms_per_event": "not recorded",
+   "peak_rss_mb_api": 352.129,
+   "peak_rss_mb_worker": "n/a (no worker step)"
+  },
+  "creator": {
+   "events": 15,
+   "wall_s": {
+    "mean": 12.622319733333335,
+    "p50": 8.263701000000001,
+    "p95": 30.621792399999983
+   },
+   "process_cpu_s": {
+    "mean": 2.784375,
+    "p50": 2.765625,
+    "p95": 3.0984375
+   },
+   "core_s": {
+    "mean": 18.97005332586667,
+    "p50": 12.693097984000001,
+    "p95": 46.189297696399976
+   },
+   "sql_n": {
+    "mean": 214.0,
+    "p50": 214.0,
+    "p95": 214.0
+   },
+   "sql_ms": {
+    "mean": 1771.4418866666667,
+    "p50": 1743.3464,
+    "p95": 1902.85799
+   },
+   "llm_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_texts": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "rows": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "pgss_calls_per_event": "not recorded",
+   "pgss_ms_per_event": "not recorded",
+   "peak_rss_mb_api": 231.34,
+   "peak_rss_mb_worker": "not recorded"
+  },
+  "brand": {
+   "events": 15,
+   "wall_s": {
+    "mean": 5.156579333333333,
+    "p50": 3.303001,
+    "p95": 12.8694477
+   },
+   "process_cpu_s": {
+    "mean": 0.5197916666666667,
+    "p50": 0.484375,
+    "p95": 0.7593749999999999
+   },
+   "core_s": {
+    "mean": 7.721928168,
+    "p50": 4.911765716,
+    "p95": 19.5818642244
+   },
+   "sql_n": {
+    "mean": 71.0,
+    "p50": 71.0,
+    "p95": 71.0
+   },
+   "sql_ms": {
+    "mean": 173.81874666666667,
+    "p50": 170.01749999999998,
+    "p95": 195.70827999999997
+   },
+   "llm_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_n": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "enc_texts": {
+    "mean": 0.0,
+    "p50": 0.0,
+    "p95": 0.0
+   },
+   "rows": {
+    "mean": 2.0,
+    "p50": 2.0,
+    "p95": 2.0
+   },
+   "pgss_calls_per_event": "not recorded",
+   "pgss_ms_per_event": "not recorded",
+   "peak_rss_mb_api": 172.082,
+   "peak_rss_mb_worker": "not recorded"
+  }
+ },
+ "generate_runs": [
+  {
+   "run_id": "final-a-dry-r1-20261203T194707Z-9acc",
+   "campaigns": 46,
+   "wall_s": 53.091578,
+   "process_cpu_s": 19.421875,
+   "step_cpu_mean_pct": 66.4,
+   "core_s": 141.01123116800002,
+   "sql_n": 334,
+   "sql_ms": 5949.4063,
+   "pgss_calls": 346,
+   "pgss_ms": 2044.2,
+   "peak_rss_mb": 602.8,
+   "stage_peak_rss_mb": {
+    "match.load_facts": "not recorded",
+    "match.rules": "not recorded",
+    "match.features": "not recorded",
+    "match.score": "not recorded",
+    "match.write": 443.0,
+    "match.write_creator_tops": 505.0
+   }
+  },
+  {
+   "run_id": "final-a-dry-r2-20261203T194811Z-0dba",
+   "campaigns": 46,
+   "wall_s": 49.940304,
+   "process_cpu_s": 20.0625,
+   "step_cpu_mean_pct": 66.4,
+   "core_s": 132.641447424,
+   "sql_n": 334,
+   "sql_ms": 5787.9646,
+   "pgss_calls": 346,
+   "pgss_ms": 1874.3,
+   "peak_rss_mb": 601.3,
+   "stage_peak_rss_mb": {
+    "match.load_facts": "not recorded",
+    "match.rules": "not recorded",
+    "match.features": "not recorded",
+    "match.score": "not recorded",
+    "match.write": 441.2,
+    "match.write_creator_tops": 507.9
+   }
+  },
+  {
+   "run_id": "final-a-dry-r3-20261203T194915Z-7dac",
+   "campaigns": 46,
+   "wall_s": 49.445716,
+   "process_cpu_s": 19.484375,
+   "step_cpu_mean_pct": 60.9,
+   "core_s": 120.44976417599999,
+   "sql_n": 334,
+   "sql_ms": 5073.2049,
+   "pgss_calls": 346,
+   "pgss_ms": 1413.1,
+   "peak_rss_mb": 599.9,
+   "stage_peak_rss_mb": {
+    "match.load_facts": "not recorded",
+    "match.rules": "not recorded",
+    "match.features": "not recorded",
+    "match.score": "not recorded",
+    "match.write": 440.5,
+    "match.write_creator_tops": 507.9
+   }
+  }
+ ],
+ "apply_run": {
+  "run_id": "final-b-apply-20261203T195020Z-db5d",
+  "campaigns": 46,
+  "wall_s": 58.942761,
+  "process_cpu_s": 24.609375,
+  "step_cpu_mean_pct": 61.3,
+  "core_s": 144.52764997199998,
+  "sql_n": 799,
+  "sql_ms": 11756.1607,
+  "pgss_calls": 9141,
+  "pgss_ms": 4837.5,
+  "peak_rss_mb": 602.0,
+  "stage_peak_rss_mb": {
+   "match.load_facts": "not recorded",
+   "match.rules": "not recorded",
+   "match.features": "not recorded",
+   "match.score": "not recorded",
+   "match.write": 443.0,
+   "match.write_creator_tops": 509.9
+  }
+ },
+ "figure": "hpc/t5/figures/final_cost_per_unit.png"
+}

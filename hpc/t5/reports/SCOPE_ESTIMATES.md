@@ -22,7 +22,7 @@ Windows 10.
 | 10 | **A8**: LLM client start-up | ~5 s per event | **not built in Topic 5**: belongs to Topic 2 (A8). Measured evidence: ≈ 7.2 s on the first LLM call per process, later calls ≈ 2.05–2.3 s (1.85 s fake LLM + ≈ 0.2 s) | – | flows_smoke.md §6 |
 | 11 | **M3**: writes (COPY, summary) | ≤ 12 s | **not built** (optional, dropped for time). In the `--apply` runs the write stage (`match.write`) is **12.9 s of 380.7 s (3.4 %) at baseline → 14.4 s of 82.1 s (17.6 %) after M1c**; dry runs: 5.4 s of 368.5 s (1.5 %) → 9.3 s of 71.2 s (13 %). Listed as future work. Amdahl: shrinking the large stages raised the share of the small ones. The scope PDF's "3.3 %" is the baseline apply-run figure, consistent with the measured 3.4 %. The write grew because lazy evidence (M1c-1) builds the stored pairs' components and evidence inside `match.write`: SQL unchanged (503 statements, 4.96 → 4.75 s), process CPU 10.41 → 11.92 s | future work | baseline_summary.json, after_m1c_summary.json (apply and dry-run stage tables); compare_after_m1c.md §1, §3 |
 | 12 | **M4** | dropped in the scope | – | – | – |
-| | **Combined projection** (generate-all) | **~6×** | **7.23×** (368.5 → 51.0 s, M1 + M1c + M2 at p = 3) | exceeded | compare_after_m1c.md §7 |
+| | **Combined projection** (generate-all) | **~6×** | **7.23×** (368.5 → 51.0 s, M1 + M1c + M2 at p = 3); final run with every flag on **7.38×** (49.9 s) | exceeded | compare_after_m1c.md §7; FINAL.md §1 |
 
 **What the comparison shows:**
 - **The caching and vectorising estimates were conservative.** M1a, M1b and the combined total

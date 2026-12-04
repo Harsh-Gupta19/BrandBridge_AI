@@ -1,0 +1,128 @@
+2026-12-03T19:46:13Z === FINAL run (idle profile, CPU gate <=20%), tag final, HEAD 4299bae8
+2026-12-03T19:46:14Z steps: all; env flags: T5_BRIEF_ONCE=1 T5_FACTS_ONCE=1 T5_KEYWORD_ONCE=1 T5_EVIDENCE_LAZY=1 T5_INPUTS_ONCE=1 T5_RULES_VEC=1 T5_WORKERS=3 T5_SEARCH_BATCH=1 T5_SEARCH_BULKWRITE=1 T5_INGEST_LINEAR_CHUNK=1 T5_INGEST_BATCH=1 T5_INGEST_BULKWRITE=1 T5_WORKER_WARM=1
+2026-12-03T19:46:15Z pre-flight: final clone at 4299bae8c375 (detached; frozen-base check off)
+2026-12-03T19:46:15Z   worktree C:/bb_t5_final/4299bae8c375 [(detached)] 4299bae: this folder
+2026-12-03T19:46:16Z pre-flight attempt 1 of 6
+2026-12-03T19:46:56Z pre-flight ok: cpu mean 6.67 % max 31.4 % gate <= 20.0 %
+2026-12-03T19:46:56Z idle profile: VS Code closed, Docker Desktop running, background CPU ~7%, gate <=20%
+2026-12-03T19:46:56Z   top cpu: python.exe 1.2 %
+2026-12-03T19:46:56Z   top cpu: vmmem 0.2 %
+2026-12-03T19:46:56Z   top cpu: com.docker.backend.exe 0.1 %
+2026-12-03T19:46:56Z   top cpu: System 0.0 %
+2026-12-03T19:46:56Z   top cpu: ? 0.0 %
+2026-12-03T19:46:56Z WARNING background CPU mean 6.67 % > 5 %: timings may be slowed by contention (gate stays 20%)
+2026-12-03T19:46:57Z expected duration, idle (from the after-runs' steps.tsv):
+2026-12-03T19:46:57Z   pre-flight ~1 min | generate-all x3 at p=3 ~3 min | apply ~1.5 min | 3 profiles ~2 min
+2026-12-03T19:46:57Z   search rebuild ~17.5 min + vectors, top10, 4 tolerance checks ~2 min | ingest ~3 min + same_chunks
+2026-12-03T19:46:57Z   flows A/B/C x3 ~12.5 min + same_predictions | 8 exact checks ~4 min
+2026-12-03T19:46:57Z   TOTAL ~47 min (allow 40-60 min); --quick ~15-20 min, no timings
+2026-12-03T19:46:59Z start a_dry_r1
+pg_stat_statements reset
+{"statements": 29, "calls": 346, "total_ms": 2044.2, "rows": 157216}
+2026-12-03T19:48:05Z done  a_dry_r1: ok in 67 s; cpu mean 66.4 % max 100.0 % (64 samples)
+2026-12-03T19:48:06Z start a_dry_r2
+pg_stat_statements reset
+{"statements": 29, "calls": 346, "total_ms": 1874.3, "rows": 157216}
+2026-12-03T19:49:07Z done  a_dry_r2: ok in 60 s; cpu mean 66.4 % max 100.0 % (58 samples)
+2026-12-03T19:49:09Z start a_dry_r3
+pg_stat_statements reset
+{"statements": 29, "calls": 346, "total_ms": 1413.1, "rows": 157216}
+2026-12-03T19:50:09Z done  a_dry_r3: ok in 59 s; cpu mean 60.9 % max 100.0 % (58 samples)
+2026-12-03T19:50:10Z start b_apply
+2026-12-03T19:50:14Z   clone bb_t5_base_apply from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 41, "calls": 9141, "total_ms": 4837.5, "rows": 165592}
+2026-12-03T19:51:23Z   dropped bb_t5_base_apply
+2026-12-03T19:51:25Z done  b_apply: ok in 75 s; cpu mean 61.3 % max 100.0 % (73 samples)
+2026-12-03T19:51:26Z start c_pyspy
+pg_stat_statements reset
+2026-12-03T19:52:13Z done  c_pyspy: ok in 46 s; cpu mean 43.1 % max 71.2 % (45 samples)
+2026-12-03T19:52:15Z start c_pyinstrument
+pg_stat_statements reset
+2026-12-03T19:52:55Z done  c_pyinstrument: ok in 40 s; cpu mean 37.4 % max 60.2 % (39 samples)
+2026-12-03T19:52:57Z start c_cprofile
+pg_stat_statements reset
+2026-12-03T19:53:18Z done  c_cprofile: ok in 22 s; cpu mean 29.0 % max 54.1 % (20 samples)
+2026-12-03T19:53:19Z start p2_rebuild_r1
+2026-12-03T19:53:23Z   clone bb_t5_base_p2 from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 41, "calls": 1999, "total_ms": 5099.8, "rows": 26418}
+2026-12-03T20:12:26Z done  p2_rebuild_r1: ok in 1147 s; cpu mean 74.1 % max 100.0 % (1143 samples)
+2026-12-03T20:12:27Z start p2_same_vectors
+2026-12-03T20:12:32Z done  p2_same_vectors: ok in 5 s; cpu mean 36.3 % max 58.5 % (3 samples)
+2026-12-03T20:12:33Z start p2_same_top10
+2026-12-03T20:13:22Z done  p2_same_top10: ok in 48 s; cpu mean 42.2 % max 91.6 % (47 samples)
+2026-12-03T20:13:23Z start p2_check_same_scores
+2026-12-03T20:13:47Z done  p2_check_same_scores: ok in 24 s; cpu mean 50.7 % max 100.0 % (23 samples)
+2026-12-03T20:13:48Z start p2_check_same_exclusions
+2026-12-03T20:14:10Z done  p2_check_same_exclusions: ok in 22 s; cpu mean 55.4 % max 100.0 % (20 samples)
+2026-12-03T20:14:12Z start p2_check_same_opportunities
+2026-12-03T20:14:22Z done  p2_check_same_opportunities: ok in 10 s; cpu mean 29.1 % max 57.8 % (9 samples)
+2026-12-03T20:14:23Z start p2_check_same_stored
+2026-12-03T20:14:53Z   dropped bb_t5_base_p2
+2026-12-03T20:14:55Z done  p2_check_same_stored: ok in 31 s; cpu mean 48.8 % max 100.0 % (30 samples)
+2026-12-03T20:14:56Z start g_ingest
+2026-12-03T20:14:59Z   clone bb_t5_base_ingest from bb_t5_throwaway
+pg_stat_statements reset
+{"statements": 36, "calls": 1064, "total_ms": 1940.4, "rows": 3115}
+2026-12-03T20:18:01Z done  g_ingest: ok in 185 s; cpu mean 64.7 % max 100.0 % (183 samples)
+2026-12-03T20:18:03Z start g_same_chunks
+2026-12-03T20:18:12Z   dropped bb_t5_base_ingest
+2026-12-03T20:18:14Z done  g_same_chunks: ok in 11 s; cpu mean 30.8 % max 66.4 % (10 samples)
+2026-12-03T20:18:15Z start e_campaign_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:20:00Z done  e_campaign_r1: ok in 105 s; cpu mean 27.3 % max 56.9 % (104 samples)
+2026-12-03T20:20:01Z start e_creator_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:21:53Z done  e_creator_r1: ok in 111 s; cpu mean 36.5 % max 82.2 % (109 samples)
+2026-12-03T20:21:54Z start e_brand_r1
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:22:51Z done  e_brand_r1: ok in 57 s; cpu mean 37.9 % max 76.2 % (56 samples)
+2026-12-03T20:22:53Z start e_campaign_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:24:35Z done  e_campaign_r2: ok in 101 s; cpu mean 27.9 % max 60.1 % (100 samples)
+2026-12-03T20:24:36Z start e_creator_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:26:05Z done  e_creator_r2: ok in 89 s; cpu mean 39.2 % max 75.8 % (87 samples)
+2026-12-03T20:26:06Z start e_brand_r2
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:27:04Z done  e_brand_r2: ok in 58 s; cpu mean 38.1 % max 76.2 % (56 samples)
+2026-12-03T20:27:05Z start e_campaign_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:28:47Z done  e_campaign_r3: ok in 102 s; cpu mean 27.9 % max 62.1 % (100 samples)
+2026-12-03T20:28:48Z start e_creator_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:30:20Z done  e_creator_r3: ok in 91 s; cpu mean 37.4 % max 77.8 % (90 samples)
+2026-12-03T20:30:21Z start e_brand_r3
+pg_stat_statements reset
+{"statements": 0, "calls": 0, "total_ms": 0.0, "rows": 0}
+2026-12-03T20:31:18Z done  e_brand_r3: ok in 57 s; cpu mean 36.3 % max 77.1 % (56 samples)
+2026-12-03T20:31:19Z start e_same_predictions
+2026-12-03T20:31:27Z done  e_same_predictions: ok in 7 s; cpu mean 26.7 % max 31.7 % (6 samples)
+2026-12-03T20:31:28Z start check_same_scores
+2026-12-03T20:31:54Z done  check_same_scores: ok in 26 s; cpu mean 45.8 % max 100.0 % (25 samples)
+2026-12-03T20:31:56Z start check_same_exclusions
+2026-12-03T20:32:17Z done  check_same_exclusions: ok in 21 s; cpu mean 55.5 % max 100.0 % (19 samples)
+2026-12-03T20:32:18Z start check_same_opportunities
+2026-12-03T20:32:28Z done  check_same_opportunities: ok in 10 s; cpu mean 32.7 % max 56.8 % (8 samples)
+2026-12-03T20:32:29Z start check_same_stored
+2026-12-03T20:32:52Z done  check_same_stored: ok in 22 s; cpu mean 56.4 % max 100.0 % (21 samples)
+2026-12-03T20:32:53Z start e5_check_same_scores
+2026-12-03T20:33:14Z done  e5_check_same_scores: ok in 21 s; cpu mean 53.2 % max 100.0 % (20 samples)
+2026-12-03T20:33:16Z start e5_check_same_exclusions
+2026-12-03T20:33:37Z done  e5_check_same_exclusions: ok in 22 s; cpu mean 52.5 % max 100.0 % (20 samples)
+2026-12-03T20:33:38Z start e5_check_same_opportunities
+2026-12-03T20:33:48Z done  e5_check_same_opportunities: ok in 10 s; cpu mean 33.7 % max 59.0 % (8 samples)
+2026-12-03T20:33:49Z start e5_check_same_stored
+2026-12-03T20:34:18Z done  e5_check_same_stored: ok in 29 s; cpu mean 48.3 % max 100.0 % (27 samples)
+2026-12-03T20:34:19Z start h_after_pgss
+2026-12-03T20:34:22Z done  h_after_pgss: ok in 2 s; cpu mean 50.4 % max 50.4 % (1 samples)
+2026-12-03T20:34:22Z FINAL COMPLETE (final mode at 4299bae8c375)

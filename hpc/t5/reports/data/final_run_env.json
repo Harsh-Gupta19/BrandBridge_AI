@@ -1,0 +1,48 @@
+{
+ "tag": "final",
+ "steps": "all",
+ "env": [
+  "T5_BRIEF_ONCE=1",
+  "T5_FACTS_ONCE=1",
+  "T5_KEYWORD_ONCE=1",
+  "T5_EVIDENCE_LAZY=1",
+  "T5_INPUTS_ONCE=1",
+  "T5_RULES_VEC=1",
+  "T5_WORKERS=3",
+  "T5_SEARCH_BATCH=1",
+  "T5_SEARCH_BULKWRITE=1",
+  "T5_INGEST_LINEAR_CHUNK=1",
+  "T5_INGEST_BATCH=1",
+  "T5_INGEST_BULKWRITE=1",
+  "T5_WORKER_WARM=1"
+ ],
+ "cpu_gate_pct": 20.0,
+ "profile": "idle",
+ "preflight": {
+  "cpu_mean_pct": 6.67,
+  "cpu_max_pct": 31.4,
+  "warning": "background CPU mean 6.67 % > 5 %: timings may be slowed by contention",
+  "top_processes": [
+   {
+    "name": "python.exe",
+    "cpu_pct": 1.2
+   },
+   {
+    "name": "vmmem",
+    "cpu_pct": 0.2
+   },
+   {
+    "name": "com.docker.backend.exe",
+    "cpu_pct": 0.1
+   },
+   {
+    "name": "System",
+    "cpu_pct": 0.0
+   },
+   {
+    "name": "?",
+    "cpu_pct": 0.0
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "db": "bb_t5_base_apply",
+ "wal_lsn": "C/D0C96210",
+ "tables": {
+  "match_campaign_summaries": {
+   "rows": 0,
+   "bytes": 16384
+  },
+  "match_evidence": {
+   "rows": 0,
+   "bytes": 8192
+  },
+  "match_runs": {
+   "rows": 0,
+   "bytes": 16384
+  },
+  "match_scores": {
+   "rows": 0,
+   "bytes": 40960
+  }
+ }
+}
